@@ -140,7 +140,7 @@ pub(crate) fn level_walls(level: &LevelAssets) -> Vec<Wall> {
         .map(|b| {
             let (x, top, bottom) =
                 ll_format::blk::face(&ll_format::blk::Blockade { x: b.left, y: b.top, len: b.length });
-            Wall { x: x as f32, top: top as f32, bottom: bottom as f32 }
+            Wall { face: x as f32, top: top as f32, bottom: bottom as f32 }
         })
         .collect()
 }

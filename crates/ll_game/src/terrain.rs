@@ -12,10 +12,12 @@ use ll_cook::manifest::PointI32 as Point;
 /// One collision surface between two ground points.
 #[derive(Debug, Clone, Copy)]
 pub struct Segment {
-    pub x1: f32,
-    pub y1: f32,
-    pub x2: f32,
-    pub y2: f32,
+    /// The surface’s two endpoints — across and line — in the record’s own
+    /// order.
+    pub from_across: f32,
+    pub from_line: f32,
+    pub to_across: f32,
+    pub to_line: f32,
     /// Whether this surface was put down DURING play rather than written
     /// by the level at load: a boulder's top, a grown plant's authored
     /// `collide` line. The distinction is asked once, by
@@ -27,27 +29,31 @@ pub struct Segment {
 impl Segment {
     /// Surface height at `x` (y grows down); `None` outside the span.
     fn y_at(&self, x: f32) -> Option<f32> {
-        let (lo, hi) = if self.x1 <= self.x2 { (self.x1, self.x2) } else { (self.x2, self.x1) };
+        let (lo, hi) = if self.from_across <= self.to_across {
+            (self.from_across, self.to_across)
+        } else {
+            (self.to_across, self.from_across)
+        };
         if !(lo..=hi).contains(&x) {
             return None;
         }
-        if (self.x2 - self.x1).abs() < f32::EPSILON {
+        if (self.to_across - self.from_across).abs() < f32::EPSILON {
             return None; // vertical: not a walkable surface
         }
-        let t = (x - self.x1) / (self.x2 - self.x1);
-        Some(self.y1 + (self.y2 - self.y1) * t)
+        let t = (x - self.from_across) / (self.to_across - self.from_across);
+        Some(self.from_line + (self.to_line - self.from_line) * t)
     }
 }
 
 /// A standing wall: the one thing in a level that is in a body's way
 /// rather than under it — one of the records of the file the level's
-/// `blokady=` entry names (`zar.blk` for ZARIA.01). `x` is the face,
-/// `top`/`bottom` the band it covers: a body whose own band overlaps
+/// `blokady=` entry names (`zar.blk` for ZARIA.01). `face` is the wall’s
+/// x, `top`/`bottom` the band it covers: a body whose own band overlaps
 /// that band is stopped at the face, and one above it walks across,
 /// which is how the top of a waterfall is crossed.
 #[derive(Debug, Clone, Copy)]
 pub struct Wall {
-    pub x: f32,
+    pub face: f32,
     pub top: f32,
     pub bottom: f32,
 }
@@ -62,16 +68,16 @@ impl Terrain {
         let mut segs = Vec::new();
         for poly in polys {
             for w in poly.windows(2) {
-                let (x1, y1) = (w[0].left as f32, w[0].top as f32);
-                let (x2, y2) = (w[1].left as f32, w[1].top as f32);
-                if x1 == x2 {
+                let (from_across, from_line) = (w[0].left as f32, w[0].top as f32);
+                let (to_across, to_line) = (w[1].left as f32, w[1].top as f32);
+                if from_across == to_across {
                     continue;
                 }
                 // Below-world floor: falling there means death, not landing.
-                if y1 > world_h && y2 > world_h {
+                if from_line > world_h && to_line > world_h {
                     continue;
                 }
-                segs.push(Segment { x1, y1, x2, y2, laid: false });
+                segs.push(Segment { from_across, from_line, to_across, to_line, laid: false });
             }
         }
         Self { segs, walls: Vec::new() }
@@ -86,10 +92,10 @@ impl Terrain {
     pub fn add_platforms(&mut self, polys: &[Vec<Point>]) {
         for poly in polys {
             for w in poly.windows(2) {
-                let (x1, y1) = (w[0].left as f32, w[0].top as f32);
-                let (x2, y2) = (w[1].left as f32, w[1].top as f32);
-                if x1 != x2 {
-                    self.segs.push(Segment { x1, y1, x2, y2, laid: true });
+                let (from_across, from_line) = (w[0].left as f32, w[0].top as f32);
+                let (to_across, to_line) = (w[1].left as f32, w[1].top as f32);
+                if from_across != to_across {
+                    self.segs.push(Segment { from_across, from_line, to_across, to_line, laid: true });
                 }
             }
         }
@@ -112,7 +118,8 @@ impl Terrain {
             for w in poly.windows(2) {
                 let (x1, y1) = (w[0].left as f32, w[0].top as f32);
                 let (x2, y2) = (w[1].left as f32, w[1].top as f32);
-                self.segs.retain(|s| !(s.x1 == x1 && s.y1 == y1 && s.x2 == x2 && s.y2 == y2));
+                self.segs
+                    .retain(|s| !(s.from_across == x1 && s.from_line == y1 && s.to_across == x2 && s.to_line == y2));
             }
         }
     }
@@ -159,7 +166,7 @@ impl Terrain {
     }
 
     /// The wall the body's LEADING edge crosses moving from `from_x` to
-    /// `to_x` — `half_w` each side of the anchor, its height the band
+    /// `to_x` — `half_width` each side of the anchor, its height the band
     /// `head..feet` (y down). `None` when the path is clear, which
     /// includes standing on top of the wall, below its bottom, or
     /// walking away from one it touches.
@@ -173,8 +180,8 @@ impl Terrain {
         self.walls
             .iter()
             .filter(|w| w.top < feet && w.bottom > head)
-            .filter(|w| if d > 0.0 { w.x > lo - 0.01 && w.x <= hi } else { w.x >= lo && w.x < hi + 0.01 })
-            .map(|w| w.x)
+            .filter(|w| if d > 0.0 { w.face > lo - 0.01 && w.face <= hi } else { w.face >= lo && w.face < hi + 0.01 })
+            .map(|w| w.face)
             .min_by(|a, b| (a - near).abs().total_cmp(&(b - near).abs()))
     }
 
@@ -187,10 +194,10 @@ impl Terrain {
     pub fn nearest_surface(&self, x: f32, y: f32, reach: f32) -> Option<(f32, f32)> {
         let mut best: Option<(f32, f32, f32)> = None; // (distance, x, y)
         for s in &self.segs {
-            let (dx, dy) = (s.x2 - s.x1, s.y2 - s.y1);
+            let (dx, dy) = (s.to_across - s.from_across, s.to_line - s.from_line);
             let len2 = (dx * dx + dy * dy).max(f32::EPSILON);
-            let t = (((x - s.x1) * dx + (y - s.y1) * dy) / len2).clamp(0.0, 1.0);
-            let (px, py) = (s.x1 + t * dx, s.y1 + t * dy);
+            let t = (((x - s.from_across) * dx + (y - s.from_line) * dy) / len2).clamp(0.0, 1.0);
+            let (px, py) = (s.from_across + t * dx, s.from_line + t * dy);
             let d = ((px - x).powi(2) + (py - y).powi(2)).sqrt();
             if d <= reach && best.is_none_or(|(bd, _, _)| d < bd) {
                 best = Some((d, px, py));
@@ -238,7 +245,7 @@ impl Terrain {
     /// has the path below it well inside its `scope=` box, and its own
     /// ground lies between it and every lion walking that path.
     pub fn line_crosses_ground(&self, from: (f32, f32), to: (f32, f32)) -> bool {
-        self.segs.iter().any(|s| segments_cross(from, to, (s.x1, s.y1), (s.x2, s.y2)))
+        self.segs.iter().any(|s| segments_cross(from, to, (s.from_across, s.from_line), (s.to_across, s.to_line)))
     }
 
     /// The surface closest to `foot_y` within `tol` of it, crossing `x`.
@@ -333,7 +340,7 @@ mod tests {
     fn a_wall_stops_the_body_at_its_face_from_either_side() {
         let mut t = ground();
         // One wall down the face of it: x=120 from the top to the floor.
-        assert_eq!(t.add_walls(&[Wall { x: 120.0, top: 0.0, bottom: 100.0 }]), 1);
+        assert_eq!(t.add_walls(&[Wall { face: 120.0, top: 0.0, bottom: 100.0 }]), 1);
         // Walking right into it, and walking back left into it.
         assert_eq!(t.wall_ahead(80.0, 105.0, 16.0, 60.0, 100.0), Some(120.0));
         assert_eq!(t.wall_ahead(140.0, 129.0, 16.0, 60.0, 100.0), Some(120.0));

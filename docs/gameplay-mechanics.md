@@ -495,7 +495,7 @@ snake sentries and SADES.06's `MEWA` at `scope=0` were props before this and are
 
 A WALK TO THE END OF AN AUTHORED STRIP IS A TURN, NOT A STOP (2026-12-05, the user at the ZARIA.02 parrot: "parrot when rotating left and right stuck for moment"). The bounds rule turns the INTENT at
 the strip's edge, and the ordinary intent law then braked the body through zero and re-accelerated it — so a patroller spent about 150 of the ~240 ticks of its own crossing standing at an end, which is
-what read as stuck. `Creature::walk_the_authored_path` mirrors the velocity when the intent opposes the body: at the turn `vx = -vx`, capped as every speed is capped, and the authored acceleration is
+what read as stuck. `Creature::walk_the_authored_path` mirrors the velocity when the intent opposes the body: at the turn `speed_across = -speed_across`, capped as every speed is capped, and the authored acceleration is
 untouched everywhere else. The record gives `bounds=` and `accel=`; neither says the animal must come to a halt at the edge of the strip it was authored to walk, and a bird that stops in mid-air reads
 as a stalled machine rather than a patrol. Pinned by `a_patrol_turn_never_brakes_the_body_through_zero`: 1 800 ticks of one parrot's own strip, both ends reached (≥2 turns), and no tick after it is up
 to speed below half its authored cap — the same run answered ~150 slow ticks before this.
@@ -641,7 +641,7 @@ PLACE THE RECORD GIVES IT IS NOT WHERE IT STANDS, AND THAT IS AN OVERRIDE, NAMED
 bottom edge and the near side, which is what makes it a belt at any window size — so (85,55) of the 320×200 canvas is a lower-left place, and the first answer drew it there. The user asked twice
 ("crown should sow in center part of screen", then at the picture: "crown after kill crocodile should appears in the center of screen not in the left down corner"), so the crown stands at the middle of
 the view. What stays the record's is the role (`hud_crown`), the art, the part and the moment; what the ask owns is the place, and the place alone: it is drawn at the canvas' own share
-(`view_w / 320`), the size the art holds in the records' canvas, and not at the belt's `hud_scale` share — this is one picture about the whole level, not a widget of the belt (§the belt's share, and
+(`view_width / 320`), the size the art holds in the records' canvas, and not at the belt's `hud_scale` share — this is one picture about the whole level, not a widget of the belt (§the belt's share, and
 `a_launch_hud_scale_scales_the_belt`, are untouched). WHICH PART, WHEN: the level's own word, on the level's own rows. Its CROCODIL.MOV writes `GEN AC_SHOW_CROWN`
 on the FIRST row of its `[A_DEAD]` and `GEN AC_XCHG_LEVEL` on its last, so the crown goes up with its first part BEFORE the dying art has run a row and the level ends after it — the order the report
 asked for is the order the record writes. Each such word raises `World::crown_parts` by one. WHAT: the art's own two frames, frame 1 the crown with a jewel set in it and frame 0 the crown with nothing

@@ -1400,8 +1400,8 @@ mod tests {
         game.run = RunState::Playing;
         let (steps, lion_x, lion_y) = (
             game.phys_steps,
-            game.world.lion.as_ref().expect("the lion").x,
-            game.world.lion.as_ref().expect("the lion").y,
+            game.world.lion.as_ref().expect("the lion").centre,
+            game.world.lion.as_ref().expect("the lion").foot_line,
         );
         assert!(game.open_level_screen(ScreenKind::Pause), "zaria-01's own record defines the plate");
         // The REAL frame: the state table's LevelScreen arm owns the
@@ -1412,7 +1412,7 @@ mod tests {
         }
         assert_eq!(game.phys_steps, steps, "the fixed step waits while the plate stands");
         let lion = game.world.lion.as_ref().expect("the lion");
-        assert_eq!((lion.x, lion.y), (lion_x, lion_y), "and the level is exactly where it stopped");
+        assert_eq!((lion.centre, lion.foot_line), (lion_x, lion_y), "and the level is exactly where it stopped");
         let RunState::LevelScreen(show) = &game.run else { panic!("the plate stands") };
         assert_eq!(show.kind, ScreenKind::Pause);
         game.answer_level_screen(Some(KeyAction::ToggleMusic), None);
@@ -1644,8 +1644,8 @@ mod tests {
         let marked = (512.0, 640.0);
         game.world.checkpoint = marked;
         let done = &mut game.world.lion.as_mut().expect("the run stands in its level");
-        done.x = 900.0;
-        done.y = 700.0;
+        done.centre = 900.0;
+        done.foot_line = 700.0;
         done.set_energy(0.0);
         game.world.crown_parts = 1;
         game.world.hidden_objects.push(7);
@@ -1654,7 +1654,11 @@ mod tests {
         assert_eq!(game.world.lives, game.world.tunables.start_lives, "on the level's own starting lives");
         assert_eq!(game.world.berlo, 1, "one scepter spent, the rest kept");
         let back = game.world.lion.as_ref().expect("the lion stands again");
-        assert_eq!((back.x, back.y), marked, "at the spot the last crown marked, not at the level's beginning");
+        assert_eq!(
+            (back.centre, back.foot_line),
+            marked,
+            "at the spot the last crown marked, not at the level's beginning"
+        );
         assert_eq!(
             back.energy(),
             game.world.tunables.energy_at_start,

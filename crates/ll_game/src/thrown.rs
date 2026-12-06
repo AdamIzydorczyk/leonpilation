@@ -185,10 +185,10 @@ fn flight_state(a: &ObjectAnim) -> bool {
 
 /// One body in the air (or in its smoke).
 pub struct Thrown {
-    x: f32,
-    y: f32,
-    vx: f32,
-    vy: f32,
+    centre: f32,
+    foot_line: f32,
+    speed_across: f32,
+    speed_down: f32,
     /// Which way it was thrown: the record's x word is scaled by the
     /// thrower's direction, and the art is mirrored by it — the same
     /// reading the animals' pictures use (`creatures::current_frame`).
@@ -313,10 +313,10 @@ impl Thrown {
     ) -> Self {
         Self {
             t: p,
-            x: at.0,
-            y: at.1,
-            vx,
-            vy,
+            centre: at.0,
+            foot_line: at.1,
+            speed_across: vx,
+            speed_down: vy,
             facing,
             src_index: record.src_index,
             flight: record.flight,
@@ -338,7 +338,7 @@ impl Thrown {
     /// animals' bodies use (`creatures::Creature::body_box`) — so the
     /// swept landing sets the fruit down on its own bottom line.
     pub fn pos(&self) -> (f32, f32) {
-        (self.x, self.y)
+        (self.centre, self.foot_line)
     }
 
     pub fn id(&self) -> u32 {
@@ -391,8 +391,8 @@ impl Thrown {
         }
         self.smoked = true;
         self.elapsed = 0.0;
-        self.vx = 0.0;
-        self.vy = 0.0;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
         if self.smoke.is_none() || self.smoke_seconds <= 0.0 {
             self.alive = false;
         }
@@ -416,7 +416,8 @@ impl Thrown {
             }
             return self.alive;
         }
-        if self.elapsed >= self.t.flight_guard || self.x < 0.0 || self.x > world.0 || self.y > world.1 {
+        if self.elapsed >= self.t.flight_guard || self.centre < 0.0 || self.centre > world.0 || self.foot_line > world.1
+        {
             // Out of the level, or a flight that met nothing for the
             // guard's length: not landed, just gone — no smoke, because
             // there is no place in the level to draw a puff at. `flying`
@@ -425,17 +426,17 @@ impl Thrown {
             self.alive = false;
             return false;
         }
-        let g = if self.vy < 0.0 { self.t.gravity_rise } else { self.t.gravity_fall };
-        self.vy += g * dt;
-        let from = self.y;
-        self.x += self.vx * dt;
-        self.y += self.vy * dt;
+        let g = if self.speed_down < 0.0 { self.t.gravity_rise } else { self.t.gravity_fall };
+        self.speed_down += g * dt;
+        let from = self.foot_line;
+        self.centre += self.speed_across * dt;
+        self.foot_line += self.speed_down * dt;
         // The ground takes it, as it takes the lion: the same swept
         // query, from where it was to where it is going.
-        if self.vy > 0.0
-            && let Some((_, y)) = terrain.surface_below(self.x, from, self.y)
+        if self.speed_down > 0.0
+            && let Some((_, y)) = terrain.surface_below(self.centre, from, self.foot_line)
         {
-            self.y = y;
+            self.foot_line = y;
             self.spend();
         }
         self.alive
@@ -485,7 +486,7 @@ const THROW_HAND: (f32, f32) = (32.0, -33.0);
 
 pub(crate) fn throw_hand(lion: &Lion) -> (f32, f32) {
     let dir = if lion.facing == Facing::Right { 1.0 } else { -1.0 };
-    (lion.x + THROW_HAND.0 * dir, lion.y + THROW_HAND.1)
+    (lion.centre + THROW_HAND.0 * dir, lion.foot_line + THROW_HAND.1)
 }
 
 /// The throw asked for. He needs something to throw, and it is the fruit
@@ -497,7 +498,7 @@ pub(crate) fn throw_hand(lion: &Lion) -> (f32, f32) {
 /// blow costs him nothing.
 pub(crate) fn start_throw(lion: &mut Lion, inventory: &mut Inventory, rows: i64, release_at: i64) -> bool {
     if inventory.count(ItemKind::Coconut) == 0 {
-        log::debug!("nothing to throw at ({:.0},{:.0}): the bag is empty", lion.x, lion.y);
+        log::debug!("nothing to throw at ({:.0},{:.0}): the bag is empty", lion.centre, lion.foot_line);
         return false;
     }
     if !lion.start_throw(rows, release_at) {
@@ -586,8 +587,8 @@ pub(crate) fn step_throws(
                     log::info!(
                         "the thrown {what} reaches the {} at ({:.0},{:.0}): life {} -> {}{}",
                         kind_of(objects, c.src_index),
-                        c.x,
-                        c.y,
+                        c.centre,
+                        c.foot_line,
                         before,
                         c.hp(),
                         if c.phase() == Phase::Dying { ", it dies" } else { "" }

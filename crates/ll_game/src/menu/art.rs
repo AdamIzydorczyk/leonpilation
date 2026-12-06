@@ -16,8 +16,8 @@
 #[derive(Debug, Clone, PartialEq)]
 pub struct Composed {
     pub rgba: Vec<u8>,
-    pub w: usize,
-    pub h: usize,
+    pub width: usize,
+    pub height: usize,
     pub anchor: [i32; 2],
 }
 
@@ -258,7 +258,7 @@ pub fn label(text: &str, scale: usize) -> Option<Composed> {
             }
         }
     }
-    Some(Composed { rgba, w, h, anchor: [0, 0] })
+    Some(Composed { rgba, width: w, height: h, anchor: [0, 0] })
 }
 
 #[cfg(test)]
@@ -271,8 +271,8 @@ mod tests {
     #[test]
     fn the_sheet_draws_every_word_the_map_writes() {
         let start = label(INVITATION, 2).expect("the invitation draws");
-        assert_eq!(start.w, (6 * 5 - 1) * 2, "five glyphs at the sheet's cell");
-        assert_eq!(start.h, 14, "the 7-row grid at two px a row");
+        assert_eq!(start.width, (6 * 5 - 1) * 2, "five glyphs at the sheet's cell");
+        assert_eq!(start.height, 14, "the 7-row grid at two px a row");
         assert!(start.rgba.iter().any(|p| *p > 0), "white ink, not an empty frame");
         let names: Vec<Composed> = ["ZARIA.01", "ENA.03", "KADMAR.07", "TUNGA2.12"]
             .iter()

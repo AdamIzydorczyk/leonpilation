@@ -533,8 +533,8 @@ fn answer_the_lions_blow(lion: &mut Lion, state: &mut FightState<'_>) {
             log::info!(
                 "the lion's blow lands on the {} at ({:.0},{:.0}): life {} -> {}{}",
                 kind_of(objects, c.src_index),
-                c.x,
-                c.y,
+                c.centre,
+                c.foot_line,
                 before,
                 c.hp(),
                 if c.phase() == Phase::Dying { ", it dies" } else { "" }
@@ -583,8 +583,8 @@ fn answer_the_lions_blow(lion: &mut Lion, state: &mut FightState<'_>) {
             log::info!(
                 "the lion's armor ends the {} at ({:.0},{:.0}): it reached him",
                 kind_of(objects, c.src_index),
-                c.x,
-                c.y
+                c.centre,
+                c.foot_line
             );
             if c.phase() == Phase::Dying {
                 animal_left_behind(&level.manifest, objects, c, left_behind);
@@ -727,8 +727,8 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
                 log::debug!(
                     "the {} bites at the lion at ({:.0},{:.0}) and takes nothing",
                     kind_of(objects, c.src_index),
-                    c.x,
-                    c.y
+                    c.centre,
+                    c.foot_line
                 );
                 continue;
             }
@@ -741,16 +741,16 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
                 log::info!(
                     "the {} hits the lion for {dmg:.0} at ({:.0},{:.0}): energy {:.0}",
                     kind_of(objects, c.src_index),
-                    c.x,
-                    c.y,
+                    c.centre,
+                    c.foot_line,
                     lion.energy(),
                 );
             } else {
                 log::debug!(
                     "the {} bites at the lion at ({:.0},{:.0}) and his grace takes the blow",
                     kind_of(objects, c.src_index),
-                    c.x,
-                    c.y
+                    c.centre,
+                    c.foot_line
                 );
             }
         }
@@ -1011,16 +1011,16 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
         log::info!(
             "the {} is out of the level at ({:.0},{:.0}): the map's bottom edge took it",
             kind_of(objects, c.src_index),
-            c.x,
-            c.y
+            c.centre,
+            c.foot_line
         );
     }
     for c in creatures.iter().filter(|c| c.dying_finished() && c.death_left_the_ground()) {
         log::info!(
             "the {} comes down at ({:.0},{:.0}): its own death record took it off its perch",
             kind_of(objects, c.src_index),
-            c.x,
-            c.y
+            c.centre,
+            c.foot_line
         );
     }
     let gone: Vec<usize> =
@@ -1062,7 +1062,7 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
 /// "hitling lion during blinking(iframe) still invoke animation of
 /// getting hit and lion is pushable").
 pub(crate) fn answer_blow(c: &mut Creature, lion: &mut Lion, dmg: f32, hit_len: i64) -> bool {
-    let landed = lion.hit_from(c.x, dmg, hit_len);
+    let landed = lion.hit_from(c.centre, dmg, hit_len);
     c.note_lion_bite();
     landed
 }
@@ -1117,7 +1117,7 @@ pub(crate) fn push_lion_off_bodies(
             continue;
         };
         let body = c.body_box();
-        if lion.y <= body.1 {
+        if lion.foot_line <= body.1 {
             continue;
         }
         let here = match body_of(lion) {
@@ -1128,13 +1128,13 @@ pub(crate) fn push_lion_off_bodies(
         if over_x <= 0.0 || over_y <= 0.0 || over_x >= over_y {
             continue;
         }
-        let r = if lion.x < c.x { -1.0 } else { 1.0 } * body_push(is_solid, over_x);
+        let r = if lion.centre < c.centre { -1.0 } else { 1.0 } * body_push(is_solid, over_x);
         if r == 0.0 {
             continue;
         }
-        lion.x += r;
-        if is_solid && (lion.vx > 0.0 && r < 0.0 || lion.vx < 0.0 && r > 0.0) {
-            lion.vx = 0.0;
+        lion.centre += r;
+        if is_solid && (lion.speed_across > 0.0 && r < 0.0 || lion.speed_across < 0.0 && r > 0.0) {
+            lion.speed_across = 0.0;
         }
     }
 }
@@ -1500,7 +1500,7 @@ mod tests {
 
         // Stand the lion right in front of it: the reach that opens the
         // gesture is the rhino's own, and it is already covering him.
-        let lion = (c.x + 30.0, c.y);
+        let lion = (c.centre + 30.0, c.foot_line);
         let mut began = None;
         let mut bit = None;
         for tick in 0..200 {
@@ -1542,7 +1542,7 @@ mod tests {
         let mut c = Creature::from_placed(i, rhino, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the rhinoceros is placed");
         for _ in 0..120 {
-            c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), LionStance::Standing, world_h);
+            c.step(PHYS_DT, &terrain, (c.centre + 30.0, c.foot_line), LionStance::Standing, world_h);
         }
         assert_eq!(c.phase(), Phase::Alive, "it stands there, alive");
         let is_body = rhino.anims.get(c.active_anim()).and_then(|a| solid_word(a.solid.as_deref()));
@@ -1558,30 +1558,30 @@ mod tests {
         // shallower side is x — the one meeting that pushes at all.
         let body = c.body_box();
         let (x, y) = (body.2 - 4.0, body.3);
-        let his_box = |l: &Lion| Some((l.x - 10.0, l.y - 30.0, l.x + 10.0, l.y));
+        let his_box = |l: &Lion| Some((l.centre - 10.0, l.foot_line - 30.0, l.centre + 10.0, l.foot_line));
 
         // A lion who can be hurt is moved out of it, away from the
         // animal he is pressed against.
         let mut free = Lion::new(x, y, Tunables::default());
         assert!(!free.blinking(), "nothing is running yet");
         push_lion_off_bodies(&mut free, std::slice::from_mut(&mut c), &m.objects, &his_box);
-        let moved = free.x - x;
+        let moved = free.centre - x;
         assert!(
-            moved.abs() > 0.0 && moved.signum() == (x - c.x).signum(),
+            moved.abs() > 0.0 && moved.signum() == (x - c.centre).signum(),
             "a body that gives way still moves a lion who can be hurt: {x} → {}",
-            free.x,
+            free.centre,
         );
 
         // The same meeting, the same step, with his reaction's rows
         // running: he stays exactly where the blow left him.
         let mut blind = Lion::new(x, y, Tunables::default());
-        assert!(blind.hit_from(c.x, 10.0, 4), "the first blow lands");
+        assert!(blind.hit_from(c.centre, 10.0, 4), "the first blow lands");
         assert!(blind.blinking(), "and its rows ARE the window");
         // The blow's own knockback is not what is asked of here: put
         // him back inside the body and ask only the meeting.
-        blind.x = x;
+        blind.centre = x;
         push_lion_off_bodies(&mut blind, std::slice::from_mut(&mut c), &m.objects, &his_box);
-        assert_eq!(blind.x, x, "the blink keeps the bodies off him, not just the bites");
+        assert_eq!(blind.centre, x, "the blink keeps the bodies off him, not just the bites");
     }
     /// A blow his grace takes is spent on the grace. Asked on the
     /// level's bird mid-strike, with his window armed by another blow:
@@ -1601,9 +1601,9 @@ mod tests {
         let rest = &sheet.frames[creatures::rest_frame(bird)];
         let mut c = Creature::from_placed(i, bird, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the bird is placed");
-        let mut lion = Lion::new(c.x + 30.0, c.y, Tunables::default());
+        let mut lion = Lion::new(c.centre + 30.0, c.foot_line, Tunables::default());
         for _ in 0..300 {
-            c.step(PHYS_DT, &terrain, (lion.x, lion.y), LionStance::Standing, world_h);
+            c.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_h);
             if c.striking() {
                 break;
             }
@@ -1613,7 +1613,7 @@ mod tests {
 
         // His window is running — another blow armed it, which is not
         // this loop's business.
-        assert!(lion.hit_from(lion.x - 40.0, 1.0, 40), "some other blow took its energy and armed the grace");
+        assert!(lion.hit_from(lion.centre - 40.0, 1.0, 40), "some other blow took its energy and armed the grace");
         let energy = lion.energy();
         assert!(lion.in_hit_window(), "and the grace is what the blink shows");
         assert!(!answer_blow(&mut c, &mut lion, 10.0, 8), "the bite reaches a body that is not there to take it");
@@ -1634,7 +1634,7 @@ mod tests {
 
         // A NEW attack is a new gesture, and it reaches him again.
         for _ in 0..600 {
-            c.step(PHYS_DT, &terrain, (lion.x, lion.y), LionStance::Standing, world_h);
+            c.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_h);
             if !c.lion_bitten() && c.striking() {
                 break;
             }
@@ -1663,7 +1663,7 @@ mod tests {
         let mut c = Creature::from_placed(i, bird, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the bird is placed");
         for _ in 0..120 {
-            c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), LionStance::Standing, world_h);
+            c.step(PHYS_DT, &terrain, (c.centre + 30.0, c.foot_line), LionStance::Standing, world_h);
         }
         assert_eq!(c.phase(), Phase::Alive, "it stands there, alive");
         // The record's own answer first, so what runs below is known to
@@ -1675,15 +1675,15 @@ mod tests {
         let body = c.body_box();
         let edge = body.2;
         let (x, y) = (body.2 - 4.0, body.3);
-        let his_box = |l: &Lion| Some((l.x - 10.0, l.y - 30.0, l.x + 10.0, l.y));
+        let his_box = |l: &Lion| Some((l.centre - 10.0, l.foot_line - 30.0, l.centre + 10.0, l.foot_line));
         let mut lion = Lion::new(x, y, Tunables::default());
         push_lion_off_bodies(&mut lion, std::slice::from_mut(&mut c), &m.objects, &his_box);
-        let moved = lion.x - x;
+        let moved = lion.centre - x;
         assert!(
-            moved.abs() > 0.0 && moved.signum() == (x - c.x).signum(),
+            moved.abs() > 0.0 && moved.signum() == (x - c.centre).signum(),
             "the bird holds the lion out of its body, away from the animal he is \
              pressed against: {x} → {}",
-            lion.x,
+            lion.centre,
         );
 
         // And a walk into it is a walk stopped, not a walk through: the
@@ -1692,7 +1692,7 @@ mod tests {
         // walking can buy. Asked on a flat floor at the bird's foot
         // line, because what is under test is the meeting, not the
         // level's terrace.
-        let floor = c.y as i32;
+        let floor = c.foot_line as i32;
         let flat = Terrain::from_polylines(
             &[vec![PointI32 { left: 0, top: floor }, PointI32 { left: 2240, top: floor }]],
             world_h,
@@ -1702,16 +1702,16 @@ mod tests {
         for _ in 0..8 {
             walking.step(&still, &flat, 2240.0);
         }
-        assert!((walking.y - floor as f32).abs() < 2.0, "he is standing on the floor at {floor}");
+        assert!((walking.foot_line - floor as f32).abs() < 2.0, "he is standing on the floor at {floor}");
         let walking_left = crate::lion::StepInput { dir: -1, push: -1, ..Default::default() };
         for _ in 0..120 {
             walking.step(&walking_left, &flat, 2240.0);
             push_lion_off_bodies(&mut walking, std::slice::from_mut(&mut c), &m.objects, &his_box);
         }
         assert!(
-            walking.x > edge - 12.0,
+            walking.centre > edge - 12.0,
             "120 steps of walking at a bird never carried him through it: he stopped at {}",
-            walking.x
+            walking.centre
         );
     }
 }

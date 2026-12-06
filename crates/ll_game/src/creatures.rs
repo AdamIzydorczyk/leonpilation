@@ -13,7 +13,7 @@
 //! any speed and a standing creature freezes mid-pose. Time-fed states
 //! (A_ATAK, A_DOSTAL, …) carry real ms and play on the clock.
 //!
-//! Physics body: `y` is the rest frame's bottom line (its foot). That
+//! Physics body: `foot_line` is the rest frame's bottom line (its foot). That
 //! makes the resting draw position byte-identical to the authored
 //! placement — `pos.top + h_rest - h_rest == pos.top` — while giving the
 //! swept landing a true foot to land with.
@@ -206,7 +206,7 @@ pub enum LionStance {
 struct NamedReaction {
     blow: LionBlow,
     anim: usize,
-    len: f32,
+    duration: f32,
     ask: Option<(u32, f32)>,
 }
 
@@ -219,7 +219,7 @@ fn named_reactions(obj: &PlacedObject, t: &Tunables) -> Vec<NamedReaction> {
         Some(NamedReaction {
             blow,
             anim: i,
-            len: anim_seconds(&obj.anims[i], t.fallback_state_seconds),
+            duration: anim_seconds(&obj.anims[i], t.fallback_state_seconds),
             ask: ask_at(Some(&obj.anims[i])),
         })
     };
@@ -264,7 +264,7 @@ pub fn rest_frame(obj: &PlacedObject) -> usize {
 }
 
 /// The actor spawn: physics `y` at the rest frame's bottom line, so
-/// the resting draw (`foot_y - frame.height`) lands exactly at the
+/// the resting draw (`foot_line - frame.height`) lands exactly at the
 /// authored `pos.top` — props and actors share one placement semantics.
 pub fn spawn_pos(obj: &PlacedObject, rest_frame_h: i32) -> (f32, f32) {
     (obj.pos.left as f32, obj.pos.top as f32 + rest_frame_h as f32)
@@ -295,20 +295,20 @@ pub fn catch_in_the_ground(c: &mut Creature, terrain: &Terrain) {
         return;
     }
     // Anything at all at or under the feet: the body already stands.
-    if terrain.surface_below(c.x, c.y - 1.0, c.y + crate::lion::STEP_TOL).is_some() {
+    if terrain.surface_below(c.centre, c.foot_line - 1.0, c.foot_line + crate::lion::STEP_TOL).is_some() {
         return;
     }
     // Only the ground the body itself fits under — no surface higher
     // above the feet than the top of its own art.
-    if let Some((seg, y)) = terrain.surface_above(c.x, c.y, c.top_off) {
+    if let Some((seg, y)) = terrain.surface_above(c.centre, c.foot_line, c.top_off) {
         log::debug!(
             "the body at ({:.0},{:.0}) stands under the ground it was placed under: the surface at {:.0} catches it",
-            c.x,
-            c.y,
+            c.centre,
+            c.foot_line,
             y
         );
-        c.y = y;
-        c.vy = 0.0;
+        c.foot_line = y;
+        c.speed_down = 0.0;
         c.grounding = Some(seg);
     }
 }
@@ -328,10 +328,10 @@ pub struct Creature {
     /// Index into `manifest.objects`; the draw path reads art from there.
     pub src_index: usize,
     /// Foot position (physics body), world px, y down.
-    pub x: f32,
-    pub y: f32,
-    pub vx: f32,
-    pub vy: f32,
+    pub centre: f32,
+    pub foot_line: f32,
+    pub speed_across: f32,
+    pub speed_down: f32,
     pub facing: Facing,
 
     spawn: (f32, f32),
@@ -668,10 +668,10 @@ impl Creature {
         let spawn = if swimmer { (obj.pos.left as f32, obj.pos.top as f32) } else { spawn_pos(obj, rest_frame.1) };
         Some(Self {
             src_index,
-            x: spawn.0,
-            y: spawn.1,
-            vx: 0.0,
-            vy: 0.0,
+            centre: spawn.0,
+            foot_line: spawn.1,
+            speed_across: 0.0,
+            speed_down: 0.0,
             facing: Facing::Left, // '-n' art's natural pose faces left
             spawn,
             bounds: (bounds[0] as f32, bounds[1] as f32),
@@ -765,7 +765,7 @@ impl Creature {
     /// shoves, it does not hurt. He clears it by jumping over it, and
     /// the rectangle is only as wide as the creature's own drawn frame.
     pub fn body_box(&self) -> (f32, f32, f32, f32) {
-        (self.x - self.half_w, self.y - self.top_off, self.x + self.half_w, self.y)
+        (self.centre - self.half_w, self.foot_line - self.top_off, self.centre + self.half_w, self.foot_line)
     }
 
     /// Where its blow answers from while the attack runs: its own body,
@@ -874,7 +874,7 @@ impl Creature {
     pub fn throwing_hand(&self) -> (f32, f32) {
         let b = self.body_box();
         let dir = if self.facing == Facing::Right { 1.0 } else { -1.0 };
-        (self.x + dir * self.half_w, b.1 + (b.3 - b.1) * 0.25)
+        (self.centre + dir * self.half_w, b.1 + (b.3 - b.1) * 0.25)
     }
 
     /// The point the throw this animal is making is aimed at: the middle
@@ -973,7 +973,7 @@ impl Creature {
             // its perch, and the player is meant to see it drop.
             if self.death_leaves_the_ground {
                 self.left_ground = self.grounding.take();
-                self.vy = 0.0;
+                self.speed_down = 0.0;
             }
         } else if gesturing {
             // THE GESTURE AN ANIMAL IS IN IS ITS OWN (2026-12-05, same
@@ -1040,7 +1040,7 @@ impl Creature {
     fn begin_reel(&mut self, blow: LionBlow) {
         let named = self.named_reactions.iter().find(|n| n.blow == blow).copied();
         self.hit_anim = named.map(|n| n.anim).or(self.hit_base);
-        self.hit_len = named.map_or(self.hit_base_len, |n| n.len);
+        self.hit_len = named.map_or(self.hit_base_len, |n| n.duration);
         self.ask_hurt = match named {
             // The variant plays its record's sound, or none — a named
             // reaction is not answered with the plain one's word.
@@ -1221,7 +1221,7 @@ impl Creature {
     /// shows — its perch has a gap in it, and its `A_DEAD` art is the
     /// animal under a parachute.
     pub fn left_the_level(&self, world_h: f32) -> bool {
-        self.phase != Phase::Alive && self.y > world_h
+        self.phase != Phase::Alive && self.foot_line > world_h
     }
 
     /// Whether this body's own death took it off the ground it stood on —
@@ -1336,11 +1336,11 @@ impl Creature {
     /// that is already dying has no post, and is left to fall away
     /// (`left_the_level`).
     fn return_to_post(&mut self, world_h: f32) {
-        if self.phase == Phase::Alive && self.y > world_h + self.t.pit_respawn_margin {
-            self.x = self.spawn.0;
-            self.y = self.spawn.1;
-            self.vx = 0.0;
-            self.vy = 0.0;
+        if self.phase == Phase::Alive && self.foot_line > world_h + self.t.pit_respawn_margin {
+            self.centre = self.spawn.0;
+            self.foot_line = self.spawn.1;
+            self.speed_across = 0.0;
+            self.speed_down = 0.0;
             self.grounding = None;
         }
     }
@@ -1380,8 +1380,8 @@ impl Creature {
     /// range it will not answer.
     fn noticed_the_lion(&self, lion: (f32, f32), terrain: &Terrain) -> bool {
         self.scope.0 > 0.0
-            && (lion.0 - self.x).abs() < self.scope.0
-            && (lion.1 - self.y).abs() < self.scope.1
+            && (lion.0 - self.centre).abs() < self.scope.0
+            && (lion.1 - self.foot_line).abs() < self.scope.1
             && (!self.ammo || !terrain.line_crosses_ground(self.throwing_hand(), lion_aim(lion)))
     }
 
@@ -1487,7 +1487,7 @@ impl Creature {
             // state runs `dir` is 0, so nothing else turns it again. This
             // is the same answer the engine already gives the catapult:
             // `Lion::launch` turns him toward what throws him.
-            self.facing = if lion.0 < self.x { Facing::Left } else { Facing::Right };
+            self.facing = if lion.0 < self.centre { Facing::Left } else { Facing::Right };
             // What the gesture is aimed with: its own body when the lion
             // stands where the body reaches, the thing it carries when he
             // does not. One throw per gesture, and the throw is asked of
@@ -1508,7 +1508,7 @@ impl Creature {
                 "actor {} starts its attack at the lion {} px to its {}: \
                  {:.2} s of rows, its bite out at {:.2}..{:.2} ({}){}",
                 self.src_index,
-                (lion.0 - self.x).abs().round() as i32,
+                (lion.0 - self.centre).abs().round() as i32,
                 if self.facing == Facing::Left { "left" } else { "right" },
                 self.attack_len,
                 from,
@@ -1644,22 +1644,22 @@ impl Creature {
         // gesture takes when it opens.
         let still = self.cap == 0.0;
         let mut dir = if self.swimmer || still { 0.0 } else { self.dir };
-        if !self.swimmer && !still && self.x <= self.bounds.0 {
+        if !self.swimmer && !still && self.centre <= self.bounds.0 {
             dir = 1.0;
-        } else if !self.swimmer && !still && self.x >= self.bounds.1 {
+        } else if !self.swimmer && !still && self.centre >= self.bounds.1 {
             dir = -1.0;
         }
         if self.attacking || self.phase != Phase::Alive {
             dir = 0.0;
         } else if noticed {
-            dir = (lion.0 - self.x).signum();
+            dir = (lion.0 - self.centre).signum();
         }
         if dir != 0.0 {
             self.dir = dir;
             self.facing = if dir < 0.0 { Facing::Left } else { Facing::Right };
         }
         // Authored acceleration toward the capped intent speed.
-        let prev_x = self.x;
+        let prev_x = self.centre;
         // A REVERSAL IS A REVERSAL, NOT A BRAKE (the user, 2026-12-05,
         // at the ZARIA.02 parrot: "parrot when rotating left and right
         // stuck for moment"). The bounds rule above flips the intent;
@@ -1675,12 +1675,12 @@ impl Creature {
         // the authored `F=` still governs from there. One rule for every
         // walker and flyer that turns — the rhino at `F=180` gets the
         // same 0.22 s of hang removed.
-        if dir != 0.0 && dir * self.vx < 0.0 {
-            self.vx = -self.vx;
+        if dir != 0.0 && dir * self.speed_across < 0.0 {
+            self.speed_across = -self.speed_across;
         }
-        self.vx = approach(self.vx, dir * self.cap, self.accel * dt);
-        self.x = (self.x + self.vx * dt).clamp(self.bounds.0, self.bounds.1);
-        self.moved += (self.x - prev_x).abs();
+        self.speed_across = approach(self.speed_across, dir * self.cap, self.accel * dt);
+        self.centre = (self.centre + self.speed_across * dt).clamp(self.bounds.0, self.bounds.1);
+        self.moved += (self.centre - prev_x).abs();
     }
 
     /// Vertical: only for creatures the script grounds (a CHECK_LN
@@ -1695,28 +1695,28 @@ impl Creature {
             // its hop, and a dying body's parachute is the ART
             // (`sep_death`'s frames ARE the bird hanging under one), not a
             // speed the engine invents for the fall.
-            self.vy = (self.vy + g * dt).min(MAX_FALL);
-            let prev_y = self.y;
+            self.speed_down = (self.speed_down + g * dt).min(MAX_FALL);
+            let prev_y = self.foot_line;
             if self.grounding.is_some() {
-                match terrain.support(self.x, prev_y, STEP_TOL) {
+                match terrain.support(self.centre, prev_y, STEP_TOL) {
                     Some((s, y)) => {
                         self.grounding = Some(s);
-                        self.y = y;
-                        self.vy = 0.0;
+                        self.foot_line = y;
+                        self.speed_down = 0.0;
                     }
                     None => self.grounding = None,
                 }
             }
             if self.grounding.is_none() {
-                self.y += self.vy * dt;
-                let landed = if self.vy > 0.0 {
-                    terrain.surface_below_ignoring(self.x, prev_y - 0.01, self.y, self.left_ground)
+                self.foot_line += self.speed_down * dt;
+                let landed = if self.speed_down > 0.0 {
+                    terrain.surface_below_ignoring(self.centre, prev_y - 0.01, self.foot_line, self.left_ground)
                 } else {
                     None
                 };
                 if let Some((s, y)) = landed {
-                    self.y = y;
-                    self.vy = 0.0;
+                    self.foot_line = y;
+                    self.speed_down = 0.0;
                     self.grounding = Some(s);
                 }
             }

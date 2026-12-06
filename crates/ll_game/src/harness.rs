@@ -123,7 +123,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     for c in &mut creatures {
         creatures::catch_in_the_ground(c, &terrain);
     }
-    let lion_pos = (lion.x, lion.y);
+    let lion_pos = (lion.centre, lion.foot_line);
     let ticks = (args.sim / PHYS_DT).round() as u64;
     for t in 0..ticks {
         for c in &mut creatures {
@@ -175,7 +175,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
             let (anim_i, frame, mirrored, x, y) = match c {
                 Some(c) => {
                     let (a, f, m) = c.current_frame(obj);
-                    (a, f, m, c.x, c.y)
+                    (a, f, m, c.centre, c.foot_line)
                 }
                 None => {
                     let anim_i = obj.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);

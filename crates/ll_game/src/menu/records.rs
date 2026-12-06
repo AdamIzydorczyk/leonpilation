@@ -291,7 +291,7 @@ fn compose_rgba(placed: &[(i32, i32, [u8; 4])]) -> Option<Composed> {
         rgba[p + 2] = *b;
         rgba[p + 3] = *a;
     }
-    Some(Composed { rgba, w, h, anchor: [-min_x, -min_y] })
+    Some(Composed { rgba, width: w, height: h, anchor: [-min_x, -min_y] })
 }
 
 /// Read the map's records from `<data>/ANIMACJE`, decoded at play time
@@ -750,11 +750,11 @@ mod tests {
         let Some(path) = container() else { return };
         let art = read_art_raw(path.parent().unwrap(), 3);
         let stands = |c: &Composed| (-c.anchor[0], -c.anchor[1]);
-        let middle = |c: &Composed| (stands(c).0 + c.w as i32 / 2, stands(c).1 + c.h as i32 / 2);
+        let middle = |c: &Composed| (stands(c).0 + c.width as i32 / 2, stands(c).1 + c.height as i32 / 2);
 
         // The form: one panel, its own title, labels and tracks.
         let form = art.form.as_ref().expect("the OPCJE form reads");
-        assert_eq!((form.w, form.h), (242, 129), "the form is the panel the record draws");
+        assert_eq!((form.width, form.height), (242, 129), "the form is the panel the record draws");
         assert_eq!(stands(form), (39, 4), "and it stands where its own anchor says");
 
         // The form's labels are RIGHT-ALIGNED on one edge: measured
@@ -765,7 +765,7 @@ mod tests {
         // column at frame x=158 (screen 197). The fifth row's authored
         // label obeys that same edge.
         let green = |x: usize, y: usize| -> bool {
-            let p = (y * form.w + x) * 4;
+            let p = (y * form.width + x) * 4;
             let (r, g, b) = (form.rgba[p], form.rgba[p + 1], form.rgba[p + 2]);
             g > 150 && r < 120 && b < 120
         };
@@ -791,8 +791,12 @@ mod tests {
                 // thickened — one px wider on each side. That is what
                 // makes frames 0/1 and 2/3 one word's pair, and 0..1 the
                 // word the record put up first.
-                assert_eq!(em.w, plain.w + 2, "{kind} {which}: the emphasized frame is the same word, outlined");
-                assert_eq!(em.h, plain.h + 1, "{kind} {which}: and one px taller");
+                assert_eq!(
+                    em.width,
+                    plain.width + 2,
+                    "{kind} {which}: the emphasized frame is the same word, outlined"
+                );
+                assert_eq!(em.height, plain.height + 1, "{kind} {which}: and one px taller");
                 assert!(stands(em).0 < stands(plain).0, "the outlined word keeps its centre");
             }
         }
@@ -801,14 +805,14 @@ mod tests {
         // the shorter ("nie" under "tak"). The widths are the records'.
         let d = &art.values.difficulty;
         let n = &art.values.yes_no;
-        let w = |c: &Option<WordArt>| c.as_ref().unwrap().plain.as_ref().unwrap().w;
+        let w = |c: &Option<WordArt>| c.as_ref().unwrap().plain.as_ref().unwrap().width;
         assert!(w(&d.off) > w(&d.on), "the difficulty pair stands trudny first ({}, {})", w(&d.off), w(&d.on));
         assert!(w(&n.off) < w(&n.on), "the yes/no pair stands nie first ({}, {})", w(&n.off), w(&n.on));
 
         // Where they stand: the panel's value column, on the rows the
         // screen draws them on. One pair per kind, never per row — the
         // form reuses one column for every answer.
-        let col = |c: &Composed| (-c.anchor[0]) >= 150 && (-c.anchor[0]) + c.w as i32 <= 290;
+        let col = |c: &Composed| (-c.anchor[0]) >= 150 && (-c.anchor[0]) + c.width as i32 <= 290;
         let on_row = |c: &Composed, row: usize| (middle(c).1 - OPTION_ROWS[row][1]).abs() <= 1;
         for pair in [&d.off, &d.on] {
             let c = pair.as_ref().unwrap().plain.as_ref().unwrap();
@@ -844,7 +848,7 @@ mod tests {
         for which in [&art.slider.plain, &art.slider.emphasis] {
             let c = which.as_ref().expect("the block carries the bars' knob");
             assert!(c.anchor[0] > 0 && c.anchor[1] > 0, "the knob is anchored inside itself");
-            let off = (c.anchor[0] * 2 - c.w as i32, c.anchor[1] * 2 - c.h as i32);
+            let off = (c.anchor[0] * 2 - c.width as i32, c.anchor[1] * 2 - c.height as i32);
             assert!(off.0.abs() <= 3 && off.1.abs() <= 3, "and its anchor is its middle: {off:?} off");
         }
     }
@@ -880,12 +884,12 @@ mod tests {
             let c = part.as_ref().expect("a frame of the chapter chain");
             let (x, y) = at(c);
             assert!(
-                x >= 0 && y >= 0 && x + c.w as i32 <= BACK_W as i32 && y + c.h as i32 <= BACK_H as i32,
+                x >= 0 && y >= 0 && x + c.width as i32 <= BACK_W as i32 && y + c.height as i32 <= BACK_H as i32,
                 "the frame stands on the map"
             );
         }
-        assert!(one.pose.as_ref().unwrap().w >= 16, "a whole arrow, not a speck");
-        assert!(one.name.as_ref().unwrap().w > one.name.as_ref().unwrap().h * 3, "a NAME is wide lettering");
+        assert!(one.pose.as_ref().unwrap().width >= 16, "a whole arrow, not a speck");
+        assert!(one.name.as_ref().unwrap().width > one.name.as_ref().unwrap().height * 3, "a NAME is wide lettering");
     }
 
     /// One frame of a chain, decoded to the facts the pin asks: the

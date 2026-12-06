@@ -569,7 +569,7 @@ impl World {
         wd.sound = sound::Sound::open(args.bundle(), &level.manifest, args.mute, audio);
         let (ww, wh) = world_size(&level);
         let (vw, vh) = cam_view(args.world_view, zoom, (ww, wh));
-        let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh, wd.tunables);
+        let cam = FollowCam::new(lion.centre, lion.foot_line, vw, vh, ww, wh, wd.tunables);
 
         wd.level = Some(level);
         wd.lion = Some(lion);

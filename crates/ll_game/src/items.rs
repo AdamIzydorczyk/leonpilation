@@ -121,7 +121,7 @@ impl ItemKind {
 }
 
 /// One collectible lying on the map. `(x, y)` is its foot point and
-/// `top`/`half_w` are the rest of the box its OWN drawn frame says it
+/// `top`/`half_width` are the rest of the box its OWN drawn frame says it
 /// has — derived from the placement, the frame's size and its source
 /// anchor, so the box matches exactly what the object pipeline paints.
 /// Collecting is one question with one answer: the lion's model —
@@ -135,12 +135,12 @@ impl ItemKind {
 /// shouldnt" ended.
 pub struct WorldItem {
     pub kind: ItemKind,
-    pub x: f32,
-    pub y: f32,
+    pub centre: f32,
+    pub foot_line: f32,
     /// The picture's own box: top edge and half width, from the frame
-    /// this placement draws. The bottom edge is `y`, the foot point.
+    /// this placement draws. The bottom edge is `foot_line`, the foot point.
     top: f32,
-    half_w: f32,
+    half_width: f32,
     pub src_index: Option<usize>,
     taken: bool,
 }
@@ -157,7 +157,7 @@ impl WorldItem {
         let x = o.pos.left as f32 - an.left as f32 + f.width as f32 / 2.0;
         let y = top + f.height as f32;
         let half_w = f.width as f32 / 2.0;
-        Some(Self { kind, x, y, top, half_w, src_index: Some(index), taken: false })
+        Some(Self { kind, centre: x, foot_line: y, top, half_width: half_w, src_index: Some(index), taken: false })
     }
 
     /// THE ONE ASK: the lion's model meeting the picture. His box is
@@ -192,7 +192,10 @@ impl WorldItem {
         // the lowest foot it touched.
         let (left, right) = (from.0.min(to.0) - BODY_HALF, from.0.max(to.0) + BODY_HALF);
         let (high, low) = (from.1.min(to.1) - BODY_TOP, from.1.max(to.1));
-        let meets = right > self.x - self.half_w && left < self.x + self.half_w && low > self.top && high < self.y;
+        let meets = right > self.centre - self.half_width
+            && left < self.centre + self.half_width
+            && low > self.top
+            && high < self.foot_line;
         if !meets {
             return false;
         }
@@ -400,7 +403,7 @@ mod tests {
     fn picture_of(m: &Manifest, x: i32, y: i32) -> (f32, f32, f32, f32) {
         let items = authored_pickups(m);
         let it = picture_at(m, &items, x, y);
-        (it.x, it.y, it.half_w, it.y - it.top)
+        (it.centre, it.foot_line, it.half_width, it.foot_line - it.top)
     }
 
     /// The level's own ground directly over a point — the test's reading
@@ -457,7 +460,7 @@ mod tests {
         let sheet = m.sheets.iter().find(|s| s.name == a.sheet).unwrap();
         let f = &sheet.frames[a.frame as usize];
         assert_eq!(
-            (stick.x, stick.y),
+            (stick.centre, stick.foot_line),
             (
                 o.pos.left as f32 - f.source_anchor.left as f32 + f.width as f32 / 2.0,
                 o.pos.top as f32 - f.source_anchor.top as f32 + f.height as f32,
@@ -468,7 +471,15 @@ mod tests {
     /// A fruit with a typed picture box — only for the geometry of
     /// `collect` itself; everything level-shaped uses `picture_at`.
     fn fruit(x: f32, y: f32, w: f32, h: f32) -> WorldItem {
-        WorldItem { kind: ItemKind::Coconut, x, y, top: y - h, half_w: w / 2.0, src_index: None, taken: false }
+        WorldItem {
+            kind: ItemKind::Coconut,
+            centre: x,
+            foot_line: y,
+            top: y - h,
+            half_width: w / 2.0,
+            src_index: None,
+            taken: false,
+        }
     }
 
     #[test]
@@ -569,7 +580,7 @@ mod tests {
         let under = authored_pickups(&m)
             .iter()
             .filter(|i| i.kind == ItemKind::Coconut)
-            .filter(|i| ground_over(&m, i.x, i.top))
+            .filter(|i| ground_over(&m, i.centre, i.top))
             .count();
         assert_eq!(under, 5, "5 of the level's 23 fruit hang under a surface; the other 18 hang in open air");
     }
@@ -752,7 +763,7 @@ mod tests {
         let sheet = m.sheets.iter().find(|s| s.name == a.sheet).expect("the level carries that sheet");
         let f = sheet.frames.get(a.frame as usize).expect("the level names a frame its sheet holds").clone();
         assert_eq!(
-            (it.x, it.y),
+            (it.centre, it.foot_line),
             (
                 o.pos.left as f32 - f.source_anchor.left as f32 + f.width as f32 / 2.0,
                 o.pos.top as f32 - f.source_anchor.top as f32 + f.height as f32
@@ -764,11 +775,20 @@ mod tests {
         // holds: no band, no second place.
         let mut picked = WorldItem::at(ItemKind::Berlo, &m, src).expect("the placement derives a pickable");
         assert!(
-            !picked.collect((picked.x - 400.0, picked.y - 10.0), (picked.x - 200.0, picked.y - 10.0)),
+            !picked.collect(
+                (picked.centre - 400.0, picked.foot_line - 10.0),
+                (picked.centre - 200.0, picked.foot_line - 10.0)
+            ),
             "walking past the picture without meeting it takes nothing"
         );
-        assert!(picked.collect((picked.x - 20.0, picked.y - 10.0), (picked.x, picked.y)), "meeting it takes it");
-        assert!(!picked.collect((picked.x, picked.y), (picked.x + 1.0, picked.y)), "and it is taken once");
+        assert!(
+            picked.collect((picked.centre - 20.0, picked.foot_line - 10.0), (picked.centre, picked.foot_line)),
+            "meeting it takes it"
+        );
+        assert!(
+            !picked.collect((picked.centre, picked.foot_line), (picked.centre + 1.0, picked.foot_line)),
+            "and it is taken once"
+        );
         assert_eq!(ItemKind::Berlo.tools_frame(), None, "no belt slot ever shows a scepter");
     }
 }

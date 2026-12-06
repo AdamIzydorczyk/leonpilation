@@ -1201,8 +1201,8 @@ fn answer_a_body(
             log::info!(
                 "gadget {} shakes: its `A_SHAKE` answers the touch at ({:.0},{:.0})",
                 obj.kind.to_lowercase(),
-                lion.x,
-                lion.y
+                lion.centre,
+                lion.foot_line
             );
         }
         return;
@@ -1373,8 +1373,13 @@ fn shake_a_brush(
 /// of branch close leafs" (2026-12-05). The walk is a stand; only a body the
 /// surface does not hold is brushing it.
 fn plant_body_asks(b: (f32, f32, f32, f32), surface: &[PointI32], lion: &Lion) -> bool {
-    let on_its_own_ground = lion.grounded() && feet_on_polyline(surface, lion.x, lion.y, crate::lion::STEP_TOL);
-    !on_its_own_ground && lion.y > b.1 && lion.y - 56.0 < b.3 && lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2
+    let on_its_own_ground =
+        lion.grounded() && feet_on_polyline(surface, lion.centre, lion.foot_line, crate::lion::STEP_TOL);
+    !on_its_own_ground
+        && lion.foot_line > b.1
+        && lion.foot_line - 56.0 < b.3
+        && lion.centre + 20.0 > b.0
+        && lion.centre - 20.0 < b.2
 }
 
 /// The catapult lets go: the full cocking gesture first, the impulse
@@ -1382,11 +1387,15 @@ fn plant_body_asks(b: (f32, f32, f32, f32), surface: &[PointI32], lion: &Lion) -
 /// on the plant (`still_on`); if he left it mid-gesture the cycle
 /// completes into nothing.
 fn catapult_throw(obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
-    let still_on = gadget_box(level, obj, 0, obj.anims[0].mirrored)
-        .is_some_and(|b| lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2 && lion.y > b.1 - 40.0 && lion.y < b.1 + 60.0);
+    let still_on = gadget_box(level, obj, 0, obj.anims[0].mirrored).is_some_and(|b| {
+        lion.centre + 20.0 > b.0
+            && lion.centre - 20.0 < b.2
+            && lion.foot_line > b.1 - 40.0
+            && lion.foot_line < b.1 + 60.0
+    });
     if still_on {
         lion.launch(props.fling_velocity, props.fling_drift_x);
-        log::info!("catapult fling at ({:.0},{:.0})", lion.x, lion.y);
+        log::info!("catapult fling at ({:.0},{:.0})", lion.centre, lion.foot_line);
     } else {
         log::debug!("catapult throw cancelled: the lion left the plant");
     }
@@ -1400,9 +1409,14 @@ fn carry_on_winding(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &
     let Some(b) = gadget_box(level, obj, frame, mirrored) else {
         return;
     };
-    if lion.vy >= 0.0 && lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2 && lion.y >= b.1 - 6.0 && lion.y <= b.1 + 30.0 {
-        lion.y = b.1;
-        lion.vy = 0.0;
+    if lion.speed_down >= 0.0
+        && lion.centre + 20.0 > b.0
+        && lion.centre - 20.0 < b.2
+        && lion.foot_line >= b.1 - 6.0
+        && lion.foot_line <= b.1 + 30.0
+    {
+        lion.foot_line = b.1;
+        lion.speed_down = 0.0;
         lion.set_temp_ground();
     }
 }
@@ -1484,7 +1498,7 @@ fn the_water_lands_on(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion, prop
             }
             let (frame, mirrored) = g.current_frame(obj);
             let b = gadget_box(level, obj, frame, mirrored)?;
-            if pour_reaches((lion.x, lion.y), b, obj.pos.top as f32, props.pour_reach, props.pour_up) {
+            if pour_reaches((lion.centre, lion.foot_line), b, obj.pos.top as f32, props.pour_reach, props.pour_up) {
                 Some(g.src_index)
             } else {
                 None
@@ -1642,13 +1656,13 @@ fn spring_the_jump(
         return;
     }
     let surface = plant_surface(obj, art);
-    let on_it = lion.grounded() && feet_on_polyline(&surface, lion.x, lion.y, crate::lion::STEP_TOL);
+    let on_it = lion.grounded() && feet_on_polyline(&surface, lion.centre, lion.foot_line, crate::lion::STEP_TOL);
     let landing = on_it && g.falling_onto;
-    g.falling_onto = !lion.grounded() && lion.vy > 0.0;
+    g.falling_onto = !lion.grounded() && lion.speed_down > 0.0;
     // Where the picture bends is where the branch throws. No measured bend:
     // the whole surface, which is what the engine asked before the art was
     // read, and what a plant with no throw frames still asks.
-    let throws = plant_throw_span(art).is_none_or(|(from, to)| (from..=to).contains(&lion.x));
+    let throws = plant_throw_span(art).is_none_or(|(from, to)| (from..=to).contains(&lion.centre));
     let (lift, its_step) = asked_by_this_branch(plan, g.src_index, lion, props);
     // HIS FLIGHT IS OVER WHEN HIS FEET FIND GROUND — anywhere, not only this
     // plant's line. Until then he is the body this branch threw, and nothing
@@ -1683,8 +1697,8 @@ fn spring_the_jump(
         log::info!(
             "the grown plant springs: its `A_JUMP` answers the landing on it at ({:.0},{:.0}), \
              the lion let go at {lift:.0} px/s",
-            lion.x,
-            lion.y
+            lion.centre,
+            lion.foot_line
         );
     } else if landing && throws && !its_step {
         log::info!(
@@ -1749,7 +1763,7 @@ pub(crate) fn feet_on_a_plant(lion: &Lion, plants: &[(&PlacedObject, Option<&cra
 fn feet_on_this_plant(lion: &Lion, obj: &PlacedObject, art: Option<&crate::plant_art::PlantArt>) -> bool {
     is_plant(&obj.kind)
         && obj.collision.len() >= 2
-        && feet_on_polyline(&plant_surface(obj, art), lion.x, lion.y, crate::lion::STEP_TOL)
+        && feet_on_polyline(&plant_surface(obj, art), lion.centre, lion.foot_line, crate::lion::STEP_TOL)
 }
 
 /// WHICH OF ITS THREE DEFLECTIONS A LANDING ASKS (2026-12-04, the user,
@@ -1853,28 +1867,28 @@ fn spring_the_rope(
     if !is_rope_spring(&obj.kind) {
         return;
     }
-    let Some((line_y, at)) = rope_surface(g, obj, art, lion.x, props) else {
+    let Some((line_y, at)) = rope_surface(g, obj, art, lion.centre, props) else {
         g.feet_above_line = false;
         return;
     };
-    let crossing = lion.vy > 0.0 && g.feet_above_line && lion.y >= line_y;
-    g.feet_above_line = lion.y < line_y;
+    let crossing = lion.speed_down > 0.0 && g.feet_above_line && lion.foot_line >= line_y;
+    g.feet_above_line = lion.foot_line < line_y;
     let in_spring = (props.spring_start..=props.spring_stop).contains(&at);
-    let asked = deflection_ask(obj, art, lion.x);
+    let asked = deflection_ask(obj, art, lion.centre);
     if !crossing || !in_spring || !g.answer(obj, asked) {
         return;
     }
     // The rope takes him: held on the line its own picture draws, the
     // throw coming with its own recoil row.
     g.catch_lion();
-    lion.y = line_y;
-    lion.vy = 0.0;
+    lion.foot_line = line_y;
+    lion.speed_down = 0.0;
     lion.set_temp_ground();
     g.held_surface = Some(line_y);
     log::info!(
         "the rope takes the landing at ({:.0},{:.0}): its `{}` asks, the lion is held on the line its picture draws",
-        lion.x,
-        lion.y,
+        lion.centre,
+        lion.foot_line,
         obj.anims[g.state_index()].state
     );
 }
@@ -1888,14 +1902,14 @@ fn spring_the_rope(
 /// the 8 px the throw has always asked). Above it, he is on it only as
 /// far as the line came to HIM: the distance its surface moved under him
 /// since the last tick — `Gadget::held_surface`, the picture's own step,
-/// never a typed slack. A body rising on his own key (`vy < 0.0`) has
+/// never a typed slack. A body rising on his own key (`speed_down < 0.0`) has
 /// left: the hold keeps its bed under him, it does not reel him in.
 fn on_the_line(g: &Gadget, surface: f32, lion: &Lion, slack: f32) -> bool {
-    let above = surface - lion.y;
+    let above = surface - lion.foot_line;
     if above <= slack {
         return true;
     }
-    if lion.vy < 0.0 {
+    if lion.speed_down < 0.0 {
         return false;
     }
     let step = g.held_surface.map_or(0.0, |was| (surface - was).abs());
@@ -1948,13 +1962,13 @@ fn carry_on_rope(
     lion: &mut Lion,
     props: &Tunables,
 ) {
-    let Some((surface, _)) = rope_surface(g, obj, art, lion.x, props) else {
+    let Some((surface, _)) = rope_surface(g, obj, art, lion.centre, props) else {
         g.held_surface = None;
         return;
     };
     if on_the_line(g, surface, lion, 2.0) {
-        lion.y = surface;
-        lion.vy = 0.0;
+        lion.foot_line = surface;
+        lion.speed_down = 0.0;
         lion.set_temp_ground();
     }
     g.held_surface = Some(surface);
@@ -1987,20 +2001,20 @@ fn rope_throw(
     props: &Tunables,
 ) {
     let still_on =
-        rope_surface(g, obj, art, lion.x, props).is_some_and(|(surface, _)| on_the_line(g, surface, lion, 8.0));
+        rope_surface(g, obj, art, lion.centre, props).is_some_and(|(surface, _)| on_the_line(g, surface, lion, 8.0));
     if !still_on {
         log::debug!("the rope's throw cancelled: the lion left the line");
         return;
     }
     let lift = props.rope_bounce;
     lion.bounce(lift);
-    lion.vx = 0.0;
+    lion.speed_across = 0.0;
     let height = lift * lift / (2.0 * props.gravity_rise);
     log::info!(
         "the rope throws: its `{}` recoil lets the lion go at ({:.0},{:.0}) at {lift:.0} px/s, {height:.0} px up",
         obj.anims[g.state_index()].state,
-        lion.x,
-        lion.y
+        lion.centre,
+        lion.foot_line
     );
 }
 
@@ -2029,22 +2043,25 @@ pub(crate) fn gadget_touches(
         return false;
     }
     if kind.eq_ignore_ascii_case("KATAPULT") {
-        return lion.vy > 0.0
-            && lion.y > b.1 - 8.0
-            && lion.y < b.1 + 24.0
-            && (lion.x - (b.0 + b.2) / 2.0).abs() < ((b.2 - b.0) / 2.0 - 4.0).max(8.0);
+        return lion.speed_down > 0.0
+            && lion.foot_line > b.1 - 8.0
+            && lion.foot_line < b.1 + 24.0
+            && (lion.centre - (b.0 + b.2) / 2.0).abs() < ((b.2 - b.0) / 2.0 - 4.0).max(8.0);
     }
     if kind.eq_ignore_ascii_case("PALMA") {
         // Palms are platforms: their sway starts on REAL contact
         // only — body inside the art box, no halo — and
         // `Gadget::contact` fires exactly one sway cycle per brush.
-        return lion.y > b.1 && lion.y - 56.0 < b.3 && lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2;
+        return lion.foot_line > b.1
+            && lion.foot_line - 56.0 < b.3
+            && lion.centre + 20.0 > b.0
+            && lion.centre - 20.0 < b.2;
     }
     // Shared body-vs-box test; `slack_x` widens the horizontal span
     // (ladders/ropes are thin props — their trigger zone reaches
     // ~25 px beyond the art box so a gentle aimed hop taps them).
-    let in_y = lion.y > b.1 - 58.0 && lion.y - 56.0 < b.3;
-    let x_overlap = |slack_x: f32| lion.x + 20.0 + slack_x > b.0 && lion.x - 20.0 - slack_x < b.2;
+    let in_y = lion.foot_line > b.1 - 58.0 && lion.foot_line - 56.0 < b.3;
+    let x_overlap = |slack_x: f32| lion.centre + 20.0 + slack_x > b.0 && lion.centre - 20.0 - slack_x < b.2;
     // `DRABINKA` ladders ask the same test as the ropes: the lion's body
     // meets the hanging art, on foot or from a jump below it. That was
     // once narrowed to "only a catapult-launched arc" from ZARIA.01's
@@ -2100,7 +2117,7 @@ pub(crate) fn gadget_touches(
 /// rope at (525,525) is asked at the foot of an arc, not from a
 /// platform).
 fn ladder_asks_from_below(b: (f32, f32, f32, f32), lion: &Lion, terrain: &crate::terrain::Terrain) -> bool {
-    lion.y <= b.3 || stands_on_the_platform_it_hangs_over(b, lion, terrain)
+    lion.foot_line <= b.3 || stands_on_the_platform_it_hangs_over(b, lion, terrain)
 }
 
 /// WHETHER THE GROUND THIS BODY STANDS ON IS THE PLATFORM THE LADDER HANGS
@@ -2126,7 +2143,7 @@ fn stands_on_the_platform_it_hangs_over(
     terrain: &crate::terrain::Terrain,
 ) -> bool {
     terrain
-        .surface_below(lion.x, lion.y - 1.0, b.3 + crate::lion::JUMP_APEX_PX)
+        .surface_below(lion.centre, lion.foot_line - 1.0, b.3 + crate::lion::JUMP_APEX_PX)
         .is_some_and(|(_, y)| y - b.3 <= crate::lion::JUMP_APEX_PX)
 }
 
@@ -2204,7 +2221,10 @@ pub(crate) fn climb_zone(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion) -
 /// grip window inside `Lion::step` (the lesson of the ladder parity
 /// bug: a narrower offer silently eats grips).
 pub(crate) fn in_reach(lion: &Lion, z: &ClimbZone) -> bool {
-    lion.x > z.left - 18.0 && lion.x < z.right + 18.0 && lion.y > z.top - 6.0 && lion.y - 56.0 < z.bottom + 6.0
+    lion.centre > z.left - 18.0
+        && lion.centre < z.right + 18.0
+        && lion.foot_line > z.top - 6.0
+        && lion.foot_line - 56.0 < z.bottom + 6.0
 }
 
 #[cfg(test)]

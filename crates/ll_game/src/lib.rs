@@ -779,7 +779,7 @@ impl Game {
             // sweeps the lion's box along the step he takes, so the ask
             // is the model meeting the picture, not the model arriving
             // beside it (`WorldItem::collect`).
-            let lion_from = self.world.lion.as_ref().map_or((0.0, 0.0), |l| (l.x, l.y));
+            let lion_from = self.world.lion.as_ref().map_or((0.0, 0.0), |l| (l.centre, l.foot_line));
             self.step_lion(&input);
             self.step_bodies(lion_from);
             self.step_verbs(&input);
@@ -856,7 +856,7 @@ impl Game {
         else {
             return;
         };
-        let lion_pos = (lion.x, lion.y);
+        let lion_pos = (lion.centre, lion.foot_line);
         let (_, wh) = world_size(level);
         // The level's ending is a cutscene: while the departure
         // runs, no animal chases or bites a lion who has left the
@@ -935,11 +935,16 @@ impl Game {
                 if it.kind == items::ItemKind::Berlo {
                     log::info!(
                         "collected the berlo at ({:.0},{:.0}) — the run keeps {held}, and each one is one more chance",
-                        it.x,
-                        it.y
+                        it.centre,
+                        it.foot_line
                     );
                 } else {
-                    log::info!("collected {} at ({:.0},{:.0}) — holding {held}", it.kind.label(), it.x, it.y);
+                    log::info!(
+                        "collected {} at ({:.0},{:.0}) — holding {held}",
+                        it.kind.label(),
+                        it.centre,
+                        it.foot_line
+                    );
                 }
             }
         }
@@ -1002,7 +1007,7 @@ impl Game {
             .falls
             .iter()
             .filter(|f| f.flowing())
-            .map(|f| f.water_distance(lion.x, lion.y))
+            .map(|f| f.water_distance(lion.centre, lion.foot_line))
             .min_by(f32::total_cmp);
         match nearest {
             Some(px) => self.world.sound.stand("wodospad.wav", sound::carry(px, &self.world.tunables)),
@@ -1294,7 +1299,7 @@ impl Game {
             Action::LookDown => -1,
             _ => 0,
         };
-        cam.update(sim_dt, lion.x, lion.y, lion.vx, look, ww, wh);
+        cam.update(sim_dt, lion.centre, lion.foot_line, lion.speed_across, look, ww, wh);
     }
 
     /// Hand the picture to the window. `false` = no surface to draw on,
@@ -1672,8 +1677,8 @@ fn step_animal_throws(
             "the {} at ({:.0},{:.0}) throws what its own record carries: a {} leaves it at \
              ({hx:.0},{hy:.0}), aimed at ({ax:.0},{ay:.0}), {:.0} off the lion",
             kind_of(objects, c.src_index),
-            c.x,
-            c.y,
+            c.centre,
+            c.foot_line,
             kind_of(objects, record.src_index),
             c.attack_damage(),
         );
@@ -1801,7 +1806,7 @@ fn frame_box(
 fn creature_states(creatures: &[Creature], objects: &[ll_cook::manifest::PlacedObject]) -> String {
     creatures
         .iter()
-        .map(|c| format!("{}@({:.0},{:.0})", objects[c.src_index].kind.to_lowercase(), c.x, c.y))
+        .map(|c| format!("{}@({:.0},{:.0})", objects[c.src_index].kind.to_lowercase(), c.centre, c.foot_line))
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -1829,12 +1834,12 @@ fn animal_left_behind(
 ) {
     for (i, _) in attached_pictures(manifest, &objects[c.src_index]) {
         if !left_behind.iter().any(|(j, ..)| *j == i) {
-            left_behind.push((i, c.x, c.y, c.facing));
+            left_behind.push((i, c.centre, c.foot_line, c.facing));
             log::info!(
                 "the {} leaves its picture at ({:.0},{:.0}), facing {:?}",
                 kind_of(objects, c.src_index),
-                c.x,
-                c.y,
+                c.centre,
+                c.foot_line,
                 c.facing
             );
         }
@@ -2185,7 +2190,13 @@ mod tests {
         let first = &boulders[0];
         assert!(first.side_walls(&m.objects[first.src_index]).is_none(), "a held stone presents no faces");
         assert_eq!(
-            terrain.wall_ahead(first.x - 80.0, first.x - 50.0, BODY_HALF, first.foot_y - BODY_TOP, first.foot_y),
+            terrain.wall_ahead(
+                first.centre - 80.0,
+                first.centre - 50.0,
+                BODY_HALF,
+                first.foot_line - BODY_TOP,
+                first.foot_line
+            ),
             None,
             "and nothing in the level stops him there yet"
         );
@@ -2210,21 +2221,21 @@ mod tests {
         }
         for b in &boulders {
             let obj = &m.objects[b.src_index];
-            let faces = b.side_walls(obj).unwrap_or_else(|| panic!("the route ends in its notch: x={}", b.x));
+            let faces = b.side_walls(obj).unwrap_or_else(|| panic!("the route ends in its notch: x={}", b.centre));
             assert_eq!(faces.len(), 2, "both of its sides");
-            assert!(faces.iter().all(|w| (w.bottom - b.foot_y).abs() < 0.01), "each face runs down to its feet");
+            assert!(faces.iter().all(|w| (w.bottom - b.foot_line).abs() < 0.01), "each face runs down to its feet");
             // Walking at its side, on the ground it stands on, he is
             // stopped AT the face rather than walking through the rock.
             let got = terrain
-                .wall_ahead(b.x - 80.0, b.x - 50.0, BODY_HALF, b.foot_y - BODY_TOP, b.foot_y)
+                .wall_ahead(b.centre - 80.0, b.centre - 50.0, BODY_HALF, b.foot_line - BODY_TOP, b.foot_line)
                 .expect("the stone in front of him is in his way");
-            let left = b.x - b.w / 2.0;
+            let left = b.centre - b.width / 2.0;
             assert!((got - left).abs() < 0.01, "stopped at the face at {left:.0}, not {got:.0}");
             // Standing on its top he is not inside its own band: the face
             // starts AT the top, so he walks across and off the edge.
-            let top = b.foot_y - b.h;
+            let top = b.foot_line - b.height;
             assert_eq!(
-                terrain.wall_ahead(b.x - 10.0, b.x + 10.0, BODY_HALF, top - BODY_TOP, top),
+                terrain.wall_ahead(b.centre - 10.0, b.centre + 10.0, BODY_HALF, top - BODY_TOP, top),
                 None,
                 "the top of the stone he stands on is not a wall"
             );
@@ -2587,7 +2598,7 @@ mod tests {
                 game.physics_tick(batch as f32 * PHYS_DT, 240, batch);
             }
             let lion = game.world.lion.as_ref().expect("the level stands a lion");
-            ended.push((game.phys_steps, lion.x, lion.y, lion.vy));
+            ended.push((game.phys_steps, lion.centre, lion.foot_line, lion.speed_down));
         }
         assert_eq!(ended[0], ended[1], "8 ticks a frame or 20: the same 240 steps, the same place to end them");
         assert_eq!(ended[0], ended[2], "and one tick a frame, the worst hitch, answers the same");

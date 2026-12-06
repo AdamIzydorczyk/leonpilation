@@ -199,18 +199,18 @@ fn the_grown_branch_throws_the_lion_that_lands_on_it() {
     walked.set_temp_ground();
     spring_the_jump(&mut g, &obj, None, None, &mut walked, &t);
     assert_eq!(g.state_index(), 2, "a step onto the branch is not the ask");
-    assert!(walked.vy >= 0.0, "and it throws nobody");
+    assert!(walked.speed_down >= 0.0, "and it throws nobody");
 
     // The landing: fall on him the tick before, feet on the line now.
     let mut falling = Lion::new(1400.0, 560.0, t);
-    falling.vy = 300.0;
+    falling.speed_down = 300.0;
     spring_the_jump(&mut g, &obj, None, None, &mut falling, &t);
     let mut landed = Lion::new(1400.0, 598.0, t);
     landed.set_temp_ground();
     spring_the_jump(&mut g, &obj, None, None, &mut landed, &t);
     assert_eq!(g.state_index(), 3, "the landing asks `[A_WAIT] A_JUMP(1)=K_GEN2`");
     let lift = t.jump_velocity + t.plant_spring;
-    assert_eq!(landed.vy, -lift, "and the branch lets go upward at {lift} px/s");
+    assert_eq!(landed.speed_down, -lift, "and the branch lets go upward at {lift} px/s");
     assert!(lift > t.fling_velocity, "higher than the cat, as asked: {lift} against {}", t.fling_velocity);
     let rows = rows::object_span_seconds(&obj.anims[3], TIME_FEED_SCALE);
     g.step(&obj, rows * 2.0);
@@ -230,11 +230,14 @@ fn the_grown_branch_throws_the_lion_that_lands_on_it() {
     let mut stood = Lion::new(1400.0, 598.0, t);
     stood.set_temp_ground();
     spring_the_jump(&mut g, &obj, None, None, &mut stood, &t);
-    assert!(stood.vy >= 0.0, "standing on it asks nothing");
+    assert!(stood.speed_down >= 0.0, "standing on it asks nothing");
     let mut leaping = Lion::new(1400.0, 590.0, t);
-    leaping.vy = -t.jump_velocity;
+    leaping.speed_down = -t.jump_velocity;
     spring_the_jump(&mut g, &obj, None, None, &mut leaping, &t);
-    assert_eq!(leaping.vy, -t.jump_velocity, "the jump off it is HIS jump — {lift} px/s is the landing's, not his");
+    assert_eq!(
+        leaping.speed_down, -t.jump_velocity,
+        "the jump off it is HIS jump — {lift} px/s is the landing's, not his"
+    );
     assert_eq!(g.state_index(), 2, "and the branch answers nothing: still `A_WAIT`, not mid-`A_JUMP`");
 }
 
@@ -326,7 +329,7 @@ fn a_plant_is_brushed_off_its_line_never_while_standing_on_it() {
     );
 
     let mut brushing = Lion::new(1353.0, 610.0, t);
-    brushing.vy = 200.0;
+    brushing.speed_down = 200.0;
     assert!(
         plant_body_asks(art, &obj.collision, &brushing),
         "a body in the picture, off its own line, brushes the leaves"
@@ -387,10 +390,10 @@ fn rope() -> PlacedObject {
 fn crosses_the_line(obj: &PlacedObject, x: f32, t: &Tunables) -> (Gadget, Lion) {
     let mut g = Gadget::from_placed(0, obj, *t).expect("the rope is built");
     let mut lion = Lion::new(x, 210.0, *t);
-    lion.vy = 400.0;
+    lion.speed_down = 400.0;
     spring_the_rope(&mut g, obj, None, &mut lion, t);
     assert_eq!(g.state_index(), 0, "a body ABOVE the line is never the ask");
-    lion.y = 236.0;
+    lion.foot_line = 236.0;
     spring_the_rope(&mut g, obj, None, &mut lion, t);
     (g, lion)
 }
@@ -417,7 +420,10 @@ fn the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line() {
     assert!(g.winding(), "and the rope takes him: the throw waits for its own art");
     let line_y =
         line_under(&obj.collision, x, line_runs_to(&obj.collision, t.spring_stop)).expect("the line is under him").0;
-    assert!((lion.y - line_y).abs() < 0.01 && lion.vy == 0.0, "held on the line, not thrown on the landing tick");
+    assert!(
+        (lion.foot_line - line_y).abs() < 0.01 && lion.speed_down == 0.0,
+        "held on the line, not thrown on the landing tick"
+    );
 
     // The rows play: through the bend nothing throws, and the
     // release lands on the record's own recoil row (row 5 of six).
@@ -443,7 +449,7 @@ fn the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line() {
         "let go on its recoil row, within the tick the clock steps at: {at:.3} s into a {cycle:.3} s cycle"
     );
     let lift = t.rope_bounce;
-    assert_eq!(lion.vy, -lift, "and the throw is the rope's own bump at {lift} px/s");
+    assert_eq!(lion.speed_down, -lift, "and the throw is the rope's own bump at {lift} px/s");
 
     // The gesture ends back at the rest, so a rope that has thrown
     // is waiting for the next body — a trampoline re-arms.
@@ -538,17 +544,17 @@ struct RopeRun {
 fn run_on_rope(obj: &PlacedObject, art: Option<&crate::rope_art::RopeArt>, t: &Tunables, input: &StepInput) -> RopeRun {
     let (mut g, mut lion) = rope_mid_throw(obj, t);
     let terrain = Terrain::from_polylines(&[floor_under_rope()], 600.0);
-    let line_y = line_under(&obj.collision, lion.x, line_runs_to(&obj.collision, t.spring_stop))
+    let line_y = line_under(&obj.collision, lion.centre, line_runs_to(&obj.collision, t.spring_stop))
         .expect("the line is under him")
         .0;
-    let mut run = RopeRun { caught: vec![lion.x], apex: 0.0, floor: None };
+    let mut run = RopeRun { caught: vec![lion.centre], apex: 0.0, floor: None };
     for _ in 0..(12.0 / PHYS_DT) as u32 {
         if step_together(&mut lion, input, &terrain, &mut g, obj, art, t) {
-            run.caught.push(lion.x);
+            run.caught.push(lion.centre);
         }
-        run.apex = run.apex.max(line_y - lion.y);
+        run.apex = run.apex.max(line_y - lion.foot_line);
         if lion.on_level_ground() {
-            run.floor = Some(lion.y);
+            run.floor = Some(lion.foot_line);
             break;
         }
     }
@@ -563,13 +569,13 @@ fn run_on_rope(obj: &PlacedObject, art: Option<&crate::rope_art::RopeArt>, t: &T
 /// works similar like during jump in air"). Both are about the same
 /// mechanism and both are now true: the throw carries no sideways
 /// speed — `A_JUMP2` is a line bending back up and has no sideways
-/// half, so he leaves going straight up (`vx == 0` at the recoil
+/// half, so he leaves going straight up (`speed_across == 0` at the recoil
 /// row) — and while its rows run his key answers, because what the
 /// hold keeps under him is the authored LINE, not the x that took
 /// him. Measured here at the engine's clock, from the middle of the
 /// bend with a direction held the whole time: he walks 18 px along
 /// the line through one hold and is let go at the x he reached
-/// (659 → 641 here), with `vx == 0`; if he reaches the end of the
+/// (659 → 641 here), with `speed_across == 0`; if he reaches the end of the
 /// record's line first the cycle completes into nothing
 /// (`rope_throw`'s own word) and the fall takes him.
 #[test]
@@ -578,7 +584,7 @@ fn the_ropes_bump_is_vertical_and_its_hold_walks_with_him() {
     let t = Tunables::default();
     let (mut g, mut lion) = crosses_the_line(&obj, bend_middle(&obj, &t), &t);
     assert!(g.winding(), "the bend takes a body with a key on him the same as a still one");
-    let caught_at = lion.x;
+    let caught_at = lion.centre;
 
     let terrain = Terrain::from_polylines(&[floor_under_rope()], 600.0);
     let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
@@ -587,9 +593,9 @@ fn the_ropes_bump_is_vertical_and_its_hold_walks_with_him() {
     let mut walked: f32 = 0.0;
     for _ in 0..(cycle / PHYS_DT) as u32 + 2 {
         step_together(&mut lion, &walk, &terrain, &mut g, &obj, None, &t);
-        walked = walked.max(caught_at - lion.x);
-        if lion.vy < 0.0 {
-            thrown = Some((lion.x, lion.vx));
+        walked = walked.max(caught_at - lion.centre);
+        if lion.speed_down < 0.0 {
+            thrown = Some((lion.centre, lion.speed_across));
             break;
         }
     }
@@ -698,7 +704,7 @@ fn the_ropes_line_asks_nothing_where_its_picture_is_tied() {
         }
         assert_eq!(g.state_index(), 0, "the fall at x={x} never asked its `A_JUMP2`");
         assert!(!g.winding(), "the fall at x={x} was never caught");
-        assert!(lion.vy > 0.0, "the fall at x={x} is still falling — the picture let it through");
+        assert!(lion.speed_down > 0.0, "the fall at x={x} is still falling — the picture let it through");
     }
     // And the bend of the same line does ask it: the ties are a part
     // of the line, not a different rule.
@@ -995,9 +1001,9 @@ fn walking_onto_a_grown_branch_and_back_never_lets_his_feet_go() {
         }
         assert!(lion.grounded(), "he never settled on the level's ground at ({start_x},{y:.0})");
         let there = walk_along(&mut lion, &mut ground, world_w, if target_x > start_x { 1 } else { -1 }, target_x);
-        assert!(there, "walking to {target_x} he lost his feet at ({:.0},{:.0})", lion.x, lion.y);
+        assert!(there, "walking to {target_x} he lost his feet at ({:.0},{:.0})", lion.centre, lion.foot_line);
         let back = walk_along(&mut lion, &mut ground, world_w, if back_to > target_x { 1 } else { -1 }, back_to);
-        assert!(back, "walking back to {back_to} he lost his feet at ({:.0},{:.0})", lion.x, lion.y);
+        assert!(back, "walking back to {back_to} he lost his feet at ({:.0},{:.0})", lion.centre, lion.foot_line);
     }
 }
 
@@ -1006,7 +1012,7 @@ fn walking_onto_a_grown_branch_and_back_never_lets_his_feet_go() {
 /// seconds — further than any of these runs.
 fn walk_along(lion: &mut Lion, terrain: &mut Terrain, world_w: f32, dir: i32, to_x: f32) -> bool {
     for _ in 0..1200 {
-        if (dir > 0 && lion.x >= to_x) || (dir < 0 && lion.x <= to_x) {
+        if (dir > 0 && lion.centre >= to_x) || (dir < 0 && lion.centre <= to_x) {
             return true;
         }
         let input = StepInput { dir, push: dir, ..StepInput::default() };
@@ -1166,9 +1172,9 @@ fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
 
     // The whole length of it, with the machine stepped as the engine steps it:
     // a body on the branch the whole way.
-    let touched = |lion: &Lion| lion.grounded() && lion.x > 1_532.0 && lion.x < 1_612.0;
+    let touched = |lion: &Lion| lion.grounded() && lion.centre > 1_532.0 && lion.centre < 1_612.0;
     for _ in 0..200 {
-        if lion.x >= 1_606.0 {
+        if lion.centre >= 1_606.0 {
             break;
         }
         lion.step(&StepInput { dir: 1, push: 1, ..StepInput::default() }, &terrain, world_w);
@@ -1176,8 +1182,8 @@ fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
         g.step(obj, PHYS_DT);
         branch_cycle(&mut g, obj, &was, touched(&lion), &mut terrain, &t);
     }
-    assert!(lion.x >= 1_606.0, "walking east he reached only x={:.0} — the far end stands at 1612", lion.x);
-    assert!(lion.grounded(), "walking its length he lost his feet at ({:.0},{:.0})", lion.x, lion.y);
+    assert!(lion.centre >= 1_606.0, "walking east he reached only x={:.0} — the far end stands at 1612", lion.centre);
+    assert!(lion.grounded(), "walking its length he lost his feet at ({:.0},{:.0})", lion.centre, lion.foot_line);
     assert_eq!(
         obj.anims[g.state_index()].state,
         "A_WAIT",
@@ -1213,11 +1219,11 @@ fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
     }
     let berlo = berlo_branch(&level);
     assert!(
-        feet_exactly_on(berlo, lion.x, lion.y),
+        feet_exactly_on(berlo, lion.centre, lion.foot_line),
         "from the bare branch's far end a standard jump left him at ({:.1},{:.1}) — not on the branch \
          the BERLO stands on, ({},{})..({},{})",
-        lion.x,
-        lion.y,
+        lion.centre,
+        lion.foot_line,
         berlo[0].left,
         berlo[0].top,
         berlo[1].left,
@@ -1266,7 +1272,7 @@ fn a_body_leaving_a_waiting_branch_asks_it_to_hang_again() {
 fn zaria02_terrain(level: &ll_cook::manifest::Manifest) -> Terrain {
     let (w, h) = (level.level.world_size.width as f32, level.level.world_size.height as f32);
     let ground = level.ground.polylines.clone();
-    let walls = [Wall { x: 0.0, top: 0.0, bottom: h }, Wall { x: w, top: 0.0, bottom: h }];
+    let walls = [Wall { face: 0.0, top: 0.0, bottom: h }, Wall { face: w, top: 0.0, bottom: h }];
     let mut t = Terrain::from_polylines(&ground, h);
     t.add_walls(&walls);
     t
@@ -1303,11 +1309,11 @@ fn chain_run(
                 ..StepInput::default()
             };
             if step_together(&mut lion, &input, &terrain, &mut g, obj, art, t) {
-                caught.push(lion.x);
+                caught.push(lion.centre);
             }
         }
     }
-    (caught, lion.x, lion.y, lion.on_level_ground())
+    (caught, lion.centre, lion.foot_line, lion.on_level_ground())
 }
 
 /// THE CHAIN THE USER ASKED FOR, END TO END (2026-12-04: "lion
@@ -1466,10 +1472,10 @@ fn a_grown_branch_under_the_levels_ground_is_the_ground_a_body_stands_on() {
         spring_the_jump(&mut g, first, None, None, &mut lion, &t);
     }
     assert!(
-        lion.grounded() && feet_exactly_on(&first.collision, lion.x, lion.y),
+        lion.grounded() && feet_exactly_on(&first.collision, lion.centre, lion.foot_line),
         "a body walking up to the walkway stands at ({:.1},{:.1}) — not on the plant's line, so it holds nothing",
-        lion.x,
-        lion.y
+        lion.centre,
+        lion.foot_line
     );
     // And what the plant asks of a body standing on it: nothing. The walk is
     // answered by its line, the press is the lion's own jump, and its machine
@@ -1558,18 +1564,18 @@ fn walking_the_free_arm_of_a_grown_branch_and_pressing_is_thrown() {
         assert!(
             walk_along(&mut lion, &mut terrain, world_w, -1, x),
             "walking west along the arm to x={x} he lost his feet at ({:.0},{:.0})",
-            lion.x,
-            lion.y
+            lion.centre,
+            lion.foot_line
         );
-        let drawn = edge_at(&surface, lion.x).expect("the arm its picture draws stands at this x");
+        let drawn = edge_at(&surface, lion.centre).expect("the arm its picture draws stands at this x");
         if thrown {
             assert!(
-                feet_on_polyline(&surface, lion.x, lion.y, crate::lion::STEP_TOL),
+                feet_on_polyline(&surface, lion.centre, lion.foot_line, crate::lion::STEP_TOL),
                 "walking west to x={:.0} he stands at y={:.1}; the branch its picture draws stands at \
                  {:.1} — the engine reads that walk as a brush of the leaves, and its `A_SHAKE` rows then \
                  refuse every jump asked on the arm",
-                lion.x,
-                lion.y,
+                lion.centre,
+                lion.foot_line,
                 drawn
             );
         }
@@ -1589,9 +1595,9 @@ fn walking_the_free_arm_of_a_grown_branch_and_pressing_is_thrown() {
                 g.step(obj, PHYS_DT);
                 lay_grown_plant(obj, &was, g.state_index(), Some(art), &mut terrain);
                 spring_the_jump(&mut g, obj, Some(art), None, &mut lion, &t);
-                worst = worst.min(lion.vy);
+                worst = worst.min(lion.speed_down);
                 if i < (0.3 / PHYS_DT) as u32 {
-                    press_let_go = press_let_go.min(lion.vy);
+                    press_let_go = press_let_go.min(lion.speed_down);
                     assert_eq!(
                         obj.anims[g.state_index()].state,
                         "A_WAIT",
@@ -1937,10 +1943,10 @@ fn chain_fall(
                     threw.push(plants[gi].0);
                 }
             }
-            apex = apex.min(lion.y);
+            apex = apex.min(lion.foot_line);
         }
     }
-    (threw, apex, (lion.x, lion.y), lion.grounded())
+    (threw, apex, (lion.centre, lion.foot_line), lion.grounded())
 }
 
 /// The index the level itself numbers a placed object by.
@@ -1979,7 +1985,7 @@ fn press_and_let_go(
         g.step(obj, PHYS_DT);
         lay_grown_plant(obj, &was, g.state_index(), None, terrain);
         spring_the_jump(g, obj, None, None, lion, t);
-        let_go = let_go.min(lion.vy);
+        let_go = let_go.min(lion.speed_down);
     }
     -let_go
 }
@@ -2127,23 +2133,23 @@ fn the_ropes_surface_is_the_line_its_picture_draws() {
     let mut g = Gadget::from_placed(0, obj, t).expect("the rope is built");
     spring_the_rope(&mut g, obj, Some(&art), &mut lion, &t);
     assert!(!g.winding(), "a body above the line with no fall on him is never the ask");
-    lion.vy = 60.0;
-    lion.y += 6.0; // six rows of fall, and his feet are through the picture's line
+    lion.speed_down = 60.0;
+    lion.foot_line += 6.0; // six rows of fall, and his feet are through the picture's line
     spring_the_rope(&mut g, obj, Some(&art), &mut lion, &t);
     assert!(
         g.winding(),
         "a body at y={:.0}, above the picture's rest line (y={rest_y:.0}), was not caught by it — the surface is not the picture's",
-        lion.y
+        lion.foot_line
     );
     assert!(
-        (lion.y - rest_y).abs() <= 1.0,
+        (lion.foot_line - rest_y).abs() <= 1.0,
         "the rope caught him at y={:.0}; the picture draws its rest line at y={rest_y:.0} and the record's line is y={record_y:.0}",
-        lion.y
+        lion.foot_line
     );
-    let mut deepest = lion.y;
+    let mut deepest = lion.foot_line;
     for _ in 0..40 {
         carry_on_rope(&mut g, obj, Some(&art), &mut lion, &t);
-        deepest = deepest.max(lion.y);
+        deepest = deepest.max(lion.foot_line);
         g.step(obj, PHYS_DT);
     }
     assert!(
@@ -2713,7 +2719,7 @@ fn the_jump_from_the_platform_below_rolls_down_the_ladder_under_the_sep() {
     // ladder has come down to 339 the same platform is inside its
     // rungs.
     let mut reaching = Lion::new(210.0, 271.0, Tunables::default());
-    reaching.vy = -20.0;
+    reaching.speed_down = -20.0;
     assert!(gadget_touches("DRABINKA", SEP_LADDER, &reaching, &ground));
     let grip = Lion::new(210.0, 384.0, Tunables::default());
     let z = ClimbZone {
@@ -2803,11 +2809,11 @@ fn the_ladder_behind_the_snake_is_asked_from_the_ridge_it_hangs_from() {
     assert!(valley - SNAKE_LADDER.3 > 113.0, "the valley is {valley:.0} — more than one jump under its bottom");
     for y in [valley, valley - 60.0, valley - 113.0] {
         let mut under = Lion::new(1621.0, y, t);
-        under.vy = if y > valley - 10.0 { -t.jump_velocity } else { -20.0 };
+        under.speed_down = if y > valley - 10.0 { -t.jump_velocity } else { -20.0 };
         assert!(
             !gadget_touches("DRABINKA", SNAKE_LADDER, &under, &ground),
             "a body at ({:.0},{y:.0}) — its own jump off the valley floor — rolled this ladder down",
-            under.x,
+            under.centre,
         );
     }
     // Met AT the ridge it hangs from, it answers: standing on it, and
@@ -2863,16 +2869,16 @@ fn the_ladder_across_the_walkway_is_not_asked_from_the_valley_floor_under_it() {
     // down. The ground he stands on is what refuses.
     for y in [valley - 80.0, valley - 95.0, valley - 113.0] {
         let mut lion = Lion::new(1380.0, y, t);
-        lion.vy = -20.0;
+        lion.speed_down = -20.0;
         assert!(
             !stands_on_the_platform_it_hangs_over(TERRACE_LADDER, &lion, &ground),
             "the ground under a body at ({:.0},{y:.0}) is its own valley floor, not the walkway",
-            lion.x,
+            lion.centre,
         );
         assert!(
             !gadget_touches("DRABINKA", TERRACE_LADDER, &lion, &ground),
             "a body at ({:.0},{y:.0}) — its own jump off the valley floor — rolled this ladder down",
-            lion.x,
+            lion.centre,
         );
     }
     // The walkway IS the platform it hangs across: standing on it asks, and
@@ -2883,7 +2889,7 @@ fn the_ladder_across_the_walkway_is_not_asked_from_the_valley_floor_under_it() {
     assert!(stands_on_the_platform_it_hangs_over(TERRACE_LADDER, &walk_lion, &ground));
     assert!(gadget_touches("DRABINKA", TERRACE_LADDER, &walk_lion, &ground));
     let mut hop = Lion::new(1330.0, walk - 60.0, t);
-    hop.vy = -20.0;
+    hop.speed_down = -20.0;
     assert!(gadget_touches("DRABINKA", TERRACE_LADDER, &hop, &ground), "and the jump off that walkway");
 }
 
@@ -2896,11 +2902,11 @@ fn a_jump_tap_asks_the_rope_and_the_ladder_alike() {
     // arc-only reading is what this replaces; `gadget_touches` carries
     // the records it overrode.)
     let mut at_rope = Lion::new(550.0, 590.0, Tunables::default());
-    at_rope.vy = -300.0;
+    at_rope.speed_down = -300.0;
     assert!(!at_rope.launched);
     assert!(gadget_touches("LINA", ROPE, &at_rope, &no_ground()));
     let mut at_ladder = lion_on_ladder();
-    at_ladder.vy = -300.0;
+    at_ladder.speed_down = -300.0;
     assert!(gadget_touches("DRABINKA", LADDER, &at_ladder, &no_ground()));
 }
 #[test]
@@ -2915,7 +2921,7 @@ fn the_catapult_launch_arc_unrolls_the_ladder_too() {
 fn the_catapult_needs_a_landing_from_above() {
     let cat = (293.0, 566.0, 329.0, 642.0);
     let mut falling = Lion::new(310.0, 580.0, Tunables::default()); // feet just past the top edge
-    falling.vy = 300.0;
+    falling.speed_down = 300.0;
     assert!(gadget_touches("KATAPULT", cat, &falling, &no_ground()));
     let rising = Lion::new(310.0, 580.0, Tunables::default());
     assert!(

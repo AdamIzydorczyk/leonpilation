@@ -127,11 +127,11 @@ pub(super) fn read_the_lions_tools(wd: &mut World, level: &LevelAssets) {
         log::info!(
             "the level's place for the pickaxe: box ({:.0},{:.0};{:.0},{:.0}) up to y={:.0}, \
                  {} px a pull over {:.2} s, the blow at {:.2} s into each pull",
-            z.x1,
-            z.y1,
-            z.x2,
-            z.y2,
-            z.end_y,
+            z.left,
+            z.top,
+            z.right,
+            z.bottom,
+            z.end_line,
             z.step.1,
             wd.chisel_seconds,
             z.chop_ticks as f32 * PHYS_DT
@@ -285,10 +285,10 @@ pub(super) fn read_the_lions_water_and_leaving(wd: &mut World, level: &LevelAsse
     if let Some(w) = &wd.water_box {
         log::info!(
             "the level's water: box ({},{};{},{}), {} + {} rows, exit {:?}{}",
-            w.x1,
-            w.y1,
-            w.x2,
-            w.y2,
+            w.left,
+            w.top,
+            w.right,
+            w.bottom,
             w.dive_ticks,
             w.exit_ticks,
             w.exit_pos,
@@ -407,7 +407,7 @@ pub(super) fn build_the_ground_and_walls(wd: &mut World, level: &LevelAssets) ->
         log::debug!(
             "the level's walls: {} records: {}",
             walls.len(),
-            walls.iter().map(|w| format!("x={} y={}..{}", w.x, w.top, w.bottom)).collect::<Vec<_>>().join(", ")
+            walls.iter().map(|w| format!("x={} y={}..{}", w.face, w.top, w.bottom)).collect::<Vec<_>>().join(", ")
         );
     }
     terrain.add_walls(&walls);
@@ -447,7 +447,7 @@ pub(super) fn build_the_levels_machinery(wd: &mut World, args: &Args, level: &Le
             "the stones and the bodies they present: {}",
             wd.boulders
                 .iter()
-                .map(|b| format!("x={:.0} foot={:.0} body {:.0}x{:.0}", b.x, b.foot_y, b.w, b.h))
+                .map(|b| format!("x={:.0} foot={:.0} body {:.0}x{:.0}", b.centre, b.foot_line, b.width, b.height))
                 .collect::<Vec<_>>()
                 .join(", ")
         );

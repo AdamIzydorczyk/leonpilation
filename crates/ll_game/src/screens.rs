@@ -51,9 +51,9 @@ struct Press {
 /// fits and the scale it is drawn at. Every placement below speaks the
 /// map's space through it.
 struct Band {
-    x0: f32,
-    y0: f32,
-    s: f32,
+    left: f32,
+    top: f32,
+    scale: f32,
 }
 
 /// The navigable rows of a screen: one per option, plus the back row
@@ -75,9 +75,9 @@ pub(crate) fn screen_rows(screen: menu::Screen) -> usize {
 /// place.
 fn up(renderer: &mut ll_render::Renderer, name: &str, composed: &menu::Composed) -> Paint {
     Paint {
-        tex: renderer.upload_rgba(name, composed.w as u32, composed.h as u32, &composed.rgba),
-        w: composed.w as u32,
-        h: composed.h as u32,
+        tex: renderer.upload_rgba(name, composed.width as u32, composed.height as u32, &composed.rgba),
+        w: composed.width as u32,
+        h: composed.height as u32,
         anchor: composed.anchor,
     }
 }
@@ -171,10 +171,10 @@ fn screen_paint(renderer: &mut ll_render::Renderer, art: &menu::Art) -> ScreenPa
         let [tx0, tx1, ty] = menu::OPTION_TRACKS[0];
         let (x0, y0) = (tx0 - sx, ty - menu::OPTION_BAR_H / 2 - sy);
         let (w, h) = (tx1 - tx0 + 1, menu::OPTION_BAR_H);
-        if x0 < 1 || y0 < 0 || x0 + w > f.w as i32 || y0 + h > f.h as i32 {
+        if x0 < 1 || y0 < 0 || x0 + w > f.width as i32 || y0 + h > f.height as i32 {
             return None;
         }
-        let at = |x: i32, y: i32| ((y as usize) * f.w + x as usize) * 4;
+        let at = |x: i32, y: i32| ((y as usize) * f.width + x as usize) * 4;
         // The record's own two greens: the bright body, and the dark of
         // its end cap one column outside the bar.
         let g = |x: i32, y: i32| f.rgba[at(x, y) + 1] as u32;
@@ -339,14 +339,13 @@ impl Game {
         // The map's band and scale: the authored 320×200 as large as
         // fits. Every anchor and spot below speaks that space.
         let [x0, y0, bw, bh] = films::fit(menu::BACK_W as f32, menu::BACK_H as f32, sw, sh);
-        let band = Band { x0, y0, s: bw / menu::BACK_W as f32 };
+        let band = Band { left: x0, top: y0, scale: bw / menu::BACK_W as f32 };
         let paint = self.app.menu_paint.as_ref();
         // The pointer on the picture: the window's mouse, mapped into
         // the map's own 320×200 space. The keyboard never sets this.
-        m.pointer = self
-            .app
-            .pointer
-            .map(|(mx, my)| [((mx - x0 as f64) / band.s as f64) as f32, ((my - y0 as f64) / band.s as f64) as f32]);
+        m.pointer = self.app.pointer.map(|(mx, my)| {
+            [((mx - x0 as f64) / band.scale as f64) as f32, ((my - y0 as f64) / band.scale as f64) as f32]
+        });
         if let Some((tex, w, h)) = paint.and_then(|p| p.back) {
             sprites.push(Sprite { tex, src: [0, 0, w, h], dst: [x0, y0, bw, bh], mode: SpriteMode::Normal });
         }
@@ -366,7 +365,7 @@ impl Game {
         // never the pointer (asked 2026-12-02: "the pointer … is too
         // big"). Its anchor is the tip, the hotspot it points with.
         if let (Some(pt), Some(p)) = (m.pointer, paint.and_then(|p| p.pointer.as_ref())) {
-            let (sx, sy) = (band.x0 + pt[0] * band.s, band.y0 + pt[1] * band.s);
+            let (sx, sy) = (band.left + pt[0] * band.scale, band.top + pt[1] * band.scale);
             sprites.push(Sprite {
                 tex: p.tex,
                 src: [0, 0, p.w, p.h],
@@ -753,7 +752,7 @@ impl Game {
             sprites.push(Sprite {
                 tex,
                 src: [0, 0, w, h],
-                dst: [band.x0, band.y0, 320.0 * band.s, 200.0 * band.s],
+                dst: [band.left, band.top, 320.0 * band.scale, 200.0 * band.scale],
                 mode: SpriteMode::Normal,
             });
         }
@@ -899,7 +898,12 @@ impl Game {
         let quad = |paint: &Paint, src: i32, at: i32, span: i32| Sprite {
             tex: paint.tex,
             src: [src as u32, 0, span as u32, h as u32],
-            dst: [band.x0 + at as f32 * band.s, band.y0 + y as f32 * band.s, span as f32 * band.s, h as f32 * band.s],
+            dst: [
+                band.left + at as f32 * band.scale,
+                band.top + y as f32 * band.scale,
+                span as f32 * band.scale,
+                h as f32 * band.scale,
+            ],
             mode: SpriteMode::Normal,
         };
         if fill > 0 {
@@ -1074,15 +1078,15 @@ fn sheet_word_rect(piece: &Paint, spot: [i32; 2]) -> (f32, f32, f32, f32) {
 /// every placed picture obeys (`menu::Composed::anchor`). The records
 /// put their pictures on the map through this; `spot` is their place.
 fn place(sprites: &mut Vec<Sprite>, piece: &Paint, band: &Band, spot: [i32; 2]) {
-    let (sx, sy) = (band.x0 + spot[0] as f32 * band.s, band.y0 + spot[1] as f32 * band.s);
+    let (sx, sy) = (band.left + spot[0] as f32 * band.scale, band.top + spot[1] as f32 * band.scale);
     sprites.push(Sprite {
         tex: piece.tex,
         src: [0, 0, piece.w, piece.h],
         dst: [
-            sx - piece.anchor[0] as f32 * band.s,
-            sy - piece.anchor[1] as f32 * band.s,
-            piece.w as f32 * band.s,
-            piece.h as f32 * band.s,
+            sx - piece.anchor[0] as f32 * band.scale,
+            sy - piece.anchor[1] as f32 * band.scale,
+            piece.w as f32 * band.scale,
+            piece.h as f32 * band.scale,
         ],
         mode: SpriteMode::Normal,
     });
@@ -1092,12 +1096,12 @@ fn place(sprites: &mut Vec<Sprite>, piece: &Paint, band: &Band, spot: [i32; 2]) 
 /// map whatever its length. `below` stands it one line under the spot —
 /// under an arrow — else at it, as a corner word does.
 fn place_label(sprites: &mut Vec<Sprite>, piece: &Paint, band: &Band, spot: [i32; 2], below: bool) {
-    let (sx, sy) = (band.x0 + spot[0] as f32 * band.s, band.y0 + spot[1] as f32 * band.s);
-    let top = if below { sy + 6.0 * band.s } else { sy };
+    let (sx, sy) = (band.left + spot[0] as f32 * band.scale, band.top + spot[1] as f32 * band.scale);
+    let top = if below { sy + 6.0 * band.scale } else { sy };
     sprites.push(Sprite {
         tex: piece.tex,
         src: [0, 0, piece.w, piece.h],
-        dst: [sx - piece.w as f32 * band.s * 0.5, top, piece.w as f32 * band.s, piece.h as f32 * band.s],
+        dst: [sx - piece.w as f32 * band.scale * 0.5, top, piece.w as f32 * band.scale, piece.h as f32 * band.scale],
         mode: SpriteMode::Normal,
     });
 }
@@ -1138,7 +1142,7 @@ mod tests {
             let want = menu::label(&menu::CORNERS[j].word().to_uppercase(), 2).expect("the sheet spells the corners");
             assert_eq!(
                 (usize::from(u16::try_from(w.label.w).unwrap()), usize::from(u16::try_from(w.label.h).unwrap())),
-                (want.w, want.h),
+                (want.width, want.height),
                 "and each fallback label is that corner's own word"
             );
         }
@@ -1430,7 +1434,7 @@ mod tests {
         let Some((mut game, paint)) = fresh_map_painted() else { return };
         let RunState::Menu(m) = &mut game.run else { panic!("a bare launch stands on the map") };
         assert!(!m.asked, "a map nobody has asked yet presses nothing");
-        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let band = Band { left: 0.0, top: 0.0, scale: 1.0 };
         let mut rest: Vec<Sprite> = Vec::new();
         Game::draw_arrows(&mut rest, Some(&paint), &band, m, &[0], Some(0));
         // The invitation's word end — the drawn word below the arrow's
@@ -1518,7 +1522,7 @@ mod tests {
         let Some((mut game, paint)) = started_run_on_its_map() else { return };
         let RunState::Menu(m) = &mut game.run else { panic!("the menu took the run") };
         assert!(!m.asked, "a fresh map presses nothing even of a started run");
-        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let band = Band { left: 0.0, top: 0.0, scale: 1.0 };
         let mut rest: Vec<Sprite> = Vec::new();
         Game::draw_arrows(&mut rest, Some(&paint), &band, m, &[0], None);
         let arrow = paint.arrows[0].pose.as_ref().expect("the chapter record carries its own red arrow");
@@ -1568,7 +1572,7 @@ mod tests {
         let held = 1.min(standing.len() - 1);
         m.cursor = held;
         m.asked = true;
-        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let band = Band { left: 0.0, top: 0.0, scale: 1.0 };
         let mut sprites: Vec<Sprite> = Vec::new();
         Game::draw_arrows(&mut sprites, Some(&paint), &band, m, &standing, None);
         let laid_at = |p: &Paint| sprites.iter().position(|s| s.tex == p.tex);
@@ -1589,7 +1593,7 @@ mod tests {
         let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
         let standing =
             menu::stands(paint.arrows.len().max(m.entries.len()), &slugs, &game.progress, game.app.launch.unlock_all);
-        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let band = Band { left: 0.0, top: 0.0, scale: 1.0 };
         let mut sprites = Vec::new();
         Game::draw_arrows(
             &mut sprites,
@@ -1651,7 +1655,7 @@ mod tests {
             .map(|i| WordPaint { plain: None, emphasis: None, label: art(10 + i as u32, 6, [0, 0]) })
             .collect();
         let paint = map_paint(words, empty_screen());
-        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let band = Band { left: 0.0, top: 0.0, scale: 1.0 };
         let drawn = |cursor: usize, held: f32| -> Vec<Sprite> {
             let m = MenuFrame {
                 entries: Vec::new(),

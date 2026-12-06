@@ -375,13 +375,13 @@ pub(crate) fn level_chisel(regions: &[Region]) -> Option<ChiselZone> {
     let place = regions.iter().find(|r| r.kind == "KILOF_PL")?;
     let top = regions.iter().find(|r| r.kind == "RECT")?;
     Some(ChiselZone {
-        x1: place.rect[0] as f32,
-        y1: place.rect[1] as f32,
-        x2: place.rect[2] as f32,
-        y2: place.rect[3] as f32,
+        left: place.rect[0] as f32,
+        top: place.rect[1] as f32,
+        right: place.rect[2] as f32,
+        bottom: place.rect[3] as f32,
         // `AC_RECT` is the state's own test at its last row: the climb
         // ends where that band begins.
-        end_y: top.rect[1] as f32,
+        end_line: top.rect[1] as f32,
         step: (0.0, 0.0),
         pass_ticks: 0,
         chop_ticks: 0,
@@ -406,7 +406,7 @@ pub(crate) fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
     // The sound is NOT here: it is on the BLOW of every pull at the rock,
     // at the row its own state commands the lift (`Lion::just_chopped`,
     // and `kilof.wav` below).
-    log::info!("the lion puts the pickaxe into the rock at ({:.0},{:.0})", lion.x, lion.y);
+    log::info!("the lion puts the pickaxe into the rock at ({:.0},{:.0})", lion.centre, lion.foot_line);
     true
 }
 

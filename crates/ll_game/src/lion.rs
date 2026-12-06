@@ -206,7 +206,7 @@ pub const FC_PX_PER_UNIT: f32 = RUN_SPEED / 180.0;
 /// The speed that still counts as STANDING. A body under this is not
 /// walking: `action()` draws Idle below it and Walk above it, and the
 /// look-up and crouch states require it — so "standing still" in this
-/// engine's own words is `|vx| ≤ WALK_EPS`. The fight does NOT ask it:
+/// engine's own words is `|speed_across| ≤ WALK_EPS`. The fight does NOT ask it:
 /// `[A_WALK]` raises the ground attacks itself, so a blow is not gated
 /// on the body's speed (`start_fight`).
 pub(crate) const WALK_EPS: f32 = 5.0;
@@ -455,10 +455,10 @@ pub enum Action {
 
 pub struct Lion {
     /// Foot position (the sprite anchor), world pixels, y down.
-    pub x: f32,
-    pub y: f32,
-    pub vx: f32,
-    pub vy: f32,
+    pub centre: f32,
+    pub foot_line: f32,
+    pub speed_across: f32,
+    pub speed_down: f32,
     pub facing: Facing,
     /// Index of the terrain segment the feet are attached to.
     grounding: Option<usize>,
@@ -880,12 +880,12 @@ impl FightSpec {
 /// side, and past the stones.
 #[derive(Debug, Clone, Copy)]
 pub struct Water {
-    /// The authored box, normalized (x1,y1) bottom-left-free: x1<x2 and
-    /// y1<y2, world pixels, y down.
-    pub x1: f32,
-    pub y1: f32,
-    pub x2: f32,
-    pub y2: f32,
+    /// The authored box, normalized: left<right and top<bottom, world
+    /// pixels, y down.
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
     /// Rows of `A_WPAD` / `A_WYJSCIE`, in fixed-step ticks, counted
     /// from the manifest by the caller.
     pub dive_ticks: i64,
@@ -940,10 +940,10 @@ impl Water {
         let (x1, x2) = (rect[0].min(rect[2]) as f32, rect[0].max(rect[2]) as f32);
         let (y1, y2) = (rect[1].min(rect[3]) as f32, rect[1].max(rect[3]) as f32);
         Self {
-            x1,
-            y1,
-            x2,
-            y2,
+            left: x1,
+            top: y1,
+            right: x2,
+            bottom: y2,
             dive_ticks,
             exit_ticks,
             exit_pos: None,
@@ -998,7 +998,7 @@ impl Water {
     /// at 700 — and `A_WPAD` could never run at all.
     fn region_at(&self, x: f32, feet_y: f32) -> bool {
         let (px, py) = (x, feet_y - BODY_TOP / 2.0);
-        px >= self.x1 && px <= self.x2 && py >= self.y1 && py <= self.y2
+        px >= self.left && px <= self.right && py >= self.top && py <= self.bottom
     }
 
     /// Whether one of the engine's fall columns takes the body at `x`,
@@ -1040,7 +1040,7 @@ impl Water {
     /// in `Lion::dive_carry_to`.
     fn carries_to(&self, x: f32, feet_y: f32) -> Option<f32> {
         let (px, py) = (x, feet_y - BODY_TOP / 2.0);
-        if px >= self.x1 && px <= self.x2 && py >= self.y1 && py <= self.y2 {
+        if px >= self.left && px <= self.right && py >= self.top && py <= self.bottom {
             return None;
         }
         self.extra[..self.n_extra]
@@ -1079,11 +1079,11 @@ pub struct ClimbZone {
 ///   width across it.
 #[derive(Debug, Clone, Copy)]
 pub struct ChiselZone {
-    pub x1: f32,
-    pub y1: f32,
-    pub x2: f32,
-    pub y2: f32,
-    pub end_y: f32,
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+    pub end_line: f32,
     pub step: (f32, f32),
     /// How long one pass of the rows takes on this engine's clock: the
     /// rows' authored millisecond figures at a scale named in the loader
@@ -1168,8 +1168,8 @@ impl Lion {
         if self.facing != Facing::Right || !self.grounded() {
             return false;
         }
-        let (px, py) = (self.x, self.y - BODY_TOP / 2.0);
-        px >= z.x1 && px <= z.x2 && py >= z.y1 && py <= z.y2
+        let (px, py) = (self.centre, self.foot_line - BODY_TOP / 2.0);
+        px >= z.left && px <= z.right && py >= z.top && py <= z.bottom
     }
 
     /// Take `A_KILOF`: the lion puts the pickaxe into the rock and the
@@ -1191,8 +1191,8 @@ impl Lion {
             return false;
         }
         self.chisel_ticks = z.pass_ticks;
-        self.vx = 0.0;
-        self.vy = 0.0;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
         true
     }
 
@@ -1251,7 +1251,7 @@ impl Lion {
         self.pour_ask = matches!(tool, ItemKind::WateringCan);
         // His own feet: the state is planted work, like the gesture it
         // stands in for.
-        self.vx = 0.0;
+        self.speed_across = 0.0;
         true
     }
 
@@ -1312,14 +1312,14 @@ impl Lion {
         self.exit_len = w.exit_ticks;
         self.exit_ticks = 0;
         self.dive_done = 0;
-        self.dive_carry_to = w.carries_to(self.x, self.y);
+        self.dive_carry_to = w.carries_to(self.centre, self.foot_line);
         // `AC_ONAIR` is the ground query FAILING, so a dive is never an
         // attachment: the feet hold nothing until both states are over.
         self.grounding = None;
         self.launched = false;
         self.launch_vx = 0.0;
-        self.vx = 0.0;
-        self.vy = 0.0;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
         // The water costs him life. ENGINE LAW, and the readable data
         // does not write it: the level's `DRECT` box carries no number,
         // no `.MOV`/`.DES` record gives one, and the reference build
@@ -1339,8 +1339,8 @@ impl Lion {
         self.energy = (self.energy - cost).max(0.0);
         log::info!(
             "the lion goes into the water at ({:.0},{:.0}) facing {:?}{}{}",
-            self.x,
-            self.y,
+            self.centre,
+            self.foot_line,
             self.facing,
             match self.dive_carry_to {
                 Some(to) => format!(", down the column to the pool at y={to:.0}"),
@@ -1394,8 +1394,8 @@ impl Lion {
         // The ending outranks the radio too: the level is over.
         self.walkman = None;
         self.climbing = false;
-        self.vx = 0.0;
-        self.vy = 0.0;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
         true
     }
 
@@ -1427,8 +1427,8 @@ impl Lion {
         self.climbing = false;
         self.wind_tool = None;
         self.wind_ticks = 0;
-        self.vx = 0.0;
-        self.vy = 0.0;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
     }
 
     /// Whether a spent life is still deflating.
@@ -1504,7 +1504,7 @@ impl Lion {
             || self.climbing
             || self.wind_tool.is_some()
             || !self.grounded()
-            || self.vx.abs() > self.t.walk_eps
+            || self.speed_across.abs() > self.t.walk_eps
             || sit_rows <= 0
             || end_rows <= 0
         {
@@ -1514,7 +1514,7 @@ impl Lion {
         self.walkman_end_rows = end_rows;
         // `F=0,0` on every row of all three states: nothing pushes him,
         // and he was standing still when the state was armed.
-        self.vx = 0.0;
+        self.speed_across = 0.0;
         log::info!("the lion sits down and takes out his radio");
         true
     }
@@ -1699,7 +1699,7 @@ impl Lion {
         self.arm_blow();
         self.fight_id += 1;
         if spec.variant != FightVariant::Up {
-            self.vx = 0.0;
+            self.speed_across = 0.0;
         }
         true
     }
@@ -1856,8 +1856,8 @@ impl Lion {
             return;
         };
         let carried = *px * if self.facing == Facing::Right { 1.0 } else { -1.0 };
-        if self.vx.abs() < carried.abs() {
-            self.vx = carried;
+        if self.speed_across.abs() < carried.abs() {
+            self.speed_across = carried;
         }
     }
 
@@ -1962,9 +1962,9 @@ impl Lion {
         // this reaction out of every state, and the Walkman is one of them.
         self.walkman = None;
         self.hit_ticks = len_ticks.max(1);
-        let away = if self.x - from_x > 0.5 {
+        let away = if self.centre - from_x > 0.5 {
             1.0
-        } else if self.x - from_x < -0.5 {
+        } else if self.centre - from_x < -0.5 {
             -1.0
         } else {
             // Dead on top of the striker: thrown off the way he faces.
@@ -1973,8 +1973,8 @@ impl Lion {
                 Facing::Left => 1.0,
             }
         };
-        self.vx = away * self.t.hit_impulse_x;
-        self.vy = -self.t.hit_impulse_up;
+        self.speed_across = away * self.t.hit_impulse_x;
+        self.speed_down = -self.t.hit_impulse_up;
         self.grounding = None;
         true
     }
@@ -2045,10 +2045,10 @@ impl Lion {
 
     pub fn new(x: f32, y: f32, t: Tunables) -> Self {
         Self {
-            x,
-            y,
-            vx: 0.0,
-            vy: 0.0,
+            centre: x,
+            foot_line: y,
+            speed_across: 0.0,
+            speed_down: 0.0,
             facing: Facing::Right,
             grounding: None,
             animator: Animator::new(),
@@ -2122,8 +2122,8 @@ impl Lion {
     /// and leave the ground. Jump-cut and grace stamps are neutralized
     /// so the fling cannot be cut or chained into a coyote jump.
     pub fn launch(&mut self, speed: f32, drift_x: f32) {
-        self.vy = -speed;
-        self.vx = drift_x;
+        self.speed_down = -speed;
+        self.speed_across = drift_x;
         self.launch_vx = drift_x;
         // A fling is not a jump (`Water::takes` reads the difference).
         self.in_jump = false;
@@ -2151,7 +2151,7 @@ impl Lion {
     /// reads those three apart, and the jump-cut cannot shorten what he
     /// never asked for.
     pub fn bounce(&mut self, up: f32) {
-        self.vy = -up;
+        self.speed_down = -up;
         self.in_jump = false;
         self.grounding = None;
         self.jump_cut = true;
@@ -2159,10 +2159,10 @@ impl Lion {
     }
 
     pub fn respawn(&mut self, x: f32, y: f32) {
-        self.x = x;
-        self.y = y;
-        self.vx = 0.0;
-        self.vy = 0.0;
+        self.centre = x;
+        self.foot_line = y;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
         self.grounding = None;
         self.launched = false;
         self.launch_vx = 0.0;
@@ -2247,7 +2247,7 @@ impl Lion {
     /// before the level answers — which is what makes a pit read as a pit
     /// instead of a blink.
     pub fn fell_out_of_the_world(&self, line: f32) -> bool {
-        self.y > line
+        self.foot_line > line
     }
 
     pub fn action(&self) -> Action {
@@ -2285,13 +2285,13 @@ impl Lion {
                 Walkman::Playing(_) => Action::Boring,
                 Walkman::Ending(_) => Action::BoringEnd,
             }
-        } else if self.grounded() && self.up_intent && self.vx.abs() <= self.t.walk_eps {
+        } else if self.grounded() && self.up_intent && self.speed_across.abs() <= self.t.walk_eps {
             Action::LookUp
-        } else if self.grounded() && self.down_intent && self.vx.abs() <= self.t.walk_eps {
+        } else if self.grounded() && self.down_intent && self.speed_across.abs() <= self.t.walk_eps {
             Action::LookDown
         } else if !self.grounded() {
             Action::Air
-        } else if self.vx.abs() > self.t.walk_eps {
+        } else if self.speed_across.abs() > self.t.walk_eps {
             Action::Walk
         } else {
             Action::Idle
@@ -2315,7 +2315,7 @@ impl Lion {
     /// he came to rest at it.
     fn met_a_wall(&mut self, face: f32) {
         if (self.walled_at - face).abs() >= 0.01 {
-            log::debug!("a wall at {face:.0} stops him at ({:.0},{:.0})", self.x, self.y);
+            log::debug!("a wall at {face:.0} stops him at ({:.0},{:.0})", self.centre, self.foot_line);
             self.walled_at = face;
         }
     }
@@ -2421,8 +2421,8 @@ impl Lion {
     fn step_departure(&mut self) -> bool {
         if self.departure_ticks > 0 {
             self.departure_ticks -= 1;
-            self.vx = 0.0;
-            self.vy = 0.0;
+            self.speed_across = 0.0;
+            self.speed_down = 0.0;
             if self.departure_ticks == 0 {
                 self.departed = true;
             }
@@ -2441,8 +2441,8 @@ impl Lion {
         if self.death_ticks > 0 {
             self.death_ticks -= 1;
             self.death_runs += 1;
-            self.vx = 0.0;
-            self.vy = 0.0;
+            self.speed_across = 0.0;
+            self.speed_down = 0.0;
             return true;
         }
         false
@@ -2476,7 +2476,11 @@ impl Lion {
             // by the level's own region it holds, exactly as the states'
             // `lock` rows and their `G=0,0` say. See `Water::carries_to`.
             if let Some(to) = self.dive_carry_to {
-                self.y = if self.y < to { (self.y + COLUMN_CARRY_PX_PER_S * PHYS_DT).min(to) } else { self.y };
+                self.foot_line = if self.foot_line < to {
+                    (self.foot_line + COLUMN_CARRY_PX_PER_S * PHYS_DT).min(to)
+                } else {
+                    self.foot_line
+                };
             }
             if self.dive_ticks == 0 {
                 self.dive_done = 0;
@@ -2507,8 +2511,8 @@ impl Lion {
                             (px, py)
                         }
                     };
-                    self.x = sx;
-                    self.y = sy;
+                    self.centre = sx;
+                    self.foot_line = sy;
                 }
                 // That state's other command is the turn: `A_WYJSCIE`
                 // writes `ldir`, and the way out always leaves him facing
@@ -2557,8 +2561,8 @@ impl Lion {
                 return true;
             };
             let pass = z.pass_ticks as f32;
-            self.x += z.step.0 / pass;
-            self.y += z.step.1 / pass;
+            self.centre += z.step.0 / pass;
+            self.foot_line += z.step.1 / pass;
             self.chisel_ticks -= 1;
             // The blow of this pass: the tick at which the animator is on
             // the row the state's `m` word commands the lift — fully
@@ -2569,15 +2573,19 @@ impl Lion {
             if into_pass == z.chop_ticks.clamp(0, z.pass_ticks - 1) {
                 self.chisel_chop = true;
             }
-            if self.y <= z.end_y {
+            if self.foot_line <= z.end_line {
                 self.chisel_ticks = 0;
                 // `A_JUMP_S`: his own jump, and the only way out the
                 // state has at the top. Physics resumes; the ledge the
                 // level draws there answers the landing.
                 self.grounding = None;
-                self.vy = -self.t.jump_velocity;
+                self.speed_down = -self.t.jump_velocity;
                 self.in_jump = true;
-                log::info!("the lion cuts his way up the rock to ({:.0},{:.0}) and jumps out", self.x, self.y);
+                log::info!(
+                    "the lion cuts his way up the rock to ({:.0},{:.0}) and jumps out",
+                    self.centre,
+                    self.foot_line
+                );
             } else if self.chisel_ticks == 0 {
                 // One pass of the rows done: `GOTO_REL 3`, again — and
                 // another pull at the rock, whose blow the next pass will
@@ -2633,8 +2641,8 @@ impl Lion {
 
     /// Horizontal move, then surface follow or fall.
     fn step_move(&mut self, terrain: &Terrain, world_w: f32) {
-        let prev_y = self.y;
-        let next_x = (self.x + self.vx * PHYS_DT).clamp(BODY_HALF, world_w - BODY_HALF);
+        let prev_y = self.foot_line;
+        let next_x = (self.centre + self.speed_across * PHYS_DT).clamp(BODY_HALF, world_w - BODY_HALF);
         // A standing wall stops the body at its face instead of letting it
         // through. Every wall here is the level's own: the records of the
         // file its `blokady=` entry names (ZARIA.01: the world's faces,
@@ -2649,31 +2657,31 @@ impl Lion {
         // of `A_ZABLOK` is not implemented yet. (The original's box is the
         // frame being DRAWN; this engine asks its own body band, which is
         // what its ground and its sprite use.)
-        match terrain.wall_ahead(self.x, next_x, BODY_HALF, self.y - BODY_TOP, self.y) {
-            Some(wx) if next_x > self.x => {
-                self.x = wx - BODY_HALF;
-                self.vx = 0.0;
+        match terrain.wall_ahead(self.centre, next_x, BODY_HALF, self.foot_line - BODY_TOP, self.foot_line) {
+            Some(wx) if next_x > self.centre => {
+                self.centre = wx - BODY_HALF;
+                self.speed_across = 0.0;
                 self.met_a_wall(wx);
             }
             Some(wx) => {
-                self.x = wx + BODY_HALF;
-                self.vx = 0.0;
+                self.centre = wx + BODY_HALF;
+                self.speed_across = 0.0;
                 self.met_a_wall(wx);
             }
             None => {
-                self.x = next_x;
+                self.centre = next_x;
                 self.walled_at = NO_WALL;
             }
         }
 
         if self.grounding.is_some() {
-            match terrain.support(self.x, prev_y, self.t.step_tol) {
+            match terrain.support(self.centre, prev_y, self.t.step_tol) {
                 // Slope follow / small steps: snap the feet onto the
                 // surface within tolerance and stay grounded.
                 Some((s, y)) => {
                     self.grounding = Some(s);
-                    self.y = y;
-                    self.vy = 0.0;
+                    self.foot_line = y;
+                    self.speed_down = 0.0;
                     self.in_jump = false;
                 }
                 // Walked off a ledge: coyote time now owns the grace.
@@ -2686,12 +2694,12 @@ impl Lion {
         // band starts a hair above the feet so a body resting exactly on
         // a surface (or sinking onto it by an epsilon) still lands.
         if !self.grounded() {
-            self.y += self.vy * PHYS_DT;
-            if self.vy > 0.0
-                && let Some((s, y)) = terrain.surface_below(self.x, prev_y - 0.01, self.y)
+            self.foot_line += self.speed_down * PHYS_DT;
+            if self.speed_down > 0.0
+                && let Some((s, y)) = terrain.surface_below(self.centre, prev_y - 0.01, self.foot_line)
             {
-                self.y = y;
-                self.vy = 0.0;
+                self.foot_line = y;
+                self.speed_down = 0.0;
                 self.grounding = Some(s);
                 self.launched = false;
                 self.launch_vx = 0.0;
@@ -2718,13 +2726,13 @@ impl Lion {
         if let Some(w) = self.water {
             // The level's box keeps its states' gate: the ground query
             // failing and the body moving down.
-            let in_the_pool = !self.grounded() && self.vy > 0.0 && w.region_at(self.x, self.y);
+            let in_the_pool = !self.grounded() && self.speed_down > 0.0 && w.region_at(self.centre, self.foot_line);
             // A fall's column does not: it is water, not a surface, so it
             // takes a body that lands in it and one that stands in it —
             // which is what stops him standing on the head of a fall that
             // runs. A body in the arc of a jump is the exception, and the
             // level's route along the tops of its falls is why.
-            let in_a_column = w.column_at(self.x, self.y, self.in_jump);
+            let in_a_column = w.column_at(self.centre, self.foot_line, self.in_jump);
             if in_the_pool || in_a_column {
                 self.start_dive();
             }
@@ -2826,7 +2834,7 @@ impl Lion {
                             // a new swing is exactly what that means.
                             self.fight_id += 1;
                             if self.fight_variant != FightVariant::Up {
-                                self.vx = 0.0;
+                                self.speed_across = 0.0;
                             }
                         } else {
                             // An air pose ends at itself — its own state
@@ -2868,7 +2876,7 @@ impl Lion {
                     self.arm_blow();
                     self.fight_id += 1;
                     if self.fight_variant != FightVariant::Up {
-                        self.vx = 0.0;
+                        self.speed_across = 0.0;
                     }
                 } else {
                     self.fight_elapsed += 1;
@@ -2926,7 +2934,7 @@ impl Lion {
             // script says the same — the reaction is raised over every
             // state, and a fight state has no walk or jump in it.
             if self.fight_phase == 1 && self.fight_variant != FightVariant::Up && self.grounded() {
-                self.vx = 0.0;
+                self.speed_across = 0.0;
             }
             planted
         } else if self.wind_tool.is_some() {
@@ -2966,10 +2974,10 @@ impl Lion {
             // Same generous window the game used to OFFER the climbable
             // (see `climb_zone`): the grip then draws the body onto the
             // rung column, so a slightly-off stance still catches.
-            let in_x = self.x > z.left - 18.0 && self.x < z.right + 18.0;
-            let in_y = self.y > z.top - 6.0 && self.y - 56.0 < z.bottom + 6.0;
-            let at_top = self.y <= z.top + 0.5;
-            let at_bottom = self.y >= z.bottom - 0.5;
+            let in_x = self.centre > z.left - 18.0 && self.centre < z.right + 18.0;
+            let in_y = self.foot_line > z.top - 6.0 && self.foot_line - 56.0 < z.bottom + 6.0;
+            let at_top = self.foot_line <= z.top + 0.5;
+            let at_bottom = self.foot_line >= z.bottom - 0.5;
             if input.jump_pressed && self.climbing {
                 // Space lets go of the rung and he jumps, WHATEVER the
                 // direction keys are doing. A player holding Up on a
@@ -2983,7 +2991,7 @@ impl Lion {
                 // re-grabbing the same rung on the very next tick — is
                 // answered where the grip is asked for, below.
                 self.climbing = false;
-                self.vy = -self.t.jump_velocity * 0.7;
+                self.speed_down = -self.t.jump_velocity * 0.7;
                 self.grounding = None;
                 self.jump_cut = false;
                 self.in_jump = true;
@@ -3016,8 +3024,9 @@ impl Lion {
                 // down the whole way up, and without this he is back on
                 // the rung the tick after he let go, which reads as a
                 // jump that never happened.
-                let rising_off = self.in_jump && self.vy < 0.0;
-                let wants = (input.up || input.down) && !rising_off && !(input.up && self.y <= z.top + self.t.step_tol);
+                let rising_off = self.in_jump && self.speed_down < 0.0;
+                let wants =
+                    (input.up || input.down) && !rising_off && !(input.up && self.foot_line <= z.top + self.t.step_tol);
                 if in_x && in_y && (wants || self.climbing) {
                     if !self.climbing {
                         // …and the pace it is taken at, because that is the
@@ -3028,8 +3037,8 @@ impl Lion {
                         log::info!(
                             "lion gripping the {} at ({:.0},{:.0}) at {:.0} px/s",
                             if z.rope { "rope" } else { "ladder" },
-                            self.x,
-                            self.y,
+                            self.centre,
+                            self.foot_line,
                             self.climb_px_per_s
                         );
                     }
@@ -3039,9 +3048,9 @@ impl Lion {
                     self.launched = false;
                     self.launch_vx = 0.0;
                     self.in_jump = false;
-                    self.vx = 0.0;
+                    self.speed_across = 0.0;
                     let center = (z.left + z.right) * 0.5;
-                    self.x = approach(self.x, center, 400.0 * PHYS_DT);
+                    self.centre = approach(self.centre, center, 400.0 * PHYS_DT);
                     let dir = if input.up {
                         -1.0
                     } else if input.down {
@@ -3049,9 +3058,9 @@ impl Lion {
                     } else {
                         0.0
                     };
-                    let y_before = self.y;
-                    self.y = (self.y + dir * self.climb_px_per_tick()).clamp(z.top, z.bottom);
-                    self.climbing_moving = (self.y - y_before).abs() > 0.001;
+                    let y_before = self.foot_line;
+                    self.foot_line = (self.foot_line + dir * self.climb_px_per_tick()).clamp(z.top, z.bottom);
+                    self.climbing_moving = (self.foot_line - y_before).abs() > 0.001;
                     self.prev_jump_held = input.jump_held;
                     return true;
                 } else {
@@ -3087,8 +3096,8 @@ impl Lion {
     /// level's question, not the climb's.
     fn climb_out(&mut self, terrain: &Terrain) {
         let gap = terrain
-            .nearest_surface(self.x, self.y, self.t.climb_mount_reach)
-            .map_or(0.0, |(_, fy)| (self.y - fy).max(0.0));
+            .nearest_surface(self.centre, self.foot_line, self.t.climb_mount_reach)
+            .map_or(0.0, |(_, fy)| (self.foot_line - fy).max(0.0));
         let up = (2.0 * self.t.gravity_rise * (gap + self.t.climb_mount_clear)).sqrt().min(self.t.jump_velocity);
         // The height the hop actually carries, so a report of a mount
         // being too low or too high has one number to check.
@@ -3104,7 +3113,7 @@ impl Lion {
     /// Grace-window bookkeeping: refresh coyote only while standing and
     /// not rising; latch the press stamp on the press tick.
     fn step_jump(&mut self, input: &StepInput) {
-        if self.grounded() && self.vy >= 0.0 {
+        if self.grounded() && self.speed_down >= 0.0 {
             self.last_ground_tick = self.tick;
         }
         if input.jump_pressed {
@@ -3116,7 +3125,7 @@ impl Lion {
         if self.tick - self.last_press_tick <= self.t.buffer_ticks
             && self.tick - self.last_ground_tick <= self.t.coyote_ticks
         {
-            self.vy = -self.t.jump_velocity;
+            self.speed_down = -self.t.jump_velocity;
             self.grounding = None;
             self.jump_cut = false;
             self.in_jump = true;
@@ -3124,14 +3133,14 @@ impl Lion {
             self.last_press_tick = NEVER;
             self.last_ground_tick = NEVER;
             if !input.jump_held {
-                self.vy *= self.t.jump_cut;
+                self.speed_down *= self.t.jump_cut;
                 self.jump_cut = true;
             }
         }
 
         // Releasing early while rising cuts the jump (fixed minimum hop).
-        if self.prev_jump_held && !input.jump_held && self.vy < 0.0 && !self.jump_cut {
-            self.vy *= self.t.jump_cut;
+        if self.prev_jump_held && !input.jump_held && self.speed_down < 0.0 && !self.jump_cut {
+            self.speed_down *= self.t.jump_cut;
             self.jump_cut = true;
         }
         self.prev_jump_held = input.jump_held;
@@ -3139,11 +3148,11 @@ impl Lion {
 
     /// Gravity: heavier on the fall, half near the apex while held.
     fn step_walk(&mut self, input: &StepInput) {
-        let mut g = if self.vy > 0.0 { self.t.gravity_fall } else { self.t.gravity_rise };
-        if input.jump_held && self.vy.abs() < self.t.apex_threshold {
+        let mut g = if self.speed_down > 0.0 { self.t.gravity_fall } else { self.t.gravity_rise };
+        if input.jump_held && self.speed_down.abs() < self.t.apex_threshold {
             g *= self.t.apex_hang;
         }
-        self.vy = (self.vy + g * PHYS_DT).min(self.t.max_fall);
+        self.speed_down = (self.speed_down + g * PHYS_DT).min(self.t.max_fall);
 
         // Horizontal: accelerate toward the intent (crisper on ground).
         // Inside a launch arc the intent steers around the fling's
@@ -3155,7 +3164,7 @@ impl Lion {
         let thrust = if self.grounded() { self.t.run_speed } else { self.t.air_intent };
         let target_vx = self.launch_vx + input.dir as f32 * thrust;
         let accel = if self.grounded() { self.t.ground_accel } else { self.t.air_accel };
-        self.vx = approach(self.vx, target_vx, accel * PHYS_DT);
+        self.speed_across = approach(self.speed_across, target_vx, accel * PHYS_DT);
         match input.dir {
             d if d < 0 => self.facing = Facing::Left,
             d if d > 0 => self.facing = Facing::Right,
@@ -3264,7 +3273,7 @@ impl Game {
             }
             log::info!("equipment: {}", self.world.inventory.selected().map_or("none", ItemKind::label));
         }
-        let from_x = lion.x;
+        let from_x = lion.centre;
         // The climbable is offered WITH the clock of the pose that
         // draws it: the climb then rises one pull per cycle of
         // those rows, so a hand keeps the grip it took
@@ -3341,19 +3350,19 @@ impl Game {
             log::info!(
                 "A_WYJSCIE ends after its {} rows: the lion is at ({:.0},{:.0}), {} px above the ground it can find",
                 lion.dive_done(),
-                lion.x,
-                lion.y,
-                terrain.support(lion.x, lion.y, 12.0).map_or(-1.0, |(_, y)| y - lion.y)
+                lion.centre,
+                lion.foot_line,
+                terrain.support(lion.centre, lion.foot_line, 12.0).map_or(-1.0, |(_, y)| y - lion.foot_line)
             );
         }
         self.world.prev_diving_out = lion.diving_out();
         // Running water keeps the shore out of reach: a step
         // into the flow is refused (a step out of it never is).
         if let Some(water) = &self.world.water
-            && !water.allows_step(from_x, lion.x, lion.y)
+            && !water.allows_step(from_x, lion.centre, lion.foot_line)
         {
-            lion.x = from_x;
-            lion.vx = 0.0;
+            lion.centre = from_x;
+            lion.speed_across = 0.0;
         }
     }
 
@@ -3453,7 +3462,11 @@ impl Game {
                     lion.throw_release_at()
                 );
             } else {
-                log::debug!("the hand opens on nothing at ({:.0},{:.0}): the bag is empty", lion.x, lion.y);
+                log::debug!(
+                    "the hand opens on nothing at ({:.0},{:.0}): the bag is empty",
+                    lion.centre,
+                    lion.foot_line
+                );
             }
         }
         if let Some(target) = self.world.pry_target {
@@ -3462,7 +3475,7 @@ impl Game {
                 && let Some(obj) = level.manifest.objects.get(target)
                 && b.release(obj)
             {
-                log::info!("boulder at ({:.0},{:.0}) pried loose", b.x, b.foot_y);
+                log::info!("boulder at ({:.0},{:.0}) pried loose", b.centre, b.foot_line);
             }
             if !lion.prying() {
                 self.world.pry_target = None;

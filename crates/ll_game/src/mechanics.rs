@@ -414,10 +414,10 @@ impl Waterfall {
     /// x-span of one of the three columns and nowhere else.)
     pub fn plugged_by(&self, boulder: &Boulder) -> bool {
         boulder.seated
-            && boulder.x + boulder.w / 2.0 > self.left
-            && boulder.x - boulder.w / 2.0 < self.right
-            && boulder.foot_y >= self.top
-            && boulder.foot_y - boulder.h <= self.bottom
+            && boulder.centre + boulder.width / 2.0 > self.left
+            && boulder.centre - boulder.width / 2.0 < self.right
+            && boulder.foot_line >= self.top
+            && boulder.foot_line - boulder.height <= self.bottom
     }
 
     /// Stops the water. True on the edge, once.
@@ -441,13 +441,13 @@ pub struct Boulder {
     pub src_index: usize,
     /// The body: the placement's anchor, which is the frame's bottom
     /// centre — the same point its art is drawn at.
-    pub x: f32,
-    pub foot_y: f32,
+    pub centre: f32,
+    pub foot_line: f32,
     /// Its body in its rest pose: what it stands on and what it blocks.
     /// `Self::standing_box` reads it out of the sheet, so it is the stone
     /// as it is drawn standing, not one of its rolling poses.
-    pub w: f32,
-    pub h: f32,
+    pub width: f32,
+    pub height: f32,
     /// The x this boulder comes to rest at — the parameter written
     /// after its position, which is what `A_STAND(x)` changes state at.
     target: f32,
@@ -519,10 +519,10 @@ impl Boulder {
         let floor = terrain.surface_below(target, 0.0, world_h).map_or(world_h, |(_, y)| y);
         let mut this = Self {
             src_index,
-            x: obj.pos.left as f32,
-            foot_y: obj.pos.top as f32,
-            w: frame.0 as f32,
-            h: frame.1 as f32,
+            centre: obj.pos.left as f32,
+            foot_line: obj.pos.top as f32,
+            width: frame.0 as f32,
+            height: frame.1 as f32,
             target,
             floor,
             state: held,
@@ -531,8 +531,8 @@ impl Boulder {
             at_target: false,
             seated: false,
         };
-        if let Some((_, y)) = terrain.surface_below(this.x, this.foot_y, world_h) {
-            this.foot_y = y;
+        if let Some((_, y)) = terrain.surface_below(this.centre, this.foot_line, world_h) {
+            this.foot_line = y;
         }
         Some(this)
     }
@@ -564,7 +564,12 @@ impl Boulder {
         };
         self.state = next;
         self.released = true;
-        log::debug!("boulder at ({}) released into {}, to stop at x {}", self.x, obj.anims[next].state, self.target);
+        log::debug!(
+            "boulder at ({}) released into {}, to stop at x {}",
+            self.centre,
+            obj.anims[next].state,
+            self.target
+        );
         true
     }
 
@@ -584,24 +589,24 @@ impl Boulder {
         }
         // The walk: toward the authored x, at one rate, no momentum.
         if !self.at_target {
-            let to_go = self.target - self.x;
+            let to_go = self.target - self.centre;
             let step = (t.roll_speed * dt).min(to_go.abs());
-            self.x += if to_go < 0.0 { -step } else { step };
+            self.centre += if to_go < 0.0 { -step } else { step };
             self.roll += step;
-            self.at_target = (self.x - self.target).abs() < 0.01;
+            self.at_target = (self.centre - self.target).abs() < 0.01;
         }
         // CHECK_LN: the top of the rock at this x, and never below the
         // floor of the notch it is heading for — the walk goes over the
         // ridges between the falls, not off their front. The feet chase
         // that line instead of teleporting to it, which is what makes
         // the steps of the cliff read as steps.
-        if let Some((_, y)) = terrain.surface_below(self.x, 0.0, self.floor + t.rest_tol) {
+        if let Some((_, y)) = terrain.surface_below(self.centre, 0.0, self.floor + t.rest_tol) {
             let max = t.follow * dt;
-            self.foot_y += (y - self.foot_y).clamp(-max, max);
+            self.foot_line += (y - self.foot_line).clamp(-max, max);
         }
         // `A_STAND(x)`: its own x, standing on the floor it stopped on.
-        if self.at_target && (self.foot_y - self.floor).abs() <= 1.0 {
-            self.foot_y = self.floor;
+        if self.at_target && (self.foot_line - self.floor).abs() <= 1.0 {
+            self.foot_line = self.floor;
             self.stand_at(obj);
             return true;
         }
@@ -615,7 +620,7 @@ impl Boulder {
         if let Some(next) = obj.anims.iter().position(|a| a.state == STAND_STATE) {
             self.state = next;
         }
-        log::info!("boulder stands at ({:.0},{:.0})", self.x, self.foot_y);
+        log::info!("boulder stands at ({:.0},{:.0})", self.centre, self.foot_line);
     }
 
     /// Whether the lion standing at `(lion_x, lion_y)`, facing left or
@@ -629,14 +634,14 @@ impl Boulder {
     /// may overlap the stone's — objects are not each other's walls and
     /// walking up to one means standing in it.
     pub fn pry_reach(&self, lion_x: f32, lion_y: f32, facing_left: bool, t: &Tunables) -> Option<f32> {
-        if (lion_y - self.foot_y).abs() > t.side {
+        if (lion_y - self.foot_line).abs() > t.side {
             return None;
         }
-        let across = if facing_left { lion_x - self.x } else { self.x - lion_x };
-        if across <= 0.0 || across > self.w / 2.0 + t.reach {
+        let across = if facing_left { lion_x - self.centre } else { self.centre - lion_x };
+        if across <= 0.0 || across > self.width / 2.0 + t.reach {
             return None;
         }
-        Some(across / (self.w / 2.0 + t.reach))
+        Some(across / (self.width / 2.0 + t.reach))
     }
 
     /// The sheet the live state draws from.
@@ -677,10 +682,10 @@ impl Boulder {
     /// walking THROUGH one is the stone's own faces, just below.
     pub fn platform(&self) -> Option<Vec<Point>> {
         self.seated.then(|| {
-            let top = (self.foot_y - self.h).round() as i32;
+            let top = (self.foot_line - self.height).round() as i32;
             vec![
-                Point { left: (self.x - self.w / 2.0).round() as i32, top },
-                Point { left: (self.x + self.w / 2.0).round() as i32, top },
+                Point { left: (self.centre - self.width / 2.0).round() as i32, top },
+                Point { left: (self.centre + self.width / 2.0).round() as i32, top },
             ]
         })
     }
@@ -710,10 +715,10 @@ impl Boulder {
         if obj.anims.get(self.state).and_then(|a| solid_word(a.solid.as_deref())) != Some(true) {
             return None;
         }
-        let top = self.foot_y - self.h;
+        let top = self.foot_line - self.height;
         Some(vec![
-            Wall { x: self.x - self.w / 2.0, top, bottom: self.foot_y },
-            Wall { x: self.x + self.w / 2.0, top, bottom: self.foot_y },
+            Wall { face: self.centre - self.width / 2.0, top, bottom: self.foot_line },
+            Wall { face: self.centre + self.width / 2.0, top, bottom: self.foot_line },
         ])
     }
 
@@ -751,11 +756,11 @@ pub(crate) fn start_pry(
             // answering that switch, not pushing any rock it walks into.
             b.held() && level.manifest.objects.get(b.src_index).is_some_and(|o| Boulder::waits_for(o).is_some())
         })
-        .filter_map(|b| b.pry_reach(lion.x, lion.y, facing_left, t).map(|r| (b, r)))
+        .filter_map(|b| b.pry_reach(lion.centre, lion.foot_line, facing_left, t).map(|r| (b, r)))
         .min_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(b, _)| b);
     let Some(b) = nearest else {
-        log::debug!("nothing within reach to work on at ({:.0},{:.0})", lion.x, lion.y);
+        log::debug!("nothing within reach to work on at ({:.0},{:.0})", lion.centre, lion.foot_line);
         return None;
     };
     let wanted = b.src_index;
@@ -765,7 +770,7 @@ pub(crate) fn start_pry(
         log::debug!("{} is not the tool for a boulder", inventory.selected().map_or("nothing", ItemKind::label));
         return None;
     }
-    let (bx, by) = (b.x, b.foot_y);
+    let (bx, by) = (b.centre, b.foot_line);
     if !lion.start_pry(gesture_ticks) {
         return None;
     }
@@ -1120,12 +1125,15 @@ mod tests {
         assert!(Boulder::is_boulder(&obj));
         assert_eq!(Boulder::waits_for(&obj), Some("K_GEN1"));
         assert_eq!(b.target, 1308.0, "and it knows the x it is to stop at");
-        assert!(b.held() && t.support(b.x, b.foot_y, 0.5).is_some(), "on the rock, not in the air at 250");
-        assert!(b.foot_y > 250.0 && b.foot_y < 320.0, "on the step under it, at {}", b.foot_y);
+        assert!(b.held() && t.support(b.centre, b.foot_line, 0.5).is_some(), "on the rock, not in the air at 250");
+        assert!(b.foot_line > 250.0 && b.foot_line < 320.0, "on the step under it, at {}", b.foot_line);
         for _ in 0..(2.0 / PHYS_DT) as u32 {
             b.step(&obj, PHYS_DT, &t, 700.0, &Tunables::default());
         }
-        assert!(b.held() && t.support(b.x, b.foot_y, 0.5).is_some(), "held means held: nothing moves it on its own");
+        assert!(
+            b.held() && t.support(b.centre, b.foot_line, 0.5).is_some(),
+            "held means held: nothing moves it on its own"
+        );
         assert!(!b.seated, "waiting is not the same as standing up");
     }
 
@@ -1140,12 +1148,12 @@ mod tests {
         // Its route is the level's rock: off the step it waits on, down
         // into the notch in front of its waterfall, to its own x.
         assert!(settle(&mut b, &obj, &t), "it comes to rest");
-        assert_eq!(b.x, 1308.0, "at the x of its own placement");
-        assert_eq!(b.foot_y, 313.0, "on the notch floor under its fall");
+        assert_eq!(b.centre, 1308.0, "at the x of its own placement");
+        assert_eq!(b.foot_line, 313.0, "on the notch floor under its fall");
         assert!(b.seated);
         assert_eq!(b.current_frame(&obj).0, 0, "standing holds its rest frame");
         let platform = b.platform().expect("a standing boulder is solid (A_STAND)");
-        assert_eq!(platform[0].top, (b.foot_y - b.h) as i32, "its top, not its foot, is the platform");
+        assert_eq!(platform[0].top, (b.foot_line - b.height) as i32, "its top, not its foot, is the platform");
         assert_eq!(b.state, obj.anims.iter().position(|a| a.state == STAND_STATE).unwrap());
     }
 
@@ -1188,14 +1196,14 @@ mod tests {
         assert!(settle(&mut b, &obj, &t), "it comes to rest in its notch");
         let drawn = b.current_frame(&obj).0;
         assert_eq!(
-            (b.w, b.h),
+            (b.width, b.height),
             (sheets[0].frames[drawn].width as f32, sheets[0].frames[drawn].height as f32),
             "as big as the frame it stands and draws"
         );
         let platform = b.platform().expect("a standing boulder is solid (A_STAND)");
         assert_eq!(
             platform[0].top,
-            (b.foot_y - 48.0) as i32,
+            (b.foot_line - 48.0) as i32,
             "the top of the stone as it is drawn, not of a rolling pose 10 px taller"
         );
     }
@@ -1215,7 +1223,7 @@ mod tests {
         assert!(settle(&mut b, &obj, &t), "it comes to rest in its notch");
         let faces = b.side_walls(&obj).expect("seated: `A_STAND` writes SOLID");
         assert_eq!(faces.len(), 2, "both of its sides");
-        assert!(faces.iter().all(|w| (w.bottom - b.foot_y).abs() < 0.01), "each face runs down to its feet");
+        assert!(faces.iter().all(|w| (w.bottom - b.foot_line).abs() < 0.01), "each face runs down to its feet");
         let stand = obj.anims.iter().position(|a| a.state == STAND_STATE).unwrap();
         obj.anims[stand].solid = None;
         assert!(b.side_walls(&obj).is_none(), "the word is the authority, not the shape");
@@ -1292,8 +1300,8 @@ mod tests {
             let mut b = Boulder::from_placed(i, &obj, (58, 58), &t, 700.0).unwrap();
             assert!(b.release(&obj));
             assert!(settle(&mut b, &obj, &t), "boulder {i} comes to rest");
-            assert_eq!(b.x, stop as f32, "boulder {i} stops at its own x");
-            assert!(t.support(b.x, b.foot_y, 0.5).is_some(), "boulder {i} stands on the rock at its stop x");
+            assert_eq!(b.centre, stop as f32, "boulder {i} stops at its own x");
+            assert!(t.support(b.centre, b.foot_line, 0.5).is_some(), "boulder {i} stands on the rock at its stop x");
             let closed_by: Vec<usize> =
                 all.iter().enumerate().filter(|(_, f)| f.plugged_by(&b)).map(|(j, _)| j).collect();
             assert_eq!(closed_by.len(), 1, "boulder {i} closes exactly one waterfall");
@@ -1318,11 +1326,11 @@ mod tests {
                     Boulder::from_placed(0, &obj, (58, 58), &t, 700.0).unwrap()
                 })
                 .collect();
-        assert!(stones[0].foot_y > stones[1].foot_y && stones[1].foot_y > stones[2].foot_y);
+        assert!(stones[0].foot_line > stones[1].foot_line && stones[1].foot_line > stones[2].foot_line);
 
         // Standing at one of them, facing it: that one, and only it.
         for (i, b) in stones.iter().enumerate() {
-            let (lx, ly) = (b.x + 40.0, b.foot_y);
+            let (lx, ly) = (b.centre + 40.0, b.foot_line);
             let also: Vec<usize> = stones
                 .iter()
                 .enumerate()
@@ -1349,7 +1357,7 @@ mod tests {
         let mut b = Boulder::from_placed(0, &obj, (58, 58), &t, 700.0).unwrap();
         b.release(&obj);
         assert!(settle(&mut b, &obj, &t));
-        assert_eq!(b.x, 1400.0);
+        assert_eq!(b.centre, 1400.0);
         assert!(all.iter().all(|f| !f.plugged_by(&b)));
     }
 

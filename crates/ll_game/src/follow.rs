@@ -74,10 +74,10 @@ pub const LEAD_FOLLOW_RATE: f32 = 1.2;
 pub struct FollowCam {
     pub left: f32,
     pub top: f32,
-    pub view_w: f32,
-    pub view_h: f32,
-    focus_x: f32,
-    lead_vx: f32,
+    pub view_width: f32,
+    pub view_height: f32,
+    focus: f32,
+    lead_speed: f32,
     /// The camera's feel as the run resolved it (`tunables`); the
     /// module's constants are the defaults it was built with.
     t: Tunables,
@@ -94,7 +94,8 @@ impl FollowCam {
         world_h: f32,
         t: Tunables,
     ) -> Self {
-        let mut cam = Self { left: 0.0, top: 0.0, view_w, view_h, focus_x: target_x, lead_vx: 0.0, t };
+        let mut cam =
+            Self { left: 0.0, top: 0.0, view_width: view_w, view_height: view_h, focus: target_x, lead_speed: 0.0, t };
         cam.snap(target_x, target_y, world_w, world_h);
         cam
     }
@@ -109,9 +110,9 @@ impl FollowCam {
         // Deadzone: move the focus only by the overflow beyond the box —
         // a box that is a share of the picture, so a walk costs the same
         // view at every zoom (`DEAD_ZONE_VIEW`).
-        let zone = self.view_w * self.t.dead_zone_view;
-        let to = tx - self.focus_x;
-        self.focus_x += (to.abs() - zone).max(0.0) * to.signum();
+        let zone = self.view_width * self.t.dead_zone_view;
+        let to = tx - self.focus;
+        self.focus += (to.abs() - zone).max(0.0) * to.signum();
 
         // The lead is asked of a FOLLOWED speed, never of this tick's
         // sign — see `LEAD_FULL_V`: a carrying swing's rows pulse the
@@ -120,10 +121,10 @@ impl FollowCam {
         // share of the PICTURE, which is what the eye judges and what the
         // zoom must not change (`LEAD_VIEW`).
         let beta = 1.0 - (-self.t.lead_follow_rate * dt).exp();
-        self.lead_vx += (vel_x - self.lead_vx) * beta;
-        let lead = (self.lead_vx / self.t.lead_full_v).clamp(-1.0, 1.0) * self.view_w * self.t.lead_view;
-        let want_center_x = self.focus_x + lead;
-        let want_left = want_center_x - self.view_w * 0.5;
+        self.lead_speed += (vel_x - self.lead_speed) * beta;
+        let lead = (self.lead_speed / self.t.lead_full_v).clamp(-1.0, 1.0) * self.view_width * self.t.lead_view;
+        let want_center_x = self.focus + lead;
+        let want_left = want_center_x - self.view_width * 0.5;
         // The vertical aim is the target's usual line — feet slightly
         // below center — HELD inside the world first, then shifted by
         // the look. Asked the other way round (base minus look, then
@@ -131,9 +132,9 @@ impl FollowCam {
         // swallowed whole by that clamp and move nothing; asked this
         // way the shift survives wherever the world has room for it,
         // and the last clamp is still the map.
-        let mut want_top = ty - self.view_h * 0.6;
-        clamp_axis(&mut want_top, self.view_h, world_h);
-        want_top -= (look.signum() as f32) * self.view_h * self.t.look_view;
+        let mut want_top = ty - self.view_height * 0.6;
+        clamp_axis(&mut want_top, self.view_height, world_h);
+        want_top -= (look.signum() as f32) * self.view_height * self.t.look_view;
 
         // Exponential smoothing — identical convergence at any frame rate.
         let alpha = 1.0 - (-self.t.smooth_rate * dt).exp();
@@ -144,21 +145,21 @@ impl FollowCam {
 
     #[allow(clippy::unused_self)]
     fn snap(&mut self, tx: f32, ty: f32, world_w: f32, world_h: f32) {
-        self.focus_x = tx;
-        self.lead_vx = 0.0;
-        self.left = tx - self.view_w * 0.5;
-        self.top = ty - self.view_h * 0.6;
+        self.focus = tx;
+        self.lead_speed = 0.0;
+        self.left = tx - self.view_width * 0.5;
+        self.top = ty - self.view_height * 0.6;
         self.clamp_view(world_w, world_h);
     }
 
     fn clamp_view(&mut self, world_w: f32, world_h: f32) {
-        clamp_axis(&mut self.left, self.view_w, world_w);
-        clamp_axis(&mut self.top, self.view_h, world_h);
+        clamp_axis(&mut self.left, self.view_width, world_w);
+        clamp_axis(&mut self.top, self.view_height, world_h);
     }
 
     pub fn set_view_size(&mut self, view_w: f32, view_h: f32, world_w: f32, world_h: f32) {
-        self.view_w = view_w;
-        self.view_h = view_h;
+        self.view_width = view_w;
+        self.view_height = view_h;
         self.clamp_view(world_w, world_h);
     }
 }

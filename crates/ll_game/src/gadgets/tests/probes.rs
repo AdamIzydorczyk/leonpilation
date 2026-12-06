@@ -71,18 +71,18 @@ fn chain_probe_prints_the_walk() {
             };
             let took = step_together(&mut lion, &input, &terrain, &mut g, obj, Some(&art), &t);
             if took {
-                caught.push((n, lion.x));
-                take_y = lion.y;
+                caught.push((n, lion.centre));
+                take_y = lion.foot_line;
             }
-            apex = apex.max(take_y - lion.y);
+            apex = apex.max(take_y - lion.foot_line);
             if lion.on_level_ground() != was_ground {
                 println!(
                     "  t={} step={} {} x={:.0} y={:.0} state={}",
                     n,
                     i,
                     if lion.on_level_ground() { "landed" } else { "left" },
-                    lion.x,
-                    lion.y,
+                    lion.centre,
+                    lion.foot_line,
                     obj.anims[g.state_index()].state
                 );
                 was_ground = lion.on_level_ground();
@@ -91,8 +91,8 @@ fn chain_probe_prints_the_walk() {
     }
     println!(
         "END x={:.1} y={:.1} grounded={} apex={:.0} caught={:?}",
-        lion.x,
-        lion.y,
+        lion.centre,
+        lion.foot_line,
         lion.on_level_ground(),
         apex,
         caught
@@ -294,7 +294,7 @@ fn walk_chain(
 ) {
     let mut lion = Lion::new(lion_at[0], lion_at[1], t);
     let segs = keys(script);
-    let mut apex = lion.y;
+    let mut apex = lion.foot_line;
     let mut was_ground = lion.grounded();
     for (n, &(seconds, dir, jump)) in segs.iter().enumerate() {
         for i in 0..(seconds / PHYS_DT) as u32 {
@@ -302,21 +302,30 @@ fn walk_chain(
                 StepInput { dir, push: dir, jump_pressed: jump && i == 0, jump_held: jump, ..StepInput::default() };
             lion.step(&input, terrain, world_w);
             if let Some(let_go) = step_plants(&mut lion, plants, gadgets, arts, plans, terrain, &t) {
-                println!("  t={n} step={i} SPRING at x={:.0} y={:.0}, let go at {let_go:.0}", lion.x, lion.y);
+                println!(
+                    "  t={n} step={i} SPRING at x={:.0} y={:.0}, let go at {let_go:.0}",
+                    lion.centre, lion.foot_line
+                );
             }
-            apex = apex.min(lion.y);
+            apex = apex.min(lion.foot_line);
             if lion.grounded() != was_ground {
                 println!(
                     "  t={n} step={i} {} x={:.0} y={:.0}",
                     if lion.grounded() { "stood" } else { "left" },
-                    lion.x,
-                    lion.y
+                    lion.centre,
+                    lion.foot_line
                 );
                 was_ground = lion.grounded();
             }
         }
     }
-    println!("END x={:.1} y={:.1} grounded={} apex_up={:.0}", lion.x, lion.y, lion.grounded(), lion_at[1] - apex);
+    println!(
+        "END x={:.1} y={:.1} grounded={} apex_up={:.0}",
+        lion.centre,
+        lion.foot_line,
+        lion.grounded(),
+        lion_at[1] - apex
+    );
 }
 
 /// Read a `x,y` pair out of an environment value.
@@ -391,7 +400,7 @@ fn stand_probe_asks(
                 let in_play: Vec<(&PlacedObject, Option<&crate::plant_art::PlantArt>)> =
                     grown.iter().zip(arts.iter()).map(|((o, _), a)| (*o, Some(a))).collect();
                 ends_the_flight(&mut lion, &in_play);
-                let pre = lion.vy;
+                let pre = lion.speed_down;
                 for (gi, (o, g)) in grown.iter_mut().enumerate() {
                     let was = obj.anims[g.state_index()].state.clone();
                     g.step(o, PHYS_DT);
@@ -400,19 +409,22 @@ fn stand_probe_asks(
                     spring_the_jump(g, o, arts.get(gi), plans.get(&index), &mut lion, &t);
                 }
                 if jump && i == 0 {
-                    let_go = lion.vy;
+                    let_go = lion.speed_down;
                 }
-                if lion.vy < pre - 10.0 {
-                    println!("  {label}: SPRING at x={:.0} y={:.0}, let go at {:.0}", lion.x, lion.y, -lion.vy);
+                if lion.speed_down < pre - 10.0 {
+                    println!(
+                        "  {label}: SPRING at x={:.0} y={:.0}, let go at {:.0}",
+                        lion.centre, lion.foot_line, -lion.speed_down
+                    );
                 }
-                apex = apex.min(lion.y);
+                apex = apex.min(lion.foot_line);
             }
         }
         println!(
             "  {label}: grounded={} x={:.0} y={:.0} press_vy={let_go:.0} apex_up={:.0} state={}",
             lion.grounded(),
-            lion.x,
-            lion.y,
+            lion.centre,
+            lion.foot_line,
             y - apex,
             obj.anims[grown[which].1.state_index()].state
         );
@@ -744,7 +756,7 @@ pub(super) fn step_plants(
     let in_play: Vec<(&PlacedObject, Option<&crate::plant_art::PlantArt>)> =
         plants.iter().zip(arts.iter()).map(|(o, a)| (*o, Some(a))).collect();
     ends_the_flight(lion, &in_play);
-    let pre = lion.vy;
+    let pre = lion.speed_down;
     for (gi, obj) in plants.iter().enumerate() {
         let was = obj.anims[gadgets[gi].state_index()].state.clone();
         gadgets[gi].step(obj, PHYS_DT);
@@ -752,7 +764,7 @@ pub(super) fn step_plants(
         let index = gadgets[gi].src_index;
         spring_the_jump(&mut gadgets[gi], obj, Some(&arts[gi]), plans.get(&index), lion, t);
     }
-    (lion.vy < pre - 10.0).then(|| -lion.vy)
+    (lion.speed_down < pre - 10.0).then(|| -lion.speed_down)
 }
 
 /// WHERE A THROWN LION LANDS — the reach reports of 2026-12-05 asked one
@@ -805,31 +817,31 @@ fn reach_probe_prints_where_a_throw_lands() {
             step_plants(&mut lion, &plants, &mut gadgets, &arts, &plans, &mut terrain, &t);
         }
         if !lion.grounded() {
-            println!("  he never settled at ({:.0},{:.0})", lion.x, lion.y);
+            println!("  he never settled at ({:.0},{:.0})", lion.centre, lion.foot_line);
             continue;
         }
-        println!("  stands at ({:.0},{:.0})", lion.x, lion.y);
-        let dir = if to_x >= lion.x { 1 } else { -1 };
+        println!("  stands at ({:.0},{:.0})", lion.centre, lion.foot_line);
+        let dir = if to_x >= lion.centre { 1 } else { -1 };
         let mut walked = 0u32;
-        while (dir > 0 && lion.x < to_x) || (dir < 0 && lion.x > to_x) {
+        while (dir > 0 && lion.centre < to_x) || (dir < 0 && lion.centre > to_x) {
             if walked > 2400 {
-                println!("  the walk to {to_x:.0} never came: stopped at ({:.0},{:.0})", lion.x, lion.y);
+                println!("  the walk to {to_x:.0} never came: stopped at ({:.0},{:.0})", lion.centre, lion.foot_line);
                 break;
             }
             let input = StepInput { dir, push: dir, ..StepInput::default() };
             lion.step(&input, &terrain, world_w);
             if let Some(v) = step_plants(&mut lion, &plants, &mut gadgets, &arts, &plans, &mut terrain, &t) {
-                println!("  THROWN mid-walk at ({:.0},{:.0}) at {v:.0} px/s", lion.x, lion.y);
+                println!("  THROWN mid-walk at ({:.0},{:.0}) at {v:.0} px/s", lion.centre, lion.foot_line);
             }
             if !lion.grounded() {
-                println!("  he lost his feet walking to {to_x:.0}: ({:.0},{:.0})", lion.x, lion.y);
+                println!("  he lost his feet walking to {to_x:.0}: ({:.0},{:.0})", lion.centre, lion.foot_line);
                 break;
             }
             walked += 1;
         }
         // The script, with the same prints the chain probe gives: every
         // throw, every surface change, the top of the arc, and the end.
-        let mut apex = lion.y;
+        let mut apex = lion.foot_line;
         let mut was_ground = lion.grounded();
         for (n, &(seconds, dir, jump)) in keys(script).iter().enumerate() {
             for i in 0..(seconds / PHYS_DT) as u32 {
@@ -837,15 +849,15 @@ fn reach_probe_prints_where_a_throw_lands() {
                     StepInput { dir, push: dir, jump_pressed: jump && i == 0, jump_held: jump, ..StepInput::default() };
                 lion.step(&input, &terrain, world_w);
                 if let Some(v) = step_plants(&mut lion, &plants, &mut gadgets, &arts, &plans, &mut terrain, &t) {
-                    println!("  t={n} step={i} THROWN at ({:.0},{:.0}) at {v:.0} px/s", lion.x, lion.y);
+                    println!("  t={n} step={i} THROWN at ({:.0},{:.0}) at {v:.0} px/s", lion.centre, lion.foot_line);
                 }
-                apex = apex.min(lion.y);
+                apex = apex.min(lion.foot_line);
                 if lion.grounded() != was_ground {
                     println!(
                         "  t={n} step={i} {} x={:.0} y={:.0}",
                         if lion.grounded() { "stood" } else { "left" },
-                        lion.x,
-                        lion.y
+                        lion.centre,
+                        lion.foot_line
                     );
                     was_ground = lion.grounded();
                 }
@@ -854,16 +866,16 @@ fn reach_probe_prints_where_a_throw_lands() {
         let above_map = apex < 0.0;
         println!(
             "END x={:.1} y={:.1} grounded={} apex_up={:.0} apex_y={:.0}{}",
-            lion.x,
-            lion.y,
+            lion.centre,
+            lion.foot_line,
             lion.grounded(),
-            lion.y - apex,
+            lion.foot_line - apex,
             apex,
             if apex < 0.0 {
                 " — OUT OF MAP: the level's top is y=0"
-            } else if lion.y > world_h {
+            } else if lion.foot_line > world_h {
                 " — down out of the level"
-            } else if lion.x < 0.0 || lion.x > world_w {
+            } else if lion.centre < 0.0 || lion.centre > world_w {
                 " — out of the level's width"
             } else {
                 ""

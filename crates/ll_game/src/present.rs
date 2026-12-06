@@ -559,14 +559,14 @@ pub(crate) fn hud_sprites(
     // Art px -> world px for the CURRENT view; positions are kept
     // at their authored distance from the bottom edge and the near
     // side (the view may show less than the full 200 rows).
-    let s = cam.view_w / SCREEN_W * hud_scale;
+    let s = cam.view_width / SCREEN_W * hud_scale;
     let place = |x: i32, y: i32| -> (f32, f32) {
         let sx = if (x as f32) < SCREEN_W / 2.0 {
             cam.left + x as f32 * s
         } else {
-            cam.left + cam.view_w - (SCREEN_W - x as f32) * s
+            cam.left + cam.view_width - (SCREEN_W - x as f32) * s
         };
-        (sx, cam.top + cam.view_h - (SCREEN_H - y as f32) * s)
+        (sx, cam.top + cam.view_height - (SCREEN_H - y as f32) * s)
     };
     let frame_sprite = |sheet: &str, frame: usize, dx: f32, x: i32, y: i32| -> Option<Sprite> {
         let (Some(&tex), Some(f)) = (level.sheets.get(sheet), sheet_frame(level, sheet, frame)) else {
@@ -657,7 +657,7 @@ pub(crate) fn hud_sprites(
     // down corner"), so the record's belt placement is what this overrides,
     // named here and in docs/gameplay-mechanics.md: the crown's own role
     // and art are the record's, its PLACE is the middle of the view.
-    // It is drawn at the canvas' own scale (`view_w / SCREEN_W`), the size
+    // It is drawn at the canvas' own scale (`view_width / SCREEN_W`), the size
     // the art holds in the 320×200 canvas the records write in — not at
     // the belt's share `s`: this is one picture about the whole level, not
     // a widget of the belt, and the belt's share has its own law
@@ -690,12 +690,12 @@ pub(crate) fn hud_sprites(
         let frame = &sheet.frames[if blink { parts.saturating_sub(1) } else { parts }];
         // The middle of what the player sees, at the canvas' own scale —
         // see the block above for why this is not `place(p.left, p.top)`.
-        let vs = cam.view_w / SCREEN_W;
+        let vs = cam.view_width / SCREEN_W;
         let (w, h) = (frame.width as f32 * vs, frame.height as f32 * vs);
         out.push(Sprite {
             tex,
             src: [frame.left, frame.top, frame.width, frame.height],
-            dst: [cam.left + (cam.view_w - w) / 2.0, cam.top + (cam.view_h - h) / 2.0, w, h],
+            dst: [cam.left + (cam.view_width - w) / 2.0, cam.top + (cam.view_height - h) / 2.0, w, h],
             mode: SpriteMode::Normal,
         });
     }
@@ -903,8 +903,8 @@ pub(crate) fn lion_sprite(
             *tex,
             [f.left, f.top, f.width, f.height],
             [f.anchor.left, f.anchor.top],
-            lion.x,
-            lion.y,
+            lion.centre,
+            lion.foot_line,
             lion_mirrored(&sheet.name, lion.facing),
         )
         .with_mode(mode),
@@ -1096,9 +1096,9 @@ impl Game {
             log::debug!(
                 "frame {}: lion x={:.1} y={:.1} vy={:.0} action={:?} frame={frame_idx}",
                 self.frame_count,
-                lion.x,
-                lion.y,
-                lion.vy,
+                lion.centre,
+                lion.foot_line,
+                lion.speed_down,
                 picture_action
             );
         }
@@ -1130,9 +1130,9 @@ impl Game {
             return None;
         };
         let camera = if death_cut {
-            Camera::new(0.0, 0.0, cam.view_w, cam.view_h)
+            Camera::new(0.0, 0.0, cam.view_width, cam.view_height)
         } else {
-            Camera::new(cam.left, cam.top, cam.view_w, cam.view_h)
+            Camera::new(cam.left, cam.top, cam.view_width, cam.view_height)
         };
         Some((camera, sprites, armor_lens))
     }
@@ -1270,7 +1270,7 @@ impl Game {
             // …and the boulders draw at their bodies, rolling.
             if let Some(b) = self.world.boulders.iter().find(|b| b.src_index == i) {
                 let (frame, mirrored) = b.current_frame(obj);
-                if let Some(spr) = actor_sprite(level, b.sheet(obj), frame, mirrored, b.x, b.foot_y) {
+                if let Some(spr) = actor_sprite(level, b.sheet(obj), frame, mirrored, b.centre, b.foot_line) {
                     sprites.push(spr);
                 }
                 continue;
@@ -1325,13 +1325,15 @@ impl Game {
                             sheet,
                             frame,
                             mirrored,
-                            c.x,
-                            c.y,
+                            c.centre,
+                            c.foot_line,
                             self.world.tunables.swimmer_leap_stretch,
                         ));
                         continue;
                     }
-                    if let Some(spr) = actor_sprite(level, &obj.anims[anim_i].sheet, frame, mirrored, c.x, c.y) {
+                    if let Some(spr) =
+                        actor_sprite(level, &obj.anims[anim_i].sheet, frame, mirrored, c.centre, c.foot_line)
+                    {
                         sprites.push(spr);
                     }
                     continue;
@@ -1461,8 +1463,8 @@ impl Game {
                 rows,
                 row,
                 elapsed,
-                cam.view_w,
-                cam.view_h,
+                cam.view_width,
+                cam.view_height,
                 &self.world.tunables,
             );
         }
@@ -1496,7 +1498,7 @@ pub(crate) fn backdrop_tiles(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> Ve
     let lw = layer.size.width as f32;
     let (x0, y0) = backdrop_anchor(layer, cam, wh);
     let first = ((cam.left - x0) / lw).floor() as i64;
-    let last = ((cam.left + cam.view_w - x0) / lw).floor() as i64;
+    let last = ((cam.left + cam.view_width - x0) / lw).floor() as i64;
     (first..=last).map(|k| [x0 + k as f32 * lw, y0]).collect()
 }
 
@@ -1624,7 +1626,7 @@ pub(crate) fn lion_sheet<'a>(
 /// drawn frame is the only box the level actually states.
 pub(crate) fn lion_body(level: &LevelAssets, lion: &Lion, held: Option<ItemKind>) -> Option<(f32, f32, f32, f32)> {
     let f = lion_sheet(level, lion, held)?.frames.first()?;
-    let (left, top) = (lion.x - f.anchor.left as f32, lion.y - f.anchor.top as f32);
+    let (left, top) = (lion.centre - f.anchor.left as f32, lion.foot_line - f.anchor.top as f32);
     Some((left + 8.0, top + 6.0, left + f.width as f32 - 8.0, top + f.height as f32 - 2.0))
 }
 
@@ -2082,7 +2084,7 @@ mod tests {
                 let right = tiles.iter().map(|t| t[0] + layer.size.width as f32).fold(0.0, f32::max);
                 let top = tiles.iter().map(|t| t[1]).fold(f32::MAX, f32::min);
                 assert!(
-                    left <= cam.left + 0.01 && right >= cam.left + cam.view_w - 0.01,
+                    left <= cam.left + 0.01 && right >= cam.left + cam.view_width - 0.01,
                     "{} must span the view sideways",
                     layer.name
                 );
@@ -2162,14 +2164,14 @@ mod tests {
     /// middle — says what the record's place was by this, and names the
     /// ask that overrode it.
     fn belt_place(cam: &FollowCam, hud_scale: f32) -> impl Fn(i32, i32) -> (f32, f32) {
-        let s = cam.view_w / SCREEN_W * hud_scale;
+        let s = cam.view_width / SCREEN_W * hud_scale;
         move |x: i32, y: i32| {
             let sx = if (x as f32) < SCREEN_W / 2.0 {
                 cam.left + x as f32 * s
             } else {
-                cam.left + cam.view_w - (SCREEN_W - x as f32) * s
+                cam.left + cam.view_width - (SCREEN_W - x as f32) * s
             };
-            (sx, cam.top + cam.view_h - (SCREEN_H - y as f32) * s)
+            (sx, cam.top + cam.view_height - (SCREEN_H - y as f32) * s)
         }
     }
     /// The belt law as a list (P0 characterization for the present
@@ -2188,7 +2190,7 @@ mod tests {
             return;
         };
         let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
-        let scale = cam.view_w / 320.0 * 0.5;
+        let scale = cam.view_width / 320.0 * 0.5;
         let inv = Inventory::starting();
         let sprites = hud_sprites(
             &inv,
@@ -2198,7 +2200,7 @@ mod tests {
             config::DEFAULT_HUD_SCALE,
         );
         assert!(!sprites.is_empty(), "the belt draws from the real bundle");
-        let right = |s: &Sprite| s.dst[0] >= cam.left + cam.view_w / 2.0;
+        let right = |s: &Sprite| s.dst[0] >= cam.left + cam.view_width / 2.0;
         let flags: Vec<bool> = sprites.iter().map(right).collect();
         let cut = flags.iter().position(|r| *r).expect("the held tool draws in the right corner");
         assert!(
@@ -2301,14 +2303,14 @@ mod tests {
             config::DEFAULT_HUD_SCALE,
         );
         let head = placed("hud_energia").expect("this belt names its head");
-        let s = cam.view_w / 320.0 * config::DEFAULT_HUD_SCALE;
+        let s = cam.view_width / 320.0 * config::DEFAULT_HUD_SCALE;
         let at = |x: i32, y: i32| {
             let sx = if (x as f32) < 160.0 {
                 cam.left + x as f32 * s
             } else {
-                cam.left + cam.view_w - (320.0 - x as f32) * s
+                cam.left + cam.view_width - (320.0 - x as f32) * s
             };
-            (sx, cam.top + cam.view_h - (200.0 - y as f32) * s)
+            (sx, cam.top + cam.view_height - (200.0 - y as f32) * s)
         };
         let (_, ly) = at(lives_sheet.left, lives_sheet.top);
         let lives: Vec<&Sprite> = sprites.iter().filter(|sp| (sp.dst[1] - ly).abs() < 0.01).collect();
@@ -2396,15 +2398,15 @@ mod tests {
         // AND IT STANDS IN THE MIDDLE OF THE SCREEN: the centre of the
         // view, at the size the art holds in the 320x200 canvas the
         // records write in — not at the belt's share of it.
-        let vs = cam.view_w / SCREEN_W;
+        let vs = cam.view_width / SCREEN_W;
         let (w, h) = (part.width as f32 * vs, part.height as f32 * vs);
         let (dx, dy) = (drawn[0].dst[0], drawn[0].dst[1]);
         assert!(
-            (dx - (cam.left + (cam.view_w - w) / 2.0)).abs() < 0.01
-                && (dy - (cam.top + (cam.view_h - h) / 2.0)).abs() < 0.01,
+            (dx - (cam.left + (cam.view_width - w) / 2.0)).abs() < 0.01
+                && (dy - (cam.top + (cam.view_height - h) / 2.0)).abs() < 0.01,
             "the crown's centre is the view's centre: drawn at ({dx},{dy}) size {w}x{h} in a {}x{} view",
-            cam.view_w,
-            cam.view_h
+            cam.view_width,
+            cam.view_height
         );
         let belt = placed("hud_crown").expect("this belt lays its crown out");
         let (bx, by) = at(belt.left, belt.top);
