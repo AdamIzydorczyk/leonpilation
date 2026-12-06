@@ -63,27 +63,27 @@ impl PcmLayer {
         }
         let mut tile_off: Vec<Vec<usize>> = Vec::with_capacity(strips);
         for _ in 0..strips {
-            let mut t = Vec::with_capacity(groups.saturating_sub(1));
+            let mut offsets = Vec::with_capacity(groups.saturating_sub(1));
             for _ in 1..groups {
-                t.push(cur.u32()? as usize);
+                offsets.push(cur.u32()? as usize);
             }
-            tile_off.push(t);
+            tile_off.push(offsets);
         }
 
         let data_start = cur.pos();
         let mut indices = vec![0u8; width * height];
         let mut painted = vec![0u8; width * height];
-        for s in 0..strips {
-            let base = data_start + strip_off[s];
-            for g in 0..groups {
-                let tile_base = if g == 0 { base } else { base + tile_off[s][g - 1] };
-                let rows = tile_height.min(height - g * tile_height);
-                let mut tcur = Cursor::at(payload, tile_base);
-                for r in 0..rows {
-                    let y = g * tile_height + r;
-                    let at = tcur.pos();
-                    Self::decode_row(&mut tcur, &mut indices, &mut painted, width, s * STRIP_WIDTH, y)
-                        .map_err(|e| with_at(e, at))?;
+        for strip in 0..strips {
+            let base = data_start + strip_off[strip];
+            for group in 0..groups {
+                let tile_base = if group == 0 { base } else { base + tile_off[strip][group - 1] };
+                let rows = tile_height.min(height - group * tile_height);
+                let mut tile_cur = Cursor::at(payload, tile_base);
+                for row in 0..rows {
+                    let row_index = group * tile_height + row;
+                    let at = tile_cur.pos();
+                    Self::decode_row(&mut tile_cur, &mut indices, &mut painted, width, strip * STRIP_WIDTH, row_index)
+                        .map_err(|cause| with_at(cause, at))?;
                 }
             }
         }
@@ -100,18 +100,18 @@ impl PcmLayer {
         cur: &mut Cursor<'_>,
         indices: &mut [u8],
         painted: &mut [u8],
-        canvas_w: usize,
-        x0: usize,
-        y: usize,
+        canvas_width: usize,
+        strip_left: usize,
+        row_index: usize,
     ) -> Result<()> {
         let mut covered = 0usize;
-        // Paint pixel p of the dword at `covered`.
+        // Paint pixel `pixel` of the dword at `covered`.
         macro_rules! paint {
-            ($p:expr, $v:expr) => {{
-                let x = x0 + covered * 4 + $p;
-                if x < canvas_w {
-                    indices[y * canvas_w + x] = $v;
-                    painted[y * canvas_w + x] = 1;
+            ($pixel:expr, $value:expr) => {{
+                let across = strip_left + covered * 4 + $pixel;
+                if across < canvas_width {
+                    indices[row_index * canvas_width + across] = $value;
+                    painted[row_index * canvas_width + across] = 1;
                 }
             }};
         }
@@ -132,76 +132,76 @@ impl PcmLayer {
             let fail_at = |reason: String| -> FormatError { FormatError::Malformed { what: "pcm row", at, reason } };
             match op {
                 0 => {
-                    let b1 = cur.u8()? as usize;
-                    covered += b1;
+                    let skip = cur.u8()? as usize;
+                    covered += skip;
                 }
                 1 => {
-                    let v = cur.u8()?;
-                    paint!(3, v);
+                    let value = cur.u8()?;
+                    paint!(3, value);
                     covered += 1;
                 }
                 2 | 4 | 8 => {
-                    let p = match op {
+                    let pixel = match op {
                         2 => 2,
                         4 => 1,
                         _ => 0,
                     };
-                    let v = cur.u8()?;
-                    paint!(p, v);
+                    let value = cur.u8()?;
+                    paint!(pixel, value);
                     covered += 1;
                 }
                 // Multi-pixel opcodes: bit 0..3 of `op` select p3,p2,p1,p0;
                 // which payload byte feeds each pixel is an explicit table.
                 0x3 => {
-                    let b = cur.bytes(3)?;
-                    let (b2, b3) = (b[1], b[2]);
-                    paint!(2, b2);
-                    paint!(3, b3);
+                    let payload = cur.bytes(3)?;
+                    let (second, third) = (payload[1], payload[2]);
+                    paint!(2, second);
+                    paint!(3, third);
                     covered += 1;
                 }
                 0x5 | 0x6 | 0x7 | 0x9 | 0xa | 0xb | 0xc | 0xd | 0xe => {
-                    let b = cur.bytes(3)?;
-                    let (b1, b2, b3) = (b[0], b[1], b[2]);
+                    let payload = cur.bytes(3)?;
+                    let (first, second, third) = (payload[0], payload[1], payload[2]);
                     let pixel_table: &[(usize, u8)] = match op {
-                        0x5 => &[(1, b1), (3, b3)],
-                        0x6 => &[(1, b1), (2, b2)],
-                        0x7 => &[(1, b1), (2, b2), (3, b3)],
-                        0x9 => &[(0, b1), (3, b2)],
-                        0xa => &[(0, b1), (2, b3)],
-                        0xb => &[(0, b1), (2, b2), (3, b3)],
-                        0xc => &[(0, b2), (1, b3)],
-                        0xd => &[(0, b2), (1, b3), (3, b1)],
-                        0xe => &[(0, b1), (1, b2), (2, b3)],
+                        0x5 => &[(1, first), (3, third)],
+                        0x6 => &[(1, first), (2, second)],
+                        0x7 => &[(1, first), (2, second), (3, third)],
+                        0x9 => &[(0, first), (3, second)],
+                        0xa => &[(0, first), (2, third)],
+                        0xb => &[(0, first), (2, second), (3, third)],
+                        0xc => &[(0, second), (1, third)],
+                        0xd => &[(0, second), (1, third), (3, first)],
+                        0xe => &[(0, first), (1, second), (2, third)],
                         _ => unreachable!(),
                     };
-                    for &(p, v) in pixel_table {
-                        paint!(p, v);
+                    for &(pixel, value) in pixel_table {
+                        paint!(pixel, value);
                     }
                     covered += 1;
                 }
                 0xf => {
-                    let b1 = cur.u8()? as usize;
-                    for _ in 0..b1 {
-                        for p in 0..4 {
-                            let v = cur.u8()?;
-                            let x = x0 + covered * 4 + p;
-                            if x < canvas_w {
-                                indices[y * canvas_w + x] = v;
-                                painted[y * canvas_w + x] = 1;
+                    let runs = cur.u8()? as usize;
+                    for _ in 0..runs {
+                        for pixel in 0..4 {
+                            let value = cur.u8()?;
+                            let across = strip_left + covered * 4 + pixel;
+                            if across < canvas_width {
+                                indices[row_index * canvas_width + across] = value;
+                                painted[row_index * canvas_width + across] = 1;
                             }
                         }
                         covered += 1;
                     }
                 }
                 0x10 => {
-                    let b1 = cur.u8()? as usize;
-                    let b2 = cur.u8()?;
-                    let b3 = cur.u8()?;
-                    for _ in 0..b1 {
-                        paint!(0, b2);
-                        paint!(1, b3);
-                        paint!(2, b2);
-                        paint!(3, b3);
+                    let runs = cur.u8()? as usize;
+                    let first = cur.u8()?;
+                    let second = cur.u8()?;
+                    for _ in 0..runs {
+                        paint!(0, first);
+                        paint!(1, second);
+                        paint!(2, first);
+                        paint!(3, second);
                         covered += 1;
                     }
                 }
@@ -224,8 +224,8 @@ impl PcmLayer {
     }
 }
 
-fn with_at(e: crate::FormatError, at: usize) -> crate::FormatError {
-    match e {
+fn with_at(error: crate::FormatError, at: usize) -> crate::FormatError {
+    match error {
         crate::FormatError::Truncated { want, at: _, have } => crate::FormatError::Truncated { want, at, have },
         other => other,
     }
