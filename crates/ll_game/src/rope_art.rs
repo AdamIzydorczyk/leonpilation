@@ -66,35 +66,35 @@ pub(crate) const MIN_BEND: f32 = 8.0;
 /// draws one. World coordinates, y down.
 #[derive(Debug, Clone)]
 pub struct DrawnRow {
-    pts: Vec<(f32, f32)>,
+    edge: Vec<(f32, f32)>,
 }
 
 impl DrawnRow {
     /// The rope's upper edge at `x`: the columns the art drew, joined by
     /// the straight run between them. `None` outside what it drew — the
     /// frame that has no rope at this x gives this engine no surface.
-    pub fn at(&self, x: f32) -> Option<f32> {
-        if self.pts.is_empty() || x < self.pts[0].0 || x > self.pts[self.pts.len() - 1].0 {
+    pub fn at(&self, at_across: f32) -> Option<f32> {
+        if self.edge.is_empty() || at_across < self.edge[0].0 || at_across > self.edge[self.edge.len() - 1].0 {
             return None;
         }
-        let i = self.pts.partition_point(|p| p.0 <= x);
-        if i == 0 {
-            return Some(self.pts[0].1);
+        let next = self.edge.partition_point(|point| point.0 <= at_across);
+        if next == 0 {
+            return Some(self.edge[0].1);
         }
-        if i >= self.pts.len() {
-            return Some(self.pts[self.pts.len() - 1].1);
+        if next >= self.edge.len() {
+            return Some(self.edge[self.edge.len() - 1].1);
         }
-        let (x0, y0) = self.pts[i - 1];
-        let (x1, y1) = self.pts[i];
-        if x1 == x0 {
-            return Some(y1);
+        let (from_across, from_line) = self.edge[next - 1];
+        let (to_across, to_line) = self.edge[next];
+        if to_across == from_across {
+            return Some(to_line);
         }
-        Some(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+        Some(from_line + (to_line - from_line) * (at_across - from_across) / (to_across - from_across))
     }
 
     /// The x-range this frame drew.
     pub fn spans(&self) -> Option<(f32, f32)> {
-        Some((self.pts.first()?.0, self.pts.last()?.0))
+        Some((self.edge.first()?.0, self.edge.last()?.0))
     }
 }
 
@@ -121,18 +121,19 @@ impl RopeArt {
     /// a record whose art gives nothing to follow. The engine then runs
     /// on the line the record wrote (`gadgets::line_under`), which is
     /// all it has.
-    pub fn measure(manifest: &Manifest, obj: &PlacedObject, pixels: &BTreeMap<String, RgbaImage>) -> Option<Self> {
-        let rest = obj.anims.first()?;
-        let rest_row = drawn(manifest, pixels, obj, rest, rest.frame as usize)?;
+    pub fn measure(manifest: &Manifest, object: &PlacedObject, pixels: &BTreeMap<String, RgbaImage>) -> Option<Self> {
+        let rest = object.anims.first()?;
+        let rest_row = drawn(manifest, pixels, object, rest, rest.frame as usize)?;
         let mut art = Self::default();
         art.rows.insert((0, rest.frame as usize), rest_row.clone());
-        for (state, anim) in obj.anims.iter().enumerate() {
-            let frames = std::iter::once(anim.frame as usize).chain(anim.timeline.iter().map(|(f, _, _)| *f));
+        for (state, anim) in object.anims.iter().enumerate() {
+            let frames =
+                std::iter::once(anim.frame as usize).chain(anim.timeline.iter().map(|(row_frame, _, _)| *row_frame));
             for frame in frames {
                 if art.rows.contains_key(&(state, frame)) {
                     continue;
                 }
-                if let Some(row) = drawn(manifest, pixels, obj, anim, frame) {
+                if let Some(row) = drawn(manifest, pixels, object, anim, frame) {
                     art.rows.insert((state, frame), row);
                 }
             }
@@ -144,8 +145,8 @@ impl RopeArt {
     }
 
     /// The line the machine's live state draws right now, at `x`.
-    pub fn surface(&self, state: usize, frame: usize, x: f32) -> Option<f32> {
-        self.rows.get(&(state, frame))?.at(x)
+    pub fn surface(&self, state: usize, frame: usize, at_across: f32) -> Option<f32> {
+        self.rows.get(&(state, frame))?.at(at_across)
     }
 
     /// Where a state's art bends deepest, as world x.
@@ -171,20 +172,20 @@ impl RopeArt {
             }
             let (Some((from, to)), Some((_, _))) = (row.spans(), rest.spans()) else { continue };
             let (mut weight, mut moment, mut peak) = (0.0f32, 0.0f32, 0.0f32);
-            for x in from as i32..=to as i32 {
-                let x = x as f32;
-                let (Some(drew), Some(now)) = (row.at(x), rest.at(x)) else { continue };
+            for across in from as i32..=to as i32 {
+                let across = across as f32;
+                let (Some(drew), Some(now)) = (row.at(across), rest.at(across)) else { continue };
                 let down = drew - now;
                 peak = peak.max(down);
                 if down > 0.0 {
                     weight += down;
-                    moment += x * down;
+                    moment += across * down;
                 }
             }
             if peak <= MIN_BEND || weight <= 0.0 {
                 continue;
             }
-            if best.is_none_or(|(p, _)| peak > p) {
+            if best.is_none_or(|(settled_peak, _)| peak > settled_peak) {
                 best = Some((peak, moment / weight));
             }
         }
@@ -200,32 +201,33 @@ impl RopeArt {
 fn drawn(
     manifest: &Manifest,
     pixels: &BTreeMap<String, RgbaImage>,
-    obj: &PlacedObject,
+    object: &PlacedObject,
     anim: &ObjectAnim,
     frame: usize,
 ) -> Option<DrawnRow> {
-    let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
-    let f: &SpriteFrame = sheet.frames.get(frame)?;
-    let img = pixels.get(&sheet.name)?;
+    let sheet = manifest.sheets.iter().find(|listed| listed.name == anim.sheet)?;
+    let sheet_frame: &SpriteFrame = sheet.frames.get(frame)?;
+    let image = pixels.get(&sheet.name)?;
     // The renderer's own rule (docs/engine-conventions.md §Sprite
     // anchors are subtracted): a frame's pixel (0,0) stands at
     // `pos - source_anchor`. Every world number here comes from that,
     // so the surface IS the picture, at the place the picture is drawn:
     // a re-cook that moves the art moves the surface with it.
-    let (ox, oy) = (obj.pos.left - f.source_anchor.left, obj.pos.top - f.source_anchor.top);
-    let mut pts: Vec<(f32, f32)> = Vec::new();
+    let (origin_across, origin_line) =
+        (object.pos.left - sheet_frame.source_anchor.left, object.pos.top - sheet_frame.source_anchor.top);
+    let mut edge: Vec<(f32, f32)> = Vec::new();
     let mut prev: Option<i32> = None;
-    for col in 0..f.width {
-        let (px, py) = (f.left + col, f.top);
-        if px >= img.width() || py >= img.height() {
+    for col in 0..sheet_frame.width {
+        let (pixel_left, pixel_top) = (sheet_frame.left + col, sheet_frame.top);
+        if pixel_left >= image.width() || pixel_top >= image.height() {
             break;
         }
         let mut runs: Vec<(i32, i32)> = Vec::new();
         let mut row = 0u32;
-        while row < f.height {
-            if ink(img, px, py + row) {
+        while row < sheet_frame.height {
+            if ink(image, pixel_left, pixel_top + row) {
                 let start = row;
-                while row + 1 < f.height && ink(img, px, py + row + 1) {
+                while row + 1 < sheet_frame.height && ink(image, pixel_left, pixel_top + row + 1) {
                     row += 1;
                 }
                 runs.push((start as i32, row as i32));
@@ -237,17 +239,18 @@ fn drawn(
         }
         let run = match prev {
             None => runs[0],
-            Some(was) => {
-                *runs.iter().min_by_key(|(a, b)| (a + b - 2 * was).abs()).expect("a column with ink has a run")
-            }
+            Some(was) => *runs
+                .iter()
+                .min_by_key(|(run_start, run_end)| (run_start + run_end - 2 * was).abs())
+                .expect("a column with ink has a run"),
         };
         prev = Some((run.0 + run.1) / 2);
-        pts.push(((ox + col as i32) as f32, (oy + run.0) as f32));
+        edge.push(((origin_across + col as i32) as f32, (origin_line + run.0) as f32));
     }
-    if pts.is_empty() { None } else { Some(DrawnRow { pts }) }
+    if edge.is_empty() { None } else { Some(DrawnRow { edge }) }
 }
 
 /// Whether one pixel of an uploaded sheet is part of the art.
-fn ink(img: &RgbaImage, x: u32, y: u32) -> bool {
-    img.get_pixel(x, y).0[3] > INK
+fn ink(image: &RgbaImage, pixel_left: u32, pixel_top: u32) -> bool {
+    image.get_pixel(pixel_left, pixel_top).0[3] > INK
 }
