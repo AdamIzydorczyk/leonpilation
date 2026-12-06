@@ -87,7 +87,7 @@ pub fn parse(text: &str) -> Result<MovScript> {
         if line.is_empty() || line.starts_with(';') || line.starts_with('#') {
             continue;
         }
-        if let Some(name) = line.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        if let Some(name) = line.strip_prefix('[').and_then(|header| header.strip_suffix(']')) {
             if let Some(state) = current.take() {
                 out.order.push(state.name.clone());
                 out.states.insert(state.name.clone(), state);
@@ -96,7 +96,7 @@ pub fn parse(text: &str) -> Result<MovScript> {
             continue;
         }
         let state = match current.as_mut() {
-            Some(s) => s,
+            Some(state) => state,
             None => {
                 // Declaration-section identifier (or junk before any block).
                 if is_ident(line) {
@@ -110,11 +110,11 @@ pub fn parse(text: &str) -> Result<MovScript> {
 
         if line.starts_with("s ") {
             // art-switch frame line: `s <stem> <idx>,<dur>[,directives...]`
-            let mut it = line.splitn(3, ' ').filter(|p| !p.is_empty());
+            let mut it = line.splitn(3, ' ').filter(|part| !part.is_empty());
             let stem = it.nth(1).unwrap_or_default().to_string();
             if let Some(rest) = it.next() {
-                if let Some(fl) = parse_frame_line(rest) {
-                    state.frames.push(MovFrameLine { art_stem: Some(stem), ..fl });
+                if let Some(frame_line) = parse_frame_line(rest) {
+                    state.frames.push(MovFrameLine { art_stem: Some(stem), ..frame_line });
                 } else {
                     out.ignored.push((lineno, raw.to_string()));
                 }
@@ -126,7 +126,7 @@ pub fn parse(text: &str) -> Result<MovScript> {
             let key = key.trim();
             match key {
                 "control" => {
-                    state.control_flags = value.split('|').map(|s| s.trim().to_string()).collect();
+                    state.control_flags = value.split('|').map(|flag| flag.trim().to_string()).collect();
                 }
                 "F" | "T" | "G" => {
                     let pair = parse_pair(value);
@@ -152,7 +152,9 @@ pub fn parse(text: &str) -> Result<MovScript> {
                     // transition: TARGET[(start)] = COND — only when the key
                     // is an identifier once any (start) suffix is stripped.
                     let (target, start) = match key.split_once('(') {
-                        Some((t, rest)) => (t.trim().to_string(), rest.strip_suffix(')').map(str::to_string)),
+                        Some((written, rest)) => {
+                            (written.trim().to_string(), rest.strip_suffix(')').map(str::to_string))
+                        }
                         None => (key.to_string(), None),
                     };
                     if is_ident(&target) {
@@ -165,8 +167,8 @@ pub fn parse(text: &str) -> Result<MovScript> {
             continue;
         }
 
-        if let Some(fl) = parse_frame_line(line) {
-            state.frames.push(fl);
+        if let Some(frame_line) = parse_frame_line(line) {
+            state.frames.push(frame_line);
             continue;
         }
 
@@ -179,16 +181,17 @@ pub fn parse(text: &str) -> Result<MovScript> {
     Ok(out)
 }
 
-fn parse_frame_line(s: &str) -> Option<MovFrameLine> {
-    let mut parts = s.split(',');
+fn parse_frame_line(text: &str) -> Option<MovFrameLine> {
+    let mut parts = text.split(',');
     // Authored sign = mirror flag, magnitude = the 1-based index.
-    let raw: i32 = parts.next()?.trim().parse().ok()?;
-    let dur: u32 = parts.next()?.trim().parse().ok()?;
-    let directives = parts.map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect();
+    let signed_index: i32 = parts.next()?.trim().parse().ok()?;
+    let duration_ms: u32 = parts.next()?.trim().parse().ok()?;
+    let directives =
+        parts.map(|directive| directive.trim().to_string()).filter(|directive| !directive.is_empty()).collect();
     Some(MovFrameLine {
-        frame_index_1based: raw.unsigned_abs(),
-        mirrored: raw < 0,
-        duration_ms: dur,
+        frame_index_1based: signed_index.unsigned_abs(),
+        mirrored: signed_index < 0,
+        duration_ms,
         art_stem: None,
         directives,
     })
@@ -196,11 +199,13 @@ fn parse_frame_line(s: &str) -> Option<MovFrameLine> {
 
 fn parse_pair(value: &str) -> Option<[i32; 2]> {
     let mut it = value.split(',');
-    let a = it.next()?.trim().parse().ok()?;
-    let b = it.next()?.trim().parse().ok()?;
-    Some([a, b])
+    let across = it.next()?.trim().parse().ok()?;
+    let down = it.next()?.trim().parse().ok()?;
+    Some([across, down])
 }
 
-fn is_ident(s: &str) -> bool {
-    !s.is_empty() && !s.contains(',') && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+fn is_ident(text: &str) -> bool {
+    !text.is_empty()
+        && !text.contains(',')
+        && text.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '.')
 }
