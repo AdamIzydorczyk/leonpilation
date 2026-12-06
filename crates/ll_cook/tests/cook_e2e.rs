@@ -11,7 +11,7 @@ use common::{carried, data_root, ll_cd, reference_root};
 use std::path::PathBuf;
 
 fn bake_laws() -> ll_cook::bake_laws::BakeLaws {
-    ll_cook::bake_laws::BakeLaws::load(&carried("assets_cooked/bake_laws.ron")).expect("the shipped law file loads")
+    ll_cook::bake_laws::BakeLaws::load(&carried("config/bake_laws.ron")).expect("the shipped law file loads")
 }
 
 /// What a cook run is given: the CD containers from wherever they can be

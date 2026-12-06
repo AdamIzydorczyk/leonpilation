@@ -2,12 +2,15 @@
 // exist, where each cooked bundle is, and which one a run loads when
 // the command names none. The default moved out of `Args` and into
 // this file (docs/archive/REFACTOR-PLAN.md P4) — a level select (P6) is
-// honest only over a list, and implemented means listed here. Paths are
-// relative to the workspace root, the same spelling `--assets` takes
-// and the README's recipes run from.
+// honest only over a list, and implemented means listed here. The file
+// is authored, so it sits in `config/`, never in the generated tree it
+// indexes (docs/roadmap/v0.3-0.9.md, the catalog-box of 2026-12-06).
+// Paths are relative to the workspace root, the same spelling
+// `--assets` takes and the README's recipes run from.
 //
 // `name` is the level's own word, the name `ll-cook --level ZARIA.01`
-// takes; `slug` is this directory's name, what `--level` picks by.
+// takes; `slug` is the bundle directory's name under `assets_cooked/`,
+// what the game's `--level` picks by.
 // A bundle under `assets_cooked/` that is NOT a level — `screens/`, the
 // game's own map, options and credits media — is not listed here and
 // never will be: this file is what a level select offers, and a run

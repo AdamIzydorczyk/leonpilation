@@ -52,7 +52,7 @@ pub struct CookOptions<'a> {
     pub level: &'a str,
     /// The cook's authored law about the archive (`bake_laws`): what
     /// to know about a chapter that its records never state. Data,
-    /// not Rust (P6) — the CLI reads `assets_cooked/bake_laws.ron`
+    /// not Rust (P6) — the CLI reads `config/bake_laws.ron`
     /// by default.
     pub laws: &'a crate::bake_laws::BakeLaws,
 }
@@ -2170,7 +2170,7 @@ mod tests {
     /// The path of the cook's law file, the same one the CLI reads by
     /// default — the recipe always runs from the workspace root.
     fn bake_laws_path() -> std::path::PathBuf {
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/bake_laws.ron")
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config/bake_laws.ron")
     }
 
     /// The chapter table is DATA (P6): the law file sits beside the

@@ -73,7 +73,7 @@ descriptors and 4 index blocks of `LEVELDES` (§The text layer).
 |---|---|---|
 | `.SEQ`, `.PCM`, `.PCX` | geometry + palette, resolved at cook time | one PNG per element: `layers/`, `sheets/`, `hud/`, `title/`, the art of a level's own screens in `screens/`, the unasked art no record names in `unclaimed/`, the game's own screens in `screens/sheets/` |
 | `.WAV` | verbatim | `sounds/` of every level that names it — all 269 are named by at least one level (measured 2026-12-03) |
-| `.MOD` | verbatim | `music/` — 21 of the 22: thirteen level tunes by `muzyka=`, eight per-chapter lost-life tunes by `assets_cooked/bake_laws.ron`, `MAPKA.MOD` and `LOOSER.MOD` by the screens bundle |
+| `.MOD` | verbatim | `music/` — 21 of the 22: thirteen level tunes by `muzyka=`, eight per-chapter lost-life tunes by `config/bake_laws.ron`, `MAPKA.MOD` and `LOOSER.MOD` by the screens bundle |
 | `.DES`, `.MOV`, `.PLT`, `.BLK`, `.PAL`, `.LST`, `.GRP` | law and text | the level's layers, objects, state timelines, ground, walls, HUD, sound list and palette in its `manifest.ron` — never carried as bytes, always as the numbers they state |
 | `.MNU` | `ll_format::mnu` at cook time | carried line for line: `manifest.screens` of the bundle whose block defines it — 13 in `screens/`, 53 in the level bundles (FORMAT_VERSION 37); `menu/laws.rs`'s constants are checked against them, and nothing reads the section at play time yet |
 | `.SUF` | **nothing reads it** | named by `sufity=` in three descriptors (KADMAR, KARA, RAN) and by no other record; the ceilings it holds are not drawn and not collided with |

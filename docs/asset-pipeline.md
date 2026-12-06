@@ -151,7 +151,7 @@ JUNCTION is never accepted: no recipe, no `levels.ron` entry, and no
 flow in the engine reaches it, so its one line stands in every honest
 run of the loop and no accept bar has to weigh it.
 
-A staged bundle is not a playable level. `assets_cooked/levels.ron` is
+A staged bundle is not a playable level. `config/catalog.ron` is
 what says which levels the game has (`crates/ll_game/src/levels.rs`),
 and `docs/roadmap/v0.3-0.9.md` keeps acceptance per level — clean cook, a
 `--script` route, window-verified feel — before a level is listed. The
@@ -159,7 +159,7 @@ staged trees are the data half of that bar, carried ahead for the
 versions that ask for it. The hub between levels, `JUNCTION`, is not a
 level (same roadmap) and no flow in the engine reaches it, so it is cooked
 and staged — every record the shipped data carries is carried here — and
-stays out of `levels.ron`, which names accepted levels and nothing else.
+stays out of the catalog, which names accepted levels and nothing else.
 
 ## Inspect the original data first
 
@@ -320,7 +320,7 @@ role does not care which record its art came from.
 
 Some facts the cook needs about the shipped game are stated by no level:
 today, exactly one — the tune a lost life plays per chapter. That table
-is data: `assets_cooked/bake_laws.ron`, loaded by
+is data: `config/bake_laws.ron`, loaded by
 `crates/ll_cook/src/bake_laws.rs` (the `--bake-laws` flag names it; the
 default is that path).
 
@@ -345,7 +345,7 @@ match takes `default`. Unknown fields in the file are refused out loud
 it.
 
 The rule: **a new chapter owning its own tune edits this file, not
-Rust.** (Adding a level itself is data plus one `assets_cooked/levels.ron`
+Rust.** (Adding a level itself is data plus one `config/catalog.ron`
 catalog entry plus its accept recipe — no `ll_game` changes; see the
 level-seam test in AGENTS.md.)
 
@@ -358,7 +358,7 @@ stderr, exit 1.
 |---|---|---|
 | `dump` | `FILE` [`--block BLOCK`] [`--record RECORD`] | Parses an llrs container and prints its slot table. `--block` lists one block's records (leaf tables nest one level deeper and are listed too). `--record` decodes and summarizes one record by its type suffix: `pcx` w×h, `pcm` size/painted pixels, `seq` per-frame geometry, `pal` dialect, `plt` polyline count, `mov` state count, `des` kind and key count. |
 | `cat` | `FILE` [`--block BLOCK`] `RECORD` | Prints a text record's payload verbatim. The block is searched first; all blocks as fallback. |
-| `cook` | `--data DIR [--originals DIR] [--reference DIR] --out DIR [--level KEY] [--bake-laws FILE]` | Bakes one level bundle (PNG + RON manifest). `--originals` defaults to `data/original` — the text layer this repository carries (see the input trees below). `--reference` is the original tree, asked only for what those records do not carry; omitting it means no disc, and what is then missing is each input's own announced fallback (a film is a warn, a level with no record here is a stop). `--level` defaults to `ZARIA.01`; `--bake-laws` defaults to `assets_cooked/bake_laws.ron`. Prints the summary line described above. |
+| `cook` | `--data DIR [--originals DIR] [--reference DIR] --out DIR [--level KEY] [--bake-laws FILE]` | Bakes one level bundle (PNG + RON manifest). `--originals` defaults to `data/original` — the text layer this repository carries (see the input trees below). `--reference` is the original tree, asked only for what those records do not carry; omitting it means no disc, and what is then missing is each input's own announced fallback (a film is a warn, a level with no record here is a stop). `--level` defaults to `ZARIA.01`; `--bake-laws` defaults to `config/bake_laws.ron`. Prints the summary line described above. |
 | `extract` | `--container FILE [--out DIR]` | Writes every named record of an llrs container into its own file under `--out` (default `data/original`): `.DES` records to `des/`, everything else to `records/`. Payloads are copied byte-for-byte — no re-encoding. Also writes `MANIFEST.ron`: the container's path, size and SHA-256, and for each record its original key, its file here, its length, and a one-line reading of what it is (a level descriptor by its `dir=`, a nested index block by the records it names). This is how the record-level inputs are vendored. |
 | `extract --slice` | `--container FILE --out DIR --slice RECORD=OUT…` | One record instead of every record, for a test fixture: `RECORD` may be a top-level name or a path through index blocks (`ZARIA.01/LEW.ZAR/WALK.SEQ`), and `OUT` is the file to write under `--out`. The bytes are the record verbatim. `FIXTURES.ron` beside them records the container's SHA-256 and, per slice, the record path, its absolute offset and length in the original, the slice's own SHA-256 and what it is; a second call merges by container and output path, never erasing another original's entries. `crates/ll_cook/tests/fixtures_are_slices.rs` re-derives every recorded slice from the original when one is on disk, which is what keeps a fixture a slice. |
 | `screens` | `--data DIR [--originals DIR] [--reference DIR] --out DIR` | Cooks the media that belongs to no level into one bundle, `screens/` (`crates/ll_cook/src/screens.rs`): the `ANIMACJE` block `MENU`'s 39 map records and the `ETAPY` block `CHEATS`' seven portraits as sheets, `MAPKA.MOD` and `LOOSER.MOD` verbatim, the four boot and credits films verbatim, the 13 `.MNU` screens those two blocks define (`screens:`, from `--originals`' HD twins — the only place the records exist), and the manifest's `tunes:`/`films:`/`authored:` sections. No `--level`, no law file: it has no descriptor and needs no chapter's law. `authored/` is the one part of a bundle that is not the cook's output — the pictures this repository drew; they are listed with their SHA-256 and left byte-for-byte. |
@@ -779,7 +779,7 @@ check that the trace still holds, and `scripts/golden.sh` is the check
 that the picture the trace produces is the picture this project ships.
 
 A new level arrives exactly one way, and it is a data change: its records
-under `data/original/`, one entry in `assets_cooked/levels.ron`, and one
+under `data/original/`, one entry in `config/catalog.ron`, and one
 `scripts/recipes/<slug>.sh`. No `ll_game` change is involved, and
 `crates/ll_game/tests/level_seam.rs` fails if one sneaks in. That seam is
 why the other chapters can land one at a time without touching the engine,

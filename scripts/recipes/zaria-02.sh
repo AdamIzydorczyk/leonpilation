@@ -1,7 +1,7 @@
 # The accept recipe for ZARIA.02 (scripts/accept.sh), the seam proof of
 # docs/archive/REFACTOR-PLAN.md P6: the level is accepted through its
 # data and this recipe only — and since 2026-12-03 that IS the game:
-# the `assets_cooked/levels.ron` entry, the map's second arrow and the
+# the `config/catalog.ron` entry, the map's second arrow and the
 # chain from ZARIA.01 all stand on it (the flow laws:
 # flow::tests::the_win_chain_starts_the_next_listed_level_on_its_own_card).
 # Routes run against the bundle this harness cooks ($COOKED_BUNDLE,

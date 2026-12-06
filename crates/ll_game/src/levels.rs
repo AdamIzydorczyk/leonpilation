@@ -4,10 +4,12 @@
 //! stood in for the definition of the game, and a level select (P6) can only be
 //! honest over a list: implemented means listed here.
 //!
-//! The file is `assets_cooked/levels.ron`, beside the bundles it
-//! indexes; the relative path is the same spelling the old baked-in
-//! `--assets` default had, so the README's recipes — run from the
-//! workspace root — are unchanged.
+//! The file is `config/catalog.ron`, an authored file in the authored
+//! tree — never in `assets_cooked/`, which is generated and holds only
+//! what the cook writes (the catalog-box, docs/roadmap/v0.3-0.9.md,
+//! 2026-12-06). The entries' relative paths carry the same spelling the
+//! old baked-in `--assets` default had, so the README's recipes — run
+//! from the workspace root — are unchanged.
 
 use std::path::{Path, PathBuf};
 
@@ -41,8 +43,8 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// The shipped catalog, beside the bundles it indexes.
-    pub const FILE: &'static str = "assets_cooked/levels.ron";
+    /// The shipped catalog: authored, in `config/`, indexing the bundles.
+    pub const FILE: &'static str = "config/catalog.ron";
 
     pub fn load() -> Result<Self, String> {
         let text = std::fs::read_to_string(Self::FILE).map_err(|e| format!("{}: {e}", Self::FILE))?;

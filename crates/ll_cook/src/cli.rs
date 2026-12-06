@@ -57,7 +57,7 @@ enum Cli {
         level: String,
         /// The cook's law file: authored per-chapter facts its
         /// records never state (the death tune table, `bake_laws`).
-        #[arg(long, default_value = "assets_cooked/bake_laws.ron")]
+        #[arg(long, default_value = "config/bake_laws.ron")]
         bake_laws: PathBuf,
     },
     /// Cook the game's own screens — the map's art, the credits portraits,

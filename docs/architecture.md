@@ -44,8 +44,8 @@ flowchart LR
         RENDER["ll_render - wgpu renderer, no game knowledge"]
         GAME["ll_game - the engine binary: the game's flow and world"]
     end
-    LAWS["assets_cooked/bake_laws.ron - per-level bake laws as data"]
-    BUNDLE["assets_cooked - level bundles, manifest.ron, PNGs, levels.ron"]
+    LAWS["config/bake_laws.ron - per-level bake laws as data"]
+    BUNDLE["assets_cooked - level bundles, manifest.ron, PNGs"]
     DATA -->|"every legacy file, read as bytes"| LLF
     LLF -->|"bounds-checked records and codecs"| COOK
     LLF -->|"the IS codec again, at runtime, for films and boot screens"| GAME
@@ -70,7 +70,7 @@ What each side owns, and why the split is drawn there:
   data and bakes one level into a bundle of PNGs plus a RON manifest.
   Legacy palettes are baked into RGBA at cook time, so the runtime never
   handles a palette. Its per-level bake laws are data
-  (`assets_cooked/bake_laws.ron`), not Rust tables — that is what lets a
+  (`config/bake_laws.ron`), not Rust tables — that is what lets a
   new level bake with no code edit. Its fallback convention carries the
   accept harness: every degraded fallback logs at `warn`, so a clean cook
   is exactly a cook with no warn lines.
@@ -291,7 +291,8 @@ The seams that matter, as the code states them:
   (`opening_key`, `standing_key`) all live there; only the arms'
   dispatch stays in `state_key`, with the window (2026-12-03).
 - `levels.rs` is the catalog (which levels exist, which one is the
-  default); `assets.rs` loads one bundle into GPU textures behind the
+  default — the file is `config/catalog.ron`, authored beside
+  `config/game.ron`, outside the generated tree it indexes); `assets.rs` loads one bundle into GPU textures behind the
   version gate; `level_build.rs` is the one classification pass that turns
   a manifest into owned entities.
 - `rows.rs` is the single home for turning authored row durations into

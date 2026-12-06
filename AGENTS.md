@@ -31,7 +31,7 @@ crates: `ll_format` (legacy parsers), `ll_cook` (asset cooking, offline),
 - Cook every level the records carry (twelve bundles now staged): the
   loop and its honest warns — which trees speak and why — are in
   `docs/asset-pipeline.md` §Every level, in one run. A staged bundle is
-  not a listed level — `assets_cooked/levels.ron` changes only with a
+  not a listed level — `config/catalog.ron` changes only with a
   level's acceptance.
 - Vendor an original input (the one way anything enters `data/`):
   `cargo run -q -p ll_cook -- extract --container <LL_CD>/LEO/LEVELDES --out data/original`
@@ -104,7 +104,7 @@ Set up once: `git config core.hooksPath .githooks`
   frames).
 - Every record-not-found fallback in `ll_cook` logs at `warn`; a clean cook
   has no warn lines — the accept harness depends on that holding.
-- Adding a level = its data + one `assets_cooked/levels.ron` entry + its
+- Adding a level = its data + one `config/catalog.ron` entry + its
   `scripts/recipes/<slug>.sh` — no `ll_game` changes (pinned by
   `crates/ll_game/tests/level_seam.rs`).
 

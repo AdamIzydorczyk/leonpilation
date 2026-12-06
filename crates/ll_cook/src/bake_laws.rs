@@ -24,7 +24,7 @@
 //! build shows neither, so only the death tune is carried.
 //!
 //! The file sits beside the game's level catalog
-//! (`assets_cooked/levels.ron`): that one lists the levels the game
+//! (`config/catalog.ron`): that one lists the levels the game
 //! runs, this one says how the cook reads each chapter. Adding a
 //! level = its data + one catalog entry + its accept recipe; a new
 //! chapter owning its own tune edits this file, not Rust.
@@ -33,7 +33,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
-/// The law file's shape, in RON (`assets_cooked/bake_laws.ron`).
+/// The law file's shape, in RON (`config/bake_laws.ron`).
 /// A name outside this shape is refused out loud, as everywhere
 /// (`serde-deny-unknown-fields`).
 #[derive(Debug, serde::Deserialize)]

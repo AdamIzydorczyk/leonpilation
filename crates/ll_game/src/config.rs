@@ -42,13 +42,13 @@ pub struct Args {
     /// Cooked level bundle directory, raw: a bundle registered or
     /// not (the harness's door). The one level this game used to
     /// default to lives in the catalog now — `--level` picks a slug
-    /// from `assets_cooked/levels.ron`, and silence takes that
+    /// from `config/catalog.ron`, and silence takes that
     /// file's own default (`levels`). An `--assets` given here wins
     /// over both.
     #[arg(long)]
     pub(crate) assets: Option<PathBuf>,
     /// Which registered level to run: a slug from
-    /// `assets_cooked/levels.ron`. Unknown slugs are refused with
+    /// `config/catalog.ron`. Unknown slugs are refused with
     /// the names the catalog does have.
     #[arg(long, value_name = "SLUG")]
     pub(crate) level: Option<String>,

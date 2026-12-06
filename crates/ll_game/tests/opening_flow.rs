@@ -363,7 +363,7 @@ fn an_unanswerable_level_is_refused_before_the_window() {
         .expect("run the game binary");
     assert!(!out.status.success(), "no catalog, no level, no run");
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("assets_cooked/levels.ron"), "asks for the file by name: {err}");
+    assert!(err.contains("config/catalog.ron"), "asks for the file by name: {err}");
 }
 
 /// The config door at the process boundary (P4): a file the launch

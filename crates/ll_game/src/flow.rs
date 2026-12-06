@@ -356,8 +356,8 @@ impl Game {
             Err(e) => {
                 // Reachable for exactly one launch: `main` reads the
                 // catalog only when `--assets` is absent, so a raw-
-                // bundle win from a tree without `levels.ron` gets
-                // here. No list, no menu to stand on: the window's
+                // bundle win from a checkout without `config/catalog.ron`
+                // gets here. No list, no menu to stand on: the window's
                 // law for an end that cannot be framed — let go.
                 log::warn!("{e}: the game lets go of the window instead");
                 self.run = RunState::Ended;

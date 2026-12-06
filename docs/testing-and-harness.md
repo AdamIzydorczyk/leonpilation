@@ -516,7 +516,7 @@ and the run's exit condition (`done`) — lives in
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--level SLUG` | catalog default | Which registered level to run, by the slug in `assets_cooked/levels.ron` (the shipped catalog's default is `zaria-01`). An unregistered slug is refused out loud, naming the slugs the catalog does have, before any window opens. |
+| `--level SLUG` | catalog default | Which registered level to run, by the slug in `config/catalog.ron` (the shipped catalog's default is `zaria-01`). An unregistered slug is refused out loud, naming the slugs the catalog does have, before any window opens. |
 | `--assets DIR` | — | A cooked level bundle directory, raw: registered or not — the harness's door. Wins over `--level` and over the catalog's default. |
 | `--data DIR` *(hidden)* | `data` | The game's own source-data directory, where the boot-screen films (`LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS`) stand as raw films; they belong to the game, not to a level bundle. Pointed at an empty directory, the launch runs with no boot screens. |
 | `--config PATH` | — | A launch config file in RON. Every section optional; an unknown name is refused, not guessed past. Names the window, zoom, audio, HUD scale, title/ending beats, and key rebindings by action name. |
@@ -643,7 +643,7 @@ only heard when the cook itself could not run at all.
 
 ### Add a level's recipe
 
-A level is its data + one entry in `assets_cooked/levels.ron` + its
+A level is its data + one entry in `config/catalog.ron` + its
 `scripts/recipes/<slug>.sh` — no `ll_game` changes (pinned by
 `crates/ll_game/tests/level_seam.rs`, which cooks RAN.01, adds one
 catalog line, and runs the real binary from the staged tree — since

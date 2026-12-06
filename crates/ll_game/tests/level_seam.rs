@@ -34,7 +34,7 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
     let _ = std::fs::remove_dir_all(&staged);
     let bundles = staged.join("assets_cooked");
     std::fs::create_dir_all(&bundles).expect("a staged tree");
-    let laws = ll_cook::bake_laws::BakeLaws::load(&common::carried("assets_cooked/bake_laws.ron"))
+    let laws = ll_cook::bake_laws::BakeLaws::load(&common::carried("config/bake_laws.ron"))
         .expect("the shipped law file loads");
     ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
         data: &data,
@@ -46,13 +46,15 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
     })
     .expect("RAN.01 cooks like any level");
     // The one catalog entry: the shipped catalog, one line added.
-    let shipped = std::fs::read_to_string(root.join("assets_cooked/levels.ron")).expect("the shipped catalog");
+    let shipped = std::fs::read_to_string(root.join("config/catalog.ron")).expect("the shipped catalog");
     let listed = shipped.replace(
         "    ],\n)",
         "        Level(slug: \"ran-01\", name: \"RAN.01\", path: \"assets_cooked/ran-01\"),\n    ],\n)",
     );
     assert!(listed != shipped, "the entry was added");
-    std::fs::write(bundles.join("levels.ron"), &listed).expect("stage the extended catalog");
+    let stage_config = staged.join("config");
+    std::fs::create_dir_all(&stage_config).expect("the staged tree has the authored root");
+    std::fs::write(stage_config.join("catalog.ron"), &listed).expect("stage the extended catalog");
     // The game, from the staged tree, by the catalog's answer — the
     // windowless rest shot: loading the level and framing it IS the
     // question here, and a windowed run would only add the flakiness

@@ -474,8 +474,8 @@ tune answers a deflation in ZARIA.01 and in ZARIA.02 — which is what the
 original does (heard 2026-11-30).
 
 Which chapter owns which tune is DATA, not Rust:
-`assets_cooked/bake_laws.ron`, parsed by `ll_cook::bake_laws` (the cook
-takes its path as `--bake-laws`, default `assets_cooked/bake_laws.ron`).
+`config/bake_laws.ron`, parsed by `ll_cook::bake_laws` (the cook
+takes its path as `--bake-laws`, default `config/bake_laws.ron`).
 Its table matches chapter prefixes to SOUND records in file order, longest
 prefix first (KADMAR2 is not KADMAR); its `default: "DEATD.MOD"` answers
 every chapter with none of its own — both ZARIA levels, ENA.03, RAN.01,

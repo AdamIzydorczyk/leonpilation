@@ -31,7 +31,7 @@ pub fn has_display() -> bool {
 /// The workspace root: the level an un-named run loads is the
 /// catalog's answer, relative to the working directory — from the
 /// workspace root, as every README recipe runs, that is the cooked
-/// bundle (`assets_cooked/levels.ron`).
+/// bundle (`config/catalog.ron`).
 pub fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
