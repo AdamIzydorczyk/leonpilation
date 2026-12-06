@@ -68,7 +68,7 @@ crates/ll_game/src/inputs.rs	355	69	23
 crates/ll_game/src/items.rs	832	45	9
 crates/ll_game/src/keymap.rs	586	65	59
 crates/ll_game/src/level_build.rs	561	28	9
-crates/ll_game/src/level_screens.rs	1713	49	16
+crates/ll_game/src/level_screens.rs	1755	51	16
 crates/ll_game/src/levels.rs	502	46	9
 crates/ll_game/src/lib.rs	2694	73	17
 crates/ll_game/src/lion.rs	3574	76	28

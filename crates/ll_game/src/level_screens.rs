@@ -175,9 +175,9 @@ impl Page {
     /// Which button the canvas point stands on, if any — the same
     /// standing test the map's pointer ask uses.
     fn stands_on(&self, at: [f32; 2]) -> Option<usize> {
-        self.select.iter().position(|s| {
-            let [l, t, r, b] = self.pictures[s.picture].frames[0].4;
-            at[0] >= l && at[0] < r && at[1] >= t && at[1] < b
+        self.select.iter().position(|option| {
+            let [left, top, right, bottom] = self.pictures[option.picture].frames[0].4;
+            at[0] >= left && at[0] < right && at[1] >= top && at[1] < bottom
         })
     }
 }
@@ -223,7 +223,7 @@ pub(crate) struct ContinueAsk {
 /// `foo.seq` → `foo`: the records name their pictures by their own
 /// stems; the bundle names them the same, lower-cased.
 fn stem(name: &str) -> &str {
-    name.rsplit_once('.').map_or(name, |(s, _)| s)
+    name.rsplit_once('.').map_or(name, |(name_stem, _)| name_stem)
 }
 
 /// The sheet a screen name names: a `screens_art` picture first —
@@ -243,11 +243,11 @@ enum Found {
 
 fn picture_named(manifest: &Manifest, name: &str) -> Option<Found> {
     let listed =
-        manifest.screens_art.iter().chain(&manifest.unclaimed).chain(&manifest.sheets).find(|s| s.name == name);
-    if let Some(s) = listed {
-        return Some(Found::Sheet(s.clone()));
+        manifest.screens_art.iter().chain(&manifest.unclaimed).chain(&manifest.sheets).find(|found| found.name == name);
+    if let Some(found) = listed {
+        return Some(Found::Sheet(found.clone()));
     }
-    manifest.layers.iter().find(|l| l.name == name).map(|l| Found::Plane(l.clone()))
+    manifest.layers.iter().find(|layer| layer.name == name).map(|layer| Found::Plane(layer.clone()))
 }
 
 /// What a key code the record speaks means on this engine's keyboard.
@@ -278,26 +278,26 @@ fn compose(manifest: &Manifest, kind: ScreenKind, def: &ScreenDef, page_numbers:
     let mut buttons: Vec<(i32, String)> = Vec::new();
     let mut next = None;
     let mut prev = None;
-    for e in &def.entries {
-        match e.kind.as_str() {
+    for entry in &def.entries {
+        match entry.kind.as_str() {
             "background" | "static" | "button" | "anime" | "canime" => {
-                let Some(p) = placed_picture(manifest, def, e) else { continue };
+                let Some(picture) = placed_picture(manifest, def, entry) else { continue };
                 let picture_at = pictures.len();
                 // A button's second face is its STOOD face — the words
                 // carry it (both ask words draw 1 px larger when held);
                 // which word answers what is the art's own name.
-                if e.kind == "button"
-                    && let Some(asked) = e.file.as_deref().and_then(|f| word_ask(stem(f)))
+                if entry.kind == "button"
+                    && let Some(asked) = entry.file.as_deref().and_then(|name| word_ask(stem(name)))
                 {
                     select.push(Select { picture: picture_at, asked });
                 }
-                pictures.push(p);
+                pictures.push(picture);
                 // Which page the button jumps to is the number the
                 // record itself writes, and which button is which is
                 // the art's own name — the `next`/`prev` the records
                 // carry beside their arrow keys.
-                if let (Some(file), Some(to)) = (e.file.as_deref(), e.arg) {
-                    let target = page_numbers.iter().position(|n| *n == to);
+                if let (Some(file), Some(to)) = (entry.file.as_deref(), entry.arg) {
+                    let target = page_numbers.iter().position(|number| *number == to);
                     match stem(file) {
                         "next" => next = target,
                         "prev" => prev = target,
@@ -306,14 +306,14 @@ fn compose(manifest: &Manifest, kind: ScreenKind, def: &ScreenDef, page_numbers:
                     buttons.push((to, stem(file).to_owned()));
                 }
             }
-            "key" => keys.push((e.left, e.top)),
+            "key" => keys.push((entry.left, entry.top)),
             // `cursor=` names this screen's drawn pointer: the mouse's
             // own picture, placed where the mouse stands (read since
             // the interactivity ask; the module doc says the law).
             "cursor" => {
-                if let Some(mut p) = placed_picture(manifest, def, e) {
-                    p.frames.truncate(1);
-                    cursor = Some(p);
+                if let Some(mut picture) = placed_picture(manifest, def, entry) {
+                    picture.frames.truncate(1);
+                    cursor = Some(picture);
                 }
             }
             // `palette=`: colours resolved into the pictures at cook
@@ -323,7 +323,9 @@ fn compose(manifest: &Manifest, kind: ScreenKind, def: &ScreenDef, page_numbers:
         }
     }
     check_record_keys(kind, def, &keys, &buttons);
-    select.sort_by(|a, b| pictures[a.picture].frames[0].4[0].partial_cmp(&pictures[b.picture].frames[0].4[0]).unwrap());
+    select.sort_by(|first, second| {
+        pictures[first.picture].frames[0].4[0].partial_cmp(&pictures[second.picture].frames[0].4[0]).unwrap()
+    });
     Page { name: def.name.clone(), pictures, select, cursor, next, prev }
 }
 
@@ -351,35 +353,41 @@ fn word_ask(name: &str) -> Option<ScreenAsk> {
 /// own 50 ms engine clock — this engine's reading of a number the
 /// records give no unit for, said in the module doc. A name the
 /// bundle does not carry is said, and the line passes.
-fn placed_picture(manifest: &Manifest, def: &ScreenDef, e: &ll_cook::manifest::ScreenEntry) -> Option<Picture> {
-    let named = e.value.as_deref().or(e.file.as_deref())?;
-    let animating = matches!(e.kind.as_str(), "anime" | "canime");
+fn placed_picture(manifest: &Manifest, def: &ScreenDef, entry: &ll_cook::manifest::ScreenEntry) -> Option<Picture> {
+    let named = entry.value.as_deref().or(entry.file.as_deref())?;
+    let animating = matches!(entry.kind.as_str(), "anime" | "canime");
     let mut frames: Vec<(u32, u32, u32, u32, [f32; 4])> = match picture_named(manifest, stem(named)) {
         None => {
             log::warn!("the {} screen names {named}, the bundle does not carry it: passed", def.name);
             return None;
         }
         Some(Found::Plane(layer)) => {
-            let (l, t) = (e.left as f32, e.top as f32);
+            let (left, top) = (entry.left as f32, entry.top as f32);
             vec![(
                 0,
                 0,
                 layer.size.width,
                 layer.size.height,
-                [l, t, l + layer.size.width as f32, t + layer.size.height as f32],
+                [left, top, left + layer.size.width as f32, top + layer.size.height as f32],
             )]
         }
         Some(Found::Sheet(sheet)) => sheet
             .frames
             .iter()
-            .map(|f| {
-                let l = f64::from(e.left - f.source_anchor.left) as f32;
-                let t = f64::from(e.top - f.source_anchor.top) as f32;
-                (f.left, f.top, f.width, f.height, [l, t, l + f.width as f32, t + f.height as f32])
+            .map(|frame| {
+                let left = f64::from(entry.left - frame.source_anchor.left) as f32;
+                let top = f64::from(entry.top - frame.source_anchor.top) as f32;
+                (
+                    frame.left,
+                    frame.top,
+                    frame.width,
+                    frame.height,
+                    [left, top, left + frame.width as f32, top + frame.height as f32],
+                )
             })
             .collect(),
     };
-    if !matches!(e.kind.as_str(), "anime" | "canime" | "button") {
+    if !matches!(entry.kind.as_str(), "anime" | "canime" | "button") {
         // A background or a word that is no one's button shows its
         // one face; a button keeps the STOOD face its sheet carries.
         frames.truncate(1);
@@ -387,7 +395,7 @@ fn placed_picture(manifest: &Manifest, def: &ScreenDef, e: &ll_cook::manifest::S
     if frames.is_empty() {
         return None;
     }
-    let every_ms = animating.then_some(u64::from(e.arg.unwrap_or(2).max(1) as u32) * 50);
+    let every_ms = animating.then_some(u64::from(entry.arg.unwrap_or(2).max(1) as u32) * 50);
     Some(Picture { sheet: stem(named).to_owned(), frames, every_ms })
 }
 
@@ -405,7 +413,8 @@ fn check_record_keys(kind: ScreenKind, def: &ScreenDef, keys: &[(i32, i32)], but
         if *code == 0 {
             continue;
         }
-        let named: Vec<&str> = buttons.iter().filter(|(b, _)| *b == *id).map(|(_, art)| art.as_str()).collect();
+        let named: Vec<&str> =
+            buttons.iter().filter(|(button_id, _)| *button_id == *id).map(|(_, art)| art.as_str()).collect();
         let expected = match id {
             0 => ScreenAsk::No,
             _ => match named.len() {
@@ -441,19 +450,19 @@ fn check_record_keys(kind: ScreenKind, def: &ScreenDef, keys: &[(i32, i32)], but
 fn screens_of(manifest: &Manifest, kind: ScreenKind) -> Option<Vec<Page>> {
     let named: Vec<&ScreenDef> = match kind {
         ScreenKind::Pause | ScreenKind::QuitAsk | ScreenKind::Continue => {
-            manifest.screens.iter().filter(|s| s.name == kind.screen_name()).collect()
+            manifest.screens.iter().filter(|screen| screen.name == kind.screen_name()).collect()
         }
         ScreenKind::Help => {
             let mut pages: Vec<(u32, &ScreenDef)> = manifest
                 .screens
                 .iter()
-                .filter_map(|s| {
-                    let digits = s.name.strip_prefix(kind.screen_name())?;
-                    digits.parse::<u32>().ok().map(|n| (n, s))
+                .filter_map(|screen| {
+                    let digits = screen.name.strip_prefix(kind.screen_name())?;
+                    digits.parse::<u32>().ok().map(|page_number| (page_number, screen))
                 })
                 .collect();
-            pages.sort_by_key(|(n, _)| *n);
-            pages.into_iter().map(|(_, s)| s).collect()
+            pages.sort_by_key(|(page_number, _)| *page_number);
+            pages.into_iter().map(|(_, screen)| screen).collect()
         }
     };
     if named.is_empty() {
@@ -461,7 +470,9 @@ fn screens_of(manifest: &Manifest, kind: ScreenKind) -> Option<Vec<Page>> {
     }
     let numbers: Vec<i32> = named
         .iter()
-        .map(|s| s.name.strip_prefix(kind.screen_name()).and_then(|d| d.parse::<i32>().ok()).unwrap_or(0))
+        .map(|screen| {
+            screen.name.strip_prefix(kind.screen_name()).and_then(|digits| digits.parse::<i32>().ok()).unwrap_or(0)
+        })
         .collect();
     Some(named.iter().map(|def| compose(manifest, kind, def, &numbers)).collect())
 }
@@ -500,14 +511,20 @@ fn count_digits(manifest: &Manifest, kept: u32) -> Vec<Picture> {
     let Some(first) = wanted.first() else { return Vec::new() };
     let (origin, mut dx) = ((-first.source_anchor.left as f32, -first.source_anchor.top as f32), 0.0f32);
     let mut out = Vec::new();
-    for f in wanted {
-        let (l, t) = (origin.0 + dx, origin.1);
+    for frame in wanted {
+        let (left, top) = (origin.0 + dx, origin.1);
         out.push(Picture {
             sheet: DIGIT_STRIP.to_owned(),
-            frames: vec![(f.left, f.top, f.width, f.height, [l, t, l + f.width as f32, t + f.height as f32])],
+            frames: vec![(
+                frame.left,
+                frame.top,
+                frame.width,
+                frame.height,
+                [left, top, left + frame.width as f32, top + frame.height as f32],
+            )],
             every_ms: None,
         });
-        dx += f.width as f32;
+        dx += frame.width as f32;
     }
     out
 }
@@ -535,23 +552,23 @@ impl ScreenShow {
     /// times stands back at the start". An unwalked screen starts at
     /// the end the key names: Left takes the leftmost word.
     fn walk(&mut self, right: bool) {
-        let n = self.page().select.len();
-        if n == 0 {
+        let option_count = self.page().select.len();
+        if option_count == 0 {
             return;
         }
         self.grab = Some(match self.grab {
             None => {
                 if right {
-                    n - 1
+                    option_count - 1
                 } else {
                     0
                 }
             }
-            Some(k) => {
+            Some(grabbed) => {
                 if right {
-                    (k + 1) % n
+                    (grabbed + 1) % option_count
                 } else {
-                    (k + n - 1) % n
+                    (grabbed + option_count - 1) % option_count
                 }
             }
         });
@@ -563,7 +580,7 @@ impl ScreenShow {
     /// page, as it does with the screen.
     fn turn(&mut self, asked: ScreenAsk) {
         let target = if asked == ScreenAsk::Next { self.page().next } else { self.page().prev };
-        if let Some(target) = target.filter(|t| *t < self.pages.len()) {
+        if let Some(target) = target.filter(|candidate| *candidate < self.pages.len()) {
             self.page = target;
             self.clock = 0.0;
             self.grab = None;
@@ -575,15 +592,15 @@ impl ScreenShow {
     /// at the record's own speed; a still keeps its one — unless it is
     /// the stood word, which draws the second face its own sheet
     /// carries, the held face the records painted.
-    fn frame_of(&self, p: &Picture, picture_at: usize) -> usize {
-        if let Some(i) = self.stood()
-            && self.page().select.get(i).is_some_and(|s| s.picture == picture_at)
+    fn frame_of(&self, picture: &Picture, picture_at: usize) -> usize {
+        if let Some(stood_index) = self.stood()
+            && self.page().select.get(stood_index).is_some_and(|option| option.picture == picture_at)
         {
-            return 1.min(p.frames.len() - 1);
+            return 1.min(picture.frames.len() - 1);
         }
-        match p.every_ms {
+        match picture.every_ms {
             None => 0,
-            Some(ms) => ((self.clock * 1000.0) as u64 / ms) as usize % p.frames.len(),
+            Some(ms) => ((self.clock * 1000.0) as u64 / ms) as usize % picture.frames.len(),
         }
     }
 
@@ -608,7 +625,7 @@ impl ScreenShow {
         camera: &ll_render::Camera,
         at: Option<[f32; 2]>,
     ) -> Vec<Sprite> {
-        let (kx, ky) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
+        let (scale_across, scale_down) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
         let texture = |name: &str| {
             self.art.get(name).copied().or_else(|| {
                 level
@@ -621,27 +638,33 @@ impl ScreenShow {
             })
         };
         let mut sprites = Vec::new();
-        let mut push = |p: &Picture, frame: usize| {
-            let Some(tex) = texture(&p.sheet) else { return };
-            let (sx, sy, sw, sh, [l, t, r, b]) = p.frames[frame];
+        let mut push = |picture: &Picture, frame: usize| {
+            let Some(tex) = texture(&picture.sheet) else { return };
+            let (source_left, source_top, source_width, source_height, [left, top, right, bottom]) =
+                picture.frames[frame];
             sprites.push(Sprite {
                 tex,
-                src: [sx, sy, sw, sh],
-                dst: [camera.left + l * kx, camera.top + t * ky, (r - l) * kx, (b - t) * ky],
+                src: [source_left, source_top, source_width, source_height],
+                dst: [
+                    camera.left + left * scale_across,
+                    camera.top + top * scale_down,
+                    (right - left) * scale_across,
+                    (bottom - top) * scale_down,
+                ],
                 mode: SpriteMode::Normal,
             });
         };
-        for (i, p) in self.page().pictures.iter().enumerate() {
-            push(p, self.frame_of(p, i));
+        for (picture_index, picture) in self.page().pictures.iter().enumerate() {
+            push(picture, self.frame_of(picture, picture_index));
         }
-        if let (Some(pt), Some(c)) = (at, self.page().cursor.as_ref())
-            && let Some(tex) = texture(&c.sheet)
+        if let (Some(point), Some(cursor)) = (at, self.page().cursor.as_ref())
+            && let Some(tex) = texture(&cursor.sheet)
         {
-            let (sx, sy, sw, sh, _) = c.frames[0];
+            let (source_left, source_top, source_width, source_height, _) = cursor.frames[0];
             sprites.push(Sprite {
                 tex,
-                src: [sx, sy, sw, sh],
-                dst: cursor_world_rect(camera, pt, c.frames[0]),
+                src: [source_left, source_top, source_width, source_height],
+                dst: cursor_world_rect(camera, point, cursor.frames[0]),
                 mode: SpriteMode::Normal,
             });
         }
@@ -663,7 +686,8 @@ fn hides_system_cursor(show: &ScreenShow) -> bool {
 
 /// The drawn pointer's world rectangle: it STANDS at the mouse —
 /// the canvas place, at this screen's own scale, with the record's
-/// entry offset riding on it — and its `sw × sh` record pixels and
+/// entry offset riding on it — and its width and height in record
+/// pixels and
 /// that offset are RAW WORLD PIXELS. These are `frame_map`'s
 /// numbers word for word (place at the picture's scale, sheet at
 /// raw px): the menu camera and the level camera frame the same
@@ -677,10 +701,15 @@ fn hides_system_cursor(show: &ScreenShow) -> bool {
 /// (`view::cam_view`), and there a page and its pointer follow that
 /// view's scale — scoped in docs/architecture.md §The level's own
 /// screens, not broken by it.
-fn cursor_world_rect(camera: &ll_render::Camera, pt: [f32; 2], frame: (u32, u32, u32, u32, [f32; 4])) -> [f32; 4] {
-    let (kx, ky) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
-    let (sw, sh, [l, t, ..]) = (frame.2, frame.3, frame.4);
-    [camera.left + pt[0] * kx + l, camera.top + pt[1] * ky + t, sw as f32, sh as f32]
+fn cursor_world_rect(camera: &ll_render::Camera, point: [f32; 2], frame: (u32, u32, u32, u32, [f32; 4])) -> [f32; 4] {
+    let (scale_across, scale_down) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
+    let (source_width, source_height, [l, t, ..]) = (frame.2, frame.3, frame.4);
+    [
+        camera.left + point[0] * scale_across + l,
+        camera.top + point[1] * scale_down + t,
+        source_width as f32,
+        source_height as f32,
+    ]
 }
 
 /// What a level screen is ASKED by a key: one table, every screen's
@@ -816,7 +845,7 @@ pub(crate) fn standing_key(
         game.answer_level_screen(action, code);
     } else if !down
         && let Some(
-            a @ (KeyAction::MoveLeft
+            movement @ (KeyAction::MoveLeft
             | KeyAction::MoveRight
             | KeyAction::MoveUp
             | KeyAction::MoveDown
@@ -826,7 +855,7 @@ pub(crate) fn standing_key(
             | KeyAction::Throw),
         ) = action
     {
-        game.lion_key(a, false, false);
+        game.lion_key(movement, false, false);
     }
     !matches!(action, Some(KeyAction::ToggleFullscreen))
 }
@@ -904,7 +933,12 @@ impl Game {
         // the number is the run's, not the record's.
         let mut names: std::collections::BTreeSet<&str> = pages
             .iter()
-            .flat_map(|p| p.pictures.iter().map(|p| p.sheet.as_str()).chain(p.cursor.iter().map(|c| c.sheet.as_str())))
+            .flat_map(|page| {
+                page.pictures
+                    .iter()
+                    .map(|picture| picture.sheet.as_str())
+                    .chain(page.cursor.iter().map(|cursor| cursor.sheet.as_str()))
+            })
             .collect();
         names.insert(DIGIT_STRIP);
         let renderer = self.app.renderer.as_mut().ok_or_else(|| anyhow::anyhow!("no window to draw the ask in"))?;
@@ -924,12 +958,12 @@ impl Game {
         log::info!(
             "the {whose} {} stands: {} (the level waits, the tune plays on)",
             kind.what(),
-            pages.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")
+            pages.iter().map(|page| page.name.as_str()).collect::<Vec<_>>().join(", ")
         );
-        let hover = self
-            .frame_rect()
-            .zip(self.app.pointer)
-            .and_then(|(r, (mx, my))| pages[0].stands_on(Self::pointer_on_canvas(&r, mx, my)));
+        let hover =
+            self.frame_rect().zip(self.app.pointer).and_then(|(window_rect, (pointer_across, pointer_line))| {
+                pages[0].stands_on(Self::pointer_on_canvas(&window_rect, pointer_across, pointer_line))
+            });
         self.run =
             RunState::LevelScreen(Box::new(ScreenShow { kind, pages, page: 0, clock: 0.0, grab: None, hover, art }));
         self.sync_system_cursor();
@@ -946,8 +980,8 @@ impl Game {
             RunState::LevelScreen(show) => hides_system_cursor(show),
             _ => false,
         };
-        if let Some(w) = &self.app.window {
-            w.set_cursor_visible(!hidden);
+        if let Some(window) = &self.app.window {
+            window.set_cursor_visible(!hidden);
         }
     }
 
@@ -972,10 +1006,10 @@ impl Game {
     /// Where the window's mouse stands on the record's canvas: the
     /// same inverse of the frame rectangle `frame_menu` uses for the
     /// map's 320×200.
-    fn pointer_on_canvas(rect: &ll_render::DrawRect, mx: f64, my: f64) -> [f32; 2] {
+    fn pointer_on_canvas(rect: &ll_render::DrawRect, pointer_across: f64, pointer_line: f64) -> [f32; 2] {
         [
-            ((mx - f64::from(rect.left)) * BACK_W as f64 / f64::from(rect.width.max(1))) as f32,
-            ((my - f64::from(rect.top)) * BACK_H as f64 / f64::from(rect.height.max(1))) as f32,
+            ((pointer_across - f64::from(rect.left)) * BACK_W as f64 / f64::from(rect.width.max(1))) as f32,
+            ((pointer_line - f64::from(rect.top)) * BACK_H as f64 / f64::from(rect.height.max(1))) as f32,
         ]
     }
 
@@ -996,10 +1030,10 @@ impl Game {
     /// the hold. A click standing on nothing asks nothing.
     pub(crate) fn level_screen_click(&mut self) {
         let RunState::LevelScreen(show) = &mut self.run else { return };
-        let Some(i) = show.hover else { return };
-        let Some(sel) = show.page().select.get(i).copied() else { return };
-        show.grab = Some(i);
-        self.apply_ask(sel.asked);
+        let Some(stood_index) = show.hover else { return };
+        let Some(option) = show.page().select.get(stood_index).copied() else { return };
+        show.grab = Some(stood_index);
+        self.apply_ask(option.asked);
     }
 
     /// One answered ask, however it was asked — key or click.
@@ -1012,9 +1046,9 @@ impl Game {
             }
             ScreenAsk::Confirm => {
                 let RunState::LevelScreen(show) = &self.run else { return };
-                let Some(i) = show.stood() else { return };
-                let Some(sel) = show.page().select.get(i).copied() else { return };
-                let asked = sel.asked;
+                let Some(stood_index) = show.stood() else { return };
+                let Some(option) = show.page().select.get(stood_index).copied() else { return };
+                let asked = option.asked;
                 self.apply_ask(asked);
             }
             asked @ (ScreenAsk::Prev | ScreenAsk::Next) => {
@@ -1086,10 +1120,12 @@ impl Game {
         // cursor at the map's own size, whatever the zoom (asked
         // 2026-12-03: "cursor size is not consistent").
         let rect = self.frame_rect();
-        let at = rect.zip(self.app.pointer).map(|(r, (mx, my))| Self::pointer_on_canvas(&r, mx, my));
+        let at = rect.zip(self.app.pointer).map(|(window_rect, (pointer_across, pointer_line))| {
+            Self::pointer_on_canvas(&window_rect, pointer_across, pointer_line)
+        });
         {
             let RunState::LevelScreen(show) = &mut self.run else { return };
-            let held = at.and_then(|pt| show.page().stands_on(pt));
+            let held = at.and_then(|point| show.page().stands_on(point));
             show.hover = held;
         }
         {
@@ -1147,7 +1183,10 @@ mod tests {
     }
 
     fn picture<'a>(page: &'a Page, sheet: &str) -> &'a Picture {
-        page.pictures.iter().find(|p| p.sheet == sheet).unwrap_or_else(|| panic!("the screen draws {sheet}"))
+        page.pictures
+            .iter()
+            .find(|picture| picture.sheet == sheet)
+            .unwrap_or_else(|| panic!("the screen draws {sheet}"))
     }
 
     /// The pause plate, position and all: the record places it at its
@@ -1162,12 +1201,12 @@ mod tests {
         assert_eq!(pages.len(), 1, "the block defines one pause screen");
         assert_eq!(pages[0].name, "pauza");
         assert_eq!(pages[0].pictures.len(), 1, "the plate is the screen's only picture");
-        let p = picture(&pages[0], "pauza");
-        assert_eq!(p.frames.len(), 41, "every frame of the plate cycles — that is the animation");
-        assert_eq!(p.every_ms, Some(100), "arg 2 on the 50 ms engine clock");
-        let (sx, sy, sw, sh, [l, t, r, b]) = p.frames[0];
-        assert_eq!((sx, sy, sw, sh), (0, 0, 92, 26), "the frame's pixels");
-        assert_eq!((l, t, r, b), (116.0, 86.0, 208.0, 112.0), "and where the anchor places them");
+        let picture = picture(&pages[0], "pauza");
+        assert_eq!(picture.frames.len(), 41, "every frame of the plate cycles — that is the animation");
+        assert_eq!(picture.every_ms, Some(100), "arg 2 on the 50 ms engine clock");
+        let (source_left, source_top, source_width, source_height, [left, top, right, bottom]) = picture.frames[0];
+        assert_eq!((source_left, source_top, source_width, source_height), (0, 0, 92, 26), "the frame's pixels");
+        assert_eq!((left, top, right, bottom), (116.0, 86.0, 208.0, 112.0), "and where the anchor places them");
     }
 
     /// The ask, position and all: the yellow question at (36,60), the
@@ -1184,17 +1223,17 @@ mod tests {
         let page = &pages[0];
         assert_eq!(page.name, "domenu");
         for (sheet, at) in [("powrot", (36.0, 60.0)), ("tak", (86.0, 105.0)), ("nie", (170.0, 106.0))] {
-            let p = picture(page, sheet);
-            let [l, t, ..] = p.frames[0].4;
-            assert_eq!((l, t), at, "{sheet} stands where its frame's anchor puts it");
+            let picture = picture(page, sheet);
+            let [left, top, ..] = picture.frames[0].4;
+            assert_eq!((left, top), at, "{sheet} stands where its frame's anchor puts it");
         }
         assert_eq!(picture(page, "powrot").frames.len(), 1, "the question is no one's button: one face");
         for sheet in ["tak", "nie"] {
             assert_eq!(picture(page, sheet).frames.len(), 2, "{sheet} carries its STOOD face — the record's, not ours");
         }
-        let walked = |s: &str| picture(page, s).frames[0].4[0];
+        let walked = |sheet_name: &str| picture(page, sheet_name).frames[0].4[0];
         assert!(walked("tak") < walked("nie"), "the walk goes left to right in canvas order");
-        let asks: Vec<ScreenAsk> = page.select.iter().map(|s| s.asked).collect();
+        let asks: Vec<ScreenAsk> = page.select.iter().map(|option| option.asked).collect();
         assert_eq!(asks, [ScreenAsk::Yes, ScreenAsk::No], "the left word answers tak, the right nie");
         let cursor = page.cursor.as_ref().expect("the record's own cursor= line names a pointer");
         assert_eq!((cursor.sheet.as_str(), cursor.frames[0].2, cursor.frames[0].3), ("mouse", 24, 24));
@@ -1225,10 +1264,10 @@ mod tests {
             // Its place: the canvas place at this screen's scale, plus
             // the record's +1 px tip offset in raw px — the map's
             // anchor subtraction, same sign, same units.
-            let (kx, ky) = (1280.0 / zoom / BACK_W as f32, 720.0 / zoom / BACK_H as f32);
+            let (scale_across, scale_down) = (1280.0 / zoom / BACK_W as f32, 720.0 / zoom / BACK_H as f32);
             assert_eq!(
                 [dx - camera.left, dy - camera.top],
-                [at[0] * kx + 1.0, at[1] * ky],
+                [at[0] * scale_across + 1.0, at[1] * scale_down],
                 "at the place it points, anchor-compensated in raw px"
             );
         }
@@ -1242,10 +1281,10 @@ mod tests {
     /// writes as its arg, wrap included.
     #[test]
     fn the_help_pages_are_the_levels_own_in_the_records_own_order() {
-        let m = bundle("zaria-01");
-        let pages = screens_of(&m, ScreenKind::Help).expect("zaria-01 carries POMOC1/2.MNU");
+        let manifest = bundle("zaria-01");
+        let pages = screens_of(&manifest, ScreenKind::Help).expect("zaria-01 carries POMOC1/2.MNU");
         assert_eq!(
-            pages.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
+            pages.iter().map(|page| page.name.as_str()).collect::<Vec<_>>(),
             ["pomoc1", "pomoc2"],
             "the records' own page numbers order the pages"
         );
@@ -1259,8 +1298,8 @@ mod tests {
         assert_eq!(back.frames.len(), 1, "one board background");
         assert_eq!(back.frames[0].2, 320, "the authored canvas it covers");
 
-        let j = bundle("junction");
-        let pages = screens_of(&j, ScreenKind::Help).expect("junction carries three help pages");
+        let junction = bundle("junction");
+        let pages = screens_of(&junction, ScreenKind::Help).expect("junction carries three help pages");
         assert_eq!(pages.len(), 3);
         assert_eq!(
             (pages[0].next, pages[0].prev),
@@ -1270,8 +1309,8 @@ mod tests {
         assert_eq!((pages[2].next, pages[2].prev), (Some(0), Some(1)));
         assert_eq!(picture(&pages[0], "junction").frames[0].2, 320, "its own background LAYER stands behind it");
 
-        let e = bundle("ena2");
-        let pages = screens_of(&e, ScreenKind::Help).expect("ena2 carries one help page");
+        let ena02 = bundle("ena2");
+        let pages = screens_of(&ena02, ScreenKind::Help).expect("ena2 carries one help page");
         assert_eq!(pages.len(), 1, "a block that defines one page shows one page");
         assert_eq!((pages[0].next, pages[0].prev), (None, None), "and its record names no turning");
     }
@@ -1289,13 +1328,13 @@ mod tests {
             let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
             let Ok(manifest) = ron::from_str::<Manifest>(&text) else { continue };
             for screen in &manifest.screens {
-                for e in screen.entries.iter().filter(|e| e.kind == "key") {
+                for entry in screen.entries.iter().filter(|entry| entry.kind == "key") {
                     seen += 1;
                     assert!(
-                        e.left == 0 || record_key(e.left).is_some(),
+                        entry.left == 0 || record_key(entry.left).is_some(),
                         "{} keys {}, no word for it",
                         screen.name,
-                        e.left
+                        entry.left
                     );
                 }
             }
@@ -1317,9 +1356,9 @@ mod tests {
             let dir = entry.expect("a bundle entry").path();
             let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
             let Ok(manifest) = ron::from_str::<Manifest>(&text) else { continue };
-            for (i, kind) in [ScreenKind::QuitAsk, ScreenKind::Help, ScreenKind::Pause].iter().enumerate() {
+            for (kind_index, kind) in [ScreenKind::QuitAsk, ScreenKind::Help, ScreenKind::Pause].iter().enumerate() {
                 let Some(pages) = screens_of(&manifest, *kind) else { continue };
-                seen[i] += pages.len();
+                seen[kind_index] += pages.len();
                 let drawn = !matches!(kind, ScreenKind::Pause);
                 for page in 0..pages.len() {
                     let show = ScreenShow {
@@ -1342,7 +1381,7 @@ mod tests {
                 }
             }
         }
-        assert!(seen.iter().all(|n| *n >= 12), "every staged block carries all three screens — saw {seen:?}");
+        assert!(seen.iter().all(|seen| *seen >= 12), "every staged block carries all three screens — saw {seen:?}");
     }
 
     /// One table, every screen's law. A press only (releases never
@@ -1519,16 +1558,16 @@ mod tests {
     /// very table when the page is composed.
     #[test]
     fn the_continuation_ask_stands_where_its_record_puts_it() {
-        let m = screens_bundle();
-        let pages = continue_pages(&m, 1).expect("the screens bundle carries the kontyn ask");
+        let manifest = screens_bundle();
+        let pages = continue_pages(&manifest, 1).expect("the screens bundle carries the kontyn ask");
         assert_eq!(pages.len(), 1, "the game defines one continuation ask");
         assert_eq!(pages[0].name, "kontyn");
         for (sheet, at) in
             [("dalej", (45.0, 100.0)), ("x", (155.0, 54.0)), ("ctak", (86.0, 145.0)), ("cnie", (171.0, 146.0))]
         {
-            let p = picture(&pages[0], sheet);
-            let [l, t, ..] = p.frames[0].4;
-            assert_eq!((l, t), at, "{sheet} stands where its frame's anchor puts it");
+            let picture = picture(&pages[0], sheet);
+            let [left, top, ..] = picture.frames[0].4;
+            assert_eq!((left, top), at, "{sheet} stands where its frame's anchor puts it");
         }
         let bg = picture(&pages[0], "continue");
         assert_eq!((bg.frames[0].2, bg.frames[0].3), (320, 200), "the ask's own canvas-wide background");
@@ -1542,7 +1581,7 @@ mod tests {
                 "{sheet} carries its STOOD face — the record's, not ours"
             );
         }
-        let asks: Vec<ScreenAsk> = pages[0].select.iter().map(|s| s.asked).collect();
+        let asks: Vec<ScreenAsk> = pages[0].select.iter().map(|option| option.asked).collect();
         assert_eq!(asks, [ScreenAsk::Yes, ScreenAsk::No], "the left word answers tak, the right nie");
         let cursor = pages[0].cursor.as_ref().expect("the record's own cursor= line names a pointer");
         assert_eq!((cursor.sheet.as_str(), cursor.frames[0].2, cursor.frames[0].3), ("mouse", 24, 24));
@@ -1571,33 +1610,36 @@ mod tests {
     /// the digit, as it is there.
     #[test]
     fn the_continuation_ask_shows_the_kept_count_where_its_own_art_places_it() {
-        let m = screens_bundle();
-        let strip =
-            m.sheets.iter().find(|s| s.name == DIGIT_STRIP).expect("the screens bundle carries its digit strip");
+        let manifest = screens_bundle();
+        let strip = manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name == DIGIT_STRIP)
+            .expect("the screens bundle carries its digit strip");
         assert_eq!(strip.frames.len(), 10, "one frame per digit");
         assert!(strip.frames[1].width < strip.frames[0].width, "the second frame is the narrow one: a `1`");
 
-        let one = continue_pages(&m, 7).expect("the ask stands");
+        let one = continue_pages(&manifest, 7).expect("the ask stands");
         let mark = picture(&one[0], "x").frames[0];
-        let digits: Vec<&Picture> = one[0].pictures.iter().filter(|p| p.sheet == DIGIT_STRIP).collect();
+        let digits: Vec<&Picture> = one[0].pictures.iter().filter(|picture| picture.sheet == DIGIT_STRIP).collect();
         assert_eq!(digits.len(), 1, "a count of seven is one digit");
-        let d = digits[0].frames[0];
+        let digit = digits[0].frames[0];
         let seven = &strip.frames[7];
         assert_eq!(
-            (d.0, d.1, d.2, d.3),
+            (digit.0, digit.1, digit.2, digit.3),
             (seven.left, seven.top, seven.width, seven.height),
             "and it is the seventh frame"
         );
         assert!(
-            d.4[0] >= mark.4[2] && d.4[0] <= mark.4[2] + 6.0,
+            digit.4[0] >= mark.4[2] && digit.4[0] <= mark.4[2] + 6.0,
             "the number begins at the mark's own right edge: {} vs {}",
-            d.4[0],
+            digit.4[0],
             mark.4[2]
         );
-        assert!(d.4[1] >= mark.4[1] - 4.0 && d.4[1] <= mark.4[3], "on the mark's own line");
+        assert!(digit.4[1] >= mark.4[1] - 4.0 && digit.4[1] <= mark.4[3], "on the mark's own line");
 
-        let two = continue_pages(&m, 12).expect("the ask stands");
-        let ds: Vec<&Picture> = two[0].pictures.iter().filter(|p| p.sheet == DIGIT_STRIP).collect();
+        let two = continue_pages(&manifest, 12).expect("the ask stands");
+        let ds: Vec<&Picture> = two[0].pictures.iter().filter(|picture| picture.sheet == DIGIT_STRIP).collect();
         assert_eq!(ds.len(), 2, "twelve is two digits");
         assert_eq!(
             (ds[0].frames[0].0, ds[1].frames[0].0),
