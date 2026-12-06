@@ -147,17 +147,17 @@ pub struct WorldItem {
 
 impl WorldItem {
     fn at(kind: ItemKind, objects: &Manifest, index: usize) -> Option<Self> {
-        let o = &objects.objects[index];
-        let a = o.anims.first()?;
-        let sheet = objects.sheets.iter().find(|s| s.name == a.sheet)?;
-        let f = sheet.frames.get(a.frame as usize)?;
+        let object = &objects.objects[index];
+        let anim = object.anims.first()?;
+        let sheet = objects.sheets.iter().find(|sheet| sheet.name == anim.sheet)?;
+        let frame = sheet.frames.get(anim.frame as usize)?;
         // Objects draw at `pos - source_anchor`; foot = bottom edge.
-        let an = f.source_anchor;
-        let top = o.pos.top as f32 - an.top as f32;
-        let x = o.pos.left as f32 - an.left as f32 + f.width as f32 / 2.0;
-        let y = top + f.height as f32;
-        let half_w = f.width as f32 / 2.0;
-        Some(Self { kind, centre: x, foot_line: y, top, half_width: half_w, src_index: Some(index), taken: false })
+        let anchor = frame.source_anchor;
+        let top = object.pos.top as f32 - anchor.top as f32;
+        let centre = object.pos.left as f32 - anchor.left as f32 + frame.width as f32 / 2.0;
+        let foot_line = top + frame.height as f32;
+        let half_width = frame.width as f32 / 2.0;
+        Some(Self { kind, centre, foot_line, top, half_width, src_index: Some(index), taken: false })
     }
 
     /// THE ONE ASK: the lion's model meeting the picture. His box is
@@ -243,10 +243,10 @@ impl Inventory {
         // back in the middle of a fight. Only `cycle_selected` — the
         // player's key — chooses what is held; `selected` falls back
         // to the kit on its own if the held thing is ever gone.
-        let n = self.counts.entry(kind).or_insert(0);
+        let count = self.counts.entry(kind).or_insert(0);
         // Tools never stack; fruit does.
-        *n = (*n + 1).min(if kind == ItemKind::Coconut { u32::MAX } else { 1 });
-        *n
+        *count = (*count + 1).min(if kind == ItemKind::Coconut { u32::MAX } else { 1 });
+        *count
     }
 
     pub fn count(&self, kind: ItemKind) -> u32 {
@@ -272,7 +272,7 @@ impl Inventory {
     pub fn tools(&self) -> Vec<ItemKind> {
         [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick, ItemKind::WateringCan]
             .into_iter()
-            .filter(|k| self.count(*k) > 0)
+            .filter(|kind| self.count(*kind) > 0)
             .collect()
     }
 
@@ -281,11 +281,11 @@ impl Inventory {
     /// the bowl exactly where the tool frame draws, so it is one
     /// more thing in the hand, not a second panel).
     pub fn kit(&self) -> Vec<ItemKind> {
-        let mut k = self.tools();
+        let mut kinds = self.tools();
         if self.count(ItemKind::Coconut) > 0 {
-            k.push(ItemKind::Coconut);
+            kinds.push(ItemKind::Coconut);
         }
-        k
+        kinds
     }
 
     /// What the slot shows: what the player holds, if still held
@@ -304,8 +304,11 @@ impl Inventory {
         if kit.is_empty() {
             return;
         }
-        let i = kit.iter().position(|k| *k == self.selected).map_or(0, |i| (i + 1) % kit.len());
-        self.selected = kit[i];
+        let position_index = kit
+            .iter()
+            .position(|kind| *kind == self.selected)
+            .map_or(0, |position_index| (position_index + 1) % kit.len());
+        self.selected = kit[position_index];
     }
 }
 
@@ -324,10 +327,15 @@ fn grabobj_kind(sheet: &str) -> Option<ItemKind> {
 /// member takes the whole set, sparkles included). Empty when `idx`
 /// is a standalone placement.
 pub fn group_siblings(objects: &[ll_cook::manifest::PlacedObject], idx: usize) -> Vec<usize> {
-    let Some(g) = objects[idx].group else {
+    let Some(group) = objects[idx].group else {
         return Vec::new();
     };
-    objects.iter().enumerate().filter(|(j, o)| *j != idx && o.group == Some(g)).map(|(j, _)| j).collect()
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(sibling_index, object)| *sibling_index != idx && object.group == Some(group))
+        .map(|(sibling_index, _)| sibling_index)
+        .collect()
 }
 
 /// The level's whole pickup set, read off its authored placements:
@@ -336,20 +344,27 @@ pub fn group_siblings(objects: &[ll_cook::manifest::PlacedObject], idx: usize) -
 /// skipped (never guessed at) with a warning naming the sheet.
 pub fn authored_pickups(objects: &Manifest) -> Vec<WorldItem> {
     let mut out = Vec::new();
-    for (i, o) in objects.objects.iter().enumerate() {
-        let kind = if o.kind.eq_ignore_ascii_case("POCISK") && o.anims.iter().any(|a| a.sheet == "pocisk_kokos") {
+    for (object_index, object) in objects.objects.iter().enumerate() {
+        let kind = if object.kind.eq_ignore_ascii_case("POCISK")
+            && object.anims.iter().any(|anim| anim.sheet == "pocisk_kokos")
+        {
             ItemKind::Coconut
-        } else if o.kind.eq_ignore_ascii_case("GRABOBJ") {
-            match o.anims.first().and_then(|a| grabobj_kind(&a.sheet)) {
-                Some(k) => k,
+        } else if object.kind.eq_ignore_ascii_case("GRABOBJ") {
+            match object.anims.first().and_then(|anim| grabobj_kind(&anim.sheet)) {
+                Some(kind) => kind,
                 None => {
-                    if let Some(a) = o.anims.first() {
-                        log::warn!("unknown GRABOBJ art {} at ({},{}) — not pickable", a.sheet, o.pos.left, o.pos.top);
+                    if let Some(anim) = object.anims.first() {
+                        log::warn!(
+                            "unknown GRABOBJ art {} at ({},{}) — not pickable",
+                            anim.sheet,
+                            object.pos.left,
+                            object.pos.top
+                        );
                     }
                     continue;
                 }
             }
-        } else if o.kind.eq_ignore_ascii_case("BERLO") {
+        } else if object.kind.eq_ignore_ascii_case("BERLO") {
             // THE SCEPTER IS PICKED UP THE SAME ONE WAY as fruit — the
             // lion's model meeting the picture the object pipeline paints
             // (`WorldItem::collect`) — and what it hands him is not a
@@ -366,7 +381,7 @@ pub fn authored_pickups(objects: &Manifest) -> Vec<WorldItem> {
         } else {
             continue;
         };
-        if let Some(it) = WorldItem::at(kind, objects, i) {
+        if let Some(it) = WorldItem::at(kind, objects, object_index) {
             out.push(it);
         }
     }
@@ -388,38 +403,45 @@ mod tests {
     /// The fruit a level places at an authored position, derived exactly
     /// as the world derives it — the test asks `collect` against the
     /// picture the object pipeline paints and never types a box.
-    fn picture_at(m: &Manifest, items: &[WorldItem], x: i32, y: i32) -> WorldItem {
-        let src = m
+    fn picture_at(manifest: &Manifest, items: &[WorldItem], at_across: i32, at_line: i32) -> WorldItem {
+        let src = manifest
             .objects
             .iter()
-            .position(|o| o.pos == PointI32 { left: x, top: y })
-            .unwrap_or_else(|| panic!("the level places an object at ({x},{y})"));
-        assert!(items.iter().any(|i| i.src_index == Some(src)), "the fruit at ({x},{y}) is part of the collection");
-        WorldItem::at(ItemKind::Coconut, m, src).expect("the placement derives a pickable")
+            .position(|object| object.pos == PointI32 { left: at_across, top: at_line })
+            .unwrap_or_else(|| panic!("the level places an object at ({at_across},{at_line})"));
+        assert!(
+            items.iter().any(|item| item.src_index == Some(src)),
+            "the fruit at ({at_across},{at_line}) is part of the collection"
+        );
+        WorldItem::at(ItemKind::Coconut, manifest, src).expect("the placement derives a pickable")
     }
 
     /// The fruit's own drawn box, as derived: centre, bottom edge, and
     /// the half width and height its frame says.
-    fn picture_of(m: &Manifest, x: i32, y: i32) -> (f32, f32, f32, f32) {
-        let items = authored_pickups(m);
-        let it = picture_at(m, &items, x, y);
-        (it.centre, it.foot_line, it.half_width, it.foot_line - it.top)
+    fn picture_of(manifest: &Manifest, at_across: i32, at_line: i32) -> (f32, f32, f32, f32) {
+        let items = authored_pickups(manifest);
+        let item = picture_at(manifest, &items, at_across, at_line);
+        (item.centre, item.foot_line, item.half_width, item.foot_line - item.top)
     }
 
     /// The level's own ground directly over a point — the test's reading
     /// of the same polylines the terrain is built from, used only to
     /// count which fruit hang under a surface.
-    fn ground_over(m: &Manifest, x: f32, top: f32) -> bool {
-        m.ground.polylines.iter().any(|poly| {
-            poly.windows(2).any(|w| {
-                let (a, b) = (&w[0], &w[1]);
-                let lo = a.left.min(b.left) as f32;
-                let hi = a.left.max(b.left) as f32;
-                if x < lo || x > hi {
+    fn ground_over(manifest: &Manifest, across: f32, top: f32) -> bool {
+        manifest.ground.polylines.iter().any(|polyline| {
+            polyline.windows(2).any(|segment| {
+                let (from_point, to_point) = (&segment[0], &segment[1]);
+                let left_end = from_point.left.min(to_point.left) as f32;
+                let right_end = from_point.left.max(to_point.left) as f32;
+                if across < left_end || across > right_end {
                     return false;
                 }
-                let t = if b.left == a.left { 0.0 } else { (x - a.left as f32) / (b.left - a.left) as f32 };
-                a.top as f32 + (b.top - a.top) as f32 * t < top
+                let fraction = if to_point.left == from_point.left {
+                    0.0
+                } else {
+                    (across - from_point.left as f32) / (to_point.left - from_point.left) as f32
+                };
+                from_point.top as f32 + (to_point.top - from_point.top) as f32 * fraction < top
             })
         })
     }
@@ -430,19 +452,22 @@ mod tests {
     /// object pipeline draws (`pos - source_anchor + frame box`).
     #[test]
     fn the_authored_placements_are_the_whole_collection() {
-        let m = zaria();
-        let items = authored_pickups(&m);
+        let manifest = zaria();
+        let items = authored_pickups(&manifest);
 
-        let fruit_authored = m
+        let fruit_authored = manifest
             .objects
             .iter()
-            .filter(|o| o.kind.eq_ignore_ascii_case("POCISK") && o.anims.iter().any(|a| a.sheet == "pocisk_kokos"))
+            .filter(|object| {
+                object.kind.eq_ignore_ascii_case("POCISK")
+                    && object.anims.iter().any(|anim| anim.sheet == "pocisk_kokos")
+            })
             .count();
         assert!(fruit_authored >= 10, "the map hangs real fruit");
-        assert_eq!(items.iter().filter(|i| i.kind == ItemKind::Coconut).count(), fruit_authored);
+        assert_eq!(items.iter().filter(|item| item.kind == ItemKind::Coconut).count(), fruit_authored);
         for kind in [ItemKind::Stick, ItemKind::Pickaxe] {
             assert_eq!(
-                items.iter().filter(|i| i.kind == kind).count(),
+                items.iter().filter(|item| item.kind == kind).count(),
                 1,
                 "exactly one {} (the level's GRABG groups place one)",
                 kind.label()
@@ -451,32 +476,32 @@ mod tests {
 
         // Foot points must match the authored draw boxes: pick the
         // stick's placement and recompute where it paints.
-        let stick = items.iter().find(|i| i.kind == ItemKind::Stick).unwrap();
-        let i = stick.src_index.expect("items track their placement");
-        let o = &m.objects[i];
-        assert_eq!(o.kind, "GRABOBJ");
-        assert_eq!((o.pos.left, o.pos.top), (190, 210), "the authored position");
-        let a = o.anims.first().unwrap();
-        let sheet = m.sheets.iter().find(|s| s.name == a.sheet).unwrap();
-        let f = &sheet.frames[a.frame as usize];
+        let stick = items.iter().find(|item| item.kind == ItemKind::Stick).unwrap();
+        let item = stick.src_index.expect("items track their placement");
+        let object = &manifest.objects[item];
+        assert_eq!(object.kind, "GRABOBJ");
+        assert_eq!((object.pos.left, object.pos.top), (190, 210), "the authored position");
+        let anim = object.anims.first().unwrap();
+        let sheet = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet).unwrap();
+        let frame = &sheet.frames[anim.frame as usize];
         assert_eq!(
             (stick.centre, stick.foot_line),
             (
-                o.pos.left as f32 - f.source_anchor.left as f32 + f.width as f32 / 2.0,
-                o.pos.top as f32 - f.source_anchor.top as f32 + f.height as f32,
+                object.pos.left as f32 - frame.source_anchor.left as f32 + frame.width as f32 / 2.0,
+                object.pos.top as f32 - frame.source_anchor.top as f32 + frame.height as f32,
             )
         );
     }
 
     /// A fruit with a typed picture box — only for the geometry of
     /// `collect` itself; everything level-shaped uses `picture_at`.
-    fn fruit(x: f32, y: f32, w: f32, h: f32) -> WorldItem {
+    fn fruit(centre: f32, foot_line: f32, width: f32, height: f32) -> WorldItem {
         WorldItem {
             kind: ItemKind::Coconut,
-            centre: x,
-            foot_line: y,
-            top: y - h,
-            half_width: w / 2.0,
+            centre,
+            foot_line,
+            top: foot_line - height,
+            half_width: width / 2.0,
             src_index: None,
             taken: false,
         }
@@ -531,26 +556,32 @@ mod tests {
     /// the lion's body actually reaches it.
     #[test]
     fn a_fruit_hanging_under_a_branch_is_not_collected_through_it() {
-        let m = zaria02();
-        let (fx, fy, half_w, h) = picture_of(&m, 210, 503);
-        let branch_y = 391.0;
+        let manifest = zaria02();
+        let (fx, fy, half_w, h) = picture_of(&manifest, 210, 503);
+        let branch_line = 391.0;
         assert!(
-            fy - h > branch_y + BODY_TOP,
+            fy - h > branch_line + BODY_TOP,
             "the fruit's picture hangs under the branch the level draws as (117,384)…(456,399): its top is a whole body below the line at this x"
         );
-        let pair = picture_of(&m, 186, 499);
-        assert!(pair.1 - pair.3 > branch_y, "its pair hangs under the same branch");
+        let pair = picture_of(&manifest, 186, 499);
+        assert!(pair.1 - pair.3 > branch_line, "its pair hangs under the same branch");
 
         // Walking the branch above the fruit asks nothing — at the
         // fruit's x, past it, and 140 px up: his body never meets the
         // picture, it is a whole body above it.
-        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
-        assert!(!it.collect((fx, branch_y), (fx, branch_y)), "walking the branch above does not reach through it");
-        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
-        assert!(!it.collect((fx, branch_y - 140.0), (fx, branch_y - 140.0)), "nor a walk 140 px above the branch");
-        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
         assert!(
-            !it.collect((fx + half_w + 31.0, branch_y), (fx + half_w + 33.0, branch_y)),
+            !it.collect((fx, branch_line), (fx, branch_line)),
+            "walking the branch above does not reach through it"
+        );
+        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
+        assert!(
+            !it.collect((fx, branch_line - 140.0), (fx, branch_line - 140.0)),
+            "nor a walk 140 px above the branch"
+        );
+        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
+        assert!(
+            !it.collect((fx + half_w + 31.0, branch_line), (fx + half_w + 33.0, branch_line)),
             "nor a walk past it on the branch"
         );
 
@@ -561,26 +592,26 @@ mod tests {
         // px short of the pair's low edge, so what touches it is a body
         // dropping past on a jump off the branch — feet through the
         // 510s, the whole picture inside his body.
-        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
         assert!(it.collect((fx, fy), (fx, fy)), "under the branch, at the fruit: touching it collects");
         assert!(!it.collect((fx, fy), (fx, fy)), "…and it is his once, only");
-        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
         assert!(
             !it.collect((fx, 690.0), (fx, 690.0)),
             "the floor under the fruit asks nothing: his head stops at 634, the picture ends at 516"
         );
-        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
         assert!(!it.collect((fx, 577.0), (fx, 577.0)), "the top of a jump from that floor: 9 px short, and no closer");
-        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
         assert!(it.collect((fx, 495.0), (fx, 515.0)), "a body dropping past on a jump off the branch is on it");
 
         // And the open air: every fruit of this level with no ground
         // over it is still a thing the lion has to reach, and the ask
         // for it is the same one — nothing special hangs off `A_WISI`.
-        let under = authored_pickups(&m)
+        let under = authored_pickups(&manifest)
             .iter()
-            .filter(|i| i.kind == ItemKind::Coconut)
-            .filter(|i| ground_over(&m, i.centre, i.top))
+            .filter(|item| item.kind == ItemKind::Coconut)
+            .filter(|item| ground_over(&manifest, item.centre, item.top))
             .count();
         assert_eq!(under, 5, "5 of the level's 23 fruit hang under a surface; the other 18 hang in open air");
     }
@@ -591,8 +622,8 @@ mod tests {
         assert_eq!(inv.add(ItemKind::Pickaxe), 1);
         assert_eq!(inv.add(ItemKind::Pickaxe), 1, "tools never stack");
         assert_eq!(inv.count(ItemKind::Pickaxe), 1);
-        for n in 1..=3 {
-            assert_eq!(inv.add(ItemKind::Coconut), n);
+        for repeat in 1..=3 {
+            assert_eq!(inv.add(ItemKind::Coconut), repeat);
         }
         assert_eq!(inv.count(ItemKind::Stick), 0);
     }
@@ -645,26 +676,30 @@ mod tests {
     /// member must take the sparkles with it.
     #[test]
     fn a_pickup_shares_its_group_with_its_sparkles() {
-        let m = zaria();
-        for (x, y) in [(190, 210), (2113, 350)] {
-            let i = m
+        let manifest = zaria();
+        for (authored_left, authored_top) in [(190, 210), (2113, 350)] {
+            let object_index = manifest
                 .objects
                 .iter()
-                .position(|o| o.kind == "GRABOBJ" && o.pos.left == x && o.pos.top == y)
+                .position(|object| {
+                    object.kind == "GRABOBJ" && object.pos.left == authored_left && object.pos.top == authored_top
+                })
                 .expect("authored pickable");
-            let g = m.objects[i].group.expect("member knows its group header");
-            assert_eq!((g.left, g.top), (x, y), "the header IS at the authored spot");
-            let mut joined = group_siblings(&m.objects, i);
+            let group = manifest.objects[object_index].group.expect("member knows its group header");
+            assert_eq!((group.left, group.top), (authored_left, authored_top), "the header IS at the authored spot");
+            let mut joined = group_siblings(&manifest.objects, object_index);
             assert_eq!(joined.len(), 2, "the two sparkles");
             joined.sort();
-            assert!(joined.iter().all(|&j| m.objects[j].kind == "GWIAZDKI"));
+            assert!(joined.iter().all(|&member_index| manifest.objects[member_index].kind == "GWIAZDKI"));
             // A standalone placement (fruit) has no group.
-            let fruit = m
+            let fruit = manifest
                 .objects
                 .iter()
-                .position(|o| o.kind == "POCISK" && o.anims.iter().any(|a| a.sheet == "pocisk_kokos"))
+                .position(|object| {
+                    object.kind == "POCISK" && object.anims.iter().any(|anim| anim.sheet == "pocisk_kokos")
+                })
                 .unwrap();
-            assert!(group_siblings(&m.objects, fruit).is_empty());
+            assert!(group_siblings(&manifest.objects, fruit).is_empty());
         }
     }
 
@@ -696,34 +731,35 @@ mod tests {
     /// bundle names nothing, and collecting it takes the whole group.
     #[test]
     fn the_watering_can_of_zaria_02_is_a_pickable_with_its_group() {
-        let m = zaria02();
-        let can = m
+        let manifest = zaria02();
+        let can = manifest
             .objects
             .iter()
-            .position(|o| {
-                o.kind.eq_ignore_ascii_case("GRABOBJ") && o.anims.iter().any(|a| a.sheet == "grabobj_konewka")
+            .position(|object| {
+                object.kind.eq_ignore_ascii_case("GRABOBJ")
+                    && object.anims.iter().any(|anim| anim.sheet == "grabobj_konewka")
             })
             .expect("the record places the can");
-        let picks = authored_pickups(&m);
+        let picks = authored_pickups(&manifest);
         let it = picks
             .iter()
-            .find(|p| p.src_index == Some(can))
+            .find(|item| item.src_index == Some(can))
             .expect("the can is pickable — no unknown-GRABOBJ warn, no skip");
         assert_eq!(it.kind, ItemKind::WateringCan);
-        assert_eq!((m.objects[can].pos.left, m.objects[can].pos.top), (1250, 670), "the authored spot");
-        let mut joined = group_siblings(&m.objects, can);
+        assert_eq!((manifest.objects[can].pos.left, manifest.objects[can].pos.top), (1250, 670), "the authored spot");
+        let mut joined = group_siblings(&manifest.objects, can);
         joined.sort();
         assert!(
-            !joined.is_empty() && joined.iter().all(|&j| m.objects[j].kind == "GWIAZDKI"),
+            !joined.is_empty() && joined.iter().all(|&member_index| manifest.objects[member_index].kind == "GWIAZDKI"),
             "its sparkles travel with it"
         );
         // And nothing else in that level is an unknown `GRABOBJ` art:
         // the whole load is named.
-        for o in m.objects.iter().filter(|o| o.kind.eq_ignore_ascii_case("GRABOBJ")) {
+        for object in manifest.objects.iter().filter(|object| object.kind.eq_ignore_ascii_case("GRABOBJ")) {
             assert!(
-                o.anims.first().is_some_and(|a| grabobj_kind(&a.sheet).is_some()),
+                object.anims.first().is_some_and(|anim| grabobj_kind(&anim.sheet).is_some()),
                 "{} names a tool this engine carries",
-                o.anims.first().map_or("?", |a| a.sheet.as_str())
+                object.anims.first().map_or("?", |anim| anim.sheet.as_str())
             );
         }
     }
@@ -745,35 +781,37 @@ mod tests {
     /// what it buys is the continuation ask (`level_screens`).
     #[test]
     fn the_scepter_a_level_places_is_a_pickable_and_never_a_slot() {
-        let m = zaria02();
-        let items = authored_pickups(&m);
-        let placed = m.objects.iter().filter(|o| o.kind.eq_ignore_ascii_case("BERLO")).count();
+        let manifest = zaria02();
+        let items = authored_pickups(&manifest);
+        let placed = manifest.objects.iter().filter(|object| object.kind.eq_ignore_ascii_case("BERLO")).count();
         assert_eq!(placed, 1, "ZARIA.02's records place exactly one scepter");
         assert_eq!(
-            items.iter().filter(|i| i.kind == ItemKind::Berlo).count(),
+            items.iter().filter(|item| item.kind == ItemKind::Berlo).count(),
             placed,
             "every one of them is a pickable, not decor"
         );
 
-        let it = items.iter().find(|i| i.kind == ItemKind::Berlo).expect("the level's own placement is a pickable");
-        let src = it.src_index.expect("items track their placement");
-        let o = &m.objects[src];
-        assert_eq!((o.pos.left, o.pos.top), (1920, 190), "the position the level writes");
-        let a = o.anims.first().expect("and it names its picture");
-        let sheet = m.sheets.iter().find(|s| s.name == a.sheet).expect("the level carries that sheet");
-        let f = sheet.frames.get(a.frame as usize).expect("the level names a frame its sheet holds").clone();
+        let item =
+            items.iter().find(|item| item.kind == ItemKind::Berlo).expect("the level's own placement is a pickable");
+        let src = item.src_index.expect("items track their placement");
+        let object = &manifest.objects[src];
+        assert_eq!((object.pos.left, object.pos.top), (1920, 190), "the position the level writes");
+        let anim = object.anims.first().expect("and it names its picture");
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet).expect("the level carries that sheet");
+        let frame = sheet.frames.get(anim.frame as usize).expect("the level names a frame its sheet holds").clone();
         assert_eq!(
-            (it.centre, it.foot_line),
+            (item.centre, item.foot_line),
             (
-                o.pos.left as f32 - f.source_anchor.left as f32 + f.width as f32 / 2.0,
-                o.pos.top as f32 - f.source_anchor.top as f32 + f.height as f32
+                object.pos.left as f32 - frame.source_anchor.left as f32 + frame.width as f32 / 2.0,
+                object.pos.top as f32 - frame.source_anchor.top as f32 + frame.height as f32
             ),
             "its box is the picture, foot-centre and all"
         );
 
         // The one meeting law, asked of the same derived item the world
         // holds: no band, no second place.
-        let mut picked = WorldItem::at(ItemKind::Berlo, &m, src).expect("the placement derives a pickable");
+        let mut picked = WorldItem::at(ItemKind::Berlo, &manifest, src).expect("the placement derives a pickable");
         assert!(
             !picked.collect(
                 (picked.centre - 400.0, picked.foot_line - 10.0),
