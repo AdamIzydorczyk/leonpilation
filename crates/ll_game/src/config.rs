@@ -296,28 +296,29 @@ pub struct Args {
 }
 
 /// `--window W,H` value parser.
-fn parse_wh(s: &str) -> Result<(u32, u32), String> {
-    let (w, h) = s.split_once(',').ok_or_else(|| "expected W,H".to_owned())?;
-    let (w, h) = (w.trim().parse::<u32>().map_err(|_| "bad W")?, h.trim().parse::<u32>().map_err(|_| "bad H")?);
-    if w < 64 || h < 64 {
+fn parse_wh(value: &str) -> Result<(u32, u32), String> {
+    let (width, height) = value.split_once(',').ok_or_else(|| "expected W,H".to_owned())?;
+    let (width, height) =
+        (width.trim().parse::<u32>().map_err(|_| "bad W")?, height.trim().parse::<u32>().map_err(|_| "bad H")?);
+    if width < 64 || height < 64 {
         return Err("the window is at least 64x64".to_owned());
     }
-    Ok((w, h))
+    Ok((width, height))
 }
 
 /// `--spawn X,Y` value parser.
-fn parse_xy(s: &str) -> Result<(i32, i32), String> {
-    let (x, y) = s.split_once(',').ok_or_else(|| "expected X,Y".to_owned())?;
-    Ok((x.trim().parse().map_err(|_| "bad X")?, y.trim().parse().map_err(|_| "bad Y")?))
+fn parse_xy(value: &str) -> Result<(i32, i32), String> {
+    let (left, top) = value.split_once(',').ok_or_else(|| "expected X,Y".to_owned())?;
+    Ok((left.trim().parse().map_err(|_| "bad X")?, top.trim().parse().map_err(|_| "bad Y")?))
 }
 
 /// `--give` value parser: the things the lion can be given, by the name
 /// the HUD shows them under — the tools, and the fruit he throws.
-fn parse_item(s: &str) -> Result<ItemKind, String> {
+fn parse_item(asked: &str) -> Result<ItemKind, String> {
     [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick, ItemKind::WateringCan, ItemKind::Coconut]
         .into_iter()
-        .find(|k| k.label().eq_ignore_ascii_case(s))
-        .ok_or_else(|| format!("unknown tool {s}"))
+        .find(|item| item.label().eq_ignore_ascii_case(asked))
+        .ok_or_else(|| format!("unknown tool {asked}"))
 }
 
 /// Where the lion starts: the `--spawn` override (scenario tests
@@ -326,10 +327,10 @@ fn parse_item(s: &str) -> Result<ItemKind, String> {
 pub(crate) fn spawn_point(args: &Args, level: &LevelAssets) -> (f32, f32) {
     args.spawn.map_or_else(
         || {
-            let s = &level.manifest.level.spawn;
-            (s.left as f32, s.top as f32)
+            let spawn = &level.manifest.level.spawn;
+            (spawn.left as f32, spawn.top as f32)
         },
-        |(x, y)| (x as f32, y as f32),
+        |(left, top)| (left as f32, top as f32),
     )
 }
 
@@ -467,7 +468,7 @@ impl Launch {
     pub fn resolve(args: &Args) -> Result<Self, String> {
         let file = match &args.config {
             Some(path) => {
-                let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+                let text = std::fs::read_to_string(path).map_err(|cause| format!("{}: {cause}", path.display()))?;
                 parse_file(&text)?
             }
             None => ConfigFile::default(),
@@ -478,8 +479,8 @@ impl Launch {
         let props = tunables::read_global_file()?;
         let mut tune_flags = BTreeMap::new();
         for flag in &args.tune {
-            let (name, v) = tunables::parse_flag(flag)?;
-            tune_flags.insert(name, v);
+            let (name, value) = tunables::parse_flag(flag)?;
+            tune_flags.insert(name, value);
         }
         Ok(merge(args, &file, &props, tune_flags))
     }
@@ -500,14 +501,14 @@ fn merge(
     tunables::apply_layer(&mut tune, props).expect("resolve validated the global layer");
     let audio_defaults = Audio::default();
     let audio = match &file.audio {
-        Some(a) => Audio {
-            master: a.master.unwrap_or(audio_defaults.master),
-            voices: a.voices.unwrap_or(audio_defaults.voices),
+        Some(file_audio) => Audio {
+            master: file_audio.master.unwrap_or(audio_defaults.master),
+            voices: file_audio.voices.unwrap_or(audio_defaults.voices),
         },
         None => audio_defaults,
     };
     Launch {
-        window: args.window.or_else(|| file.window.as_ref().map(|w| (w.width, w.height))),
+        window: args.window.or_else(|| file.window.as_ref().map(|window| (window.width, window.height))),
         zoom: args.zoom.or(file.zoom).unwrap_or(DEFAULT_ZOOM),
         audio,
         hud_scale: file.hud_scale.unwrap_or(DEFAULT_HUD_SCALE),
@@ -573,9 +574,9 @@ struct AudioSection {
 /// `keymap` at the same moment, so the whole file is either honoured
 /// whole or refused whole.
 fn parse_file(text: &str) -> Result<ConfigFile, String> {
-    let file: ConfigFile = ron::from_str(text).map_err(|e| format!("config: {e}"))?;
-    if let Some(w) = &file.window
-        && (w.width < 64 || w.height < 64)
+    let file: ConfigFile = ron::from_str(text).map_err(|cause| format!("config: {cause}"))?;
+    if let Some(window) = &file.window
+        && (window.width < 64 || window.height < 64)
     {
         // The same floor `--window` holds: a window asked for has to
         // be able to hold a picture.
@@ -604,15 +605,15 @@ mod tests {
     /// file exists to change them, never to move them.
     #[test]
     fn the_defaults_are_the_shipped_numbers() {
-        let l = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new());
-        assert_eq!(l.window, None, "the picture's own shape by default");
-        assert_eq!(l.zoom, DEFAULT_ZOOM);
-        assert_eq!(l.audio.master, sound::MASTER);
-        assert_eq!(l.audio.voices, sound::MAX_VOICES);
-        assert_eq!(l.hud_scale, DEFAULT_HUD_SCALE);
-        assert_eq!(l.title_beat, DEFAULT_TITLE_BEAT);
-        assert_eq!(l.ending_beat, DEFAULT_ENDING_BEAT);
-        assert!(l.rebindings.is_empty());
+        let merged = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new());
+        assert_eq!(merged.window, None, "the picture's own shape by default");
+        assert_eq!(merged.zoom, DEFAULT_ZOOM);
+        assert_eq!(merged.audio.master, sound::MASTER);
+        assert_eq!(merged.audio.voices, sound::MAX_VOICES);
+        assert_eq!(merged.hud_scale, DEFAULT_HUD_SCALE);
+        assert_eq!(merged.title_beat, DEFAULT_TITLE_BEAT);
+        assert_eq!(merged.ending_beat, DEFAULT_ENDING_BEAT);
+        assert!(merged.rebindings.is_empty());
     }
 
     /// The order is the whole law of this module: the file fills
@@ -651,8 +652,8 @@ mod tests {
     /// launch word, never stored progress.
     #[test]
     fn unlock_all_comes_from_the_command_or_the_file() {
-        let l = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new());
-        assert!(!l.unlock_all, "by default the map keeps the run's own way");
+        let merged = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new());
+        assert!(!merged.unlock_all, "by default the map keeps the run's own way");
         let by_flag = merge(&args(&["--unlock-all"]), &ConfigFile::default(), &no_props(), BTreeMap::new());
         assert!(by_flag.unlock_all, "the command's word opens the listed chapters");
         let file = parse_file("ConfigFile(unlock_all: Some(true))").expect("the property parses");
@@ -669,10 +670,10 @@ mod tests {
         let file =
             parse_file(r#"ConfigFile(zoom: Some(2.0), bindings: { "jump": ["KeyJ"], "use_tool": ["KeyX", "KeyC"] })"#)
                 .expect("bindings ride the same file");
-        let l = merge(&args(&[]), &file, &no_props(), BTreeMap::new());
-        assert_eq!(l.rebindings.len(), 2, "both rebindings survive the merge");
-        assert_eq!(l.zoom, 2.0);
-        assert_eq!(l.audio, Audio::default(), "unnamed sections keep their defaults");
+        let merged = merge(&args(&[]), &file, &no_props(), BTreeMap::new());
+        assert_eq!(merged.rebindings.len(), 2, "both rebindings survive the merge");
+        assert_eq!(merged.zoom, 2.0);
+        assert_eq!(merged.audio, Audio::default(), "unnamed sections keep their defaults");
     }
 
     /// A file outside the shape says no: no unknown sections or
