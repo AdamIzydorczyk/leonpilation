@@ -23,13 +23,13 @@ pub fn parse(raw: &[u8]) -> Result<Palette> {
     if raw.len() < PALETTE_LEN {
         return Err(FormatError::Truncated { want: PALETTE_LEN, at: 0, have: raw.len() });
     }
-    let is_6bit = raw[..PALETTE_LEN].iter().all(|&v| v <= 63);
+    let scaled_from_6bit = raw[..PALETTE_LEN].iter().all(|&value| value <= 63);
     let mut rgb = [[0u8; 3]; COLORS];
-    for i in 0..COLORS {
-        for c in 0..3 {
-            let v = raw[i * 3 + c] as u32;
-            rgb[i][c] = if is_6bit { (v * 255 / 63) as u8 } else { v as u8 };
+    for colour in 0..COLORS {
+        for component in 0..3 {
+            let value = raw[colour * 3 + component] as u32;
+            rgb[colour][component] = if scaled_from_6bit { (value * 255 / 63) as u8 } else { value as u8 };
         }
     }
-    Ok(Palette { rgb, scaled_from_6bit: is_6bit })
+    Ok(Palette { rgb, scaled_from_6bit })
 }
