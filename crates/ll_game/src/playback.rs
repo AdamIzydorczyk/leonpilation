@@ -152,10 +152,20 @@ impl Animator {
         !matches!(self.tempo, Tempo::LegacyHold)
     }
 
-    /// Advance playback and return the frame index inside the sheet.
+    /// Advance playback and return the frame index inside the sheet. A
+    /// timeline with NO rows — a level whose lion script names none of the
+    /// states this engine asks — draws no picture: the answer is frame 0,
+    /// the same hold `advance_entry` makes.
     pub fn advance(&mut self, dt: f32) -> usize {
         let entry = self.advance_entry(dt);
-        self.timeline[entry].0
+        // RAN.01 is the level that found this: its lion script names his walk
+        // `A_WALK_FWD` and his rest `A_STAY`, so `present::set_lion_playback`
+        // was never handed a row list. Measured 2026-12-06 as a panic on
+        // `--assets assets_cooked/ran-01 --steps 600 --script 'w2'`. What such
+        // a level SHOULD draw is that level's own question, not an answer to be
+        // guessed here. Pinned by
+        // `a_timeline_with_no_rows_holds_at_no_picture_instead_of_reaching_for_one`.
+        self.timeline.get(entry).map_or(0, |(frame, _)| *frame)
     }
 
     /// Like `advance`, but returns the timeline ENTRY index — placed
@@ -406,6 +416,31 @@ mod tests {
     use crate::lion::PHYS_DT;
     use crate::present::DEFLATION_STREAK_FRAME;
     use std::path::Path;
+
+    /// NO ROWS IS NO PICTURE, AND IT IS NOT A PANIC. Measured on the records
+    /// 2026-12-06: `--assets assets_cooked/ran-01 --steps 600 --script 'w2'`
+    /// ended the run at `index out of bounds: the len is 0 but the index is 0`
+    /// in `Animator::advance`. RAN.01's lion script names his walk `A_WALK_FWD`
+    /// and his rest `A_STAY` — not the names this engine asks — so
+    /// `present::set_lion_playback` was never handed a timeline and the frame
+    /// loop asked an empty one to advance. `advance_entry` already answers that
+    /// case (it holds at entry 0); `advance` asks it the same way. What a level
+    /// whose lion rows are unknown SHOULD draw is that level's own question
+    /// (docs/roadmap/v0.3-0.9.md, the RAN.01 and ENA.03 notes); a run ending
+    /// at a panic answers nothing.
+    #[test]
+    fn a_timeline_with_no_rows_holds_at_no_picture_instead_of_reaching_for_one() {
+        let mut a = Animator::new();
+        assert_eq!(a.advance(0.1), 0, "no rows: the picture is no frame");
+        assert_eq!(a.advance_entry(0.1), 0, "and no row either");
+        assert_eq!(a.row(), 0, "and no clock ran anywhere");
+        // The ordinary path is untouched: the moment there are rows, they play.
+        let rows = attack_rows(2, &[], &[]);
+        a.set_timeline(&rows, Tempo::LegacyLoop);
+        assert_eq!(a.advance(0.05), rows.timeline[0].0, "the first row, as before");
+        assert_eq!(a.advance(0.4), rows.timeline[1].0, "and the next row, as before");
+    }
+
     /// A cut that ends in the middle of its own music reads as a picture
     /// that was cut off (the user, 2026-11-30: the deflation "seems be
     /// cutted, and music is longer than animation"). It is held to the
