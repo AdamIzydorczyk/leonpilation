@@ -1845,15 +1845,19 @@ fn digit_kind(stem: &str, across: i32) -> Option<usize> {
 /// own `belka.des` line for it (`10 energia.seq … cyfryd.seq …`).
 const CANONICAL_BELT_FONT: &str = "ZARIA.01";
 
-/// The block that carries one of the interface digit records, with its
-/// payload: the reference block first, so one font is one record in every
-/// bundle (what stays the level's own is its palette, applied by the
-/// caller); then the level's own, then any block in the container's own
-/// slot order. The second and third answers only reach for a tree the
-/// reference block is not in, and every answer is the same on every run
-/// of the same bytes. `None` is the honest hole: no block holds it.
-fn digit_art<'c>(tree: &'c Container<'_>, level: &str, name: &str) -> Option<(&'c Container<'c>, Slot, String)> {
-    for block in [CANONICAL_BELT_FONT, level] {
+/// The record a belt part is drawn from, asked in a block order: the
+/// blocks named, in that order, then any block the container holds — its
+/// own slot order, so the answer is the same on every run of the same
+/// bytes. What comes back names the block it came from, because the
+/// borrow is said out loud by that name. `None` is the honest hole: no
+/// block holds it. Both callers are the interface, and the order is all
+/// that differs between them (`digit_art`, `icon_art`).
+fn belt_record<'c>(
+    tree: &'c Container<'_>,
+    blocks: [&str; 2],
+    name: &str,
+) -> Option<(&'c Container<'c>, Slot, String)> {
+    for block in blocks {
         let Some(top) = tree.find(block).filter(|slot| slot.id == 2) else { continue };
         if let Ok(Some(record)) = tree.block_find(top, name) {
             return Some((tree, record, top.name.clone().unwrap_or_else(|| block.to_string())));
@@ -1862,12 +1866,34 @@ fn digit_art<'c>(tree: &'c Container<'_>, level: &str, name: &str) -> Option<(&'
     tree.record_block(name).ok().flatten().and_then(|(block, record)| Some((tree, record, block.name?)))
 }
 
-/// The belt art of one part, and where it came from. For the interface
-/// digits that is the canonical record (`digit_art`); every other part is
-/// its own record's art, and its level's own block answers first for it,
-/// as it always has. Both ask the CD's `ETAPY` before the HD twin.
-/// `None` is the honest hole: a part whose art no block holds, which is
-/// said out loud and passed over.
+/// The interface digits: the reference block first, so one font is one
+/// record in every bundle (what stays the level's own is its palette,
+/// applied by the caller, and the sheet's name and place).
+fn digit_art<'c>(tree: &'c Container<'_>, level: &str, name: &str) -> Option<(&'c Container<'c>, Slot, String)> {
+    belt_record(tree, [CANONICAL_BELT_FONT, level], name)
+}
+
+/// An interface icon — the coconut meter, the crown: the level's OWN
+/// block first, so a level that carries its own variant of an icon keeps
+/// drawing it, and only a hole is borrowed. Swapping the first two steps
+/// of the digit order is a stated difference, not an accident: a font is
+/// one record every level should be moved onto, while an icon's own
+/// variant is that level's own part (the RAN.01 census answer 3,
+/// docs/roadmap/v0.3-0.9.md). KADMAR.07's `IKOKO.SEQ` is a different
+/// record from the one five blocks carry, and it answers itself.
+fn icon_art<'c>(tree: &'c Container<'_>, level: &str, name: &str) -> Option<(&'c Container<'c>, Slot, String)> {
+    belt_record(tree, [level, CANONICAL_BELT_FONT], name)
+}
+
+/// The belt art of one part, and whether it was borrowed. The interface
+/// digits come from the canonical record; every other part is its own
+/// record's art, its level's own block answering first, as it always
+/// has. A part that block does not carry is an interface the level cannot
+/// draw for itself, and the game's one record answers it (`icon_art`).
+/// Both ask the CD's `ETAPY` before the HD twin. `None` is the honest
+/// hole: a part no block holds at all, which is said out loud and passed
+/// over — what is left to it are the films and the cards the data does
+/// not hold.
 fn belt_art<'a>(
     stem: &str,
     left: i32,
@@ -1879,7 +1905,7 @@ fn belt_art<'a>(
     if let Some(kind) = digit_kind(stem, left) {
         for tree in [etapy_cd, etapy_hd] {
             if let Some((tree, record, from)) = digit_art(tree, level, INTERFACE_DIGITS[kind]) {
-                return Some((tree, record, Some(from)));
+                return Some((tree, record, borrowed(from, level)));
             }
         }
     }
@@ -1888,7 +1914,19 @@ fn belt_art<'a>(
             return Some((tree, record, None));
         }
     }
+    for tree in [etapy_cd, etapy_hd] {
+        if let Some((tree, record, from)) = icon_art(tree, level, &own) {
+            return Some((tree, record, borrowed(from, level)));
+        }
+    }
     None
+}
+
+/// A record that turned out to be the level's own is not a borrow and
+/// says nothing about itself; one from another block is named by that
+/// block in the log.
+fn borrowed(from: String, level: &str) -> Option<String> {
+    (from != level).then_some(from)
 }
 
 fn bake_hud(
@@ -1930,24 +1968,32 @@ fn bake_hud(
         let stem = item.name.rsplit_once('.').map_or(item.name.as_str(), |(blue, _)| blue);
         // A belt part whose art no ETAPY tree carries is the CD's hole,
         // said out loud and passed over — the same law as a film or a
-        // title card the data does not hold. RAN.01 is the level that
-        // meets it: its `belka1.des` lays out six parts, and its `ETAPY`
-        // block carries three of them. The belt keeps what it has. The
-        // interface DIGITS are the one part no longer left to a hole:
-        // whatever a level's belt line spells them as, they are drawn
-        // from the reference block's records (`belt_art`,
-        // `INTERFACE_DIGITS`), which is what RAN.01's `litm.seq` line
-        // asked for on 2026-12-06.
+        // title card the data does not hold. What is NOT left to a hole
+        // is the interface: a level's `belka.des` line spells its parts
+        // in its own words and its block does not always carry them, and
+        // the interface is the game's one interface, not a level's parts.
+        // So the digits come from the reference block's records and an
+        // icon the level's own block lacks comes from the block that
+        // carries one (`belt_art`, `INTERFACE_DIGITS`, `icon_art`;
+        // RAN.01 asked for both on 2026-12-06, its `belka1.des` laying
+        // out six parts while its block carries three).
         let Some((tree, record, borrow)) = belt_art(stem, item.left, etapy_cd, etapy_hd, opts.level) else {
             log::warn!("{}'s belt names {} — no such art in either ETAPY tree", opts.level, item.name);
             continue;
         };
-        if let Some(from) = borrow.filter(|from| *from != opts.level) {
+        if let Some(from) = borrow {
+            // The borrow is said by name: what the level asked for, what
+            // was taken instead, and whose block carries it.
+            let law = if digit_kind(stem, item.left).is_some() {
+                "the interface digits are one font"
+            } else {
+                "an interface icon is the game's one record, not a level's part"
+            };
             log::info!(
-                "{}'s belt names {} — the interface digits are one font, taking {} from {}",
+                "{}'s belt names {} — {law}, taking {} from {}",
                 opts.level,
                 item.name,
-                INTERFACE_DIGITS[digit_kind(stem, item.left).unwrap_or(0)],
+                record.name.as_deref().unwrap_or(item.name.as_str()),
                 from
             );
         }
@@ -2718,7 +2764,11 @@ mod tests {
                         Some(INTERFACE_DIGITS[kind]),
                         "{level}'s {stem} at across={across} draws the one digit font"
                     );
-                    assert_eq!(from.as_deref(), Some(CANONICAL_BELT_FONT), "from the reference block, every level");
+                    assert_eq!(
+                        from.as_deref(),
+                        (level != CANONICAL_BELT_FONT).then_some(CANONICAL_BELT_FONT),
+                        "from the reference block for every level that is not the reference block — its own block answering is no borrow to say"
+                    );
                 }
             }
         }
@@ -2729,6 +2779,68 @@ mod tests {
                 assert_eq!(record.name.as_deref(), Some(format!("{}.SEQ", stem.to_uppercase()).as_str()));
                 assert_eq!(from, None, "{level}'s {stem} is its own record's art, digit law or no digit law");
             }
+        }
+    }
+
+    /// The same borrow for an interface ICON, with the first two steps
+    /// swapped: the level's own block answers first, and only a hole is
+    /// borrowed — the reference block, then any block in the container's
+    /// own order (`pipeline::icon_art`, the RAN.01 census answer 3,
+    /// docs/roadmap/v0.3-0.9.md). The bytes are the census's, measured
+    /// over `data/ETAPY` on 2026-12-06: RAN.01's block carries no
+    /// `IKOKO.SEQ` and no `CROWN.SEQ`; five blocks carry one and the same
+    /// `IKOKO.SEQ` and KADMAR.07 another one; three blocks carry three
+    /// different `CROWN.SEQ`, and ENA2 stands first in the container's
+    /// order.
+    #[test]
+    fn an_icon_the_levels_own_block_lacks_is_borrowed_and_its_own_art_always_wins() {
+        let Some(root) = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").canonicalize().ok() else {
+            eprintln!("skip: the CD's ETAPY is not here, and `data/` is a local copy of the originals");
+            return;
+        };
+        let cd = std::fs::read(root.join("ETAPY")).expect("the CD's ETAPY reads");
+        let cd = ll_format::llrs::Container::parse(&cd).expect("the CD's ETAPY parses");
+        let hd = std::fs::read(root.join("original/hd/ETAPY")).expect("the HD ETAPY is carried here");
+        let hd = ll_format::llrs::Container::parse(&hd).expect("the HD ETAPY parses");
+
+        // RAN.01's two holes are answered, and by the record the census
+        // measured: the one `IKOKO.SEQ` is one icon, so the reference
+        // block answers it as it answers the digits.
+        let (_, record, from) =
+            belt_art("ikoko", 285, &cd, &hd, "RAN.01").expect("five blocks carry the one IKOKO.SEQ");
+        assert_eq!(record.name.as_deref(), Some("IKOKO.SEQ"));
+        assert_eq!(
+            from.as_deref(),
+            Some(CANONICAL_BELT_FONT),
+            "an interface hole is answered by the reference block, as a digit hole is"
+        );
+
+        // `CROWN.SEQ` is not one record, so the container's own order is
+        // what decides — read here, not remembered from the census.
+        let (_, record, from) = belt_art("crown", 30, &cd, &hd, "RAN.01").expect("three blocks carry a CROWN.SEQ");
+        assert_eq!(record.name.as_deref(), Some("CROWN.SEQ"));
+        let first_holder = cd
+            .slots()
+            .iter()
+            .filter(|slot| slot.id == 2)
+            .find(|slot| cd.block_find(slot, "CROWN.SEQ").ok().flatten().is_some())
+            .and_then(|slot| slot.name.clone());
+        assert_eq!(from.as_deref(), first_holder.as_deref(), "the first block the container's order reaches");
+        assert_eq!(first_holder.as_deref(), Some("ENA2"), "measured 2026-12-06: ENA2 stands first of the three");
+
+        // A borrow fills a hole; it never replaces an authored record.
+        // KADMAR.07 spells its coconut meter and its crown `IKOKO` and
+        // `KOR`, and both of them are its own.
+        for (level, stem) in [
+            ("ZARIA.01", "ikoko"),
+            ("ZARIA.02", "crown"),
+            ("KADMAR.07", "ikoko"),
+            ("KADMAR.07", "kor"),
+            ("RAN.01", "korona"),
+        ] {
+            let (_, record, from) = belt_art(stem, 30, &cd, &hd, level).expect("{level} carries its own {stem}");
+            assert_eq!(record.name.as_deref(), Some(format!("{}.SEQ", stem.to_uppercase()).as_str()));
+            assert_eq!(from, None, "{level}'s {stem} is its own record's art: a borrow only ever fills a hole");
         }
     }
 

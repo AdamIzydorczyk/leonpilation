@@ -112,19 +112,11 @@ fresh `--out` therefore writes `authored: []`, and its screens manifest
 is not byte-equal to the staged one; nothing else in the loop cares
 where it writes.
 
-All thirteen targets finish, and the screens cook with them. Four of them
-speak on the way — five `warn` lines between them, measured over the loop
-on 2026-12-06 — and what they say is a gap in the original media, not a
-bug to route around here:
+All thirteen targets finish, and the screens cook with them. Three of
+them speak on the way — three `warn` lines between them, measured over
+the loop on 2026-12-06 — and what they say is a gap in the original
+media, not a bug to route around here:
 
-- `RAN.01's belt names ikoko.seq — no such art in either ETAPY tree`,
-  and the same for `crown.seq`: RAN.01 is the one level
-  whose belt (`belka1.des`) lays out six interface parts while its
-  `ETAPY` block carries three of them. The belt keeps what the level
-  has. Until 2026-12-06 that list opened with a third line,
-  `litm.seq`: the fruit digits are the interface, not a level's part,
-  and §The interface digits are one font below answers what the level's
-  own block does not hold.
 - `TUNGA.11 carries no film TUNGA1.IS`, and the same for
   `TUNGA2.12`/`TUNGA2.IS`: the TUNGA chapter has no cutscene on the
   disc. `docs/provenance.md` §Riding a bundle verbatim counts the
@@ -139,12 +131,19 @@ bug to route around here:
   a seventh line, `sample list none not found for JUNCTION`, about a
   thing the record says the hub does not have.
 
+Until 2026-12-06 this list opened with two more lines, RAN.01's belt
+naming `ikoko.seq` and `crown.seq`: the level lays out six interface
+parts and its `ETAPY` block carries three of them. The interface is the
+game's one interface, so the two icons are answered from the blocks that
+carry them, and RAN.01 speaks no more — §The interface digits are one
+font, extended to icons by the RAN.01 census answer 3.
+
 All of it is `warn`, which is the level's own state being said rather
 than invented. None of those levels has an accept recipe yet —
 `scripts/recipes/` carries zaria-01 and zaria-02, and adding a level's
 recipe is part of accepting it — but the moment one is written, its
 clean-cook half refuses these until the data's own answer is accepted (a
-belt with two holes, a level that ends without a cutscene). That is
+level that ends with no cutscene on the disc). That is
 the harness working, and it is why those levels' acceptance starts from
 what the records say rather than from inventing the missing bytes.
 JUNCTION is never accepted: no recipe, no `levels.ron` entry, and no
@@ -286,12 +285,13 @@ one name is not even drawn at one size: `LITM.SEQ` is an 80×11 strip in
 ZARIA.02's and ENA.03's blocks and a 140×23 one in KADMAR.07's. Twenty-two
 records for the two counters every player reads as one interface.
 
-So the digits are the one belt part whose art is not the level's.
-`ll_cook::pipeline::belt_art` asks the reference block's record
-(`CANONICAL_BELT_FONT` = `ZARIA.01`, `INTERFACE_DIGITS`) for every level's
-digits, and every other part for its own: the meter, the slot, the bowl and
-the crown are the level's records, as they were, and a part no block carries
-is still the honest hole §the level notes count. Which counter a strip
+So the interface is not the level's to draw. `ll_cook::pipeline::belt_art`
+asks the reference block's record (`CANONICAL_BELT_FONT` = `ZARIA.01`,
+`INTERFACE_DIGITS`) for every level's digits. Every other part whose art the
+level's own block carries is still that record's art — the meter, the slot,
+the bowl, the level's own crown — and a part its block does not carry is a
+hole in the interface, not a hole in the level: §A borrowed icon is the
+game's one record, below. Which counter a strip
 counts comes from the belt's own geometry, not its spelling
 (`digit_kind`): the family is in the name (`CYFR*`/`LIT*` — no other belt
 word is a digit), and the counter is which half of the authored 320-px
@@ -330,6 +330,66 @@ walks every shipped belt and compares the drawn geometry, and
 holds the byte-for-byte case where two levels share a palette. The game is
 untouched: it asks belt parts by role (§docs/gameplay-mechanics.md), and a
 role does not care which record its art came from.
+
+## A borrowed icon is the game's one record, not a level's part
+
+The same limit reaches the belt's two icons, and RAN.01 is the level that
+asked (2026-12-06, its census answer 3, docs/roadmap/v0.3-0.9.md). Its
+`belka1.des` lays out six parts — `gotowe`, `lit`, `korona`, `litm`,
+`ikoko`, `crown` — and its `ETAPY` block carries `GOTOWE.SEQ`, `LIT.SEQ`
+and `KORONA.SEQ`. From 2026-12-03 to 2026-12-06 its cook said two `warn`
+lines and drew four parts. The interface does not work that way: a coconut
+meter and a crown meter are the game's interface, spelled and placed by the
+level, so a level that cannot carry one is answered by a block that can.
+
+Which block, the bytes say. Measured over `data/ETAPY` on 2026-12-06 —
+the thirteen level blocks; belt SEQ art is in the CD's `ETAPY`, and the HD
+twin carries the belt's `.DES` text and no art:
+
+- `IKOKO.SEQ` is ONE record in five blocks — 0x159, sha256 `c2287d9a…`,
+  byte for byte in ZARIA.01, ZARIA.02, ENA.03, KADMAR2 and TUNGA.11 — and
+  a different one in KADMAR.07 (0x181, `553bb1b6…`, drawn 28×30 where the
+  shared record draws 28×31). One record, one icon: the reference block
+  answers the hole, and KADMAR.07 keeps drawing its own.
+- `CROWN.SEQ` is THREE records that agree on nothing — ZARIA.02 0x2cae
+  (`dd890463…`, 292×90), ENA2 0x2fb4 (`fcc7b1a6…`, 292×91), KARA.07
+  0x28ef (`3ad4d64d…`, 296×93). There is no one record to move every
+  level onto, so the container's own slot order answers a level that
+  carries none, and ENA2 stands first in that order.
+
+So `pipeline::icon_art` is `pipeline::digit_art` with its first two steps
+swapped — the level's own block, then the reference block, then any block
+in the container's order — both one call to `pipeline::belt_record`. The
+swap is the difference between a font and an icon: a font is one record
+every level should be moved onto, so the reference block answers first; an
+icon's own variant is that level's own part, so its block answers first and
+a borrow only ever fills a hole. RAN.01's own `KORONA.SEQ` (0x2c31,
+296×93) keeps the slot its belt line gave it at (80,30) while the borrowed
+`CROWN.SEQ` stands at (30,30) — the belt writes two crowns at two places
+under two words, and drawing one record at an unauthored place invents a
+place. What is owed to the window is whether RAN's belt really showed a
+second crown meter: the game's own film is not in this repository, and the
+accept run is where that is seen.
+
+What the level keeps is what it kept for the digits: the sheet is named
+what the belt line wrote (`hud_ikoko`, `hud_crown`), it stands at the
+authored x,y, and it is baked through the level's own palette — RAN.01's
+two borrowed pictures hash differently from ENA2's and ZARIA.01's, which is
+that palette doing its job. No `FORMAT_VERSION` change: no field and no
+number of the manifest moved, only the pictures of a level that was missing
+two. The cook says what it took, one `info` line per borrowed part:
+
+```
+RAN.01's belt names crown.seq — an interface icon is the game's one record, not a level's part, taking CROWN.SEQ from ENA2
+```
+
+`pipeline::tests::an_icon_the_levels_own_block_lacks_is_borrowed_and_its_own_art_always_wins`
+names the two holes and the records that fill them and refuses a borrow
+over an authored record;
+`cook_e2e::the_belt_borrows_the_interface_parts_a_levels_block_does_not_carry`
+walks the whole RAN.01 belt and compares the drawn geometry with the
+lender's; and §Every level, in one run above counts what the loop says
+now — three `warn` lines, none of them RAN.01's.
 
 ## Edit a chapter law in data, not Rust
 

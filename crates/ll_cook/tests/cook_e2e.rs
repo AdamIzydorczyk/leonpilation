@@ -956,23 +956,32 @@ fn every_belt_draws_the_one_digit_font() {
 
 /// A belt names its interface parts one by one, and the CD is not whole:
 /// RAN.01's `belka1.des` lays out six parts while its `ETAPY` block
-/// carries three of them — `LITM.SEQ`, `IKOKO.SEQ` and `CROWN.SEQ` are
-/// in other levels' blocks, never in its own. A part no block carries is
-/// said at `warn` and passed over, the same answer a film or a title card
-/// the data does not hold gets; the belt keeps what the data has and the
-/// level cooks. Before 2026-12-03 that hole ended the cook with an error,
-/// and RAN.01 could not be cooked at all.
+/// carries three of them — `LITM.SEQ`, `IKOKO.SEQ` and `CROWN.SEQ` are in
+/// other levels' blocks, never in its own. Before 2026-12-03 that hole
+/// ended the cook with an error, and RAN.01 could not be cooked at all;
+/// from 2026-12-03 it was said at `warn` and passed over, as a film the
+/// data does not hold still is. Neither answer stands for the interface:
+/// a belt's parts are the game's one interface, so a level that cannot
+/// carry one of them is answered by the block that does — the digits by
+/// the one font (`pipeline::INTERFACE_DIGITS`,
+/// `every_belt_draws_the_one_digit_font`) and the two icons on the same
+/// shape with the level's own record asked FIRST, so a borrow only ever
+/// fills a hole (`pipeline::icon_art`; the RAN.01 census answer 3,
+/// docs/roadmap/v0.3-0.9.md).
 ///
-/// The interface DIGITS are the one exception, and this is where it shows:
-/// the same interface spelled `LIT`/`LITM` is drawn with the canonical
-/// `CYFRYD`/`CYFRY_M` art read from the block that carries it (2026-12-06,
-/// the user: "hud in zaria 1 have other font of lives and coconut counter
-/// that zaria 2, zaria 2 should have like zaria 1"). So RAN.01's fruit
-/// counter stands with its big digits — `pipeline::INTERFACE_DIGITS` —
-/// while `IKOKO` and `CROWN`, which are not digits, stay the honest holes
-/// their block leaves.
+/// Which record is which is in the bytes, measured over `data/ETAPY` on
+/// 2026-12-06 and read back here as geometry: `IKOKO.SEQ` is ONE record
+/// five blocks carry byte for byte (ZARIA.01, ZARIA.02, ENA.03, KADMAR2,
+/// TUNGA.11 — 0x159, drawn 28×31) and a DIFFERENT one in KADMAR.07
+/// (0x181, drawn 28×30), which is why its own block still answers it;
+/// `CROWN.SEQ` is three different records (ZARIA.02 292×90, ENA2 292×91,
+/// KARA.07 296×93), so the container's own slot order decides which one
+/// answers a level that carries none, and ENA2 stands first in that order
+/// (`pipeline::belt_record`). RAN.01's own crown art (`KORONA.SEQ`,
+/// 296×93) keeps its own slot: the belt line places the two crowns at two
+/// places under two words, and no record is drawn at an unauthored place.
 #[test]
-fn a_belt_part_the_level_does_not_carry_is_passed_over() {
+fn the_belt_borrows_the_interface_parts_a_levels_block_does_not_carry() {
     let Some((manifest, _dir)) = cooked("RAN.01") else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
@@ -981,12 +990,9 @@ fn a_belt_part_the_level_does_not_carry_is_passed_over() {
     held.sort_unstable();
     assert_eq!(
         held,
-        ["hud_gotowe", "hud_korona", "hud_lit", "hud_litm"],
-        "the belt keeps its own three parts and its digits, which are one font"
+        ["hud_crown", "hud_gotowe", "hud_ikoko", "hud_korona", "hud_lit", "hud_litm"],
+        "all six authored parts answer: three are RAN.01's own, the digits are one font, and the two icons are borrowed"
     );
-    for absent in ["hud_ikoko", "hud_crown"] {
-        assert!(!held.contains(&absent), "{absent} is not a digit and no block lends its art: the hole stands");
-    }
     assert!(
         manifest.hud.iter().all(|item| manifest.sheets.iter().any(|sheet| sheet.name == item.sheet)),
         "every part of a shipped belt names a sheet the bundle carries"
@@ -996,6 +1002,48 @@ fn a_belt_part_the_level_does_not_carry_is_passed_over() {
         "and the level it frames is still placed: {} objects",
         manifest.objects.len()
     );
+
+    let borrows = belt_geometry("RAN.01");
+    // One record, one icon: what RAN.01 borrows is what the blocks that
+    // carry the record draw, and KADMAR.07's variant stays its own.
+    assert_eq!(
+        borrows["hud_ikoko"],
+        belt_geometry("ZARIA.01")["hud_ikoko"],
+        "RAN.01's coconut icon is the one record, not a drawing of it"
+    );
+    assert_ne!(
+        belt_geometry("KADMAR.07")["hud_ikoko"],
+        belt_geometry("ZARIA.01")["hud_ikoko"],
+        "KADMAR.07's IKOKO.SEQ is a different record and its own block answers it first"
+    );
+    // And where no two blocks agree, the container's order is the answer.
+    assert_eq!(
+        borrows["hud_crown"],
+        belt_geometry("ENA2")["hud_crown"],
+        "ENA2 stands first in the container's order, so its CROWN.SEQ answers the hole"
+    );
+    assert_ne!(
+        borrows["hud_crown"],
+        belt_geometry("ZARIA.02")["hud_crown"],
+        "which is not ZARIA.02's record: three blocks, three crowns"
+    );
+    assert_ne!(
+        borrows["hud_crown"], borrows["hud_korona"],
+        "the level's own crown keeps its own slot; the borrow fills the other"
+    );
+}
+
+/// The belt geometry a bundle draws — sheet name to size. A sheet's
+/// colours are the level's own palette and its geometry is the record's,
+/// which is what says which record a borrowed part was drawn from.
+fn belt_geometry(level: &str) -> std::collections::BTreeMap<String, (u32, u32)> {
+    let (bundle, _dir) = cooked(level).expect("the CD carries this level");
+    bundle
+        .sheets
+        .iter()
+        .filter(|part| part.name.starts_with("hud_"))
+        .map(|part| (part.name.clone(), (part.size.width, part.size.height)))
+        .collect()
 }
 
 /// `JUNCTION` — the hub between levels, which is not a level — is the

@@ -10,6 +10,62 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — the belt's icons answer from the game's records, not from a hole
+
+RAN.01's census read its belt and found the cook still answering with a
+`warn` and a missing part: `belka1.des` lays out six interface parts —
+`gotowe`, `lit`, `korona`, `litm`, `ikoko`, `crown` — and RAN.01's
+`ETAPY` block carries three of them. Since 2026-12-03 those two holes
+were said out loud and passed over, which was the honest answer for a
+film the data does not hold. It is not the right one for the interface:
+the digits law of the same day already says the belt is the game's one
+interface, spelled and placed by the level — and an icon the level cannot
+carry is the same interface with a hole in it.
+
+MEASURED FIRST, OVER ALL THIRTEEN `data/ETAPY` BLOCKS, because the borrow
+order depends on whether a name is one record: `IKOKO.SEQ` IS — 0x159,
+sha256 `c2287d9a…`, byte for byte in ZARIA.01, ZARIA.02, ENA.03,
+KADMAR2 and TUNGA.11 — while KADMAR.07 carries a different one (0x181,
+`553bb1b6…`, drawn 28×30 where the shared record draws 28×31);
+`CROWN.SEQ` is NOT — three blocks, three records (ZARIA.02 0x2cae
+292×90, ENA2 0x2fb4 292×91, KARA.07 0x28ef 296×93). RAN.01's own block
+carries neither, and carries its own crown art as `KORONA.SEQ` (0x2c31,
+296×93), which its belt places at (80,30).
+
+DECIDED: one law, two orders, because a font and an icon are different
+things. The digits keep the reference block first — one font is one
+record every level should be moved onto. An icon is asked at the LEVEL's
+own block first, then the reference block, then any block in the
+container's own slot order, so a borrow only ever fills a hole and never
+replaces an authored part: KADMAR.07 keeps drawing its own coconut meter,
+and RAN.01's `korona.seq` keeps the place its belt line gave it. Where no
+two blocks agree, the container's order decides — measured, ENA2 stands
+first among the three that carry a `CROWN.SEQ`. The reading this refuses
+is the tidy one: letting RAN.01's own `korona.seq` fill both belt slots,
+which draws one record at a place no record wrote. `digit_art` and
+`icon_art` are one `pipeline::belt_record` call with the blocks in the
+other order, and the log says which record was taken and whose block
+carries it.
+
+MEASURED AFTER: all thirteen targets re-cooked, and exactly one bundle
+changes — ran-01 gains `hud/ikoko.png` (28×31) and `hud/crown.png`
+(292×91) and two `hud:` entries; its load line now reads `interface belt
+items: 6`, 42 sheets. The two pictures hash differently from the lender
+blocks' own, which is RAN.01's palette doing its job on borrowed
+geometry; no `FORMAT_VERSION` move, because no field and no number did.
+The cook loop speaks three `warn` lines now, not five, and none of them
+is RAN.01's (TUNGA.11, TUNGA2.12 and JUNCTION have no film on the disc —
+docs/asset-pipeline.md §Every level, in one run carries the count).
+Pinned by `pipeline::tests::an_icon_the_levels_own_block_lacks_is_borrowed_and_its_own_art_always_wins`
+and
+`cook_e2e::the_belt_borrows_the_interface_parts_a_levels_block_does_not_carry`,
+which also refuses a borrow over an authored record; the digit law's own
+pins say what changed in their expectations — a level answered from its
+own block is not a borrow and says nothing. What is owed to the window:
+whether RAN's belt really showed a second crown meter where the belt line
+puts `crown` at (30,30) — the game's own film is not in this repository,
+and the accept run is where that is seen.
+
 ## 2026-12-06 — a level's world is the reach of its own records
 
 RAN.01's census asked where its world ends and found the cook had been

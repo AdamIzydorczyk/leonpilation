@@ -12011,6 +12011,71 @@
                 ),
             ],
         ),
+        (
+            name: "hud_ikoko",
+            png: "hud/ikoko.png",
+            size: (
+                w: 28,
+                h: 31,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 28,
+                    h: 31,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "hud_crown",
+            png: "hud/crown.png",
+            size: (
+                w: 292,
+                h: 91,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 146,
+                    h: 91,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 146,
+                    y: 0,
+                    w: 146,
+                    h: 91,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
     ],
     animations: [
         (
@@ -43825,6 +43890,16 @@
             sheet: "hud_litm",
             x: 291,
             y: 169,
+        ),
+        (
+            sheet: "hud_ikoko",
+            x: 285,
+            y: 165,
+        ),
+        (
+            sheet: "hud_crown",
+            x: 30,
+            y: 30,
         ),
     ],
     sounds: [
