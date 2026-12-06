@@ -513,6 +513,36 @@ stops and what the exit reads (`a_scripted_scenario_ends_on_one_exact_step`). Th
 
 The check: one `--shot` command run unloaded, pinned to one core, and under 16 busy-loops hammering the machine (and nice-19) yields the same sha256 in all three; before the law, idle, water and the plants animated at the frame rate of the machine and the files differed. The scenario that was a coin-flip — `--spawn "300,650" --steps 1100 --script "w6"`, the pit west of spawn: fall, respawn, walk — is every run / one file at BOTH boundaries now (`ef398bac…` ×4 at 1100, `b66bfb6a…` ×4 at 720) where it hashed 3 ways before. This is the check that makes every other `--shot` comparison in the docs worth trusting; the commands are recipes in [testing and harness](testing-and-harness.md).
 
+## A name names its role, not its letter
+
+The digit census's law — *names carry no meaning; PLACE and ROLE
+answer* (docs/asset-pipeline.md §The interface digits are one font)
+— is read back at the code itself (the naming pass, 2026-12-06). A
+parameter typed `l: &Paint` reads as `1`: the letter stops the
+reader asking what the thing IS, which is the same failure the
+engine refuses in a record when it matches a belt by name instead
+of role.
+
+A parameter whose type is a domain type carries a word naming its
+role: `frame: &MenuFrame`, `piece: &Paint`, `rect:` for the
+`(x1, y1, x2, y2)` tuple the picture helpers pass. What stays short,
+by law, not by habit:
+
+- closure and iterator idioms — `|s|`, `|(x, y)|`, `|o|` for the
+  `PlacedObject` of a one-line `filter` — where the scope is the
+  line and the short name hides nothing;
+- the arithmetic of pixel geometry — `x`, `y`, `w`, `h`, `spot`,
+  `pt` — where code and docs consistently mean px;
+- positional indices where the index itself is the arithmetic
+  (`i`, `j`, `band`, `track`).
+
+What goes: single letters standing in place of a domain type, letters
+left stale by a logic change, and letters that collide in one scope.
+A rename lands with ALL its occurrences, uses, tests and doc
+mentions — `./scripts/refs-check.sh` proves nothing dangles — as a
+`refactor` proved by the goldens and accept routes not moving, one
+family per commit.
+
 ## Further reading
 
 - [Gameplay mechanics](gameplay-mechanics.md) — the game laws: what the lion and the animals do, combat, throw, jump feel, the climb as played.

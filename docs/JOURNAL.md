@@ -82,6 +82,25 @@ recipe), and the `refactor[game][world]` split (e9c7804) is the
 shape these answers use — a new family gets a named part, not a
 condition in the old ones.
 
+## 2026-12-06 — the code names its roles too: the naming law and the first pass
+
+The review round's naming pass measured a real pattern, not a style
+itch: 169 lines across `crates/*/src` carry a single-letter function
+parameter (measured 2026-12-06; that count includes the geometry and
+index short names the law later keeps on purpose), and the offenders
+that hide a domain type concentrate in `screens.rs` — 19 signatures,
+among them `l:` for a `&Paint`, which also reads as `1`, `m:` for a
+`&MenuFrame`, `r:` for a rect tuple. `docs/engine-conventions.md`
+carried no naming law at all. The
+repo's way when a pass finds a consistent rule is to write the rule,
+not just apply it: the law is docs/engine-conventions.md §A name
+names its role, not its letter — the digit census's "names carry no
+meaning; PLACE and ROLE answer" read back at the code — and it says
+what stays short on purpose (closure idioms, pixel arithmetic,
+positional indices) so the rule cannot sprawl. The renames land
+after it, `refactor` per family, each proved by goldens and accept
+routes not moving.
+
 ## 2026-12-06 — the belt's two counters are one font, read from one record
 
 An ask at the interface that had just started working on ZARIA.02: "hud in
