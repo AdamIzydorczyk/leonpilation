@@ -546,6 +546,22 @@ and "Pure words only":
   `row_index`; a thing is named for its role (`sprite`, `object`,
   `creature`, `word`, `channel`). Where two coordinates of one box
   would meet as bare numbers, the box gets its four words instead.
+  The pairs a pass actually writes, so the next file reads the
+  same words: a mover's place is `centre`/`foot_line` and its
+  velocity `speed_across`/`speed_down`; a surface's ends are
+  `from_across`/`from_line` and `to_across`/`to_line`, a standing
+  wall's across is its `face`; a point query asks at
+  `at_across`/`at_line` and a sweep falls `from_line`/`to_line`;
+  the properties a body, animal or machine runs by are held as
+  `props`; a record's authored place is `authored_left`/
+  `authored_top` and where it lands on screen is
+  `screen_left`/`screen_top`; an animation's rows are `anim`,
+  `frame_index` and a row's `hold`; a thing being iterated is the
+  thing (`|fall|`, `|stone|`, `|sheet|`, `|part|`, `|object|`).
+  What the law does NOT reach: the records' own words kept as data
+  (`by_x`, the positional `[x1,y1,x2,y2]` of a `.des` line), the
+  literal text of a pinned log, and a name that merely ends in a
+  letter inside a word (`index`).
 - **Fields are named too.** `Sprite.x` → `left`, `Paint.w` →
   `width`, `Band.x0` → `left`. Where a struct is what the cook
   WRITES into a bundle, the Rust field takes the word and the file

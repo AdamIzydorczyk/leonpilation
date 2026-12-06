@@ -111,6 +111,40 @@ local renames, each proved by the goldens and accept routes not
 moving. The work order is open from here; the law above is binding
 for every line written meanwhile.
 
+The first seven of those landings are in (same day): the shared
+picture structs (`ll_render`, then the cooked `manifest` with its
+`serde` renames, then `ll_game`'s bodies, boxes and camera, then
+the last letter fields in `ll_format`), and six per-file passes —
+`present`, `follow`, `thrown`, `lion`, `terrain`, `mechanics`. Each
+was proven the way a rename is proven here: suite green, clippy
+silent, refs-check clean, the goldens and both accept routes
+byte-identical. Two findings worth the next reader:
+
+- A rename of a token hits English as well as code. A `\ba\b` pass
+  turned "Running water is a wall" into "is anim wall", and `'s`
+  into `'surface`. Every pass therefore ends by reading its own
+  diff's comment lines back; the fixups belong in the same commit,
+  and doc comments that name a parameter move with it (the pin
+  check's citation rule reads a backticked four-part name as an
+  API, so prose that is not an API is written as prose).
+- Format-string captures (`{x:.0}`) and a `let t = state.t;` alias
+  are part of the rename, not later cleanup: the rendered text is
+  what the goldens pin, and it does not move.
+
+`by_x` stays, and is the only letter-flavoured name left in a
+struct: it is the record's own distance-fed word, cited as `BY_X`
+in docs/gameplay-mechanics.md, so it is data's spelling held on the
+records' side of the boundary, like `pos: (x:, y:)`. Renaming it
+would be a schema decision, not a naming one, and it is recorded
+here rather than taken quietly.
+
+Still open, re-measured after those seven: 2754 flagged declaration
+lines across 87 files (the same census command, widened to the
+axis-ending forms). The heaviest: creatures/tests 185,
+gadgets/tests 183, `ll_cook` pipeline 166, screens 133, cook_e2e
+127, sound 113, lib 108, mechanics is done, menu/records 95,
+combat 89. The vocabulary above is what those passes are to use.
+
 ## 2026-12-06 — both catalog boxes run: the authored files leave the generated tree, and an entry is its slug
 
 The user's chosen next work order (asked as the review round closed):
