@@ -523,25 +523,44 @@ reader asking what the thing IS, which is the same failure the
 engine refuses in a record when it matches a belt by name instead
 of role.
 
-A parameter whose type is a domain type carries a word naming its
-role: `frame: &MenuFrame`, `piece: &Paint`, `rect:` for the
-`(x1, y1, x2, y2)` tuple the picture helpers pass. What stays short,
-by law, not by habit:
+The rule, at the user's word of 2026-12-06 — "one letter variables
+shouldnt appears in code in any context, every variable should be
+named", and on the two boundary asks, "Variables AND struct fields"
+and "Pure words only":
 
-- closure and iterator idioms — `|s|`, `|(x, y)|`, `|o|` for the
-  `PlacedObject` of a one-line `filter` — where the scope is the
-  line and the short name hides nothing;
-- the arithmetic of pixel geometry — `x`, `y`, `w`, `h`, `spot`,
-  `pt` — where code and docs consistently mean px;
-- positional indices where the index itself is the arithmetic
-  (`i`, `j`, `band`, `track`).
+- **No single-letter name anywhere.** Not a parameter, not a `let`,
+  not a loop or closure binder. `|s|`, `for i in`, `let h =` are
+  all refused. The exceptions this law's first writing made —
+  closure idioms, pixel arithmetic, positional indices — are
+  withdrawn the same day: a one-line scope is no reason for a name
+  a reader cannot read.
+- **No axis letter with a subscript.** `x1`, `x2`, `y0` are letters
+  wearing a digit, not names.
+- **No name ending in an axis letter.** `center_x`, `spawn_y` are
+  refused too: the leading word does not carry a letter's
+  meaninglessness. Names are pure words.
+- **The words are the geometry's own.** A box is `left`, `top`,
+  `right`, `bottom`, `width`, `height`; a place is named for the
+  corner or thing it is (`corner_near`, `spawn`, `origin`,
+  `anchor`); a count is `count`; an index is `index` or
+  `row_index`; a thing is named for its role (`sprite`, `object`,
+  `creature`, `word`, `channel`). Where two coordinates of one box
+  would meet as bare numbers, the box gets its four words instead.
+- **Fields are named too.** `Sprite.x` → `left`, `Paint.w` →
+  `width`, `Band.x0` → `left`. Where a struct is what the cook
+  WRITES into a bundle, the Rust field takes the word and the file
+  keeps the record's own spelling (`#[serde(rename = …)]`): the
+  original game's notation is data, not code's vocabulary to
+  rename — the manifest's `pos: (x:, y:)` stays exactly as the
+  record wrote it, and `docs/provenance.md`'s rule cuts the other
+  way here.
 
-What goes: single letters standing in place of a domain type, letters
-left stale by a logic change, and letters that collide in one scope.
 A rename lands with ALL its occurrences, uses, tests and doc
 mentions — `./scripts/refs-check.sh` proves nothing dangles — as a
 `refactor` proved by the goldens and accept routes not moving, one
-family per commit.
+family per commit; the shared picture structs other crates read
+(`ll_render::Sprite`, `ll_cook::manifest`) go first, so the file
+passes after them are pure local renames.
 
 ## Further reading
 

@@ -82,6 +82,35 @@ recipe), and the `refactor[game][world]` split (e9c7804) is the
 shape these answers use — a new family gets a named part, not a
 condition in the old ones.
 
+## 2026-12-06 — the naming law, tightened by the user to pure words everywhere
+
+The law §A name names its role got its exceptions back the same day
+it was written, at the user's word — asked nothing, they stated it:
+“one letter variables shouldnt appears in code in any context,
+every variable should be named”, then, on the boundary I offered:
+“variables like x1, x2 etc are also not permited”. Asked which
+scope and which vocabulary, they chose **variables AND struct
+fields** and **pure words only** — so `center_x` is out too, and
+with it every convenience this morning's version had carved out:
+closure idioms, pixel arithmetic, positional indices, all withdrawn.
+The doc now states the strict rule and the geometry's own words
+(left/top/right/bottom/width/height, named places, role names for
+things); the one boundary the rule cannot cross is the records
+themselves — a cooked bundle's `pos: (x:, y:)` is the original
+game's notation and stays, with `#[serde(rename = …)]` so the Rust
+field can take the word while the file keeps the record's spelling
+(the provenance rule, held from the other side).
+
+Measured before running it: 1551 declaration sites carry a
+single-letter binder across `crates/` (worst: creatures/tests 121,
+pipeline 101, cook_e2e 97, present 91, sound 79 — plus the letter-
+named fields of the picture structs every crate reads). So this
+lands as its name law says: one family per `refactor` commit, the
+shared picture structs first so the file passes after are pure
+local renames, each proved by the goldens and accept routes not
+moving. The work order is open from here; the law above is binding
+for every line written meanwhile.
+
 ## 2026-12-06 — both catalog boxes run: the authored files leave the generated tree, and an entry is its slug
 
 The user's chosen next work order (asked as the review round closed):
