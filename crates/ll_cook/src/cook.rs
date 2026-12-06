@@ -34,15 +34,16 @@ pub enum CookError {
 
 /// Reads a whole file from disk with context for the error message.
 pub fn read_file(path: &Path) -> Result<Vec<u8>, CookError> {
-    std::fs::read(path).map_err(|e| CookError::Io { path: path.display().to_string(), source: e })
+    std::fs::read(path).map_err(|cause| CookError::Io { path: path.display().to_string(), source: cause })
 }
 
 /// Writes bytes to `dest`, creating parent directories.
 pub fn write_bytes(dest: &Path, bytes: &[u8]) -> Result<(), CookError> {
     if let Some(parent) = dest.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| CookError::Io { path: parent.display().to_string(), source: e })?;
+        std::fs::create_dir_all(parent)
+            .map_err(|cause| CookError::Io { path: parent.display().to_string(), source: cause })?;
     }
-    std::fs::write(dest, bytes).map_err(|e| CookError::Io { path: dest.display().to_string(), source: e })
+    std::fs::write(dest, bytes).map_err(|cause| CookError::Io { path: dest.display().to_string(), source: cause })
 }
 
 /// Decode a text record: UTF-8 when valid, otherwise a byte-preserving
@@ -50,10 +51,10 @@ pub fn write_bytes(dest: &Path, bytes: &[u8]) -> Result<(), CookError> {
 /// comment bytes decode as mojibake this way, but every structural token
 /// in DES/MOV/PLT is pure ASCII, so parsing is unaffected either way.
 pub fn decode_text(bytes: &[u8]) -> String {
-    if let Ok(s) = std::str::from_utf8(bytes) {
-        return s.to_owned();
+    if let Ok(text) = std::str::from_utf8(bytes) {
+        return text.to_owned();
     }
-    bytes.iter().map(|&b| b as char).collect()
+    bytes.iter().map(|&byte| byte as char).collect()
 }
 
 /// Finds `record` in `container`: top level first, then inside the nested
@@ -66,16 +67,16 @@ pub fn decode_text(bytes: &[u8]) -> String {
 pub fn find_leaf_record(container: &Container<'_>, block: &str, leaf: &str, record: &str) -> Result<Slot, CookError> {
     let top = container
         .find(block)
-        .filter(|s| s.id == 2)
+        .filter(|slot| slot.id == 2)
         .ok_or_else(|| CookError::NotFound { what: format!("block {block}") })?;
     let leaf_slot = container
         .block_find(top, leaf)
-        .map_err(|e| CookError::Format { what: format!("leaf {leaf}"), message: e.to_string() })?
-        .filter(|s| s.id == 2)
+        .map_err(|cause| CookError::Format { what: format!("leaf {leaf}"), message: cause.to_string() })?
+        .filter(|slot| slot.id == 2)
         .ok_or_else(|| CookError::NotFound { what: format!("leaf {leaf} (block {block})") })?;
     container
         .block_find(&leaf_slot, record)
-        .map_err(|e| CookError::Format { what: format!("record {record}"), message: e.to_string() })?
+        .map_err(|cause| CookError::Format { what: format!("record {record}"), message: cause.to_string() })?
         .ok_or_else(|| CookError::NotFound { what: format!("record {record} (leaf {leaf})") })
 }
 
@@ -83,9 +84,9 @@ pub fn find_leaf_record(container: &Container<'_>, block: &str, leaf: &str, reco
 /// (used when a placement's own kind-leaf is absent: art must resolve
 /// in the leaf owning the script, e.g. `SEP2.MOV` lives in `SEP`).
 pub fn owning_leaf(container: &Container<'_>, block: &str, record: &str) -> Option<String> {
-    let top = container.find(block).filter(|s| s.id == 2)?;
-    for leaf in container.block(top).ok()?.iter().filter(|s| s.id == 2) {
-        if container.block_find(leaf, record).is_ok_and(|o| o.is_some()) {
+    let top = container.find(block).filter(|slot| slot.id == 2)?;
+    for leaf in container.block(top).ok()?.iter().filter(|slot| slot.id == 2) {
+        if container.block_find(leaf, record).is_ok_and(|found| found.is_some()) {
             return leaf.name.as_deref().map(str::to_lowercase);
         }
     }
@@ -103,10 +104,10 @@ pub fn find_record(container: &Container<'_>, block: &str, record: &str) -> Resu
         match container.find(block) {
             Some(top) if top.id == 2 => roots.push(top.clone()),
             _ => {
-                for top in container.slots().iter().filter(|s| s.id == 2) {
-                    let found = container.block_find(top, block).map_err(|e| CookError::Format {
+                for top in container.slots().iter().filter(|slot| slot.id == 2) {
+                    let found = container.block_find(top, block).map_err(|cause| CookError::Format {
                         what: top.name.as_deref().unwrap_or("?").to_owned(),
-                        message: e.to_string(),
+                        message: cause.to_string(),
                     })?;
                     if let Some(leaf) = found
                         && leaf.id == 2
@@ -118,7 +119,7 @@ pub fn find_record(container: &Container<'_>, block: &str, record: &str) -> Resu
         }
     }
     if roots.is_empty() {
-        roots = container.slots().iter().filter(|s| s.id == 2).cloned().collect();
+        roots = container.slots().iter().filter(|slot| slot.id == 2).cloned().collect();
     }
     for root in &roots {
         if let Some(found) = search_block(container, root, record, 0)? {
@@ -129,17 +130,18 @@ pub fn find_record(container: &Container<'_>, block: &str, record: &str) -> Resu
 }
 
 fn search_block(container: &Container<'_>, parent: &Slot, record: &str, depth: u32) -> Result<Option<Slot>, CookError> {
-    let recs = container.block(parent).map_err(|e| CookError::Format {
+    let entries = container.block(parent).map_err(|cause| CookError::Format {
         what: parent.name.as_deref().unwrap_or("?").to_owned(),
-        message: e.to_string(),
+        message: cause.to_string(),
     })?;
-    let found = recs.iter().find(|r| r.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(record)));
-    if let Some(rec) = found {
-        return Ok(Some(rec.clone()));
+    let found =
+        entries.iter().find(|entry| entry.name.as_deref().is_some_and(|name| name.eq_ignore_ascii_case(record)));
+    if let Some(entry) = found {
+        return Ok(Some(entry.clone()));
     }
     if depth < 2 {
-        for rec in recs.iter().filter(|r| r.id == 2) {
-            if let Some(inner) = search_block(container, rec, record, depth + 1)? {
+        for entry in entries.iter().filter(|entry| entry.id == 2) {
+            if let Some(inner) = search_block(container, entry, record, depth + 1)? {
                 return Ok(Some(inner));
             }
         }
@@ -151,5 +153,5 @@ fn search_block(container: &Container<'_>, parent: &Slot, record: &str, depth: u
 pub fn payload<'a>(container: &'a Container<'_>, slot: &Slot) -> Result<&'a [u8], CookError> {
     container
         .payload(slot)
-        .map_err(|e| CookError::Format { what: slot.name.clone().unwrap_or_default(), message: e.to_string() })
+        .map_err(|cause| CookError::Format { what: slot.name.clone().unwrap_or_default(), message: cause.to_string() })
 }
