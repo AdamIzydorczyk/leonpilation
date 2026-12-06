@@ -87,12 +87,12 @@ impl PlantArt {
     /// follow: a fixture, a sheet this bundle does not carry, a frame that
     /// draws no branch. The engine then lays the line the record wrote
     /// (`gadgets::plant_surface`), which is all it has.
-    pub fn measure(manifest: &Manifest, obj: &PlacedObject, pixels: &BTreeMap<String, RgbaImage>) -> Option<Self> {
-        let grown = grown_state(manifest, obj)?;
-        let sheet = manifest.sheets.iter().find(|s| s.name == grown.sheet)?;
+    pub fn measure(manifest: &Manifest, object: &PlacedObject, pixels: &BTreeMap<String, RgbaImage>) -> Option<Self> {
+        let grown = grown_state(manifest, object)?;
+        let sheet = manifest.sheets.iter().find(|listed| listed.name == grown.sheet)?;
         let frame: &SpriteFrame = sheet.frames.get(grown.frame as usize)?;
-        let img = pixels.get(&sheet.name)?;
-        let edge = top_edge(img, obj, frame);
+        let image = pixels.get(&sheet.name)?;
+        let edge = top_edge(image, object, frame);
         if edge.len() < 2 {
             return None;
         }
@@ -101,14 +101,17 @@ impl PlantArt {
             return None;
         }
         let edge = simplify(&edge, SIMPLIFY_PX);
-        let bend = bend_span(manifest, obj, pixels, &edge);
+        let bend = bend_span(manifest, object, pixels, &edge);
         Some(Self { edge, bend })
     }
 
     /// The surface as the terrain wants it: the drawn edge's vertices, in
     /// whole px — the units the level's own ground lines are written in.
     pub fn surface(&self) -> Vec<PointI32> {
-        self.edge.iter().map(|(x, y)| PointI32 { left: x.round() as i32, top: y.round() as i32 }).collect()
+        self.edge
+            .iter()
+            .map(|(across, line)| PointI32 { left: across.round() as i32, top: line.round() as i32 })
+            .collect()
     }
 
     /// THE PART OF THE SURFACE THAT THROWS — `(west, east)` in world px,
@@ -134,61 +137,61 @@ impl PlantArt {
 /// or draws no such state simply has no measured bend.
 fn throw_state<'a>(
     manifest: &Manifest,
-    obj: &'a PlacedObject,
+    object: &'a PlacedObject,
     grown: &ll_cook::manifest::ObjectAnim,
 ) -> Option<&'a ll_cook::manifest::ObjectAnim> {
     let named = grown
         .transitions
         .iter()
-        .find(|(_, c)| c == "K_GEN2")
-        .and_then(|(t, _)| obj.anims.iter().find(|a| &a.state == t))?;
+        .find(|(_, command)| command == "K_GEN2")
+        .and_then(|(target, _)| object.anims.iter().find(|listed| &listed.state == target))?;
     // A mirrored frame's ink does not stand where its box does, and a sheet
     // this bundle does not carry has nothing to read: either way there is no
     // bend to measure, and the caller asks the whole surface.
-    (!named.mirrored && manifest.sheets.iter().any(|s| s.name == named.sheet)).then_some(named)
+    (!named.mirrored && manifest.sheets.iter().any(|sheet| sheet.name == named.sheet)).then_some(named)
 }
 
 /// The run of the resting surface the throw's picture moves down, joined
 /// over every row of that gesture. See `PlantArt::spring_span`.
 fn bend_span(
     manifest: &Manifest,
-    obj: &PlacedObject,
+    object: &PlacedObject,
     pixels: &BTreeMap<String, RgbaImage>,
     edge: &[(f32, f32)],
 ) -> Option<(f32, f32)> {
-    let grown = grown_state(manifest, obj)?;
-    let throw_at = throw_state(manifest, obj, grown)?;
-    let sheet = manifest.sheets.iter().find(|s| s.name == throw_at.sheet)?;
-    let img = pixels.get(&sheet.name)?;
-    let surface_y = |x: f32| {
-        edge.windows(2).find_map(|w| {
-            let (a, b) = (w[0], w[1]);
-            if a.0 == b.0 || x < a.0.min(b.0) || x > a.0.max(b.0) {
+    let grown = grown_state(manifest, object)?;
+    let throw_at = throw_state(manifest, object, grown)?;
+    let sheet = manifest.sheets.iter().find(|listed| listed.name == throw_at.sheet)?;
+    let image = pixels.get(&sheet.name)?;
+    let surface_at = |across: f32| {
+        edge.windows(2).find_map(|segment| {
+            let (from, to) = (segment[0], segment[1]);
+            if from.0 == to.0 || across < from.0.min(to.0) || across > from.0.max(to.0) {
                 return None;
             }
-            let k = (x - a.0) / (b.0 - a.0);
-            Some(a.1 + (b.1 - a.1) * k)
+            let fraction = (across - from.0) / (to.0 - from.0);
+            Some(from.1 + (to.1 - from.1) * fraction)
         })
     };
     let mut span: Option<(f32, f32)> = None;
     for (frame_no, _, _) in &throw_at.timeline {
         let Some(frame) = sheet.frames.get(*frame_no) else { continue };
         let mut run: Option<(f32, f32)> = None;
-        for (x, y) in top_edge(img, obj, frame) {
-            if y - surface_y(x).unwrap_or(f32::MAX) >= MIN_BEND {
+        for (across, line) in top_edge(image, object, frame) {
+            if line - surface_at(across).unwrap_or(f32::MAX) >= MIN_BEND {
                 match run {
-                    Some((from, _)) => run = Some((from, x)),
-                    None => run = Some((x, x)),
+                    Some((west, _)) => run = Some((west, across)),
+                    None => run = Some((across, across)),
                 }
             }
         }
-        if let Some((from, to)) = run {
+        if let Some((west, east)) = run {
             match &mut span {
-                Some((w, e)) => {
-                    *w = w.min(from);
-                    *e = e.max(to);
+                Some((span_west, span_east)) => {
+                    *span_west = span_west.min(west);
+                    *span_east = span_east.max(east);
                 }
-                None => span = Some((from, to)),
+                None => span = Some((west, east)),
             }
         }
     }
@@ -201,17 +204,17 @@ fn bend_span(
 /// level raised the lion up to. Not `A_GROW` itself: those rows are the
 /// arm still coming out, and a surface that moved with them would be a
 /// moving platform mid-grow.
-fn grown_state<'a>(manifest: &Manifest, obj: &'a PlacedObject) -> Option<&'a ll_cook::manifest::ObjectAnim> {
-    let grow = obj.anims.iter().find(|a| a.state == "A_GROW")?;
+fn grown_state<'a>(manifest: &Manifest, object: &'a PlacedObject) -> Option<&'a ll_cook::manifest::ObjectAnim> {
+    let grow = object.anims.iter().find(|listed| listed.state == "A_GROW")?;
     let named = grow
         .transitions
         .iter()
-        .find(|(_, c)| c == "AC_BREAK_NEXT")
-        .and_then(|(t, _)| obj.anims.iter().find(|a| &a.state == t))
-        .or_else(|| obj.anims.iter().find(|a| a.state == "A_WAIT"));
+        .find(|(_, command)| command == "AC_BREAK_NEXT")
+        .and_then(|(target, _)| object.anims.iter().find(|listed| &listed.state == target))
+        .or_else(|| object.anims.iter().find(|listed| listed.state == "A_WAIT"));
     // The frame the settled state draws is its own; a state whose rows name
     // another frame of the same sheet is not the grown shape yet.
-    named.filter(|a| manifest.sheets.iter().any(|s| s.name == a.sheet))
+    named.filter(|settled| manifest.sheets.iter().any(|sheet| sheet.name == settled.sheet))
 }
 
 /// Follow one frame's art down every column and take its upper edge: the
@@ -219,61 +222,63 @@ fn grown_state<'a>(manifest: &Manifest, obj: &'a PlacedObject) -> Option<&'a ll_
 /// there is nothing to follow by continuity — a branch is one solid blob
 /// from its trunk to its leaves, and its upper edge is what a body's feet
 /// rest on.
-fn top_edge(img: &RgbaImage, obj: &PlacedObject, frame: &SpriteFrame) -> Vec<(f32, f32)> {
+fn top_edge(image: &RgbaImage, object: &PlacedObject, frame: &SpriteFrame) -> Vec<(f32, f32)> {
     // The renderer's own rule: a frame's pixel (0,0) stands at
     // `pos - source_anchor`, so the surface IS the picture, at the place
     // the picture is drawn — a re-cook that moves the art moves the
     // surface with it, and the walkway the level puts under this plant's
     // first frame meets it without anyone typing a number.
-    let (ox, oy) =
-        (obj.pos.left as f32 - frame.source_anchor.left as f32, obj.pos.top as f32 - frame.source_anchor.top as f32);
-    let mut pts = Vec::new();
+    let (origin_across, origin_line) = (
+        object.pos.left as f32 - frame.source_anchor.left as f32,
+        object.pos.top as f32 - frame.source_anchor.top as f32,
+    );
+    let mut edge_points = Vec::new();
     for col in 0..frame.width {
-        let (px, py) = (frame.left + col, frame.top);
-        if px >= img.width() || py >= img.height() {
+        let (pixel_left, pixel_top) = (frame.left + col, frame.top);
+        if pixel_left >= image.width() || pixel_top >= image.height() {
             break;
         }
         for row in 0..frame.height {
-            if img.get_pixel(px, py + row).0[3] > INK {
-                pts.push((ox + col as f32, oy + row as f32));
+            if image.get_pixel(pixel_left, pixel_top + row).0[3] > INK {
+                edge_points.push((origin_across + col as f32, origin_line + row as f32));
                 break;
             }
         }
     }
-    pts
+    edge_points
 }
 
 /// Ramer-Douglas-Peucker: keep the endpoints and the point that stands
 /// furthest from the line between them, until every kept run stands no
-/// further than `tol` from the drawn edge.
-fn simplify(pts: &[(f32, f32)], tol: f32) -> Vec<(f32, f32)> {
-    if pts.len() < 3 {
-        return pts.to_vec();
+/// further than `tolerance` from the drawn edge.
+fn simplify(points: &[(f32, f32)], tolerance: f32) -> Vec<(f32, f32)> {
+    if points.len() < 3 {
+        return points.to_vec();
     }
-    let (a, b) = (pts[0], pts[pts.len() - 1]);
+    let (first, last) = (points[0], points[points.len() - 1]);
     let mut worst = 0.0f32;
     let mut at = 0usize;
-    for (i, p) in pts.iter().enumerate().skip(1).take(pts.len() - 2) {
-        let d = perpendicular(*p, a, b);
-        if d > worst {
-            worst = d;
-            at = i;
+    for (index, point) in points.iter().enumerate().skip(1).take(points.len() - 2) {
+        let distance = perpendicular(*point, first, last);
+        if distance > worst {
+            worst = distance;
+            at = index;
         }
     }
-    if worst <= tol {
-        return vec![a, b];
+    if worst <= tolerance {
+        return vec![first, last];
     }
-    let mut out = simplify(&pts[..=at], tol);
-    out.extend(simplify(&pts[at..], tol).into_iter().skip(1));
-    out
+    let mut kept = simplify(&points[..=at], tolerance);
+    kept.extend(simplify(&points[at..], tolerance).into_iter().skip(1));
+    kept
 }
 
-/// Distance from `p` to the segment `a→b`.
-fn perpendicular(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
-    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let len = (dx * dx + dy * dy).sqrt();
-    if len < f32::EPSILON {
-        return ((p.0 - a.0).powi(2) + (p.1 - a.1).powi(2)).sqrt();
+/// Distance from `point` to the segment `from`→`to`.
+fn perpendicular(point: (f32, f32), from: (f32, f32), to: (f32, f32)) -> f32 {
+    let (run_across, run_line) = (to.0 - from.0, to.1 - from.1);
+    let length = (run_across * run_across + run_line * run_line).sqrt();
+    if length < f32::EPSILON {
+        return ((point.0 - from.0).powi(2) + (point.1 - from.1).powi(2)).sqrt();
     }
-    ((p.0 - a.0) * dy - (p.1 - a.1) * dx).abs() / len
+    ((point.0 - from.0) * run_line - (point.1 - from.1) * run_across).abs() / length
 }
