@@ -55,15 +55,20 @@ impl Game {
         let framed = self.framed_start;
         // (the resolve names its own failures — config path or file
         // position — so no second prefix here)
-        let launch = Launch::resolve(&args).map_err(|e| anyhow::anyhow!("{e}"))?;
+        let launch = Launch::resolve(&args).map_err(|cause| anyhow::anyhow!("{cause}"))?;
         let mut app = App::new(event_loop, args, &launch)?;
-        let script =
-            app.args.script.as_deref().map(Script::parse).transpose().map_err(|e| anyhow::anyhow!("--script: {e}"))?;
+        let script = app
+            .args
+            .script
+            .as_deref()
+            .map(Script::parse)
+            .transpose()
+            .map_err(|cause| anyhow::anyhow!("--script: {cause}"))?;
         // The launch's rebindings replace the keys of the actions
         // they name, whole; every action they never mention keeps
         // the shipped binding (`keymap`).
         if !launch.rebindings.is_empty() {
-            app.keys.rebind(launch.rebindings.clone()).map_err(|e| anyhow::anyhow!("config: {e}"))?;
+            app.keys.rebind(launch.rebindings.clone()).map_err(|cause| anyhow::anyhow!("config: {cause}"))?;
         }
         let renderer = app.renderer.as_mut().ok_or_else(|| anyhow::anyhow!("init: App::new first"))?;
         if framed {
@@ -218,13 +223,13 @@ impl Game {
         while let Some(path) = queue.first().cloned() {
             queue.remove(0);
             let bytes = match std::fs::read(&path) {
-                Ok(b) => b,
-                Err(e) => {
-                    log::warn!("the boot screen {} is not there: {e}", path.display());
+                Ok(bytes) => bytes,
+                Err(cause) => {
+                    log::warn!("the boot screen {} is not there: {cause}", path.display());
                     continue;
                 }
             };
-            let name = path.file_stem().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
+            let name = path.file_stem().map(|stem| stem.to_string_lossy().to_lowercase()).unwrap_or_default();
             let Ok(stream) = is::Stream::parse(&bytes) else {
                 log::warn!("the boot screen {} does not parse: passing", path.display());
                 continue;
@@ -247,9 +252,9 @@ impl Game {
                 return;
             };
             let tex = match self.app.film_tex {
-                Some((t, w, h)) if w == width && h == height => {
-                    renderer.update_rgba(t, &first);
-                    t
+                Some((tex, tex_width, tex_height)) if tex_width == width && tex_height == height => {
+                    renderer.update_rgba(tex, &first);
+                    tex
                 }
                 _ => renderer.upload_rgba(&name, width as u32, height as u32, &first),
             };
@@ -266,7 +271,7 @@ impl Game {
     /// are done ask for the next.
     pub(crate) fn frame_boot(&mut self) {
         let rgba = match &mut self.run {
-            RunState::BootScreens { film, .. } => film.as_mut().and_then(|p| p.next_rgba()),
+            RunState::BootScreens { film, .. } => film.as_mut().and_then(|player| player.next_rgba()),
             _ => None,
         };
         if let Some(rgba) = rgba
@@ -275,23 +280,34 @@ impl Game {
             renderer.update_rgba(tex, &rgba);
         }
         let over = match &self.run {
-            RunState::BootScreens { film, .. } => film.as_ref().is_some_and(|p| p.finished()),
+            RunState::BootScreens { film, .. } => film.as_ref().is_some_and(|player| player.finished()),
             _ => false,
         };
-        let (Some(window), Some(surface), Some((tex, w, h))) =
+        let (Some(window), Some(surface), Some((tex, film_width, film_height))) =
             (self.app.window.clone(), &self.app.surface, self.app.film_tex)
         else {
             return;
         };
         let size = window.inner_size();
-        let (rect, (sw, sh)) = frame_for(None, self.app.zoom, size.width, size.height);
-        let camera = Camera::new(0.0, 0.0, sw, sh);
-        let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
+        let (rect, (surface_width, surface_height)) = frame_for(None, self.app.zoom, size.width, size.height);
+        let camera = Camera::new(0.0, 0.0, surface_width, surface_height);
+        let [dst_left, dst_top, dst_width, dst_height] =
+            films::fit(film_width as f32, film_height as f32, surface_width, surface_height);
         let mut sprites: Vec<Sprite> = Vec::new();
         if let Some(black) = self.app.black_tex {
-            sprites.push(Sprite { tex: black, src: [0, 0, 1, 1], dst: [0.0, 0.0, sw, sh], mode: SpriteMode::Normal });
+            sprites.push(Sprite {
+                tex: black,
+                src: [0, 0, 1, 1],
+                dst: [0.0, 0.0, surface_width, surface_height],
+                mode: SpriteMode::Normal,
+            });
         }
-        sprites.push(Sprite { tex, src: [0, 0, w as u32, h as u32], dst: [x, y, dw, dh], mode: SpriteMode::Normal });
+        sprites.push(Sprite {
+            tex,
+            src: [0, 0, film_width as u32, film_height as u32],
+            dst: [dst_left, dst_top, dst_width, dst_height],
+            mode: SpriteMode::Normal,
+        });
         if let Some(renderer) = self.app.renderer.as_mut() {
             match renderer.begin_frame(surface) {
                 Ok(frame) => {
@@ -352,14 +368,14 @@ impl Game {
         self.world.sound.stop_music();
         self.world.sound.stand_all_off();
         let catalog = match levels::Catalog::load() {
-            Ok(c) => c,
-            Err(e) => {
+            Ok(catalog) => catalog,
+            Err(cause) => {
                 // Reachable for exactly one launch: `main` reads the
                 // catalog only when `--assets` is absent, so a raw-
                 // bundle win from a checkout without `config/catalog.ron`
                 // gets here. No list, no menu to stand on: the window's
                 // law for an end that cannot be framed — let go.
-                log::warn!("{e}: the game lets go of the window instead");
+                log::warn!("{cause}: the game lets go of the window instead");
                 self.run = RunState::Ended;
                 return;
             }
@@ -367,10 +383,17 @@ impl Game {
         let entries: Vec<menu::Entry> = catalog
             .levels
             .iter()
-            .map(|l| menu::Entry { slug: l.slug.clone(), name: l.name.clone(), bundle: l.path.clone() })
+            .map(|listed| menu::Entry {
+                slug: listed.slug.clone(),
+                name: listed.name.clone(),
+                bundle: listed.path.clone(),
+            })
             .collect();
         self.paint_menu(&entries);
-        log::info!("the game's menu: {}", entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>().join(", "));
+        log::info!(
+            "the game's menu: {}",
+            entries.iter().map(|entry| entry.name.as_str()).collect::<Vec<_>>().join(", ")
+        );
         self.run = RunState::Menu(MenuFrame {
             entries,
             cursor: 0,
@@ -384,8 +407,8 @@ impl Game {
         });
         // The map draws its own pointer (the records' `MOUSE.SEQ`);
         // the system's would stand beside it twice.
-        if let Some(w) = &self.app.window {
-            w.set_cursor_visible(false);
+        if let Some(window) = &self.app.window {
+            window.set_cursor_visible(false);
         }
     }
 
@@ -427,8 +450,8 @@ impl Game {
 
     fn open_level(&mut self, level: &levels::Level, carry: Carry) -> bool {
         // The world's own cursor law: no map-drawn pointer here.
-        if let Some(w) = &self.app.window {
-            w.set_cursor_visible(true);
+        if let Some(window) = &self.app.window {
+            window.set_cursor_visible(true);
         }
         self.app.args.slug = Some(level.slug.clone());
         self.app.args.assets = Some(level.path.clone());
@@ -525,7 +548,7 @@ impl Game {
     /// comes up with it gone, exactly as with a film.
     pub(crate) fn show_title(&mut self) {
         let Some(level) = self.world.level.as_ref() else { return };
-        let Some(png) = level.manifest.title.as_ref().map(|t| t.png.clone()) else {
+        let Some(png) = level.manifest.title.as_ref().map(|card| card.png.clone()) else {
             log::info!("no title card in the bundle: the game opens unframed");
             return;
         };
@@ -534,20 +557,20 @@ impl Game {
         // second level's acceptance asks (2026-12-03).
         let name = level.manifest.level.name.clone();
         let path = self.app.args.bundle().join(&png);
-        let img = match image::open(&path) {
-            Ok(img) => img.to_rgba8(),
-            Err(e) => {
-                log::warn!("the title card {png} does not open: {e}");
+        let card_image = match image::open(&path) {
+            Ok(card_image) => card_image.to_rgba8(),
+            Err(cause) => {
+                log::warn!("the title card {png} does not open: {cause}");
                 return;
             }
         };
-        let (w, h) = img.dimensions();
+        let (card_width, card_height) = card_image.dimensions();
         let Some(renderer) = &mut self.app.renderer else {
             return;
         };
-        let tex = renderer.upload_rgba("title", w, h, &img.into_raw());
-        log::info!("the level's title card stands: {name} {png} at {w}x{h}");
-        self.run = RunState::TitleCard(TitleShow { tex, width: w, height: h, held: 0.0 });
+        let tex = renderer.upload_rgba("title", card_width, card_height, &card_image.into_raw());
+        log::info!("the level's title card stands: {name} {png} at {card_width}x{card_height}");
+        self.run = RunState::TitleCard(TitleShow { tex, width: card_width, height: card_height, held: 0.0 });
     }
 
     /// The title card's frame: the still drawn into the whole window
@@ -556,7 +579,7 @@ impl Game {
     pub(crate) fn frame_title(&mut self, dt: f32) {
         let RunState::TitleCard(show) = &mut self.run else { return };
         show.held += dt;
-        let (tex, w, h) = (show.tex, show.width, show.height);
+        let (tex, card_width, card_height) = (show.tex, show.width, show.height);
         let over = show.held >= self.app.launch.title_beat;
         let (Some(window), Some(renderer), Some(surface)) =
             (self.app.window.clone(), &mut self.app.renderer, &self.app.surface)
@@ -564,17 +587,31 @@ impl Game {
             return;
         };
         let size = window.inner_size();
-        let (rect, (sw, sh)) =
+        let (rect, (surface_width, surface_height)) =
             frame_for(whole_level(&self.app.args, self.world.level.as_ref()), self.app.zoom, size.width, size.height);
-        let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
-        let camera = Camera::new(0.0, 0.0, sw, sh);
+        let [dst_left, dst_top, dst_width, dst_height] =
+            films::fit(card_width as f32, card_height as f32, surface_width, surface_height);
+        let camera = Camera::new(0.0, 0.0, surface_width, surface_height);
         // BLACK first, the whole picture: the card's own screen is a
         // black one, and the band this picture's shape leaves beside
         // the card belongs to that screen, not to the level underneath.
-        let card = Sprite { tex, src: [0, 0, w, h], dst: [x, y, dw, dh], mode: SpriteMode::Normal };
+        let card = Sprite {
+            tex,
+            src: [0, 0, card_width, card_height],
+            dst: [dst_left, dst_top, dst_width, dst_height],
+            mode: SpriteMode::Normal,
+        };
         let sprites: Vec<Sprite> = match self.app.black_tex {
             Some(black) => {
-                vec![Sprite { tex: black, src: [0, 0, 1, 1], dst: [0.0, 0.0, sw, sh], mode: SpriteMode::Normal }, card]
+                vec![
+                    Sprite {
+                        tex: black,
+                        src: [0, 0, 1, 1],
+                        dst: [0.0, 0.0, surface_width, surface_height],
+                        mode: SpriteMode::Normal,
+                    },
+                    card,
+                ]
             }
             None => vec![card],
         };
@@ -612,8 +649,8 @@ impl Game {
             .world
             .level
             .as_ref()
-            .and_then(|l| l.manifest.films.iter().find(|f| f.role == role))
-            .map(|f| f.file.clone())
+            .and_then(|level| level.manifest.films.iter().find(|film_record| film_record.role == role))
+            .map(|film_record| film_record.file.clone())
         else {
             log::info!("no {role} film in the bundle: the game runs unframed");
             return;
@@ -633,7 +670,7 @@ impl Game {
             return;
         };
         let name = file.rsplit('/').next().unwrap_or(&file).trim_end_matches(".is").to_owned();
-        let secs: f64 = movie.frames.iter().map(|p| u64::from(p.hold.max(1)) as f64 / 70.0).sum();
+        let secs: f64 = movie.frames.iter().map(|frame| u64::from(frame.hold.max(1)) as f64 / 70.0).sum();
         log::info!("the film {name} starts: {} presentations over {secs:.1} s of film", movie.frames.len(),);
         self.world.sound.stop_music();
         if !self.app.args.mute {
@@ -648,9 +685,9 @@ impl Game {
             return;
         };
         let tex = match self.app.film_tex {
-            Some((t, w, h)) if w == width && h == height => {
-                renderer.update_rgba(t, &first);
-                t
+            Some((tex, tex_width, tex_height)) if tex_width == width && tex_height == height => {
+                renderer.update_rgba(tex, &first);
+                tex
             }
             _ => renderer.upload_rgba(&name, width as u32, height as u32, &first),
         };
@@ -677,7 +714,7 @@ impl Game {
             renderer.update_rgba(tex, &rgba);
         }
         let over = film.as_ref().is_some_and(films::FilmPlayer::finished);
-        let (Some(window), Some(renderer), Some(surface), Some((tex, _, _)), Some((w, h))) = (
+        let (Some(window), Some(renderer), Some(surface), Some((tex, _, _)), Some((film_width, film_height))) = (
             self.app.window.clone(),
             &mut self.app.renderer,
             &self.app.surface,
@@ -687,11 +724,17 @@ impl Game {
             return;
         };
         let size = window.inner_size();
-        let (rect, (sw, sh)) =
+        let (rect, (surface_width, surface_height)) =
             frame_for(whole_level(&self.app.args, self.world.level.as_ref()), self.app.zoom, size.width, size.height);
-        let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
-        let camera = Camera::new(0.0, 0.0, sw, sh);
-        let sprites = [Sprite { tex, src: [0, 0, w as u32, h as u32], dst: [x, y, dw, dh], mode: SpriteMode::Normal }];
+        let [dst_left, dst_top, dst_width, dst_height] =
+            films::fit(film_width as f32, film_height as f32, surface_width, surface_height);
+        let camera = Camera::new(0.0, 0.0, surface_width, surface_height);
+        let sprites = [Sprite {
+            tex,
+            src: [0, 0, film_width as u32, film_height as u32],
+            dst: [dst_left, dst_top, dst_width, dst_height],
+            mode: SpriteMode::Normal,
+        }];
         match renderer.begin_frame(surface) {
             Ok(frame) => {
                 renderer.draw_to_window(&frame, &rect, &camera, &sprites);
@@ -758,14 +801,16 @@ pub(crate) mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         std::env::set_current_dir(&root).expect("run from the workspace root");
         let catalog = levels::Catalog::load().expect("the shipped catalog loads");
-        let expected: Vec<(&str, &str)> = catalog.levels.iter().map(|l| (l.slug.as_str(), l.name.as_str())).collect();
+        let expected: Vec<(&str, &str)> =
+            catalog.levels.iter().map(|level| (level.slug.as_str(), level.name.as_str())).collect();
         let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
         game.app.renderer = Some(renderer);
         game.show_menu();
-        let RunState::Menu(m) = &game.run else {
+        let RunState::Menu(menu_state) = &game.run else {
             panic!("a bare launch stands on the menu");
         };
-        let got: Vec<(&str, &str)> = m.entries.iter().map(|e| (e.slug.as_str(), e.name.as_str())).collect();
+        let got: Vec<(&str, &str)> =
+            menu_state.entries.iter().map(|entry| (entry.slug.as_str(), entry.name.as_str())).collect();
         assert_eq!(got, expected, "implemented means listed");
         let paint = game.app.menu_paint.as_ref().expect("the map painted once");
         // The map carries a slot for every listed level — and when the
@@ -779,8 +824,8 @@ pub(crate) mod tests {
         // back at the start.
         game.menu_cursor(false);
         game.menu_cursor(true);
-        let RunState::Menu(m) = &game.run else { panic!("still the menu") };
-        assert_eq!(m.cursor, 0, "wrapping an equal number of times is standing still");
+        let RunState::Menu(menu_state) = &game.run else { panic!("still the menu") };
+        assert_eq!(menu_state.cursor, 0, "wrapping an equal number of times is standing still");
     }
 
     /// The chain edge of a win at the LAST listed level: the ending
@@ -805,7 +850,7 @@ pub(crate) mod tests {
         assert!(matches!(game.run, RunState::Menu(_)), "no next in the catalog: the menu lists what CAN be played");
         assert!(game.progress.ever_started(), "the map remembers the run started this level");
         let catalog = levels::Catalog::load().expect("the shipped catalog loads");
-        let slugs: Vec<String> = catalog.levels.iter().map(|l| l.slug.clone()).collect();
+        let slugs: Vec<String> = catalog.levels.iter().map(|level| level.slug.clone()).collect();
         assert!(game.progress.wins().contains(&"zaria-02".to_string()), "the ending is remembered");
         assert_eq!(
             menu::unlocked(&slugs, game.progress.wins()),
@@ -858,8 +903,12 @@ pub(crate) mod tests {
         // second chapter carries the two lives.
         let written = menu::Progress::read_from(&save);
         assert_eq!(written.wins(), &["zaria-01".to_string()], "the ending is the map's memory now");
-        let slugs: Vec<String> =
-            levels::Catalog::load().expect("the shipped catalog").levels.iter().map(|l| l.slug.clone()).collect();
+        let slugs: Vec<String> = levels::Catalog::load()
+            .expect("the shipped catalog")
+            .levels
+            .iter()
+            .map(|level| level.slug.clone())
+            .collect();
         assert!(
             menu::stands(2, &slugs, &written, false).contains(&1),
             "with ZARIA.01 finished the second chapter's arrow stands"
