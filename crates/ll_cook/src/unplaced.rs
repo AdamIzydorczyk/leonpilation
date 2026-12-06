@@ -86,9 +86,9 @@ pub(crate) fn bake(
     let claimed_by_screens: BTreeSet<String> = manifest
         .screens
         .iter()
-        .flat_map(|s| s.entries.iter())
-        .flat_map(|e| e.file.iter().chain(e.value.iter()))
-        .filter_map(|f| f.rsplit_once('.'))
+        .flat_map(|screen| screen.entries.iter())
+        .flat_map(|entry| entry.file.iter().chain(entry.value.iter()))
+        .filter_map(|file| file.rsplit_once('.'))
         .filter(|(_, ext)| PICTURES.contains(&ext.to_ascii_lowercase().as_str()))
         .map(|(stem, _)| stem.to_ascii_lowercase())
         .collect();
@@ -121,7 +121,8 @@ pub(crate) fn bake(
         // (`KAMIEN` + `K1.SEQ` → `kamien_k1`) and how the lion's pass
         // names by the bare stem. Either standing means the picture is
         // already in the bundle.
-        let stem = item.name.rsplit_once('.').map_or(item.name.as_str(), |(s, _)| s).to_ascii_lowercase();
+        let stem =
+            item.name.rsplit_once('.').map_or(item.name.as_str(), |(name_stem, _)| name_stem).to_ascii_lowercase();
         let sheet_name = match item.leaf.as_deref() {
             Some(leaf) if !leaf.is_empty() => {
                 format!("{}_{}", leaf.to_ascii_lowercase().replace(['.', ' '], "_"), stem)
@@ -190,8 +191,8 @@ fn draw(
     let drawn = match ext.as_str() {
         "seq" => match seq::SeqBlob::parse(item.bytes) {
             Ok(blob) => pictures::seq_strip(&blob, &item.name, pal).map(Some),
-            Err(e) => {
-                log::debug!("{}: unplaced {} is not a readable .SEQ ({e})", opts.level, item.name);
+            Err(error) => {
+                log::debug!("{}: unplaced {} is not a readable .SEQ ({error})", opts.level, item.name);
                 Ok(None)
             }
         },
@@ -200,8 +201,8 @@ fn draw(
                 let own: Vec<[u8; 3]> = img.palette.as_chunks::<3>().0.to_vec();
                 Ok(Some(pictures::whole(img.width, img.height, bake_rgba(&img.indices, None, &own))))
             }
-            Err(e) => {
-                log::debug!("{}: unplaced {} is not a readable .PCX ({e})", opts.level, item.name);
+            Err(error) => {
+                log::debug!("{}: unplaced {} is not a readable .PCX ({error})", opts.level, item.name);
                 Ok(None)
             }
         },
@@ -211,13 +212,14 @@ fn draw(
                 layer.height,
                 bake_rgba(&layer.indices, Some(&layer.painted), pal),
             ))),
-            Err(e) => {
-                log::debug!("{}: unplaced {} is not a readable .PCM ({e})", opts.level, item.name);
+            Err(error) => {
+                log::debug!("{}: unplaced {} is not a readable .PCM ({error})", opts.level, item.name);
                 Ok(None)
             }
         },
     }?;
-    let pane: Option<Drawn> = drawn.filter(|p| p.width > 0 && p.height > 0 && !p.frames.is_empty());
+    let pane: Option<Drawn> =
+        drawn.filter(|picture| picture.width > 0 && picture.height > 0 && !picture.frames.is_empty());
     let Some(pane) = pane else {
         log::debug!("{}: unplaced {} draws nothing", opts.level, item.name);
         return Ok(None);
