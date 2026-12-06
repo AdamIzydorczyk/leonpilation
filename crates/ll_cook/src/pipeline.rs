@@ -91,7 +91,7 @@ pub struct CookSummary {
 pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     let level_dir = opts.out.join(opts.level.to_lowercase().replace('.', "-"));
     std::fs::create_dir_all(&level_dir)
-        .map_err(|e| CookError::Io { path: level_dir.display().to_string(), source: e })?;
+        .map_err(|cause| CookError::Io { path: level_dir.display().to_string(), source: cause })?;
 
     // Load every input container once. (Files are small; the CD trees are
     // a few MiB.) The text layer is read from THIS repo first — the
@@ -116,7 +116,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     // tree carries no archive (or which names no sounds) must still work.
     let mut sound_candidates = vec![opts.data.join("SOUND")];
     sound_candidates.extend(disc_paths(opts, &["LEO/SOUND", "LEO_HDD/SOUND"]));
-    let sound_raw = sound_candidates.into_iter().find(|p| p.exists()).map(|p| read_file(&p)).transpose()?;
+    let sound_raw = sound_candidates.into_iter().find(|path| path.exists()).map(|path| read_file(&path)).transpose()?;
 
     let etapy_cd = Container::parse(&etapy_cd).map_err(fmt_err("ETAPY (CD)"))?;
     let etapy_hd = Container::parse(&etapy_hd).map_err(fmt_err("ETAPY (HD)"))?;
@@ -155,7 +155,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         polylines: doc
             .polylines
             .iter()
-            .map(|p| p.points.iter().map(|&[x, y]| PointI32 { left: x, top: y }).collect())
+            .map(|path| path.points.iter().map(|&[x, y]| PointI32 { left: x, top: y }).collect())
             .collect(),
     };
     summary.polylines = manifest.ground.polylines.len();
@@ -230,15 +230,15 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     // the data (or a list this cook mis-read), and silence is the wrong
     // way to find that out.
     let last = manifest.sounds.len() as u32;
-    for o in &manifest.objects {
-        if let Some(n) = o.sound
-            && n >= last
+    for object in &manifest.objects {
+        if let Some(sample) = object.sound
+            && sample >= last
         {
             log::warn!(
-                "{} at ({},{}) names sample={n}, but {}'s sound list has {last} rows",
-                o.kind,
-                o.pos.left,
-                o.pos.top,
+                "{} at ({},{}) names sample={sample}, but {}'s sound list has {last} rows",
+                object.kind,
+                object.pos.left,
+                object.pos.top,
                 opts.level
             );
         }
@@ -266,13 +266,13 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     summary.unclaimed = unclaimed;
 
     let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
-        .map_err(|e| CookError::Format { what: "manifest".into(), message: e.to_string() })?;
+        .map_err(|cause| CookError::Format { what: "manifest".into(), message: cause.to_string() })?;
     write_bytes(&level_dir.join("manifest.ron"), ron.as_bytes())?;
     Ok(summary)
 }
 
 fn fmt_err(what: &str) -> impl Fn(ll_format::FormatError) -> CookError + '_ {
-    move |e| CookError::Format { what: what.to_owned(), message: e.to_string() }
+    move |cause| CookError::Format { what: what.to_owned(), message: cause.to_string() }
 }
 
 fn load_first(candidates: &[PathBuf]) -> Result<Vec<u8>, CookError> {
@@ -282,7 +282,7 @@ fn load_first(candidates: &[PathBuf]) -> Result<Vec<u8>, CookError> {
         }
     }
     Err(CookError::NotFound {
-        what: format!("one of {:?}", candidates.iter().map(|p| p.display().to_string()).collect::<Vec<_>>()),
+        what: format!("one of {:?}", candidates.iter().map(|path| path.display().to_string()).collect::<Vec<_>>()),
     })
 }
 
@@ -332,18 +332,18 @@ fn find_vendored_level(opts: &CookOptions<'_>) -> Option<Result<(String, des::Le
     let entries = std::fs::read_dir(&dir).ok()?;
     let mut files: Vec<PathBuf> = entries
         .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("des")))
+        .map(|cause| cause.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("des")))
         .collect();
     files.sort();
     for path in files {
         let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         let bytes = match read_file(&path) {
             Ok(bytes) => bytes,
-            Err(e) => return Some(Err(e)),
+            Err(cause) => return Some(Err(cause)),
         };
         let Ok(parsed) = des::LevelDes::parse(&decode_text(&bytes)) else { continue };
-        if parsed.get("dir").is_some_and(|d| d.eq_ignore_ascii_case(opts.level)) {
+        if parsed.get("dir").is_some_and(|dir_value| dir_value.eq_ignore_ascii_case(opts.level)) {
             return Some(Ok((stem, parsed)));
         }
     }
@@ -352,7 +352,7 @@ fn find_vendored_level(opts: &CookOptions<'_>) -> Option<Result<(String, des::Le
 
 /// The same answer from the original's `LEVELDES` container.
 fn find_level_des(des_c: &Container<'_>, level: &str) -> Result<(String, des::LevelDes), CookError> {
-    for slot in des_c.slots().iter().filter(|s| s.id == 1) {
+    for slot in des_c.slots().iter().filter(|slot| slot.id == 1) {
         let name = slot.name.clone().unwrap_or_default();
         let is_des = name.to_ascii_lowercase().ends_with(".des");
         if !is_des {
@@ -360,7 +360,7 @@ fn find_level_des(des_c: &Container<'_>, level: &str) -> Result<(String, des::Le
         }
         let text = decode_text(payload(des_c, slot)?);
         let Ok(parsed) = des::LevelDes::parse(&text) else { continue };
-        if parsed.get("dir").is_some_and(|d| d.eq_ignore_ascii_case(level)) {
+        if parsed.get("dir").is_some_and(|dir_value| dir_value.eq_ignore_ascii_case(level)) {
             let stem = name[..name.len() - 4].to_owned();
             return Ok((stem, parsed));
         }
@@ -368,9 +368,9 @@ fn find_level_des(des_c: &Container<'_>, level: &str) -> Result<(String, des::Le
     Err(CookError::NotFound { what: format!("level descriptor for {level}") })
 }
 
-fn parse_point(s: &str) -> Option<PointI32> {
-    let (x, y) = s.trim().split_once(',')?;
-    Some(PointI32 { left: x.trim().parse().ok()?, top: y.trim().parse().ok()? })
+fn parse_point(text: &str) -> Option<PointI32> {
+    let (left, top) = text.trim().split_once(',')?;
+    Some(PointI32 { left: left.trim().parse().ok()?, top: top.trim().parse().ok()? })
 }
 
 /// The level's authored backdrop scroll speeds: LEVELDES `speed=` holds
@@ -379,12 +379,12 @@ fn parse_point(s: &str) -> Option<PointI32> {
 /// the middle layer drifts sideways faster than up, and the main
 /// backdrop moves with the world). Percent of the world's own pace;
 /// a missing or broken entry scrolls at 100, the safe reading.
-fn parse_scroll(s: &str) -> Vec<[u32; 2]> {
-    s.split(';')
+fn parse_scroll(text: &str) -> Vec<[u32; 2]> {
+    text.split(';')
         .map(|pair| pair.trim())
         .filter(|pair| !pair.is_empty())
         .map(|pair| {
-            let nums: Vec<u32> = pair.split(',').map(|v| v.trim().parse::<u32>().unwrap_or(100)).collect();
+            let nums: Vec<u32> = pair.split(',').map(|value| value.trim().parse::<u32>().unwrap_or(100)).collect();
             match nums.as_slice() {
                 // One number means both axes; none means the world's pace.
                 [x] => [*x, *x],
@@ -412,16 +412,16 @@ fn bake_layers(
     manifest: &mut Manifest,
 ) -> Result<SizeU32, CookError> {
     let tlo = level_des.get("tlo").unwrap_or("");
-    let main_back: usize = level_des.get("main_back").and_then(|v| v.trim().parse().ok()).unwrap_or(0);
+    let main_back: usize = level_des.get("main_back").and_then(|value| value.trim().parse().ok()).unwrap_or(0);
     let scroll = parse_scroll(level_des.get("speed").unwrap_or(""));
     let mut world = SizeU32 { width: 0, height: 0 };
 
-    for (z, spec) in tlo.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()).enumerate() {
+    for (layer_number, spec) in tlo.split(',').map(|spec| spec.trim()).filter(|spec| !spec.is_empty()).enumerate() {
         let found = find_record(etapy_cd, opts.level, spec).or_else(|_| find_record(etapy_hd, opts.level, spec))?;
         let bytes = payload(etapy_cd, &found).or_else(|_| payload(etapy_hd, &found))?;
 
-        let stem = spec.rsplit_once('.').map_or(spec, |(s, _)| s).to_ascii_lowercase();
-        let (w, h, rgba) = match spec.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
+        let stem = spec.rsplit_once('.').map_or(spec, |(spec, _)| spec).to_ascii_lowercase();
+        let (width, height, rgba) = match spec.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
             "pcx" => {
                 let img = pcx::PcxImage::decode(bytes).map_err(fmt_err(spec))?;
                 let own_pal: Vec<[u8; 3]> = img.palette.as_chunks::<3>().0.to_vec();
@@ -440,16 +440,16 @@ fn bake_layers(
         };
 
         let rel = format!("layers/{stem}.png");
-        write_png(&level_dir.join(&rel), w, h, &rgba)?;
+        write_png(&level_dir.join(&rel), width, height, &rgba)?;
         manifest.layers.push(BakedLayer {
             name: stem,
-            depth: z as i32,
+            depth: layer_number as i32,
             png: rel,
-            size: SizeU32 { width: w as u32, height: h as u32 },
-            scroll: scroll.get(z).copied().unwrap_or([100, 100]),
+            size: SizeU32 { width: width as u32, height: height as u32 },
+            scroll: scroll.get(layer_number).copied().unwrap_or([100, 100]),
         });
-        if z == main_back {
-            world = SizeU32 { width: w as u32, height: h as u32 };
+        if layer_number == main_back {
+            world = SizeU32 { width: width as u32, height: height as u32 };
         }
     }
     if world.width == 0 || world.height == 0 {
@@ -461,27 +461,34 @@ fn bake_layers(
     Ok(world)
 }
 
-pub(crate) fn pal_rgb(p: &pal::Palette) -> Vec<[u8; 3]> {
-    p.rgb.to_vec()
+pub(crate) fn pal_rgb(palette: &pal::Palette) -> Vec<[u8; 3]> {
+    palette.rgb.to_vec()
 }
 
 pub(crate) fn bake_rgba(indices: &[u8], mask: Option<&[u8]>, palette: &[[u8; 3]]) -> Vec<u8> {
     let mut out = vec![0u8; indices.len() * 4];
-    for (i, &idx) in indices.iter().enumerate() {
-        if mask.is_some_and(|m| m[i] == 0) {
+    for (pixel_index, &palette_index) in indices.iter().enumerate() {
+        if mask.is_some_and(|mask| mask[pixel_index] == 0) {
             continue;
         }
-        let [r, g, b] = palette[idx as usize];
-        out[i * 4..i * 4 + 4].copy_from_slice(&[r, g, b, 255]);
+        let [red, green, blue] = palette[palette_index as usize];
+        out[pixel_index * 4..pixel_index * 4 + 4].copy_from_slice(&[red, green, blue, 255]);
     }
     out
 }
 
-pub(crate) fn write_png(path: &Path, w: usize, h: usize, rgba: &[u8]) -> Result<(), CookError> {
+pub(crate) fn write_png(path: &Path, width: usize, height: usize, rgba: &[u8]) -> Result<(), CookError> {
     std::fs::create_dir_all(path.parent().unwrap_or(path))
-        .map_err(|e| CookError::Io { path: path.parent().unwrap_or(path).display().to_string(), source: e })?;
-    image::save_buffer_with_format(path, rgba, w as u32, h as u32, image::ColorType::Rgba8, image::ImageFormat::Png)
-        .map_err(|e| CookError::Image { path: path.display().to_string(), source: e })
+        .map_err(|cause| CookError::Io { path: path.parent().unwrap_or(path).display().to_string(), source: cause })?;
+    image::save_buffer_with_format(
+        path,
+        rgba,
+        width as u32,
+        height as u32,
+        image::ColorType::Rgba8,
+        image::ImageFormat::Png,
+    )
+    .map_err(|cause| CookError::Image { path: path.display().to_string(), source: cause })
 }
 
 /// Bake sprite sheets for every SEQ stem the .MOV state machine references,
@@ -543,13 +550,13 @@ fn bake_animations(
             continue;
         }
         let sheet_idx = match sheets.get(&stem) {
-            Some(i) => *i,
+            Some(index) => *index,
             None => {
                 let sheet = bake_sheet(ctx, &leaf, &stem, &stem, poses)?;
                 sheet_list.push(sheet);
-                let i = sheet_list.len() - 1;
-                sheets.insert(stem.clone(), i);
-                i
+                let index = sheet_list.len() - 1;
+                sheets.insert(stem.clone(), index);
+                index
             }
         };
         let frame_count = sheet_list[sheet_idx].frames.len();
@@ -585,31 +592,31 @@ fn bake_animations(
         let mut art: Vec<(usize, String)> = Vec::new();
         let mut pull: Vec<(usize, f32, f32)> = Vec::new();
         let mut armed: Option<usize> = None;
-        for f in &mstate.frames {
-            let Some(idx) = f.frame_index_1based.checked_sub(1) else { continue };
+        for frame in &mstate.frames {
+            let Some(idx) = frame.frame_index_1based.checked_sub(1) else { continue };
             let idx = idx as usize;
             // This row's sheet: found or baked exactly like the state's
             // own, because a state that names art the level does not carry
             // is a data error either way.
-            let switch = match f.art_stem.as_deref() {
+            let switch = match frame.art_stem.as_deref() {
                 Some(stem) => {
                     let stem = stem.to_lowercase();
-                    let i = match sheets.get(&stem) {
-                        Some(i) => *i,
+                    let index = match sheets.get(&stem) {
+                        Some(index) => *index,
                         None => {
                             let sheet = bake_sheet(ctx, &leaf, &stem, &stem, &mut BTreeMap::new())?;
                             sheet_list.push(sheet);
-                            let i = sheet_list.len() - 1;
-                            sheets.insert(stem, i);
-                            i
+                            let index = sheet_list.len() - 1;
+                            sheets.insert(stem, index);
+                            index
                         }
                     };
-                    Some((i, sheet_list[i].name.clone()))
+                    Some((index, sheet_list[index].name.clone()))
                 }
                 None => None,
             };
             let frame_count = match switch {
-                Some((i, _)) => sheet_list[i].frames.len(),
+                Some((index, _)) => sheet_list[index].frames.len(),
                 None => frame_count,
             };
             if idx >= frame_count {
@@ -619,28 +626,28 @@ fn bake_animations(
             if let Some((_, name)) = switch {
                 art.push((row, name));
             }
-            if asks_for_its_sound(&f.directives) {
+            if asks_for_its_sound(&frame.directives) {
                 asked.push(row);
             }
-            if let Some(mv) = commanded_move(&f.directives) {
+            if let Some(mv) = commanded_move(&frame.directives) {
                 moves.push((row, mv.0, mv.1));
             }
-            if let Some(pl) = commanded_pull(&f.directives) {
+            if let Some(pl) = commanded_pull(&frame.directives) {
                 pull.push((row, pl.0, pl.1));
             }
-            if let Some(to) = loop_target(&f.directives, row) {
+            if let Some(to) = loop_target(&frame.directives, row) {
                 loops.push((row, to));
             }
-            for d in &f.directives {
-                if d.eq_ignore_ascii_case("ATC_ON") {
+            for directive in &frame.directives {
+                if directive.eq_ignore_ascii_case("ATC_ON") {
                     armed.get_or_insert(row);
-                } else if d.eq_ignore_ascii_case("ATC_OFF")
+                } else if directive.eq_ignore_ascii_case("ATC_OFF")
                     && let Some(from) = armed.take()
                 {
                     atc.push((from, row));
                 }
             }
-            timeline.push((idx, f.duration_ms));
+            timeline.push((idx, frame.duration_ms));
         }
         // An attack armed but never disarmed stays armed to the state's
         // last row — that is what the script wrote, and the original's
@@ -666,8 +673,8 @@ fn bake_animations(
         let commands: Vec<String> = mstate
             .frames
             .iter()
-            .filter(|f| f.frame_index_1based == 0 && !f.directives.is_empty())
-            .map(|f| f.directives.join(",")) // the parser split on ',': put it back
+            .filter(|frame| frame.frame_index_1based == 0 && !frame.directives.is_empty())
+            .map(|frame| frame.directives.join(",")) // the parser split on ',': put it back
             .collect();
         if !timeline.is_empty() {
             timelines.push(StateTimeline {
@@ -685,7 +692,7 @@ fn bake_animations(
                 // its rows say; one that names a sound and writes no
                 // `smpauto` row keeps an empty list, which the game
                 // reads as "ask it at the first row".
-                sound: mstate.sample.map(|n| (n, asked)),
+                sound: mstate.sample.map(|sample| (sample, asked)),
                 time: mstate.time,
             });
         }
@@ -708,8 +715,8 @@ fn loop_target(directives: &[String], current: usize) -> Option<usize> {
     if head != "GOTO" && head != "GOTO_REL" && head != "GOTOREL" {
         return None;
     }
-    let n: i64 = rest.trim().parse().ok()?;
-    if n > 0 { (n as usize).checked_sub(1) } else { current.checked_sub((-n) as usize) }
+    let target: i64 = rest.trim().parse().ok()?;
+    if target > 0 { (target as usize).checked_sub(1) } else { current.checked_sub((-target) as usize) }
 }
 
 /// The `m dx,dy` a frame row commands the body, when it writes one. The
@@ -764,8 +771,8 @@ fn placement_list_texts(etapy_hd: &Container<'_>, level: &str, level_des: &des::
                 continue; // list not present for this level
             };
             match payload(etapy_hd, &rec) {
-                Ok(p) => out.push((cell, decode_text(p))),
-                Err(e) => log::warn!("{key} cell {cell} ({list_name}) for {level}: {e}"),
+                Ok(payload) => out.push((cell, decode_text(payload))),
+                Err(cause) => log::warn!("{key} cell {cell} ({list_name}) for {level}: {cause}"),
             }
         }
     }
@@ -806,8 +813,8 @@ fn plane_for_cell(plany: &str, cell: usize) -> usize {
 fn bake_regions(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) -> Vec<Region> {
     let mut out = Vec::new();
     for (_, text) in placement_list_texts(etapy_hd, level, level_des) {
-        for r in objects::parse_regions(&text) {
-            out.push(Region { kind: r.kind, rect: r.rect });
+        for region in objects::parse_regions(&text) {
+            out.push(Region { kind: region.kind, rect: region.rect });
         }
     }
     out
@@ -826,7 +833,10 @@ fn bake_walls(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) 
     };
     let text = decode_text(payload(etapy_hd, &rec)?);
     let walls = blk::parse(&text).map_err(fmt_err("blokady"))?;
-    Ok(walls.into_iter().map(|b| Blockade { left: b.face, top: b.top, length: b.length }).collect())
+    Ok(walls
+        .into_iter()
+        .map(|blockade| Blockade { left: blockade.face, top: blockade.top, length: blockade.length })
+        .collect())
 }
 
 /// The module the level's `muzyka=` names, copied VERBATIM into the
@@ -866,17 +876,17 @@ fn bake_music_as(
     };
     let bytes = payload(sounds, slot)?;
     match modmusic::Module::parse(bytes) {
-        Ok(m) => log::info!(
+        Ok(module) => log::info!(
             "{level} music: {name} — {} channels, {} positions, {} pattern slots",
-            m.channels,
-            m.positions.len(),
-            m.patterns
+            module.channels,
+            module.positions.len(),
+            module.patterns
         ),
-        Err(e) => log::warn!("{level} music: {name} is not a readable module ({e})"),
+        Err(cause) => log::warn!("{level} music: {name} is not a readable module ({cause})"),
     }
     let music_dir = level_dir.join("music");
     std::fs::create_dir_all(&music_dir)
-        .map_err(|e| CookError::Io { path: music_dir.display().to_string(), source: e })?;
+        .map_err(|cause| CookError::Io { path: music_dir.display().to_string(), source: cause })?;
     write_bytes(&music_dir.join(stored), bytes)?;
     Ok(Some(MusicTrack { name: stored.to_string(), file: format!("music/{stored}") }))
 }
@@ -926,25 +936,25 @@ fn bake_films(level_dir: &Path, opts: &CookOptions<'_>, chapter: &str) -> Result
         let upper = format!("{}.IS", stem.to_ascii_uppercase());
         let mut candidates = vec![opts.data.join(&upper)];
         candidates.extend(disc_paths(opts, &[&format!("LEO/{upper}"), &format!("LEO_HDD/{upper}")]));
-        let Some(path) = candidates.iter().find(|p| p.exists()) else {
+        let Some(path) = candidates.iter().find(|plane| plane.exists()) else {
             log::warn!("{} carries no film {upper}: the game frames it with nothing", opts.level);
             continue;
         };
         let bytes = read_file(path)?;
-        match is::Stream::parse(&bytes).and_then(|s| s.decode()) {
-            Ok(m) => {
-                let holds: u64 = m.frames.iter().map(|p| u64::from(p.hold)).sum();
+        match is::Stream::parse(&bytes).and_then(|stream| stream.decode()) {
+            Ok(film) => {
+                let holds: u64 = film.frames.iter().map(|plane| u64::from(plane.hold)).sum();
                 log::info!(
                     "{upper}: {} presented frames over {} s of audio clock, {} channels",
-                    m.frames.len(),
+                    film.frames.len(),
                     holds as f64 / 70.0,
-                    m.channels,
+                    film.channels,
                 );
             }
-            Err(e) => log::warn!("{upper}: not a readable cutscene ({e})"),
+            Err(cause) => log::warn!("{upper}: not a readable cutscene ({cause})"),
         }
         std::fs::create_dir_all(&films_dir)
-            .map_err(|e| CookError::Io { path: films_dir.display().to_string(), source: e })?;
+            .map_err(|cause| CookError::Io { path: films_dir.display().to_string(), source: cause })?;
         let stored = stem.to_ascii_lowercase();
         write_bytes(&films_dir.join(format!("{stored}.is")), &bytes)?;
         out.push(Film { name: stored.clone(), file: format!("films/{stored}.is"), role: role.to_owned() });
@@ -1045,14 +1055,14 @@ fn bake_sounds(
     let text = decode_text(payload(etapy_hd, &rec)?);
     let sound_dir = level_dir.join("sounds");
     std::fs::create_dir_all(&sound_dir)
-        .map_err(|e| CookError::Io { path: sound_dir.display().to_string(), source: e })?;
+        .map_err(|cause| CookError::Io { path: sound_dir.display().to_string(), source: cause })?;
     let list_label = rec.name.clone().unwrap_or_else(|| "sample list".into());
     let mut out = Vec::new();
     let mut written: BTreeSet<String> = BTreeSet::new();
-    for (index, line) in text.lines().map(str::trim).filter(|l| !l.is_empty()).enumerate() {
+    for (index, line) in text.lines().map(str::trim).filter(|line| !line.is_empty()).enumerate() {
         let mut fields = line.split(',').map(str::trim);
-        let name = fields.next().filter(|s| !s.is_empty());
-        let rate = fields.next().filter(|s| !s.is_empty());
+        let name = fields.next().filter(|field| !field.is_empty());
+        let rate = fields.next().filter(|field| !field.is_empty());
         let (Some(name), Some(rate)) = (name, rate) else {
             log::warn!("{level} sample row {index}: {line:?} is not `name,rate`");
             continue;
@@ -1063,14 +1073,14 @@ fn bake_sounds(
         };
         let bytes = payload(sounds, slot)?;
         let wave = match wav::Wave::parse(bytes) {
-            Ok(w) => w,
-            Err(e) => {
-                log::warn!("{name} ({level} sample {index}) is not a readable WAV: {e}");
+            Ok(wave) => wave,
+            Err(cause) => {
+                log::warn!("{name} ({level} sample {index}) is not a readable WAV: {cause}");
                 continue;
             }
         };
         let play_rate = match rate.parse::<u32>() {
-            Ok(r) if r > 0 => r,
+            Ok(rate_value) if rate_value > 0 => rate_value,
             _ => {
                 log::warn!(
                     "{level} asks {name} for an unusable rate {rate:?}: playing its own \
@@ -1127,7 +1137,7 @@ fn bake_objects(
     let mut placements = Vec::new();
     for (cell, text) in placement_list_texts(etapy_hd, ctx.opts.level, level_des) {
         let plane = plane_for_cell(level_des.get("plany").unwrap_or(""), cell);
-        placements.extend(objects::parse_placements(&text).into_iter().map(|p| (plane, p)));
+        placements.extend(objects::parse_placements(&text).into_iter().map(|placed| (plane, placed)));
     }
 
     // Group expansion: `<TOKEN>,x,y,stem.grp` headers place the members
@@ -1136,44 +1146,44 @@ fn bake_objects(
     // (ZARIA.01: stick 190,210, pickaxe 2113,350) and its waterfalls
     // (ZWODOSPD 992,610 / 1090,610 / 1190,600).
     let mut expanded = Vec::new();
-    for (plane, p) in placements {
-        let Some(grp) = p.group.clone() else {
-            expanded.push((plane, p));
+    for (plane, placed) in placements {
+        let Some(grp) = placed.group.clone() else {
+            expanded.push((plane, placed));
             continue;
         };
         let found = find_record(ctx.anim_hd, ctx.opts.level, &grp)
-            .map(|r| (ctx.anim_hd, r))
-            .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, &grp).map(|r| (ctx.anim_cd, r)));
+            .map(|record| (ctx.anim_hd, record))
+            .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, &grp).map(|record| (ctx.anim_cd, record)));
         let Ok((cont, rec)) = found else {
-            log::warn!("group {grp} not found ({} at {},{})", p.kind, p.left, p.top);
+            log::warn!("group {grp} not found ({} at {},{})", placed.kind, placed.left, placed.top);
             continue;
         };
         let text = decode_text(payload(cont, &rec)?);
-        for mut m in objects::parse_placements(&text) {
-            m.left += p.left;
-            m.top += p.top;
+        for mut state in objects::parse_placements(&text) {
+            state.left += placed.left;
+            state.top += placed.top;
             // Remember the header: the members of one group are one
             // authored set (the game removes the whole set together).
-            m.from_group = Some((p.left, p.top));
-            expanded.push((plane, m));
+            state.from_group = Some((placed.left, placed.top));
+            expanded.push((plane, state));
         }
     }
     let placements = expanded;
 
     let mut script_cache: BTreeMap<(String, String), Option<ObjectScript>> = BTreeMap::new();
     let mut out = Vec::new();
-    for (plane, p) in placements {
+    for (plane, placed) in placements {
         // A scripted (0,0) line no animal's own record claimed: an empty
         // ammo slot, not an object at the world origin. The ones a bird's
         // record DID write come through as that animal's own — placed at
         // the animal, with `attached_to` set (`objects::parse_placements`).
-        if p.left == 0 && p.top == 0 && matches!(p.kind.as_str(), "POCISK" | "ZARROW") {
+        if placed.left == 0 && placed.top == 0 && matches!(placed.kind.as_str(), "POCISK" | "ZARROW") {
             continue;
         }
         // Field 1 of a placement names the ANIMACJE leaf table; art and
         // scripts resolve inside it (SEP and LICHA both own a MOVE.SEQ).
-        let kind_leaf = p.kind.to_lowercase();
-        let script = match (&p.seq_stem, &p.mov) {
+        let kind_leaf = placed.kind.to_lowercase();
+        let script = match (&placed.seq_stem, &placed.mov) {
             (Some(stem), _) => Some(ObjectScript {
                 leaf: kind_leaf.clone(),
                 states: vec![ObjState {
@@ -1214,13 +1224,13 @@ fn bake_objects(
             // attack, death…) legitimately exists in several leaves.
             let sheet_name = format!("{}_{}", script.leaf, st.stem);
             let sheet_idx = match sheets.get(&sheet_name) {
-                Some(i) => *i,
+                Some(index) => *index,
                 None => match bake_sheet(ctx, &script.leaf, &st.stem, &sheet_name, poses) {
                     Ok(sheet) => {
-                        let i = sheet_list.len();
+                        let index = sheet_list.len();
                         sheet_list.push(sheet);
-                        sheets.insert(sheet_name.clone(), i);
-                        i
+                        sheets.insert(sheet_name.clone(), index);
+                        index
                     }
                     Err(_) => continue, // art hole: skip this state
                 },
@@ -1231,13 +1241,13 @@ fn bake_objects(
             let timeline: Vec<(usize, u32, bool)> = object_timeline(&st.lines, frame_count);
             let atc = object_atc(&st.lines, &st.directives, frame_count);
             let loops = object_loops(&st.lines, &st.directives, frame_count);
-            let sound = st.sample.map(|n| (n, object_asks(&st.lines, &st.directives, frame_count)));
+            let sound = st.sample.map(|sample| (sample, object_asks(&st.lines, &st.directives, frame_count)));
             let launch = object_launch(&st.lines, &st.directives, frame_count);
             let signals = object_gen(&st.lines, &st.directives, frame_count);
             let (frame, mirrored) = timeline
                 .iter()
-                .find(|(i, _, _)| *i != manifest::NO_ART_FRAME)
-                .map_or((0, false), |&(i, _, m)| (i as u32, m));
+                .find(|(index, _, _)| *index != manifest::NO_ART_FRAME)
+                .map_or((0, false), |&(index, _, state)| (index as u32, state));
             anims.push(ObjectAnim {
                 state: st.name.clone(),
                 sheet: sheet_name,
@@ -1263,8 +1273,8 @@ fn bake_objects(
         // animal's rest pose. The window's first row is the swing under
         // way, not the swing landed.
         if let Some(rest) = poses.get(&rest_pose_key(&anims)).cloned() {
-            for a in anims.iter_mut() {
-                a.contact = contact_row(poses, &rest, a);
+            for anim in anims.iter_mut() {
+                anim.contact = contact_row(poses, &rest, anim);
             }
         }
         if anims.is_empty() {
@@ -1272,43 +1282,45 @@ fn bake_objects(
         }
 
         let prop = |name: &str| {
-            p.props
-                .iter()
-                .find(|(k, _)| k == name)
-                .map(|(_, v)| v.split(',').filter_map(|n| n.trim().parse().ok()).collect::<Vec<i32>>())
+            placed.props.iter().find(|(key, _)| key == name).map(|(_, value)| {
+                value.split(',').filter_map(|sample| sample.trim().parse().ok()).collect::<Vec<i32>>()
+            })
         };
         // The power-up words are TEXT properties, not number lists, so
         // they do not go through `prop`; and a level that writes them
         // writes them on a box (`power_up`, `PowerUp`).
-        let power = power_up(&p.props);
+        let power = power_up(&placed.props);
         // `sample=` is a different thing, and the shape of the data says
         // so: ZARIA.01 writes it on three placements, and the crown's is
         // NOT a power-up record — the crown writes that one word alone.
         // It is an index into the level's own sound list, so the cook
         // keeps it on the placement whatever class wrote it.
-        let sound = placement_sound(&p.props);
-        let bounds = prop("bounds").filter(|v| v.len() == 2).map(|v| [v[0].min(v[1]), v[0].max(v[1])]);
+        let sound = placement_sound(&placed.props);
+        let bounds = prop("bounds")
+            .filter(|value| value.len() == 2)
+            .map(|value| [value[0].min(value[1]), value[0].max(value[1])]);
         // Authored collision polyline: `x,y` offsets resolved to world.
-        let collision = p
+        let collision = placed
             .props
             .iter()
-            .find(|(k, _)| k == "collide")
-            .map(|(_, v)| {
-                v.split(';')
+            .find(|(key, _)| key == "collide")
+            .map(|(_, value)| {
+                value
+                    .split(';')
                     .filter_map(|pt| {
-                        let (x, y) = pt.split_once(',')?;
+                        let (left, top) = pt.split_once(',')?;
                         Some(PointI32 {
-                            left: p.left + x.trim().parse::<i32>().ok()?,
-                            top: p.top + y.trim().parse::<i32>().ok()?,
+                            left: placed.left + left.trim().parse::<i32>().ok()?,
+                            top: placed.top + top.trim().parse::<i32>().ok()?,
                         })
                     })
                     .collect()
             })
             .unwrap_or_default();
         out.push(PlacedObject {
-            kind: p.kind.clone(),
-            pos: PointI32 { left: p.left, top: p.top },
-            raw: p.kind.eq_ignore_ascii_case("PICT"),
+            kind: placed.kind.clone(),
+            pos: PointI32 { left: placed.left, top: placed.top },
+            raw: placed.kind.eq_ignore_ascii_case("PICT"),
             collision,
             anims,
             bounds,
@@ -1318,14 +1330,14 @@ fn bake_objects(
             power,
             sound,
             physics: script.physics,
-            group: p.from_group.map(|(x, y)| PointI32 { left: x, top: y }),
-            attached_to: p.attached_to.map(|(x, y)| PointI32 { left: x, top: y }),
+            group: placed.from_group.map(|(left, top)| PointI32 { left, top }),
+            attached_to: placed.attached_to.map(|(left, top)| PointI32 { left, top }),
             plane: Some(plane),
-            params: p.params,
+            params: placed.params,
         });
     }
     // Backdrop pictures first so actors draw on top of them.
-    out.sort_by_key(|o| u8::from(!o.raw));
+    out.sort_by_key(|entry| u8::from(!entry.raw));
     Ok(out)
 }
 
@@ -1341,7 +1353,7 @@ fn bake_objects(
 /// — `przedmiot`, "object", the sound of taking a thing off the map —
 /// 18 is `korona.wav`, 19 is `surprise.wav`.
 fn placement_sound(props: &[(String, String)]) -> Option<u32> {
-    props.iter().find(|(k, _)| k == "sample").and_then(|(_, v)| v.trim().parse::<u32>().ok())
+    props.iter().find(|(key, _)| key == "sample").and_then(|(_, value)| value.trim().parse::<u32>().ok())
 }
 
 /// The four power-up words of one placement, kept as the one record the
@@ -1361,25 +1373,25 @@ fn placement_sound(props: &[(String, String)]) -> Option<u32> {
 /// interpreted: what they mean is not readable yet (see
 /// `PowerUp::effects`).
 fn power_up(props: &[(String, String)]) -> Option<PowerUp> {
-    let text = |name: &str| props.iter().find(|(k, _)| k == name).map(|(_, v)| v.trim().to_owned());
-    if props.iter().all(|(k, _)| k != "count" && k != "effects") {
+    let text = |name: &str| props.iter().find(|(key, _)| key == name).map(|(_, value)| value.trim().to_owned());
+    if props.iter().all(|(key, _)| key != "count" && key != "effects") {
         return None;
     }
     Some(PowerUp {
-        sample: text("sample").and_then(|v| v.parse().ok()).unwrap_or(0),
+        sample: text("sample").and_then(|value| value.parse().ok()).unwrap_or(0),
         effects: text("effects")
             .unwrap_or_default()
             .chars()
-            .filter(|c| c.is_ascii_alphabetic())
-            .map(|c| c.to_ascii_uppercase())
+            .filter(|letter| letter.is_ascii_alphabetic())
+            .map(|letter| letter.to_ascii_uppercase())
             .collect(),
         // Kept as authored, including 0 and a missing word: the pick
         // verb asks `cmp [obj+0xf2],0` and does NOTHING when the count
         // is gone, so an authored 0 is a dead box and this cooker
         // invents no charges. (`div=` is the one word the original's
         // own reader forces: absent or ≤ 0 becomes 1.)
-        count: text("count").and_then(|v| v.parse().ok()).unwrap_or(0),
-        div: text("div").and_then(|v| v.parse().ok()).filter(|d| *d > 0).unwrap_or(1),
+        count: text("count").and_then(|value| value.parse().ok()).unwrap_or(0),
+        div: text("div").and_then(|value| value.parse().ok()).filter(|divisor| *divisor > 0).unwrap_or(1),
     })
 }
 
@@ -1409,9 +1421,9 @@ type FrameLines = Vec<(u32, bool, u32)>;
 fn object_timeline(lines: &FrameLines, frame_count: usize) -> Vec<(usize, u32, bool)> {
     lines
         .iter()
-        .filter_map(|(f, mirrored, d)| match *f {
-            0 => Some((manifest::NO_ART_FRAME, *d, *mirrored)),
-            f if (f as usize) <= frame_count => Some(((f - 1) as usize, *d, *mirrored)),
+        .filter_map(|(frame, mirrored, duration)| match *frame {
+            0 => Some((manifest::NO_ART_FRAME, *duration, *mirrored)),
+            frame if (frame as usize) <= frame_count => Some(((frame - 1) as usize, *duration, *mirrored)),
             _ => None,
         })
         .collect()
@@ -1424,7 +1436,7 @@ fn object_timeline(lines: &FrameLines, frame_count: usize) -> Vec<(usize, u32, b
 /// this way, so the word is where the sound belongs, not the state's
 /// first frame.
 fn asks_for_its_sound(directives: &[String]) -> bool {
-    directives.iter().any(|d| d.eq_ignore_ascii_case("smpauto"))
+    directives.iter().any(|directive| directive.eq_ignore_ascii_case("smpauto"))
 }
 
 /// The rows of one of these states that ask for its sound, numbered in
@@ -1463,10 +1475,10 @@ fn object_atc(lines: &FrameLines, directives: &[Vec<String>], frame_count: usize
         if line.0 != 0 && (line.0 as usize) > frame_count {
             continue;
         }
-        for d in words {
-            if d.eq_ignore_ascii_case("ATC_ON") {
+        for directive in words {
+            if directive.eq_ignore_ascii_case("ATC_ON") {
                 armed.get_or_insert(row);
-            } else if d.eq_ignore_ascii_case("ATC_OFF")
+            } else if directive.eq_ignore_ascii_case("ATC_OFF")
                 && let Some(from) = armed.take()
             {
                 windows.push((from, row));
@@ -1549,9 +1561,9 @@ fn object_gen(lines: &FrameLines, directives: &[Vec<String>], frame_count: usize
         if line.0 != 0 && (line.0 as usize) > frame_count {
             continue;
         }
-        for d in words {
-            if d.len() > 4 && d[..4].eq_ignore_ascii_case("GEN ") {
-                signals.push((row, d[4..].trim().to_string()));
+        for directive in words {
+            if directive.len() > 4 && directive[..4].eq_ignore_ascii_case("GEN ") {
+                signals.push((row, directive[4..].trim().to_string()));
             }
         }
         row += 1;
@@ -1600,13 +1612,14 @@ fn parse_object_script(ctx: &BakeCtx<'_>, kind_leaf: &str, mov_name: &str) -> Op
     // The script lives in the leaf the placement names (its art tables
     // live there too); a flat scan is only a fallback — and then the
     // OWNING leaf wins (SEP2.MOV lives in leaf SEP).
-    let mut found = find_leaf_record(ctx.anim_hd, ctx.opts.level, kind_leaf, mov_name)
-        .map(|r| (ctx.anim_hd, r))
-        .or_else(|_| find_leaf_record(ctx.anim_cd, ctx.opts.level, kind_leaf, mov_name).map(|r| (ctx.anim_cd, r)));
+    let mut found =
+        find_leaf_record(ctx.anim_hd, ctx.opts.level, kind_leaf, mov_name).map(|record| (ctx.anim_hd, record)).or_else(
+            |_| find_leaf_record(ctx.anim_cd, ctx.opts.level, kind_leaf, mov_name).map(|record| (ctx.anim_cd, record)),
+        );
     if found.is_err() {
         found = find_record(ctx.anim_hd, ctx.opts.level, mov_name)
-            .map(|r| (ctx.anim_hd, r))
-            .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, mov_name).map(|r| (ctx.anim_cd, r)));
+            .map(|record| (ctx.anim_hd, record))
+            .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, mov_name).map(|record| (ctx.anim_cd, record)));
     }
     let (container, slot) = found.ok()?;
     // Art resolves in the leaf the PLACEMENT names — that is where its
@@ -1615,7 +1628,7 @@ fn parse_object_script(ctx: &BakeCtx<'_>, kind_leaf: &str, mov_name: &str) -> Op
     // both, the class picks the art). The owner of the mov only wins
     // when the placement's kind names no leaf table at all.
     let names_leaf = container.find(ctx.opts.level).is_some()
-        && [ctx.anim_hd, ctx.anim_cd].iter().any(|c| find_record(c, ctx.opts.level, kind_leaf).is_ok());
+        && [ctx.anim_hd, ctx.anim_cd].iter().any(|container| find_record(container, ctx.opts.level, kind_leaf).is_ok());
     let leaf = if names_leaf {
         kind_leaf.to_owned()
     } else if container.find(ctx.opts.level).is_some() {
@@ -1629,26 +1642,30 @@ fn parse_object_script(ctx: &BakeCtx<'_>, kind_leaf: &str, mov_name: &str) -> Op
     for name in &script.order {
         let mstate = &script.states[name];
         let Some(stem) = mstate.seq.as_deref().map(str::to_lowercase) else { continue };
-        let lines = mstate.frames.iter().map(|f| (f.frame_index_1based, f.mirrored, f.duration_ms)).collect();
+        let lines =
+            mstate.frames.iter().map(|flag| (flag.frame_index_1based, flag.mirrored, flag.duration_ms)).collect();
         // The words written on each row, kept in the rows' own order:
         // `ATC_ON`/`ATC_OFF` arm the state's hit, `WAIT …` gates it,
         // `I dx,dy` moves it, `smpauto` sounds it. They belong to the
         // row they were written on, and `object_timeline` renumbers the
         // rows, so they are carried beside them rather than inside them.
-        let directives = mstate.frames.iter().map(|f| f.directives.clone()).collect();
-        let by_x = mstate.control_flags.iter().any(|f| f == "BY_X");
+        let directives = mstate.frames.iter().map(|flag| flag.directives.clone()).collect();
+        let by_x = mstate.control_flags.iter().any(|flag| flag == "BY_X");
         // The SOLID-family word, as written: which of them it is changes
         // what the contact does, and that is the game's question, so the
         // word is copied rather than read here.
-        let solid =
-            mstate.control_flags.iter().find(|f| matches!(f.as_str(), "SOLID" | "SOLID2" | "SEMI_SOLID")).cloned();
+        let solid = mstate
+            .control_flags
+            .iter()
+            .find(|flag| matches!(flag.as_str(), "SOLID" | "SOLID2" | "SEMI_SOLID"))
+            .cloned();
         // The first row's WAIT directive gates the state: it holds the
         // rest pose until the named condition (K_GEN1 = lion contact).
-        let gate = mstate
-            .frames
-            .first()
-            .and_then(|f| f.directives.iter().find_map(|d| d.strip_prefix("WAIT ").map(str::to_owned)));
-        let transitions = mstate.transitions.iter().map(|(t, _, c)| (t.clone(), c.clone())).collect();
+        let gate = mstate.frames.first().and_then(|flag| {
+            flag.directives.iter().find_map(|directive| directive.strip_prefix("WAIT ").map(str::to_owned))
+        });
+        let transitions =
+            mstate.transitions.iter().map(|(target, _, conditions)| (target.clone(), conditions.clone())).collect();
         // The sound this state names, and the rows that ask for it, are
         // carried apart because `object_timeline` renumbers the rows —
         // the same reason the `ATC_ON` words are.
@@ -1680,7 +1697,7 @@ fn parse_object_script(ctx: &BakeCtx<'_>, kind_leaf: &str, mov_name: &str) -> Op
         // or a DANGER flag (authored hostile mover — e.g. the fish,
         // BY_TIME|DANGER), with the authored F (accel), T (speed cap)
         // and G (gravity).
-        let danger = mstate.control_flags.iter().any(|f| f == "DANGER");
+        let danger = mstate.control_flags.iter().any(|frame| frame == "DANGER");
         if physics.is_none()
             && (by_x || danger)
             && let (Some(accel), Some(cap), Some(gravity)) = (mstate.f, mstate.t, mstate.g)
@@ -1739,12 +1756,12 @@ const BELT_HALF_X: i32 = 160;
 /// counter differ again and again — KADMAR.07 spells its LIVES strip
 /// `LITM` and its fruit strip `LITMM`, ZARIA.01 spells them `CYFRYD`
 /// and `CYFRY_M`, and eight blocks spell the lives `CYFRY_D`.
-fn digit_kind(stem: &str, x: i32) -> Option<usize> {
+fn digit_kind(stem: &str, across: i32) -> Option<usize> {
     let stem = stem.to_ascii_lowercase();
     if !(stem.starts_with("cyfr") || stem.starts_with("lit")) {
         return None;
     }
-    Some(usize::from(x >= BELT_HALF_X))
+    Some(usize::from(across >= BELT_HALF_X))
 }
 
 /// The one font the interface digits are drawn in — the block whose
@@ -1762,7 +1779,7 @@ const CANONICAL_BELT_FONT: &str = "ZARIA.01";
 /// of the same bytes. `None` is the honest hole: no block holds it.
 fn digit_art<'c>(tree: &'c Container<'_>, level: &str, name: &str) -> Option<(&'c Container<'c>, Slot, String)> {
     for block in [CANONICAL_BELT_FONT, level] {
-        let Some(top) = tree.find(block).filter(|s| s.id == 2) else { continue };
+        let Some(top) = tree.find(block).filter(|slot| slot.id == 2) else { continue };
         if let Ok(Some(record)) = tree.block_find(top, name) {
             return Some((tree, record, top.name.clone().unwrap_or_else(|| block.to_string())));
         }
@@ -1817,8 +1834,8 @@ fn bake_hud(
         return Ok(0);
     };
     let found = find_record(etapy_hd, opts.level, belt_name)
-        .map(|r| (etapy_hd, r))
-        .or_else(|_| find_record(etapy_cd, opts.level, belt_name).map(|r| (etapy_cd, r)))
+        .map(|pane| (etapy_hd, pane))
+        .or_else(|_| find_record(etapy_cd, opts.level, belt_name).map(|pane| (etapy_cd, pane)))
         .map_err(|_| CookError::Format {
             what: belt_name.into(),
             message: "belt not found in either ETAPY tree".into(),
@@ -1829,13 +1846,13 @@ fn bake_hud(
     // the authored level's word for its interface, heard now and
     // answered by the work that owns it (no silent guessing).
     if !belt.switches.is_empty() {
-        let said: Vec<String> = belt.switches.iter().map(|(k, v)| format!("{k}={v}")).collect();
+        let said: Vec<String> = belt.switches.iter().map(|(key, value)| format!("{key}={value}")).collect();
         log::info!("{}'s belt carries authored switches: {said:?}", opts.level);
     }
     let pal = pal_rgb(palette);
     let mut baked = 0;
     for item in &belt.items {
-        let stem = item.name.rsplit_once('.').map_or(item.name.as_str(), |(s, _)| s);
+        let stem = item.name.rsplit_once('.').map_or(item.name.as_str(), |(blue, _)| blue);
         // A belt part whose art no ETAPY tree carries is the CD's hole,
         // said out loud and passed over — the same law as a film or a
         // title card the data does not hold. RAN.01 is the level that
@@ -1860,51 +1877,51 @@ fn bake_hud(
             );
         }
         let blob = seq::SeqBlob::parse(payload(tree, &record)?)
-            .map_err(|e| CookError::Format { what: item.name.clone(), message: e.to_string() })?;
+            .map_err(|cause| CookError::Format { what: item.name.clone(), message: cause.to_string() })?;
         // Flat strip, one source canvas per frame: HUD art has no
         // foot anchor and no water ring — the game draws frame boxes
         // at the belt's positions verbatim.
         let rendered: Vec<_> = blob
             .frames()
             .iter()
-            .map(|f| blob.render(f))
+            .map(|frame| blob.render(frame))
             .collect::<Result<_, _>>()
-            .map_err(|e| CookError::Format { what: item.name.clone(), message: e.to_string() })?;
-        let canvas_w: usize = rendered.iter().map(|r| r.width).sum();
-        let height: usize = rendered.iter().map(|r| r.height).max().unwrap_or(0);
-        let mut rgba = vec![0u8; canvas_w * height * 4];
+            .map_err(|cause| CookError::Format { what: item.name.clone(), message: cause.to_string() })?;
+        let canvas_width: usize = rendered.iter().map(|pane| pane.width).sum();
+        let height: usize = rendered.iter().map(|pane| pane.height).max().unwrap_or(0);
+        let mut rgba = vec![0u8; canvas_width * height * 4];
         let mut frames = Vec::with_capacity(rendered.len());
-        let mut x_off = 0usize;
-        for r in &rendered {
-            for y in 0..r.height {
-                for x in 0..r.width {
-                    let src = y * r.width + x;
-                    if r.mask[src] == 0 {
+        let mut column_offset = 0usize;
+        for pane in &rendered {
+            for row in 0..pane.height {
+                for column in 0..pane.width {
+                    let src = row * pane.width + column;
+                    if pane.mask[src] == 0 {
                         continue;
                     }
-                    let [p, q, s] = pal[r.indices[src] as usize];
-                    let dst = (y * canvas_w + x_off + x) * 4;
-                    rgba[dst..dst + 4].copy_from_slice(&[p, q, s, 255]);
+                    let [red, green, blue] = pal[pane.indices[src] as usize];
+                    let dst = (row * canvas_width + column_offset + column) * 4;
+                    rgba[dst..dst + 4].copy_from_slice(&[red, green, blue, 255]);
                 }
             }
             frames.push(SpriteFrame {
-                left: x_off as u32,
+                left: column_offset as u32,
                 top: 0,
-                width: r.width as u32,
-                height: r.height as u32,
+                width: pane.width as u32,
+                height: pane.height as u32,
                 anchor: PointI32 { left: 0, top: 0 },
                 source_anchor: PointI32 { left: 0, top: 0 },
                 water_line: None,
             });
-            x_off += r.width;
+            column_offset += pane.width;
         }
         let rel = format!("hud/{stem}.png");
-        write_png(&level_dir.join(&rel), canvas_w, height, &rgba)?;
+        write_png(&level_dir.join(&rel), canvas_width, height, &rgba)?;
         let sheet_name = format!("hud_{stem}");
         manifest.sheets.push(SpriteSheet {
             name: sheet_name.clone(),
             png: rel,
-            size: SizeU32 { width: canvas_w as u32, height: height as u32 },
+            size: SizeU32 { width: canvas_width as u32, height: height as u32 },
             frames,
         });
         manifest.hud.push(crate::manifest::HudItem { sheet: sheet_name, left: item.left, top: item.top });
@@ -1936,24 +1953,25 @@ fn bake_sheet(
     let name = format!("{stem}.seq");
     // Leaf-scoped first (the original's join), flat scan only as fallback.
     let found = find_leaf_record(ctx.anim_cd, ctx.opts.level, leaf, &name)
-        .map(|r| (ctx.anim_cd, r))
-        .or_else(|_| find_leaf_record(ctx.anim_hd, ctx.opts.level, leaf, &name).map(|r| (ctx.anim_hd, r)))
-        .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, &name).map(|r| (ctx.anim_cd, r)))
-        .or_else(|_| find_record(ctx.anim_hd, ctx.opts.level, &name).map(|r| (ctx.anim_hd, r)))
+        .map(|picture| (ctx.anim_cd, picture))
+        .or_else(|_| find_leaf_record(ctx.anim_hd, ctx.opts.level, leaf, &name).map(|picture| (ctx.anim_hd, picture)))
+        .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, &name).map(|picture| (ctx.anim_cd, picture)))
+        .or_else(|_| find_record(ctx.anim_hd, ctx.opts.level, &name).map(|picture| (ctx.anim_hd, picture)))
         .map_err(|_| CookError::Format { what: name.clone(), message: "not found in either ANIMACJE tree".into() })?;
     let blob = seq::SeqBlob::parse(payload(found.0, &found.1)?)
-        .map_err(|e| CookError::Format { what: name, message: e.to_string() })?;
+        .map_err(|cause| CookError::Format { what: name, message: cause.to_string() })?;
 
     let frames = blob.frames();
-    let mut canvas_w = 0usize;
+    let mut canvas_width = 0usize;
     let mut height = 0usize;
     let mut rendered = Vec::with_capacity(frames.len());
-    for f in frames {
-        let r =
-            blob.render(f).map_err(|e| CookError::Format { what: format!("{stem}.seq"), message: e.to_string() })?;
-        canvas_w += r.width;
-        height = height.max(r.height);
-        rendered.push((r, f));
+    for frame in frames {
+        let picture = blob
+            .render(frame)
+            .map_err(|cause| CookError::Format { what: format!("{stem}.seq"), message: cause.to_string() })?;
+        canvas_width += picture.width;
+        height = height.max(picture.height);
+        rendered.push((picture, frame));
     }
 
     // A `.SEQ` whose every element declares no shape rows has no canvas
@@ -1971,26 +1989,26 @@ fn bake_sheet(
     // naming it stays in the level: dropping those would take climbable
     // ropes and light holders out of two levels to say what a
     // transparent picture already says.
-    if canvas_w == 0 || height == 0 {
+    if canvas_width == 0 || height == 0 {
         return Err(CookError::Format {
             what: format!("{leaf}/{stem}.seq"),
             message: "no element declares a shape: no canvas to bake".into(),
         });
     }
 
-    let mut rgba = vec![0u8; canvas_w * height * 4];
+    let mut rgba = vec![0u8; canvas_width * height * 4];
     let mut placed = Vec::with_capacity(rendered.len());
-    let mut x_off = 0usize;
-    for (r, f) in &rendered {
-        for y in 0..r.height {
-            for x in 0..r.width {
-                let src = y * r.width + x;
-                if r.mask[src] == 0 {
+    let mut column_offset = 0usize;
+    for (picture, frame) in &rendered {
+        for row in 0..picture.height {
+            for column in 0..picture.width {
+                let pixel_index = row * picture.width + column;
+                if picture.mask[pixel_index] == 0 {
                     continue;
                 }
-                let [p, q, s] = ctx.pal[r.indices[src] as usize];
-                let dst = (y * canvas_w + x_off + x) * 4;
-                rgba[dst..dst + 4].copy_from_slice(&[p, q, s, 255]);
+                let [red, green, blue] = ctx.pal[picture.indices[pixel_index] as usize];
+                let dst = (row * canvas_width + column_offset + column) * 4;
+                rgba[dst..dst + 4].copy_from_slice(&[red, green, blue, 255]);
             }
         }
         // The source anchor.left (the body origin, used for centring and
@@ -2007,11 +2025,11 @@ fn bake_sheet(
         // such a frame; the old reading subtracted from a zero height and
         // panicked on the first one, which is what stopped RAN.01 and
         // SADES.06 cooking at all.
-        let foot_row = (0..r.height)
+        let foot_row = (0..picture.height)
             .rev()
-            .find(|y| (0..r.width).any(|x| r.mask[y * r.width + x] != 0))
-            .unwrap_or(r.height.saturating_sub(1));
-        let anchor_x = f.anchor.map_or(r.width as i32 / 2, |a| a[0]);
+            .find(|row| (0..picture.width).any(|column| picture.mask[row * picture.width + column] != 0))
+            .unwrap_or(picture.height.saturating_sub(1));
+        let anchor_across = frame.anchor.map_or(picture.width as i32 / 2, |anchor| anchor[0]);
         // Water-life frames: the bright-teal ring ellipse the art
         // paints at the pond surface (a palette signature: high G+B,
         // low R). Find it from the bottom up: the ring is the widest
@@ -2019,21 +2037,21 @@ fn bake_sheet(
         // line of that frame. Frames without a ring get None (the
         // game falls back to their foot line).
         let water_line = {
-            let mut counts = vec![0u32; r.height];
-            for (y, row) in counts.iter_mut().enumerate() {
-                for x in 0..r.width {
-                    let src = y * r.width + x;
-                    if r.mask[src] == 0 {
+            let mut counts = vec![0u32; picture.height];
+            for (row, tally) in counts.iter_mut().enumerate() {
+                for column in 0..picture.width {
+                    let pixel_index = row * picture.width + column;
+                    if picture.mask[pixel_index] == 0 {
                         continue;
                     }
-                    let [p, q, s] = ctx.pal[r.indices[src] as usize];
-                    if q > 140 && s > 140 && p < 80 {
-                        *row += 1;
+                    let [red, green, blue] = ctx.pal[picture.indices[pixel_index] as usize];
+                    if green > 140 && blue > 140 && red < 80 {
+                        *tally += 1;
                     }
                 }
             }
             counts.iter().any(|&c| c >= 6).then(|| {
-                let base = (0..r.height).rev().find(|&y| counts[y] >= 3).unwrap_or(0);
+                let base = (0..picture.height).rev().find(|&row| counts[row] >= 3).unwrap_or(0);
                 let mut top = base;
                 while top > 0 && counts[top - 1] >= 1 {
                     top -= 1;
@@ -2042,34 +2060,36 @@ fn bake_sheet(
             })
         };
         let mut pose = Vec::new();
-        for y in 0..r.height {
-            for x in 0..r.width {
-                if r.mask[y * r.width + x] != 0 {
-                    pose.push((x as i32 - anchor_x, y as i32 - foot_row as i32));
+        for row in 0..picture.height {
+            for column in 0..picture.width {
+                if picture.mask[row * picture.width + column] != 0 {
+                    pose.push((column as i32 - anchor_across, row as i32 - foot_row as i32));
                 }
             }
         }
         poses.insert(format!("{sheet_name}:{}", placed.len()), pose);
         placed.push(SpriteFrame {
-            left: x_off as u32,
+            left: column_offset as u32,
             top: 0,
-            width: r.width as u32,
-            height: r.height as u32,
-            anchor: PointI32 { left: anchor_x, top: foot_row as i32 + 1 },
-            source_anchor: f.anchor.map_or(PointI32 { left: 0, top: 0 }, |a| PointI32 { left: a[0], top: a[1] }),
+            width: picture.width as u32,
+            height: picture.height as u32,
+            anchor: PointI32 { left: anchor_across, top: foot_row as i32 + 1 },
+            source_anchor: frame
+                .anchor
+                .map_or(PointI32 { left: 0, top: 0 }, |anchor| PointI32 { left: anchor[0], top: anchor[1] }),
             water_line,
         });
-        x_off += r.width;
+        column_offset += picture.width;
     }
 
     // sheet_name (not stem) keys the PNG: the same stem exists in several
     // leaves (LICHA and SEP both own move.SEQ) and each needs its file.
     let rel = format!("sheets/{sheet_name}.png");
-    write_png(&ctx.level_dir.join(&rel), canvas_w, height, &rgba)?;
+    write_png(&ctx.level_dir.join(&rel), canvas_width, height, &rgba)?;
     Ok(SpriteSheet {
         name: sheet_name.to_owned(),
         png: rel,
-        size: SizeU32 { width: canvas_w as u32, height: height as u32 },
+        size: SizeU32 { width: canvas_width as u32, height: height as u32 },
         frames: placed,
     })
 }
@@ -2080,12 +2100,15 @@ fn bake_sheet(
 /// the script has one, the first state otherwise, authored `0,duration`
 /// pacing rows skipped.
 fn rest_pose_key(anims: &[ObjectAnim]) -> String {
-    let Some(a) = anims.iter().find(|a| a.state == "A_RUN").or_else(|| anims.first()) else {
+    let Some(anim) = anims.iter().find(|anim| anim.state == "A_RUN").or_else(|| anims.first()) else {
         return String::new();
     };
-    let frame =
-        a.timeline.iter().find(|(f, _, _)| *f != manifest::NO_ART_FRAME).map_or(a.frame as usize, |(f, _, _)| *f);
-    format!("{}:{}", a.sheet, frame)
+    let frame = anim
+        .timeline
+        .iter()
+        .find(|(frame, _, _)| *frame != manifest::NO_ART_FRAME)
+        .map_or(anim.frame as usize, |(frame, _, _)| *frame);
+    format!("{}:{}", anim.sheet, frame)
 }
 
 /// How far one pose sits from another: the share of the smaller of the two
@@ -2094,13 +2117,13 @@ fn rest_pose_key(anims: &[ObjectAnim]) -> String {
 /// is a pose comparison, not a picture comparison — the palette and the
 /// sheet a frame came from do not enter it, so a state may be measured
 /// against a rest pose baked from a different sheet.
-fn pose_shift(a: &[(i32, i32)], b: &[(i32, i32)]) -> f64 {
-    if a.is_empty() || b.is_empty() {
+fn pose_shift(first: &[(i32, i32)], second: &[(i32, i32)]) -> f64 {
+    if first.is_empty() || second.is_empty() {
         return 0.0;
     }
-    let owned: BTreeSet<(i32, i32)> = a.iter().copied().collect();
-    let shared = b.iter().filter(|p| owned.contains(p)).count();
-    (a.len() + b.len() - 2 * shared) as f64 / a.len().min(b.len()) as f64
+    let owned: BTreeSet<(i32, i32)> = first.iter().copied().collect();
+    let shared = second.iter().filter(|pose| owned.contains(pose)).count();
+    (first.len() + second.len() - 2 * shared) as f64 / first.len().min(second.len()) as f64
 }
 
 /// The row of an armed state's own window where its ART is OUT: the row a
@@ -2144,7 +2167,7 @@ fn contact_row(poses: &BTreeMap<String, Vec<(i32, i32)>>, rest: &[(i32, i32)], a
     }
     let to = to.min(anim.timeline.len() - 1);
     let standing: BTreeSet<(i32, i32)> = rest.iter().copied().collect();
-    let stands_wide = rest.iter().map(|(x, _)| x.abs()).max()?;
+    let stands_wide = rest.iter().map(|(across, _)| across.abs()).max()?;
     let mut reached: Option<(usize, i32)> = None;
     let mut changed: Option<(usize, f64)> = None;
     for row in from.min(to)..=to {
@@ -2153,7 +2176,8 @@ fn contact_row(poses: &BTreeMap<String, Vec<(i32, i32)>>, rest: &[(i32, i32)], a
             continue;
         }
         let pose = poses.get(&format!("{}:{}", anim.sheet, frame))?;
-        let out = pose.iter().filter(|p| !standing.contains(p)).map(|(x, _)| x.abs()).max().unwrap_or(0);
+        let out =
+            pose.iter().filter(|pose| !standing.contains(pose)).map(|(across, _)| across.abs()).max().unwrap_or(0);
         if reached.is_none_or(|(_, best)| out > best) {
             reached = Some((row, out));
         }
@@ -2239,8 +2263,8 @@ mod tests {
     /// missing law file is a broken working tree.
     #[test]
     fn a_missing_law_file_names_itself() {
-        let e = bake_laws_at(std::path::Path::new("no/such/laws.ron")).unwrap_err();
-        assert!(e.to_string().contains("no/such/laws.ron"), "{e}");
+        let cause = bake_laws_at(std::path::Path::new("no/such/laws.ron")).unwrap_err();
+        assert!(cause.to_string().contains("no/such/laws.ron"), "{cause}");
     }
 
     fn bake_laws() -> crate::bake_laws::BakeLaws {
@@ -2291,7 +2315,7 @@ mod tests {
     #[test]
     fn a_box_carries_the_powerup_record_the_level_wrote_on_it() {
         let props = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
-            pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+            pairs.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect()
         };
         // ZARIA.01's first box, verbatim from its own record.
         let zaria = power_up(&props(&[("sample", "19"), ("effects", "CCA"), ("count", "1")]))
@@ -2311,7 +2335,7 @@ mod tests {
         // KADMAR.07's: the one box of the game with three picks and one
         // letter.
         let kadmar = power_up(&props(&[("sample", "35"), ("effects", "H"), ("count", "3")]));
-        assert_eq!(kadmar.as_ref().map(|p| (p.effects.as_str(), p.count)), Some(("H", 3)));
+        assert_eq!(kadmar.as_ref().map(|power| (power.effects.as_str(), power.count)), Some(("H", 3)));
         // And an authored `count=0` stays 0: the original's own test on
         // that field makes a dead box, and this cooker invents no
         // charges of its own.
@@ -2332,7 +2356,7 @@ mod tests {
     #[test]
     fn a_lone_sample_word_names_a_sound_and_not_a_box() {
         let props = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
-            pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+            pairs.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect()
         };
         // The crown, verbatim: one word only, so it is not a box — but
         // the crown the level authored is `korona.wav`, row 18.
@@ -2343,7 +2367,7 @@ mod tests {
         // authored both a sound and a pick.
         let boxed = props(&[("sample", "19"), ("effects", "CCA"), ("count", "1")]);
         assert_eq!(placement_sound(&boxed), Some(19));
-        assert_eq!(power_up(&boxed).map(|p| p.sample), Some(19));
+        assert_eq!(power_up(&boxed).map(|power| power.sample), Some(19));
         // Everything else the shipped rosters write is not a sound.
         assert_eq!(placement_sound(&props(&[("effects", "CA")])), None);
         assert_eq!(
@@ -2372,14 +2396,14 @@ mod tests {
         // opens at `-7,400,ATC_ON` and is let go at `-12,400,ATC_OFF`.
         let words = |rows: usize, on: usize, off: usize| -> Vec<Vec<String>> {
             (1..=rows)
-                .map(|i| match i {
-                    _ if i == on => vec!["ATC_ON".into()],
-                    _ if i == off => vec!["ATC_OFF".into()],
+                .map(|row_number| match row_number {
+                    _ if row_number == on => vec!["ATC_ON".into()],
+                    _ if row_number == off => vec!["ATC_OFF".into()],
                     _ => Vec::new(),
                 })
                 .collect()
         };
-        let spider_rows: FrameLines = (1..=12u32).map(|i| (i, true, 400)).collect();
+        let spider_rows: FrameLines = (1..=12u32).map(|row_number| (row_number, true, 400)).collect();
         assert_eq!(
             object_atc(&spider_rows, &words(12, 7, 12), 12),
             vec![(6, 11)],
@@ -2390,7 +2414,7 @@ mod tests {
         // `-8,400,ATC_OFF`: a third of its own state in, and open to the
         // last row. Not the same fraction as the spider's: that is why
         // one window shape cannot answer for both animals.
-        let eight: FrameLines = (1..=8u32).map(|i| (i, true, 400)).collect();
+        let eight: FrameLines = (1..=8u32).map(|row_number| (row_number, true, 400)).collect();
         assert_eq!(object_atc(&eight, &words(8, 4, 8), 8), vec![(3, 7)]);
 
         // A window the state never closes stays armed to its last row —
@@ -2413,9 +2437,11 @@ mod tests {
         // sound is asked from `-4,400,ATC_ON,smpauto` — the same row that
         // arms the bite. A row the sheet cannot draw is not counted, so
         // the word stays on its row exactly as `ATC_ON` does.
-        let rows: FrameLines = (1..=8u32).map(|i| (i, true, 400)).collect();
+        let rows: FrameLines = (1..=8u32).map(|row_number| (row_number, true, 400)).collect();
         let words = |at: usize| -> Vec<Vec<String>> {
-            (1..=8).map(|i| if i == at { vec!["ATC_ON".into(), "smpauto".into()] } else { vec![] }).collect()
+            (1..=8)
+                .map(|row_number| if row_number == at { vec!["ATC_ON".into(), "smpauto".into()] } else { vec![] })
+                .collect()
         };
         assert_eq!(
             object_asks(&rows, &words(4), 8),
@@ -2442,7 +2468,7 @@ mod tests {
     #[test]
     fn an_animal_s_own_rows_say_which_rows_repeat() {
         let word = |rows: usize, at: usize, w: &str| -> Vec<Vec<String>> {
-            (1..=rows).map(|i| if i == at { vec![w.into()] } else { Vec::new() }).collect()
+            (1..=rows).map(|row_number| if row_number == at { vec![w.into()] } else { Vec::new() }).collect()
         };
         // `[A_DEAD]` of `SEP.MOV`: fourteen rows over a twelve-frame
         // sheet — the first frame held for two rows and frame 8 for two
@@ -2451,7 +2477,7 @@ mod tests {
         // bird hanging under its parachute, never the standing frames
         // before it.
         let death: FrameLines =
-            vec![1, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12].into_iter().map(|f| (f, true, 400)).collect();
+            vec![1, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12].into_iter().map(|frame| (frame, true, 400)).collect();
         assert_eq!(
             object_loops(&death, &word(14, 14, "GOTO_REL -3"), 12),
             vec![(13, 10)],
@@ -2460,7 +2486,7 @@ mod tests {
         // `[A_RUN]` of the same record: `-11,5,GOTO 4`. The absolute
         // spelling numbers this state's own rows from 1, so its walk
         // cycle is rows 4..11 and the three before them are the way in.
-        let walk: FrameLines = (1..=11u32).map(|i| (i, true, 5)).collect();
+        let walk: FrameLines = (1..=11u32).map(|row_number| (row_number, true, 5)).collect();
         assert_eq!(object_loops(&walk, &word(11, 11, "GOTO 4"), 11), vec![(10, 3)]);
         // `GOTOREL` is the same word without the underscore, and a jump
         // written on a row the sheet cannot draw is a word nobody hears.
@@ -2508,7 +2534,7 @@ mod tests {
     /// which are rows the game plays and count in the numbering.
     #[test]
     fn the_level_change_word_stays_on_the_row_that_wrote_it() {
-        let mut rows: FrameLines = (1..=15).map(|i| (i, false, 200)).collect();
+        let mut rows: FrameLines = (1..=15).map(|row_number| (row_number, false, 200)).collect();
         rows.push((0, false, 7000));
         rows.push((0, false, 100));
         let mut words: Vec<Vec<String>> = rows.iter().map(|_| vec![]).collect();
@@ -2542,7 +2568,7 @@ mod tests {
             sheet: sheet.into(),
             frame: 0,
             mirrored: false,
-            timeline: frames.iter().map(|f| (*f, 400, true)).collect(),
+            timeline: frames.iter().map(|frame| (*frame, 400, true)).collect(),
             atc,
             contact: None,
             loops: Vec::new(),
@@ -2608,14 +2634,14 @@ mod tests {
             ("KADMAR2", ["cyfry_d", "cyfry_m"]),
             ("SADES.06", ["cyfry_d", "cyfry_m"]),
         ] {
-            for (x, kind) in [(40usize, 0usize), (291, 1)] {
+            for (across, kind) in [(40usize, 0usize), (291, 1)] {
                 for stem in stems {
-                    let (_, record, from) = belt_art(stem, i32::try_from(x).unwrap(), &cd, &hd, level)
+                    let (_, record, from) = belt_art(stem, i32::try_from(across).unwrap(), &cd, &hd, level)
                         .expect("the interface digits answer from some block: the CD carries them");
                     assert_eq!(
                         record.name.as_deref(),
                         Some(INTERFACE_DIGITS[kind]),
-                        "{level}'s {stem} at x={x} draws the one digit font"
+                        "{level}'s {stem} at across={across} draws the one digit font"
                     );
                     assert_eq!(from.as_deref(), Some(CANONICAL_BELT_FONT), "from the reference block, every level");
                 }
@@ -2639,17 +2665,18 @@ mod tests {
     /// engine keeps its own reading of that strike.
     #[test]
     fn a_blow_belongs_to_the_row_its_art_reaches_on() {
-        let ink =
-            |dx: i32| -> Vec<(i32, i32)> { (0..20).map(|x| (x + dx, 0)).chain((0..20).map(|y| (0, y))).collect() };
+        let ink = |dx: i32| -> Vec<(i32, i32)> {
+            (0..20).map(|column| (column + dx, 0)).chain((0..20).map(|row| (0, row))).collect()
+        };
         let mut poses: BTreeMap<String, Vec<(i32, i32)>> = BTreeMap::new();
-        for f in 0..9 {
-            let dx = match f {
+        for row_number in 0..9 {
+            let dx = match row_number {
                 3 => 1,
                 4 => 9,
                 5 => 2,
                 _ => 0,
             };
-            poses.insert(format!("atk:{f}"), ink(dx));
+            poses.insert(format!("atk:{row_number}"), ink(dx));
         }
         poses.insert("rest:0".into(), ink(0));
 
@@ -2680,20 +2707,21 @@ mod tests {
     /// answer was 5 and the blow landed on the way back.
     #[test]
     fn the_row_its_reach_is_out_wins_over_the_row_its_body_moves_most() {
-        let stands =
-            |dx: i32| -> Vec<(i32, i32)> { (0..20).map(|x| (x + dx, 0)).chain((0..20).map(|y| (0, y))).collect() };
+        let stands = |dx: i32| -> Vec<(i32, i32)> {
+            (0..20).map(|column| (column + dx, 0)).chain((0..20).map(|row| (0, row))).collect()
+        };
         let mut poses: BTreeMap<String, Vec<(i32, i32)>> = BTreeMap::new();
-        for f in 0..9 {
-            let pose = match f {
+        for row_number in 0..9 {
+            let pose = match row_number {
                 // Row 4: the strike itself — ink to x=28, the body barely
                 // moved. The widest the picture ever gets.
                 4 => stands(9),
                 // Row 5: the same reach is already in (x=27) and the whole
                 // animal has shifted clear off its standing pose.
-                5 => (0..20).map(|x| (x + 8, -20)).chain((0..20).map(|y| (0, y - 20))).collect(),
+                5 => (0..20).map(|column| (column + 8, -20)).chain((0..20).map(|row| (0, row - 20))).collect(),
                 _ => stands(0),
             };
-            poses.insert(format!("atk:{f}"), pose);
+            poses.insert(format!("atk:{row_number}"), pose);
         }
         poses.insert("rest:0".into(), stands(0));
 

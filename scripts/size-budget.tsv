@@ -19,7 +19,7 @@ crates/ll_cook/src/main.rs	10	4	1
 crates/ll_cook/src/manifest.rs	1165	31	4
 crates/ll_cook/src/objects.rs	498	102	28
 crates/ll_cook/src/pictures.rs	78	29	6
-crates/ll_cook/src/pipeline.rs	2758	172	35
+crates/ll_cook/src/pipeline.rs	2786	174	35
 crates/ll_cook/src/screens_def.rs	97	57	11
 crates/ll_cook/src/screens.rs	339	54	23
 crates/ll_cook/src/sha256.rs	127	36	4
