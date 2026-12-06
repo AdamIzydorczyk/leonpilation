@@ -10,6 +10,38 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — the load of one level is answered per family, in its module
+
+A structure question raised in the review round before ENA.03:
+"mechanics in that game are inconsistent … i wonder about current
+organisation", sharpened to "precisely separating things that are common
+and that are level specific to not create overweight modules that trying
+cover every level case". The concern was measured before any code moved:
+the staged levels share almost no object classes — only `POCISK`, `BAL`
+and the belt art recur across the three; the falls and flows are
+ZARIA.01's, the cans and ladders ZARIA.02's, the sawfish and the swim
+will be ENA.03's. So the engine keeps being organised by the recurring
+verbs, not by levels — and twelve levels add no engine code, pinned by
+`crates/ll_game/tests/level_seam.rs`.
+
+Decided with the user: the load's named parts live in child files of
+the `world` module — `world/level_records.rs` (one part per family,
+each asking that bundle's manifest, none naming a level) and
+`world/every_level.rs` (the rules that answer the same way at every
+level). This qualifies one sentence: `World::load` carried the comment
+"splitting the load into pieces would put half of the level's records
+outside the one place that says what a load is" — the P3 one-constructor
+law. That law still refuses pieces in ANOTHER CRATE: the parts stay in
+this module, beside the `World` they fill, and their call order stays
+visible top-to-bottom in `load`, which is the load's own law. What it
+no longer refuses is pieces in another FILE of the same module: the body
+measured 353 NLOC at CCN 42 and every level's family was adding to it.
+Landed as `refactor[game][world]` (e9c7804), a pure move — goldens and
+both accept recipes byte-identical — with the numbers falling: world.rs
+595 file lines / 94 NLOC / CCN 6, and two new ratchet rows at
+603/68/8 and 65/12/2. The law as shipped is
+docs/architecture.md, "Inside ll_game: the module families as they are".
+
 ## 2026-12-06 — the belt's two counters are one font, read from one record
 
 An ask at the interface that had just started working on ZARIA.02: "hud in

@@ -207,7 +207,15 @@ The seams that matter, as the code states them:
 - `world.rs` owns one level's state — the lion, terrain, camera, creatures,
   gadgets, items, sound, and the properties resolved for that level
   (`tunables::resolve_for`, keyed by the level's slug) — and is the unit that loads and unloads whole
-  (`World::load`, `World::boot`); the record readers a load asks
+  (`World::load`, `World::boot`). The load is one call in that module,
+  answered per family in named parts (`world/level_records.rs`:
+  `read_the_lions_rows`, `read_the_levels_animals`,
+  `build_the_levels_machinery`, …) and apart from them the rules that
+  answer alike at every level (`world/every_level.rs`) — in the order the
+  records are asked, which is the law: animals armed before the surface is
+  built and caught after it, the water's cargo split last (2026-12-06, the
+  load measured 353 NLOC / CCN 42 before this); the record
+  readers a load asks
   (`find_timeline`, `world_size`, `death_line`, `split_in_the_water`) are
   `playback`'s and `level_build`'s — the reading of the level's records
   and the one classification pass.
