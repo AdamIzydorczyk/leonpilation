@@ -90,10 +90,10 @@ impl Animator {
     /// (`rows::TIME_FEED_SCALE`), which is how every authored state whose length
     /// the level's physics decides is played here; `Cycle` ignores rows
     /// for uniform steps (`uniform_step`).
-    fn row_seconds(&self, ms: u32) -> f32 {
+    fn row_seconds(&self, row_ms: u32) -> f32 {
         match self.tempo {
-            Tempo::StateFeedFrom(_) => crate::rows::row_seconds(ms, crate::rows::TIME_FEED_SCALE),
-            _ => crate::rows::row_seconds(ms, 1.0),
+            Tempo::StateFeedFrom(_) => crate::rows::row_seconds(row_ms, crate::rows::TIME_FEED_SCALE),
+            _ => crate::rows::row_seconds(row_ms, 1.0),
         }
     }
 
@@ -102,7 +102,7 @@ impl Animator {
     /// at the far end never plays the rows past its end at all, so they
     /// are not in the cycle.
     fn cycle_seconds(&self) -> f32 {
-        let sum = |rows: &[(usize, u32)]| rows.iter().map(|(_, d)| self.row_seconds(*d)).sum::<f32>();
+        let sum = |rows: &[(usize, u32)]| rows.iter().map(|(_, row_ms)| self.row_seconds(*row_ms)).sum::<f32>();
         match self.tempo {
             Tempo::LegacyLoop | Tempo::LegacyHold | Tempo::LegacyLoopFrom(_) | Tempo::StateFeedFrom(_) => {
                 sum(&self.timeline)
@@ -111,7 +111,7 @@ impl Animator {
                 let to = to.min(self.timeline.len()).max(from + 1);
                 sum(&self.timeline[..to])
             }
-            Tempo::Cycle(t) => t,
+            Tempo::Cycle(seconds) => seconds,
         }
     }
 
@@ -125,7 +125,7 @@ impl Animator {
     /// list.
     fn cycle_back(&self) -> Option<(usize, usize, f32, f32)> {
         let span_seconds = |range: std::ops::Range<usize>| {
-            self.timeline.get(range).unwrap_or(&[]).iter().map(|(_, d)| self.row_seconds(*d)).sum::<f32>()
+            self.timeline.get(range).unwrap_or(&[]).iter().map(|(_, row_ms)| self.row_seconds(*row_ms)).sum::<f32>()
         };
         let (from, to) = match self.tempo {
             Tempo::LegacyLoop => (0, self.timeline.len()),
@@ -143,7 +143,7 @@ impl Animator {
     /// Uniform per-entry step (Cycle), or None to use source durations.
     fn uniform_step(&self) -> Option<f32> {
         match self.tempo {
-            Tempo::Cycle(t) => Some(t / self.timeline.len().max(1) as f32),
+            Tempo::Cycle(seconds) => Some(seconds / self.timeline.len().max(1) as f32),
             _ => None,
         }
     }
@@ -194,10 +194,10 @@ impl Animator {
         let last = self.timeline.len() - 1;
         let mut acc = 0.0;
         let mut entry = 0;
-        for (i, (_, d)) in self.timeline.iter().enumerate() {
-            acc += step.unwrap_or_else(|| self.row_seconds(*d));
-            entry = i;
-            if self.clock < acc || i == last {
+        for (index, (_, row_ms)) in self.timeline.iter().enumerate() {
+            acc += step.unwrap_or_else(|| self.row_seconds(*row_ms));
+            entry = index;
+            if self.clock < acc || index == last {
                 break;
             }
         }
@@ -230,8 +230,8 @@ pub(crate) fn held_frame(anim: &ObjectAnim, entry: usize) -> (usize, bool) {
     if anim.timeline.is_empty() {
         return fallback;
     }
-    let e = entry.min(anim.timeline.len() - 1);
-    frame_at(&anim.timeline, e).unwrap_or(fallback)
+    let index = entry.min(anim.timeline.len() - 1);
+    frame_at(&anim.timeline, index).unwrap_or(fallback)
 }
 
 /// The authored `-n` frame marks art for the natural left-facing pose
@@ -244,7 +244,7 @@ pub(crate) fn draw_mirror(authored: bool, facing_right: bool) -> bool {
 }
 
 pub(crate) fn find_timeline<'a>(anims: &'a [StateTimeline], state: &str, sheet: &str) -> Option<&'a StateTimeline> {
-    anims.iter().find(|a| a.state == state).or_else(|| anims.iter().find(|a| a.sheet == sheet))
+    anims.iter().find(|listed| listed.state == state).or_else(|| anims.iter().find(|listed| listed.sheet == sheet))
 }
 
 /// The pace a climb may go at, read off the art that draws it: the pull
@@ -275,8 +275,8 @@ pub(crate) fn find_timeline<'a>(anims: &'a [StateTimeline], state: &str, sheet: 
 /// the authored state writes `WAIT !K_DOWN` on that deepest row, which
 /// says what a held Down MEANS — stay at the bottom of the squat
 /// while the key is held — and the way-up rows belong to letting go,
-/// which in this engine leaves for Idle. So `wait_at = Some(f)` cuts
-/// the list at the first row drawing art frame `f` and ENDS it there:
+/// which in this engine leaves for Idle. So `wait_at = Some(frame)` cuts
+/// the list at the first row drawing that art frame and ENDS it there:
 /// the held state's last frame is the crouch itself. Look-up passes
 /// `None` — its rows already end on the glance.
 pub(crate) fn look_timeline(
@@ -285,40 +285,40 @@ pub(crate) fn look_timeline(
     art: &str,
     wait_at: Option<usize>,
 ) -> Option<StateTimeline> {
-    let mut tl = find_timeline(anims, state, art).cloned()?;
+    let mut timeline = find_timeline(anims, state, art).cloned()?;
     if let Some(frame) = wait_at
-        && let Some(end) = tl.timeline.iter().position(|(f, _)| *f == frame)
+        && let Some(end) = timeline.timeline.iter().position(|(frame_index, _)| *frame_index == frame)
     {
-        tl.timeline.truncate(end + 1);
+        timeline.timeline.truncate(end + 1);
     }
-    Some(tl)
+    Some(timeline)
 }
 
-pub(crate) fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Option<f32> {
-    let sheet = manifest.sheets.iter().find(|s| s.name == tl.sheet)?;
-    let rows = &tl.timeline[rows::tail_loop_start(tl)..];
+pub(crate) fn climb_pace_px_per_s(manifest: &Manifest, timeline: &StateTimeline) -> Option<f32> {
+    let sheet = manifest.sheets.iter().find(|sheet| sheet.name == timeline.sheet)?;
+    let rows = &timeline.timeline[rows::tail_loop_start(timeline)..];
     let last = rows.last()?;
     if rows.len() < 2 {
         return None;
     }
     // The gripping hand's height above his feet, one frame of the cycle
     // at a time, the last row followed back round to the first.
-    let hand_above_feet = |frame: usize| sheet.frames.get(frame).map(|f| f.anchor.top as f32);
+    let hand_above_feet = |frame: usize| sheet.frames.get(frame).map(|cell| cell.anchor.top as f32);
     let mut pull = 0.0f32;
     let mut seconds = 0.0f64;
     let mut prev = hand_above_feet(last.0)?;
-    for (frame, ms) in rows {
-        let now = hand_above_feet(*frame)?;
+    for (frame_index, row_ms) in rows {
+        let now = hand_above_feet(*frame_index)?;
         pull += (prev - now).max(0.0);
         prev = now;
-        seconds += f64::from(*ms);
+        seconds += f64::from(*row_ms);
     }
     seconds /= 1_000.0 * f64::from(rows::TIME_FEED_SCALE);
     let pace = (pull > 0.0 && seconds > 0.0).then(|| (f64::from(pull) / seconds) as f32);
     // The band is the level's own law — `manifest.gameplay` carries
     // it and the field's doc says why these edges. This reads it.
     let band = manifest.gameplay.climb_pace_min..=manifest.gameplay.climb_pace_max;
-    pace.filter(|p| band.contains(p))
+    pace.filter(|pace| band.contains(pace))
 }
 
 /// The floor a climb is OFFERED at, whatever its art measures.
@@ -348,9 +348,9 @@ pub(crate) const OFFERED_CLIMB_FLOOR_PX_PER_S: f32 = lion::CLIMB_PACE_FALLBACK_P
 /// harder — the reverse-engineering record measured its climb at ~100
 /// source px/s on this same art, over 3x what these frames pull. A prop
 /// whose art already draws more keeps its own measure exactly.
-pub(crate) fn offered_climb_pace(manifest: &Manifest, tl: &StateTimeline, t: &Tunables) -> f32 {
-    let measured = climb_pace_px_per_s(manifest, tl);
-    measured.map_or(0.0, |p| p.max(t.offered_climb_floor_px_per_s))
+pub(crate) fn offered_climb_pace(manifest: &Manifest, timeline: &StateTimeline, props: &Tunables) -> f32 {
+    let measured = climb_pace_px_per_s(manifest, timeline);
+    measured.map_or(0.0, |pace| pace.max(props.offered_climb_floor_px_per_s))
 }
 
 /// The deflation given enough of its own rows to cover the tune it is
@@ -365,20 +365,20 @@ pub(crate) fn offered_climb_pace(manifest: &Manifest, tl: &StateTimeline, t: &Tu
 /// wrote it. The holding is capped at one minute of rows: a longer cue
 /// belongs to a screen this engine does not have yet.
 #[must_use]
-pub(crate) fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateTimeline {
+pub(crate) fn stretch_deflation(timeline: &StateTimeline, tune_seconds: f32) -> StateTimeline {
     const HELD_MS: u32 = 60_000;
-    let mut stretched = tl.clone();
-    let loop_at = rows::tail_loop_start(tl);
+    let mut stretched = timeline.clone();
+    let loop_at = rows::tail_loop_start(timeline);
     if loop_at == 0 {
         return stretched;
     }
     let tail: Vec<(usize, u32)> = stretched.timeline.iter().skip(loop_at).copied().collect();
-    let tail_ms: u32 = tail.iter().map(|(_, d)| *d).sum();
+    let tail_ms: u32 = tail.iter().map(|(_, row_ms)| *row_ms).sum();
     if tail_ms == 0 {
         return stretched;
     }
     // Row-ms at the ÷4 state clock: what `rows::state_ticks` turns into ticks.
-    let written: u32 = stretched.timeline.iter().map(|(_, d)| *d).sum();
+    let written: u32 = stretched.timeline.iter().map(|(_, row_ms)| *row_ms).sum();
     let want_ms = (f64::from(tune_seconds) * 1_000.0 * f64::from(rows::TIME_FEED_SCALE)) as u64;
     let extra = want_ms.saturating_sub(u64::from(written)).div_ceil(u64::from(tail_ms));
     for _ in 0..extra.min(u64::from(HELD_MS / tail_ms)) {
@@ -390,12 +390,12 @@ pub(crate) fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateT
 /// One of an object's own authored states as an animator timeline: the
 /// balloon's pop is its `A_DEAD`, and the level's object art is stored
 /// with a mirror flag the animator does not take.
-pub(crate) fn object_state_timeline(obj: &PlacedObject, state: &str) -> Option<StateTimeline> {
-    let a = obj.anims.iter().find(|x| x.state == state)?;
+pub(crate) fn object_state_timeline(object: &PlacedObject, state: &str) -> Option<StateTimeline> {
+    let authored = object.anims.iter().find(|listed| listed.state == state)?;
     Some(StateTimeline {
-        state: a.state.clone(),
-        sheet: a.sheet.clone(),
-        timeline: a.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
+        state: authored.state.clone(),
+        sheet: authored.sheet.clone(),
+        timeline: authored.timeline.iter().map(|(frame_index, row_ms, _)| (*frame_index, *row_ms)).collect(),
         art: Vec::new(),
         commands: Vec::new(),
         moves: Vec::new(),
@@ -404,8 +404,8 @@ pub(crate) fn object_state_timeline(obj: &PlacedObject, state: &str) -> Option<S
         atc: Vec::new(),
         // The object's own state says what it sounds like; an animator
         // playing those rows carries that with them.
-        sound: a.sound.clone(),
-        time: a.time,
+        sound: authored.sound.clone(),
+        time: authored.time,
         pull: Vec::new(),
     })
 }
@@ -430,15 +430,15 @@ mod tests {
     /// at a panic answers nothing.
     #[test]
     fn a_timeline_with_no_rows_holds_at_no_picture_instead_of_reaching_for_one() {
-        let mut a = Animator::new();
-        assert_eq!(a.advance(0.1), 0, "no rows: the picture is no frame");
-        assert_eq!(a.advance_entry(0.1), 0, "and no row either");
-        assert_eq!(a.row(), 0, "and no clock ran anywhere");
+        let mut animator = Animator::new();
+        assert_eq!(animator.advance(0.1), 0, "no rows: the picture is no frame");
+        assert_eq!(animator.advance_entry(0.1), 0, "and no row either");
+        assert_eq!(animator.row(), 0, "and no clock ran anywhere");
         // The ordinary path is untouched: the moment there are rows, they play.
         let rows = attack_rows(2, &[], &[]);
-        a.set_timeline(&rows, Tempo::LegacyLoop);
-        assert_eq!(a.advance(0.05), rows.timeline[0].0, "the first row, as before");
-        assert_eq!(a.advance(0.4), rows.timeline[1].0, "and the next row, as before");
+        animator.set_timeline(&rows, Tempo::LegacyLoop);
+        assert_eq!(animator.advance(0.05), rows.timeline[0].0, "the first row, as before");
+        assert_eq!(animator.advance(0.4), rows.timeline[1].0, "and the next row, as before");
     }
 
     /// A cut that ends in the middle of its own music reads as a picture
@@ -464,8 +464,8 @@ mod tests {
         let tail = &rows.timeline[27..];
         let extra = &held.timeline[31..];
         assert_eq!(extra.len() % tail.len(), 0, "whole turns of its own loop, never part of one");
-        assert!(extra.chunks(tail.len()).all(|c| c == tail), "and each turn is the record's rows");
-        assert!(held.timeline.iter().all(|(_, d)| *d == 400), "no row is stretched");
+        assert!(extra.chunks(tail.len()).all(|chunk| chunk == tail), "and each turn is the record's rows");
+        assert!(held.timeline.iter().all(|(_, row_ms)| *row_ms == 400), "no row is stretched");
         let seconds = rows::state_ticks(&held, rows::TIME_FEED_SCALE) as f32 * PHYS_DT;
         assert!(
             seconds >= 14.8 && seconds - 14.8 < 0.4,
@@ -492,14 +492,15 @@ mod tests {
     /// rows, so one pace carries from the first row to the last.
     #[test]
     fn a_lost_life_runs_at_one_pace_from_its_first_row_to_its_last() {
-        let m = zaria();
-        let tl = m.animations.iter().find(|a| a.state == "A_DEAD").expect("the deflation's rows");
-        let held = stretch_deflation(tl, 14.8);
-        assert!(held.timeline.len() > tl.timeline.len(), "the cut is still held to the length of its tune");
+        let manifest = zaria();
+        let timeline =
+            manifest.animations.iter().find(|listed| listed.state == "A_DEAD").expect("the deflation's rows");
+        let held = stretch_deflation(timeline, 14.8);
+        assert!(held.timeline.len() > timeline.timeline.len(), "the cut is still held to the length of its tune");
         let one = held.timeline[0].1;
         assert!(one > 0, "the record's rows have a length");
-        for (row, (_, d)) in held.timeline.iter().enumerate() {
-            assert_eq!(*d, one, "row {row} runs at the cut's one pace");
+        for (row, (_, row_ms)) in held.timeline.iter().enumerate() {
+            assert_eq!(*row_ms, one, "row {row} runs at the cut's one pace");
         }
         // The deflated half included — it is the half that was slowed.
         let deflated = held
@@ -508,7 +509,7 @@ mod tests {
             .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
             .expect("the deflation has its deflated half");
         assert!(
-            held.timeline[deflated..].iter().all(|(_, d)| *d == one),
+            held.timeline[deflated..].iter().all(|(_, row_ms)| *row_ms == one),
             "the settled half keeps the pace of the puffing half"
         );
     }
@@ -520,14 +521,14 @@ mod tests {
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
-    /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
+    /// A state's row list of `row_count` rows of 400 ms (exactly 5 ticks each),
     /// arming `atc` and writing `loops` — the shapes the lion's own
     /// attack states write, without their art.
-    fn attack_rows(n: usize, atc: &[(usize, usize)], loops: &[(usize, usize)]) -> StateTimeline {
+    fn attack_rows(row_count: usize, atc: &[(usize, usize)], loops: &[(usize, usize)]) -> StateTimeline {
         StateTimeline {
             state: "A_TEST".to_string(),
             sheet: "fight".to_string(),
-            timeline: (0..n).map(|i| (i % 8, 400)).collect(),
+            timeline: (0..row_count).map(|frame_index| (frame_index % 8, 400)).collect(),
             art: Vec::new(),
             commands: Vec::new(),
             moves: Vec::new(),
@@ -561,10 +562,10 @@ mod tests {
     /// user, 2026-11-30: "animation of clawling is to slow").
     #[test]
     fn a_climb_goes_at_the_pace_its_own_art_pulls_at() {
-        let m = zaria();
+        let manifest = zaria();
         for (state, art, want) in [("A_WSP", "climb", 30.9f32), ("A_WSP_LIN", "climb_r", 58.8)] {
-            let tl = find_timeline(&m.animations, state, art).expect("the climb's rows");
-            let pace = climb_pace_px_per_s(&m, tl).expect("and its frames draw a pull");
+            let timeline = find_timeline(&manifest.animations, state, art).expect("the climb's rows");
+            let pace = climb_pace_px_per_s(&manifest, timeline).expect("and its frames draw a pull");
             assert!((pace - want).abs() < 0.5, "{state} measures {pace} px/s, expected {want}");
             let record = lion::CLIMB_PACE_FALLBACK_PX_PER_S;
             assert!(
@@ -591,28 +592,28 @@ mod tests {
     /// where the original asked ~3x.
     #[test]
     fn a_climb_is_never_offered_slower_than_the_level_asks_of_one() {
-        let m = zaria();
-        let ladder = find_timeline(&m.animations, "A_WSP", "climb").expect("the ladder pose");
-        let rope = find_timeline(&m.animations, "A_WSP_LIN", "climb_r").expect("the rope pose");
+        let manifest = zaria();
+        let ladder = find_timeline(&manifest.animations, "A_WSP", "climb").expect("the ladder pose");
+        let rope = find_timeline(&manifest.animations, "A_WSP_LIN", "climb_r").expect("the rope pose");
         assert!(
-            (offered_climb_pace(&m, ladder, &Tunables::default()) - 45.0).abs() < 0.1,
+            (offered_climb_pace(&manifest, ladder, &Tunables::default()) - 45.0).abs() < 0.1,
             "the ladder was asked for the record's forty and the player's five, got {}",
-            offered_climb_pace(&m, ladder, &Tunables::default())
+            offered_climb_pace(&manifest, ladder, &Tunables::default())
         );
         assert!(
-            (offered_climb_pace(&m, rope, &Tunables::default()) - 58.8).abs() < 1.0,
+            (offered_climb_pace(&manifest, rope, &Tunables::default()) - 58.8).abs() < 1.0,
             "art that draws faster than the floor keeps its own measure, got {}",
-            offered_climb_pace(&m, rope, &Tunables::default())
+            offered_climb_pace(&manifest, rope, &Tunables::default())
         );
-        for tl in [ladder, rope] {
-            let drawn = climb_pace_px_per_s(&m, tl).expect("its frames draw a pull");
-            let stretch = offered_climb_pace(&m, tl, &Tunables::default()) / drawn;
+        for timeline in [ladder, rope] {
+            let drawn = climb_pace_px_per_s(&manifest, timeline).expect("its frames draw a pull");
+            let stretch = offered_climb_pace(&manifest, timeline, &Tunables::default()) / drawn;
             assert!(
                 stretch < 2.0,
                 "{} px/s asked of art drawing {drawn}: the original carried its \
                  own climb ~3x over, and past 2x the lion is climbing past his \
                  hands",
-                offered_climb_pace(&m, tl, &Tunables::default())
+                offered_climb_pace(&manifest, timeline, &Tunables::default())
             );
         }
     }
