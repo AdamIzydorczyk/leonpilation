@@ -37,13 +37,13 @@ impl<'a> Cursor<'a> {
         })
     }
 
-    fn take(&mut self, n: usize) -> Result<&'a [u8]> {
-        if self.data.len() - self.pos < n {
-            return Err(FormatError::Truncated { want: n, at: self.pos, have: self.data.len() - self.pos });
+    fn take(&mut self, count: usize) -> Result<&'a [u8]> {
+        if self.data.len() - self.pos < count {
+            return Err(FormatError::Truncated { want: count, at: self.pos, have: self.data.len() - self.pos });
         }
-        let s = &self.data[self.pos..self.pos + n];
-        self.pos += n;
-        Ok(s)
+        let taken = &self.data[self.pos..self.pos + count];
+        self.pos += count;
+        Ok(taken)
     }
 
     pub fn u8(&mut self) -> Result<u8> {
@@ -51,8 +51,8 @@ impl<'a> Cursor<'a> {
     }
 
     pub fn u16(&mut self) -> Result<u16> {
-        let b = self.take(2)?;
-        Ok(u16::from_le_bytes([b[0], b[1]]))
+        let bytes = self.take(2)?;
+        Ok(u16::from_le_bytes([bytes[0], bytes[1]]))
     }
 
     pub fn i16(&mut self) -> Result<i16> {
@@ -60,12 +60,12 @@ impl<'a> Cursor<'a> {
     }
 
     pub fn u32(&mut self) -> Result<u32> {
-        let b = self.take(4)?;
-        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        let bytes = self.take(4)?;
+        Ok(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
     }
 
-    pub fn bytes(&mut self, n: usize) -> Result<&'a [u8]> {
-        self.take(n)
+    pub fn bytes(&mut self, count: usize) -> Result<&'a [u8]> {
+        self.take(count)
     }
 
     /// Reject any unread trailing data.
