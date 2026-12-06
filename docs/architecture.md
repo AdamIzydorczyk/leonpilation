@@ -741,7 +741,7 @@ itself with its OWN cooked card — every card the catalog's chapters carry
 is a different byte pattern, and the line that stands a card names the
 level it was drawn for; the test stands on the LAST listed chapter, the
 same rule the flow test's menu edge uses, so a new chapter is covered the
-day its entry is written (2026-12-06, RAN.01's listing);
+day its entry is written (2026-12-07, RAN.01's listing);
 `the_last_life_brings_up_the_main_menu` pins death's hand-back; and
 `framing_never_moves_the_measured_world` pins the law behind the whole
 design — *a film borrows the window, not the world*: the same steps end
@@ -767,12 +767,13 @@ half of the sentence: it cooks the stand-in level with the ordinary
 pipeline and the shipped `bake_laws.ron` (the data), writes the shipped
 `levels.ron` with exactly one `Level` entry added (the one catalog
 entry), and runs the real `ll-game` binary from that staged tree with
-`--level ran-01 --shot` — then asserts the game logs `loaded level
-RAN.01` and draws the level it had never heard of. No engine code
-changed for it. The stand-in is RAN.01 since 2026-12-03 and by
-necessity, not preference: ZARIA.02, the test's first subject, joined
-the shipped catalog that day, and the law needs a level the catalog
-has NOT listed — RAN.01 is the next one the records carry.
+`--level ena-03 --shot` — then asserts the game logs `loaded level
+ENA.03` and draws the level it had never heard of. No engine code
+changed for it. The stand-in has moved twice, once for each level the
+law accepted: ZARIA.02's own acceptance (2026-12-03) made RAN.01 the
+stand-in, and RAN.01's (2026-12-07) made it ENA.03 — the law needs a
+level the catalog has NOT listed, and by the authored order that is the
+next one the records carry.
 
 The third leg, the accept recipe, lives in `scripts/recipes/<slug>.sh` and
 runs through `./scripts/accept.sh record|check`: a clean cook (no warn

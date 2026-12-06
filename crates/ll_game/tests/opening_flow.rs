@@ -149,7 +149,7 @@ fn framing_never_moves_the_measured_world() {
 /// LAST entry the shipped catalog carries, whatever that is today, the
 /// same rule `flow::tests::a_finished_level_with_no_next_returns_to_the_menu`
 /// states: ZARIA.02 from its acceptance (2026-12-03), RAN.01 since its
-/// own (2026-12-06), and the next chapter the day it is listed. Every
+/// own (2026-12-07), and the next chapter the day it is listed. Every
 /// listed card is read first: the cooked files must be different bytes
 /// (without that, "its own card" would mean nothing), and the line that
 /// raises the card names the level it was drawn for — that chapter, from

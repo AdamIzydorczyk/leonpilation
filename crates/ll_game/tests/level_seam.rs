@@ -12,7 +12,7 @@
 //! records carry and no catalog entry claims is exactly what this seam
 //! proves, and what it has stood on twice: ZARIA.02 — this seam's first
 //! subject — joined the shipped catalog on its acceptance (2026-12-03), and
-//! RAN.01, its second, on its own (2026-12-06); by this header's own rule
+//! RAN.01, its second, on its own (2026-12-07); by this header's own rule
 //! the stand-in moved on with it, to ENA.03, the level v0.4 opens on. The
 //! menu lists only what has been accepted, and ENA.03's animals wait their
 //! own version.

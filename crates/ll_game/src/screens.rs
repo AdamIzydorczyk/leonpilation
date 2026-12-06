@@ -1783,7 +1783,7 @@ mod tests {
         // from 2026-12-03 the won prefix stands its arrow too — the
         // same shape `menu::entries::the_map_stands_the_
         // reached_chapters_and_the_word_stands_all` pins.) RAN.01's entry
-        // of 2026-12-06 is what shows the prefix's far edge: a chapter the
+        // of 2026-12-07 is what shows the prefix's far edge: a chapter the
         // game LISTS and the run has not won its way to stands no arrow,
         // and the third arrow stands on the second win, which is exactly
         // what the chain reaches.

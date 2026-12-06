@@ -10,6 +10,68 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-07 — RAN.01 is accepted: v0.3's scope is met, and its tag is owed
+
+The hand-off the user left for this session was one sentence of scope:
+take RAN.01 from staged bundle to accepted level and bring v0.3 to its
+tag gate. It ran in the order the roadmap's acceptance line states —
+census, the feature work its records size, the recipe, the entry — and
+the level is in the game. DECIDED, in the open way the ENA.03 census set
+the pattern: **RAN.01 is listed third** (the census answer 1, standing on
+this repository's own order law
+`levels::tests::the_catalogs_order_is_the_authored_order`: a level whose
+stem is not ZARIA's is not one of that world's levels, and a gap would
+only say a level stands unregistered), and the entry **claims no stage
+number**, because the `.NN` reading for `RAN.01`/`KARA.07`/`MKARA.07` is
+the JUNCTION hub's to give — the comment in `config/catalog.ron` says so
+where a reader would otherwise take "third" for "stage 3". The
+acceptance's own half of the seam law: with a third level listed, the
+seam test's stand-in moves to the next level the records carry, **ENA.03**,
+exactly as `level_seam.rs`'s header states it must — the second time a
+listing has moved that test (ZARIA.02's acceptance moved it from
+ZARIA.02 to RAN.01, RAN.01's moves it on), which is the only way a test
+of "a level rides in on one entry" can stay honest.
+
+The chain, the map and the card are now asked of three chapters, and the
+three tests that named two were moved off their literals: the win chain
+**walks the shipped catalog** instead of naming ZARIA.02, the menu edge
+and the windowed card test stand on **the last listed entry, whatever
+that is today**, and the map's prefix law was measured at its far edge
+for the first time — one win stands two arrows and NOT the third, the
+second win stands the third. No engine line moved for any of it: the
+same registration that RAN.01's own acceptance is made of. The dated
+docs that stated two chapters in the present tense are corrected, not
+silently rewritten (the roadmap's ZARIA.02 flow paragraph, the
+architecture.md map and seam sentences, `docs/testing-and-harness.md`).
+
+The accept bar, measured. `./scripts/accept.sh record ran-01` then
+`check`, both from the workspace root with `$LL_CD` named: the cook is
+clean — **RAN.01 emits no `warn` line at all** — and the thirteen-target
+loop prints **three** warn lines, measured again at the tip on
+2026-12-07, none of them RAN.01's (`TUNGA.11`, `TUNGA2.12`, `JUNCTION`;
+down from the five counted 2026-12-06, the belt answer being what closed
+RAN.01's two). Five routes are pinned: the open walk from
+`pozycja=40,200`; the crown at (14520,300) → `A_MA_KORONE` → the walk
+his own states author → `A_FLY_WUL` under a held key → the pop's word →
+`A_LADOW` (21 log lines, and the only flight this repository has ever
+pinned); the walk onto the far face at `ran.blk`'s last x=28880, ending
+at "the level's end has played" inside 900 steps; and the whole 28 800 px
+world at rest with its 190 animals and with their pictures taken. Full
+workspace suite, clippy, the goldens and the ratchet are green at the
+tip; `refs-check` resolves every citation.
+
+What is NOT closed, and was never this session's to close: the `v0.3`
+tag. A tag means the scope is window-verified by playing, and that half
+stays human — the commands are in the roadmap's RAN.01 section, and
+`milestone/v0.3` is cut when v0.4 (ENA.03) starts, not before. The laws
+this acceptance ran on are where they were written during the work:
+`docs/asset-pipeline.md` (the extent, the belt's icons),
+`docs/engine-conventions.md` (the cast, the walk a key-map shape names,
+the ride as the chain the lion wrote), `docs/gameplay-mechanics.md`
+(one meet signal, every record that listens; an end asked in one order —
+states, regions, edge), and `docs/testing-and-harness.md` (which door an
+accept route is expected to reach is the level's records' business).
+
 ## 2026-12-06 — an end, in the order the records write it (RAN.01 answer 7)
 
 RAN.01 names no ending: no `A_CHANGE_LEVEL`, no `A_ODLOT`, no

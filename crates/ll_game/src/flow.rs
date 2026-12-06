@@ -832,7 +832,7 @@ pub(crate) mod tests {
     /// has been seen, the catalog lists nothing after it, so the MAIN
     /// MENU takes the run. (The chain that DOES continue — the win at
     /// the level before — is the test below, on the real catalog since
-    /// ZARIA.02 was accepted 2026-12-03 and RAN.01 2026-12-06.) The
+    /// ZARIA.02 was accepted 2026-12-03 and RAN.01 2026-12-07.) The
     /// test stands on the LAST entry the catalog carries, whatever that
     /// is today: the rule it pins is "nothing after it", not a level
     /// name. The win is also the map's memory: the level counts as
@@ -876,7 +876,7 @@ pub(crate) mod tests {
     /// ended with. Asked 2026-11-30 ("skipped until the menu and
     /// ZARIA.02 exist"), stood on two real chapters from ZARIA.02's
     /// acceptance (2026-12-03) and on three since RAN.01's
-    /// (2026-12-06) — and it walks the catalog's own order instead of
+    /// (2026-12-07) — and it walks the catalog's own order instead of
     /// naming chapters, because the rule it pins is the chain at EVERY
     /// listed chapter: a fourth chapter joins it by being listed, and
     /// the LAST listed chapter is the other test's, the one that ends

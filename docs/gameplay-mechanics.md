@@ -705,6 +705,15 @@ set-piece machine must not own it — one owner per placement, or the placement 
 **ENGINE LAW**: what it marks is a CHECKPOINT. The touch writes the crown's spot into the game's respawn point, and a life spent — at zero energy or in the pit, one law (`lose_a_life`) — starts there
 instead of the level's start. The level put the crown where reaching it costs a hop: walking past it never touches it — its picture is above his head.
 
+ONE MEET SIGNAL, ASKED OF EVERY RECORD THAT LISTENS TO IT (2026-12-06, RAN.01, its census answer 6). The `K_GEN1` ring above belongs to the meet, not to the crown: the ask goes out to every record that
+answers that signal. ZARIA's lions answer nothing and their crowns stay exactly the checkpoints above — the belt's `crown=on` switch, `crown_parts` and `AC_SHOW_CROWN` remain the engine's checkpoint
+reading, asked by that switch, and `A_TWIST` at the meet remains the turn. RAN.01's lion answers from his stand: `LEW.RAN` writes `A_MA_KORONE(1)=K_GEN1` on every one of his on-foot states, so the same
+touch puts the turned crown ON him and, from inside that state, calls the balloon his own record placed (`lew=` naming `lewran.des`) — in that level a crown is its progress token, and calling the
+balloon is all it does for him beyond the checkpoint (`Lion::call_balloon`, `combat::answer_the_crowns`, and the accepted route `ran-01-ride`, with `lion::tests::the_ride_runs_the_chain_his_own_states_author`
+running the chain from its own records). Two answers to one signal, no branch anywhere on which level is loaded — the ZARIA goldens and both ZARIA recipes are byte-identical through it. And the ask is
+not a moment: a lion who meets the crown in the air, where NO state of his answers `K_GEN1`, is not refused — the ask stands while the meet stands, and the chain opens the first tick a ground state can
+take it, because walking away from a crown he touched mid-hop is not a lost ride.
+
 ## The end of the level — the data splits the level's two vultures
 
 `SEP` at (300,450) dies as an animal does: 13 rows of its own `sep_death`, no gate. `SEP2` at (2120,200), the one above the rhino, has an `A_DEAD` of ONE row of its own walk sheet behind `K_NEVER` — a

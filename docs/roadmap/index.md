@@ -21,7 +21,7 @@ would contradict one is held to the same rule as a docs law
 | v0.0 — ZARIA.01 opening slice | ✅ tagged (historical baseline) — stated below, it is six lines of history |
 | v0.1 — ZARIA.01 complete | [v0.1.md](v0.1.md) — state kept on `milestone/v0.1` (untagged: its accept walk was not carried to the end) |
 | v0.2 — frame around the game | [v0.2.md](v0.2.md) — ✅ tagged (`v0.2`, 2026-12-03: the user declared it complete — its scope window-verified by playing; green-tested the same day) — the state is kept on `milestone/v0.2` as well |
-| v0.3 … v0.9 — the remaining 11 levels, grouped by world | [v0.3-0.9.md](v0.3-0.9.md) — ⬅ next (its work opened 2026-12-03 on ZARIA.02) |
+| v0.3 … v0.9 — the remaining 11 levels, grouped by world | [v0.3-0.9.md](v0.3-0.9.md) — v0.3's scope is MET (ZARIA.02 accepted 2026-12-03, RAN.01 accepted 2026-12-07: both green-tested at the tip — clean cook, accept recipe, goldens); ⬅ the `v0.3` tag itself waits on the user: a tag means its scope is window-verified by playing, and that half stays human. v0.4 (ENA.03 + ENA2) is the next version's work, and its census is already written |
 | v1.0 — full end to end | [v1.0.md](v1.0.md) |
 | v1.x — improvements (post-faithful) | [v1.x.md](v1.x.md) |
 

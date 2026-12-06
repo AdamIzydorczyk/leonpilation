@@ -650,7 +650,7 @@ catalog line, and runs the real binary from the staged tree — since
 2026-12-03 its first subject ZARIA.02 is accepted and listed, and the
 law needs a level the catalog has not listed; the stand-in has moved
 twice, RAN.01 from 2026-12-03 and ENA.03 since RAN.01's own acceptance
-on 2026-12-06, exactly as that test's header says it must). A recipe is
+on 2026-12-07, exactly as that test's header says it must). A recipe is
 plain data:
 
 ```sh
@@ -674,7 +674,7 @@ in `docs/gameplay-mechanics.md` — the `GEN AC_XCHG_LEVEL` door; a
 measured run frames no film, so it ends at the word). Which door the
 route reaches is the level's records' business, never the recipe's: a
 level that states no ending at all is ended by the far face of its own
-world, and `ran-01-exit` (2026-12-06) stands on that level's last
+world, and `ran-01-exit` (2026-12-07) stands on that level's last
 ground strip and walks onto it, the anchor keeping the far-face word and
 "the level's end has played". The `...` in
 the script is elision for this page only — the shipped file spells
