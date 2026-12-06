@@ -227,38 +227,38 @@ const FONTS: [(char, [u8; 7]); 39] = [
 /// and the invitation; no other words are this engine's to say.
 pub fn label(text: &str, scale: usize) -> Option<Composed> {
     let scale = scale.max(1);
-    let chars: Vec<usize> = text
+    let glyphs: Vec<usize> = text
         .chars()
-        .map(|c| {
-            let up = c.to_ascii_uppercase();
-            FONTS.iter().position(|(g, _)| *g == up).unwrap_or(FONTS.len() - 1)
+        .map(|letter| {
+            let upper = letter.to_ascii_uppercase();
+            FONTS.iter().position(|(glyph, _)| *glyph == upper).unwrap_or(FONTS.len() - 1)
         })
         .collect();
-    if chars.is_empty() {
+    if glyphs.is_empty() {
         return None;
     }
-    let cw = 6 * scale; // 5 px of grid + one px between
-    let w = cw * chars.len() - scale;
-    let h = 7 * scale;
-    let mut rgba = vec![0u8; w * h * 4];
-    for (gi, &fi) in chars.iter().enumerate() {
-        let rows = FONTS[fi].1;
-        for (ry, row) in rows.iter().enumerate() {
-            for cx in 0..5usize {
-                if row & (1 << (4 - cx)) != 0 {
-                    let px = gi * cw + cx * scale;
-                    for sy in 0..scale {
-                        let p = ((ry * scale + sy) * w + px) * 4;
-                        rgba[p] = 255;
-                        rgba[p + 1] = 255;
-                        rgba[p + 2] = 255;
-                        rgba[p + 3] = 255;
+    let cell_width = 6 * scale; // 5 px of grid + one px between
+    let width = cell_width * glyphs.len() - scale;
+    let height = 7 * scale;
+    let mut rgba = vec![0u8; width * height * 4];
+    for (letter_index, &font_index) in glyphs.iter().enumerate() {
+        let rows = FONTS[font_index].1;
+        for (row_index, row) in rows.iter().enumerate() {
+            for column in 0..5usize {
+                if row & (1 << (4 - column)) != 0 {
+                    let pixel_left = letter_index * cell_width + column * scale;
+                    for row_pixel in 0..scale {
+                        let pixel_offset = ((row_index * scale + row_pixel) * width + pixel_left) * 4;
+                        rgba[pixel_offset] = 255;
+                        rgba[pixel_offset + 1] = 255;
+                        rgba[pixel_offset + 2] = 255;
+                        rgba[pixel_offset + 3] = 255;
                     }
                 }
             }
         }
     }
-    Some(Composed { rgba, width: w, height: h, anchor: [0, 0] })
+    Some(Composed { rgba, width, height, anchor: [0, 0] })
 }
 
 #[cfg(test)]
@@ -273,11 +273,11 @@ mod tests {
         let start = label(INVITATION, 2).expect("the invitation draws");
         assert_eq!(start.width, (6 * 5 - 1) * 2, "five glyphs at the sheet's cell");
         assert_eq!(start.height, 14, "the 7-row grid at two px a row");
-        assert!(start.rgba.iter().any(|p| *p > 0), "white ink, not an empty frame");
+        assert!(start.rgba.iter().any(|byte| *byte > 0), "white ink, not an empty frame");
         let names: Vec<Composed> = ["ZARIA.01", "ENA.03", "KADMAR.07", "TUNGA2.12"]
             .iter()
-            .map(|n| label(n, 2).unwrap_or_else(|| panic!("the name {n} does not draw")))
+            .map(|name| label(name, 2).unwrap_or_else(|| panic!("the name {name} does not draw")))
             .collect();
-        assert!(names.iter().all(|n| n.rgba.iter().any(|p| *p > 0)));
+        assert!(names.iter().all(|name| name.rgba.iter().any(|byte| *byte > 0)));
     }
 }
