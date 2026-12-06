@@ -427,12 +427,12 @@ fn belka_belt_describes_the_original_interface() {
     assert!(belt.switches.is_empty(), "ZARIA.01's belt lays out, it asks for nothing");
     assert_eq!(belt.items.len(), 5, "face, lives digits, slot, count digits, fruit bowl");
     let at = |name: &str| belt.items.iter().find(|i| i.name == name).unwrap();
-    assert_eq!((at("energia.seq").x, at("energia.seq").y), (3, 158));
+    assert_eq!((at("energia.seq").left, at("energia.seq").top), (3, 158));
     assert_eq!(at("energia.seq").frames_hint, Some(10), "the one count line in the belt");
-    assert_eq!((at("cyfryd.seq").x, at("cyfryd.seq").y), (40, 173));
-    assert_eq!((at("tools.seq").x, at("tools.seq").y), (285, 165));
-    assert_eq!((at("cyfry_m.seq").x, at("cyfry_m.seq").y), (289, 168));
-    assert_eq!((at("ikoko.seq").x, at("ikoko.seq").y), (285, 165));
+    assert_eq!((at("cyfryd.seq").left, at("cyfryd.seq").top), (40, 173));
+    assert_eq!((at("tools.seq").left, at("tools.seq").top), (285, 165));
+    assert_eq!((at("cyfry_m.seq").left, at("cyfry_m.seq").top), (289, 168));
+    assert_eq!((at("ikoko.seq").left, at("ikoko.seq").top), (285, 165));
 }
 
 /// ZARIA.02's belt carries a dialect ZARIA.01's never shows: a
@@ -455,9 +455,9 @@ fn a_belt_can_carry_the_authored_switches() {
     );
     assert_eq!(belt.items.len(), 6, "the same layout plus a crown counter at its own spot");
     let at = |name: &str| belt.items.iter().find(|i| i.name == name).unwrap();
-    assert_eq!((at("energia.seq").x, at("energia.seq").y), (3, 165));
+    assert_eq!((at("energia.seq").left, at("energia.seq").top), (3, 165));
     assert_eq!(at("energia.seq").frames_hint, Some(10));
-    assert_eq!((at("crown.seq").x, at("crown.seq").y), (85, 55));
+    assert_eq!((at("crown.seq").left, at("crown.seq").top), (85, 55));
 }
 
 #[test]

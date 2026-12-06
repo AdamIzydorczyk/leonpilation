@@ -146,8 +146,8 @@ fn parse_coord(s: &str, line: usize) -> Result<i32> {
 /// videos show.
 #[derive(Clone, Debug)]
 pub struct HudItem {
-    pub x: i32,
-    pub y: i32,
+    pub left: i32,
+    pub top: i32,
     /// Art file as authored (`energia.seq`, verbatim).
     pub name: String,
     /// The optional numeric prefix before the name (`10 energia.seq`):
@@ -207,7 +207,7 @@ pub fn parse_hud(text: &str) -> Result<Belt> {
         let (x, y) = pending
             .take()
             .ok_or(FormatError::Text { line: lineno, reason: "art line without a preceding coordinate".into() })?;
-        items.push(HudItem { x, y, name: name.to_owned(), frames_hint });
+        items.push(HudItem { left: x, top: y, name: name.to_owned(), frames_hint });
     }
     Ok(Belt { items, switches })
 }

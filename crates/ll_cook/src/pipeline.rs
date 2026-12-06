@@ -1846,7 +1846,7 @@ fn bake_hud(
         // from the reference block's records (`belt_art`,
         // `INTERFACE_DIGITS`), which is what RAN.01's `litm.seq` line
         // asked for on 2026-12-06.
-        let Some((tree, record, borrow)) = belt_art(stem, item.x, etapy_cd, etapy_hd, opts.level) else {
+        let Some((tree, record, borrow)) = belt_art(stem, item.left, etapy_cd, etapy_hd, opts.level) else {
             log::warn!("{}'s belt names {} — no such art in either ETAPY tree", opts.level, item.name);
             continue;
         };
@@ -1855,7 +1855,7 @@ fn bake_hud(
                 "{}'s belt names {} — the interface digits are one font, taking {} from {}",
                 opts.level,
                 item.name,
-                INTERFACE_DIGITS[digit_kind(stem, item.x).unwrap_or(0)],
+                INTERFACE_DIGITS[digit_kind(stem, item.left).unwrap_or(0)],
                 from
             );
         }
@@ -1907,7 +1907,7 @@ fn bake_hud(
             size: SizeU32 { width: canvas_w as u32, height: height as u32 },
             frames,
         });
-        manifest.hud.push(crate::manifest::HudItem { sheet: sheet_name, left: item.x, top: item.y });
+        manifest.hud.push(crate::manifest::HudItem { sheet: sheet_name, left: item.left, top: item.top });
         baked += 1;
     }
     Ok(baked)

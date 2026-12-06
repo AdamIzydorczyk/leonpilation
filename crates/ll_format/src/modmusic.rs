@@ -357,7 +357,7 @@ impl Voice {
 
 /// The song position and the voices: everything a pass needs.
 struct Player<'m> {
-    m: &'m Module<'m>,
+    module: &'m Module<'m>,
     order: usize,
     row: usize,
     tick: usize,
@@ -386,7 +386,7 @@ const MAX_VOL: i32 = 64;
 impl<'m> Player<'m> {
     fn new(m: &'m Module<'m>) -> Self {
         Self {
-            m,
+            module: m,
             order: 0,
             row: 0,
             tick: 0,
@@ -404,7 +404,7 @@ impl<'m> Player<'m> {
     }
 
     fn pattern(&self) -> usize {
-        usize::from(self.m.positions[self.order])
+        usize::from(self.module.positions[self.order])
     }
 
     /// Start (or restart) a voice on a sample at a period. An
@@ -415,7 +415,7 @@ impl<'m> Player<'m> {
         let v = &mut self.voices[c];
         if carried {
             v.sample = instrument;
-            let authored = i32::from(self.m.samples[usize::from(instrument) - 1].volume);
+            let authored = i32::from(self.module.samples[usize::from(instrument) - 1].volume);
             v.volume = u8::try_from(if authored == 0 { MAX_VOL } else { authored }).unwrap_or(64);
         }
         v.period = period;
@@ -427,7 +427,7 @@ impl<'m> Player<'m> {
 
     /// A named instrument the module actually carries.
     fn has_instrument(&self, instrument: u8) -> bool {
-        instrument > 0 && usize::from(instrument) <= self.m.samples.len()
+        instrument > 0 && usize::from(instrument) <= self.module.samples.len()
     }
 
     fn volume_slide(&mut self, c: usize, param: u8) {
@@ -445,8 +445,8 @@ impl<'m> Player<'m> {
             return;
         }
         let pat = self.pattern();
-        for c in 0..self.m.channels {
-            let n = self.m.note(pat, self.row, c);
+        for c in 0..self.module.channels {
+            let n = self.module.note(pat, self.row, c);
             // Parameter memory. A fully blank cell is "no effect" — an
             // arpeggio does NOT continue through it.
             let memorized = n.effect <= 0x0A || n.effect == 0x0C || n.effect == 0x0E;
@@ -538,7 +538,7 @@ impl<'m> Player<'m> {
             self.voices[c].sample = instrument;
             if period == 0 {
                 // An instrument change alone only re-tunes the NEXT note.
-                let authored = i32::from(self.m.samples[usize::from(instrument) - 1].volume);
+                let authored = i32::from(self.module.samples[usize::from(instrument) - 1].volume);
                 self.voices[c].volume = u8::try_from(if authored == 0 { MAX_VOL } else { authored }).unwrap_or(64);
             }
         }
@@ -576,7 +576,7 @@ impl<'m> Player<'m> {
         // delayed one kicks the voice now; 1/2 kick at the OLD period.
         if period > 0 {
             let index = note_index(period);
-            let tuned = if index >= 0 { note_period(index, self.voices[c].fine_of(self.m)) } else { period };
+            let tuned = if index >= 0 { note_period(index, self.voices[c].fine_of(self.module)) } else { period };
             if effect == 3 || effect == 5 {
                 self.voices[c].target = tuned;
                 self.voices[c].porta = 3;
@@ -659,7 +659,7 @@ impl<'m> Player<'m> {
             2 => usize::from(param & 0x0F),
             _ => 0,
         };
-        let fine = self.voices[c].fine_of(self.m);
+        let fine = self.voices[c].fine_of(self.module);
         let v = &mut self.voices[c];
         if v.period != 0 && v.sample != 0 {
             let index = note_index(v.period);
@@ -714,7 +714,7 @@ impl<'m> Player<'m> {
             None => self.order + 1,
         };
         self.row = self.break_row.take().unwrap_or(0);
-        if self.order >= self.m.positions.len() {
+        if self.order >= self.module.positions.len() {
             self.order = 0;
         }
         if self.row >= 64 {
@@ -739,13 +739,13 @@ impl<'m> Player<'m> {
         for _ in 0..frames {
             let mut left = 0i32;
             let mut right = 0i32;
-            for c in 0..self.m.channels {
+            for c in 0..self.module.channels {
                 let sidx = usize::from(self.voices[c].sample);
                 let v = &mut self.voices[c];
                 if !v.active || v.cut || v.period == 0 || sidx == 0 || v.inc == 0 {
                     continue;
                 }
-                let s = &self.m.samples[sidx - 1];
+                let s = &self.module.samples[sidx - 1];
                 if s.data.is_empty() {
                     continue;
                 }
