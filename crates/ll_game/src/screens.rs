@@ -73,12 +73,12 @@ pub(crate) fn screen_rows(screen: menu::Screen) -> usize {
 /// Upload one composed picture of the map as a window-side `Paint`,
 /// anchor and all: every placed menu picture keeps the record's own
 /// place.
-fn up(renderer: &mut ll_render::Renderer, name: &str, c: &menu::Composed) -> Paint {
+fn up(renderer: &mut ll_render::Renderer, name: &str, composed: &menu::Composed) -> Paint {
     Paint {
-        tex: renderer.upload_rgba(name, c.w as u32, c.h as u32, &c.rgba),
-        w: c.w as u32,
-        h: c.h as u32,
-        anchor: c.anchor,
+        tex: renderer.upload_rgba(name, composed.w as u32, composed.h as u32, &composed.rgba),
+        w: composed.w as u32,
+        h: composed.h as u32,
+        anchor: composed.anchor,
     }
 }
 
@@ -131,17 +131,20 @@ fn arrows_paint(renderer: &mut ll_render::Renderer, art: &menu::Art, entries: &[
 
 /// One word of a screen as the records carry it: its plain frame and
 /// its emphasized one, `None` where the record does not.
-fn word_paint(renderer: &mut ll_render::Renderer, w: &menu::WordArt, tag: &str) -> (Option<Paint>, Option<Paint>) {
-    (w.plain.as_ref().map(|c| up(renderer, tag, c)), w.emphasis.as_ref().map(|c| up(renderer, &format!("{tag}-em"), c)))
+fn word_paint(renderer: &mut ll_render::Renderer, word: &menu::WordArt, tag: &str) -> (Option<Paint>, Option<Paint>) {
+    (
+        word.plain.as_ref().map(|c| up(renderer, tag, c)),
+        word.emphasis.as_ref().map(|c| up(renderer, &format!("{tag}-em"), c)),
+    )
 }
 
 /// A value pair (the `TRUDN`/`TAKNIE` records) as screen parts.
-fn value_paint(renderer: &mut ll_render::Renderer, v: &menu::ValueArt, tag: &str) -> ValuePaint {
-    let (off, off_em) = match v.off.as_ref() {
+fn value_paint(renderer: &mut ll_render::Renderer, value: &menu::ValueArt, tag: &str) -> ValuePaint {
+    let (off, off_em) = match value.off.as_ref() {
         Some(w) => word_paint(renderer, w, &format!("{tag}-off")),
         None => (None, None),
     };
-    let (on, on_em) = match v.on.as_ref() {
+    let (on, on_em) = match value.on.as_ref() {
         Some(w) => word_paint(renderer, w, &format!("{tag}-on")),
         None => (None, None),
     };
@@ -656,9 +659,19 @@ impl Game {
     /// frame carries no word either). Where the record is not, a sheet
     /// label at the fallback place, chosen it blinks, the only cue a
     /// pictureless map can give.
-    fn arrow_base(sprites: &mut Vec<Sprite>, band: &Band, paint: &MenuPaint, a: &ArrowPaint, i: usize, press: &Press) {
-        let standing_art =
-            if press.invitation && !press.chosen { a.start.as_ref().or(a.pose.as_ref()) } else { a.pose.as_ref() };
+    fn arrow_base(
+        sprites: &mut Vec<Sprite>,
+        band: &Band,
+        paint: &MenuPaint,
+        arrow: &ArrowPaint,
+        i: usize,
+        press: &Press,
+    ) {
+        let standing_art = if press.invitation && !press.chosen {
+            arrow.start.as_ref().or(arrow.pose.as_ref())
+        } else {
+            arrow.pose.as_ref()
+        };
         let spot = menu::FALLBACK_ARROW_SPOTS[i % menu::FALLBACK_ARROW_SPOTS.len()];
         if let Some(p) = standing_art {
             let shift = if press.chosen { menu::PRESS_SHIFT } else { [0, 0] };
@@ -667,7 +680,7 @@ impl Game {
             if let Some(l) = paint.invitation.as_ref() {
                 place_label(sprites, l, band, spot, true);
             }
-        } else if let Some(l) = a.label.as_ref()
+        } else if let Some(l) = arrow.label.as_ref()
             && (!press.chosen || press.blink)
         {
             place_label(sprites, l, band, spot, true);
@@ -681,8 +694,8 @@ impl Game {
     /// menu should be foreground, not be cover by arrows", the same
     /// day). The arrow's own half of the press — the standing pose,
     /// shifted — stands in `arrow_base`; the name is this half.
-    fn arrow_name(sprites: &mut Vec<Sprite>, band: &Band, a: &ArrowPaint) {
-        if let Some(p) = a.name.as_ref() {
+    fn arrow_name(sprites: &mut Vec<Sprite>, band: &Band, arrow: &ArrowPaint) {
+        if let Some(p) = arrow.name.as_ref() {
             place(sprites, p, band, [0, 0]);
         }
     }
@@ -871,8 +884,15 @@ impl Game {
     /// both standing exactly where the record drew them — so a row at
     /// its top step is the record's picture pixel for pixel, and only a
     /// row below it shows anything the engine decided.
-    fn draw_slider(sprites: &mut Vec<Sprite>, s: &ScreenPaint, band: &Band, track: usize, level: u32, asking: bool) {
-        let (Some(full), Some(empty)) = (s.bar_full.as_ref(), s.bar_empty.as_ref()) else { return };
+    fn draw_slider(
+        sprites: &mut Vec<Sprite>,
+        screen: &ScreenPaint,
+        band: &Band,
+        track: usize,
+        level: u32,
+        asking: bool,
+    ) {
+        let (Some(full), Some(empty)) = (screen.bar_full.as_ref(), screen.bar_empty.as_ref()) else { return };
         let [tx0, tx1, ty] = menu::OPTION_TRACKS[track];
         let (wide, h) = (full.w as i32, menu::OPTION_BAR_H);
         let (fill, y) = (menu::slider_fill(level, tx0, tx1).min(wide), ty - h / 2);
@@ -888,12 +908,12 @@ impl Game {
         if fill < wide {
             sprites.push(quad(empty, fill, tx0 + fill, wide - fill));
         }
-        // The record's own knob, stood AT the filled edge: `SCROLL.SEQ`
+        // The record'screen own knob, stood AT the filled edge: `SCROLL.SEQ`
         // is anchored at its own middle (pinned by
         // `the_option_words_are_the_pairs_the_form_asks_for`), so the
         // spot is where its middle stands. A chosen row holds the
-        // record's emphasized knob, as every chosen word does.
-        let knob = if asking { s.knob_em.as_ref() } else { s.knob.as_ref() };
+        // record'screen emphasized knob, as every chosen word does.
+        let knob = if asking { screen.knob_em.as_ref() } else { screen.knob.as_ref() };
         if let Some(k) = knob {
             place(sprites, k, band, [(tx0 + fill).min(tx1), ty]);
         }
@@ -1006,8 +1026,8 @@ impl Game {
 /// Is a point inside a rectangle on the map's 320×200 band. The map's
 /// asks are answered by the picture's region — the same rectangle the
 /// frame draws — so a hit test and a draw can never drift apart.
-pub(crate) fn inside(r: (f32, f32, f32, f32), pt: [f32; 2]) -> bool {
-    pt[0] >= r.0 && pt[0] < r.0 + r.2 && pt[1] >= r.1 && pt[1] < r.1 + r.3
+pub(crate) fn inside(rect: (f32, f32, f32, f32), pt: [f32; 2]) -> bool {
+    pt[0] >= rect.0 && pt[0] < rect.0 + rect.2 && pt[1] >= rect.1 && pt[1] < rect.1 + rect.3
 }
 
 /// What a row's value is worth as a bar level: a switch is silence or
