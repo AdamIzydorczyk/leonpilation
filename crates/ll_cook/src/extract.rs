@@ -63,36 +63,41 @@ pub struct VendoredRecord {
 /// write the manifest. Returns it for the CLI to report.
 pub fn extract(container: &Path, out: &Path) -> Result<ExtractManifest> {
     let raw = std::fs::read(container).with_context(|| format!("reading {}", container.display()))?;
-    let c = llrs::Container::parse(&raw).with_context(|| format!("parsing {}", container.display()))?;
+    let parsed = llrs::Container::parse(&raw).with_context(|| format!("parsing {}", container.display()))?;
 
     let mut manifest = ExtractManifest {
         container: container_name(container),
         size: raw.len() as u64,
         sha256: sha256::hex(&raw),
-        what: format!("llrs container, {} records", c.actual()),
+        what: format!("llrs container, {} records", parsed.actual()),
         records: Vec::new(),
     };
 
     // Deterministic order, whatever order the slots came in.
-    let mut slots: Vec<&llrs::Slot> = c.slots().iter().filter(|s| s.name.is_some()).collect();
-    slots.sort_by_key(|s| s.name.clone().unwrap().to_ascii_lowercase());
+    let mut slots: Vec<&llrs::Slot> = parsed.slots().iter().filter(|slot| slot.name.is_some()).collect();
+    slots.sort_by_key(|slot| slot.name.clone().unwrap().to_ascii_lowercase());
 
     let mut seen: Vec<String> = Vec::new();
     for slot in slots {
         let name = slot.name.clone().unwrap();
         let file = record_file_name(&name)?;
-        if seen.iter().any(|s| s.eq_ignore_ascii_case(&file)) {
+        if seen.iter().any(|kept| kept.eq_ignore_ascii_case(&file)) {
             return Err(anyhow!("record names {name:?} collide after sanitising to {file:?}"));
         }
         seen.push(file.clone());
         let dir = if file.to_ascii_lowercase().ends_with(".des") { "des" } else { "records" };
         let rel = format!("{dir}/{file}");
-        let payload = c.payload(slot).with_context(|| format!("record {name}"))?;
+        let payload = parsed.payload(slot).with_context(|| format!("record {name}"))?;
         let path = out.join(&rel);
         std::fs::create_dir_all(path.parent().unwrap())
             .with_context(|| format!("creating {}", path.parent().unwrap().display()))?;
         std::fs::write(&path, payload).with_context(|| format!("writing {rel}"))?;
-        manifest.records.push(VendoredRecord { name, out: rel, bytes: payload.len() as u64, what: describe(&c, slot) });
+        manifest.records.push(VendoredRecord {
+            name,
+            out: rel,
+            bytes: payload.len() as u64,
+            what: describe(&parsed, slot),
+        });
     }
 
     let ron =
@@ -169,12 +174,12 @@ pub fn parse_slice_spec(arg: &str) -> Result<SliceSpec> {
 
 /// Resolve a `BLOCK/RECORD` path through nested index blocks: every step
 /// after the first is looked for inside the block before it.
-fn record_slot(c: &llrs::Container, path: &str) -> Result<llrs::Slot> {
-    let mut steps = path.split('/').map(str::trim).filter(|s| !s.is_empty());
+fn record_slot(parsed: &llrs::Container, path: &str) -> Result<llrs::Slot> {
+    let mut steps = path.split('/').map(str::trim).filter(|step| !step.is_empty());
     let first = steps.next().ok_or_else(|| anyhow!("empty record path"))?;
-    let mut slot = c.find(first).cloned().ok_or_else(|| anyhow!("no record {first:?} in the container"))?;
+    let mut slot = parsed.find(first).cloned().ok_or_else(|| anyhow!("no record {first:?} in the container"))?;
     for step in steps {
-        slot = c.block_find(&slot, step)?.ok_or_else(|| anyhow!("no record {step:?} inside {:?}", slot.name))?;
+        slot = parsed.block_find(&slot, step)?.ok_or_else(|| anyhow!("no record {step:?} inside {:?}", slot.name))?;
     }
     Ok(slot)
 }
@@ -182,7 +187,7 @@ fn record_slot(c: &llrs::Container, path: &str) -> Result<llrs::Slot> {
 /// How a container is named in a manifest: by file name, never by a path
 /// that only makes sense on the machine that read it.
 pub fn container_name(path: &Path) -> String {
-    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.display().to_string())
+    path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_else(|| path.display().to_string())
 }
 
 /// Write the named slices verbatim under `out` and merge them into
@@ -191,7 +196,7 @@ pub fn container_name(path: &Path) -> String {
 /// from two originals share one honest manifest.
 pub fn extract_slices(container: &Path, out: &Path, specs: &[SliceSpec]) -> Result<FixtureManifest> {
     let raw = std::fs::read(container).with_context(|| format!("reading {}", container.display()))?;
-    let c = llrs::Container::parse(&raw).with_context(|| format!("parsing {}", container.display()))?;
+    let parsed = llrs::Container::parse(&raw).with_context(|| format!("parsing {}", container.display()))?;
     let name = container_name(container);
 
     let mut source = FixtureSource {
@@ -201,8 +206,8 @@ pub fn extract_slices(container: &Path, out: &Path, specs: &[SliceSpec]) -> Resu
         slices: Vec::new(),
     };
     for spec in specs {
-        let slot = record_slot(&c, &spec.record).with_context(|| format!("record {} of {}", spec.record, name))?;
-        let payload = c.payload(&slot).with_context(|| format!("record {} of {}", spec.record, name))?;
+        let slot = record_slot(&parsed, &spec.record).with_context(|| format!("record {} of {}", spec.record, name))?;
+        let payload = parsed.payload(&slot).with_context(|| format!("record {} of {}", spec.record, name))?;
         let path = out.join(&spec.out);
         std::fs::create_dir_all(path.parent().unwrap())
             .with_context(|| format!("creating {}", path.parent().unwrap().display()))?;
@@ -213,17 +218,17 @@ pub fn extract_slices(container: &Path, out: &Path, specs: &[SliceSpec]) -> Resu
             offset: slot.data_off as u64,
             bytes: payload.len() as u64,
             sha256: sha256::hex(payload),
-            what: describe(&c, &slot),
+            what: describe(&parsed, &slot),
         });
     }
 
     let path = out.join(FIXTURES_FILE);
     let mut manifest = match std::fs::read_to_string(&path) {
         Ok(text) => ron::from_str::<FixtureManifest>(&text).with_context(|| format!("reading {}", path.display()))?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+        Err(cause) if cause.kind() == std::io::ErrorKind::NotFound => {
             FixtureManifest { format_version: FIXTURES_VERSION, sources: Vec::new() }
         }
-        Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
+        Err(cause) => return Err(cause).with_context(|| format!("reading {}", path.display())),
     };
     if manifest.format_version != FIXTURES_VERSION {
         return Err(anyhow!(
@@ -233,20 +238,20 @@ pub fn extract_slices(container: &Path, out: &Path, specs: &[SliceSpec]) -> Resu
             FIXTURES_VERSION
         ));
     }
-    let written: Vec<String> = source.slices.iter().map(|s| s.out.clone()).collect();
-    match manifest.sources.iter_mut().find(|s| s.container == name) {
+    let written: Vec<String> = source.slices.iter().map(|slice| slice.out.clone()).collect();
+    match manifest.sources.iter_mut().find(|source| source.container == name) {
         Some(existing) => {
             existing.size = source.size;
             existing.sha256 = source.sha256.clone();
-            existing.slices.retain(|s| !written.contains(&s.out));
+            existing.slices.retain(|slice| !written.contains(&slice.out));
             existing.slices.append(&mut source.slices);
         }
         None => manifest.sources.push(source),
     }
-    for s in &mut manifest.sources {
-        s.slices.sort_by(|a, b| a.out.cmp(&b.out));
+    for source in &mut manifest.sources {
+        source.slices.sort_by(|first, second| first.out.cmp(&second.out));
     }
-    manifest.sources.sort_by(|a, b| a.container.cmp(&b.container));
+    manifest.sources.sort_by(|first, second| first.container.cmp(&second.container));
 
     let ron_text = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
         .with_context(|| format!("serialising {FIXTURES_FILE}"))?;
@@ -262,7 +267,7 @@ fn record_file_name(name: &str) -> Result<String> {
     let file: String = name
         .trim()
         .chars()
-        .map(|ch| if ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-') { ch } else { '_' })
+        .map(|letter| if letter.is_ascii_alphanumeric() || matches!(letter, '.' | '_' | '-') { letter } else { '_' })
         .collect();
     if file.is_empty() || file == "." || file == ".." {
         return Err(anyhow!("record name {name:?} has no usable file name"));
@@ -273,26 +278,26 @@ fn record_file_name(name: &str) -> Result<String> {
 /// One line on what a record is, read from its own bytes — never a
 /// guess dressed as a fact. A nested index block is named by what it
 /// points at, because that is what its bytes are.
-fn describe(c: &llrs::Container, slot: &llrs::Slot) -> String {
+fn describe(parsed: &llrs::Container, slot: &llrs::Slot) -> String {
     if slot.id == 2
-        && let Ok(block) = c.block(slot)
+        && let Ok(block) = parsed.block(slot)
     {
-        let mut names: Vec<String> = block.iter().filter_map(|r| r.name.clone()).collect();
+        let mut names: Vec<String> = block.iter().filter_map(|record| record.name.clone()).collect();
         names.sort();
         names.dedup();
         return format!("nested index block of {} records naming {}", block.len(), names.join(", "));
     }
-    let Ok(payload) = c.payload(slot) else {
+    let Ok(payload) = parsed.payload(slot) else {
         return "record with an out-of-range payload".to_owned();
     };
     if let Ok(text) = std::str::from_utf8(payload) {
-        if let Ok(d) = des::LevelDes::parse(text) {
-            if let Some(dir) = d.get("dir") {
+        if let Ok(descriptor) = des::LevelDes::parse(text) {
+            if let Some(dir) = descriptor.get("dir") {
                 return format!("level descriptor record (dir={dir})");
             }
-            return format!("key=value text record, {} keys", d.entries.len());
+            return format!("key=value text record, {} keys", descriptor.entries.len());
         }
-        let first = text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+        let first = text.lines().map(str::trim).find(|line| !line.is_empty()).unwrap_or("");
         let first: String = first.chars().take(48).collect();
         return format!("text record, first line: {first}");
     }
@@ -313,21 +318,21 @@ mod tests {
     /// `ll_format::llrs`'s module doc, three records with a gap
     /// between them, the slot table padded to capacity.
     fn container() -> (Vec<u8>, Vec<(&'static str, &'static [u8])>) {
-        let recs: Vec<(&'static str, &'static [u8])> = vec![
+        let records: Vec<(&'static str, &'static [u8])> = vec![
             ("ZARIA1.DES", b"dir=zaria.99\npozycja=1,2\n"),
             ("ENG", b"NEW GAME|LOAD|\n"),
             ("BELKA.DES", b"3,158\n10 energia.seq\n"),
         ];
         let header_len = 0x14usize;
         let slot_len = 26usize;
-        let cap = recs.len();
+        let cap = records.len();
         let data_start = header_len + slot_len * cap;
         let mut offsets = Vec::with_capacity(cap);
         let mut size = data_start;
-        for (i, (_, payload)) in recs.iter().enumerate() {
+        for (index, (_, payload)) in records.iter().enumerate() {
             // A gap before each record: offsets are absolute, nothing
             // may assume contiguity.
-            size += 7 + i * 5;
+            size += 7 + index * 5;
             offsets.push(size);
             size += payload.len();
         }
@@ -336,17 +341,17 @@ mod tests {
         bytes[4..8].copy_from_slice(&1u32.to_le_bytes());
         bytes[8..12].copy_from_slice(&(cap as u32).to_le_bytes());
         bytes[16..20].copy_from_slice(&(cap as u32).to_le_bytes());
-        for (i, (name, _)) in recs.iter().enumerate() {
-            let at = header_len + slot_len * i;
+        for (index, (name, _)) in records.iter().enumerate() {
+            let at = header_len + slot_len * index;
             bytes[at..at + 14][..name.len()].copy_from_slice(name.as_bytes());
             bytes[at + 14..at + 18].copy_from_slice(&1u32.to_le_bytes());
-            bytes[at + 18..at + 22].copy_from_slice(&(offsets[i] as u32).to_le_bytes());
-            bytes[at + 22..at + 26].copy_from_slice(&(recs[i].1.len() as u32).to_le_bytes());
+            bytes[at + 18..at + 22].copy_from_slice(&(offsets[index] as u32).to_le_bytes());
+            bytes[at + 22..at + 26].copy_from_slice(&(records[index].1.len() as u32).to_le_bytes());
         }
-        for (i, (_, payload)) in recs.iter().enumerate() {
-            bytes[offsets[i]..offsets[i] + payload.len()].copy_from_slice(payload);
+        for (index, (_, payload)) in records.iter().enumerate() {
+            bytes[offsets[index]..offsets[index] + payload.len()].copy_from_slice(payload);
         }
-        (bytes, recs)
+        (bytes, records)
     }
 
     /// The same grammar with one nested index block: a top-level record
@@ -399,32 +404,33 @@ mod tests {
     #[test]
     fn extract_writes_each_record_verbatim_and_a_manifest_that_names_it() {
         let dir = stage("verbatim");
-        let (bytes, recs) = container();
+        let (bytes, records) = container();
         let src = dir.join("CONTAINER");
         std::fs::write(&src, &bytes).unwrap();
 
-        let m = extract(&src, &dir.join("out")).expect("the staged container extracts");
-        assert_eq!(m.size, bytes.len() as u64);
-        assert_eq!(m.sha256.len(), 64, "a lowercase SHA-256 hex digest");
-        assert_eq!(m.records.len(), 3);
+        let manifest = extract(&src, &dir.join("out")).expect("the staged container extracts");
+        assert_eq!(manifest.size, bytes.len() as u64);
+        assert_eq!(manifest.sha256.len(), 64, "a lowercase SHA-256 hex digest");
+        assert_eq!(manifest.records.len(), 3);
 
-        for (name, payload) in &recs {
-            let rec = m.records.iter().find(|r| r.name == *name).unwrap_or_else(|| panic!("{name}"));
-            let written = std::fs::read(dir.join("out").join(&rec.out)).unwrap();
+        for (name, payload) in &records {
+            let written_record =
+                manifest.records.iter().find(|entry| entry.name == *name).unwrap_or_else(|| panic!("{name}"));
+            let written = std::fs::read(dir.join("out").join(&written_record.out)).unwrap();
             assert_eq!(written, *payload, "{name} is a verbatim slice, not a re-encoding");
-            assert_eq!(rec.bytes, payload.len() as u64);
+            assert_eq!(written_record.bytes, payload.len() as u64);
             let expect = if name.ends_with(".DES") { "des/" } else { "records/" };
-            assert!(rec.out.starts_with(expect), "{name} → {}", rec.out);
-            assert!(!rec.what.is_empty());
+            assert!(written_record.out.starts_with(expect), "{name} → {}", written_record.out);
+            assert!(!written_record.what.is_empty());
         }
-        let des_rec = m.records.iter().find(|r| r.name == "ZARIA1.DES").unwrap();
-        assert_eq!(des_rec.what, "level descriptor record (dir=zaria.99)");
+        let des_record = manifest.records.iter().find(|entry| entry.name == "ZARIA1.DES").unwrap();
+        assert_eq!(des_record.what, "level descriptor record (dir=zaria.99)");
 
         // The manifest parses back with the strictest reading.
         let text = std::fs::read_to_string(dir.join("out/MANIFEST.ron")).unwrap();
         let parsed: ExtractManifest = ron::from_str(&text).expect("MANIFEST.ron round-trips");
         assert_eq!(parsed.records.len(), 3);
-        assert_eq!(parsed.sha256, m.sha256);
+        assert_eq!(parsed.sha256, manifest.sha256);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -450,20 +456,20 @@ mod tests {
 
         let src = dir.join("LEVELDES");
         std::fs::write(&src, &bytes).unwrap();
-        let m = extract(&src, &dir.join("out")).expect("the staged container extracts");
-        let eng = m.records.iter().find(|r| r.name == "ENG").expect("ENG");
-        assert_eq!(eng.what, "nested index block of 1 records naming ZARIA1.DES");
-        assert!(eng.out.starts_with("records/"), "a block is not a .des: {}", eng.out);
+        let manifest = extract(&src, &dir.join("out")).expect("the staged container extracts");
+        let block_record = manifest.records.iter().find(|entry| entry.name == "ENG").expect("ENG");
+        assert_eq!(block_record.what, "nested index block of 1 records naming ZARIA1.DES");
+        assert!(block_record.out.starts_with("records/"), "a block is not a .des: {}", block_record.out);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn slice_arguments_are_read_or_refused() {
-        let s = parse_slice_spec("LEW.ZAR/WALK.SEQ=animacje/walk.seq").unwrap();
-        assert_eq!((s.record.as_str(), s.out.as_str()), ("LEW.ZAR/WALK.SEQ", "animacje/walk.seq"));
+        let spec = parse_slice_spec("LEW.ZAR/WALK.SEQ=animacje/walk.seq").unwrap();
+        assert_eq!((spec.record.as_str(), spec.out.as_str()), ("LEW.ZAR/WALK.SEQ", "animacje/walk.seq"));
         // An output path may hold directories; the split is the first `=`.
-        let s = parse_slice_spec("ZARIA.MOD=sound/zaria.mod").unwrap();
-        assert_eq!(s.out, "sound/zaria.mod");
+        let spec = parse_slice_spec("ZARIA.MOD=sound/zaria.mod").unwrap();
+        assert_eq!(spec.out, "sound/zaria.mod");
         assert!(parse_slice_spec("ZARIA.MOD").is_err(), "an output path is not optional");
         assert!(parse_slice_spec("=sound/zaria.mod").is_err(), "nor is a record name");
     }
@@ -482,9 +488,9 @@ mod tests {
         let out = dir.join("fixtures");
         let specs = [parse_slice_spec("ENG/ZARIA1.DES=text/zaria1.des").unwrap()];
 
-        let m = extract_slices(&src, &out, &specs).expect("the staged record slices");
-        assert_eq!(m.sources.len(), 1);
-        let source = &m.sources[0];
+        let manifest = extract_slices(&src, &out, &specs).expect("the staged record slices");
+        assert_eq!(manifest.sources.len(), 1);
+        let source = &manifest.sources[0];
         assert_eq!(source.container, "CONTAINER");
         assert_eq!(source.size, bytes.len() as u64);
         assert_eq!(source.sha256, sha256::hex(&bytes));
@@ -527,10 +533,10 @@ mod tests {
             .expect("the first container again");
 
         let text = std::fs::read_to_string(out.join(FIXTURES_FILE)).unwrap();
-        let m: FixtureManifest = ron::from_str(&text).expect("one manifest, two sources");
-        let names: Vec<&str> = m.sources.iter().map(|s| s.container.as_str()).collect();
+        let manifest: FixtureManifest = ron::from_str(&text).expect("one manifest, two sources");
+        let names: Vec<&str> = manifest.sources.iter().map(|source| source.container.as_str()).collect();
         assert_eq!(names, ["ANIMACJE", "SOUND"], "a stable order, whatever the calls'");
-        let total: usize = m.sources.iter().map(|s| s.slices.len()).sum();
+        let total: usize = manifest.sources.iter().map(|source| source.slices.len()).sum();
         assert_eq!(total, 2, "two records, not three: the re-take replaced its own");
         assert!(std::fs::read(out.join("records/eng")).is_ok());
         assert!(std::fs::read(out.join("records/belka")).is_ok());
