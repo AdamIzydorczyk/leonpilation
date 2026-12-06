@@ -444,7 +444,7 @@ fn the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line() {
 
     // The rows play: through the bend nothing throws, and the
     // release lands on the record's own recoil row (row 5 of six).
-    let sag: f32 = obj.anims[2].timeline[..4].iter().map(|(_, d, _)| row_seconds(*d, TIME_FEED_SCALE)).sum();
+    let sag: f32 = obj.anims[2].timeline[..4].iter().map(|(_, delay, _)| row_seconds(*delay, TIME_FEED_SCALE)).sum();
     let recoil = row_seconds(200, TIME_FEED_SCALE);
     let cycle = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
     let mut thrown_at = None;
@@ -1281,7 +1281,7 @@ fn berlo_branch(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::Poi
         .ground
         .polylines
         .iter()
-        .find(|polyline| polyline.first().is_some_and(|p0| p0.left == 1_718 && p0.top == 215))
+        .find(|polyline| polyline.first().is_some_and(|first| first.left == 1_718 && first.top == 215))
         .expect("ZARIA.02 writes the branch under its BERLO from (1718,215)")
 }
 
@@ -1459,7 +1459,7 @@ fn top_path(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI3
         .ground
         .polylines
         .iter()
-        .find(|polyline| polyline.first().is_some_and(|p0| p0.left == 859))
+        .find(|polyline| polyline.first().is_some_and(|first| first.left == 859))
         .expect("ZARIA.02 writes its top path from (859,283)")
 }
 
@@ -1470,7 +1470,7 @@ fn walkway_ground(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::P
         .ground
         .polylines
         .iter()
-        .find(|polyline| polyline.first().is_some_and(|p0| p0.left == 1294))
+        .find(|polyline| polyline.first().is_some_and(|first| first.left == 1294))
         .expect("ZARIA.02 draws its walkway from (1294,569)")
 }
 
@@ -1931,7 +1931,7 @@ fn zaria02_stair(
     std::collections::BTreeMap<usize, crate::plant_art::PlantArt>,
 ) {
     let pictures: std::collections::BTreeMap<usize, crate::plant_art::PlantArt> =
-        zaria02_plants(level).iter().map(|(index, _, a)| (*index, a.clone())).collect();
+        zaria02_plants(level).iter().map(|(index, _, art)| (*index, art.clone())).collect();
     let plans = crate::plant_throw::measure(level, &pictures);
     let index_at = |line: i32| -> usize {
         level
@@ -1964,7 +1964,7 @@ fn chain_fall(
     let world_width = level.level.world_size.width as f32;
     let mut terrain = zaria02_terrain(level);
     let plants = zaria02_plants(level);
-    let arts: Vec<crate::plant_art::PlantArt> = plants.iter().map(|(_, _, a)| a.clone()).collect();
+    let arts: Vec<crate::plant_art::PlantArt> = plants.iter().map(|(_, _, art)| art.clone()).collect();
     let bodies: Vec<&PlacedObject> = plants.iter().map(|(_, object, _)| *object).collect();
     let mut gadgets: Vec<Gadget> = Vec::new();
     for (gi, (index, obj, _)) in plants.iter().enumerate() {
@@ -2145,7 +2145,7 @@ fn rope_state_for_key(obj: &PlacedObject, key: &str) -> usize {
     let target = obj.anims[0]
         .transitions
         .iter()
-        .find(|(_, c)| c == key)
+        .find(|(_, written_key)| written_key == key)
         .map(|(props, _)| props.clone())
         .unwrap_or_else(|| panic!("the record writes no key {key}"));
     obj.anims
@@ -2335,7 +2335,7 @@ fn the_ropes_three_deflections_answer_three_places() {
                     .transitions
                     .iter()
                     .find(|(props, _)| *props == obj.anims[state].state)
-                    .map(|(_, c)| c.as_str())
+                    .map(|(_, written_key)| written_key.as_str())
                     .unwrap()
             ),
             "at x={across} the engine asks {asked} — the format whose bend stands there draws state {state} (`{}`), bend {:?}",
@@ -2447,8 +2447,8 @@ fn a_signs_number_answers_with_the_branch_it_stands_beside() {
     let (upper_sign, middle_sign, lower_sign) =
         (at("ZTABL", 1090, 235), at("ZTABL", 1090, 390), at("ZTABL", 1310, 545));
     let branches = [top, middle, lower];
-    let distance = |a: usize, b: usize| {
-        let (first, second) = (&manifest.objects[a], &manifest.objects[b]);
+    let distance = |first_index: usize, second_index: usize| {
+        let (first, second) = (&manifest.objects[first_index], &manifest.objects[second_index]);
         ((first.pos.left - second.pos.left) as f32).hypot((first.pos.top - second.pos.top) as f32)
     };
 
