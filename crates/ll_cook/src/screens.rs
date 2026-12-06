@@ -106,7 +106,7 @@ pub struct ScreensOptions<'a> {
 /// inputs, same bytes out.
 pub fn run(opts: &ScreensOptions<'_>) -> Result<ScreensSummary, CookError> {
     let dir = opts.out.join(SCREENS.to_lowercase());
-    std::fs::create_dir_all(&dir).map_err(|e| CookError::Io { path: dir.display().to_string(), source: e })?;
+    std::fs::create_dir_all(&dir).map_err(|cause| CookError::Io { path: dir.display().to_string(), source: cause })?;
 
     let anim_raw = read_file(&opts.data.join("ANIMACJE"))?;
     let etapy_raw = read_file(&opts.data.join("ETAPY"))?;
@@ -128,8 +128,8 @@ pub fn run(opts: &ScreensOptions<'_>) -> Result<ScreensSummary, CookError> {
     }
 
     for (container, block) in BLOCKS {
-        let c = if container == "ANIMACJE" { &anim } else { &etapy };
-        bake_block(&mut manifest, &dir, c, block, palette.as_deref());
+        let parsed = if container == "ANIMACJE" { &anim } else { &etapy };
+        bake_block(&mut manifest, &dir, parsed, block, palette.as_deref());
     }
     summary.sheets = manifest.sheets.len();
 
@@ -148,7 +148,10 @@ pub fn run(opts: &ScreensOptions<'_>) -> Result<ScreensSummary, CookError> {
             etapy_hd_candidates.push(opts.reference.join(format!("{rel}/ETAPY")));
         }
     }
-    match (anim_hd_candidates.into_iter().find(|p| p.exists()), etapy_hd_candidates.into_iter().find(|p| p.exists())) {
+    match (
+        anim_hd_candidates.into_iter().find(|candidate| candidate.exists()),
+        etapy_hd_candidates.into_iter().find(|candidate| candidate.exists()),
+    ) {
         (Some(anim_hd), Some(etapy_hd)) => {
             let anim_raw = read_file(&anim_hd)?;
             let etapy_raw = read_file(&etapy_hd)?;
@@ -174,13 +177,13 @@ pub fn run(opts: &ScreensOptions<'_>) -> Result<ScreensSummary, CookError> {
     summary.authored = manifest.authored.len();
 
     let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
-        .map_err(|e| CookError::Format { what: "manifest".into(), message: e.to_string() })?;
+        .map_err(|cause| CookError::Format { what: "manifest".into(), message: cause.to_string() })?;
     write_bytes(&dir.join("manifest.ron"), ron.as_bytes())?;
     Ok(summary)
 }
 
 fn fmt_err(what: &str) -> impl Fn(ll_format::FormatError) -> CookError + '_ {
-    move |e| CookError::Format { what: what.to_owned(), message: e.to_string() }
+    move |cause| CookError::Format { what: what.to_owned(), message: cause.to_string() }
 }
 
 /// The `SOUND` archive, from the CD copy or the original tree. `None`
@@ -190,7 +193,7 @@ fn sound_archive(opts: &ScreensOptions<'_>) -> Result<Option<llrs::Container<'st
     if !opts.reference.as_os_str().is_empty() {
         candidates.extend(["LEO/SOUND", "LEO_HDD/SOUND"].map(|rel| opts.reference.join(rel)));
     }
-    let Some(path) = candidates.into_iter().find(|p| p.exists()) else {
+    let Some(path) = candidates.into_iter().find(|candidate| candidate.exists()) else {
         log::warn!("no SOUND archive: {} and {} are not carried", TUNES[0], TUNES[1]);
         return Ok(None);
     };
@@ -214,35 +217,41 @@ fn back_palette(anim: &llrs::Container<'_>, record: &str) -> Option<Vec<[u8; 3]>
 /// drawn with that, because it is a whole picture, not a piece cut out of
 /// someone else's colours (the same reading as the engine's, and as the
 /// level layers' — `pipeline::bake_layers`).
-fn bake_block(manifest: &mut Manifest, dir: &Path, c: &llrs::Container<'_>, block: &str, pal: Option<&[[u8; 3]]>) {
-    let Some(slots) = c.find(block).and_then(|slot| c.block(slot).ok()) else {
+fn bake_block(
+    manifest: &mut Manifest,
+    dir: &Path,
+    parsed: &llrs::Container<'_>,
+    block: &str,
+    palette: Option<&[[u8; 3]]>,
+) {
+    let Some(slots) = parsed.find(block).and_then(|slot| parsed.block(slot).ok()) else {
         log::warn!("no {block} block: the bundle carries none of it");
         return;
     };
     for slot in slots.iter().filter(|slot| slot.id != 2) {
         let Some(record) = slot.name.clone() else { continue };
-        let Some(bytes) = payload(c, slot).ok() else { continue };
+        let Some(bytes) = payload(parsed, slot).ok() else { continue };
         let ext = record.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-        let stem = record.rsplit_once('.').map_or(record.as_str(), |(s, _)| s).to_ascii_lowercase();
+        let stem = record.rsplit_once('.').map_or(record.as_str(), |(stem, _)| stem).to_ascii_lowercase();
         let drawn = match ext.as_str() {
             // A `.SEQ` with no block palette to draw it has no colours, and
             // guessing a palette would be inventing a picture.
-            "seq" if pal.is_some() => seq::SeqBlob::parse(bytes)
+            "seq" if palette.is_some() => seq::SeqBlob::parse(bytes)
                 .map_err(fmt_err(&record))
-                .and_then(|blob| pictures::seq_strip(&blob, &record, pal.unwrap())),
-            "pcx" => pcx::PcxImage::decode(bytes).map_err(fmt_err(&record)).map(|img| {
-                let own: Vec<[u8; 3]> = img.palette.as_chunks::<3>().0.to_vec();
-                pictures::whole(img.width, img.height, bake_rgba(&img.indices, None, &own))
+                .and_then(|blob| pictures::seq_strip(&blob, &record, palette.unwrap())),
+            "pcx" => pcx::PcxImage::decode(bytes).map_err(fmt_err(&record)).map(|image| {
+                let own: Vec<[u8; 3]> = image.palette.as_chunks::<3>().0.to_vec();
+                pictures::whole(image.width, image.height, bake_rgba(&image.indices, None, &own))
             }),
             // A `.PCM` carries no palette of its own — it is a bitmap cut
             // out of the block's colours — so it is drawn with the block's
             // palette, the same one every word and arrow on the map is
             // drawn with. Without one there is nothing to draw it with.
-            "pcm" if pal.is_some() => pcm::PcmLayer::decode(bytes).map_err(fmt_err(&record)).map(|layer| {
+            "pcm" if palette.is_some() => pcm::PcmLayer::decode(bytes).map_err(fmt_err(&record)).map(|layer| {
                 pictures::whole(
                     layer.width,
                     layer.height,
-                    bake_rgba(&layer.indices, Some(&layer.painted), pal.unwrap()),
+                    bake_rgba(&layer.indices, Some(&layer.painted), palette.unwrap()),
                 )
             }),
             other => {
@@ -256,14 +265,14 @@ fn bake_block(manifest: &mut Manifest, dir: &Path, c: &llrs::Container<'_>, bloc
                 log::debug!("{block}/{record}: no canvas");
                 continue;
             }
-            Err(e) => {
-                log::warn!("{block}/{record}: not a picture this cook can read ({e})");
+            Err(cause) => {
+                log::warn!("{block}/{record}: not a picture this cook can read ({cause})");
                 continue;
             }
         };
         let rel = format!("sheets/{stem}.png");
-        if let Err(e) = write_png(&dir.join(&rel), pane.width, pane.height, &pane.rgba) {
-            log::warn!("{block}/{record}: writing the sheet failed ({e})");
+        if let Err(cause) = write_png(&dir.join(&rel), pane.width, pane.height, &pane.rgba) {
+            log::warn!("{block}/{record}: writing the sheet failed ({cause})");
             continue;
         }
         manifest.sheets.push(SpriteSheet {
@@ -286,10 +295,12 @@ fn bake_tune(manifest: &mut Manifest, dir: &Path, sound: Option<&llrs::Container
     };
     let Ok(bytes) = payload(archive, slot) else { return };
     match modmusic::Module::parse(bytes) {
-        Ok(m) => log::info!("{record}: {} channels, {} positions", m.channels, m.positions.len()),
-        Err(e) => log::warn!("{record}: not a readable module ({e})"),
+        Ok(module) => {
+            log::info!("{record}: {} channels, {} positions", module.channels, module.positions.len())
+        }
+        Err(cause) => log::warn!("{record}: not a readable module ({cause})"),
     }
-    let stored = record.rsplit_once('.').map_or(record, |(s, _)| s).to_ascii_lowercase();
+    let stored = record.rsplit_once('.').map_or(record, |(stem, _)| stem).to_ascii_lowercase();
     let file = format!("music/{stored}.mod");
     if write_bytes(&dir.join(&file), bytes).is_err() {
         return;
@@ -303,16 +314,18 @@ fn bake_film(manifest: &mut Manifest, dir: &Path, opts: &ScreensOptions<'_>, fil
     if !opts.reference.as_os_str().is_empty() {
         candidates.extend([format!("LEO/{file}"), format!("LEO_HDD/{file}")].map(|rel| opts.reference.join(rel)));
     }
-    let Some(path) = candidates.into_iter().find(|p| p.exists()) else {
+    let Some(path) = candidates.into_iter().find(|candidate| candidate.exists()) else {
         log::warn!("the tree carries no {file}: the game opens without it");
         return;
     };
     let Ok(bytes) = read_file(&path) else { return };
-    match is::Stream::parse(&bytes).and_then(|s| s.decode()) {
-        Ok(m) => log::info!("{file}: {} presented frames, {} channels", m.frames.len(), m.channels),
-        Err(e) => log::warn!("{file}: not a readable cutscene ({e})"),
+    match is::Stream::parse(&bytes).and_then(|stream| stream.decode()) {
+        Ok(movie) => {
+            log::info!("{file}: {} presented frames, {} channels", movie.frames.len(), movie.channels)
+        }
+        Err(cause) => log::warn!("{file}: not a readable cutscene ({cause})"),
     }
-    let stored = file.rsplit_once('.').map_or(file, |(s, _)| s).to_ascii_lowercase();
+    let stored = file.rsplit_once('.').map_or(file, |(stem, _)| stem).to_ascii_lowercase();
     let file = format!("films/{stored}.is");
     if write_bytes(&dir.join(&file), &bytes).is_err() {
         return;
@@ -324,12 +337,14 @@ fn bake_film(manifest: &mut Manifest, dir: &Path, opts: &ScreensOptions<'_>, fil
 /// a change is a fact in the manifest, and left exactly as they are.
 fn bake_authored(manifest: &mut Manifest, dir: &Path) {
     let Ok(entries) = std::fs::read_dir(dir.join(AUTHORED)) else { return };
-    let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
+    let mut files: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).filter(|path| path.is_file()).collect();
     files.sort();
     for path in files {
-        let Some(stem) = path.file_stem().map(|s| s.to_string_lossy().into_owned()) else { continue };
+        let Some(stem) = path.file_stem().map(|stem| stem.to_string_lossy().into_owned()) else {
+            continue;
+        };
         let Ok(bytes) = read_file(&path) else { continue };
-        let name = path.file_name().map_or_else(|| stem.clone(), |n| n.to_string_lossy().into_owned());
+        let name = path.file_name().map_or_else(|| stem.clone(), |name| name.to_string_lossy().into_owned());
         manifest.authored.push(AuthoredArt {
             name: stem,
             file: format!("{AUTHORED}/{name}"),
