@@ -172,6 +172,53 @@ get a second, short pass; `entities` 60, `items` 57,
 and the rest follow. §A now says plainly which lines are
 declarations, so the next census has one reading.
 
+## 2026-12-06 — the naming sweep closes: the last files, the shaders, and an honest count
+
+The open work order of §A name names its role (docs/engine-
+conventions.md) was carried to the end of the list, heaviest
+first, one file or family per commit. What landed in this
+stretch: the picture pass and the scenario parser (`present`,
+`inputs`); `ll_format`'s palette, then its parsers' words
+(`blk`, `is`, `pcm`, `seq`, `mov`, `plt`) and its `.MOD`
+records; `ll_cook`'s bake — timeline `entry`, `palette_rgb`,
+`frame_index` — its screens bake and its inventory pins; the
+whole `ll_render` crate, and with it the two WGSL shaders,
+which no earlier pass had read: a shader's bindings are
+declarations under the law like any other, so the lens pass
+works in `target_pixel`s and the outline pass reads its
+`edge_left`/`edge_right`/`edge_up`/`edge_down`; then the last
+abbreviations in `ll_game` — sound, powerups, flow, follow,
+assets, the throw and the fight, the pickup and rope pins, the
+animal and plant tests, the flow tests — the `World.cam`
+field (`camera`), and the one deferred question, answered
+against the law instead of by convention: `cur` is an
+abbreviation of the type it holds, so the byte readers have a
+`cursor` now (ab46b97).
+
+Two repairs the sweep owed, both found by reading a diff's
+comments and compiling: `mechanics.rs` carried 21 mangles
+(`'stone` → `'s own`) and `lib.rs` five (`item.` in prose)
+from an earlier naive pass; `tests/common/mod.rs` line 59 had
+the remains of a double-applied rename —
+`…filter(|path| path.exists())(|p| p.exists())` — and
+`items.rs` had two renames filed onto the wrong binding. A
+pass is not finished when the scan is quiet; it is finished
+when the prose and the compiler agree.
+
+The honest count, over all 103 `.rs` files under `crates/`:
+**zero** single-letter binders, axis-letter names, or
+abbreviated bindings. The only sites the two scans still print
+are fifteen that the law does not reach — byte literals
+(`b"RIFF"`, `b"llrs"`, `b"M.K."`, the `hex(b"abc")` vectors)
+and one macro's `$t` type parameter — in six files. No standing
+census script was added; the audits were the sweep's own tools,
+and the boundary they enforce is written in §A.
+
+Nothing moved that the product answers with: every landing kept
+the 444 library tests, the crates' own suites, clippy silent
+across all targets, refs-check clean, and the goldens and both
+accept routes byte-identical.
+
 ## 2026-12-06 — both catalog boxes run: the authored files leave the generated tree, and an entry is its slug
 
 The user's chosen next work order (asked as the review round closed):
