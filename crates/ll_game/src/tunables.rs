@@ -55,16 +55,16 @@ pub enum PropValue {
 impl PropValue {
     fn as_f32(&self) -> f32 {
         match self {
-            PropValue::F(v) => *v as f32,
-            PropValue::I(v) => *v as f32,
+            PropValue::F(value) => *value as f32,
+            PropValue::I(value) => *value as f32,
         }
     }
 
     fn as_i64(&self) -> Result<i64, String> {
         match self {
-            PropValue::I(v) => Ok(*v),
-            PropValue::F(v) if v.fract() == 0.0 => Ok(*v as i64),
-            PropValue::F(v) => Err(format!("{v} is not a whole number of ticks")),
+            PropValue::I(value) => Ok(*value),
+            PropValue::F(value) if value.fract() == 0.0 => Ok(*value as i64),
+            PropValue::F(value) => Err(format!("{value} is not a whole number of ticks")),
         }
     }
 }
@@ -638,8 +638,8 @@ fn whole(what: &str, value: i64) -> Result<u32, String> {
 /// any name in it is refused — the honoured-whole-or-refused-whole
 /// law the launch file already holds.
 pub(crate) fn apply_layer(props: &mut Tunables, layer: &BTreeMap<String, PropValue>) -> Result<(), String> {
-    for (name, v) in layer {
-        apply(props, name, *v)?;
+    for (name, value) in layer {
+        apply(props, name, *value)?;
     }
     Ok(())
 }
@@ -650,8 +650,8 @@ pub(crate) fn apply_layer(props: &mut Tunables, layer: &BTreeMap<String, PropVal
 pub(crate) fn read_global_file() -> Result<BTreeMap<String, PropValue>, String> {
     match std::fs::read_to_string(GAME_FILE) {
         Ok(text) => parse_properties(&text),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
-        Err(e) => Err(format!("{GAME_FILE}: {e}")),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
+        Err(error) => Err(format!("{GAME_FILE}: {error}")),
     }
 }
 
@@ -664,8 +664,8 @@ pub(crate) fn read_level_file(slug: &str) -> Result<BTreeMap<String, PropValue>,
             let all = parse_layers(&text)?;
             Ok(all.get(slug).cloned().unwrap_or_default())
         }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
-        Err(e) => Err(format!("{LEVELS_FILE}: {e}")),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
+        Err(error) => Err(format!("{LEVELS_FILE}: {error}")),
     }
 }
 
@@ -706,10 +706,10 @@ fn parse_layers(text: &str) -> Result<BTreeMap<String, BTreeMap<String, PropValu
 /// stops the launch with its own words rather than the load's.
 pub(crate) fn parse_flag(arg: &str) -> Result<(String, PropValue), String> {
     let (name, text) = arg.split_once('=').ok_or_else(|| format!("--tune wants name=value, got '{arg}'"))?;
-    let value = if let Ok(i) = text.parse::<i64>() {
-        PropValue::I(i)
-    } else if let Ok(f) = text.parse::<f64>() {
-        PropValue::F(f)
+    let value = if let Ok(ticks) = text.parse::<i64>() {
+        PropValue::I(ticks)
+    } else if let Ok(decimal) = text.parse::<f64>() {
+        PropValue::F(decimal)
     } else {
         return Err(format!("--tune {name}: '{text}' is not a number"));
     };
@@ -725,8 +725,8 @@ pub(crate) fn parse_flag(arg: &str) -> Result<(String, PropValue), String> {
 pub(crate) fn resolve_for(launch: &Launch, slug: &str) -> Result<Tunables, String> {
     let mut props = launch.tunables;
     apply_layer(&mut props, &read_level_file(slug)?)?;
-    for (name, v) in &launch.tune_flags {
-        apply(&mut props, name, *v)?;
+    for (name, value) in &launch.tune_flags {
+        apply(&mut props, name, *value)?;
     }
     Ok(props)
 }
