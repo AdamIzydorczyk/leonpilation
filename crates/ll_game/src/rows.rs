@@ -119,7 +119,7 @@ pub(crate) fn row_tick(ms: u32, feed: f32) -> i64 {
 /// given clock: pass `TIME_FEED_SCALE` for “the same ÷4 clock its
 /// animation plays at, so the state and its art end together”.
 pub(crate) fn state_ticks(tl: &StateTimeline, feed: f32) -> i64 {
-    row_tick(tl.timeline.iter().map(|(_, d)| *d).sum(), feed)
+    row_tick(tl.timeline.iter().map(|(_, hold)| *hold).sum(), feed)
 }
 
 /// The tick at which one row of an authored state's row list begins —
@@ -127,7 +127,7 @@ pub(crate) fn state_ticks(tl: &StateTimeline, feed: f32) -> i64 {
 /// as `STATE(n)=…` opens at exactly this tick of the state it is
 /// written in.
 pub(crate) fn row_start_ticks(tl: &StateTimeline, row: usize, feed: f32) -> i64 {
-    row_tick(tl.timeline.iter().take(row).map(|(_, d)| *d).sum(), feed)
+    row_tick(tl.timeline.iter().take(row).map(|(_, hold)| *hold).sum(), feed)
 }
 
 /// A state's rows at the clock their ART plays at: the milliseconds each
@@ -141,7 +141,7 @@ pub(crate) fn row_start_ticks(tl: &StateTimeline, row: usize, feed: f32) -> i64 
 /// decide, and their rows are read at the ÷4 state-feed scale
 /// (`row_tick`, `TIME_FEED_SCALE`).
 pub(crate) fn row_clock_seconds(tl: &StateTimeline) -> f32 {
-    tl.timeline.iter().map(|(_, d)| *d as f32).sum::<f32>() / 1_000.0
+    tl.timeline.iter().map(|(_, hold)| *hold as f32).sum::<f32>() / 1_000.0
 }
 
 /// The same in fixed-step ticks.
@@ -152,7 +152,7 @@ pub(crate) fn row_clock_ticks(tl: &StateTimeline) -> i64 {
 /// The tick one of a state's rows BEGINS at, at that same art clock —
 /// where a `smpauto` row asks.
 pub(crate) fn row_start_clock_ticks(tl: &StateTimeline, row: usize) -> i64 {
-    (tl.timeline.iter().take(row).map(|(_, d)| *d as f32).sum::<f32>() / 1000.0 / PHYS_DT).round() as i64
+    (tl.timeline.iter().take(row).map(|(_, hold)| *hold as f32).sum::<f32>() / 1000.0 / PHYS_DT).round() as i64
 }
 
 /// Wall-clock length of one playthrough of a time-fed object state at a
@@ -161,7 +161,7 @@ pub(crate) fn row_start_clock_ticks(tl: &StateTimeline, row: usize) -> i64 {
 /// that floor stays on the creature side, an animal law and not a
 /// row-maths one.
 pub(crate) fn object_span_seconds(anim: &ObjectAnim, feed: f32) -> f32 {
-    seconds_of_ms(anim.timeline.iter().map(|(_, d, _)| *d as f32).sum(), feed)
+    seconds_of_ms(anim.timeline.iter().map(|(_, hold, _)| *hold as f32).sum(), feed)
 }
 
 /// The seconds of a state at which a given row of its own timeline starts
@@ -170,7 +170,7 @@ pub(crate) fn object_span_seconds(anim: &ObjectAnim, feed: f32) -> f32 {
 /// is the clock the animals' `advance_playback` runs at;
 /// `creatures::row_clock` named it for the object side until this home.
 pub(crate) fn object_row_start_seconds(anim: &ObjectAnim, row: usize, feed: f32) -> f32 {
-    seconds_of_ms(anim.timeline.iter().take(row).map(|(_, d, _)| *d as f32).sum(), feed)
+    seconds_of_ms(anim.timeline.iter().take(row).map(|(_, hold, _)| *hold as f32).sum(), feed)
 }
 
 /// The rows a looping state repeats: the ones its own row named — from the
