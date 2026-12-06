@@ -68,8 +68,10 @@ fn read_manifest(dir: &Path) -> Result<Manifest> {
 
 pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     let manifest = read_manifest(dir)?;
-    let layers = upload_all(renderer, dir, manifest.layers.iter().map(|l| (l.name.as_str(), l.png.as_str())))?;
-    let sheets = upload_all(renderer, dir, manifest.sheets.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
+    let layers =
+        upload_all(renderer, dir, manifest.layers.iter().map(|layer| (layer.name.as_str(), layer.png.as_str())))?;
+    let sheets =
+        upload_all(renderer, dir, manifest.sheets.iter().map(|sheet| (sheet.name.as_str(), sheet.png.as_str())))?;
     // The art no PLACEMENT names is still the level's own: its `.MNU`
     // screens claim some of it by file (`screens_art`, drawn by
     // `level_screens`) and nothing claims the rest (`unclaimed`, carried
@@ -77,8 +79,12 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     // — the goldens pin it — and a screen says its own count when it
     // stands.
     let screens_art =
-        upload_all(renderer, dir, manifest.screens_art.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
-    let unclaimed = upload_all(renderer, dir, manifest.unclaimed.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
+        upload_all(renderer, dir, manifest.screens_art.iter().map(|art| (art.name.as_str(), art.png.as_str())))?;
+    let unclaimed = upload_all(
+        renderer,
+        dir,
+        manifest.unclaimed.iter().map(|picture| (picture.name.as_str(), picture.png.as_str())),
+    )?;
     // A roped spring's surface is its PICTURE, not the two-point array
     // its record writes: read the drawn line here, where the bundle's
     // own files are in hand, and carry it with the textures.
@@ -111,7 +117,7 @@ fn log_backdrop_drift(manifest: &Manifest) {
         manifest
             .layers
             .iter()
-            .map(|l| format!("{} {}%/{}%", l.name, l.scroll[0], l.scroll[1]))
+            .map(|layer| format!("{} {}%/{}%", layer.name, layer.scroll[0], layer.scroll[1]))
             .collect::<Vec<_>>()
             .join(", ")
     );
@@ -151,9 +157,9 @@ pub(crate) fn upload_screens<'a>(
         .iter()
         .chain(&manifest.unclaimed)
         .chain(&manifest.sheets)
-        .map(|s| (s.name.as_str(), s.png.as_str()))
+        .map(|picture| (picture.name.as_str(), picture.png.as_str()))
         .collect();
-    upload_all(renderer, dir, names.filter_map(|n| listed.get(n).copied().map(|p| (n, p))))
+    upload_all(renderer, dir, names.filter_map(|name| listed.get(name).copied().map(|png| (name, png))))
 }
 
 fn upload_png(renderer: &mut Renderer, label: &str, path: &Path) -> Result<TexId> {
@@ -239,14 +245,16 @@ fn sheet_pixels(manifest: &Manifest, dir: &Path, obj: &PlacedObject) -> BTreeMap
         if pixels.contains_key(&anim.sheet) {
             continue;
         }
-        let Some(sheet) = manifest.sheets.iter().find(|s| s.name == anim.sheet) else {
+        let Some(sheet) = manifest.sheets.iter().find(|listed| listed.name == anim.sheet) else {
             continue;
         };
         match decode_png(&dir.join(&sheet.png)) {
             Ok(img) => {
                 pixels.insert(sheet.name.clone(), img);
             }
-            Err(e) => log::warn!("reading {}'s picture {} at {} failed: {e}", obj.kind, sheet.name, sheet.png),
+            Err(error) => {
+                log::warn!("reading {}'s picture {} at {} failed: {error}", obj.kind, sheet.name, sheet.png);
+            }
         }
     }
     pixels
