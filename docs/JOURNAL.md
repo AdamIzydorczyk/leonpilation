@@ -42,6 +42,46 @@ both accept recipes byte-identical — with the numbers falling: world.rs
 603/68/8 and 65/12/2. The law as shipped is
 docs/architecture.md, "Inside ll_game: the module families as they are".
 
+## 2026-12-06 — the ENA.03 census, and the five questions answered on their records
+
+The review round's point (the work order): "prepare the ground for
+accepting ENA.03 — the next level in the authored order" — and the
+first prep task is its census, which this repository did not have.
+Measured from the staged bundle and `data/original/` only: the load
+lines (`creatures alive: 42 … lake: none`, `this level's lion has no
+attack states`, one `unknown GRABOBJ art grabobj_lejce`), the world
+photographed with `--shot`, the placement counts, and the lion
+script as the bundle carries it — `A_TO_SWIM`/`A_SWIM`/`A_SWIM_WB`,
+`A_UP`/`A_DOWN`, `A_FIRE_FWD/UP/DN`, `A_BORING1…4`,
+`A_FINISH_LEVEL`→`A_CHANGE_LEVEL`. No original-game film for this
+chapter exists among the CD's fifteen, and no playthrough was put in
+front of the census: where the reading goes past the record it says
+so.
+
+Asked how to carry the level's open questions, the user's answer
+(2026-12-06): "write the census and pick answers now", as decisions
+with the record cited — acceptance itself stays a separate decision,
+so this entry creates no recipe and no `levels.ron` entry. The five
+answers, all written up in docs/roadmap §CENSUS, ENA.03:
+**extent** — the level's `blokady`/`back_rect`/ground are the
+records, `main_back` is a backdrop: the cook's world-size-from-layer
+is the reading ENA overrides (960 vs the level's own 5170; no
+earlier level's records disagreed); **PERLOPL** — not ground: its
+`collision: []` says so; **the end** — the `ZONE` beside the
+`KONIK`, played through the lion's own finish states and the
+level's `ena1.is`, an end by region where ZARIA's was by boss;
+**the swim gait** — a new named family in `lion` with its own read
+in `world/level_records.rs`, not a widened dive law; **the harpoon**
+— the digit census's rule turned on states: ask the ROLE and take
+the level's names (`A_FIRE_*`, `pocisk_harpun`), never add an alias.
+
+This census also stands on two measurements of the same round:
+`fix[game][playback]` (79c6de1) proved the engine plays a level
+whose lion states it does not know (RAN.01, the `--steps 600`
+recipe), and the `refactor[game][world]` split (e9c7804) is the
+shape these answers use — a new family gets a named part, not a
+condition in the old ones.
+
 ## 2026-12-06 — the belt's two counters are one font, read from one record
 
 An ask at the interface that had just started working on ZARIA.02: "hud in
