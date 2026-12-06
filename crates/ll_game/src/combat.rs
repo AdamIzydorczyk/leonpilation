@@ -202,7 +202,7 @@ pub(crate) fn blow_span(tl: &StateTimeline, from: usize, to: usize) -> Option<Bl
         rows.loops.clear();
         rows.moves.clear();
         rows.pull.clear();
-        if rows.timeline.iter().all(|(_, d)| *d == 0) {
+        if rows.timeline.iter().all(|(_, hold)| *hold == 0) {
             return None;
         }
         // The rows this span armed: the only ticks its blow can
@@ -1523,7 +1523,7 @@ mod tests {
             .objects
             .iter()
             .enumerate()
-            .find(|(_, o)| o.kind == "NOSOROG")
+            .find(|(_, object)| object.kind == "NOSOROG")
             .expect("ZARIA.01 places a rhinoceros");
         let run = rhino.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it walks");
         let sheet =
@@ -1573,7 +1573,7 @@ mod tests {
             .objects
             .iter()
             .enumerate()
-            .find(|(_, o)| o.kind == "NOSOROG")
+            .find(|(_, object)| object.kind == "NOSOROG")
             .expect("ZARIA.01 places a rhinoceros");
         let run = rhino.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it walks");
         let sheet =
@@ -1643,8 +1643,12 @@ mod tests {
         let manifest = zaria();
         let world_height = manifest.level.world_size.height as f32;
         let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
-        let (object_index, bird) =
-            manifest.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
+        let (object_index, bird) = manifest
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, object)| object.kind == "SEP")
+            .expect("ZARIA.01 places a bird");
         let run = bird.anims.iter().position(|anim| anim.state == "A_RUN").unwrap();
         let sheet =
             manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");
@@ -1710,8 +1714,12 @@ mod tests {
         let manifest = zaria();
         let world_height = manifest.level.world_size.height as f32;
         let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
-        let (object_index, bird) =
-            manifest.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
+        let (object_index, bird) = manifest
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, object)| object.kind == "SEP")
+            .expect("ZARIA.01 places a bird");
         let run = bird.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it walks");
         let sheet =
             manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");

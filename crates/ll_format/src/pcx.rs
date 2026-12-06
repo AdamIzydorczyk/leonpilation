@@ -77,32 +77,31 @@ impl PcxImage {
         let rle_end = payload.len() - PALETTE_LEN;
         let mut indices = vec![0u8; width * height];
         let mut cur = Cursor::at(payload, HEADER_LEN);
-        let mut x = 0usize;
-        let mut y = 0usize;
+        let mut column = 0usize;
+        let mut row = 0usize;
         // Decode until the rows are full; junk after the stream is ignored.
-        while y < height && cur.pos() < rle_end {
-            let n = if cur.remaining() > rle_end - cur.pos() { rle_end - cur.pos() } else { cur.remaining() };
-            let _ = n;
-            let byte = match cur.u8() {
-                Ok(b) => b,
+        while row < height && cur.pos() < rle_end {
+            let encoded = match cur.u8() {
+                Ok(byte) => byte,
                 Err(_) => break, // ran into the palette region without more data
             };
             if cur.pos() > rle_end {
                 break;
             }
-            let (count, single) = if byte & 0xC0 == 0xC0 { (byte as usize & 0x3F, None) } else { (1, Some(byte)) };
-            let value = match single {
-                Some(v) => v,
+            let (count, single) =
+                if encoded & 0xC0 == 0xC0 { (encoded as usize & 0x3F, None) } else { (1, Some(encoded)) };
+            let shade = match single {
+                Some(one) => one,
                 None => cur.u8()?,
             };
             for _ in 0..count {
-                if x < width {
-                    indices[y * width + x] = value;
+                if column < width {
+                    indices[row * width + column] = shade;
                 }
-                x += 1;
-                if x == stride {
-                    x = 0;
-                    y += 1;
+                column += 1;
+                if column == stride {
+                    column = 0;
+                    row += 1;
                 }
             }
         }
