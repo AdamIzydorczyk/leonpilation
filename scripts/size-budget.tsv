@@ -19,13 +19,14 @@ crates/ll_cook/src/main.rs	10	4	1
 crates/ll_cook/src/manifest.rs	1144	31	4
 crates/ll_cook/src/objects.rs	498	102	28
 crates/ll_cook/src/pictures.rs	70	29	6
-crates/ll_cook/src/pipeline.rs	2572	172	35
+crates/ll_cook/src/pipeline.rs	2754	172	35
 crates/ll_cook/src/screens_def.rs	97	57	11
 crates/ll_cook/src/screens.rs	339	54	23
 crates/ll_cook/src/sha256.rs	127	36	4
 crates/ll_cook/src/unplaced.rs	239	60	13
 crates/ll_cook/tests/common/mod.rs	100	20	5
-crates/ll_cook/tests/cook_e2e.rs	1010	282	32
+crates/ll_cook/tests/cook_e2e.rs	1129	282	32
+crates/ll_cook/tests/digit_font_census.rs	85	47	6
 crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
 crates/ll_cook/tests/schema.rs	281	158	6
 crates/ll_cook/tests/screens_e2e.rs	194	70	7
@@ -36,7 +37,7 @@ crates/ll_format/src/des.rs	213	57	19
 crates/ll_format/src/error.rs	22	0	0
 crates/ll_format/src/is.rs	541	121	53
 crates/ll_format/src/lib.rs	34	0	0
-crates/ll_format/src/llrs.rs	174	35	16
+crates/ll_format/src/llrs.rs	186	35	16
 crates/ll_format/src/mnu.rs	180	43	18
 crates/ll_format/src/modmusic.rs	1104	102	44
 crates/ll_format/src/mov.rs	206	82	24
@@ -84,7 +85,7 @@ crates/ll_game/src/plant_art.rs	278	44	15
 crates/ll_game/src/plant_throw.rs	368	42	18
 crates/ll_game/src/playback.rs	584	29	9
 crates/ll_game/src/powerups.rs	775	61	6
-crates/ll_game/src/present.rs	2463	116	33
+crates/ll_game/src/present.rs	2478	116	33
 crates/ll_game/src/rope_art.rs	253	44	14
 crates/ll_game/src/rows.rs	262	11	5
 crates/ll_game/src/screens.rs	1700	85	19
