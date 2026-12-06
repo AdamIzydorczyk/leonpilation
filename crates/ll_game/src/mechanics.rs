@@ -190,13 +190,13 @@ impl Supply {
     /// A `WODA` placement with its first frame's box. The frame is 370
     /// px wide and anchors 8 px outside its own left edge, which is
     /// where the water really starts.
-    pub fn from_placed(src_index: usize, obj: &PlacedObject, frame: (u32, u32)) -> Option<Self> {
-        if !Self::is_water(obj) {
+    pub fn from_placed(src_index: usize, object: &PlacedObject, frame: (u32, u32)) -> Option<Self> {
+        if !Self::is_water(object) {
             return None;
         }
         let (width, height) = frame;
-        let (at_across, at_line) = (obj.pos.left as f32, obj.pos.top as f32);
-        let flow = obj.anims.iter().position(|anim| anim.state == FLOW_STATE)?;
+        let (at_across, at_line) = (object.pos.left as f32, object.pos.top as f32);
+        let flow = object.anims.iter().position(|anim| anim.state == FLOW_STATE)?;
         Some(Self {
             src_index,
             left: at_across + 8.0,
@@ -208,8 +208,8 @@ impl Supply {
         })
     }
 
-    pub fn is_water(obj: &PlacedObject) -> bool {
-        obj.kind.eq_ignore_ascii_case("WODA") && obj.anims.iter().any(|anim| anim.state == FLOW_STATE)
+    pub fn is_water(object: &PlacedObject) -> bool {
+        object.kind.eq_ignore_ascii_case("WODA") && object.anims.iter().any(|anim| anim.state == FLOW_STATE)
     }
 
     /// Whether the water still runs.
@@ -226,17 +226,17 @@ impl Supply {
     /// it the way the engine answers `K_GEN1` — what feeds the pool has
     /// stopped: here, every waterfall of the level is closed. True
     /// once; the art and the bank change with it.
-    pub fn cut(&mut self, obj: &PlacedObject) -> bool {
-        let anim = &obj.anims[self.state];
+    pub fn cut(&mut self, object: &PlacedObject) -> bool {
+        let anim = &object.anims[self.state];
         let Some(next) = anim
             .transitions
             .first()
-            .and_then(|(target, _)| obj.anims.iter().position(|anim| anim.state == *target))
-            .filter(|&i| i != self.state)
+            .and_then(|(target, _)| object.anims.iter().position(|anim| anim.state == *target))
+            .filter(|&row| row != self.state)
         else {
             return false;
         };
-        log::info!("water supply cut: {} → {}", anim.state, obj.anims[next].state);
+        log::info!("water supply cut: {} → {}", anim.state, object.anims[next].state);
         self.state = next;
         self.clock = 0.0;
         true
@@ -277,18 +277,18 @@ impl Supply {
 
     /// The frame to draw: the live state's own row list at the
     /// authored feed.
-    pub fn step_frame(&mut self, obj: &PlacedObject, dt: f32) -> (usize, bool) {
-        let anim = &obj.anims[self.state];
+    pub fn step_frame(&mut self, object: &PlacedObject, dt: f32) -> (usize, bool) {
+        let anim = &object.anims[self.state];
         if anim.timeline.is_empty() {
             return (anim.frame as usize, anim.mirrored);
         }
         let total: f32 = anim.timeline.iter().map(|(_, hold, _)| *hold as f32).sum();
         self.clock = (self.clock + dt * 1000.0 * TIME_FEED_SCALE) % total.max(1.0);
-        let mut acc = 0.0;
+        let mut row_end = 0.0;
         let mut entry = anim.timeline.len() - 1;
         for (frame_index, (_, hold, _)) in anim.timeline.iter().enumerate() {
-            acc += *hold as f32;
-            if self.clock < acc {
+            row_end += *hold as f32;
+            if self.clock < row_end {
                 entry = frame_index;
                 break;
             }
@@ -324,8 +324,8 @@ pub struct Waterfall {
 
 impl Waterfall {
     /// One member of such a group? The three names are the group's own.
-    pub fn is_member(obj: &PlacedObject) -> bool {
-        let kind = obj.kind.to_ascii_uppercase();
+    pub fn is_member(object: &PlacedObject) -> bool {
+        let kind = object.kind.to_ascii_uppercase();
         matches!(kind.as_str(), STREAM_KIND | FLOW_KIND | SPLASH_KIND)
     }
 
@@ -339,12 +339,11 @@ impl Waterfall {
         placed: &[PlacedObject],
         boxes: impl Fn(usize) -> Option<(f32, f32, f32, f32)>,
     ) -> Option<Self> {
-        let header = members.iter().find_map(|&i| placed[i].group)?;
-        let stream = members
-            .iter()
-            .copied()
-            .find(|&i| placed[i].kind.eq_ignore_ascii_case(STREAM_KIND))
-            .or_else(|| members.iter().copied().find(|&i| placed[i].kind.eq_ignore_ascii_case(FLOW_KIND)))?;
+        let header = members.iter().find_map(|&member| placed[member].group)?;
+        let stream =
+            members.iter().copied().find(|&member| placed[member].kind.eq_ignore_ascii_case(STREAM_KIND)).or_else(
+                || members.iter().copied().find(|&member| placed[member].kind.eq_ignore_ascii_case(FLOW_KIND)),
+            )?;
         let (at_across, at_line, width, height) = boxes(stream)?;
         Some(Self {
             header,
@@ -370,9 +369,9 @@ impl Waterfall {
     /// radius here is the engine's invention. What a distance MEANS for the
     /// ears is the sound module's law (`sound::carry`).
     pub fn water_distance(&self, at_across: f32, at_line: f32) -> f32 {
-        let dx = (self.left - at_across).max(at_across - self.right).max(0.0);
-        let dy = (self.top - at_line).max(at_line - self.bottom).max(0.0);
-        (dx * dx + dy * dy).sqrt()
+        let across_gap = (self.left - at_across).max(at_across - self.right).max(0.0);
+        let line_gap = (self.top - at_line).max(at_line - self.bottom).max(0.0);
+        (across_gap * across_gap + line_gap * line_gap).sqrt()
     }
 
     /// The member drawn as the falling column itself: the one the
@@ -467,10 +466,10 @@ pub struct Boulder {
 }
 
 impl Boulder {
-    pub fn is_boulder(obj: &PlacedObject) -> bool {
-        obj.kind.eq_ignore_ascii_case("KAMIEN")
-            && obj.anims.iter().any(|anim| anim.state == ROLL_STATE)
-            && !obj.params.is_empty()
+    pub fn is_boulder(object: &PlacedObject) -> bool {
+        object.kind.eq_ignore_ascii_case("KAMIEN")
+            && object.anims.iter().any(|anim| anim.state == ROLL_STATE)
+            && !object.params.is_empty()
     }
 
     /// Spawned where the level put it — and, like every `CHECK_LN`
@@ -492,12 +491,12 @@ impl Boulder {
     /// poses each, and their heights run 10, 14 and 6 px above the rest
     /// pose (`kamien_k1` 48..58). Standing on the tallest of them left the
     /// lion hanging in the air over the stone he can see.
-    pub fn standing_box(obj: &PlacedObject, sheets: &[SpriteSheet]) -> Option<(u32, u32)> {
-        let stand = obj
+    pub fn standing_box(object: &PlacedObject, sheets: &[SpriteSheet]) -> Option<(u32, u32)> {
+        let stand = object
             .anims
             .iter()
             .find(|anim| anim.state == STAND_STATE)
-            .or_else(|| obj.anims.iter().find(|anim| anim.state == HELD_STATE))?;
+            .or_else(|| object.anims.iter().find(|anim| anim.state == HELD_STATE))?;
         let sheet = sheets.iter().find(|sheet| sheet.name == stand.sheet)?;
         let frame = frame_at(&stand.timeline, 0).unwrap_or((stand.frame as usize, false)).0;
         let frame = sheet.frames.get(frame)?;
@@ -506,21 +505,21 @@ impl Boulder {
 
     pub fn from_placed(
         src_index: usize,
-        obj: &PlacedObject,
+        object: &PlacedObject,
         frame: (u32, u32),
         terrain: &Terrain,
-        world_h: f32,
+        world_height: f32,
     ) -> Option<Self> {
-        if !Self::is_boulder(obj) {
+        if !Self::is_boulder(object) {
             return None;
         }
-        let held = obj.anims.iter().position(|anim| anim.state == HELD_STATE)?;
-        let target = obj.params[0] as f32;
-        let floor = terrain.surface_below(target, 0.0, world_h).map_or(world_h, |(_, y)| y);
+        let held = object.anims.iter().position(|anim| anim.state == HELD_STATE)?;
+        let target = object.params[0] as f32;
+        let floor = terrain.surface_below(target, 0.0, world_height).map_or(world_height, |(_, line)| line);
         let mut this = Self {
             src_index,
-            centre: obj.pos.left as f32,
-            foot_line: obj.pos.top as f32,
+            centre: object.pos.left as f32,
+            foot_line: object.pos.top as f32,
             width: frame.0 as f32,
             height: frame.1 as f32,
             target,
@@ -531,8 +530,8 @@ impl Boulder {
             at_target: false,
             seated: false,
         };
-        if let Some((_, y)) = terrain.surface_below(this.centre, this.foot_line, world_h) {
-            this.foot_line = y;
+        if let Some((_, line)) = terrain.surface_below(this.centre, this.foot_line, world_height) {
+            this.foot_line = line;
         }
         Some(this)
     }
@@ -545,9 +544,9 @@ impl Boulder {
     /// The switch this boulder waits for, as authored on its held
     /// state (`1,0,WAIT K_GEN1`): the caller raises that name and
     /// `release`s every boulder waiting on it.
-    pub fn waits_for(obj: &PlacedObject) -> Option<&str> {
-        Self::is_boulder(obj)
-            .then(|| obj.anims.iter().find(|anim| anim.state == HELD_STATE))
+    pub fn waits_for(object: &PlacedObject) -> Option<&str> {
+        Self::is_boulder(object)
+            .then(|| object.anims.iter().find(|anim| anim.state == HELD_STATE))
             .flatten()
             .and_then(|anim| anim.gate.as_deref())
     }
@@ -555,11 +554,11 @@ impl Boulder {
     /// (`1,100,F -200,80`) is an impulse in the original's velocity
     /// registers, and a `BY_X` state runs no x register — so here the
     /// boulder simply starts along its route.
-    pub fn release(&mut self, obj: &PlacedObject) -> bool {
+    pub fn release(&mut self, object: &PlacedObject) -> bool {
         if self.released {
             return false;
         }
-        let Some(next) = self.exit_state(obj, "AC_BREAK_NEXT") else {
+        let Some(next) = self.exit_state(object, "AC_BREAK_NEXT") else {
             return false;
         };
         self.state = next;
@@ -567,7 +566,7 @@ impl Boulder {
         log::debug!(
             "boulder at ({}) released into {}, to stop at x {}",
             self.centre,
-            obj.anims[next].state,
+            object.anims[next].state,
             self.target
         );
         true
@@ -607,9 +606,9 @@ impl Boulder {
         // ridges between the falls, not off their front. The feet chase
         // that line instead of teleporting to it, which is what makes
         // the steps of the cliff read as steps.
-        if let Some((_, y)) = terrain.surface_below(self.centre, 0.0, self.floor + props.rest_tol) {
+        if let Some((_, line)) = terrain.surface_below(self.centre, 0.0, self.floor + props.rest_tol) {
             let max = props.follow * dt;
-            self.foot_line += (y - self.foot_line).clamp(-max, max);
+            self.foot_line += (line - self.foot_line).clamp(-max, max);
         }
         // `A_STAND(x)`: its own x, standing on the floor it stopped on.
         if self.at_target && (self.foot_line - self.floor).abs() <= 1.0 {
@@ -652,16 +651,16 @@ impl Boulder {
     }
 
     /// The sheet the live state draws from.
-    pub fn sheet<'a>(&self, obj: &'a PlacedObject) -> &'a str {
-        &obj.anims[self.state].sheet
+    pub fn sheet<'a>(&self, object: &'a PlacedObject) -> &'a str {
+        &object.anims[self.state].sheet
     }
 
     /// The frame to draw. `A_GO` is a `BY_X` state: its rows are fed
     /// by the distance the body travels, so the roll is the authored
     /// one — one frame per authored step of travel, looping with the
     /// state's own `GOTO`.
-    pub fn current_frame(&self, obj: &PlacedObject) -> (usize, bool) {
-        let anim = &obj.anims[self.state];
+    pub fn current_frame(&self, object: &PlacedObject) -> (usize, bool) {
+        let anim = &object.anims[self.state];
         if anim.timeline.is_empty() {
             return playback::held_frame(anim, 0);
         }
@@ -718,8 +717,8 @@ impl Boulder {
     /// it and off the edge without meeting a face of the stone it is on
     /// (see `Terrain::wall_ahead`: a wall answers only a band that truly
     /// overlaps it).
-    pub fn side_walls(&self, obj: &PlacedObject) -> Option<Vec<Wall>> {
-        if obj.anims.get(self.state).and_then(|anim| solid_word(anim.solid.as_deref())) != Some(true) {
+    pub fn side_walls(&self, object: &PlacedObject) -> Option<Vec<Wall>> {
+        if object.anims.get(self.state).and_then(|anim| solid_word(anim.solid.as_deref())) != Some(true) {
             return None;
         }
         let top = self.foot_line - self.height;
@@ -729,12 +728,12 @@ impl Boulder {
         ])
     }
 
-    fn exit_state(&self, obj: &PlacedObject, condition: &str) -> Option<usize> {
-        obj.anims[self.state]
+    fn exit_state(&self, object: &PlacedObject, condition: &str) -> Option<usize> {
+        object.anims[self.state]
             .transitions
             .iter()
-            .find(|(_, c)| c == condition)
-            .and_then(|(target, _)| obj.anims.iter().position(|anim| anim.state == *target))
+            .find(|(_, named)| named == condition)
+            .and_then(|(target, _)| object.anims.iter().position(|anim| anim.state == *target))
     }
 }
 
@@ -784,11 +783,11 @@ pub(crate) fn start_pry(
         log::debug!("{} is not the tool for a boulder", inventory.selected().map_or("nothing", ItemKind::label));
         return None;
     }
-    let (bx, by) = (stone.centre, stone.foot_line);
+    let (boulder_centre, boulder_line) = (stone.centre, stone.foot_line);
     if !lion.start_pry(gesture_ticks) {
         return None;
     }
-    log::info!("the lion works on the boulder at ({bx:.0},{by:.0})");
+    log::info!("the lion works on the boulder at ({boulder_centre:.0},{boulder_line:.0})");
     // Row 24 is `lewglaz.wav` = `lew` + `głaz`: the lion AND the boulder,
     // left two-word row naming the pair — which is exactly this act, and the
     // only row in the list that names it. It answers the press that starts
@@ -854,10 +853,10 @@ mod tests {
             timeline,
             atc: Vec::new(),
             contact: None,
-            // The level'stone own word for what this state sounds like; these
+            // The level's own word for what this state sounds like; these
             // fixtures are about the body, not the sound.
             sound: None,
-            // The `time=` word is the box'stone own open-for; these fixtures are
+            // The `time=` word is the box's own open-for; these fixtures are
             // about the body. (The schema fixture pins it below.)
             time: None,
             signals: Vec::new(),
@@ -957,7 +956,7 @@ mod tests {
         }
     }
 
-    /// One waterfall'stone members as `wodospad.grp` places them under the
+    /// One waterfall's own members as `wodospad.grp` places them under the
     /// header at (1190,600): column, flow, splash.
     fn fall_members(header: (i32, i32)) -> Vec<PlacedObject> {
         let (header_across, header_line) = header;
@@ -988,9 +987,9 @@ mod tests {
         .collect()
     }
 
-    /// A member'stone box exactly as it is drawn: the placement point moved
-    /// by its frame'stone source anchor (the cooked waterfall art carries
-    /// −1,−1) and the cooked frame'stone size — the column 50 px wide and
+    /// A member's own box exactly as it is drawn: the placement point moved
+    /// by its frame's own source anchor (the cooked waterfall art carries
+    /// −1,−1) and the cooked frame's own size — the column 50 px wide and
     /// 349 tall, the crest over its head 74 wide, the splash at its
     /// foot 132. That is where the water is, so that is where a
     /// boulder has to lie to close it.
@@ -1006,8 +1005,8 @@ mod tests {
     /// The cliff head exactly as ZARIA.01 draws it: the steps down from
     /// the top of the rock, the short ridges between the three falls,
     /// the notch floor in front of each fall, and the shelf along the
-    /// lake'stone head that the falls drop into. Copied from the cooked
-    /// level'stone own lines — the boulders' route is these lines, so the
+    /// lake's own head that the falls drop into. Copied from the cooked
+    /// level's own lines — the boulders' route is these lines, so the
     /// test has to stand on the real ones.
     fn terrain() -> Terrain {
         Terrain::from_polylines(
@@ -1035,26 +1034,26 @@ mod tests {
         Supply::from_placed(0, &water_obj(), (370, 44)).expect("the WODA placement")
     }
 
-    /// Where a fall'stone water IS — what a standing sound is aimed by: 0
+    /// Where a fall's own water IS — what a standing sound is aimed by: 0
     /// anywhere inside the column the level drew, otherwise the distance to
-    /// the nearest point of it. The boxes are the level'stone own (`STRUMIEN`,
-    /// crest to pool), so no radius here is the engine'stone; only what a
+    /// the nearest point of it. The boxes are the level's own (`STRUMIEN`,
+    /// crest to pool), so no radius here is the engine's own; only what a
     /// distance is WORTH is (`sound::carry`).
     #[test]
     fn the_distance_to_a_fall_is_measured_to_its_own_water() {
         let all = falls();
         assert_eq!(all.len(), 3, "this level's three authored columns");
         for fall in &all {
-            let cy = (fall.top + fall.bottom) / 2.0;
-            assert_eq!(fall.water_distance((fall.left + fall.right) / 2.0, cy), 0.0, "in the water");
-            assert!((fall.water_distance(fall.right + 100.0, cy) - 100.0).abs() < 1e-3, "beside it");
+            let middle_line = (fall.top + fall.bottom) / 2.0;
+            assert_eq!(fall.water_distance((fall.left + fall.right) / 2.0, middle_line), 0.0, "in the water");
+            assert!((fall.water_distance(fall.right + 100.0, middle_line) - 100.0).abs() < 1e-3, "beside it");
             assert!(
                 (fall.water_distance(fall.right + 300.0, fall.bottom + 400.0) - 500.0).abs() < 1e-2,
                 "and off its corner, the straight line"
             );
         }
-        // The lion'stone authored start (50,640) is nowhere near any of them:
-        // the level'stone falls are not heard from where the level begins.
+        // The lion's own authored start (50,640) is nowhere near any of them:
+        // the level's own falls are not heard from where the level begins.
         let nearest = all.iter().map(|fall| fall.water_distance(50.0, 640.0)).fold(f32::MAX, f32::min);
         assert!(nearest > 900.0, "the start is {nearest:.0} px from any water");
     }
@@ -1064,7 +1063,7 @@ mod tests {
         let water = supply();
         let all = falls();
         let at = |across: i32, line: i32| Point { left: across, top: line };
-        // The level'stone own placements: two fish in its pool and a spider
+        // The level's own placements: two fish in its pool and a spider
         // on the rock at the foot of its falls.
         assert!(water.lives_in_the_water(&at(1090, 680), &all));
         assert!(water.lives_in_the_water(&at(1270, 680), &all));
@@ -1092,9 +1091,9 @@ mod tests {
     }
 
     /// Rolls a boulder until it stands, or fails after `secs`.
-    fn settle(stone: &mut Boulder, obj: &PlacedObject, terrain: &Terrain) -> bool {
+    fn settle(stone: &mut Boulder, object: &PlacedObject, terrain: &Terrain) -> bool {
         for _ in 0..(20.0 / PHYS_DT) as u32 {
-            if stone.step(obj, PHYS_DT, terrain, 700.0, &Tunables::default()) {
+            if stone.step(object, PHYS_DT, terrain, 700.0, &Tunables::default()) {
                 return true;
             }
         }
@@ -1113,11 +1112,11 @@ mod tests {
 
     #[test]
     fn cutting_the_supply_opens_the_bank_and_changes_the_art() {
-        let obj = water_obj();
+        let object = water_obj();
         let mut water = supply();
         assert_eq!(water.state_index(), 0, "wod1 while it runs");
-        assert!(water.cut(&obj));
-        assert!(!water.cut(&obj), "once only");
+        assert!(water.cut(&object));
+        assert!(!water.cut(&object), "once only");
         assert!(!water.flowing());
         assert!(!water.blocks(1100.0, 640.0), "the bank is walkable after the cut");
         assert_eq!(water.state_index(), 1, "the still pool (wod2) draws instead");
@@ -1137,11 +1136,11 @@ mod tests {
         // The level hangs its three a few tens of px over the cliff:
         // their authored position is where they are DROPPED from, so
         // they wait on the step under it. They do not float.
-        let obj = boulder_obj();
+        let object = boulder_obj();
         let terrain = terrain();
-        let mut stone = Boulder::from_placed(3, &obj, (58, 58), &terrain, 700.0).unwrap();
-        assert!(Boulder::is_boulder(&obj));
-        assert_eq!(Boulder::waits_for(&obj), Some("K_GEN1"));
+        let mut stone = Boulder::from_placed(3, &object, (58, 58), &terrain, 700.0).unwrap();
+        assert!(Boulder::is_boulder(&object));
+        assert_eq!(Boulder::waits_for(&object), Some("K_GEN1"));
         assert_eq!(stone.target, 1308.0, "and it knows the x it is to stop at");
         assert!(
             stone.held() && terrain.support(stone.centre, stone.foot_line, 0.5).is_some(),
@@ -1149,7 +1148,7 @@ mod tests {
         );
         assert!(stone.foot_line > 250.0 && stone.foot_line < 320.0, "on the step under it, at {}", stone.foot_line);
         for _ in 0..(2.0 / PHYS_DT) as u32 {
-            stone.step(&obj, PHYS_DT, &terrain, 700.0, &Tunables::default());
+            stone.step(&object, PHYS_DT, &terrain, 700.0, &Tunables::default());
         }
         assert!(
             stone.held() && terrain.support(stone.centre, stone.foot_line, 0.5).is_some(),
@@ -1160,22 +1159,22 @@ mod tests {
 
     #[test]
     fn a_released_boulder_rolls_to_the_x_its_placement_names_and_stands() {
-        let obj = boulder_obj();
+        let object = boulder_obj();
         let terrain = terrain();
-        let mut stone = Boulder::from_placed(3, &obj, (58, 58), &terrain, 700.0).unwrap();
-        assert!(stone.release(&obj));
-        assert!(!stone.release(&obj), "released once");
+        let mut stone = Boulder::from_placed(3, &object, (58, 58), &terrain, 700.0).unwrap();
+        assert!(stone.release(&object));
+        assert!(!stone.release(&object), "released once");
 
-        // Its route is the level'stone rock: off the step it waits on, down
+        // Its route is the level's own rock: off the step it waits on, down
         // into the notch in front of its waterfall, to its own across.
-        assert!(settle(&mut stone, &obj, &terrain), "it comes to rest");
+        assert!(settle(&mut stone, &object, &terrain), "it comes to rest");
         assert_eq!(stone.centre, 1308.0, "at the x of its own placement");
         assert_eq!(stone.foot_line, 313.0, "on the notch floor under its fall");
         assert!(stone.seated);
-        assert_eq!(stone.current_frame(&obj).0, 0, "standing holds its rest frame");
+        assert_eq!(stone.current_frame(&object).0, 0, "standing holds its rest frame");
         let platform = stone.platform().expect("a standing boulder is solid (A_STAND)");
         assert_eq!(platform[0].top, (stone.foot_line - stone.height) as i32, "its top, not its foot, is the platform");
-        assert_eq!(stone.state, obj.anims.iter().position(|anim| anim.state == STAND_STATE).unwrap());
+        assert_eq!(stone.state, object.anims.iter().position(|anim| anim.state == STAND_STATE).unwrap());
     }
 
     /// `kamien_k1` as the cook packed it: one stone in eight poses, each
@@ -1204,18 +1203,18 @@ mod tests {
 
     #[test]
     fn a_standing_stone_is_a_platform_at_the_top_it_is_drawn_at() {
-        let obj = boulder_obj();
+        let object = boulder_obj();
         let sheets = [kamien_sheet()];
-        let (water, height) = Boulder::standing_box(&obj, &sheets).expect("its standing pose");
+        let (water, height) = Boulder::standing_box(&object, &sheets).expect("its standing pose");
         assert_eq!((water, height), (62, 48), "the stone's rest pose, not the tallest of its rolling poses");
 
         // …and that is the body it presents: a lion standing on it is on
         // the stone he can see, not a few px of air above it.
         let terrain = terrain();
-        let mut stone = Boulder::from_placed(3, &obj, (water, height), &terrain, 700.0).unwrap();
-        assert!(stone.release(&obj));
-        assert!(settle(&mut stone, &obj, &terrain), "it comes to rest in its notch");
-        let drawn = stone.current_frame(&obj).0;
+        let mut stone = Boulder::from_placed(3, &object, (water, height), &terrain, 700.0).unwrap();
+        assert!(stone.release(&object));
+        assert!(settle(&mut stone, &object, &terrain), "it comes to rest in its notch");
+        let drawn = stone.current_frame(&object).0;
         assert_eq!(
             (stone.width, stone.height),
             (sheets[0].frames[drawn].width as f32, sheets[0].frames[drawn].height as f32),
@@ -1229,28 +1228,28 @@ mod tests {
         );
     }
 
-    /// …and the same stone'stone SIDES answer the same authored word rather
-    /// than this module'stone idea of what a stone is: held or rolling it
+    /// …and the same stone's own SIDES answer the same authored word rather
+    /// than this module's own idea of what a stone is: held or rolling it
     /// presents nothing, seated it presents both of its faces, and
     /// taking the word out of its `A_STAND` takes the faces with it.
     #[test]
     fn a_stone_presents_its_faces_only_while_its_state_says_solid() {
-        let mut obj = boulder_obj();
+        let mut object = boulder_obj();
         let terrain = terrain();
-        let mut stone = Boulder::from_placed(3, &obj, (62, 48), &terrain, 700.0).unwrap();
-        assert!(stone.side_walls(&obj).is_none(), "held: `A_STOP` writes no word");
-        assert!(stone.release(&obj));
-        assert!(stone.side_walls(&obj).is_none(), "rolling: `A_GO` writes none either");
-        assert!(settle(&mut stone, &obj, &terrain), "it comes to rest in its notch");
-        let faces = stone.side_walls(&obj).expect("seated: `A_STAND` writes SOLID");
+        let mut stone = Boulder::from_placed(3, &object, (62, 48), &terrain, 700.0).unwrap();
+        assert!(stone.side_walls(&object).is_none(), "held: `A_STOP` writes no word");
+        assert!(stone.release(&object));
+        assert!(stone.side_walls(&object).is_none(), "rolling: `A_GO` writes none either");
+        assert!(settle(&mut stone, &object, &terrain), "it comes to rest in its notch");
+        let faces = stone.side_walls(&object).expect("seated: `A_STAND` writes SOLID");
         assert_eq!(faces.len(), 2, "both of its sides");
         assert!(
             faces.iter().all(|water| (water.bottom - stone.foot_line).abs() < 0.01),
             "each face runs down to its feet"
         );
-        let stand = obj.anims.iter().position(|anim| anim.state == STAND_STATE).unwrap();
-        obj.anims[stand].solid = None;
-        assert!(stone.side_walls(&obj).is_none(), "the word is the authority, not the shape");
+        let stand = object.anims.iter().position(|anim| anim.state == STAND_STATE).unwrap();
+        object.anims[stand].solid = None;
+        assert!(stone.side_walls(&object).is_none(), "the word is the authority, not the shape");
     }
 
     /// Which objects are bodies at all is not a list this engine keeps:
@@ -1275,13 +1274,13 @@ mod tests {
     /// the law that had closed the top boulder station: the spider
     /// hanging over that step overlapped the lion 32 px sideways while
     /// their boxes did not meet top to bottom at all, and the old engine
-    /// shoved him the whole 32 px — off the step'stone edge, and the stone
+    /// shoved him the whole 32 px — off the step's own edge, and the stone
     /// gesture is planted-feet work.
     #[test]
     fn a_body_that_gives_way_gives_a_fifth_and_a_touch_nothing() {
         assert_eq!(body_push(true, 32.0), 32.0, "the stone he walks into");
-        for (in_px, out_px) in [(32.0, 6.4), (10.0, 2.0), (6.0, 1.2)] {
-            assert!((body_push(false, in_px) - out_px).abs() < 1e-4, "{in_px} px");
+        for (overlap, shove) in [(32.0, 6.4), (10.0, 2.0), (6.0, 1.2)] {
+            assert!((body_push(false, overlap) - shove).abs() < 1e-4, "{overlap} px");
         }
         assert_eq!(body_push(false, 5.0), 0.0, "5 px is a brush, not a shove");
         assert_eq!(body_push(false, 4.0), 0.0, "as the spider's 4 px were");
@@ -1289,16 +1288,16 @@ mod tests {
 
     #[test]
     fn the_roll_frames_are_fed_by_the_distance_travelled() {
-        let obj = boulder_obj();
+        let object = boulder_obj();
         let terrain = terrain();
-        let mut stone = Boulder::from_placed(3, &obj, (58, 58), &terrain, 700.0).unwrap();
-        stone.release(&obj);
+        let mut stone = Boulder::from_placed(3, &object, (58, 58), &terrain, 700.0).unwrap();
+        stone.release(&object);
         let mut seen = Vec::new();
         for _ in 0..(6.0 / PHYS_DT) as u32 {
-            if stone.step(&obj, PHYS_DT, &terrain, 700.0, &Tunables::default()) {
+            if stone.step(&object, PHYS_DT, &terrain, 700.0, &Tunables::default()) {
                 break; // standing: it holds its rest frame again
             }
-            let (frame, _) = stone.current_frame(&obj);
+            let (frame, _) = stone.current_frame(&object);
             if seen.last() != Some(&frame) {
                 seen.push(frame);
             }
@@ -1309,7 +1308,7 @@ mod tests {
 
     #[test]
     fn every_boulder_of_the_head_closes_one_waterfall() {
-        // The three placements, their three stop across, the level'stone three
+        // The three placements, their three stop across, the level's own three
         // falls: each boulder ends up lying across a different one.
         let terrain = terrain();
         let mut all = falls();
@@ -1320,10 +1319,10 @@ mod tests {
                 .into_iter()
                 .enumerate()
         {
-            let obj = boulder_like(across, line, stop, sheet);
-            let mut stone = Boulder::from_placed(index, &obj, (58, 58), &terrain, 700.0).unwrap();
-            assert!(stone.release(&obj));
-            assert!(settle(&mut stone, &obj, &terrain), "boulder {index} comes to rest");
+            let object = boulder_like(across, line, stop, sheet);
+            let mut stone = Boulder::from_placed(index, &object, (58, 58), &terrain, 700.0).unwrap();
+            assert!(stone.release(&object));
+            assert!(settle(&mut stone, &object, &terrain), "boulder {index} comes to rest");
             assert_eq!(stone.centre, stop as f32, "boulder {index} stops at its own x");
             assert!(
                 terrain.support(stone.centre, stone.foot_line, 0.5).is_some(),
@@ -1346,26 +1345,26 @@ mod tests {
 
     #[test]
     fn one_station_works_only_on_the_stone_it_stands_at() {
-        // The level'stone three boulders, each on its own step of the cliff
+        // The level's own three boulders, each on its own step of the cliff
         // head: standing at one must never put the other two in reach.
         let terrain = terrain();
         let stones: Vec<Boulder> =
             [(1360, 250, 1308, "kamien_k1"), (1420, 200, 1218, "kamien_k2"), (1460, 150, 1115, "kamien_k3")]
                 .into_iter()
                 .map(|(across, line, stop, sheet)| {
-                    let obj = boulder_like(across, line, stop, sheet);
-                    Boulder::from_placed(0, &obj, (58, 58), &terrain, 700.0).unwrap()
+                    let object = boulder_like(across, line, stop, sheet);
+                    Boulder::from_placed(0, &object, (58, 58), &terrain, 700.0).unwrap()
                 })
                 .collect();
         assert!(stones[0].foot_line > stones[1].foot_line && stones[1].foot_line > stones[2].foot_line);
 
         // Standing at one of them, facing it: that one, and only it.
         for (index, stone) in stones.iter().enumerate() {
-            let (lx, ly) = (stone.centre + 40.0, stone.foot_line);
+            let (lion_centre, lion_foot_line) = (stone.centre + 40.0, stone.foot_line);
             let also: Vec<usize> = stones
                 .iter()
                 .enumerate()
-                .filter(|(_, stone)| stone.pry_reach(lx, ly, true, &Tunables::default()).is_some())
+                .filter(|(_, stone)| stone.pry_reach(lion_centre, lion_foot_line, true, &Tunables::default()).is_some())
                 .map(|(other_index, _)| other_index)
                 .collect();
             assert_eq!(also, [index], "the station at stone {index} reaches stone {index} and nothing else");
@@ -1384,10 +1383,10 @@ mod tests {
         // one seated on the bank beside the falls leaves the water running.
         let terrain = Terrain::from_polylines(&[vec![pt(1000, 608), pt(1400, 608)]], 700.0);
         let all = falls();
-        let obj = boulder_like(1360, 600, 1400, "kamien_k1");
-        let mut stone = Boulder::from_placed(0, &obj, (58, 58), &terrain, 700.0).unwrap();
-        stone.release(&obj);
-        assert!(settle(&mut stone, &obj, &terrain));
+        let object = boulder_like(1360, 600, 1400, "kamien_k1");
+        let mut stone = Boulder::from_placed(0, &object, (58, 58), &terrain, 700.0).unwrap();
+        stone.release(&object);
+        assert!(settle(&mut stone, &object, &terrain));
         assert_eq!(stone.centre, 1400.0);
         assert!(all.iter().all(|fall| !fall.plugged_by(&stone)));
     }
@@ -1440,7 +1439,7 @@ mod tests {
             assert!((0.0..repeat).contains(&fall.column_scroll()));
         }
 
-        // The engine'stone own rate is the authored `speed=6` of the group
+        // The engine's own rate is the authored `speed=6` of the group
         // read as pattern repeats a second.
         assert_eq!(COLUMN_SPEED_PX_PER_S, repeat * 6.0);
 
