@@ -170,8 +170,8 @@ pub(super) fn grown_surfaces(
         .iter()
         .map(|placed| {
             read.iter()
-                .find(|(_, o, _)| o.pos == placed.pos)
-                .map(|(_, _, a)| a.clone())
+                .find(|(_, object, _)| object.pos == placed.pos)
+                .map(|(_, _, art)| art.clone())
                 .expect("this plant's grown picture is measurable")
         })
         .collect()
@@ -185,7 +185,7 @@ pub(super) fn grown_surfaces(
 pub(super) fn grown_chain<'art>(
     level: &'art ll_cook::manifest::Manifest,
     terrain: &mut crate::terrain::Terrain,
-    t: Tunables,
+    props: Tunables,
 ) -> (
     Vec<&'art PlacedObject>,
     Vec<Gadget>,
@@ -193,9 +193,9 @@ pub(super) fn grown_chain<'art>(
     std::collections::BTreeMap<usize, crate::plant_throw::PlantThrow>,
 ) {
     let laid_out: Vec<(usize, &PlacedObject)> =
-        level.objects.iter().enumerate().filter(|(_, o)| o.kind == "JBRANCH").collect();
+        level.objects.iter().enumerate().filter(|(_, object)| object.kind == "JBRANCH").collect();
     assert_eq!(laid_out.len(), 3, "the level stairs exactly three branches");
-    let plants: Vec<&PlacedObject> = laid_out.iter().map(|(_, o)| *o).collect();
+    let plants: Vec<&PlacedObject> = laid_out.iter().map(|(_, object)| *object).collect();
     let arts = grown_surfaces(level, &plants);
     let plans = crate::plant_throw::measure(
         level,
@@ -203,7 +203,7 @@ pub(super) fn grown_chain<'art>(
     );
     let mut gadgets: Vec<Gadget> = Vec::new();
     for ((index, obj), art) in laid_out.iter().zip(arts.iter()) {
-        let mut gadget = Gadget::from_placed(*index, obj, t).expect("the plant is built");
+        let mut gadget = Gadget::from_placed(*index, obj, props).expect("the plant is built");
         assert!(gadget.answer(obj, "K_GEN1"), "the water answers `[A_IDLE] A_GROW(1)=K_GEN1`");
         for _ in 0..(30.0 / PHYS_DT) as u32 {
             let was = obj.anims[gadget.state_index()].state.clone();
@@ -294,10 +294,10 @@ fn walk_chain(
     arts: &[crate::plant_art::PlantArt],
     plans: &std::collections::BTreeMap<usize, crate::plant_throw::PlantThrow>,
     terrain: &mut crate::terrain::Terrain,
-    world_w: f32,
-    t: Tunables,
+    world_width: f32,
+    props: Tunables,
 ) {
-    let mut lion = Lion::new(lion_at[0], lion_at[1], t);
+    let mut lion = Lion::new(lion_at[0], lion_at[1], props);
     let segs = keys(script);
     let mut apex = lion.foot_line;
     let mut was_ground = lion.grounded();
@@ -310,8 +310,8 @@ fn walk_chain(
                 jump_held: jump,
                 ..StepInput::default()
             };
-            lion.step(&input, terrain, world_w);
-            if let Some(let_go) = step_plants(&mut lion, plants, gadgets, arts, plans, terrain, &t) {
+            lion.step(&input, terrain, world_width);
+            if let Some(let_go) = step_plants(&mut lion, plants, gadgets, arts, plans, terrain, &props) {
                 println!(
                     "  t={segment_index} step={step_index} SPRING at x={:.0} y={:.0}, let go at {let_go:.0}",
                     lion.centre, lion.foot_line
@@ -376,7 +376,7 @@ fn stand_probe_asks(
     arts: &[crate::plant_art::PlantArt],
     plans: &std::collections::BTreeMap<usize, crate::plant_throw::PlantThrow>,
     terrain: &mut crate::terrain::Terrain,
-    world_w: f32,
+    world_width: f32,
     props: Tunables,
 ) {
     let obj = grown[which].0;
@@ -415,7 +415,7 @@ fn stand_probe_asks(
                     jump_held: jump,
                     ..StepInput::default()
                 };
-                lion.step(&input, terrain, world_w);
+                lion.step(&input, terrain, world_width);
                 let in_play: Vec<(&PlacedObject, Option<&crate::plant_art::PlantArt>)> =
                     grown.iter().zip(arts.iter()).map(|((object, _), art)| (*object, Some(art))).collect();
                 ends_the_flight(&mut lion, &in_play);
@@ -758,7 +758,7 @@ fn deepest_bend(rest: &[ll_cook::manifest::PointI32], bent: &[(f32, f32)], min: 
         }
         last_across = at;
     }
-    runs.into_iter().max_by_key(|(width, e, _)| (e - width, *width))
+    runs.into_iter().max_by_key(|(width, end, _)| (end - width, *width))
 }
 
 /// One tick of the plants' half of the world, in the engine's order — what
@@ -773,7 +773,7 @@ pub(super) fn step_plants(
     arts: &[crate::plant_art::PlantArt],
     plans: &std::collections::BTreeMap<usize, crate::plant_throw::PlantThrow>,
     terrain: &mut crate::terrain::Terrain,
-    t: &Tunables,
+    props: &Tunables,
 ) -> Option<f32> {
     let in_play: Vec<(&PlacedObject, Option<&crate::plant_art::PlantArt>)> =
         plants.iter().zip(arts.iter()).map(|(object, art)| (*object, Some(art))).collect();
@@ -784,7 +784,7 @@ pub(super) fn step_plants(
         gadgets[gi].step(obj, PHYS_DT);
         lay_grown_plant(obj, &was, gadgets[gi].state_index(), Some(&arts[gi]), terrain);
         let index = gadgets[gi].src_index;
-        spring_the_jump(&mut gadgets[gi], obj, Some(&arts[gi]), plans.get(&index), lion, t);
+        spring_the_jump(&mut gadgets[gi], obj, Some(&arts[gi]), plans.get(&index), lion, props);
     }
     (lion.speed_down < pre - 10.0).then(|| -lion.speed_down)
 }
