@@ -43,8 +43,8 @@ impl Game {
         if !self.framed_start {
             return;
         }
-        if let Err(e) = self.progress.write_to(&self.map_memory_path()) {
-            log::warn!("the map's memory stays unwritten: {e}");
+        if let Err(cause) = self.progress.write_to(&self.map_memory_path()) {
+            log::warn!("the map's memory stays unwritten: {cause}");
         }
     }
 
@@ -67,7 +67,7 @@ impl Game {
         let Ok(catalog) = levels::Catalog::load() else {
             return world::Carry::default();
         };
-        let slugs: Vec<String> = catalog.levels.iter().map(|l| l.slug.clone()).collect();
+        let slugs: Vec<String> = catalog.levels.iter().map(|level| level.slug.clone()).collect();
         world::Carry {
             lives: menu::carry_for(&slugs, &self.progress, slug, self.app.launch.unlock_all),
             berlo: menu::kept_for(&slugs, &self.progress, slug, self.app.launch.unlock_all),

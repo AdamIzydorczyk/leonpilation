@@ -144,7 +144,7 @@ impl ThrowRecord {
         objects
             .iter()
             .enumerate()
-            .filter(|(_, o)| o.kind.eq_ignore_ascii_case(kind) && !o.raw && o.attached_to.is_none())
+            .filter(|(_, object)| object.kind.eq_ignore_ascii_case(kind) && !object.raw && object.attached_to.is_none())
             .find_map(|(index, object)| Self::of(index, object, props))
     }
 
@@ -460,11 +460,11 @@ impl Thrown {
     /// in a recorded run and a live one. Both states are played ONCE and
     /// their last row held: a flight has nothing to repeat, and a puff of
     /// smoke does not start again.
-    pub fn advance_playback(&mut self, obj: &PlacedObject, dt: f32) {
+    pub fn advance_playback(&mut self, object: &PlacedObject, dt: f32) {
         let Some(state) = (if self.smoked { self.smoke } else { Some(self.flight) }) else {
             return;
         };
-        let anim = &obj.anims[state];
+        let anim = &object.anims[state];
         if anim.timeline.is_empty() {
             return;
         }
@@ -476,13 +476,13 @@ impl Thrown {
     /// in the shape the animal draw path uses. The flight is the record's
     /// one fruit frame held (`A_RZUT` draws the body itself), the smoke
     /// walks the rows of the record's `A_DEAD`.
-    pub fn frame_to_draw(&self, obj: &PlacedObject) -> (usize, usize, bool) {
+    pub fn frame_to_draw(&self, object: &PlacedObject) -> (usize, usize, bool) {
         let state = if self.smoked { self.smoke } else { Some(self.flight) };
         let Some(state) = state else {
-            let anim = &obj.anims[self.flight];
+            let anim = &object.anims[self.flight];
             return (self.flight, anim.frame as usize, anim.mirrored);
         };
-        let anim = &obj.anims[state];
+        let anim = &object.anims[state];
         // The same resolve every living body draws with (the component).
         let (frame, authored) = playback::held_frame(anim, self.entry);
         (state, frame, playback::draw_mirror(authored, self.facing == Facing::Right))
@@ -546,12 +546,12 @@ pub(crate) fn step_throws(
     let objects = &level.manifest.objects;
     let world = world_size(level);
     for item in thrown.iter_mut() {
-        let obj = &objects[item.src_index()];
+        let object = &objects[item.src_index()];
         let what = kind_of(objects, item.src_index());
         // The state that draws it runs on the physics clock, so the
         // smoke of a body that stopped is over in the same time whether
         // this run is live or recorded.
-        item.advance_playback(obj, PHYS_DT);
+        item.advance_playback(object, PHYS_DT);
         if item.flying() {
             let here = thrown_box(level, item);
             // An animal's throw is aimed at the lion; the lion's own
@@ -656,10 +656,10 @@ pub(crate) fn step_throws(
 /// The coconut's own picture is 12×13; what the record draws is what can
 /// be met, exactly as it is for the lion (`lion_body`).
 pub(crate) fn thrown_box(level: &LevelAssets, item: &Thrown) -> (f32, f32, f32, f32) {
-    let obj = &level.manifest.objects[item.src_index()];
-    let (anim, frame, _) = item.frame_to_draw(obj);
+    let object = &level.manifest.objects[item.src_index()];
+    let (anim, frame, _) = item.frame_to_draw(object);
     let (centre, foot_line) = item.pos();
-    let (width, height) = sheet_frame(level, &obj.anims[anim].sheet, frame)
+    let (width, height) = sheet_frame(level, &object.anims[anim].sheet, frame)
         .map_or((12.0, 13.0), |frame| (frame.width as f32, frame.height as f32));
     (centre - width / 2.0, foot_line - height, centre + width / 2.0, foot_line)
 }

@@ -381,7 +381,7 @@ pub(crate) fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
     (!hands.is_empty()).then_some(FightKit { hands, hit_len })
 }
 
-/// X with a weapon in hand: the authored attack. The pose is the one
+/// The lion with a weapon in hand: the authored attack. The pose is the one
 /// his own raisers describe — in the air, with Down held, or the plain
 /// ground blow — and the hand is whatever he is holding. The spec the
 /// attack runs is left in `active` so the animation and the strike
@@ -911,12 +911,12 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
                 );
                 // What runs for a while says how long, so a scenario can
                 // ask for the moment it stops.
-                if let Some(secs) = effect.duration(props) {
+                if let Some(seconds) = effect.duration(props) {
                     log::info!(
                         "the lion is under {} for {} steps ({:.1} s)",
                         effect.label(),
                         powers.steps_left(effect),
-                        secs
+                        seconds
                     );
                 }
             }
@@ -1434,18 +1434,18 @@ mod tests {
     fn every_attack_of_this_level_names_the_row_its_art_reaches_on() {
         let manifest = zaria();
         for kind in ["NOSOROG", "PAJAK", "LICHA", "SEP", "SEP2"] {
-            let obj = manifest
+            let placed = manifest
                 .objects
                 .iter()
                 .find(|object| object.kind == kind)
                 .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
-            let atk = obj
+            let attack = placed
                 .anims
                 .iter()
                 .find(|anim| anim.state == "A_ATAK")
                 .unwrap_or_else(|| panic!("and {kind} attacks with its own state"));
-            let (on, off) = *atk.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
-            let row = atk.contact.expect("{kind}'s art moves: it names a row");
+            let (on, off) = *attack.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
+            let row = attack.contact.expect("{kind}'s art moves: it names a row");
             assert!(
                 on <= row && row <= off,
                 "{kind}: the row its art reaches on ({row}) is inside the \
@@ -1478,18 +1478,18 @@ mod tests {
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
         let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
         for kind in ["CROCODIL", "SNAKE", "PARROT", "SEP", "PAJAK", "LICHA", "NOSOROG"] {
-            let obj = manifest
+            let placed = manifest
                 .objects
                 .iter()
                 .find(|object| object.kind == kind)
                 .unwrap_or_else(|| panic!("ZARIA.02 places a {kind}"));
-            let atk = obj
+            let attack = placed
                 .anims
                 .iter()
                 .find(|anim| anim.state == "A_ATAK")
                 .unwrap_or_else(|| panic!("and {kind} attacks with its own state"));
-            let (on, off) = *atk.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
-            let row = atk.contact.expect("{kind}'s art moves: it names a row");
+            let (on, off) = *attack.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
+            let row = attack.contact.expect("{kind}'s art moves: it names a row");
             assert!(
                 on <= row && row <= off,
                 "{kind}: the row its art reaches on ({row}) is inside the \

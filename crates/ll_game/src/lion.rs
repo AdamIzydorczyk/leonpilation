@@ -3501,8 +3501,8 @@ impl Game {
         if let Some(target) = self.world.pry_target {
             if lion.pry_done() >= self.world.pry_push_ticks
                 && let Some(boulder) = self.world.boulders.iter_mut().find(|boulder| boulder.src_index == target)
-                && let Some(obj) = level.manifest.objects.get(target)
-                && boulder.release(obj)
+                && let Some(object) = level.manifest.objects.get(target)
+                && boulder.release(object)
             {
                 log::info!("boulder at ({:.0},{:.0}) pried loose", boulder.centre, boulder.foot_line);
             }

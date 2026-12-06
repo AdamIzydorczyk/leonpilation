@@ -579,7 +579,7 @@ struct StateReads {
 /// where the engine has always used one.
 fn state_reads(
     object: &PlacedObject,
-    atk: Option<usize>,
+    attack_anim: Option<usize>,
     hurt: Option<usize>,
     death: Option<usize>,
     props: &Tunables,
@@ -590,15 +590,15 @@ fn state_reads(
         })
     };
     StateReads {
-        attack_len: seconds(atk),
-        strike_at: atk.and_then(|anim_index| {
+        attack_len: seconds(attack_anim),
+        strike_at: attack_anim.and_then(|anim_index| {
             strike_rows(&object.anims[anim_index])
                 .map(|(from, to)| (art_opens(&object.anims[anim_index]).unwrap_or(from).max(from), to))
         }),
         // What its own states say they sound like, at the second in the
         // state their own row asks — the ATTACK caught up to its own
         // strike (`ask_at_strike`), the reactions as written.
-        ask_attack: atk.and_then(|anim_index| ask_at_strike(&object.anims[anim_index])),
+        ask_attack: attack_anim.and_then(|anim_index| ask_at_strike(&object.anims[anim_index])),
         ask_hurt: ask_at(hurt.map(|anim_index| &object.anims[anim_index])),
         ask_death: ask_at(death.map(|anim_index| &object.anims[anim_index])),
         // The words these same states write on their rows, at the second
@@ -606,7 +606,7 @@ fn state_reads(
         // that names two (`GEN AC_SHOW_CROWN` on the first row of
         // `[A_DEAD]`, `AC_XCHG_LEVEL` on the last). Read off the cook's
         // signals verbatim — this engine invents no word and drops none.
-        words_attack: words_at(atk.map(|anim_index| &object.anims[anim_index])),
+        words_attack: words_at(attack_anim.map(|anim_index| &object.anims[anim_index])),
         words_hurt: words_at(hurt.map(|anim_index| &object.anims[anim_index])),
         words_death: words_at(death.map(|anim_index| &object.anims[anim_index])),
         // The plain reaction's length and the one currently in force:

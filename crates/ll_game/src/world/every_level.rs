@@ -20,8 +20,8 @@ pub(super) fn catch_the_buried_bodies(wd: &mut World, terrain: &Terrain) {
     // ground (see `creatures::catch_in_the_ground`); the level's
     // surface catches them here, at load, once — before the water
     // split, the counts, or a single step is taken.
-    for c in &mut wd.creatures {
-        creatures::catch_in_the_ground(c, terrain);
+    for creature in &mut wd.creatures {
+        creatures::catch_in_the_ground(creature, terrain);
     }
 }
 
