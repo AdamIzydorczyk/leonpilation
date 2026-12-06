@@ -27,18 +27,19 @@ fn manifest() -> Result<ExtractManifest> {
 /// the cook reads.
 #[test]
 fn the_vendored_records_are_the_lengths_the_manifest_states() -> Result<()> {
-    let m = manifest()?;
+    let manifest = manifest()?;
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original");
     let mut descriptor_files = 0;
-    for r in &m.records {
-        let bytes = std::fs::read(root.join(&r.out)).with_context(|| format!("the manifest names {}", r.out))?;
-        assert_eq!(bytes.len() as u64, r.bytes, "{} has drifted from the manifest", r.out);
-        if r.what.starts_with("level descriptor record") {
+    for listed in &manifest.records {
+        let bytes =
+            std::fs::read(root.join(&listed.out)).with_context(|| format!("the manifest names {}", listed.out))?;
+        assert_eq!(bytes.len() as u64, listed.bytes, "{} has drifted from the manifest", listed.out);
+        if listed.what.starts_with("level descriptor record") {
             descriptor_files += 1;
             let text = String::from_utf8_lossy(&bytes);
-            let d = ll_format::des::LevelDes::parse(&text)
-                .with_context(|| format!("{} is not a descriptor any more", r.out))?;
-            assert!(d.get("dir").is_some(), "{} names no level", r.out);
+            let descriptor = ll_format::des::LevelDes::parse(&text)
+                .with_context(|| format!("{} is not a descriptor any more", listed.out))?;
+            assert!(descriptor.get("dir").is_some(), "{} names no level", listed.out);
         }
     }
     assert_eq!(descriptor_files, 13, "the shipped game wires thirteen chapters, one descriptor each");
@@ -59,10 +60,10 @@ fn each_descriptor_answers_one_level_under_its_own_name() -> Result<()> {
         let path = entry?.path();
         let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         let bytes = std::fs::read(&path)?;
-        let d = ll_format::des::LevelDes::parse(&String::from_utf8_lossy(&bytes))
+        let descriptor = ll_format::des::LevelDes::parse(&String::from_utf8_lossy(&bytes))
             .with_context(|| format!("{} is not a descriptor", path.display()))?;
-        let dir = d.get("dir").context("a descriptor with no `dir=` answers nothing")?;
-        by_level.push((dir.to_ascii_lowercase(), stem.to_ascii_uppercase()));
+        let dir_word = descriptor.get("dir").context("a descriptor with no `dir=` answers nothing")?;
+        by_level.push((dir_word.to_ascii_lowercase(), stem.to_ascii_uppercase()));
     }
     by_level.sort();
     // Thirteen chapters, one record each, and the keys are the shipped

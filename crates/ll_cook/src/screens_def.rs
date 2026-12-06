@@ -58,8 +58,8 @@ pub(crate) fn bake(
             if record.rsplit('.').next().map(str::to_ascii_lowercase).as_deref() != Some("mnu") {
                 continue;
             }
-            let name = record.rsplit_once('.').map_or(record.as_str(), |(s, _)| s).to_ascii_lowercase();
-            if manifest.screens.iter().any(|s| s.name == name) {
+            let name = record.rsplit_once('.').map_or(record.as_str(), |(name_stem, _)| name_stem).to_ascii_lowercase();
+            if manifest.screens.iter().any(|screen| screen.name == name) {
                 // The same screen in the second container: one copy, said
                 // once. (Measured 2026-12-03: no `.MNU` name appears in
                 // both of an install's containers, so today this is a law
@@ -70,8 +70,8 @@ pub(crate) fn bake(
             let text = crate::cook::decode_text(payload(container, slot)?);
             let screen = match mnu::parse(&text) {
                 Ok(screen) => screen,
-                Err(e) => {
-                    log::warn!("{from}/{of}/{record}: not a screen this reader can parse ({e})");
+                Err(cause) => {
+                    log::warn!("{from}/{of}/{record}: not a screen this reader can parse ({cause})");
                     continue;
                 }
             };
@@ -80,13 +80,13 @@ pub(crate) fn bake(
                 entries: screen
                     .entries
                     .iter()
-                    .map(|e| ScreenEntry {
-                        kind: e.kind.clone(),
-                        value: e.value.clone(),
-                        left: e.left,
-                        top: e.top,
-                        file: e.file.clone(),
-                        arg: e.arg,
+                    .map(|entry| ScreenEntry {
+                        kind: entry.kind.clone(),
+                        value: entry.value.clone(),
+                        left: entry.left,
+                        top: entry.top,
+                        file: entry.file.clone(),
+                        arg: entry.arg,
                     })
                     .collect(),
             });
