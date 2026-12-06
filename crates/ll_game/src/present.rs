@@ -94,13 +94,13 @@ pub(crate) fn plane_object_sprite(
     shift: (f32, f32),
 ) -> Option<Sprite> {
     let (frame, mirrored) = match anim.as_mut() {
-        Some(a) => {
+        Some(animator) => {
             let rows = obj.anims.first()?;
-            let entry = a.advance_entry(dt).min(rows.timeline.len().saturating_sub(1));
-            let (frame, _, m) = rows.timeline.get(entry).or(rows.timeline.first())?;
-            (*frame, *m)
+            let entry = animator.advance_entry(dt).min(rows.timeline.len().saturating_sub(1));
+            let (frame, _, mirror_flag) = rows.timeline.get(entry).or(rows.timeline.first())?;
+            (*frame, *mirror_flag)
         }
-        None => (obj.anims.first().map_or(0, |a| a.frame as usize), false),
+        None => (obj.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false),
     };
     let mut spr = object_sprite(level, obj, frame, mirrored)?;
     spr.dst[0] += shift.0;
@@ -116,15 +116,15 @@ pub(crate) fn plane_object_sprite(
 /// pieces abut exactly: the box is covered with no gap and no overlap.
 /// The band runs DOWNWARD as the scroll grows: the row shown at a given
 /// height is the one `scroll` px ABOVE it, which is water falling.
-pub(crate) fn column_pieces(frame_h: u32, pattern_px: u32, scroll: f32) -> Vec<(u32, u32, f32)> {
-    let p = pattern_px.clamp(1, frame_h.max(1));
-    let phase = scroll.rem_euclid(p as f32).floor() as i64;
+pub(crate) fn column_pieces(frame_height: u32, pattern_px: u32, scroll: f32) -> Vec<(u32, u32, f32)> {
+    let repeat_len = pattern_px.clamp(1, frame_height.max(1));
+    let phase = scroll.rem_euclid(repeat_len as f32).floor() as i64;
     let mut pieces = Vec::new();
     let mut at = 0i64;
-    while at < i64::from(frame_h) {
+    while at < i64::from(frame_height) {
         // The row of the strip's repeat that belongs at this dst row.
-        let row = (at - phase).rem_euclid(i64::from(p));
-        let rows = (i64::from(p) - row).min(i64::from(frame_h) - at) as u32;
+        let row = (at - phase).rem_euclid(i64::from(repeat_len));
+        let rows = (i64::from(repeat_len) - row).min(i64::from(frame_height) - at) as u32;
         pieces.push((row as u32, rows, at as f32));
         at += i64::from(rows);
     }
@@ -138,20 +138,21 @@ pub(crate) fn column_pieces(frame_h: u32, pattern_px: u32, scroll: f32) -> Vec<(
 /// fall and jumps back (`Waterfall::column_scroll`).
 pub(crate) fn column_sprites(level: &LevelAssets, obj: &PlacedObject, scroll: f32) -> Vec<Sprite> {
     let Some(anim) = obj.anims.first() else { return Vec::new() };
-    let Some(sheet) = level.manifest.sheets.iter().find(|s| s.name == anim.sheet) else {
+    let Some(sheet) = level.manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet) else {
         return Vec::new();
     };
     let Some(tex) = level.sheets.get(&sheet.name) else { return Vec::new() };
-    let Some(f) = sheet.frames.first() else { return Vec::new() };
+    let Some(frame) = sheet.frames.first() else { return Vec::new() };
     // Where the placement puts the strip: its authored position minus the
     // frame's source anchor, exactly as every other placed object draws.
-    let (x, y) = (obj.pos.left as f32 - f.source_anchor.left as f32, obj.pos.top as f32 - f.source_anchor.top as f32);
-    column_pieces(f.height, mechanics::COLUMN_PATTERN_PX, scroll)
+    let (left, top) =
+        (obj.pos.left as f32 - frame.source_anchor.left as f32, obj.pos.top as f32 - frame.source_anchor.top as f32);
+    column_pieces(frame.height, mechanics::COLUMN_PATTERN_PX, scroll)
         .into_iter()
-        .map(|(row, rows, dy)| Sprite {
+        .map(|(row, rows, offset_down)| Sprite {
             tex: *tex,
-            src: [f.left, f.top + row, f.width, rows],
-            dst: [x, y + dy, f.width as f32, rows as f32],
+            src: [frame.left, frame.top + row, frame.width, rows],
+            dst: [left, top + offset_down, frame.width as f32, rows as f32],
             mode: SpriteMode::Normal,
         })
         .collect()
@@ -182,14 +183,14 @@ pub(crate) fn picture_at(
     mirrored: bool,
     at: (f32, f32),
 ) -> Option<Sprite> {
-    let sheet = level.manifest.sheets.iter().find(|s| s.name == obj.anims[anim_idx].sheet)?;
+    let sheet = level.manifest.sheets.iter().find(|sheet| sheet.name == obj.anims[anim_idx].sheet)?;
     let tex = level.sheets.get(&sheet.name)?;
     let idx = frame_idx.min(sheet.frames.len().checked_sub(1)?);
-    let f = sheet.frames.get(idx)?;
+    let frame = sheet.frames.get(idx)?;
     Some(Sprite::anchored(
         *tex,
-        [f.left, f.top, f.width, f.height],
-        [f.source_anchor.left, f.source_anchor.top],
+        [frame.left, frame.top, frame.width, frame.height],
+        [frame.source_anchor.left, frame.source_anchor.top],
         at.0,
         at.1,
         mirrored,
@@ -215,20 +216,20 @@ pub(crate) fn picture_at(
 /// and not where it was standing when the blow landed.
 pub(crate) fn fallen_picture_place(
     pic: &PlacedObject,
-    at_x: f32,
-    foot_y: f32,
+    at_centre: f32,
+    foot_line: f32,
     facing: Facing,
 ) -> Option<(f32, f32, bool)> {
     let parent = pic.attached_to?;
-    let dx = (pic.pos.left - parent.left) as f32;
+    let offset = (pic.pos.left - parent.left) as f32;
     // Facing left draws the authored art as written and the offset
     // with it; facing right mirrors both, which keeps the authored
     // +20 and matches what was drawn there all along.
-    let (x, flipped) = match facing {
-        Facing::Left => (at_x - dx, false),
-        Facing::Right => (at_x + dx, true),
+    let (left, flipped) = match facing {
+        Facing::Left => (at_centre - offset, false),
+        Facing::Right => (at_centre + offset, true),
     };
-    Some((x, foot_y, flipped))
+    Some((left, foot_line, flipped))
 }
 
 /// One of those pictures, drawn where the animal fell: exactly where
@@ -238,19 +239,19 @@ pub(crate) fn fallen_picture_place(
 pub(crate) fn fallen_picture_sprite(
     level: &LevelAssets,
     pic: &PlacedObject,
-    at_x: f32,
-    foot_y: f32,
+    at_centre: f32,
+    foot_line: f32,
     facing: Facing,
 ) -> Option<Sprite> {
-    let (x, y, flipped) = fallen_picture_place(pic, at_x, foot_y, facing)?;
+    let (left, top, flipped) = fallen_picture_place(pic, at_centre, foot_line, facing)?;
     let sheet = pic.anims.first()?.sheet.as_str();
-    let f = sheet_frame(level, sheet, 0)?;
+    let frame = sheet_frame(level, sheet, 0)?;
     Some(Sprite::anchored(
         *level.sheets.get(sheet)?,
-        [f.left, f.top, f.width, f.height],
-        [f.source_anchor.left, f.height as i32],
-        x,
-        y,
+        [frame.left, frame.top, frame.width, frame.height],
+        [frame.source_anchor.left, frame.height as i32],
+        left,
+        top,
         flipped,
     ))
 }
@@ -259,7 +260,10 @@ pub(crate) fn fallen_picture_sprite(
 /// known by its index, and nothing answers before the blow that beat the
 /// animal is recorded.
 pub(crate) fn left_behind_at(left_behind: &[(usize, f32, f32, Facing)], index: usize) -> Option<(f32, f32, Facing)> {
-    left_behind.iter().find(|(i, ..)| *i == index).map(|(_, x, y, facing)| (*x, *y, *facing))
+    left_behind
+        .iter()
+        .find(|(body_index, ..)| *body_index == index)
+        .map(|(_, centre, foot_line, facing)| (*centre, *foot_line, *facing))
 }
 
 /// The picture this placement is, if the animal whose record carried it
@@ -295,7 +299,7 @@ pub(crate) fn shown_state_sprite(
     state: usize,
 ) -> Option<Sprite> {
     let rows = obj.anims.get(state)?;
-    let entry = anim.as_mut().map_or(0, |a| a.advance_entry(dt));
+    let entry = anim.as_mut().map_or(0, |animator| animator.advance_entry(dt));
     let entry = entry.min(rows.timeline.len().saturating_sub(1));
     let (frame, _, mirrored) = *rows.timeline.get(entry).or(rows.timeline.first())?;
     object_state_sprite(level, obj, state, frame, mirrored)
@@ -310,16 +314,16 @@ pub(crate) fn actor_sprite(
     sheet_name: &str,
     frame_idx: usize,
     mirrored: bool,
-    x: f32,
-    foot_y: f32,
+    centre: f32,
+    foot_line: f32,
 ) -> Option<Sprite> {
-    let f = sheet_frame(level, sheet_name, frame_idx)?;
+    let frame = sheet_frame(level, sheet_name, frame_idx)?;
     Some(Sprite::anchored(
         *level.sheets.get(sheet_name)?,
-        [f.left, f.top, f.width, f.height],
-        [(f.width / 2) as i32, f.height as i32],
-        x,
-        foot_y,
+        [frame.left, frame.top, frame.width, frame.height],
+        [(frame.width / 2) as i32, frame.height as i32],
+        centre,
+        foot_line,
         mirrored,
     ))
 }
@@ -352,28 +356,31 @@ pub(crate) fn build_water_tracks(level: &LevelAssets) -> BTreeMap<String, Vec<i3
 /// for the dive. Frames before/after the first/last ring copy it;
 /// a sheet with no rings at all falls back to the foot line.
 pub(crate) fn water_track(frames: &[ll_cook::manifest::SpriteFrame]) -> Vec<i32> {
-    let n = frames.len();
-    let nearest = |i: usize, from: usize| frames[from].water_line.unwrap_or(frames[i].height as i32 - 1);
-    let mut track = Vec::with_capacity(n);
-    for i in 0..n {
-        if let Some(wl) = frames[i].water_line {
-            track.push(wl);
+    let frame_count = frames.len();
+    let nearest = |frame_index: usize, ring_index: usize| {
+        frames[ring_index].water_line.unwrap_or(frames[frame_index].height as i32 - 1)
+    };
+    let mut track = Vec::with_capacity(frame_count);
+    for frame_index in 0..frame_count {
+        if let Some(ring_line) = frames[frame_index].water_line {
+            track.push(ring_line);
             continue;
         }
-        let prev = (0..i).rev().find(|&j| frames[j].water_line.is_some());
-        let next = (i + 1..n).find(|&j| frames[j].water_line.is_some());
-        let wl = match (prev, next) {
-            (Some(p), Some(q)) => {
-                let (a, b) = (frames[p].water_line.unwrap(), frames[q].water_line.unwrap());
-                let t = (i - p) as f64 / (q - p) as f64;
-                (a as f64 + (b - a) as f64 * t).round() as i32
+        let prev = (0..frame_index).rev().find(|&probe| frames[probe].water_line.is_some());
+        let next = (frame_index + 1..frame_count).find(|&probe| frames[probe].water_line.is_some());
+        let ring_line = match (prev, next) {
+            (Some(prev_ring), Some(next_ring)) => {
+                let (prev_line, next_line) =
+                    (frames[prev_ring].water_line.unwrap(), frames[next_ring].water_line.unwrap());
+                let fraction = (frame_index - prev_ring) as f64 / (next_ring - prev_ring) as f64;
+                (prev_line as f64 + (next_line - prev_line) as f64 * fraction).round() as i32
             }
             // Only one side (or neither): hold the ring level.
-            (Some(p), None) => nearest(i, p),
-            (None, Some(q)) => frames[q].water_line.unwrap(),
-            (None, None) => frames[i].height as i32 - 1,
+            (Some(prev_ring), None) => nearest(frame_index, prev_ring),
+            (None, Some(next_ring)) => frames[next_ring].water_line.unwrap(),
+            (None, None) => frames[frame_index].height as i32 - 1,
         };
-        track.push(wl);
+        track.push(ring_line);
     }
     track
 }
@@ -412,8 +419,8 @@ pub(crate) fn swimmer_lift_px(ring: i32, stretch: f32) -> f32 {
 pub(crate) struct SwimmerPart {
     pub(crate) src: [u32; 4],
     pub(crate) anchor: [i32; 2],
-    pub(crate) x: f32,
-    pub(crate) y: f32,
+    pub(crate) centre: f32,
+    pub(crate) foot_line: f32,
 }
 
 /// Split a swimmer frame at its water line: the body ABOVE the row the
@@ -428,18 +435,18 @@ pub(crate) struct SwimmerPart {
 pub(crate) fn swimmer_parts(
     frame: &ll_cook::manifest::SpriteFrame,
     ring: i32,
-    x: f32,
-    water_y: f32,
+    centre: f32,
+    water_line: f32,
     stretch: f32,
 ) -> Vec<SwimmerPart> {
-    let h = frame.height as i32;
+    let frame_height = frame.height as i32;
     let lift = swimmer_lift_px(ring, stretch);
-    if !(0..h).contains(&ring) {
+    if !(0..frame_height).contains(&ring) {
         return vec![SwimmerPart {
             src: [frame.left, frame.top, frame.width, frame.height],
             anchor: [frame.source_anchor.left, ring],
-            x,
-            y: water_y - lift,
+            centre,
+            foot_line: water_line - lift,
         }];
     }
     let mut parts = Vec::with_capacity(2);
@@ -447,15 +454,15 @@ pub(crate) fn swimmer_parts(
         parts.push(SwimmerPart {
             src: [frame.left, frame.top, frame.width, ring as u32],
             anchor: [frame.source_anchor.left, ring],
-            x,
-            y: water_y - lift,
+            centre,
+            foot_line: water_line - lift,
         });
     }
     parts.push(SwimmerPart {
-        src: [frame.left, frame.top + ring as u32, frame.width, (h - ring) as u32],
+        src: [frame.left, frame.top + ring as u32, frame.width, (frame_height - ring) as u32],
         anchor: [frame.source_anchor.left, 0],
-        x,
-        y: water_y,
+        centre,
+        foot_line: water_line,
     });
     parts
 }
@@ -471,8 +478,8 @@ pub(crate) fn swimmer_sprites(
     sheet_name: &str,
     frame_idx: usize,
     mirrored: bool,
-    x: f32,
-    water_y: f32,
+    centre: f32,
+    water_line: f32,
     stretch: f32,
 ) -> Vec<Sprite> {
     let Some(f) = sheet_frame(level, sheet_name, frame_idx) else {
@@ -482,9 +489,9 @@ pub(crate) fn swimmer_sprites(
         return Vec::new();
     };
     let tex = *tex;
-    swimmer_parts(f, ring, x, water_y, stretch)
+    swimmer_parts(f, ring, centre, water_line, stretch)
         .into_iter()
-        .map(|p| Sprite::anchored(tex, p.src, p.anchor, p.x, p.y, mirrored))
+        .map(|part| Sprite::anchored(tex, part.src, part.anchor, part.centre, part.foot_line, mirrored))
         .collect()
 }
 
@@ -493,7 +500,7 @@ pub(crate) fn sheet_frame<'a>(
     sheet_name: &str,
     frame_idx: usize,
 ) -> Option<&'a ll_cook::manifest::SpriteFrame> {
-    let sheet = level.manifest.sheets.iter().find(|s| s.name == sheet_name)?;
+    let sheet = level.manifest.sheets.iter().find(|sheet| sheet.name == sheet_name)?;
     sheet.frames.get(frame_idx.min(sheet.frames.len() - 1))
 }
 
@@ -559,44 +566,45 @@ pub(crate) fn hud_sprites(
     // Art px -> world px for the CURRENT view; positions are kept
     // at their authored distance from the bottom edge and the near
     // side (the view may show less than the full 200 rows).
-    let s = cam.view_width / SCREEN_W * hud_scale;
-    let place = |x: i32, y: i32| -> (f32, f32) {
-        let sx = if (x as f32) < SCREEN_W / 2.0 {
-            cam.left + x as f32 * s
+    let share = cam.view_width / SCREEN_W * hud_scale;
+    let place = |authored_left: i32, authored_top: i32| -> (f32, f32) {
+        let screen_left = if (authored_left as f32) < SCREEN_W / 2.0 {
+            cam.left + authored_left as f32 * share
         } else {
-            cam.left + cam.view_width - (SCREEN_W - x as f32) * s
+            cam.left + cam.view_width - (SCREEN_W - authored_left as f32) * share
         };
-        (sx, cam.top + cam.view_height - (SCREEN_H - y as f32) * s)
+        (screen_left, cam.top + cam.view_height - (SCREEN_H - authored_top as f32) * share)
     };
-    let frame_sprite = |sheet: &str, frame: usize, dx: f32, x: i32, y: i32| -> Option<Sprite> {
-        let (Some(&tex), Some(f)) = (level.sheets.get(sheet), sheet_frame(level, sheet, frame)) else {
-            return None;
+    let frame_sprite =
+        |sheet: &str, frame_index: usize, offset: f32, authored_left: i32, authored_top: i32| -> Option<Sprite> {
+            let (Some(&tex), Some(frame)) = (level.sheets.get(sheet), sheet_frame(level, sheet, frame_index)) else {
+                return None;
+            };
+            let (screen_left, screen_top) = place(authored_left, authored_top);
+            Some(Sprite {
+                tex,
+                src: [frame.left, frame.top, frame.width, frame.height],
+                dst: [screen_left + offset, screen_top, frame.width as f32 * share, frame.height as f32 * share],
+                mode: SpriteMode::Normal,
+            })
         };
-        let (sx, sy) = place(x, y);
-        Some(Sprite {
-            tex,
-            src: [f.left, f.top, f.width, f.height],
-            dst: [sx + dx, sy, f.width as f32 * s, f.height as f32 * s],
-            mode: SpriteMode::Normal,
-        })
-    };
     // A number through one of the belt's digit sheets: one frame
     // per digit laid adjacent — exactly the "03" in the frames.
-    let digits = |sheet: &str, label: &str, x: i32, y: i32| -> Vec<Sprite> {
+    let digits = |sheet: &str, label: &str, authored_left: i32, authored_top: i32| -> Vec<Sprite> {
         let mut row = Vec::new();
-        let mut dx = 0.0;
-        for ch in label.chars() {
-            let d = usize::from(ch as u8 - b'0');
-            if let Some(spr) = frame_sprite(sheet, d, dx, x, y) {
-                if let Some(f) = sheet_frame(level, sheet, d) {
-                    dx += f.width as f32 * s;
+        let mut offset = 0.0;
+        for glyph in label.chars() {
+            let digit = usize::from(glyph as u8 - b'0');
+            if let Some(spr) = frame_sprite(sheet, digit, offset, authored_left, authored_top) {
+                if let Some(frame) = sheet_frame(level, sheet, digit) {
+                    offset += frame.width as f32 * share;
                 }
                 row.push(spr);
             }
         }
         row
     };
-    let placed_of = |sheet: &str| level.manifest.hud.iter().find(|h| h.sheet == sheet);
+    let placed_of = |sheet: &str| level.manifest.hud.iter().find(|part| part.sheet == sheet);
     // A BELT PART IS ASKED BY ITS ROLE, NOT BY ONE LEVEL'S ART NAME
     // (2026-12-05, the user, at ZARIA.02: "hud not works propertly, not
     // showing amount of lifes and seems not show coconuts, should works
@@ -622,21 +630,26 @@ pub(crate) fn hud_sprites(
     // whatever its `belka.des` spells
     // (`ll_cook::pipeline::INTERFACE_DIGITS`). Nothing here needs to know:
     // the sheet keeps its name, and the level keeps its authored place.
-    let belt_part = |roles: &[&str]| roles.iter().find_map(|n| placed_of(n));
+    let belt_part = |roles: &[&str]| roles.iter().find_map(|role| placed_of(role));
 
     // Bottom-left: the energy head and the lives number. The head is
     // the meter itself — frame 0 is the whole face, and the sheet
     // walks to the bald head as the number goes to zero — so it reads
     // the live energy straight across its frames. ENGINE READING: the
     // original's own step between frames is not in the readable data.
-    if let Some(p) = placed_of("hud_energia") {
-        let n = level.manifest.sheets.iter().find(|s| s.name == "hud_energia").map_or(10, |s| s.frames.len());
+    if let Some(part) = placed_of("hud_energia") {
+        let frame_count = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name == "hud_energia")
+            .map_or(10, |sheet| sheet.frames.len());
         let drained = (1.0 - energy / ENERGY_AT_START).clamp(0.0, 1.0);
-        let frame = (drained * (n - 1) as f32).round() as usize;
-        out.extend(frame_sprite("hud_energia", frame, 0.0, p.left, p.top));
+        let frame_index = (drained * (frame_count - 1) as f32).round() as usize;
+        out.extend(frame_sprite("hud_energia", frame_index, 0.0, part.left, part.top));
     }
-    if let Some(p) = belt_part(&["hud_cyfryd", "hud_litt"]) {
-        out.extend(digits(p.sheet.as_str(), &lives.to_string(), p.left, p.top));
+    if let Some(part) = belt_part(&["hud_cyfryd", "hud_litt"]) {
+        out.extend(digits(part.sheet.as_str(), &lives.to_string(), part.left, part.top));
     }
 
     // THE CROWN, ASKED FOR BY THE LEVEL'S OWN WORD
@@ -659,7 +672,7 @@ pub(crate) fn hud_sprites(
     // and art are the record's, its PLACE is the middle of the view.
     // It is drawn at the canvas' own scale (`view_width / SCREEN_W`), the size
     // the art holds in the 320×200 canvas the records write in — not at
-    // the belt's share `s`: this is one picture about the whole level, not
+    // the belt's share `share`: this is one picture about the whole level, not
     // a widget of the belt, and the belt's share has its own law
     // (`a_launch_hud_scale_scales_the_belt`).
     // Its crocodile writes `GEN AC_SHOW_CROWN` on the FIRST row of its
@@ -674,11 +687,11 @@ pub(crate) fn hud_sprites(
     // picture: the art is the ceiling, and this engine adds no crown art
     // of its own. A level whose belt places no crown part draws none,
     // whatever its records ask; ZARIA.01's belt names none.
-    if let Some(p) = belt_part(&["hud_crown"])
+    if let Some(part) = belt_part(&["hud_crown"])
         && crown_parts > 0
-        && let Some(sheet) = level.manifest.sheets.iter().find(|s| s.name == p.sheet)
+        && let Some(sheet) = level.manifest.sheets.iter().find(|share| share.name == part.sheet)
         && !sheet.frames.is_empty()
-        && let Some(&tex) = level.sheets.get(&p.sheet)
+        && let Some(&tex) = level.sheets.get(&part.sheet)
     {
         let parts = (crown_parts as usize).min(sheet.frames.len() - 1);
         // THE PART THAT WAS JUST WON IS THE PART THAT FLASHES: the two
@@ -689,13 +702,18 @@ pub(crate) fn hud_sprites(
         let blink = phys_steps % (2 * CROWN_BLINK_TICKS) >= CROWN_BLINK_TICKS;
         let frame = &sheet.frames[if blink { parts.saturating_sub(1) } else { parts }];
         // The middle of what the player sees, at the canvas' own scale —
-        // see the block above for why this is not `place(p.left, p.top)`.
+        // see the block above for why this is not `place(part.left, part.top)`.
         let vs = cam.view_width / SCREEN_W;
-        let (w, h) = (frame.width as f32 * vs, frame.height as f32 * vs);
+        let (drawn_width, drawn_height) = (frame.width as f32 * vs, frame.height as f32 * vs);
         out.push(Sprite {
             tex,
             src: [frame.left, frame.top, frame.width, frame.height],
-            dst: [cam.left + (cam.view_width - w) / 2.0, cam.top + (cam.view_height - h) / 2.0, w, h],
+            dst: [
+                cam.left + (cam.view_width - drawn_width) / 2.0,
+                cam.top + (cam.view_height - drawn_height) / 2.0,
+                drawn_width,
+                drawn_height,
+            ],
             mode: SpriteMode::Normal,
         });
     }
@@ -712,16 +730,16 @@ pub(crate) fn hud_sprites(
     match inventory.selected() {
         Some(ItemKind::Coconut) => {
             let fruit = inventory.count(ItemKind::Coconut);
-            if let Some(p) = placed_of("hud_ikoko") {
-                out.extend(frame_sprite("hud_ikoko", 0, 0.0, p.left, p.top));
+            if let Some(part) = placed_of("hud_ikoko") {
+                out.extend(frame_sprite("hud_ikoko", 0, 0.0, part.left, part.top));
             }
-            if let Some(p) = belt_part(&["hud_cyfry_m", "hud_litm"]) {
-                out.extend(digits(p.sheet.as_str(), &format!("{fruit:02}"), p.left, p.top));
+            if let Some(part) = belt_part(&["hud_cyfry_m", "hud_litm"]) {
+                out.extend(digits(part.sheet.as_str(), &format!("{fruit:02}"), part.left, part.top));
             }
         }
         Some(tool) => {
-            if let (Some(frame), Some(p)) = (tool.tools_frame(), placed_of("hud_tools")) {
-                out.extend(frame_sprite("hud_tools", frame, 0.0, p.left, p.top));
+            if let (Some(frame_index), Some(part)) = (tool.tools_frame(), placed_of("hud_tools")) {
+                out.extend(frame_sprite("hud_tools", frame_index, 0.0, part.left, part.top));
             }
         }
         None => {}
@@ -786,8 +804,8 @@ pub(crate) const DEFLATION_CARRY_VIEW: f32 = 0.6;
 /// never since the life was spent, which put a jump on the screen two
 /// seconds before the first streak frame ("now it doing some jump right
 /// and walking in place", the user, 2026-11-30).
-pub(crate) fn deflation_carry(elapsed: f32, t: &Tunables) -> f32 {
-    (t.deflation_carry_view_per_s * elapsed.max(0.0)).min(t.deflation_carry_view)
+pub(crate) fn deflation_carry(elapsed: f32, tunables: &Tunables) -> f32 {
+    (tunables.deflation_carry_view_per_s * elapsed.max(0.0)).min(tunables.deflation_carry_view)
 }
 
 /// The seconds a cut spends before its deflated half begins: its own
@@ -795,7 +813,10 @@ pub(crate) fn deflation_carry(elapsed: f32, t: &Tunables) -> f32 {
 /// and not by a count of rows, because the list this cut plays is longer
 /// than the state's own and a row number is not a clock.
 pub(crate) fn deflation_way_in_seconds(rows: &[(usize, u32)]) -> f32 {
-    rows.iter().take_while(|(frame, _)| *frame < DEFLATION_STREAK_FRAME).map(|(_, d)| *d as f32).sum::<f32>()
+    rows.iter()
+        .take_while(|(frame, _)| *frame < DEFLATION_STREAK_FRAME)
+        .map(|(_, duration)| *duration as f32)
+        .sum::<f32>()
         / ROW_MS_IN_S
 }
 
@@ -825,27 +846,32 @@ pub(crate) fn death_screen_sprites(
     rows: &[(usize, u32)],
     row: usize,
     elapsed: f32,
-    view_w: f32,
-    view_h: f32,
-    t: &Tunables,
+    view_width: f32,
+    view_height: f32,
+    tunables: &Tunables,
 ) -> Vec<Sprite> {
     let mut out = Vec::new();
-    if let Some(t) = black {
-        out.push(Sprite { tex: t, src: [0, 0, 1, 1], dst: [0.0, 0.0, view_w, view_h], mode: SpriteMode::Normal });
+    if let Some(black_tex) = black {
+        out.push(Sprite {
+            tex: black_tex,
+            src: [0, 0, 1, 1],
+            dst: [0.0, 0.0, view_width, view_height],
+            mode: SpriteMode::Normal,
+        });
     }
     let (Some(tex), Some(sheet)) =
-        (level.sheets.get("death").copied(), level.manifest.sheets.iter().find(|s| s.name == "death"))
+        (level.sheets.get("death").copied(), level.manifest.sheets.iter().find(|sheet| sheet.name == "death"))
     else {
         return out;
     };
     let Some(&(frame_idx, _)) = rows.get(row).or(rows.last()) else {
         return out;
     };
-    let Some(f) = sheet.frames.get(frame_idx.min(sheet.frames.len() - 1)) else {
+    let Some(frame) = sheet.frames.get(frame_idx.min(sheet.frames.len() - 1)) else {
         return out;
     };
-    let dst = death_cut_placement(f, sheet, elapsed, view_w, view_h, t);
-    out.push(Sprite { tex, src: [f.left, f.top, f.width, f.height], dst, mode: SpriteMode::Normal });
+    let dst = death_cut_placement(frame, sheet, elapsed, view_width, view_height, tunables);
+    out.push(Sprite { tex, src: [frame.left, frame.top, frame.width, frame.height], dst, mode: SpriteMode::Normal });
     out
 }
 
@@ -854,28 +880,28 @@ pub(crate) fn death_screen_sprites(
 /// apart from the sprite so the framing of a spent life can be read and
 /// tested without a texture behind it.
 pub(crate) fn death_cut_placement(
-    f: &ll_cook::manifest::SpriteFrame,
+    frame: &ll_cook::manifest::SpriteFrame,
     sheet: &ll_cook::manifest::SpriteSheet,
     elapsed: f32,
-    view_w: f32,
-    view_h: f32,
-    t: &Tunables,
+    view_width: f32,
+    view_height: f32,
+    tunables: &Tunables,
 ) -> [f32; 4] {
-    // One scale for every frame of the sheet — never `f.height`-relative.
-    let scale = view_h / 200.0;
+    // One scale for every frame of the sheet — never `frame.height`-relative.
+    let scale = view_height / 200.0;
     // The tallest body of the animation, centred on the screen; its
     // foot line is the baseline every frame stands on.
-    let tallest = sheet.frames.iter().map(|fr| fr.height).max().unwrap_or(1) as f32 * scale;
-    let feet = view_h / 2.0 + tallest / 2.0;
+    let tallest = sheet.frames.iter().map(|candidate| candidate.height).max().unwrap_or(1) as f32 * scale;
+    let feet = view_height / 2.0 + tallest / 2.0;
     // The deflated half of the cut travels; the puffing half holds the
     // centre, exactly as the original framed it — `elapsed` is negative
     // until the air is out of him, and a negative carry is no carry.
-    let carried = deflation_carry(elapsed, t) * view_w;
+    let carried = deflation_carry(elapsed, tunables) * view_width;
     [
-        view_w / 2.0 - f.anchor.left as f32 * scale + carried,
-        feet - f.anchor.top as f32 * scale,
-        f.width as f32 * scale,
-        f.height as f32 * scale,
+        view_width / 2.0 - frame.anchor.left as f32 * scale + carried,
+        feet - frame.anchor.top as f32 * scale,
+        frame.width as f32 * scale,
+        frame.height as f32 * scale,
     ]
 }
 
@@ -897,12 +923,12 @@ pub(crate) fn lion_sprite(
     let sheet = lion_sheet(level, lion, held)?;
     let tex = level.sheets.get(&sheet.name)?;
     let idx = frame_idx.min(sheet.frames.len() - 1);
-    let f = sheet.frames.get(idx)?;
+    let frame = sheet.frames.get(idx)?;
     Some(
         Sprite::anchored(
             *tex,
-            [f.left, f.top, f.width, f.height],
-            [f.anchor.left, f.anchor.top],
+            [frame.left, frame.top, frame.width, frame.height],
+            [frame.anchor.left, frame.anchor.top],
             lion.centre,
             lion.foot_line,
             lion_mirrored(&sheet.name, lion.facing),
@@ -922,14 +948,18 @@ impl Game {
             return (None, 0.0);
         };
         let timeline = match action {
-            Action::Walk => self.world.walk_timeline.as_ref().map(|t| (t, Tempo::Cycle(Animator::WALK_CYCLE_SECONDS))),
-            Action::Idle => self.world.idle_timeline.as_ref().map(|t| (t, Tempo::LegacyLoop)),
+            Action::Walk => {
+                self.world.walk_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(Animator::WALK_CYCLE_SECONDS)))
+            }
+            Action::Idle => self.world.idle_timeline.as_ref().map(|timeline| (timeline, Tempo::LegacyLoop)),
             // Working on a boulder (A_KAMIEN): the authored row list,
             // played once across exactly the ticks the physics gave the
             // gesture, so the stick bites at the row the art does it.
-            Action::Pry => {
-                self.world.pry_timeline.as_ref().map(|t| (t, Tempo::Cycle(self.world.pry_ticks as f32 * PHYS_DT)))
-            }
+            Action::Pry => self
+                .world
+                .pry_timeline
+                .as_ref()
+                .map(|timeline| (timeline, Tempo::Cycle(self.world.pry_ticks as f32 * PHYS_DT))),
             // The tool held out at nothing (`A_KAMIEN_PR` with the stick,
             // `A_KILOF_PR` with the pickaxe): the level's rows, played
             // once at the same ÷4 clock the real gesture runs at, and
@@ -939,14 +969,16 @@ impl Game {
             Action::Wind => lion
                 .wind_tool()
                 .and_then(|tool| self.world.wind_ups.get(&tool))
-                .map(|w| (&w.timeline, Tempo::Cycle(w.seconds))),
+                .map(|walkman| (&walkman.timeline, Tempo::Cycle(walkman.seconds))),
             // Letting go (A_RZUT): the authored row list, played once
             // across exactly the ticks the physics were given for it — the
             // same pairing as the stone gesture, and what makes the fruit
             // leave the hand at the row the art opens it, not before.
-            Action::Throw => {
-                self.world.throw_timeline.as_ref().map(|t| (t, Tempo::Cycle(self.world.throw_rows as f32 * PHYS_DT)))
-            }
+            Action::Throw => self
+                .world
+                .throw_timeline
+                .as_ref()
+                .map(|timeline| (timeline, Tempo::Cycle(self.world.throw_rows as f32 * PHYS_DT))),
             // Letting go on air (A_RZUT_UP, the `i` sheet): the same
             // pairing with the physics — the row list played once across
             // exactly the ticks the gesture was given — and the fruit
@@ -955,30 +987,34 @@ impl Game {
                 .world
                 .air_throw_timeline
                 .as_ref()
-                .map(|t| (t, Tempo::Cycle(self.world.air_throw_rows as f32 * PHYS_DT))),
+                .map(|timeline| (timeline, Tempo::Cycle(self.world.air_throw_rows as f32 * PHYS_DT))),
             // Cutting holds in the rock (A_KILOF): the authored row loop,
             // played once per pass — the same pass whose `m 9,-40` rows
             // moved him — so the chop and the pull end together.
-            Action::Chisel => self.world.chisel_timeline.as_ref().map(|t| (t, Tempo::Cycle(self.world.chisel_seconds))),
+            Action::Chisel => {
+                self.world.chisel_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(self.world.chisel_seconds)))
+            }
             // Sitting down with the radio (`A_TO_BOR`): its rows, once, at
             // the pacing they write — the state is nothing but its art, so
             // the two clocks are one and it ends where its rows end. Its
             // last five rows name the `borring` sheet, not `idle`;
             // `lion_sheet` draws the row he is on (`StateTimeline::art`).
-            Action::Walkman => self.world.walkman_sit.as_ref().map(|t| (t, Tempo::LegacyHold)),
+            Action::Walkman => self.world.walkman_sit.as_ref().map(|timeline| (timeline, Tempo::LegacyHold)),
             // The wait (`A_BORRING`): its rows, repeating the rows its own
             // jump names and never the ones before them, at their own
             // pacing — he fiddles with the radio until he asks to go, which
             // is the only end the state has (`Lion::start_walkman`).
-            Action::Boring => self.world.walkman_play.as_ref().map(|t| (t, rows::loop_rows(t))),
+            Action::Boring => self.world.walkman_play.as_ref().map(|timeline| (timeline, rows::loop_rows(timeline))),
             // Putting it away (`A_BOR_END`): three rows back down, once,
             // and the standing state again.
-            Action::BoringEnd => self.world.walkman_end.as_ref().map(|t| (t, Tempo::LegacyHold)),
+            Action::BoringEnd => self.world.walkman_end.as_ref().map(|timeline| (timeline, Tempo::LegacyHold)),
             // In the water (A_WPAD / A_WYJSCIE): each state played once
             // across exactly the ticks its rows gave it, the same way the
             // stone gesture is played, so the art and the physics end
             // together. The body does not move while they run.
-            Action::Dive => self.world.dive_timeline.as_ref().map(|t| (t, Tempo::Cycle(self.world.dive_seconds))),
+            Action::Dive => {
+                self.world.dive_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(self.world.dive_seconds)))
+            }
             // The ending (A_ODLOT): played once across exactly the ticks
             // its rows gave it, like every other authored one-shot here.
             // Its own record says the body is carried (`lock` on every
@@ -994,18 +1030,21 @@ impl Game {
                 // adds copies to cover the tune): the rows its own
                 // `GOTO_REL -3` names are the cycle, and the puffing
                 // half before them is the way in, played once.
-                let t = self.world.death_timeline.as_ref();
-                t.map(|t| (t, Tempo::StateFeedFrom(self.world.death_loop)))
+                let timeline = self.world.death_timeline.as_ref();
+                timeline.map(|timeline| (timeline, Tempo::StateFeedFrom(self.world.death_loop)))
             }
             Action::Departure => {
                 // While its rows run: played once across exactly the
                 // ticks they gave. After them: its last row, held.
                 let held = lion.departed();
-                let t = if held { self.world.departure_end.as_ref() } else { self.world.departure_timeline.as_ref() };
+                let timeline =
+                    if held { self.world.departure_end.as_ref() } else { self.world.departure_timeline.as_ref() };
                 let tempo = if held { Tempo::LegacyHold } else { Tempo::Cycle(self.world.departure_seconds) };
-                t.map(|t| (t, tempo))
+                timeline.map(|timeline| (timeline, tempo))
             }
-            Action::DiveOut => self.world.exit_timeline.as_ref().map(|t| (t, Tempo::Cycle(self.world.exit_seconds))),
+            Action::DiveOut => {
+                self.world.exit_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(self.world.exit_seconds)))
+            }
             // Fighting: the rows of the blow now armed (`armed_blow`,
             // taken from the lion each frame), played once across
             // exactly the ticks those rows gave them — the same way
@@ -1014,22 +1053,23 @@ impl Game {
             // strike windows were converted at this same clock, so
             // the blow lands at the rows the art has the arm out.
             Action::Fight | Action::FightDown | Action::FightUp => {
-                self.world.armed_blow.as_ref().map(|b| (&b.timeline, Tempo::Cycle(b.atk_seconds())))
+                self.world.armed_blow.as_ref().map(|blow| (&blow.timeline, Tempo::Cycle(blow.atk_seconds())))
             }
             // What the attack does after its last blow: the packa's own
             // hide rows, or the machete's sheathe. A spec that names
             // neither never reaches this pose (`Lion::start_fight` keeps
             // `fight_end` at 0), so there is nothing to draw.
-            Action::FightEnd => self
-                .world
-                .active_fight
-                .as_ref()
-                .and_then(|s| s.end_timeline.as_ref().map(|t| (t, Tempo::Cycle(s.end_seconds())))),
+            Action::FightEnd => self.world.active_fight.as_ref().and_then(|strike| {
+                strike.end_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(strike.end_seconds())))
+            }),
             // The hit reaction (`A_DOSTAL`): his own nine rows, once.
-            Action::Hit => self.world.hit_timeline.as_ref().map(|t| (t, Tempo::LegacyHold)),
-            Action::Air => {
-                self.world.jump_timeline.as_ref().or(self.world.walk_timeline.as_ref()).map(|t| (t, Tempo::LegacyHold))
-            }
+            Action::Hit => self.world.hit_timeline.as_ref().map(|timeline| (timeline, Tempo::LegacyHold)),
+            Action::Air => self
+                .world
+                .jump_timeline
+                .as_ref()
+                .or(self.world.walk_timeline.as_ref())
+                .map(|timeline| (timeline, Tempo::LegacyHold)),
             // Looking up (Up held on the ground, no climbable near):
             // the authored gesture — it rises, glances, and HOLDS the
             // glance while the key is held (`rows::look_tempo`: one pass at
@@ -1039,7 +1079,7 @@ impl Game {
                 .lookup_timeline
                 .as_ref()
                 .or(self.world.idle_timeline.as_ref())
-                .map(|t| (t, rows::look_tempo(t))),
+                .map(|timeline| (timeline, rows::look_tempo(timeline))),
             // Crouching (Down held on the ground, no climbable near):
             // his own `A_LOOKDOWN` rows — squat to row 5 and HOLD it:
             // the record writes `WAIT !K_DOWN` right there, and the
@@ -1051,20 +1091,20 @@ impl Game {
                 .lookdown_timeline
                 .as_ref()
                 .or(self.world.idle_timeline.as_ref())
-                .map(|t| (t, rows::look_tempo(t))),
+                .map(|timeline| (timeline, rows::look_tempo(timeline))),
             // Hand-over-hand: the authored rows at the state-feed clock,
             // exactly as the record wrote them (A_WSP: 300, eight rows of
             // 200, 300 = 2200 row-ms; A_WSP_LIN: 300 then seven of 200 =
-            // 1700; at ÷4 that is 0.55 s and 0.425 s a cycle). The clock
+            // 1700; at ÷4 that is 0.55 strike and 0.425 strike a cycle). The clock
             // is never retuned. The climb's PACE is a separate number,
             // measured off these same frames and never under the record's
             // own pace (`offered_climb_pace` → `Lion::set_climb`) — the
-            // ladder pose draws 31 px/s and was called too slow, and what
+            // ladder pose draws 31 px/strike and was called too slow, and what
             // carries the extra distance is travel per cycle, not a
             // faster pose.
             Action::Climb => if lion.climbing_rope() { &self.world.rope_timeline } else { &self.world.ladder_timeline }
                 .as_ref()
-                .map(|t| (t, Tempo::StateFeedFrom(0))),
+                .map(|timeline| (timeline, Tempo::StateFeedFrom(0))),
         };
         // Climb poses advance only while the grip actually MOVES:
         // hanging still (or topping out) holds the pose instead of
@@ -1142,16 +1182,16 @@ impl Game {
         let (Some(level), Some(cam)) = (&self.world.level, &self.world.cam) else {
             return;
         };
-        let (_, wh) = world_size(level);
+        let (_, world_height) = world_size(level);
         if self.app.show_bg {
-            for (z, layer) in level.manifest.layers.iter().enumerate() {
+            for (position, layer) in level.manifest.layers.iter().enumerate() {
                 let Some(tex) = level.layers.get(&layer.name) else { continue };
-                let (lw, lh) = (layer.size.width, layer.size.height);
-                for [x, y] in backdrop_tiles(layer, cam, wh) {
+                let (layer_width, layer_height) = (layer.size.width, layer.size.height);
+                for [left, top] in backdrop_tiles(layer, cam, world_height) {
                     sprites.push(Sprite {
                         tex: *tex,
-                        src: [0, 0, lw, lh],
-                        dst: [x, y, lw as f32, lh as f32],
+                        src: [0, 0, layer_width, layer_height],
+                        dst: [left, top, layer_width as f32, layer_height as f32],
                         mode: SpriteMode::Normal,
                     });
                 }
@@ -1165,7 +1205,7 @@ impl Game {
                 let shift = plane_shift(layer, cam);
                 if layer.scroll != [100, 100] {
                     for (i, obj) in level.manifest.objects.iter().enumerate() {
-                        if obj.plane != Some(z) || obj.raw || self.world.hidden_objects.contains(&i) {
+                        if obj.plane != Some(position) || obj.raw || self.world.hidden_objects.contains(&i) {
                             continue;
                         }
                         let anim = &mut self.world.object_anims[i];
@@ -1196,11 +1236,11 @@ impl Game {
         // Actors draw through their live Creature body; everything
         // else at the authored position.
         let order = draw_order(&level.manifest.objects);
-        for &i in &order {
-            if self.world.hidden_objects.contains(&i) {
+        for &object_index in &order {
+            if self.world.hidden_objects.contains(&object_index) {
                 continue; // a collected authored object (fruit) is gone
             }
-            let obj = &level.manifest.objects[i];
+            let obj = &level.manifest.objects[object_index];
             // A picture the level authored inside an animal's own record
             // (the rhino's armour, `PICT,panc.seq` under `NOSOROG`) is
             // not a thing standing at the coordinates it names, and it is
@@ -1208,7 +1248,7 @@ impl Game {
             // at the place it is defeated, and it is drawn there and
             // nowhere else. See `attached_pictures`.
             if obj.attached_to.is_some() {
-                if let Some(spr) = left_behind_sprite(level, obj, i, &self.world.left_behind) {
+                if let Some(spr) = left_behind_sprite(level, obj, object_index, &self.world.left_behind) {
                     sprites.push(spr);
                 }
                 continue;
@@ -1225,7 +1265,7 @@ impl Game {
             // A waterfall whose head a boulder has taken stops being
             // drawn at all: the column, the flow and the splash of that
             // one authored set go together.
-            if self.world.falls.iter().any(|f| f.has_member(i) && !f.flowing()) {
+            if self.world.falls.iter().any(|fall| fall.has_member(object_index) && !fall.flowing()) {
                 continue;
             }
             // The column of a fall that still falls is one tall strip,
@@ -1233,26 +1273,26 @@ impl Game {
             // runs: its own rows slide down inside the same box and
             // start again at the top, which is water falling. The crest
             // over its head and the splash at its foot play their rows.
-            if let Some(f) = self.world.falls.iter().find(|f| f.flowing() && f.is_column(i)) {
-                sprites.extend(column_sprites(level, obj, f.column_scroll()));
+            if let Some(fall) = self.world.falls.iter().find(|fall| fall.flowing() && fall.is_column(object_index)) {
+                sprites.extend(column_sprites(level, obj, fall.column_scroll()));
                 continue;
             }
-            let anim = &mut self.world.object_anims[i];
+            let anim = &mut self.world.object_anims[object_index];
             // A question-mark box in the middle of a pick is showing its
             // own `A_WAIT`, and that state has no picture of its own:
             // its one row is the pacing hold `0,100`, which on this
             // engine's rules keeps the last one drawn (`NO_ART_FRAME`).
             // So the box stands there holding still for the level's own
             // 350 ms — not wobbling its idle on, and not gone.
-            if self.world.surprises.iter().any(|b| b.src_index == i && b.popping()) {
+            if self.world.surprises.iter().any(|surprise| surprise.src_index == object_index && surprise.popping()) {
                 if let Some(spr) = shown_state_sprite(level, obj, anim, 0.0, 0) {
                     sprites.push(spr);
                 }
                 continue;
             }
-            if let Some(g) = self.world.gadgets.iter().find(|g| g.src_index == i) {
-                let (frame, mirrored) = g.current_frame(obj);
-                let state = g.state_index();
+            if let Some(gadget) = self.world.gadgets.iter().find(|gadget| gadget.src_index == object_index) {
+                let (frame, mirrored) = gadget.current_frame(obj);
+                let state = gadget.state_index();
                 if let Some(spr) = object_state_sprite(level, obj, state, frame, mirrored) {
                     sprites.push(spr);
                 }
@@ -1260,17 +1300,19 @@ impl Game {
             }
             // The lake draws its live state — the running strip and
             // the still pool are different sheets of the same box.
-            if let Some(w) = self.world.water.as_mut().filter(|w| w.src_index == i) {
-                let (frame, mirrored) = w.step_frame(obj, sim_dt);
-                if let Some(spr) = object_state_sprite(level, obj, w.state_index(), frame, mirrored) {
+            if let Some(water) = self.world.water.as_mut().filter(|water| water.src_index == object_index) {
+                let (frame, mirrored) = water.step_frame(obj, sim_dt);
+                if let Some(spr) = object_state_sprite(level, obj, water.state_index(), frame, mirrored) {
                     sprites.push(spr);
                 }
                 continue;
             }
             // …and the boulders draw at their bodies, rolling.
-            if let Some(b) = self.world.boulders.iter().find(|b| b.src_index == i) {
-                let (frame, mirrored) = b.current_frame(obj);
-                if let Some(spr) = actor_sprite(level, b.sheet(obj), frame, mirrored, b.centre, b.foot_line) {
+            if let Some(boulder) = self.world.boulders.iter().find(|boulder| boulder.src_index == object_index) {
+                let (frame, mirrored) = boulder.current_frame(obj);
+                if let Some(spr) =
+                    actor_sprite(level, boulder.sheet(obj), frame, mirrored, boulder.centre, boulder.foot_line)
+                {
                     sprites.push(spr);
                 }
                 continue;
@@ -1287,16 +1329,22 @@ impl Game {
                 .world
                 .crowns
                 .iter()
-                .find(|c| c.src_index == i)
-                .map(|c| c.showing(obj))
-                .or_else(|| self.world.balloons.iter().find(|b| b.src_index == i).map(|b| b.showing(obj)));
+                .find(|crown| crown.src_index == object_index)
+                .map(|crown| crown.showing(obj))
+                .or_else(|| {
+                    self.world
+                        .balloons
+                        .iter()
+                        .find(|balloon| balloon.src_index == object_index)
+                        .map(|balloon| balloon.showing(obj))
+                });
             if let Some(state) = shown {
                 if let Some(spr) = shown_state_sprite(level, obj, anim, sim_dt, state) {
                     sprites.push(spr);
                 }
                 continue;
             }
-            if self.world.object_owners.get(i) == Some(&Owner::Actor) {
+            if self.world.object_owners.get(object_index) == Some(&Owner::Actor) {
                 // `--no-creatures`: no body, and NO picture in its place
                 // either (asked 2026-12-05: "--no-creatures should also
                 // disapears models of creatures, currently texture still
@@ -1310,30 +1358,37 @@ impl Game {
                 if self.world.no_creatures {
                     continue;
                 }
-                let creature = self.world.creatures.binary_search_by_key(&i, |c| c.src_index).ok();
-                if let Some(c) = creature.map(|k| &self.world.creatures[k]) {
-                    if blink_off && c.blinking() {
+                let creature =
+                    self.world.creatures.binary_search_by_key(&object_index, |candidate| candidate.src_index).ok();
+                if let Some(animal) = creature.map(|slot| &self.world.creatures[slot]) {
+                    if blink_off && animal.blinking() {
                         continue; // the animal's own answer to a blow that landed
                     }
-                    let (anim_i, frame, mirrored) = c.current_frame(obj);
+                    let (anim_index, frame, mirrored) = animal.current_frame(obj);
                     if creatures::is_swimmer(obj) {
-                        let sheet = &obj.anims[anim_i].sheet;
-                        let ring = self.world.water_tracks.get(sheet).and_then(|t| t.get(frame)).copied().unwrap_or(0);
+                        let sheet = &obj.anims[anim_index].sheet;
+                        let ring =
+                            self.world.water_tracks.get(sheet).and_then(|track| track.get(frame)).copied().unwrap_or(0);
                         sprites.extend(swimmer_sprites(
                             level,
                             ring,
                             sheet,
                             frame,
                             mirrored,
-                            c.centre,
-                            c.foot_line,
+                            animal.centre,
+                            animal.foot_line,
                             self.world.tunables.swimmer_leap_stretch,
                         ));
                         continue;
                     }
-                    if let Some(spr) =
-                        actor_sprite(level, &obj.anims[anim_i].sheet, frame, mirrored, c.centre, c.foot_line)
-                    {
+                    if let Some(spr) = actor_sprite(
+                        level,
+                        &obj.anims[anim_index].sheet,
+                        frame,
+                        mirrored,
+                        animal.centre,
+                        animal.foot_line,
+                    ) {
                         sprites.push(spr);
                     }
                     continue;
@@ -1344,13 +1399,13 @@ impl Game {
                 // unchanged.
             }
             let (frame, mirrored) = match anim.as_mut() {
-                Some(a) => {
+                Some(animator) => {
                     let anim = obj.anims.first().unwrap();
-                    let entry = a.advance_entry(sim_dt).min(anim.timeline.len() - 1);
-                    let (_, _, m) = anim.timeline[entry];
-                    (anim.timeline[entry].0, m)
+                    let entry = animator.advance_entry(sim_dt).min(anim.timeline.len() - 1);
+                    let (_, _, mirror_flag) = anim.timeline[entry];
+                    (anim.timeline[entry].0, mirror_flag)
                 }
-                None => (obj.anims.first().map_or(0, |a| a.frame as usize), false),
+                None => (obj.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false),
             };
             if let Some(spr) = object_sprite(level, obj, frame, mirrored) {
                 sprites.push(spr);
@@ -1368,11 +1423,11 @@ impl Game {
         // record its own class carries, and the smoke it turned into
         // where it stopped. Drawn after the level and its animals so a
         // body that crosses them is never hidden by them.
-        for t in &self.world.thrown {
-            let obj = &level.manifest.objects[t.src_index()];
-            let (anim, frame, mirrored) = t.frame_to_draw(obj);
-            let (x, y) = t.pos();
-            if let Some(spr) = actor_sprite(level, &obj.anims[anim].sheet, frame, mirrored, x, y) {
+        for thrown in &self.world.thrown {
+            let obj = &level.manifest.objects[thrown.src_index()];
+            let (anim, frame, mirrored) = thrown.frame_to_draw(obj);
+            let (centre, foot_line) = thrown.pos();
+            if let Some(spr) = actor_sprite(level, &obj.anims[anim].sheet, frame, mirrored, centre, foot_line) {
                 sprites.push(spr);
             }
         }
@@ -1450,11 +1505,11 @@ impl Game {
             // at — and never by the length the tune gave the cut, which
             // says nothing about how fast a blown lion travels.
             let (rows, row, elapsed) =
-                self.world.death_timeline.as_ref().map_or((&[] as &[(usize, u32)], 0, 0.0), |t| {
+                self.world.death_timeline.as_ref().map_or((&[] as &[(usize, u32)], 0, 0.0), |timeline| {
                     (
-                        &t.timeline[..],
-                        lion.animator().row().min(t.timeline.len().saturating_sub(1)),
-                        lion.deflation_seconds() - deflation_way_in_seconds(&t.timeline[..]),
+                        &timeline.timeline[..],
+                        lion.animator().row().min(timeline.timeline.len().saturating_sub(1)),
+                        lion.deflation_seconds() - deflation_way_in_seconds(&timeline.timeline[..]),
                     )
                 });
             *sprites = death_screen_sprites(
@@ -1494,21 +1549,24 @@ impl Game {
 ///   at the top of the frame at ground level, and no band of repeated
 ///   jungle ever appears
 ///   (`reference/video/zax37/ZARIA.01.mkv`, the high-branch shots).
-pub(crate) fn backdrop_tiles(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> Vec<[f32; 2]> {
-    let lw = layer.size.width as f32;
-    let (x0, y0) = backdrop_anchor(layer, cam, wh);
-    let first = ((cam.left - x0) / lw).floor() as i64;
-    let last = ((cam.left + cam.view_width - x0) / lw).floor() as i64;
-    (first..=last).map(|k| [x0 + k as f32 * lw, y0]).collect()
+pub(crate) fn backdrop_tiles(layer: &BakedLayer, cam: &FollowCam, world_height: f32) -> Vec<[f32; 2]> {
+    let layer_width = layer.size.width as f32;
+    let (left, top) = backdrop_anchor(layer, cam, world_height);
+    let first = ((cam.left - left) / layer_width).floor() as i64;
+    let last = ((cam.left + cam.view_width - left) / layer_width).floor() as i64;
+    (first..=last).map(|tile_index| [left + tile_index as f32 * layer_width, top]).collect()
 }
 
 /// A layer's own top-left for this camera: the camera position scaled
 /// by `1.0 - authored speed` on each axis, with the never-uncovers-the-
 /// top rule on the vertical one.
-pub(crate) fn backdrop_anchor(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> (f32, f32) {
-    let [sx, sy] = layer.scroll;
-    let (px, py) = (sx as f32 / 100.0, sy as f32 / 100.0);
-    (cam.left * (1.0 - px), (wh - layer.size.height as f32 + cam.top * (1.0 - py)).min(cam.top))
+pub(crate) fn backdrop_anchor(layer: &BakedLayer, cam: &FollowCam, world_height: f32) -> (f32, f32) {
+    let [authored_across, authored_down] = layer.scroll;
+    let (fraction_across, fraction_down) = (authored_across as f32 / 100.0, authored_down as f32 / 100.0);
+    (
+        cam.left * (1.0 - fraction_across),
+        (world_height - layer.size.height as f32 + cam.top * (1.0 - fraction_down)).min(cam.top),
+    )
 }
 
 /// Where a placement that RIDES one of the level's parallax planes
@@ -1527,8 +1585,8 @@ pub(crate) fn backdrop_anchor(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> (
 /// uncovering the sky and is this engine's choice; the object's
 /// coordinates belong to the level's world, not to the plan image.
 pub(crate) fn plane_shift(layer: &BakedLayer, cam: &FollowCam) -> (f32, f32) {
-    let (px, py) = (layer.scroll[0] as f32 / 100.0, layer.scroll[1] as f32 / 100.0);
-    (cam.left * (1.0 - px), cam.top * (1.0 - py))
+    let (fraction_across, fraction_down) = (layer.scroll[0] as f32 / 100.0, layer.scroll[1] as f32 / 100.0);
+    (cam.left * (1.0 - fraction_across), cam.top * (1.0 - fraction_down))
 }
 
 /// The sheet the lion's current state draws from. Every name here is
@@ -1605,7 +1663,7 @@ pub(crate) fn lion_sheet<'a>(
     lion: &Lion,
     held: Option<ItemKind>,
 ) -> Option<&'a ll_cook::manifest::SpriteSheet> {
-    let find = |name: &str| level.manifest.sheets.iter().find(|s| s.name == name);
+    let find = |name: &str| level.manifest.sheets.iter().find(|sheet| sheet.name == name);
     // A state whose rows name their own art draws the ROW he is on: that
     // row list IS its picture, and its `seq=` only says where it starts.
     if let Some(tl) = row_art_state(level, lion.action())
@@ -1625,9 +1683,9 @@ pub(crate) fn lion_sheet<'a>(
 /// enemy's shape box against the player's" — reference PR-139); the
 /// drawn frame is the only box the level actually states.
 pub(crate) fn lion_body(level: &LevelAssets, lion: &Lion, held: Option<ItemKind>) -> Option<(f32, f32, f32, f32)> {
-    let f = lion_sheet(level, lion, held)?.frames.first()?;
-    let (left, top) = (lion.centre - f.anchor.left as f32, lion.foot_line - f.anchor.top as f32);
-    Some((left + 8.0, top + 6.0, left + f.width as f32 - 8.0, top + f.height as f32 - 2.0))
+    let frame = lion_sheet(level, lion, held)?.frames.first()?;
+    let (left, top) = (lion.centre - frame.anchor.left as f32, lion.foot_line - frame.anchor.top as f32);
+    Some((left + 8.0, top + 6.0, left + frame.width as f32 - 8.0, top + frame.height as f32 - 2.0))
 }
 
 #[cfg(test)]
@@ -1663,67 +1721,74 @@ mod tests {
     /// cut and whatever pace its rows are held at.
     #[test]
     fn the_deflated_half_of_a_lost_life_s_cut_travels_at_its_own_pace() {
-        let m = zaria();
-        let sheet = m.sheets.iter().find(|s| s.name == "death").expect("the deflation's sheet");
-        let tl = m.animations.iter().find(|a| a.state == "A_DEAD").expect("the deflation's rows");
-        let (w, h) = (640.0, 360.0);
-        let rows = &tl.timeline[..];
+        let manifest = zaria();
+        let sheet = manifest.sheets.iter().find(|sheet| sheet.name == "death").expect("the deflation's sheet");
+        let timeline =
+            manifest.animations.iter().find(|timeline| timeline.state == "A_DEAD").expect("the deflation's rows");
+        let (view_width, view_height) = (640.0, 360.0);
+        let rows = &timeline.timeline[..];
         // The cut's own clock: the seconds since the air went out, its
         // rows at the pace they are played at — the same arithmetic the
         // game's picture is framed by.
         let clock = |rows: &[(usize, u32)], row: usize| {
-            let written: f32 = rows[..row].iter().map(|(_, d)| *d as f32).sum();
+            let written: f32 = rows[..row].iter().map(|(_, duration)| *duration as f32).sum();
             written / rows::ROW_MS_IN_S - deflation_way_in_seconds(rows)
         };
-        // Where the row a cut is on stands — his own centre line in the
+        // Where the row timeline cut is on stands — his own centre line in the
         // picture.
         let centre = |rows: &[(usize, u32)], row: usize| {
-            let (frame, _) = rows[row];
-            let f = &sheet.frames[frame];
-            let d = death_cut_placement(f, sheet, clock(rows, row), w, h, &Tunables::default());
-            d[0] + f.anchor.left as f32 * (h / 200.0)
+            let (frame_index, _) = rows[row];
+            let frame = &sheet.frames[frame_index];
+            let duration =
+                death_cut_placement(frame, sheet, clock(rows, row), view_width, view_height, &Tunables::default());
+            duration[0] + frame.anchor.left as f32 * (view_height / 200.0)
         };
         let first = rows
             .iter()
-            .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
+            .position(|(frame_index, _)| *frame_index >= DEFLATION_STREAK_FRAME)
             .expect("the deflation has its deflated half");
         // The puffing half: one centre line, the original's framing, and
         // NO JUMP — the row the air goes out at is still centred.
         for row in 0..=first {
             assert!(
-                (centre(rows, row) - w / 2.0).abs() < 1e-3,
+                (centre(rows, row) - view_width / 2.0).abs() < 1e-3,
                 "the puffing half holds the centre of the picture: row {row}"
             );
         }
         // And it travels: every second of the animation carries him the
-        // same share of the picture, monotonically, to a limit. Measured
+        // same share of the picture, monotonically, to timeline limit. Measured
         // on ONE frame, so what is compared is the carry and not the
         // frame's own anchor.
         let one = |rows: &[(usize, u32)], row: usize| {
-            let f = &sheet.frames[DEFLATION_STREAK_FRAME];
-            death_cut_placement(f, sheet, clock(rows, row), w, h, &Tunables::default())[0]
+            let frame = &sheet.frames[DEFLATION_STREAK_FRAME];
+            death_cut_placement(frame, sheet, clock(rows, row), view_width, view_height, &Tunables::default())[0]
         };
         let carried = |rows: &[(usize, u32)], row: usize| one(rows, row) - one(rows, first);
         for row in first + 1..rows.len() {
             let seconds = clock(rows, row) - clock(rows, row - 1);
             let step = carried(rows, row) - carried(rows, row - 1);
             assert!(
-                (step - DEFLATION_CARRY_VIEW_PER_S * w * seconds).abs() < 1e-3,
+                (step - DEFLATION_CARRY_VIEW_PER_S * view_width * seconds).abs() < 1e-3,
                 "row {row} carries him for its own seconds: {step}"
             );
         }
-        assert!(carried(rows, rows.len() - 1) <= DEFLATION_CARRY_VIEW * w + 1e-3, "the carry stays inside the cut");
+        assert!(
+            carried(rows, rows.len() - 1) <= DEFLATION_CARRY_VIEW * view_width + 1e-3,
+            "the carry stays inside the cut"
+        );
         // THE LAW the second complaint asked for: the speed belongs to the
         // animation's clock, never to the number of its rows. The same
         // picture crossed at TWICE the row length travels at the same
-        // speed — so a cut held to a tune cannot slow the lion down by
-        // holding its rows, and a cut played at the rows' own pace cannot
+        // speed — so timeline cut held to timeline tune cannot slow the lion down by
+        // holding its rows, and timeline cut played at the rows' own pace cannot
         // speed him up.
-        let slow: Vec<(usize, u32)> = tl
+        let slow: Vec<(usize, u32)> = timeline
             .timeline
             .iter()
             .enumerate()
-            .map(|(i, (frame, d))| (*frame, if i >= first { d * 2 } else { *d }))
+            .map(|(row_index, (frame_index, duration))| {
+                (*frame_index, if row_index >= first { duration * 2 } else { *duration })
+            })
             .collect();
         for half in 0..=(rows.len() - 1 - first) / 2 {
             assert!(
@@ -1734,18 +1799,20 @@ mod tests {
         // NO WALKING IN PLACE: held to its tune the cut runs long, and it
         // must still be carrying him at its LAST row — the limit is
         // reached with the cut, not halfway through it.
-        let held = stretch_deflation(tl, 14.8);
+        let held = stretch_deflation(timeline, 14.8);
         let held_rows = &held.timeline[..];
         let last = held_rows.len() - 1;
         let last_step = clock(held_rows, last) - clock(held_rows, last - 1);
         assert!(
-            (one(held_rows, last) - one(held_rows, last - 1) - DEFLATION_CARRY_VIEW_PER_S * w * last_step).abs() < 1e-3,
+            (one(held_rows, last) - one(held_rows, last - 1) - DEFLATION_CARRY_VIEW_PER_S * view_width * last_step)
+                .abs()
+                < 1e-3,
             "the last row of the longest cut still carries him"
         );
-        // And the pace is a real one: a lion blown across the picture,
-        // crossing most of it over the deflated half of the cut, at a
+        // And the pace is timeline real one: timeline lion blown across the picture,
+        // crossing most of it over the deflated half of the cut, at timeline
         // share of the picture per second you can see with the eye.
-        let crossed = carried(held_rows, last) / w;
+        let crossed = carried(held_rows, last) / view_width;
         let ran = clock(held_rows, last);
         assert!(crossed > 0.5, "the deflated half crosses the picture: {crossed}");
         assert!(crossed / ran > 0.03, "a share of the picture a second is a walk, not a crawl: {}", crossed / ran);
@@ -1767,9 +1834,9 @@ mod tests {
     /// the animal actually died in.
     #[test]
     fn the_rhino_s_picture_is_left_where_its_own_death_art_lays_it() {
-        let m = zaria();
-        let rhino = m.objects.iter().find(|o| o.kind == "NOSOROG").expect("ZARIA.01 places a rhino");
-        let (pic_i, pic) = attached_pictures(&m, rhino).next().expect("and its own picture");
+        let manifest = zaria();
+        let rhino = manifest.objects.iter().find(|object| object.kind == "NOSOROG").expect("ZARIA.01 places a rhino");
+        let (pic_i, pic) = attached_pictures(&manifest, rhino).next().expect("and its own picture");
         assert_eq!(rhino.bounds, Some([1680, 1950]), "and the animal it belongs to walks a 270 px beat");
 
         // While it walks the draw path holds nothing, so the picture is
@@ -1787,18 +1854,18 @@ mod tests {
             "the picture is found by the animal that carried it"
         );
         assert_eq!(left_behind_at(&[(pic_i + 1, beaten_at, feet, Facing::Left)], pic_i), None, "and by no other");
-        let (x, y, flipped) = fallen_picture_place(pic, beaten_at, feet, Facing::Left).expect("its own sheet");
+        let (left, top, flipped) = fallen_picture_place(pic, beaten_at, feet, Facing::Left).expect("its own sheet");
         assert_eq!(
-            x,
+            left,
             beaten_at - 20.0,
             "left-facing draws the authored art as written — and its authored 20 px \
              to the LEFT, where the death frames put the armour; +20 is its back"
         );
         assert!(!flipped, "and unmirrored, exactly as those frames draw it");
-        assert_eq!(y, feet, "bottom at the feet the body fell at, on any ground");
-        assert_ne!(x, pic.pos.left as f32, "not at the coordinates its line names — that post is 230 px away");
-        let (x, _, flipped) = fallen_picture_place(pic, beaten_at, feet, Facing::Right).expect("the other face");
-        assert_eq!(x, beaten_at + 20.0, "right-facing mirrors the whole of it");
+        assert_eq!(top, feet, "bottom at the feet the body fell at, on any ground");
+        assert_ne!(left, pic.pos.left as f32, "not at the coordinates its line names — that post is 230 px away");
+        let (left, _, flipped) = fallen_picture_place(pic, beaten_at, feet, Facing::Right).expect("the other face");
+        assert_eq!(left, beaten_at + 20.0, "right-facing mirrors the whole of it");
         assert!(flipped, "and draws the armour mirrored, as the death frames do");
     }
     #[test]
@@ -1809,8 +1876,8 @@ mod tests {
         // `look_down` while the cooked sheet is `look_dn`, so the
         // crouch drew a standing walk. Every state, with both hands
         // empty and the packa held, must name a sheet of this level.
-        let m = zaria();
-        let names: Vec<&str> = m.sheets.iter().map(|s| s.name.as_str()).collect();
+        let manifest = zaria();
+        let names: Vec<&str> = manifest.sheets.iter().map(|sheet| sheet.name.as_str()).collect();
         for action in [
             Action::Walk,
             Action::Idle,
@@ -1855,13 +1922,13 @@ mod tests {
         assert!(!lion_mirrored("dry", Facing::Left), "the way out: as authored, facing left");
         assert!(lion_mirrored("dry", Facing::Right), "the way out: mirrored if he faces right");
     }
-    fn wf(water_line: Option<i32>, h: u32) -> ll_cook::manifest::SpriteFrame {
+    fn wf(water_line: Option<i32>, frame_height: u32) -> ll_cook::manifest::SpriteFrame {
         ll_cook::manifest::SpriteFrame {
             left: 0,
             top: 0,
             width: 10,
-            height: h,
-            anchor: ll_cook::manifest::PointI32 { left: 5, top: h as i32 },
+            height: frame_height,
+            anchor: ll_cook::manifest::PointI32 { left: 5, top: frame_height as i32 },
             source_anchor: ll_cook::manifest::PointI32 { left: 5, top: 5 },
             water_line,
         }
@@ -1889,11 +1956,11 @@ mod tests {
     /// not moved at all.
     #[test]
     fn the_fish_leap_is_stretched_and_the_frames_at_the_surface_are_not() {
-        let m = zaria();
+        let manifest = zaria();
         let mut sheets = 0;
-        for obj in m.objects.iter().filter(|o| creatures::is_swimmer(o)) {
+        for obj in manifest.objects.iter().filter(|object| creatures::is_swimmer(object)) {
             for anim in &obj.anims {
-                let Some(sheet) = m.sheets.iter().find(|s| s.name == anim.sheet) else {
+                let Some(sheet) = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet) else {
                     continue;
                 };
                 let track = water_track(&sheet.frames);
@@ -1943,18 +2010,18 @@ mod tests {
     /// where the placement put them.
     #[test]
     fn the_fish_s_own_splash_stays_at_the_water_while_its_body_rises() {
-        let f = wf(Some(94), 100);
-        let parts = swimmer_parts(&f, 94, 10.0, 680.0, Tunables::default().swimmer_leap_stretch);
+        let frame = wf(Some(94), 100);
+        let parts = swimmer_parts(&frame, 94, 10.0, 680.0, Tunables::default().swimmer_leap_stretch);
         assert_eq!(parts.len(), 2, "the body and the surface are drawn apart");
         assert_eq!(parts[0].src, [0, 0, 10, 94], "the body is the rows above the ring");
         assert!(
-            (parts[0].y - (680.0 - 94.0 * SWIMMER_LEAP_STRETCH)).abs() < 0.01,
+            (parts[0].foot_line - (680.0 - 94.0 * SWIMMER_LEAP_STRETCH)).abs() < 0.01,
             "and it is lifted with the leap: {}",
-            parts[0].y
+            parts[0].foot_line
         );
         assert_eq!(parts[1].src, [0, 94, 10, 6], "the surface is the ring row and below it");
         assert_eq!(parts[1].anchor, [5, 0], "placed by its own top row, the ring itself");
-        assert_eq!(parts[1].y, 680.0, "and that row never moves");
+        assert_eq!(parts[1].foot_line, 680.0, "and that row never moves");
 
         // A frame at the surface has nothing above the line to lift, and
         // a frame whose ring is at its foot is all body: the split keeps
@@ -1962,44 +2029,50 @@ mod tests {
         let flat = swimmer_parts(&wf(Some(0), 13), 0, 0.0, 680.0, Tunables::default().swimmer_leap_stretch);
         assert_eq!(flat.len(), 1, "nothing above the line to lift");
         assert_eq!(flat[0].src, [0, 0, 10, 13], "the whole frame at the line");
-        assert_eq!(flat[0].y, 680.0, "and the surface never moves");
+        assert_eq!(flat[0].foot_line, 680.0, "and the surface never moves");
         let deep = swimmer_parts(&wf(None, 13), 20, 0.0, 680.0, Tunables::default().swimmer_leap_stretch);
         assert_eq!(deep.len(), 1, "a ring past the foot: no surface slice to leave");
         assert_eq!(deep[0].src, [0, 0, 10, 13], "such a frame is drawn as one piece");
         assert_eq!(deep[0].anchor, [5, 20], "pinned by the virtual ring, as it always was");
         assert!(
-            (deep[0].y - (680.0 - 20.0 * SWIMMER_LEAP_STRETCH)).abs() < 0.01,
+            (deep[0].foot_line - (680.0 - 20.0 * SWIMMER_LEAP_STRETCH)).abs() < 0.01,
             "and lifted by the rise that ring stands at, not by its own height: {}",
-            deep[0].y
+            deep[0].foot_line
         );
 
         // Over the level's own fish: every row of every frame is still
         // drawn exactly once, and the row that paints the surface stays
         // on the water in every one of its frames.
-        let m = zaria();
+        let manifest = zaria();
         let mut ringed = 0;
-        for obj in m.objects.iter().filter(|o| creatures::is_swimmer(o)) {
+        for obj in manifest.objects.iter().filter(|object| creatures::is_swimmer(object)) {
             for anim in &obj.anims {
-                let Some(sheet) = m.sheets.iter().find(|s| s.name == anim.sheet) else {
+                let Some(sheet) = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet) else {
                     continue;
                 };
                 let track = water_track(&sheet.frames);
-                for (i, f) in sheet.frames.iter().enumerate() {
-                    let parts = swimmer_parts(f, track[i], 0.0, 680.0, Tunables::default().swimmer_leap_stretch);
-                    let mut rows: Vec<(u32, u32)> = parts.iter().map(|p| (p.src[1], p.src[3])).collect();
+                for (frame_index, frame) in sheet.frames.iter().enumerate() {
+                    let parts =
+                        swimmer_parts(frame, track[frame_index], 0.0, 680.0, Tunables::default().swimmer_leap_stretch);
+                    let mut rows: Vec<(u32, u32)> = parts.iter().map(|part| (part.src[1], part.src[3])).collect();
                     rows.sort();
-                    let mut at = f.top;
+                    let mut at = frame.top;
                     for (start, len) in rows {
-                        assert_eq!(start, at, "{} frame {i}: rows tiled once, no gap", sheet.name);
+                        assert_eq!(start, at, "{} frame {frame_index}: rows tiled once, no gap", sheet.name);
                         at += len;
                     }
-                    assert_eq!(at, f.top + f.height, "{} frame {i}: every row drawn once", sheet.name);
-                    if f.water_line == Some(track[i]) && track[i] < f.height as i32 {
+                    assert_eq!(
+                        at,
+                        frame.top + frame.height,
+                        "{} frame {frame_index}: every row drawn once",
+                        sheet.name
+                    );
+                    if frame.water_line == Some(track[frame_index]) && track[frame_index] < frame.height as i32 {
                         assert!(
-                            parts.iter().any(|p| p.src[1] == f.top + f.water_line.unwrap() as u32
-                                && p.anchor[1] == 0
-                                && p.y == 680.0),
-                            "{} frame {i}: its own surface row must not move",
+                            parts.iter().any(|part| part.src[1] == frame.top + frame.water_line.unwrap() as u32
+                                && part.anchor[1] == 0
+                                && part.foot_line == 680.0),
+                            "{} frame {frame_index}: its own surface row must not move",
                             sheet.name
                         );
                         ringed += 1;
@@ -2009,12 +2082,12 @@ mod tests {
         }
         assert!(ringed >= 20, "the frames that paint the surface are checked: {ringed}");
     }
-    fn plan(w: u32, h: u32, scroll: [u32; 2]) -> BakedLayer {
+    fn plan(layer_width: u32, layer_height: u32, scroll: [u32; 2]) -> BakedLayer {
         BakedLayer {
             name: "plan".into(),
             depth: 0,
             png: String::new(),
-            size: ll_cook::manifest::SizeU32 { width: w, height: h },
+            size: ll_cook::manifest::SizeU32 { width: layer_width, height: layer_height },
             scroll,
         }
     }
@@ -2024,19 +2097,24 @@ mod tests {
     /// pinned to the world where it stands.
     #[test]
     fn each_plan_drifts_at_its_authored_percent() {
-        let (ww, wh) = (2240.0, 700.0);
+        let (world_width, world_height) = (2240.0, 700.0);
         let (far, main) = (plan(960, 475, [39, 40]), plan(2240, 700, [100, 100]));
-        let from = FollowCam::new(600.0, 640.0, 640.0, 360.0, ww, wh, Tunables::default());
-        let to = FollowCam::new(1600.0, 200.0, 640.0, 360.0, ww, wh, Tunables::default());
-        let (dx, dy) = (to.left - from.left, to.top - from.top);
-        assert!(dx > 0.0 && dy < 0.0, "the test camera moved right and up");
+        let from = FollowCam::new(600.0, 640.0, 640.0, 360.0, world_width, world_height, Tunables::default());
+        let to = FollowCam::new(1600.0, 200.0, 640.0, 360.0, world_width, world_height, Tunables::default());
+        let (delta_across, delta_down) = (to.left - from.left, to.top - from.top);
+        assert!(delta_across > 0.0 && delta_down < 0.0, "the test camera moved right and up");
 
-        for (layer, px) in [(&far, 0.39), (&main, 1.0)] {
-            let (x0, _) = backdrop_anchor(layer, &from, wh);
-            let (x1, _) = backdrop_anchor(layer, &to, wh);
+        for (layer, percent) in [(&far, 0.39), (&main, 1.0)] {
+            let (left, _) = backdrop_anchor(layer, &from, world_height);
+            let (right_edge, _) = backdrop_anchor(layer, &to, world_height);
             // Screen-relative, the layer follows the camera at its percent.
-            let drift = (x1 - x0) - dx;
-            assert!((drift + dx * px).abs() < 0.01, "{} drifted {drift}, expected {}", layer.name, -dx * px);
+            let drift = (right_edge - left) - delta_across;
+            assert!(
+                (drift + delta_across * percent).abs() < 0.01,
+                "{} drifted {drift}, expected {}",
+                layer.name,
+                -delta_across * percent
+            );
         }
     }
     /// The vertical half of the same authored pair: where a plan has
@@ -2046,22 +2124,22 @@ mod tests {
     /// the camera at exactly 66%.
     #[test]
     fn a_plan_with_room_drifts_vertically_at_its_percent_too() {
-        let (ww, wh) = (2240.0, 700.0);
+        let (world_width, world_height) = (2240.0, 700.0);
         let mid = plan(960, 600, [85, 66]);
         // Cameras low in the level, where the mid plan is not held by
         // the never-uncovers-the-top rule.
-        let from = FollowCam::new(600.0, 700.0, 640.0, 360.0, ww, wh, Tunables::default());
-        let to = FollowCam::new(600.0, 416.0, 640.0, 360.0, ww, wh, Tunables::default());
+        let from = FollowCam::new(600.0, 700.0, 640.0, 360.0, world_width, world_height, Tunables::default());
+        let to = FollowCam::new(600.0, 416.0, 640.0, 360.0, world_width, world_height, Tunables::default());
         assert!(to.top < from.top, "the test camera moved up");
-        let dy = to.top - from.top;
+        let delta_down = to.top - from.top;
 
-        let s0 = backdrop_anchor(&mid, &from, wh).1 - from.top;
-        let s1 = backdrop_anchor(&mid, &to, wh).1 - to.top;
+        let start_offset = backdrop_anchor(&mid, &from, world_height).1 - from.top;
+        let end_offset = backdrop_anchor(&mid, &to, world_height).1 - to.top;
         assert!(
-            ((s1 - s0) + dy * 0.66).abs() < 0.01,
+            ((end_offset - start_offset) + delta_down * 0.66).abs() < 0.01,
             "the mid plan must lag the camera vertically at 66%: got {}, wanted {}",
-            s1 - s0,
-            -dy * 0.66
+            end_offset - start_offset,
+            -delta_down * 0.66
         );
     }
     /// A backdrop never leaves the view uncovered, whichever way the
@@ -2069,20 +2147,20 @@ mod tests {
     /// starts below the top edge.
     #[test]
     fn backdrops_always_cover_the_view() {
-        let (ww, wh) = (2240.0, 700.0);
+        let (world_width, world_height) = (2240.0, 700.0);
         let plans = [plan(960, 475, [39, 40]), plan(960, 600, [85, 66])];
         for (tx, ty) in [
             (0.0, 700.0),    // bottom-left corner of the level
             (2240.0, 0.0),   // top-right corner
             (1120.0, 350.0), // mid-air centre
         ] {
-            let cam = FollowCam::new(tx, ty, 640.0, 360.0, ww, wh, Tunables::default());
+            let cam = FollowCam::new(tx, ty, 640.0, 360.0, world_width, world_height, Tunables::default());
             for layer in &plans {
-                let tiles = backdrop_tiles(layer, &cam, wh);
+                let tiles = backdrop_tiles(layer, &cam, world_height);
                 assert!(!tiles.is_empty(), "no tiles drawn for {}", layer.name);
-                let left = tiles.iter().map(|t| t[0]).fold(f32::MAX, f32::min);
-                let right = tiles.iter().map(|t| t[0] + layer.size.width as f32).fold(0.0, f32::max);
-                let top = tiles.iter().map(|t| t[1]).fold(f32::MAX, f32::min);
+                let left = tiles.iter().map(|tile| tile[0]).fold(f32::MAX, f32::min);
+                let right = tiles.iter().map(|tile| tile[0] + layer.size.width as f32).fold(0.0, f32::max);
+                let top = tiles.iter().map(|tile| tile[1]).fold(f32::MAX, f32::min);
                 assert!(
                     left <= cam.left + 0.01 && right >= cam.left + cam.view_width - 0.01,
                     "{} must span the view sideways",
@@ -2096,50 +2174,63 @@ mod tests {
     fn a_column_of_water_is_tiled_from_its_own_repeat_at_any_scroll() {
         // The authored STRUMIEN strip and the repeat its art actually
         // repeats at (measured from the sheet; mechanics names it).
-        const H: u32 = 349;
-        const P: u32 = 27;
-        assert_eq!(mechanics::COLUMN_PATTERN_PX, P);
-        assert_eq!(mechanics::COLUMN_SPEED_PX_PER_S, P as f32 * 6.0);
+        const STRIP_HEIGHT: u32 = 349;
+        const REPEAT_PX: u32 = 27;
+        assert_eq!(mechanics::COLUMN_PATTERN_PX, REPEAT_PX);
+        assert_eq!(mechanics::COLUMN_SPEED_PX_PER_S, REPEAT_PX as f32 * 6.0);
 
         for scroll in [0.0f32, 0.4, 1.0, 37.7, 348.9, 349.0, 1_000.3, -25.0] {
-            let mut pieces = column_pieces(H, P, scroll);
-            pieces.sort_by(|a, b| a.2.total_cmp(&b.2));
+            let mut pieces = column_pieces(STRIP_HEIGHT, REPEAT_PX, scroll);
+            pieces.sort_by(|first_piece, second_piece| first_piece.2.total_cmp(&second_piece.2));
             let mut at = 0.0f32;
             for (row, rows, dy) in pieces {
                 assert!((dy - at).abs() < 0.001, "scroll {scroll}: the column is left open at y={at}..{dy}");
-                assert!(row + rows <= P, "scroll {scroll}: source rows {row}..{} leave the strip's repeat", row + rows);
+                assert!(
+                    row + rows <= REPEAT_PX,
+                    "scroll {scroll}: source rows {row}..{} leave the strip's repeat",
+                    row + rows
+                );
                 at = dy + rows as f32;
             }
-            assert!((at - H as f32).abs() < 0.001, "scroll {scroll}: the column is not covered (stopped at {at})");
+            assert!(
+                (at - STRIP_HEIGHT as f32).abs() < 0.001,
+                "scroll {scroll}: the column is not covered (stopped at {at})"
+            );
         }
 
         // A whole repeat of scroll is the same picture: the wrap happens
         // at the distance the art repeats at, so it cannot show.
-        assert_eq!(column_pieces(H, P, P as f32), column_pieces(H, P, 0.0));
-        assert_eq!(column_pieces(H, P, 1_000.3), column_pieces(H, P, 1_000.3 - 37.0 * P as f32));
+        assert_eq!(
+            column_pieces(STRIP_HEIGHT, REPEAT_PX, REPEAT_PX as f32),
+            column_pieces(STRIP_HEIGHT, REPEAT_PX, 0.0)
+        );
+        assert_eq!(
+            column_pieces(STRIP_HEIGHT, REPEAT_PX, 1_000.3),
+            column_pieces(STRIP_HEIGHT, REPEAT_PX, 1_000.3 - 37.0 * REPEAT_PX as f32)
+        );
         // The water runs DOWN the column: one more pixel of scroll
         // shows, at every height, the row of the repeat that was one
         // pixel ABOVE that height before.
-        let at0 = column_pieces(H, P, 0.0);
+        let at0 = column_pieces(STRIP_HEIGHT, REPEAT_PX, 0.0);
         assert_eq!(column_row_at(&at0, 0), 0, "no scroll draws the repeat from its top");
-        for y in [1u32, 7, 26, 27, 100, H - 1] {
-            let s1 = column_pieces(H, P, 1.0);
+        for height in [1u32, 7, 26, 27, 100, STRIP_HEIGHT - 1] {
+            let scrolled = column_pieces(STRIP_HEIGHT, REPEAT_PX, 1.0);
             assert_eq!(
-                column_row_at(&s1, y),
-                column_row_at(&at0, y - 1),
-                "scroll +1 must carry the pattern down to y={y}, not up"
+                column_row_at(&scrolled, height),
+                column_row_at(&at0, height - 1),
+                "scroll +1 must carry the pattern down to y={height}, not up"
             );
         }
         // A frame shorter than the repeat still draws its whole box.
-        let short = column_pieces(4, P, 13.0);
-        assert_eq!(short.iter().map(|p| p.1).sum::<u32>(), 4);
+        let short = column_pieces(4, REPEAT_PX, 13.0);
+        assert_eq!(short.iter().map(|piece| piece.1).sum::<u32>(), 4);
     }
     /// Which row of the strip's repeat a column tiling shows at height
     /// `y` inside the column's box.
-    fn column_row_at(pieces: &[(u32, u32, f32)], y: u32) -> u32 {
+    fn column_row_at(pieces: &[(u32, u32, f32)], height: u32) -> u32 {
         pieces
             .iter()
-            .find(|(_, rows, dy)| *dy as u32 <= y && y < *dy as u32 + *rows)
+            .find(|(_, rows, top)| *top as u32 <= height && height < *top as u32 + *rows)
             .map(|(row, ..)| *row)
             .expect("the column is drawn at every height")
     }
@@ -2164,14 +2255,14 @@ mod tests {
     /// middle — says what the record's place was by this, and names the
     /// ask that overrode it.
     fn belt_place(cam: &FollowCam, hud_scale: f32) -> impl Fn(i32, i32) -> (f32, f32) {
-        let s = cam.view_width / SCREEN_W * hud_scale;
-        move |x: i32, y: i32| {
-            let sx = if (x as f32) < SCREEN_W / 2.0 {
-                cam.left + x as f32 * s
+        let share = cam.view_width / SCREEN_W * hud_scale;
+        move |authored_left: i32, authored_top: i32| {
+            let screen_left = if (authored_left as f32) < SCREEN_W / 2.0 {
+                cam.left + authored_left as f32 * share
             } else {
-                cam.left + cam.view_width - (SCREEN_W - x as f32) * s
+                cam.left + cam.view_width - (SCREEN_W - authored_left as f32) * share
             };
-            (sx, cam.top + cam.view_height - (SCREEN_H - y as f32) * s)
+            (screen_left, cam.top + cam.view_height - (SCREEN_H - authored_top as f32) * share)
         }
     }
     /// The belt law as a list (P0 characterization for the present
@@ -2200,21 +2291,26 @@ mod tests {
             config::DEFAULT_HUD_SCALE,
         );
         assert!(!sprites.is_empty(), "the belt draws from the real bundle");
-        let right = |s: &Sprite| s.dst[0] >= cam.left + cam.view_width / 2.0;
+        let right = |sprite: &Sprite| sprite.dst[0] >= cam.left + cam.view_width / 2.0;
         let flags: Vec<bool> = sprites.iter().map(right).collect();
-        let cut = flags.iter().position(|r| *r).expect("the held tool draws in the right corner");
+        let cut = flags.iter().position(|held| *held).expect("the held tool draws in the right corner");
         assert!(
-            flags[..cut].iter().all(|r| !*r) && flags[cut..].iter().all(|r| *r),
+            flags[..cut].iter().all(|held| !*held) && flags[cut..].iter().all(|held| *held),
             "the right half of the belt is a suffix: head and lives first, slot last"
         );
-        for s in &sprites {
+        for sprite in &sprites {
             assert!(
-                (s.dst[2] - s.src[2] as f32 * scale).abs() < 0.01 && (s.dst[3] - s.src[3] as f32 * scale).abs() < 0.01,
+                (sprite.dst[2] - sprite.src[2] as f32 * scale).abs() < 0.01
+                    && (sprite.dst[3] - sprite.src[3] as f32 * scale).abs() < 0.01,
                 "every belt piece rides at the half-screen scale, whatever the view"
             );
         }
-        let energia =
-            level.manifest.sheets.iter().find(|s| s.name == "hud_energia").expect("the belt names its head sheet");
+        let energia = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name == "hud_energia")
+            .expect("the belt names its head sheet");
         assert_eq!(
             sprites[0].src,
             [energia.frames[0].left, energia.frames[0].top, energia.frames[0].width, energia.frames[0].height],
@@ -2241,7 +2337,7 @@ mod tests {
             config::DEFAULT_HUD_SCALE,
         );
         assert_eq!(
-            twelve.iter().filter(|s| !right(s)).count(),
+            twelve.iter().filter(|sprite| !right(sprite)).count(),
             1 + 2,
             "the head and two digits for a two-digit lives count"
         );
@@ -2266,7 +2362,7 @@ mod tests {
             config::DEFAULT_HUD_SCALE,
         );
         assert_eq!(
-            with_fruit.iter().filter(|s| right(s)).count(),
+            with_fruit.iter().filter(|sprite| right(sprite)).count(),
             1 + 2,
             "the slot is the bowl plus its zero-padded count"
         );
@@ -2291,7 +2387,7 @@ mod tests {
             return;
         };
         let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
-        let placed = |name: &str| level.manifest.hud.iter().find(|h| h.sheet == name);
+        let placed = |name: &str| level.manifest.hud.iter().find(|part| part.sheet == name);
         let lives_sheet = placed("hud_litt").expect("this belt names its lives digits `litt`");
         assert!(placed("hud_cyfryd").is_none(), "this bundle carries no `cyfryd` at all");
         let inv = Inventory::starting();
@@ -2303,14 +2399,14 @@ mod tests {
             config::DEFAULT_HUD_SCALE,
         );
         let head = placed("hud_energia").expect("this belt names its head");
-        let s = cam.view_width / 320.0 * config::DEFAULT_HUD_SCALE;
-        let at = |x: i32, y: i32| {
-            let sx = if (x as f32) < 160.0 {
-                cam.left + x as f32 * s
+        let share = cam.view_width / 320.0 * config::DEFAULT_HUD_SCALE;
+        let at = |authored_left: i32, authored_top: i32| {
+            let screen_left = if (authored_left as f32) < 160.0 {
+                cam.left + authored_left as f32 * share
             } else {
-                cam.left + cam.view_width - (320.0 - x as f32) * s
+                cam.left + cam.view_width - (320.0 - authored_left as f32) * share
             };
-            (sx, cam.top + cam.view_height - (200.0 - y as f32) * s)
+            (screen_left, cam.top + cam.view_height - (200.0 - authored_top as f32) * share)
         };
         let (_, ly) = at(lives_sheet.left, lives_sheet.top);
         let lives: Vec<&Sprite> = sprites.iter().filter(|sp| (sp.dst[1] - ly).abs() < 0.01).collect();
@@ -2367,7 +2463,7 @@ mod tests {
             return;
         };
         let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
-        let placed = |name: &str| level.manifest.hud.iter().find(|h| h.sheet == name);
+        let placed = |name: &str| level.manifest.hud.iter().find(|drawn_height| drawn_height.sheet == name);
         let at = belt_place(&cam, config::DEFAULT_HUD_SCALE);
         let inv = Inventory::starting();
         let crown =
@@ -2399,19 +2495,19 @@ mod tests {
         // view, at the size the art holds in the 320x200 canvas the
         // records write in — not at the belt's share of it.
         let vs = cam.view_width / SCREEN_W;
-        let (w, h) = (part.width as f32 * vs, part.height as f32 * vs);
-        let (dx, dy) = (drawn[0].dst[0], drawn[0].dst[1]);
+        let (drawn_width, drawn_height) = (part.width as f32 * vs, part.height as f32 * vs);
+        let (drawn_left, drawn_top) = (drawn[0].dst[0], drawn[0].dst[1]);
         assert!(
-            (dx - (cam.left + (cam.view_width - w) / 2.0)).abs() < 0.01
-                && (dy - (cam.top + (cam.view_height - h) / 2.0)).abs() < 0.01,
-            "the crown's centre is the view's centre: drawn at ({dx},{dy}) size {w}x{h} in a {}x{} view",
+            (drawn_left - (cam.left + (cam.view_width - drawn_width) / 2.0)).abs() < 0.01
+                && (drawn_top - (cam.top + (cam.view_height - drawn_height) / 2.0)).abs() < 0.01,
+            "the crown's centre is the view's centre: drawn at ({drawn_left},{drawn_top}) size {drawn_width}x{drawn_height} in a {}x{} view",
             cam.view_width,
             cam.view_height
         );
         let belt = placed("hud_crown").expect("this belt lays its crown out");
         let (bx, by) = at(belt.left, belt.top);
         assert!(
-            dx != bx || dy != by,
+            drawn_left != bx || drawn_top != by,
             "the belt's own place ({bx},{by}) is not where it stands — the ask overrode it, and that is said here, not hidden"
         );
         // AND THE PART THAT WAS JUST WON FLASHES: half of the blink cycle
@@ -2452,10 +2548,11 @@ mod tests {
             config::DEFAULT_HUD_SCALE * 2.0,
         );
         assert_eq!(base.len(), big.len(), "the same belt, only bigger");
-        for (a, b) in base.iter().zip(&big) {
-            assert_eq!(a.src, b.src, "every piece stays itself");
+        for (base_piece, big_piece) in base.iter().zip(&big) {
+            assert_eq!(base_piece.src, big_piece.src, "every piece stays itself");
             assert!(
-                (b.dst[2] - a.dst[2] * 2.0).abs() < 0.01 && (b.dst[3] - a.dst[3] * 2.0).abs() < 0.01,
+                (big_piece.dst[2] - base_piece.dst[2] * 2.0).abs() < 0.01
+                    && (big_piece.dst[3] - base_piece.dst[3] * 2.0).abs() < 0.01,
                 "measure and corner-distance both double"
             );
         }
@@ -2476,18 +2573,23 @@ mod tests {
         assert_eq!(out.len(), 2, "the black, then the cut on top of it");
         assert_eq!(out[0].src, [0, 0, 1, 1]);
         assert_eq!(out[0].dst, [0.0, 0.0, 640.0, 360.0], "black is the whole view");
-        let death = level.manifest.sheets.iter().find(|s| s.name == "death").expect("the bundle carries the death cut");
-        let f = death.frames.first().expect("the cut has frames");
-        assert_eq!(out[1].src, [f.left, f.top, f.width, f.height]);
+        let death =
+            level.manifest.sheets.iter().find(|sheet| sheet.name == "death").expect("the bundle carries the death cut");
+        let frame = death.frames.first().expect("the cut has frames");
+        assert_eq!(out[1].src, [frame.left, frame.top, frame.width, frame.height]);
         let palm = level
             .manifest
             .objects
             .iter()
-            .find(|o| o.kind == "PALMA" && !o.anims.is_empty())
+            .find(|object| object.kind == "PALMA" && !object.anims.is_empty())
             .expect("the level plants palms");
         let spr = object_sprite(&level, palm, 0, false).expect("the palm's art is in the bundle");
-        let sheet =
-            level.manifest.sheets.iter().find(|s| s.name == palm.anims[0].sheet).expect("the state names its sheet");
+        let sheet = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name == palm.anims[0].sheet)
+            .expect("the state names its sheet");
         let rest = sheet.frames.first().expect("the sheet has a first frame");
         assert_eq!(
             spr.src,

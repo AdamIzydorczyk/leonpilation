@@ -532,8 +532,8 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("CLIMB_PACE", "a test's fixed climb pace"),
     ("FRAME", "a test's fixed authored frame pair"),
     ("ZOOM", "a test's fixed zoom"),
-    ("H", "a test's measured strip height"),
-    ("P", "a test's measured art repeat"),
+    ("STRIP_HEIGHT", "a test's measured strip height"),
+    ("REPEAT_PX", "a test's measured art repeat"),
 ];
 
 /// The shipped files' in-repo defaults — an in-repo root for a new
