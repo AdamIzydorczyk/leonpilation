@@ -63,7 +63,7 @@ crates/ll_game/src/follow.rs	445	27	5
 crates/ll_game/src/gadgets.rs	2276	42	15
 crates/ll_game/src/gadgets/tests/probes.rs	924	106	23
 crates/ll_game/src/gadgets/tests.rs	3069	86	11
-crates/ll_game/src/harness.rs	342	129	29
+crates/ll_game/src/harness.rs	354	140	29
 crates/ll_game/src/inputs.rs	355	69	23
 crates/ll_game/src/items.rs	832	45	9
 crates/ll_game/src/keymap.rs	586	65	59

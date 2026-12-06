@@ -46,7 +46,7 @@ pub(crate) fn sim_target(steps: Option<&u64>, script: Option<&Script>) -> u64 {
     match steps {
         Some(&max) => max,
         // A scripted scenario ends on its own: scenario + settle.
-        None => script.map_or(u64::MAX, |sc| sc.end_tick() + SCRIPT_SETTLE_TICKS),
+        None => script.map_or(u64::MAX, |scenario| scenario.end_tick() + SCRIPT_SETTLE_TICKS),
     }
 }
 
@@ -78,23 +78,31 @@ impl Game {
 pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     let mut renderer = pollster::block_on(Renderer::new())?;
     let level = assets::load(&mut renderer, args.bundle())?;
-    let (ww, wh) = world_size(&level);
-    let (sx, sy) = spawn_point(args, &level);
-    let lion = Lion::new(sx, sy, Tunables::default());
+    let (world_width, world_height) = world_size(&level);
+    let (spawn_centre, spawn_line) = spawn_point(args, &level);
+    let lion = Lion::new(spawn_centre, spawn_line, Tunables::default());
 
     let mut sprites: Vec<Sprite> = Vec::new();
     if !args.no_bg {
         // Same placement math as the window: a camera covering the whole
         // world is exactly what the still shows.
-        let shot_cam = FollowCam::new(ww * 0.5, wh * 0.5, ww, wh, ww, wh, Tunables::default());
+        let shot_cam = FollowCam::new(
+            world_width * 0.5,
+            world_height * 0.5,
+            world_width,
+            world_height,
+            world_width,
+            world_height,
+            Tunables::default(),
+        );
         for layer in &level.manifest.layers {
             let Some(tex) = level.layers.get(&layer.name) else { continue };
-            let (lw, lh) = (layer.size.width, layer.size.height);
-            for [x, y] in backdrop_tiles(layer, &shot_cam, wh) {
+            let (layer_width, layer_height) = (layer.size.width, layer.size.height);
+            for [across, line] in backdrop_tiles(layer, &shot_cam, world_height) {
                 sprites.push(Sprite {
                     tex: *tex,
-                    src: [0, 0, lw, lh],
-                    dst: [x, y, lw as f32, lh as f32],
+                    src: [0, 0, layer_width, layer_height],
+                    dst: [across, line, layer_width as f32, layer_height as f32],
                     mode: SpriteMode::Normal,
                 });
             }
@@ -108,9 +116,9 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     ground.extend(palm_platforms(&level));
     ground.extend(branch_ground(&level));
     let terrain = {
-        let mut t = terrain::Terrain::from_polylines(&ground, level.manifest.level.world_size.height as f32);
-        t.add_walls(&level_walls(&level));
-        t
+        let mut terrain = terrain::Terrain::from_polylines(&ground, level.manifest.level.world_size.height as f32);
+        terrain.add_walls(&level_walls(&level));
+        terrain
     };
     // The same one build pass the window runs: ownership once, animals
     // through it.
@@ -120,22 +128,22 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
         log::info!("--no-creatures: {} animals the level placed are out of this run", creatures.len());
         creatures.clear();
     }
-    for c in &mut creatures {
-        creatures::catch_in_the_ground(c, &terrain);
+    for creature in &mut creatures {
+        creatures::catch_in_the_ground(creature, &terrain);
     }
     let lion_pos = (lion.centre, lion.foot_line);
     let ticks = (args.sim / PHYS_DT).round() as u64;
-    for t in 0..ticks {
-        for c in &mut creatures {
-            c.step(PHYS_DT, &terrain, lion_pos, creatures::LionStance::Standing, wh);
-            if let Some(obj) = level.manifest.objects.get(c.src_index) {
-                c.advance_playback(obj, PHYS_DT);
+    for tick in 0..ticks {
+        for creature in &mut creatures {
+            creature.step(PHYS_DT, &terrain, lion_pos, creatures::LionStance::Standing, world_height);
+            if let Some(object) = level.manifest.objects.get(creature.src_index) {
+                creature.advance_playback(object, PHYS_DT);
             }
         }
-        if t % 120 == 0 {
+        if tick % 120 == 0 {
             log::debug!(
                 "sim t={:.1}s creatures={}",
-                t as f32 * PHYS_DT,
+                tick as f32 * PHYS_DT,
                 creature_states(&creatures, &level.manifest.objects)
             );
         }
@@ -143,18 +151,18 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     log::info!("sim done t={}s {}", args.sim, creature_states(&creatures, &level.manifest.objects));
 
     let order = draw_order(&level.manifest.objects);
-    for &i in &order {
-        let obj = &level.manifest.objects[i];
-        if obj.attached_to.is_some() {
+    for &object_index in &order {
+        let object = &level.manifest.objects[object_index];
+        if object.attached_to.is_some() {
             // A picture authored inside an animal's own record belongs to
             // the end of that animal. Nothing is defeated in this headless
             // view — no lion, no blows — so nothing has been left behind.
             continue;
         }
-        if args.no_bg && is_decor(obj) {
+        if args.no_bg && is_decor(object) {
             continue; // the test view draws no painted scenery
         }
-        if owners[i] == Owner::Actor {
+        if owners[object_index] == Owner::Actor {
             // `--no-creatures`: no body and NO picture in its place —
             // asked 2026-12-05 ("--no-creatures should also disapears
             // models of creatures, currently texture still left in
@@ -171,71 +179,74 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
             // Live body once simulated (`--sim`); the rest pose at the
             // authored position otherwise — the bottom-line anchor
             // reproduces the authored placement exactly.
-            let c = creatures.iter().find(|c| c.src_index == i);
-            let (anim_i, frame, mirrored, x, y) = match c {
-                Some(c) => {
-                    let (a, f, m) = c.current_frame(obj);
-                    (a, f, m, c.centre, c.foot_line)
+            let creature = creatures.iter().find(|creature| creature.src_index == object_index);
+            let (anim_index, frame, mirrored, centre, foot_line) = match creature {
+                Some(creature) => {
+                    let (anim_index, frame, mirrored) = creature.current_frame(object);
+                    (anim_index, frame, mirrored, creature.centre, creature.foot_line)
                 }
                 None => {
-                    let anim_i = obj.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
-                    let frame = creatures::rest_frame(obj);
-                    let h = sheet_frame(&level, &obj.anims[anim_i].sheet, frame).map_or(0, |f| f.height);
+                    let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
+                    let frame = creatures::rest_frame(object);
+                    let frame_height =
+                        sheet_frame(&level, &object.anims[anim_index].sheet, frame).map_or(0, |listed| listed.height);
                     // Rest pose faces left (the authored `-n` natural
                     // pose): drawn unflipped. Swimmers draw as
                     // authored, never flipped.
-                    let mirrored = !creatures::is_swimmer(obj) && !obj.anims[anim_i].mirrored;
-                    let foot = obj.pos.top as f32 + h as f32;
-                    (anim_i, frame, mirrored, obj.pos.left as f32, foot)
+                    let mirrored = !creatures::is_swimmer(object) && !object.anims[anim_index].mirrored;
+                    let foot = object.pos.top as f32 + frame_height as f32;
+                    (anim_index, frame, mirrored, object.pos.left as f32, foot)
                 }
             };
-            if creatures::is_swimmer(obj) {
+            if creatures::is_swimmer(object) {
                 // Swimmers are pinned to the pond line through their
-                // water track; `y` equals pos.top for a resting swimmer.
-                let origin_y = c.map_or(obj.pos.top as f32, |_| y);
-                let sheet = &obj.anims[anim_i].sheet;
-                let ring = water_tracks.get(sheet).and_then(|t| t.get(frame)).copied().unwrap_or(0);
+                // water track; `foot_line` equals pos.top for a resting swimmer.
+                let origin_line = creature.map_or(object.pos.top as f32, |_| foot_line);
+                let sheet = &object.anims[anim_index].sheet;
+                let ring = water_tracks.get(sheet).and_then(|track| track.get(frame)).copied().unwrap_or(0);
                 sprites.extend(swimmer_sprites(
                     &level,
                     ring,
                     sheet,
                     frame,
                     mirrored,
-                    x,
-                    origin_y,
+                    centre,
+                    origin_line,
                     Tunables::default().swimmer_leap_stretch,
                 ));
                 continue;
             }
-            if let Some(spr) = actor_sprite(&level, &obj.anims[anim_i].sheet, frame, mirrored, x, y) {
-                sprites.push(spr);
+            if let Some(sprite) =
+                actor_sprite(&level, &object.anims[anim_index].sheet, frame, mirrored, centre, foot_line)
+            {
+                sprites.push(sprite);
             }
             continue;
         }
-        let anim = obj.anims.first();
-        let (frame, mirrored) = anim.map_or((0, false), |a| (a.frame as usize, a.mirrored));
-        if let Some(spr) = object_sprite(&level, obj, frame, mirrored) {
-            sprites.push(spr);
+        let anim = object.anims.first();
+        let (frame, mirrored) = anim.map_or((0, false), |listed| (listed.frame as usize, listed.mirrored));
+        if let Some(sprite) = object_sprite(&level, object, frame, mirrored) {
+            sprites.push(sprite);
         }
     }
     // Same test view as the window: with the backdrops off (or with
     // --ground asked for), the ground draws as solid lines.
     if args.no_bg || args.ground {
-        let dtex = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
-        sprites.extend(ground_line_sprites(&ground, dtex));
+        let debug_texture = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
+        sprites.extend(ground_line_sprites(&ground, debug_texture));
     }
     // A whole-level picture has no effects running: it simulates nothing.
-    if let Some(spr) = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal) {
-        sprites.push(spr);
+    if let Some(sprite) = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal) {
+        sprites.push(sprite);
     }
 
-    let (pw, ph) = (ww as u32, wh as u32);
-    let target = renderer.create_render_target("shot", pw, ph);
-    let camera = Camera::new(0.0, 0.0, ww, wh);
+    let (shot_width, shot_height) = (world_width as u32, world_height as u32);
+    let target = renderer.create_render_target("shot", shot_width, shot_height);
+    let camera = Camera::new(0.0, 0.0, world_width, world_height);
     renderer.draw(&target, &camera, &sprites);
     let rgba = renderer.read_rgba(&target)?;
-    image::save_buffer(path, &rgba, pw, ph, image::ColorType::Rgba8)?;
-    log::info!("wrote {}/{}", path.display(), pw);
+    image::save_buffer(path, &rgba, shot_width, shot_height, image::ColorType::Rgba8)?;
+    log::info!("wrote {}/{}", path.display(), shot_width);
     Ok(())
 }
 
@@ -256,17 +267,17 @@ mod tests {
     /// the lion 0.2 px apart.
     #[test]
     fn a_scripted_scenario_ends_on_one_exact_step() {
-        let sc = Script::parse("e,e,x1.2,i0.2,x,i2").unwrap();
-        let end = sc.end_tick();
+        let scenario = Script::parse("e,e,x1.2,i0.2,x,i2").unwrap();
+        let end = scenario.end_tick();
         assert_eq!(SCRIPT_SETTLE_TICKS, 2 * 120, "2 s of the fixed step");
         assert_eq!(
-            sim_target(None, Some(&sc)),
+            sim_target(None, Some(&scenario)),
             end + SCRIPT_SETTLE_TICKS,
             "the settle is 2 s of the fixed step — a COUNT, and this is \
              the ONLY stop (the float form `2.0 / PHYS_DT as u64` truncates \
              to 239 and cut the scenario a tick short)"
         );
-        assert_eq!(sim_target(Some(&1100), Some(&sc)), 1100, "--steps wins, and it is the step the run stops ON");
+        assert_eq!(sim_target(Some(&1100), Some(&scenario)), 1100, "--steps wins, and it is the step the run stops ON");
         assert_eq!(sim_target(None, None), u64::MAX, "playing has no end");
     }
 
@@ -289,27 +300,28 @@ mod tests {
     /// the picture the cycle actually draws.
     #[test]
     fn the_walkman_wait_cycles_only_the_rows_its_own_jump_asks() {
-        let m = zaria();
-        let tl = m.animations.iter().find(|a| a.state == "A_BORRING").expect("the level's Walkman wait");
-        let (at, to) = tl.loops[0];
-        let Tempo::LegacyLoopBetween(from, end) = rows::loop_rows(tl) else {
+        let manifest = zaria();
+        let timeline =
+            manifest.animations.iter().find(|anim| anim.state == "A_BORRING").expect("the level's Walkman wait");
+        let (at, to) = timeline.loops[0];
+        let Tempo::LegacyLoopBetween(from, end) = rows::loop_rows(timeline) else {
             panic!("the wait is a state that named its own cycle");
         };
         assert_eq!((from, end), (to, at + 1), "the cycle is the jump's own span, not the rest of the list");
-        let cycle: Vec<usize> = tl.timeline[from..end].iter().map(|(f, _)| *f).collect();
+        let cycle: Vec<usize> = timeline.timeline[from..end].iter().map(|(frame, _)| *frame).collect();
         assert_eq!(cycle, vec![9, 10, 11, 12, 12], "the dance, at its own rows");
-        let way_out: Vec<usize> = tl.timeline[end..].iter().map(|(f, _)| *f).collect();
+        let way_out: Vec<usize> = timeline.timeline[end..].iter().map(|(frame, _)| *frame).collect();
         assert_eq!(way_out, vec![8, 7, 6, 5, 4], "the reverse pass back to the bag stays outside the cycle");
         // …and the picture agrees: play the state at the clock it plays
         // them at, and once the wait is entered no frame of the way out
         // comes back — the radio stays off his hands and off his mind.
-        let way_in = tl.timeline[..from].iter().map(|(_, d)| f64::from(*d) / 1000.0).sum::<f64>();
-        let mut anim = Animator::new();
-        anim.set_timeline(tl, rows::loop_rows(tl));
+        let way_in = timeline.timeline[..from].iter().map(|(_, row_ms)| f64::from(*row_ms) / 1000.0).sum::<f64>();
+        let mut animator = Animator::new();
+        animator.set_timeline(timeline, rows::loop_rows(timeline));
         let mut shown = Vec::new();
         let mut clock = 0.0;
         for _ in 0..1_200 {
-            let frame = anim.advance(0.05);
+            let frame = animator.advance(0.05);
             clock += 0.05;
             if clock > way_in + 0.05 && way_out.contains(&frame) {
                 shown.push(frame);
@@ -329,9 +341,9 @@ mod tests {
     /// to this number.
     #[test]
     fn the_levels_stand_is_a_measured_wait_in_fixed_steps() {
-        let m = zaria();
-        let idle =
-            find_timeline(&m.animations, "A_DRAP", "idle").expect("A_DRAP is the standing state (there is no A_IDLE)");
+        let manifest = zaria();
+        let idle = find_timeline(&manifest.animations, "A_DRAP", "idle")
+            .expect("A_DRAP is the standing state (there is no A_IDLE)");
         assert_eq!(
             (idle.timeline.len(), rows::row_clock_seconds(idle)),
             (30, 14.5),
