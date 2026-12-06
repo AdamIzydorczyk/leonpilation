@@ -1,9 +1,9 @@
 (
-    format_version: 39,
+    format_version: 40,
     level: (
         name: "RAN.01",
         world_size: (
-            w: 3200,
+            w: 28880,
             h: 400,
         ),
         spawn: (

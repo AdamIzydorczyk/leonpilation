@@ -131,22 +131,13 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
 
     let mut summary = CookSummary { dir: level_dir.clone(), ..Default::default() };
 
-    // Background layers (tlo list; entry main_back defines the world).
-    let world = bake_layers(opts, &level_dir, &etapy_cd, &etapy_hd, &level_des, &palette, &mut manifest)?;
+    // Background layers (tlo list). `main_back` is the layer the view
+    // stands on: its picture is the FLOOR the world's extent may never
+    // fall below, and it is no longer the answer itself — see
+    // `the_levels_own_extent`, which reads the extent from the level's
+    // own records and so is asked after the surface ones are baked.
+    let painted = bake_layers(opts, &level_dir, &etapy_cd, &etapy_hd, &level_des, &palette, &mut manifest)?;
     summary.layers = manifest.layers.len();
-
-    // Protagonist start.
-    manifest.level = LevelInfo {
-        name: opts.level.to_owned(),
-        world_size: world,
-        spawn: parse_point(level_des.get("pozycja").unwrap_or("0,0"))
-            .ok_or_else(|| CookError::Format { what: "pozycja".into(), message: "expected x,y".into() })?,
-        // The catch row is the level's own law now (`manifest.gameplay`,
-        // docs/archive/REFACTOR-PLAN.md P4). Nothing in a `.DES` writes a line
-        // of its own, so the shipped levels cook at the recorded default — this
-        // reads it rather than keeping a second copy.
-        death_line: world.height + manifest.gameplay.death_line_below,
-    };
 
     // Ground polylines.
     let ground_rec = find_record(&etapy_hd, opts.level, level_des.get("platformy").unwrap_or(""))?;
@@ -171,6 +162,21 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     // carry, has none.
     manifest.walls = bake_walls(&etapy_hd, opts.level, &level_des)?;
     summary.walls = manifest.walls.len();
+
+    // Protagonist start, and how far his world goes — read off the
+    // records above, which is why this block stands after them.
+    let world = the_levels_own_extent(&level_des, painted, &manifest.ground.polylines, &manifest.walls);
+    manifest.level = LevelInfo {
+        name: opts.level.to_owned(),
+        world_size: world,
+        spawn: parse_point(level_des.get("pozycja").unwrap_or("0,0"))
+            .ok_or_else(|| CookError::Format { what: "pozycja".into(), message: "expected x,y".into() })?,
+        // The catch row is the level's own law now (`manifest.gameplay`,
+        // docs/archive/REFACTOR-PLAN.md P4). Nothing in a `.DES` writes a line
+        // of its own, so the shipped levels cook at the recorded default — this
+        // reads it rather than keeping a second copy.
+        death_line: world.height + manifest.gameplay.death_line_below,
+    };
 
     // Hero animations: the .MOV state machine names SEQ sheets via `seq=`.
     let bake = BakeCtx::new(opts, &level_dir, &anim_cd, &anim_hd, &palette);
@@ -373,6 +379,74 @@ fn parse_point(text: &str) -> Option<PointI32> {
     Some(PointI32 { left: left.trim().parse().ok()?, top: top.trim().parse().ok()? })
 }
 
+/// How far the world goes — the extent the level's OWN records state.
+/// ENGINE LAW (2026-12-06, the RAN.01 census answer 2, opening the
+/// answer the ENA.03 census answer 1 confirmed): a painted backdrop is
+/// what the view draws, never how far the level is. `back_rect=` IS the
+/// statement — the rectangle the backdrop covers in world coordinates —
+/// and RAN.01 states `back_rect=0,0,28800,400` over a `plan1.pcm`
+/// picture 3200 wide: one tile of a nine-tile level. Where a level
+/// states one, its walkable records extend it (the `platformy`
+/// polylines and the `blokady` faces are the farthest things it says
+/// you can stand against); where it states none, the backdrop it was
+/// painted on stays the extent — the law ZARIA.01 and ZARIA.02 were
+/// accepted under, and the reading that keeps their out-of-world catch
+/// lines (`ZARIA_A.PLT` line 46, a floor at y=1500 to x=3000, and
+/// `ZARIA_B.PLT` line 25, ending 49 px past a 2240-wide backdrop)
+/// outside their worlds, because nothing there states them. The
+/// farthest coordinate any of those records name wins, and the
+/// `main_back` picture is always a floor: no record cuts a world below
+/// what is drawn on it. A `back_rect=` that is present and unreadable
+/// is said out loud and treated as no statement — the same safe reading
+/// `speed=` takes.
+///
+/// A wall answers its FACE only, never its length: the depth of a world
+/// is what it paints and where its ground line runs, and the catch row
+/// (`level.death_line`) is what lives below that. Measured over the
+/// twelve staged level trees the same day — the lengths run under the
+/// floor everywhere (`RAN.BLK`'s left face is authored `0,450` over a
+/// 400-tall level, ENA.03's two faces run 1000 deep under a 574 one,
+/// KADMAR.07's to 770 and KARA.07's to 1005), so taking them would
+/// silently deepen four accepted worlds and move the row that catches
+/// what falls.
+fn the_levels_own_extent(
+    level_des: &des::LevelDes,
+    painted: SizeU32,
+    ground: &[Vec<PointI32>],
+    walls: &[Blockade],
+) -> SizeU32 {
+    let Some(rect) = level_des.get("back_rect").filter(|rect| !rect.trim().is_empty()) else {
+        return painted;
+    };
+    let Some((right, bottom)) = parse_rect(rect) else {
+        log::warn!("{rect} states no readable extent: the level keeps the backdrop it was painted on");
+        return painted;
+    };
+    let mut width = painted.width.max(right);
+    let mut height = painted.height.max(bottom);
+    for point in ground.iter().flatten() {
+        width = width.max(point.left.max(0) as u32);
+        height = height.max(point.top.max(0) as u32);
+    }
+    for wall in walls {
+        width = width.max(wall.left.max(0) as u32);
+    }
+    SizeU32 { width, height }
+}
+
+/// A descriptor rectangle `left,top,right,bottom` — `back_rect=` and the
+/// other `.DES` boxes are written this way — as the far coordinates it
+/// states. Negative ones hold no edge, so they read as 0.
+fn parse_rect(text: &str) -> Option<(u32, u32)> {
+    let mut numbers = text.split(',').map(|value| value.trim().parse::<i64>());
+    let (Some(_left), Some(_top), Some(right), Some(bottom)) =
+        (numbers.next()?.ok(), numbers.next()?.ok(), numbers.next()?.ok(), numbers.next()?.ok())
+    else {
+        return None;
+    };
+    Some((right.max(0) as u32, bottom.max(0) as u32))
+}
+
 /// The level's authored backdrop scroll speeds: LEVELDES `speed=` holds
 /// one `x,y` percent per `tlo` layer, `;`-separated and in the same
 /// order (`39,40;85,66;100,100` for ZARIA.01 — the far layer creeps,
@@ -401,7 +475,8 @@ fn bake_palette(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes
 }
 
 /// Bake every `tlo=` background in list order; z-order follows the list.
-/// Returns the world size taken from the `main_back` entry.
+/// Returns the `main_back` picture's size: the floor of the world's
+/// extent (`the_levels_own_extent`), not the extent itself.
 fn bake_layers(
     opts: &CookOptions<'_>,
     level_dir: &Path,
@@ -2782,5 +2857,66 @@ mod tests {
         assert_eq!(stem, "ZARIA1", "the record's name is the chapter stem");
         assert_eq!(level_des.get("pozycja"), Some("50,640"));
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The world is the extent the level's OWN records state, not the
+    /// size of the picture one of its layers happens to be. The shape is
+    /// RAN.01's (the census, docs/roadmap/v0.3-0.9.md §CENSUS, RAN.01,
+    /// answer 2): `RAN.DES` states `back_rect=0,0,28800,400`, its
+    /// `ran.blk` puts faces at x=-1 and x=28880, its `ran.plt` runs the
+    /// ground to x=28799 — and the `main_back` picture is 3200 wide, a
+    /// ninth of the level. Today's cook plays the first 3200 of it.
+    #[test]
+    fn a_levels_world_is_the_extent_its_own_records_state() {
+        let des =
+            des::LevelDes::parse("back_rect=0,0,28800,400\nlew_rect=0,0;28800,400\n").expect("a stated rect parses");
+        let ground = vec![
+            vec![PointI32 { left: 0, top: 399 }, PointI32 { left: 28799, top: 399 }],
+            vec![PointI32 { left: -1, top: 0 }],
+        ];
+        let walls = vec![
+            // RAN.BLK's own faces: the left one runs to y=450, fifty px
+            // under a 400-tall level. A face says how far, never how deep.
+            Blockade { left: -1, top: 0, length: 450 },
+            Blockade { left: 28880, top: 0, length: 400 },
+        ];
+        let world = the_levels_own_extent(&des, SizeU32 { width: 3200, height: 400 }, &ground, &walls);
+        assert_eq!((world.width, world.height), (28880, 400), "the farthest coordinate its records name");
+    }
+
+    /// A level that states NO extent keeps the picture it was painted
+    /// on — the law its acceptance was measured under. ZARIA.01 and
+    /// ZARIA.02 write `back_rect=` empty, and their own `.PLT` records
+    /// carry lines far outside their worlds: ZARIA.01's
+    /// `ZARIA_A.PLT` line 46 is a floor at y=1500 running to x=3000,
+    /// ZARIA.02's `ZARIA_B.PLT` line 25 ends 49 px past its 2240-wide
+    /// backdrop. Nothing states those as the world's edge, so nothing
+    /// moves an accepted level's camera.
+    #[test]
+    fn a_level_that_states_no_extent_keeps_the_backdrop_it_was_painted_on() {
+        let des = des::LevelDes::parse("lew_rect=0,0;1000,1000\nback_rect=\n").expect("an empty back_rect parses");
+        let ground = vec![
+            vec![PointI32 { left: -100, top: 1500 }, PointI32 { left: 3000, top: 1500 }],
+            vec![PointI32 { left: 2230, top: 699 }],
+        ];
+        let world = the_levels_own_extent(&des, SizeU32 { width: 2240, height: 700 }, &ground, &[]);
+        assert_eq!((world.width, world.height), (2240, 700), "no statement, no move");
+    }
+
+    /// A stated rect that its own geometry outruns is extended by the
+    /// geometry: ENA.03 states 5169 while its ground runs to 7500 (the
+    /// ENA.03 census, answer 1 — `blokady` at 0/5170, the descriptor's
+    /// rect, the polyline to 7500). The statement opens the door; the
+    /// walkable records widen it.
+    #[test]
+    fn geometry_that_outruns_a_stated_rect_widens_it() {
+        let des = des::LevelDes::parse("back_rect=0,0,5169,574\n").expect("a stated rect parses");
+        let ground = vec![vec![PointI32 { left: 0, top: 570 }, PointI32 { left: 7500, top: 570 }]];
+        // ENA1.BLK, verbatim: both faces are authored 1000 deep, under a
+        // level that is 574 tall. They say where the world stops, not how
+        // far down it goes.
+        let walls = vec![Blockade { left: 0, top: 0, length: 1000 }, Blockade { left: 5170, top: 0, length: 1000 }];
+        let world = the_levels_own_extent(&des, SizeU32 { width: 960, height: 574 }, &ground, &walls);
+        assert_eq!((world.width, world.height), (7500, 574), "the farthest record wins");
     }
 }

@@ -10,6 +10,55 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — a level's world is the reach of its own records
+
+RAN.01's census asked where its world ends and found the cook had been
+answering with the wrong document: `world_size` was the size of the
+`main_back` picture, which for RAN.01 is one 3200×400 tile of a level
+whose own descriptor states `back_rect=0,0,28800,400`, whose
+`ran.blk` faces stand at x=-1 and x=28880 and whose `ran.plt` ground
+runs to x=28799. The engine has been playing the first ninth. This is
+the reading the ENA.03 census confirmed as law on the same day
+(answer 1) and the RAN.01 census sized (answer 2).
+
+DECIDED, IN ONE ORDER: `back_rect=` is the level's own statement of the
+rectangle its backdrop covers in world coordinates; where one is stated,
+the walkable records extend it — the `platformy` polylines and the
+`blokady` FACES; where it is empty, as both ZARIA levels, SADES.06 and
+TUNGA2.12 write it, the painted backdrop stays the extent, which is the
+law the accepted levels were built under. A wall answers how far, never
+how deep: `RAN.BLK`'s left face is authored 450 deep under a 400-tall
+level and `ENA1.BLK`'s two run 1000 deep under a 574-tall one
+(KADMAR.07 to 770, KARA.07 to 1005), and how deep a world is stays
+what its ground line and its catch row say — taking lengths would have
+quietly deepened four accepted worlds and moved the row that catches
+what falls.
+
+MEASURED, NOT ARGUED: all thirteen targets re-cooked, and exactly two
+worlds move — RAN.01 3200×400 → 28880×400, ENA.03 960×574 → 7500×574 —
+while ZARIA.01's and ZARIA.02's manifests come back byte-identical but
+`format_version`, which is what their geometry inside their own backs
+proves rather than assumes (their out-of-world catch lines —
+`ZARIA_A.PLT` line 46 at y=1500, `ZARIA_B.PLT` line 25 to x=2289 —
+stay outside, because nothing states them). `FORMAT_VERSION` 39→40: a
+CHANGED value, so no `#[serde(default)]`, and the gate stays exact —
+an old bundle is refused out loud and re-cooked.
+
+an old bundle is refused out loud and re-cooked.
+
+The law is `pipeline.rs::the_levels_own_extent`, pinned by three tests
+there (a RAN-shaped world, a ZARIA-shaped non-statement, an ENA-shaped
+geometry that outruns its rect); the descriptor row and the `main_back`
+sentence are docs/asset-pipeline.md §Level descriptor reference.
+Verified at the
+commit: `LL_CD=$HOME/Projects/LL_RECOMPILE/LL_CD ./scripts/golden.sh
+check` (all anchors byte-identical) and `./scripts/accept.sh check`
+(zaria-01 and zaria-02 recipes green); the size ratchet was re-recorded
+for the two files this added to, and those two rows are the whole of
+its diff. What RAN.01 now sees of itself is the human half: `cargo
+run -q -p ll_game -- --level ran-01` — its 184 clouds still wait for
+the reading its own census answer 4 sizes, which makes them animals.
+
 ## 2026-12-06 — the load of one level is answered per family, in its module
 
 A structure question raised in the review round before ENA.03:

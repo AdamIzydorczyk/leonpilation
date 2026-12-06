@@ -1,9 +1,9 @@
 (
-    format_version: 39,
+    format_version: 40,
     level: (
         name: "ENA.03",
         world_size: (
-            w: 960,
+            w: 7500,
             h: 574,
         ),
         spawn: (

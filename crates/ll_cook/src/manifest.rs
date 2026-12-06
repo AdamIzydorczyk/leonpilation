@@ -97,7 +97,27 @@ use serde::{Deserialize, Serialize};
 /// The words were already parsed — the parser keeps every row's
 /// directives verbatim — but the object cook read none of them, so no
 /// bundle carried them and no level could end this way.
-pub const FORMAT_VERSION: u32 = 39;
+/// 40: `level.world_size` is the extent the level's OWN records state,
+/// no longer the size of its `main_back` picture
+/// (`pipeline.rs::the_levels_own_extent`; the RAN.01 census answer 2
+/// opening the answer the ENA.03 census answer 1 confirmed,
+/// 2026-12-06): `back_rect=` is the statement, and where a level states
+/// one its `platformy` polylines and its `blokady` FACES extend it — a
+/// wall's face answers how far, its length runs under the floor and
+/// answers nothing about depth (`RAN.BLK` authors a 450-deep face on a
+/// 400-tall level; `ENA1.BLK` a 1000-deep one on a 574-tall one). A
+/// level that states no extent keeps the backdrop it was painted on.
+/// Measured over the thirteen targets, exactly two worlds move — RAN.01
+/// 3200×400 → 28880×400 and ENA.03 960×574 → 7500×574 — because only
+/// those two paint less than their own records reach; the other eleven
+/// are byte-identical here, their geometry standing inside what they
+/// paint or stating nothing (both ZARIA levels, SADES.06 and TUNGA2.12
+/// write `back_rect=` empty). `level.death_line` is that height plus the
+/// authored catch row, so it moves with the height and nowhere else. A
+/// CHANGED value, not an addition: no `#[serde(default)]`, and the gate
+/// stays exact — a bundle the old cook wrote is refused out loud and
+/// re-cooked.
+pub const FORMAT_VERSION: u32 = 40;
 
 /// How a level runs the engine's generic machines — the law a level authors
 /// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
