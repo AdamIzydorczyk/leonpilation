@@ -336,8 +336,8 @@ pub fn read_art_raw(data: &Path, catalog_len: usize) -> Art {
         return art;
     };
     let find = |name: &str| -> Option<Vec<u8>> {
-        let rec = records.iter().find(|record| record.id != 0 && record.name.as_deref() == Some(name))?;
-        container.payload(rec).ok().map(|payload| payload.to_vec())
+        let found = records.iter().find(|listed| listed.id != 0 && listed.name.as_deref() == Some(name))?;
+        container.payload(found).ok().map(|payload| payload.to_vec())
     };
     // The map has one arrow per chapter it HAS: every chapter the
     // container carries in order from LEVEL01, and the catalog's count
@@ -529,13 +529,13 @@ fn compose(
         let Ok(raster) = blob.render(frame) else {
             continue;
         };
-        let [ax, ay] = frame.anchor.unwrap_or([0, 0]);
+        let [anchor_across, anchor_line] = frame.anchor.unwrap_or([0, 0]);
         for row in 0..raster.height {
             for column in 0..raster.width {
                 let pixel = row * raster.width + column;
                 if raster.mask[pixel] != 0 {
-                    let [r, g, b] = palette[raster.indices[pixel] as usize];
-                    placed.push((column as i32 - ax, row as i32 - ay, [r, g, b, 255]));
+                    let [red, green, blue] = palette[raster.indices[pixel] as usize];
+                    placed.push((column as i32 - anchor_across, row as i32 - anchor_line, [red, green, blue, 255]));
                 }
             }
         }
@@ -702,19 +702,27 @@ mod tests {
     fn the_map_records_are_the_pictures_the_menu_claims() {
         let Some(path) = container() else { return };
         let art = read_art_raw(path.parent().unwrap(), 3);
-        let (_, w, h) = art.back.as_ref().expect("the island map reads");
-        assert_eq!((*w, *h), (BACK_W, BACK_H), "the map is its authored size");
+        let (_, back_width, back_height) = art.back.as_ref().expect("the island map reads");
+        assert_eq!((*back_width, *back_height), (BACK_W, BACK_H), "the map is its authored size");
         let at = |composed: &Composed| (-composed.anchor[0], -composed.anchor[1]); // where a frame STANDS
         for (word_index, word) in art.words.iter().enumerate() {
             assert!(word.plain.is_some() && word.emphasis.is_some(), "{} carries its pair", CORNERS[word_index].word());
         }
         // The four corners of the picture, in the CORNERS order — the
         // places the original's own anchors name, not this engine's.
-        let placed: Vec<(i32, i32)> = art.words.iter().map(|wd| at(wd.plain.as_ref().unwrap())).collect();
+        let placed: Vec<(i32, i32)> = art.words.iter().map(|word| at(word.plain.as_ref().unwrap())).collect();
         assert!(placed[0].0 < 90 && placed[0].1 < 60, "wyjscie stands top-left, at {:?}", placed[0]);
         assert!(placed[1].0 > 200 && placed[1].1 < 60, "restart stands top-right, at {:?}", placed[1]);
-        assert!(placed[2].0 < 90 && placed[2].1 > (h - 60) as i32, "autorzy stands bottom-left, at {:?}", placed[2]);
-        assert!(placed[3].0 > 200 && placed[3].1 > (h - 60) as i32, "opcje stands bottom-right, at {:?}", placed[3]);
+        assert!(
+            placed[2].0 < 90 && placed[2].1 > (back_height - 60) as i32,
+            "autorzy stands bottom-left, at {:?}",
+            placed[2]
+        );
+        assert!(
+            placed[3].0 > 200 && placed[3].1 > (back_height - 60) as i32,
+            "opcje stands bottom-right, at {:?}",
+            placed[3]
+        );
         assert!(art.pointer.is_some(), "the block carries its mouse pointer");
     }
 
@@ -927,28 +935,28 @@ mod tests {
     /// painted in the given greys of all it paints, and the shades.
     fn frame_paint(
         blob: &seq::SeqBlob<'_>,
-        k: usize,
+        frame_index: usize,
         greys: &[u8],
     ) -> (std::collections::HashSet<(i32, i32)>, usize, usize, std::collections::HashSet<u8>) {
-        let frame = &blob.frames()[k];
+        let frame = &blob.frames()[frame_index];
         let rendered = blob.render(frame).expect("the frame renders");
         let anchor = frame.anchor.unwrap_or([0, 0]);
-        let mut pts = std::collections::HashSet::new();
-        let mut idx = std::collections::HashSet::new();
-        let (mut all, mut grey) = (0usize, 0usize);
+        let mut placed = std::collections::HashSet::new();
+        let mut shades = std::collections::HashSet::new();
+        let (mut painted, mut greyed) = (0usize, 0usize);
         for row in 0..rendered.height as i32 {
             for column in 0..rendered.width as i32 {
                 let pixel = (row as usize) * rendered.width + column as usize;
                 if rendered.mask[pixel] != 0 {
-                    pts.insert((column - anchor[0], row - anchor[1]));
-                    let ix = rendered.indices[pixel];
-                    idx.insert(ix);
-                    all += 1;
-                    grey += usize::from(greys.contains(&ix));
+                    placed.insert((column - anchor[0], row - anchor[1]));
+                    let shade = rendered.indices[pixel];
+                    shades.insert(shade);
+                    painted += 1;
+                    greyed += usize::from(greys.contains(&shade));
                 }
             }
         }
-        (pts, all, grey, idx)
+        (placed, painted, greyed, shades)
     }
 
     /// A chapter chain's second pose — the record's own answer to a
@@ -966,21 +974,21 @@ mod tests {
         let Some(path) = container() else { return };
         let bytes = std::fs::read(&path).expect("the container is here");
         let container = llrs::Container::parse(&bytes).expect("the container parses");
-        let recs = container.block(container.find("MENU").expect("the MENU block")).expect("the block reads");
+        let menu_records = container.block(container.find("MENU").expect("the MENU block")).expect("the block reads");
         let greys = [87u8, 88, 89, 252];
         for frame_number in 0..11 {
             let name = format!("LEVEL{:02}.SEQ", frame_number + 1);
-            let rec = recs
+            let record = menu_records
                 .iter()
-                .find(|record| record.name.as_deref() == Some(name.as_str()))
+                .find(|listed| listed.name.as_deref() == Some(name.as_str()))
                 .unwrap_or_else(|| panic!("{name} is here"));
-            let blob = seq::SeqBlob::parse(container.payload(rec).expect("the payload")).expect("the chain parses");
-            let (p0, _a0, _g0, i0) = frame_paint(&blob, 0, &greys);
-            let (p2, a2, g2, _i2) = frame_paint(&blob, 2, &greys);
-            assert!(i0.is_disjoint(&greys.into()), "{name}: the standing arrow paints no grey");
-            assert!(g2 * 10 >= a2 * 9, "{name}: the record's second pose is painted in greys");
+            let blob = seq::SeqBlob::parse(container.payload(record).expect("the payload")).expect("the chain parses");
+            let (standing, _standing_painted, _standing_greyed, standing_shades) = frame_paint(&blob, 0, &greys);
+            let (held, held_painted, held_greyed, _held_shades) = frame_paint(&blob, 2, &greys);
+            assert!(standing_shades.is_disjoint(&greys.into()), "{name}: the standing arrow paints no grey");
+            assert!(held_greyed * 10 >= held_painted * 9, "{name}: the record's second pose is painted in greys");
             if frame_number < 4 {
-                assert_eq!(p0, p2, "{name}: for the first chapters it does not even move — a repain alone");
+                assert_eq!(standing, held, "{name}: for the first chapters it does not even move — a repain alone");
             }
         }
     }

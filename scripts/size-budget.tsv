@@ -79,7 +79,7 @@ crates/ll_game/src/mechanics.rs	1466	43	8
 crates/ll_game/src/menu/art.rs	283	35	7
 crates/ll_game/src/menu/entries.rs	707	39	4
 crates/ll_game/src/menu/laws.rs	429	48	5
-crates/ll_game/src/menu/records.rs	1038	87	16
+crates/ll_game/src/menu/records.rs	1046	87	16
 crates/ll_game/src/menu.rs	120	0	0
 crates/ll_game/src/plant_art.rs	284	44	15
 crates/ll_game/src/plant_throw.rs	369	43	18
