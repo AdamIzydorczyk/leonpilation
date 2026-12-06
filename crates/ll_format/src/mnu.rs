@@ -58,18 +58,18 @@ impl MnuScreen {
     /// Every line of one kind, in order — the shape every reader here
     /// asks for (`entries_of("arrow")`, `entries_of("key")`).
     pub fn entries_of(&self, kind: &str) -> impl Iterator<Item = &MnuEntry> {
-        self.entries.iter().filter(move |e| e.kind == kind)
+        self.entries.iter().filter(move |entry| entry.kind == kind)
     }
 }
 
 pub fn parse(text: &str) -> Result<MnuScreen> {
     let mut screen = MnuScreen::default();
-    for (i, line) in text.lines().enumerate() {
+    for (offset, line) in text.lines().enumerate() {
         let line = line.trim();
         if line.is_empty() || line.starts_with(';') {
             continue;
         }
-        let lineno = i + 1;
+        let lineno = offset + 1;
         let bad = |reason: String| FormatError::Text { line: lineno, reason };
         let (kind, rest) = line.split_once('=').ok_or_else(|| bad(format!("no '=' in {line:?}")))?;
         let kind = kind.trim().to_owned();
@@ -77,7 +77,7 @@ pub fn parse(text: &str) -> Result<MnuScreen> {
             return Err(bad(format!("no kind word in {line:?}")));
         }
         let parts: Vec<&str> = rest.split(',').map(str::trim).collect();
-        let number = |s: &str| s.parse::<i32>().map_err(|_| bad(format!("bad number {s:?} in {line:?}")));
+        let number = |text: &str| text.parse::<i32>().map_err(|_| bad(format!("bad number {text:?} in {line:?}")));
         let entry = match parts.len() {
             // `background=back.pcx` — one name, no place.
             1 if !parts[0].is_empty() => {
@@ -122,15 +122,15 @@ mod tests {
     #[test]
     fn the_map_screen_parses_as_written() {
         let text = "background=back.pcx\r\nmask=mask.pcm\r\npalette=back.pal\r\ncursor=mouse.seq\r\ndefault=100,60\r\narrow=0,0,level01.seq,11\r\nbutton=0,0,wyjscie.seq,1\r\n;Esc\r\nkey=27,1\r\n";
-        let s = parse(text).expect("the map screen parses");
-        assert_eq!(s.entries_of("background").next().unwrap().value.as_deref(), Some("back.pcx"));
-        assert_eq!(s.entries_of("mask").next().unwrap().value.as_deref(), Some("mask.pcm"));
+        let screen = parse(text).expect("the map screen parses");
+        assert_eq!(screen.entries_of("background").next().unwrap().value.as_deref(), Some("back.pcx"));
+        assert_eq!(screen.entries_of("mask").next().unwrap().value.as_deref(), Some("mask.pcm"));
         assert_eq!(
-            s.entries_of("default").next().unwrap(),
+            screen.entries_of("default").next().unwrap(),
             &MnuEntry { kind: "default".into(), value: None, left: 100, top: 60, file: None, arg: None }
         );
         assert_eq!(
-            s.entries_of("arrow").next().unwrap(),
+            screen.entries_of("arrow").next().unwrap(),
             &MnuEntry {
                 kind: "arrow".into(),
                 value: None,
@@ -140,11 +140,11 @@ mod tests {
                 arg: Some(11),
             }
         );
-        assert_eq!(s.entries_of("button").count(), 1);
-        assert_eq!(s.entries_of("key").next().unwrap().left, 27);
+        assert_eq!(screen.entries_of("button").count(), 1);
+        assert_eq!(screen.entries_of("key").next().unwrap().left, 27);
         // The comment is dropped, and it is the ONLY line dropped: an
         // `.MNU` keeps every other line, in order.
-        assert_eq!(s.entries.len(), 8);
+        assert_eq!(screen.entries.len(), 8);
     }
 
     /// The options form's two sliders: the ONLY places in all 66 records
@@ -154,10 +154,10 @@ mod tests {
     #[test]
     fn the_options_sliders_keep_their_places() {
         let text = "_music_vol=199,81,scroll.seq,70\n_sfx_vol=200,101,scroll.seq,71\n_joystick_calibrate=0,0,kalib.seq,2\nkey=27,0\n";
-        let s = parse(text).expect("the form parses");
+        let screen = parse(text).expect("the form parses");
         let vol = |kind: &str| {
-            let e = s.entries_of(kind).next().unwrap();
-            (e.left, e.top, e.file.clone().unwrap(), e.arg.unwrap())
+            let entry = screen.entries_of(kind).next().unwrap();
+            (entry.left, entry.top, entry.file.clone().unwrap(), entry.arg.unwrap())
         };
         assert_eq!(vol("_music_vol"), (199, 81, "scroll.seq".into(), 70));
         assert_eq!(vol("_sfx_vol"), (200, 101, "scroll.seq".into(), 71));
@@ -173,9 +173,9 @@ mod tests {
     /// thing that stops a parse, said with its line number.
     #[test]
     fn a_pause_screen_and_a_broken_one() {
-        let s = parse("anime=0,0,pauza.seq,2\nkey=0,1\n").expect("the pause screen parses");
-        assert_eq!(s.entries.len(), 2);
-        let e = parse("anime=0,0,pauza.seq,2\ngarbage\n").expect_err("a line without '=' is refused");
-        assert!(matches!(e, FormatError::Text { line: 2, .. }), "the line is named: {e}");
+        let screen = parse("anime=0,0,pauza.seq,2\nkey=0,1\n").expect("the pause screen parses");
+        assert_eq!(screen.entries.len(), 2);
+        let error = parse("anime=0,0,pauza.seq,2\ngarbage\n").expect_err("a line without '=' is refused");
+        assert!(matches!(error, FormatError::Text { line: 2, .. }), "the line is named: {error}");
     }
 }
