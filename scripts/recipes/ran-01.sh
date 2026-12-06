@@ -14,7 +14,7 @@
 #    says `creatures alive: 190`, the cloud/bird/volcano/smoke cast of
 #    `chmury.des`, `ptaki.des`, `wulkany.des` and `dymy.des` (the census,
 #    docs/roadmap/v0.3-0.9.md §CENSUS RAN.01, answer 4), and the world is
-#    the records' own 28 800 px, not the back layer's 3 200 (answer 2).
+#    the records' own 28 880 px, not the back layer's 3 200 (answer 2).
 #  * the crown and the balloon: the ride his own states author (answers 5
 #    and 6) — `ran-01-ride` is the only route in this repository that
 #    flies.
@@ -58,7 +58,7 @@ log_routes=(
     'ran-01-exit|--mute --assets $COOKED_BUNDLE --spawn 28400,298 --steps 900 --script w6'
 )
 shot_routes=(
-    # The opening picture itself: the whole 28 800 px level at rest — the
+    # The opening picture itself: the whole 28 880 px level at rest — the
     # first picture in this repository that shows the world as its own
     # records' reach (the extent fix, answer 2, is what makes this shot
     # mean anything).
