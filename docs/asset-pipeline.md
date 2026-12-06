@@ -144,7 +144,7 @@ than invented. None of those levels has an accept recipe yet —
 `scripts/recipes/` carries zaria-01 and zaria-02, and adding a level's
 recipe is part of accepting it — but the moment one is written, its
 clean-cook half refuses these until the data's own answer is accepted (a
-belt with three parts, a level that ends without a cutscene). That is
+belt with two holes, a level that ends without a cutscene). That is
 the harness working, and it is why those levels' acceptance starts from
 what the records say rather than from inventing the missing bytes.
 JUNCTION is never accepted: no recipe, no `levels.ron` entry, and no
