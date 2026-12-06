@@ -591,6 +591,21 @@ balloon at full energy — `draw.give` moves down the level's own roster and the
 spending a life opens the offer again. NOT YET HERE, as open work: flight (needs the `SMIGLO` prop and a KADMAR level), any screen mark for turned controls (nothing readable says how the original
 showed them, and this engine changes no picture for them), and what the six letters really are — the only thing between this engine's book-authored pool and the per-box pool the levels actually wrote.
 
+THE BELT'S TWO COUNTERS ARE DRAWN IN ONE FONT (2026-12-06, the user, at the belt that had just started working: "hud in zaria 1 have other font of lives and coconut counter that zaria 2, zaria 2 should have
+like zaria 1"; asked how far to carry it, "every level, one rule"). The role law above made ZARIA.02 show its numbers; it drew them in another typeface, because the records hold no one typeface and their names
+mean nothing: seven names spell the two counters across twelve level blocks — `CYFRYD.SEQ` once at 130×29, `CYFRY_D.SEQ` eight times at 120×21, and `LITT`/`LIT`/`LITM`/`LITMM` ("little" in Polish) in four more —
+the same name carries different bytes in every block that uses it (seven `CYFRY_M.SEQ` records, seven payloads), and one name is not even drawn at one size (`LITM.SEQ` is 80×11 in ZARIA.02's and ENA.03's blocks
+and 140×23 in KADMAR.07's). Twenty-two records for the two counters every player reads as one interface; the census is pinned by `ll_cook/tests/digit_font_census.rs`. The interface is two counters, not a level's. **THE LAW LIVES IN THE COOK, NOT THE DRAWING**
+(`ll_cook::pipeline::{INTERFACE_DIGITS, digit_kind, CANONICAL_BELT_FONT}`, §"The interface digits are one font" in docs/asset-pipeline.md): every level's digits are baked from the reference block's records — ZARIA.01's, the belt the user named — and every other belt part keeps its own record's art, including the meter, the tool slot, the fruit bowl and the crown. Which digits a part draws is read from its OWN PLACE, not its name:
+the lives stand at the left end of the authored belt (x=40..50) and the fruit count at the right (x=285..291), and the words cross over — KADMAR.07 spells its LIVES strip `LITM` and its fruit strip `LITMM`.
+WHAT THIS OVERRIDES, CITED: 23 belt lines across 11 bundles ask for digits their own block carries at another size — and ZARIA.01's two lines, which ask for the reference records themselves, are the only ones still drawing their own level's art. The cook says which it took, at
+`info`, one line per part ("ZARIA.02's belt names litt.seq — the interface digits are one font, taking CYFRYD.SEQ from ZARIA.01"), never quietly. What does NOT move is the level's: the sheet keeps the name its belt line wrote, so `hud_litt` and
+`hud_litmm` are still what the role law above asks and this engine's code is untouched; every part still stands at its authored x,y; and every sheet is still baked through the level's own palette, so a level
+draws the one font in its own colours. Measured on 2026-12-06 over the staged tree: 25 digit sheets in 12 bundles, all the same 130×29 lives geometry and the same 102×15 fruit geometry, alpha identical,
+colours the level's. Pinned by `pipeline::tests::the_digit_rule_reads_the_family_in_the_name_and_the_counter_in_the_place`, `pipeline::tests::the_digits_answer_from_the_reference_block_whatever_the_level_names`,
+and `cook_e2e::every_belt_draws_the_one_digit_font`; the ZARIA.02 case byte-for-byte, with its placements, is `cook_e2e::zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout`. The picture is still
+not a golden — the `--shot` anchors are rest-frame shots and the belt draws only in play — so what proves it here is the geometry, and what proves the play is the window.
+
 ## Lives and death — the line, the cost, and the cut
 
 Two things spend the lives the interface counts, and they are ONE law (`lose_a_life`): running out of energy, and falling past the line this level puts out of its own world. The line is NOT the bottom

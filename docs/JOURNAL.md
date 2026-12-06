@@ -10,6 +10,59 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — the belt's two counters are one font, read from one record
+
+An ask at the interface that had just started working on ZARIA.02: "hud in
+zaria 1 have other font of lives and coconut counter that zaria 2, zaria 2
+should have like zaria 1". Asked how far to carry it, the user answered
+"every level, one rule", and where the art should come from, "read another
+block's record".
+
+**THE RECORDS DO NOT CARRY ONE DIGIT FONT, AND THE SPELLING IS NOT THE
+COUNTER.** Measured over `data/ETAPY` and pinned by
+`crates/ll_cook/tests/digit_font_census.rs`: seven names spell the two
+counters across twelve level blocks — `CYFRYD.SEQ` once (130×29),
+`CYFRY_D.SEQ` eight times (120×21), `LITT`/`LIT`/`LITM`/`LITMM` ("little" in
+Polish) in four more — and the names mean nothing: the same name holds
+different bytes in every block that uses it (seven `CYFRY_M.SEQ` records,
+seven payloads; eight `CYFRY_D.SEQ`, eight), and one name is not even drawn
+at one size — `LITM.SEQ` is an 80×11 strip in ZARIA.02's and ENA.03's blocks
+and a 140×23 one in KADMAR.07's. Twenty-two records for two counters every
+player reads as one interface. Names are no guide to which counter is which
+either — KADMAR.07 spells its LIVES strip `LITM` and its fruit strip
+`LITMM`. What every belt does agree on is the geometry: lives at x=40..50,
+fruit at x=285..291 of the authored 320-px strip.
+
+**ONE INTERFACE, ONE FONT, IN THE COOK.** `pipeline::INTERFACE_DIGITS` and
+`pipeline::belt_art` bake the reference block's records — `CANONICAL_BELT_FONT`
+= ZARIA.01, the belt the user named — for every level's digits; `digit_kind`
+reads the family from the name and the counter from the belt half the part
+stands in, the same x=160 line the game already hugs the belt against. Every
+other belt part keeps its own record's art, and a part no block carries is
+still the honest hole the cook warns about: RAN.01's `ikoko.seq` and
+`crown.seq` are that hole today, and its `litm.seq` line stopped being one.
+What is the level's stays the level's: the sheet keeps the name its
+`belka.des` wrote (`hud_litt`, `hud_litmm`, `hud_cyfry_d`), so the 2026-12-05
+role law and `present.rs` are untouched; every part keeps its authored x,y;
+and every sheet is baked through the level's own palette, so a level draws the
+one font in its own colours. Measured on the staged tree: 25 digit sheets in
+12 bundles, all the same 130×29 and 102×15 geometry, alpha identical,
+colours the level's. 23 belt lines across 11 bundles had their art taken
+elsewhere and each one is said at `info` by record and by block;
+`FORMAT_VERSION` did not move, because no field and no number did. The law is
+§"The interface digits are one font, and one record" in docs/asset-pipeline.md
+and §the belt's two counters in docs/gameplay-mechanics.md; pinned by
+`the_digit_rule_reads_the_family_in_the_name_and_the_counter_in_the_place`,
+`the_digits_answer_from_the_reference_block_whatever_the_level_names`,
+`every_belt_draws_the_one_digit_font` and, byte for byte where two palettes
+agree, `zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout`.
+`a_belt_part_the_level_does_not_carry_is_passed_over` re-cut in the same
+commit: RAN.01 now keeps four parts, not three, and still lacks the bowl and
+the crown. Whether the numbers now read like ZARIA.01's at the picture is the
+human's half: `cargo run -q -p ll_game -- --level zaria-02`. The records the
+law stands on are counted, not described, by
+`crates/ll_cook/tests/digit_font_census.rs`.
+
 ## 2026-12-06 — a blow lands where the picture is out, a sign answers its own
 ## branch, and the crocodile keeps its bite
 

@@ -113,15 +113,18 @@ is not byte-equal to the staged one; nothing else in the loop cares
 where it writes.
 
 All thirteen targets finish, and the screens cook with them. Four of them
-speak on the way — six `warn` lines between them, measured over the loop
-on 2026-12-03 — and what they say is a gap in the original media, not a
+speak on the way — five `warn` lines between them, measured over the loop
+on 2026-12-06 — and what they say is a gap in the original media, not a
 bug to route around here:
 
-- `RAN.01's belt names litm.seq — no such art in either ETAPY tree`,
-  and the same for `ikoko.seq` and `crown.seq`: RAN.01 is the one level
+- `RAN.01's belt names ikoko.seq — no such art in either ETAPY tree`,
+  and the same for `crown.seq`: RAN.01 is the one level
   whose belt (`belka1.des`) lays out six interface parts while its
   `ETAPY` block carries three of them. The belt keeps what the level
-  has.
+  has. Until 2026-12-06 that list opened with a third line,
+  `litm.seq`: the fruit digits are the interface, not a level's part,
+  and §The interface digits are one font below answers what the level's
+  own block does not hold.
 - `TUNGA.11 carries no film TUNGA1.IS`, and the same for
   `TUNGA2.12`/`TUNGA2.IS`: the TUNGA chapter has no cutscene on the
   disc. `docs/provenance.md` §Riding a bundle verbatim counts the
@@ -247,7 +250,71 @@ counts which of those its `ETAPY` block even carries). `ll_cook` carries the ste
 name and the manifest's `hud:` entry, so `assets_cooked/<level>/hud/` differs per level by the data, and
 no level's spelling is a name anything else may match against — ZARIA.02's interface lost its lives and
 fruit counters for exactly that reason when the game asked ZARIA.01's two literals (2026-12-05; the law
-that asks a belt part by ROLE instead is docs/gameplay-mechanics.md §the interface-belt paragraph).
+that asks a belt part by ROLE instead is docs/gameplay-mechanics.md §the interface-belt paragraph). The
+name stays the level's; §the interface digits are one font below is the one thing about the belt whose
+ART is not.
+
+## The interface digits are one font, and one record
+
+That freedom has one limit, and it is the interface's own (2026-12-06, the
+user, at ZARIA.02's belt: "hud in zaria 1 have other font of lives and
+coconut counter that zaria 2, zaria 2 should have like zaria 1"; asked which
+way to fix it, "every level, one rule"). The records do not carry one digit
+font, and their names carry no meaning at all. Measured over `data/ETAPY` on
+2026-12-06 and pinned by `crates/ll_cook/tests/digit_font_census.rs`: seven
+names spell the two counters across twelve level blocks — `CYFRYD.SEQ` once
+(130×29), `CYFRY_D.SEQ` eight times (120×21), and `LITT`/`LIT`/`LITM`/
+`LITMM` ("little" in Polish) in four blocks (ZARIA.02, KADMAR.07, ENA.03,
+RAN.01). The same name holds different bytes in every block that uses it —
+seven `CYFRY_M.SEQ` records, seven payloads; eight `CYFRY_D.SEQ`, eight — and
+one name is not even drawn at one size: `LITM.SEQ` is an 80×11 strip in
+ZARIA.02's and ENA.03's blocks and a 140×23 one in KADMAR.07's. Twenty-two
+records for the two counters every player reads as one interface.
+
+So the digits are the one belt part whose art is not the level's.
+`ll_cook::pipeline::belt_art` asks the reference block's record
+(`CANONICAL_BELT_FONT` = `ZARIA.01`, `INTERFACE_DIGITS`) for every level's
+digits, and every other part for its own: the meter, the slot, the bowl and
+the crown are the level's records, as they were, and a part no block carries
+is still the honest hole §the level notes count. Which counter a strip
+counts comes from the belt's own geometry, not its spelling
+(`digit_kind`): the family is in the name (`CYFR*`/`LIT*` — no other belt
+word is a digit), and the counter is which half of the authored 320-px
+screen the part stands in, `x ≥ 160` being the fruit end — the same line
+`ll_game::present::hud_sprites` hugs the belt against. The names would give
+the wrong answer: KADMAR.07 spells its LIVES strip `LITM` and its fruit
+strip `LITMM`, and ZARIA.02, ENA.03, RAN.01, KADMAR2 and SADES.06 each
+spell a counter differently again. Every belt this repository has read
+stands the lives at x=40..50 and the fruit at x=285..291, so the place is
+the record's own word.
+
+What the level keeps is everything that is the level's: the sheet is still
+named what its `belka.des` line wrote (`hud_litt`, `hud_litmm`,
+`hud_cyfry_d`), it still stands at the authored x,y, and it is still baked
+through the level's own palette — so ENA.03 draws the reference's digits in
+ENA.03's colours. Measured over the staged tree on 2026-12-06: all 25 digit
+sheets in the thirteen bundles are the reference's size, glyph boxes and
+alpha, pixel for pixel (130×29 with ten boxes for the lives, 102×15 for the
+fruit); the only difference between any two of them is the palette. No
+`FORMAT_VERSION` change: the shape of the manifest does not move, only the
+pixels inside it. And the cook says what it did — one `info` line per digit
+part it drew elsewhere, naming the record the level asked for and the block
+it took instead:
+
+```
+ZARIA.02's belt names litt.seq — the interface digits are one font, taking CYFRYD.SEQ from ZARIA.01
+```
+
+`pipeline::tests::the_digit_rule_reads_the_family_in_the_name_and_the_counter_in_the_place`
+and
+`pipeline::tests::the_digits_answer_from_the_reference_block_whatever_the_level_names`
+pin the rule and its scope, `tests/digit_font_census.rs` counts the records
+the law stands on, `cook_e2e::every_belt_draws_the_one_digit_font`
+walks every shipped belt and compares the drawn geometry, and
+`cook_e2e::zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout`
+holds the byte-for-byte case where two levels share a palette. The game is
+untouched: it asks belt parts by role (§docs/gameplay-mechanics.md), and a
+role does not care which record its art came from.
 
 ## Edit a chapter law in data, not Rust
 
