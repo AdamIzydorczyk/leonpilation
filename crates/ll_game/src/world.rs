@@ -42,7 +42,7 @@ use crate::sound;
 use crate::terrain::Terrain;
 use crate::thrown::{THROW_ID_BASE, ThrowRecord, Thrown};
 use crate::tunables::{self, Tunables};
-use crate::view::cam_view;
+use crate::view::camera_view;
 /// One level: everything this engine read out of the level's records —
 /// the lion's authored states and their clocks, the animals, machines
 /// and props placed on the map, the water and its machinery, and the
@@ -59,7 +59,7 @@ pub(crate) struct World {
     pub(crate) sound: sound::Sound,
     pub(crate) lion: Option<Lion>,
     pub(crate) terrain: Option<Terrain>,
-    pub(crate) cam: Option<FollowCam>,
+    pub(crate) camera: Option<FollowCam>,
     /// The ground the lion actually stands on (the level's polylines
     /// plus the authored palm crowns), kept for drawing as solid lines.
     pub(crate) ground_lines: Vec<Vec<ll_cook::manifest::PointI32>>,
@@ -365,7 +365,7 @@ impl World {
             sound: sound::Sound::default(),
             lion: None,
             terrain: None,
-            cam: None,
+            camera: None,
             ground_lines: Vec::new(),
             walk_timeline: None,
             idle_timeline: None,
@@ -567,14 +567,22 @@ impl World {
         // leaves a quiet level the simulation cannot tell the difference
         // about.
         wd.sound = sound::Sound::open(args.bundle(), &level.manifest, args.mute, audio);
-        let (ww, wh) = world_size(&level);
-        let (vw, vh) = cam_view(args.world_view, zoom, (ww, wh));
-        let cam = FollowCam::new(lion.centre, lion.foot_line, vw, vh, ww, wh, wd.tunables);
+        let (world_width, world_height) = world_size(&level);
+        let (view_width, view_height) = camera_view(args.world_view, zoom, (world_width, world_height));
+        let camera = FollowCam::new(
+            lion.centre,
+            lion.foot_line,
+            view_width,
+            view_height,
+            world_width,
+            world_height,
+            wd.tunables,
+        );
 
         wd.level = Some(level);
         wd.lion = Some(lion);
         wd.terrain = Some(terrain);
-        wd.cam = Some(cam);
+        wd.camera = Some(camera);
         Ok(wd)
     }
 }

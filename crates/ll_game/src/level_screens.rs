@@ -698,7 +698,7 @@ fn hides_system_cursor(show: &ScreenShow) -> bool {
 /// is not consistent, should be scaled to same size like in main
 /// menu"). The frame is part of the law: under `--world-view` the
 /// level camera frames the level's own rectangle instead
-/// (`view::cam_view`), and there a page and its pointer follow that
+/// (`view::camera_view`), and there a page and its pointer follow that
 /// view's scale — scoped in docs/architecture.md §The level's own
 /// screens, not broken by it.
 fn cursor_world_rect(camera: &ll_render::Camera, point: [f32; 2], frame: (u32, u32, u32, u32, [f32; 4])) -> [f32; 4] {

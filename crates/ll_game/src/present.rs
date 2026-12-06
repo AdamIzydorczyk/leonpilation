@@ -1166,7 +1166,7 @@ impl Game {
         self.placement_sprites(&mut sprites, blink_off, sim_dt);
         self.air_and_ground_sprites(&mut sprites);
         let (armor_lens, death_cut) = self.figure_and_interface(&mut sprites, action, frame_index, blink_off);
-        let Some(camera) = &self.world.cam else {
+        let Some(camera) = &self.world.camera else {
             return None;
         };
         let view = if death_cut {
@@ -1179,7 +1179,7 @@ impl Game {
 
     /// The painted planes, and the level's animals that RIDE one.
     pub(crate) fn backdrop_sprites(&mut self, sprites: &mut Vec<Sprite>, sim_dt: f32) {
-        let (Some(level), Some(camera)) = (&self.world.level, &self.world.cam) else {
+        let (Some(level), Some(camera)) = (&self.world.level, &self.world.camera) else {
             return;
         };
         let (_, world_height) = world_size(level);
@@ -1452,7 +1452,8 @@ impl Game {
         frame_index: usize,
         blink_off: bool,
     ) -> (Option<Lens>, bool) {
-        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &mut self.world.lion, &self.world.cam) else {
+        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &mut self.world.lion, &self.world.camera)
+        else {
             return (None, false);
         };
         // The figure himself — unless the armor is worn. Then he is not

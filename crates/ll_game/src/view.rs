@@ -72,7 +72,7 @@ pub(crate) fn view_size(zoom: f32) -> (f32, f32) {
 /// 16:9"). The follow camera's own clamp centres an axis the view
 /// covers whole, so the level sits in the middle of its frame and
 /// nothing moves.
-pub(crate) fn cam_view(world_view: bool, zoom: f32, world: (f32, f32)) -> (f32, f32) {
+pub(crate) fn camera_view(world_view: bool, zoom: f32, world: (f32, f32)) -> (f32, f32) {
     if world_view { world } else { view_size(zoom) }
 }
 
@@ -101,7 +101,7 @@ pub(crate) fn frame_for(
     surface_width: u32,
     surface_height: u32,
 ) -> (DrawRect, (f32, f32)) {
-    let view = cam_view(
+    let view = camera_view(
         world.is_some(),
         zoom,
         world.map_or((0.0, 0.0), |(world_width, world_height)| (world_width as f32, world_height as f32)),
@@ -177,9 +177,10 @@ impl Game {
     pub(crate) fn set_view(&mut self) {
         let Some(level) = self.world.level.as_ref() else { return };
         let (world_width, world_height) = world_size(level);
-        let (view_width, view_height) = cam_view(self.app.args.world_view, self.app.zoom, (world_width, world_height));
-        if let Some(cam) = self.world.cam.as_mut() {
-            cam.set_view_size(view_width, view_height, world_width, world_height);
+        let (view_width, view_height) =
+            camera_view(self.app.args.world_view, self.app.zoom, (world_width, world_height));
+        if let Some(camera) = self.world.camera.as_mut() {
+            camera.set_view_size(view_width, view_height, world_width, world_height);
         }
     }
 }
@@ -250,10 +251,10 @@ mod tests {
         // Off by default: the picture is the 16:9 one and the camera
         // frames the zoom's share of it.
         assert_eq!(frame_rect(None, 1280, 720), draw_rect(1280, 720));
-        assert_eq!(cam_view(false, 2.0, (2240.0, 700.0)), (640.0, 360.0));
+        assert_eq!(camera_view(false, 2.0, (2240.0, 700.0)), (640.0, 360.0));
         // Asked for: the view IS the level, and the rectangle it is
         // drawn into is the level's own shape.
-        assert_eq!(cam_view(true, 2.0, (2240.0, 700.0)), (2240.0, 700.0));
+        assert_eq!(camera_view(true, 2.0, (2240.0, 700.0)), (2240.0, 700.0));
         let framed = frame_rect(Some((level_width, level_height)), 1280, 720);
         assert_eq!((framed.width, framed.height), (1280, 400), "the level's 3.2:1 shape");
         assert_eq!((framed.left, framed.top), (0, 160), "and centered in the frame");

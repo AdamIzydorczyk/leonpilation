@@ -675,12 +675,12 @@ mod tests {
         if here.is_file() {
             return Some(here);
         }
-        if let Some(cd) = std::env::var_os("LL_CD").map(PathBuf::from) {
-            let disc = cd.join("LEO/ANIMACJE");
+        if let Some(disc_root) = std::env::var_os("LL_CD").map(PathBuf::from) {
+            let disc = disc_root.join("LEO/ANIMACJE");
             if disc.is_file() {
                 return Some(disc);
             }
-            eprintln!("skip: no ANIMACJE in the tree named by $LL_CD ({})", cd.display());
+            eprintln!("skip: no ANIMACJE in the tree named by $LL_CD ({})", disc_root.display());
             return None;
         }
         eprintln!("skip: data/ANIMACJE is not carried here and $LL_CD names no original tree (docs/provenance.md)");

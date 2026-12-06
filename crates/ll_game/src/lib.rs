@@ -670,7 +670,7 @@ impl Game {
         // the level's own last picture (see `ending_level`).
         let sim_stop =
             if self.ending_level() { u64::MAX } else { sim_target(self.app.args.steps.as_ref(), self.script.as_ref()) };
-        if self.world.level.is_none() || self.world.lion.is_none() || self.world.cam.is_none() {
+        if self.world.level.is_none() || self.world.lion.is_none() || self.world.camera.is_none() {
             return;
         }
 
@@ -1290,7 +1290,8 @@ impl Game {
     }
 
     fn follow_camera(&mut self, sim_dt: f32, action: Action) {
-        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &self.world.lion, &mut self.world.cam) else {
+        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &self.world.lion, &mut self.world.camera)
+        else {
             return;
         };
         let (world_width, world_height) = world_size(level);
