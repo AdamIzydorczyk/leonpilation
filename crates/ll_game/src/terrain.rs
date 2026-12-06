@@ -174,8 +174,8 @@ impl Terrain {
         self.walls.len()
     }
 
-    /// The wall the body's LEADING edge crosses moving from `from_x` to
-    /// `to_x` — `half_width` each side of the anchor, its height the band
+    /// The wall the body's LEADING edge crosses moving from `from_centre`
+    /// to `to_centre` — `half_width` each side of the anchor, its height the band
     /// `head..feet` (y down). `None` when the path is clear, which
     /// includes standing on top of the wall, below its bottom, or
     /// walking away from one it touches.
@@ -237,7 +237,8 @@ impl Terrain {
         best.map(|(_, point_across, point_line)| (point_across, point_line))
     }
 
-    /// The topmost surface crossing `x` with y in the band `[from, to]`
+    /// The topmost surface crossing `across` with the line in the band
+    /// `[from_line, to_line]`
     /// (y down, `to > from`). This is the swept-leg landing query: while
     /// falling from `from` to `to`, this is what the feet hit first.
     pub fn surface_below(&self, across: f32, from_line: f32, to_line: f32) -> Option<(usize, f32)> {
@@ -264,7 +265,7 @@ impl Terrain {
             .min_by(|left, right| left.1.total_cmp(&right.1))
     }
 
-    /// The ground ABOVE `foot_y` in the column at `x` that stands nearest
+    /// The ground ABOVE `foot_line` in the column at `across` that stands nearest
     /// to it, no higher above than `depth`: the mirror of
     /// [`Terrain::surface_below`], asked by a body the level's own
     /// placement buried UNDER the ground — it has no surface to land on
@@ -294,7 +295,7 @@ impl Terrain {
         })
     }
 
-    /// The surface closest to `foot_y` within `tol` of it, crossing `x`.
+    /// The surface closest to `foot_line` within `tolerance` of it, crossing `across`.
     /// This is the walking query: while walking, the feet stay attached to
     /// a surface within step tolerance (slope follow + small ledges).
     pub fn support(&self, across: f32, foot_line: f32, tolerance: f32) -> Option<(usize, f32)> {
