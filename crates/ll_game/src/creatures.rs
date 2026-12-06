@@ -154,8 +154,8 @@ pub(crate) const PIT_RESPAWN_MARGIN: f32 = 200.0;
 /// ripple, leap, turn, dive — bottom-anchored frames) shows they
 /// are spot loops, not side-swimmers: they hold their position and
 /// their loop stages the leap itself.
-pub fn is_swimmer(obj: &PlacedObject) -> bool {
-    obj.kind.eq_ignore_ascii_case("RYBA") && !obj.raw && obj.physics.is_some() && !obj.anims.is_empty()
+pub fn is_swimmer(object: &PlacedObject) -> bool {
+    object.kind.eq_ignore_ascii_case("RYBA") && !object.raw && object.physics.is_some() && !object.anims.is_empty()
 }
 
 // Swimmer art has no single consistent anchor: each frame packs the
@@ -213,14 +213,14 @@ struct NamedReaction {
 /// The reactions a record names BY THE BLOW, keyed by the kind of
 /// blow each one's name says. A record naming neither builds nothing,
 /// and its plain `A_DOSTAL` answers every blow as it always did.
-fn named_reactions(obj: &PlacedObject, t: &Tunables) -> Vec<NamedReaction> {
+fn named_reactions(object: &PlacedObject, props: &Tunables) -> Vec<NamedReaction> {
     let name_reaction = |blow: LionBlow, state: &str| -> Option<NamedReaction> {
-        let i = obj.anims.iter().position(|a| a.state == state)?;
+        let anim_index = object.anims.iter().position(|anim| anim.state == state)?;
         Some(NamedReaction {
             blow,
-            anim: i,
-            duration: anim_seconds(&obj.anims[i], t.fallback_state_seconds),
-            ask: ask_at(Some(&obj.anims[i])),
+            anim: anim_index,
+            duration: anim_seconds(&object.anims[anim_index], props.fallback_state_seconds),
+            ask: ask_at(Some(&object.anims[anim_index])),
         })
     };
     [name_reaction(LionBlow::Thrown, "A_DOSTAL_KOKOSEM"), name_reaction(LionBlow::Blade, "A_DOSTAL_MIECZEM")]
@@ -229,11 +229,11 @@ fn named_reactions(obj: &PlacedObject, t: &Tunables) -> Vec<NamedReaction> {
         .collect()
 }
 
-pub fn is_actor(obj: &PlacedObject) -> bool {
-    if obj.raw || obj.anims.is_empty() {
+pub fn is_actor(object: &PlacedObject) -> bool {
+    if object.raw || object.anims.is_empty() {
         return false;
     }
-    let moves = obj.physics.is_some_and(|p| p.accel[0] > 0.0 || p.cap[0] > 0.0);
+    let moves = object.physics.is_some_and(|physics| physics.accel[0] > 0.0 || physics.cap[0] > 0.0);
     // The still sentry, and the law this crosses is cited (the ZARIA.02
     // census, docs/roadmap/v0.3-0.9.md §CENSUS, ZARIA.02): `SNAKE.MOV`
     // writes `[A_RUN] BY_TIME F=0,0 T=0,0` — a coil, not a walk — and
@@ -245,29 +245,32 @@ pub fn is_actor(obj: &PlacedObject) -> bool {
     // is exactly that: coiled, still, striking what comes to it. What
     // makes an animal here is the authored play, not the legs: an armed
     // strike window says it, as clearly as locomotion does.
-    let strikes = obj.anims.iter().any(|a| a.state == "A_ATAK" && strike_rows(a).is_some());
+    let strikes = object.anims.iter().any(|anim| anim.state == "A_ATAK" && strike_rows(anim).is_some());
     // Ground/air actors need authored bounds; swimmers own a default.
-    (moves || strikes) && (obj.bounds.is_some() || is_swimmer(obj))
+    (moves || strikes) && (object.bounds.is_some() || is_swimmer(object))
 }
 
 /// Which of an object's baked states is its locomotion state.
-fn run_anim_index(obj: &PlacedObject) -> usize {
-    obj.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0)
+fn run_anim_index(object: &PlacedObject) -> usize {
+    object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0)
 }
 
 /// The rest frame an actor draws with: the first real timeline entry of
 /// its standing state — authored `0,duration` pacing rows hold no art,
 /// so they are skipped (or `frame` when the state is a static hold).
-pub fn rest_frame(obj: &PlacedObject) -> usize {
-    let anim = &obj.anims[run_anim_index(obj)];
-    anim.timeline.iter().find(|(f, _, _)| *f != NO_ART_FRAME).map_or(anim.frame as usize, |(f, _, _)| *f)
+pub fn rest_frame(object: &PlacedObject) -> usize {
+    let anim = &object.anims[run_anim_index(object)];
+    anim.timeline
+        .iter()
+        .find(|(frame_number, _, _)| *frame_number != NO_ART_FRAME)
+        .map_or(anim.frame as usize, |(frame_number, _, _)| *frame_number)
 }
 
 /// The actor spawn: the physics foot line at the rest frame's bottom line, so
 /// the resting draw (`foot_line - frame.height`) lands exactly at the
 /// authored `pos.top` — props and actors share one placement semantics.
-pub fn spawn_pos(obj: &PlacedObject, rest_frame_h: i32) -> (f32, f32) {
-    (obj.pos.left as f32, obj.pos.top as f32 + rest_frame_h as f32)
+pub fn spawn_pos(object: &PlacedObject, rest_height: i32) -> (f32, f32) {
+    (object.pos.left as f32, object.pos.top as f32 + rest_height as f32)
 }
 
 /// The level's own ground catches an animal its placement buried: when
@@ -290,26 +293,30 @@ pub fn spawn_pos(obj: &PlacedObject, rest_frame_h: i32) -> (f32, f32) {
 /// under, is untouched: every ZARIA.01 animal stands exactly where its
 /// record placed it, as ever. Water life is never touched: the pond is
 /// its ground.
-pub fn catch_in_the_ground(c: &mut Creature, terrain: &Terrain) {
-    if c.swimmer {
+pub fn catch_in_the_ground(creature: &mut Creature, terrain: &Terrain) {
+    if creature.swimmer {
         return;
     }
     // Anything at all at or under the feet: the body already stands.
-    if terrain.surface_below(c.centre, c.foot_line - 1.0, c.foot_line + crate::lion::STEP_TOL).is_some() {
+    if terrain
+        .surface_below(creature.centre, creature.foot_line - 1.0, creature.foot_line + crate::lion::STEP_TOL)
+        .is_some()
+    {
         return;
     }
     // Only the ground the body itself fits under — no surface higher
     // above the feet than the top of its own art.
-    if let Some((seg, y)) = terrain.surface_above(c.centre, c.foot_line, c.top_off) {
+    if let Some((surface, surface_line)) = terrain.surface_above(creature.centre, creature.foot_line, creature.top_off)
+    {
         log::debug!(
             "the body at ({:.0},{:.0}) stands under the ground it was placed under: the surface at {:.0} catches it",
-            c.centre,
-            c.foot_line,
-            y
+            creature.centre,
+            creature.foot_line,
+            surface_line
         );
-        c.foot_line = y;
-        c.speed_down = 0.0;
-        c.grounding = Some(seg);
+        creature.foot_line = surface_line;
+        creature.speed_down = 0.0;
+        creature.grounding = Some(surface);
     }
 }
 
@@ -571,34 +578,37 @@ struct StateReads {
 /// record does not write reads as nothing — the fallback length only
 /// where the engine has always used one.
 fn state_reads(
-    obj: &PlacedObject,
+    object: &PlacedObject,
     atk: Option<usize>,
     hurt: Option<usize>,
     death: Option<usize>,
-    t: &Tunables,
+    props: &Tunables,
 ) -> StateReads {
-    let seconds = |i: Option<usize>| {
-        i.map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds))
+    let seconds = |anim_index: Option<usize>| {
+        anim_index.map_or(props.fallback_state_seconds, |anim_index| {
+            anim_seconds(&object.anims[anim_index], props.fallback_state_seconds)
+        })
     };
     StateReads {
         attack_len: seconds(atk),
-        strike_at: atk.and_then(|i| {
-            strike_rows(&obj.anims[i]).map(|(from, to)| (art_opens(&obj.anims[i]).unwrap_or(from).max(from), to))
+        strike_at: atk.and_then(|anim_index| {
+            strike_rows(&object.anims[anim_index])
+                .map(|(from, to)| (art_opens(&object.anims[anim_index]).unwrap_or(from).max(from), to))
         }),
         // What its own states say they sound like, at the second in the
         // state their own row asks — the ATTACK caught up to its own
         // strike (`ask_at_strike`), the reactions as written.
-        ask_attack: atk.and_then(|i| ask_at_strike(&obj.anims[i])),
-        ask_hurt: ask_at(hurt.map(|i| &obj.anims[i])),
-        ask_death: ask_at(death.map(|i| &obj.anims[i])),
+        ask_attack: atk.and_then(|anim_index| ask_at_strike(&object.anims[anim_index])),
+        ask_hurt: ask_at(hurt.map(|anim_index| &object.anims[anim_index])),
+        ask_death: ask_at(death.map(|anim_index| &object.anims[anim_index])),
         // The words these same states write on their rows, at the second
         // their own rows start on: ZARIA.02's crocodile is the record
         // that names two (`GEN AC_SHOW_CROWN` on the first row of
         // `[A_DEAD]`, `AC_XCHG_LEVEL` on the last). Read off the cook's
         // signals verbatim — this engine invents no word and drops none.
-        words_attack: words_at(atk.map(|i| &obj.anims[i])),
-        words_hurt: words_at(hurt.map(|i| &obj.anims[i])),
-        words_death: words_at(death.map(|i| &obj.anims[i])),
+        words_attack: words_at(atk.map(|anim_index| &object.anims[anim_index])),
+        words_hurt: words_at(hurt.map(|anim_index| &object.anims[anim_index])),
+        words_death: words_at(death.map(|anim_index| &object.anims[anim_index])),
         // The plain reaction's length and the one currently in force:
         // they start equal, and a blow that names its own reaction moves
         // only the second (`Creature::hit_by_lion`).
@@ -612,35 +622,48 @@ impl Creature {
     /// Spawn an actor. `rest_frame` is the size of `rest_frame()`'s
     /// sprite frame (from the sheet): its height places the foot, its
     /// width bounds the body the lion can be stopped by.
-    pub fn from_placed(src_index: usize, obj: &PlacedObject, rest_frame: (i32, i32), t: Tunables) -> Option<Self> {
-        if !is_actor(obj) {
+    // One body built from one reading of one record: the state reads,
+    // the bounds, the boxes and the clocks are set out beside each
+    // other so no two of them can be read on different clocks — the
+    // same reason `state_reads` keeps the reads in one place. Naming
+    // those words out (docs/engine-conventions.md §A) is what puts
+    // this build one line past the budget; splitting it to satisfy the
+    // linter would move a read away from the body it builds.
+    #[allow(clippy::too_many_lines)]
+    pub fn from_placed(
+        src_index: usize,
+        object: &PlacedObject,
+        rest_frame: (i32, i32),
+        props: Tunables,
+    ) -> Option<Self> {
+        if !is_actor(object) {
             return None;
         }
-        let swimmer = is_swimmer(obj);
+        let swimmer = is_swimmer(object);
         // Swimmers hold the authored spot; their art aligns at the
         // source anchor at the placed position (see `swimmer_sprite`).
-        let bounds = match obj.bounds {
-            Some(b) => b,
-            None if swimmer => [obj.pos.left, obj.pos.left],
+        let bounds = match object.bounds {
+            Some(authored) => authored,
+            None if swimmer => [object.pos.left, object.pos.left],
             None => return None,
         };
-        let phys = obj.physics?;
-        let run_anim = run_anim_index(obj);
-        let atk_anim = obj.anims.iter().position(|a| a.state == "A_ATAK");
-        let hit_base = obj.anims.iter().position(|a| a.state == "A_DOSTAL");
-        let dead_anim = obj.anims.iter().position(|a| a.state == "A_DEAD");
+        let phys = object.physics?;
+        let run_anim = run_anim_index(object);
+        let atk_anim = object.anims.iter().position(|anim| anim.state == "A_ATAK");
+        let hit_base = object.anims.iter().position(|anim| anim.state == "A_DOSTAL");
+        let dead_anim = object.anims.iter().position(|anim| anim.state == "A_DEAD");
         // The reactions named by the blow, read exactly as the plain
         // one is read. A record that names none (every other animal
         // here) builds none; the plain answer stays the whole answer.
-        let named_reactions = named_reactions(obj, &t);
+        let named_reactions = named_reactions(object, &props);
         // What its three states read as — their lengths, where the blow
         // is armed, what each says it sounds like, what words their rows
         // write. One reading of one set of rows, taken beside the body it
         // builds (`state_reads`; the reads stay in one place so no two of
         // them can be read on different clocks).
-        let reads = state_reads(obj, atk_anim, hit_base, dead_anim, &t);
-        let mut scope_x = obj.scope.first().copied().unwrap_or(0) as f32;
-        let mut scope_y = obj.scope.get(1).map_or(scope_x, |v| *v as f32);
+        let reads = state_reads(object, atk_anim, hit_base, dead_anim, &props);
+        let mut scope_across = object.scope.first().copied().unwrap_or(0) as f32;
+        let mut scope_down = object.scope.get(1).map_or(scope_across, |value| *value as f32);
         // The rhinoceros is the one animal whose authored notice box is
         // too thin to play at all: BOTH of its halves are floored at the
         // record's other number (see `RHINO_NOTICE_PX`). The sideways
@@ -661,11 +684,12 @@ impl Creature {
         // The floor is the same record's OWN number: `scope=40,150`
         // claims 150 px up and down, and a rhino is meant to be seen
         // coming whichever level placed it.
-        if obj.kind.eq_ignore_ascii_case("NOSOROG") {
-            scope_x = scope_x.max(t.rhino_notice_px);
-            scope_y = scope_y.max(t.rhino_notice_px);
+        if object.kind.eq_ignore_ascii_case("NOSOROG") {
+            scope_across = scope_across.max(props.rhino_notice_px);
+            scope_down = scope_down.max(props.rhino_notice_px);
         }
-        let spawn = if swimmer { (obj.pos.left as f32, obj.pos.top as f32) } else { spawn_pos(obj, rest_frame.1) };
+        let spawn =
+            if swimmer { (object.pos.left as f32, object.pos.top as f32) } else { spawn_pos(object, rest_frame.1) };
         Some(Self {
             src_index,
             centre: spawn.0,
@@ -675,11 +699,13 @@ impl Creature {
             facing: Facing::Left, // '-n' art's natural pose faces left
             spawn,
             bounds: (bounds[0] as f32, bounds[1] as f32),
-            scope: (scope_x, scope_y),
+            scope: (scope_across, scope_down),
             accel: phys.accel[0],
             cap: phys.cap[0],
             gravity: phys.gravity[1],
-            dead_gravity: dead_anim.and_then(|i| obj.anims[i].physics).map_or(0.0, |p| p.gravity[1]),
+            dead_gravity: dead_anim
+                .and_then(|anim_index| object.anims[anim_index].physics)
+                .map_or(0.0, |physics| physics.gravity[1]),
 
             // A death state with an `F` word of its own is a body that is
             // not standing any more. What direction that word points is
@@ -691,14 +717,14 @@ impl Creature {
             // the `G=0,70` the same state writes. ENGINE LAW, and the
             // standing steer (playable before exact) chose it: the player
             // watched a parachute and expects the bird to go down.
-            death_leaves_the_ground: dead_anim.is_some_and(|i| !obj.anims[i].launch.is_empty()),
+            death_leaves_the_ground: dead_anim.is_some_and(|anim_index| !object.anims[anim_index].launch.is_empty()),
             left_ground: None,
             swimmer,
             dir: -1.0,
             half_width: ((rest_frame.0 - 16) / 2).max(8) as f32,
             top_off: (rest_frame.1 - 4).max(8) as f32,
-            hp: obj.energy.unwrap_or(20) as f32,
-            damage: obj.damage.unwrap_or(0) as f32,
+            hp: object.energy.unwrap_or(20) as f32,
+            damage: object.damage.unwrap_or(0) as f32,
             phase: Phase::Alive,
             phase_seconds: 0.0,
             hit_budget: BlowBudget::OPEN,
@@ -713,13 +739,15 @@ impl Creature {
             named_reactions,
             hit_base,
             hit_base_len: reads.hit_base_len,
-            hit_base_ask: ask_at(hit_base.map(|i| &obj.anims[i])),
+            hit_base_ask: ask_at(hit_base.map(|anim_index| &object.anims[anim_index])),
             dead_anim,
             // Its own `A_DEAD` gated `K_NEVER`: a hold, not a death
             // animation — see `death_holds`.
-            death_holds: dead_anim.is_some_and(|i| obj.anims[i].gate.as_deref() == Some("K_NEVER")),
-            death_level_change: dead_anim
-                .is_some_and(|i| obj.anims[i].signals.iter().any(|(_, command)| command == "AC_XCHG_LEVEL")),
+            death_holds: dead_anim
+                .is_some_and(|anim_index| object.anims[anim_index].gate.as_deref() == Some("K_NEVER")),
+            death_level_change: dead_anim.is_some_and(|anim_index| {
+                object.anims[anim_index].signals.iter().any(|(_, command)| command == "AC_XCHG_LEVEL")
+            }),
             attack_len: reads.attack_len,
             strike_at: reads.strike_at,
             ask_attack: reads.ask_attack,
@@ -738,8 +766,8 @@ impl Creature {
             // its reach opens on. `strike_bounds` answers the same
             // question for the bite, fallback included.
             throw_at: atk_anim.map_or(0.0, |_| {
-                strike_rows(&obj.anims[atk_anim.unwrap()])
-                    .map_or(t.fallback_state_seconds * t.strike_start, |(from, _)| from)
+                strike_rows(&object.anims[atk_anim.unwrap()])
+                    .map_or(props.fallback_state_seconds * props.strike_start, |(from, _)| from)
             }),
             hit_len: reads.hit_len,
             dead_len: reads.dead_len,
@@ -754,7 +782,7 @@ impl Creature {
             animator: Animator::new(),
             moved: 0.0,
             entry: 0,
-            props: t,
+            props,
         })
     }
 
@@ -779,9 +807,9 @@ impl Creature {
     /// reach from the body — not from the foot point — is what lets a
     /// wide animal still reach what it is blocking.
     pub fn attack_box(&self) -> (f32, f32, f32, f32) {
-        let b = self.body_box();
+        let (left, top, right, bottom) = self.body_box();
         let reach = if self.ammo { self.props.melee_reach } else { ATTACK_BOX.0 };
-        (b.0 - reach, b.1 - 10.0, b.2 + reach, b.3 + 10.0)
+        (left - reach, top - 10.0, right + reach, bottom + 10.0)
     }
 
     /// Whether the lion stands where this animal's blow would reach —
@@ -801,8 +829,8 @@ impl Creature {
     /// already use (`lion_aim`), so nothing new is measured here: an
     /// animal meets a lion who stands inside its reach, feet or body.
     fn reach_covers(&self, lion: (f32, f32)) -> bool {
-        let b = self.attack_box();
-        let covers = |p: (f32, f32)| p.0 >= b.0 && p.0 <= b.2 && p.1 >= b.1 && p.1 <= b.3;
+        let (left, top, right, bottom) = self.attack_box();
+        let covers = |point: (f32, f32)| point.0 >= left && point.0 <= right && point.1 >= top && point.1 <= bottom;
         covers(lion) || covers(lion_aim(lion))
     }
 
@@ -818,9 +846,11 @@ impl Creature {
     /// The law this serves is `run_attack_gesture`'s notice-range
     /// clause; the range of the blow is `reach_covers`, unchanged.
     fn notice_range_covers(&self, lion: (f32, f32)) -> bool {
-        let b = self.attack_box();
+        let (left, top, right, bottom) = self.attack_box();
         let side = self.scope.0;
-        let covers = |p: (f32, f32)| p.0 >= b.0 - side && p.0 <= b.2 + side && p.1 >= b.1 && p.1 <= b.3;
+        let covers = |point: (f32, f32)| {
+            point.0 >= left - side && point.0 <= right + side && point.1 >= top && point.1 <= bottom
+        };
         covers(lion) || covers(lion_aim(lion))
     }
 
@@ -872,9 +902,9 @@ impl Creature {
     /// facing. The thrown body's point is its own bottom, so nothing of
     /// it starts inside the animal.
     pub fn throwing_hand(&self) -> (f32, f32) {
-        let b = self.body_box();
+        let (_, top, _, bottom) = self.body_box();
         let dir = if self.facing == Facing::Right { 1.0 } else { -1.0 };
-        (self.centre + dir * self.half_width, b.1 + (b.3 - b.1) * 0.25)
+        (self.centre + dir * self.half_width, top + (bottom - top) * 0.25)
     }
 
     /// The point the throw this animal is making is aimed at: the middle
@@ -924,7 +954,7 @@ impl Creature {
         self.phase
     }
 
-    /// Take the lion's strike: `dmg` is what his body carries
+    /// Take the lion's strike: `blow_damage` is what his body carries
     /// (`LION_CONTACT_DAMAGE`, the value the original mirrors for
     /// him). One hit per started attack — the answer says whether this
     /// one was that hit, so the caller does not report a blow that its
@@ -938,7 +968,7 @@ impl Creature {
     /// while it is mid-gesture costs it life at once and leaves the
     /// gesture running, the reaction waiting for it. Both laws, and the
     /// records they answer, are written out on the branches.
-    pub fn hit_by_lion(&mut self, fight_id: u32, dmg: f32, blow: LionBlow) -> bool {
+    pub fn hit_by_lion(&mut self, fight_id: u32, blow_damage: f32, blow: LionBlow) -> bool {
         // A dying animal takes no more blows; a reeling one does — and
         // neither does an animal still inside the window its last blow
         // armed, which is exactly its reaction's own rows. The lion's
@@ -957,7 +987,7 @@ impl Creature {
         let gesturing = self.attacking;
         let reeling = self.phase == Phase::Hit;
         self.hit_budget.spend(fight_id);
-        self.hp -= dmg;
+        self.hp -= blow_damage;
         if self.hp <= 0.0 {
             // Death ends everything — the gesture it was in and any
             // reaction an earlier blow left waiting for it.
@@ -1038,13 +1068,13 @@ impl Creature {
     /// the gesture the blow landed in — both from `hit_by_lion`, which
     /// says why.
     fn begin_reel(&mut self, blow: LionBlow) {
-        let named = self.named_reactions.iter().find(|n| n.blow == blow).copied();
-        self.hit_anim = named.map(|n| n.anim).or(self.hit_base);
-        self.hit_len = named.map_or(self.hit_base_len, |n| n.duration);
+        let named = self.named_reactions.iter().find(|named_reaction| named_reaction.blow == blow).copied();
+        self.hit_anim = named.map(|named_reaction| named_reaction.anim).or(self.hit_base);
+        self.hit_len = named.map_or(self.hit_base_len, |named_reaction| named_reaction.duration);
         self.ask_hurt = match named {
             // The variant plays its record's sound, or none — a named
             // reaction is not answered with the plain one's word.
-            Some(n) => n.ask,
+            Some(named_reaction) => named_reaction.ask,
             None => self.hit_base_ask,
         };
         self.phase = Phase::Hit;
@@ -1220,8 +1250,8 @@ impl Creature {
     /// of it. ENGINE LAW, and the bird is the case the level actually
     /// shows — its perch has a gap in it, and its `A_DEAD` art is the
     /// animal under a parachute.
-    pub fn left_the_level(&self, world_h: f32) -> bool {
-        self.phase != Phase::Alive && self.foot_line > world_h
+    pub fn left_the_level(&self, world_height: f32) -> bool {
+        self.phase != Phase::Alive && self.foot_line > world_height
     }
 
     /// Whether this body's own death took it off the ground it stood on —
@@ -1259,8 +1289,8 @@ impl Creature {
     /// travelled since the last call — `obj_walk`'s distance law, which
     /// keeps strides synced at any speed and freezes the pose at rest;
     /// time-fed states play on the real clock.
-    pub fn advance_playback(&mut self, obj: &PlacedObject, dt: f32) {
-        let anim = &obj.anims[self.active_anim()];
+    pub fn advance_playback(&mut self, object: &PlacedObject, dt: f32) {
+        let anim = &object.anims[self.active_anim()];
         let feed = if anim.by_x {
             std::mem::take(&mut self.moved) / 1000.0
         } else {
@@ -1283,9 +1313,9 @@ impl Creature {
     /// What to draw right now: (anim index, frame index, mirror flag).
     /// The authored `-n` sign marks art for the natural left-facing
     /// pose: face left and it draws unflipped, face right flips it.
-    pub fn current_frame(&self, obj: &PlacedObject) -> (usize, usize, bool) {
+    pub fn current_frame(&self, object: &PlacedObject) -> (usize, usize, bool) {
         let anim_i = self.active_anim();
-        let anim = &obj.anims[anim_i];
+        let anim = &object.anims[anim_i];
         // The row → picture resolve is the component's (clamp the
         // cursor, hold the picture across `NO_ART` pacing rows).
         let (frame, authored_mirror) = playback::held_frame(anim, self.entry);
@@ -1305,8 +1335,8 @@ impl Creature {
     // laws as the lion (docs/gameplay-mechanics.md, "Animals — the strike
     // window, the bite, the immunity, the aggro, the end"). The tick is
     // the parts in that order; each part is the law it names.
-    pub fn step(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), stance: LionStance, world_h: f32) {
-        self.return_to_post(world_h);
+    pub fn step(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), stance: LionStance, world_height: f32) {
+        self.return_to_post(world_height);
         self.run_clocks(dt);
 
         // Notice: the authored `scope=` box — and, for an animal the
@@ -1335,8 +1365,8 @@ impl Creature {
     /// A creature that fell into a pit returns to its post — a body
     /// that is already dying has no post, and is left to fall away
     /// (`left_the_level`).
-    fn return_to_post(&mut self, world_h: f32) {
-        if self.phase == Phase::Alive && self.foot_line > world_h + self.props.pit_respawn_margin {
+    fn return_to_post(&mut self, world_height: f32) {
+        if self.phase == Phase::Alive && self.foot_line > world_height + self.props.pit_respawn_margin {
             self.centre = self.spawn.0;
             self.foot_line = self.spawn.1;
             self.speed_across = 0.0;
@@ -1659,7 +1689,7 @@ impl Creature {
             self.facing = if dir < 0.0 { Facing::Left } else { Facing::Right };
         }
         // Authored acceleration toward the capped intent speed.
-        let prev_x = self.centre;
+        let prev_centre = self.centre;
         // A REVERSAL IS A REVERSAL, NOT A BRAKE (the user, 2026-12-05,
         // at the ZARIA.02 parrot: "parrot when rotating left and right
         // stuck for moment"). The bounds rule above flips the intent;
@@ -1680,7 +1710,7 @@ impl Creature {
         }
         self.speed_across = approach(self.speed_across, dir * self.cap, self.accel * dt);
         self.centre = (self.centre + self.speed_across * dt).clamp(self.bounds.0, self.bounds.1);
-        self.moved += (self.centre - prev_x).abs();
+        self.moved += (self.centre - prev_centre).abs();
     }
 
     /// Vertical: only for creatures the script grounds (a CHECK_LN
@@ -1689,19 +1719,20 @@ impl Creature {
     /// `A_DEAD` writes, not the one its walk does (`SEP.MOV`: `G=0,70`
     /// against the 100 of `A_RUN`).
     fn fall_or_stand(&mut self, dt: f32, terrain: &Terrain) {
-        let g = if self.phase == Phase::Dying && self.dead_gravity > 0.0 { self.dead_gravity } else { self.gravity };
-        if g > 0.0 {
+        let gravity =
+            if self.phase == Phase::Dying && self.dead_gravity > 0.0 { self.dead_gravity } else { self.gravity };
+        if gravity > 0.0 {
             // No `T` limit here: the y side of a state's `T` belongs to
             // its hop, and a dying body's parachute is the ART
             // (`sep_death`'s frames ARE the bird hanging under one), not a
             // speed the engine invents for the fall.
-            self.speed_down = (self.speed_down + g * dt).min(MAX_FALL);
-            let prev_y = self.foot_line;
+            self.speed_down = (self.speed_down + gravity * dt).min(MAX_FALL);
+            let prev_foot_line = self.foot_line;
             if self.grounding.is_some() {
-                match terrain.support(self.centre, prev_y, STEP_TOL) {
-                    Some((s, y)) => {
-                        self.grounding = Some(s);
-                        self.foot_line = y;
+                match terrain.support(self.centre, prev_foot_line, STEP_TOL) {
+                    Some((surface, surface_line)) => {
+                        self.grounding = Some(surface);
+                        self.foot_line = surface_line;
                         self.speed_down = 0.0;
                     }
                     None => self.grounding = None,
@@ -1710,14 +1741,14 @@ impl Creature {
             if self.grounding.is_none() {
                 self.foot_line += self.speed_down * dt;
                 let landed = if self.speed_down > 0.0 {
-                    terrain.surface_below_ignoring(self.centre, prev_y - 0.01, self.foot_line, self.left_ground)
+                    terrain.surface_below_ignoring(self.centre, prev_foot_line - 0.01, self.foot_line, self.left_ground)
                 } else {
                     None
                 };
-                if let Some((s, y)) = landed {
-                    self.foot_line = y;
+                if let Some((surface, surface_line)) = landed {
+                    self.foot_line = surface_line;
                     self.speed_down = 0.0;
-                    self.grounding = Some(s);
+                    self.grounding = Some(surface);
                 }
             }
         }
@@ -1741,7 +1772,7 @@ pub(crate) fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
     StateTimeline {
         state: anim.state.clone(),
         sheet: String::new(),
-        timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
+        timeline: anim.timeline.iter().map(|(frame_number, duration, _)| (*frame_number, *duration)).collect(),
         // No art switches: no object script of this level writes one, so
         // `ObjectAnim` has no such field (census: `ll_cook`'s
         // `examples/art_switches.rs`).
@@ -1841,8 +1872,8 @@ pub(crate) fn ask_at(anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
     let anim = anim?;
     let (row, rows) = anim.sound.clone()?;
     let at = rows.first().copied().unwrap_or(0);
-    let ms: f32 = anim.timeline.iter().take(at).map(|(_, d, _)| *d as f32).sum();
-    Some((row, rows::seconds_of_ms(ms, TIME_FEED_SCALE)))
+    let row_ms: f32 = anim.timeline.iter().take(at).map(|(_, duration, _)| *duration as f32).sum();
+    Some((row, rows::seconds_of_ms(row_ms, TIME_FEED_SCALE)))
 }
 
 /// The word of an ATTACK, caught up to the moment its own animation
