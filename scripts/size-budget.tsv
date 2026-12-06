@@ -35,7 +35,7 @@ crates/ll_format/src/blk.rs	139	26	9
 crates/ll_format/src/byte.rs	82	10	2
 crates/ll_format/src/des.rs	220	64	19
 crates/ll_format/src/error.rs	22	0	0
-crates/ll_format/src/is.rs	541	121	53
+crates/ll_format/src/is.rs	566	127	53
 crates/ll_format/src/lib.rs	34	0	0
 crates/ll_format/src/llrs.rs	186	35	16
 crates/ll_format/src/mnu.rs	181	43	18

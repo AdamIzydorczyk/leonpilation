@@ -28,9 +28,9 @@
 //! the budget reaches zero. Four write cursors, one per SEGMENT, move
 //! through the frame buffer: in a 640×480 file the buffer is linear and
 //! the four segments are four consecutive rows of the band; in a
-//! 320×200 Mode X file the buffer is planar (plane p at offset
-//! `p·w·h/4`) and the cursors persist across bands — a frame row is
-//! `4·plane_row + plane`, exactly the Mode X VGA layout.
+//! 320×200 Mode X file the buffer is planar (a plane starts at
+//! `plane·width·height/4`) and the cursors persist across bands — a frame row
+//! is `4·plane_row + plane`, exactly the Mode X VGA layout.
 //!
 //! Opcodes: one byte `B`; `length = B & 7`, and when `B & 0x40` a second
 //! byte extends it (`length = (length << 8) | next`). The mode is
@@ -62,7 +62,7 @@
 //!   resumes after them.
 //! - `0x98 RPT8` / `0xA8 RPT16`: reload the DMA repeat count (below).
 //! - `0xA0 PAL`: a 768-byte VGA palette inline, 6-bit DAC triples;
-//!   8-bit values are `v << 2` (verified against captured screen output).
+//!   the 8-bit value is the triple `<< 2` (verified against captured screen output).
 //! - `0xB8 END`: the stream is over; a short tail of bytes follows and
 //!   is not opcodes.
 //!
@@ -123,8 +123,8 @@ pub struct Presentation {
     /// `width × height` 8-bit palette indices, rows top to bottom (the
     /// Mode X planes of 320×200 files already un-interleaved).
     pub indexed: Vec<u8>,
-    /// The palette in 8-bit RGB triples (`v << 2` of the stream's 6-bit
-    /// DAC values), as it stands when this frame is presented.
+    /// The palette in 8-bit RGB triples (the stream's 6-bit DAC values
+    /// each `<< 2`), as it stands when this frame is presented.
     pub rgb: [u8; 768],
     /// How long this frame holds, in units of 1/70 second — the DMA
     /// repeat count in force for its chunk.
@@ -185,15 +185,20 @@ impl<'a> Stream<'a> {
         }
         let initial_repeat = u32::from(bytes[HDR_REPEAT]);
         let mut chunks = Vec::new();
-        let mut p = CHUNKS;
-        while p + 7 <= bytes.len() {
+        let mut chunk_at = CHUNKS;
+        while chunk_at + 7 <= bytes.len() {
             // u8 kind, u32 total length (from this header), u16 tail.
-            let len = u32::from_le_bytes([bytes[p + 1], bytes[p + 2], bytes[p + 3], bytes[p + 4]]) as usize;
-            if len < 7 || p + len > bytes.len() {
+            let len = u32::from_le_bytes([
+                bytes[chunk_at + 1],
+                bytes[chunk_at + 2],
+                bytes[chunk_at + 3],
+                bytes[chunk_at + 4],
+            ]) as usize;
+            if len < 7 || chunk_at + len > bytes.len() {
                 break;
             }
-            chunks.push((p + 7, len - 7));
-            p += len;
+            chunks.push((chunk_at + 7, len - 7));
+            chunk_at += len;
         }
         Ok(Self { bytes, width, height, initial_repeat, modex: width == 320, chunks })
     }
@@ -202,26 +207,31 @@ impl<'a> Stream<'a> {
     /// one persistent frame buffer and palette, exactly as the original's
     /// player fed them one at a time.
     pub fn decode(&self) -> Result<Movie> {
-        let n = self.width * self.height;
-        let mut d =
-            Decoder { bytes: self.bytes, fb: vec![0u8; n], width: self.width, height: self.height, modex: self.modex };
+        let pixel_count = self.width * self.height;
+        let mut decoder = Decoder {
+            bytes: self.bytes,
+            frame_buffer: vec![0u8; pixel_count],
+            width: self.width,
+            height: self.height,
+            modex: self.modex,
+        };
         let mut frames = Vec::with_capacity(self.chunks.len());
         let mut audio = Vec::new();
         let mut repeat = self.initial_repeat;
-        let mut pal = [0u8; 768];
+        let mut palette = [0u8; 768];
         let mut decoded = 0usize;
-        for &(ps, pl) in &self.chunks {
-            let mut pos = ps;
-            let stop = ps + pl;
+        for &(chunk_start, chunk_len) in &self.chunks {
+            let mut pos = chunk_start;
+            let stop = chunk_start + chunk_len;
             while pos < stop {
-                let b = *d.byte(pos)?;
-                match b & 0xB8 {
+                let control = *decoder.byte(pos)?;
+                match control & 0xB8 {
                     OP_ESC => {
                         let len = u32::from_le_bytes([
-                            *d.byte(pos + 1)?,
-                            *d.byte(pos + 2)?,
-                            *d.byte(pos + 3)?,
-                            *d.byte(pos + 4)?,
+                            *decoder.byte(pos + 1)?,
+                            *decoder.byte(pos + 2)?,
+                            *decoder.byte(pos + 3)?,
+                            *decoder.byte(pos + 4)?,
                         ]) as usize;
                         let at = pos + 5;
                         if at + len > self.bytes.len() {
@@ -232,12 +242,12 @@ impl<'a> Stream<'a> {
                     }
                     OP_END => break,
                     OP_RPT8 => {
-                        repeat = u32::from(*d.byte(pos + 1)?);
+                        repeat = u32::from(*decoder.byte(pos + 1)?);
                         pos += 2;
                     }
                     OP_RPT16 => {
-                        let r = u16::from_le_bytes([*d.byte(pos + 1)?, *d.byte(pos + 2)?]);
-                        repeat = u32::from(r);
+                        let run_length = u16::from_le_bytes([*decoder.byte(pos + 1)?, *decoder.byte(pos + 2)?]);
+                        repeat = u32::from(run_length);
                         pos += 3;
                     }
                     OP_PAL => {
@@ -245,23 +255,24 @@ impl<'a> Stream<'a> {
                         if at + 768 > self.bytes.len() {
                             return Err(FormatError::Truncated { want: 768, at, have: self.bytes.len() - at });
                         }
-                        pal.copy_from_slice(&self.bytes[at..at + 768]);
+                        palette.copy_from_slice(&self.bytes[at..at + 768]);
                         pos += 769;
                     }
                     _ => {
-                        pos = d.frame(pos)?;
+                        pos = decoder.frame(pos)?;
                         decoded += 1;
                     }
                 }
             }
             let mut rgb = [0u8; 768];
-            for (o, v) in rgb.iter_mut().zip(pal.iter()) {
-                *o = *v << 2;
+            for (out_byte, palette_byte) in rgb.iter_mut().zip(palette.iter()) {
+                *out_byte = *palette_byte << 2;
             }
-            let indexed = if self.modex { d.uninterleave(&d.fb) } else { d.fb.clone() };
+            let indexed =
+                if self.modex { decoder.uninterleave(&decoder.frame_buffer) } else { decoder.frame_buffer.clone() };
             frames.push(Presentation { indexed, rgb, hold: repeat });
         }
-        let holds: u64 = frames.iter().map(|p| u64::from(p.hold)).sum();
+        let holds: u64 = frames.iter().map(|presentation| u64::from(presentation.hold)).sum();
         let mono_limit = holds.saturating_mul(u64::try_from(BLOCK_BYTES_MONO).unwrap_or(u64::MAX));
         let stereo = u64::try_from(audio.len()).unwrap_or(u64::MAX) > mono_limit;
         let channels = usize::from(stereo) + 1;
@@ -272,7 +283,7 @@ impl<'a> Stream<'a> {
 /// The walk: frame bands over one persistent framebuffer.
 struct Decoder<'a> {
     bytes: &'a [u8],
-    fb: Vec<u8>,
+    frame_buffer: Vec<u8>,
     width: usize,
     height: usize,
     modex: bool,
@@ -286,10 +297,10 @@ impl<'a> Decoder<'a> {
     /// The band's four segment start offsets in the framebuffer.
     fn seg_bases(&self, band: usize) -> [usize; 4] {
         if self.modex {
-            let q = self.width * self.height / 4;
-            [0, 1, 2, 3].map(|i| i * q + band * self.width)
+            let quarter = self.width * self.height / 4;
+            [0, 1, 2, 3].map(|segment_index| segment_index * quarter + band * self.width)
         } else {
-            [0, 1, 2, 3].map(|i| (band * 4 + i) * self.width)
+            [0, 1, 2, 3].map(|segment_index| (band * 4 + segment_index) * self.width)
         }
     }
 
@@ -300,12 +311,12 @@ impl<'a> Decoder<'a> {
     /// here the over-run pixels are dropped and the cursors move on —
     /// the frame stays the frame.
     fn put(&mut self, at: usize, src: &[u8], fill: Option<u8>, len: usize) -> Result<()> {
-        let total = self.fb.len();
+        let total = self.frame_buffer.len();
         let end = at.saturating_add(len).min(total);
         if at >= end {
             return Ok(());
         }
-        let dst = &mut self.fb[at..end];
+        let dst = &mut self.frame_buffer[at..end];
         match src {
             [] => dst.fill(fill.unwrap_or(0)),
             _ => dst.copy_from_slice(&src[..end - at]),
@@ -327,67 +338,73 @@ impl<'a> Decoder<'a> {
         // A frame always starts at band 0's segment bases; the 640 path
         // re-bases from the band index every band, the Mode X cursors
         // then persist and advance on their own.
-        let mut seg = self.seg_bases(0);
+        let mut segments = self.seg_bases(0);
         let mut band = 0usize;
         while band < self.height / 4 {
             if !self.modex {
-                seg = self.seg_bases(band);
+                segments = self.seg_bases(band);
             }
             let mut budget = self.width as i64;
             let mut eob = 0usize;
             while budget > 0 {
-                let b = *self.byte(pos)?;
+                let control = *self.byte(pos)?;
                 pos += 1;
-                let mut len = usize::from(b & 7);
-                if b & 0x40 != 0 {
+                let mut len = usize::from(control & 7);
+                if control & 0x40 != 0 {
                     len = (len << 8) | usize::from(*self.byte(pos)?);
                     pos += 1;
                 }
-                match b & 0xB8 {
+                match control & 0xB8 {
                     OP_SOLID => {
-                        let v = *self.byte(pos)?;
+                        let fill_value = *self.byte(pos)?;
                         pos += 1;
-                        for s in seg.iter_mut() {
-                            self.put(*s, &[], Some(v), len)?;
-                            *s += len;
+                        for segment in segments.iter_mut() {
+                            self.put(*segment, &[], Some(fill_value), len)?;
+                            *segment += len;
                         }
                     }
                     OP_LUT1 => {
-                        let t = [*self.byte(pos)?, *self.byte(pos + 1)?];
+                        let table = [*self.byte(pos)?, *self.byte(pos + 1)?];
                         pos += 2;
                         for _ in 0..len / 2 {
-                            let c = *self.byte(pos)?;
+                            let pattern = *self.byte(pos)?;
                             pos += 1;
-                            for (i, s) in seg.iter_mut().enumerate() {
-                                let hi = if c & (1 << (7 - i)) != 0 { t[1] } else { t[0] };
-                                self.put(*s, &[hi], None, 1)?;
-                                *s += 1;
+                            for (segment_index, segment) in segments.iter_mut().enumerate() {
+                                let hi = if pattern & (1 << (7 - segment_index)) != 0 { table[1] } else { table[0] };
+                                self.put(*segment, &[hi], None, 1)?;
+                                *segment += 1;
                             }
-                            for (i, s) in seg.iter_mut().enumerate() {
-                                let lo = if c & (1 << (3 - i)) != 0 { t[1] } else { t[0] };
-                                self.put(*s, &[lo], None, 1)?;
-                                *s += 1;
+                            for (segment_index, segment) in segments.iter_mut().enumerate() {
+                                let lo = if pattern & (1 << (3 - segment_index)) != 0 { table[1] } else { table[0] };
+                                self.put(*segment, &[lo], None, 1)?;
+                                *segment += 1;
                             }
                         }
                         if len % 2 == 1 {
-                            let c = *self.byte(pos)?;
+                            let pattern = *self.byte(pos)?;
                             pos += 1;
-                            for (i, s) in seg.iter_mut().enumerate() {
-                                let hi = if c & (1 << (7 - i)) != 0 { t[1] } else { t[0] };
-                                self.put(*s, &[hi], None, 1)?;
-                                *s += 1;
+                            for (segment_index, segment) in segments.iter_mut().enumerate() {
+                                let hi = if pattern & (1 << (7 - segment_index)) != 0 { table[1] } else { table[0] };
+                                self.put(*segment, &[hi], None, 1)?;
+                                *segment += 1;
                             }
                         }
                     }
                     OP_LUT2 => {
-                        let t = [*self.byte(pos)?, *self.byte(pos + 1)?, *self.byte(pos + 2)?, *self.byte(pos + 3)?];
+                        let table =
+                            [*self.byte(pos)?, *self.byte(pos + 1)?, *self.byte(pos + 2)?, *self.byte(pos + 3)?];
                         pos += 4;
                         for _ in 0..len {
-                            let c = *self.byte(pos)?;
+                            let pattern = *self.byte(pos)?;
                             pos += 1;
-                            for (i, s) in seg.iter_mut().enumerate() {
-                                self.put(*s, &[t[usize::from((c >> (6 - 2 * i)) & 3)]], None, 1)?;
-                                *s += 1;
+                            for (segment_index, segment) in segments.iter_mut().enumerate() {
+                                self.put(
+                                    *segment,
+                                    &[table[usize::from((pattern >> (6 - 2 * segment_index)) & 3)]],
+                                    None,
+                                    1,
+                                )?;
+                                *segment += 1;
                             }
                         }
                     }
@@ -395,46 +412,46 @@ impl<'a> Decoder<'a> {
                         if pos + 16 > self.bytes.len() {
                             return Err(FormatError::Truncated { want: 16, at: pos, have: self.bytes.len() - pos });
                         }
-                        let t = &self.bytes[pos..pos + 16];
+                        let table = &self.bytes[pos..pos + 16];
                         pos += 16;
                         for _ in 0..len {
-                            let u = *self.byte(pos)?;
-                            let v = *self.byte(pos + 1)?;
+                            let first_byte = *self.byte(pos)?;
+                            let second_byte = *self.byte(pos + 1)?;
                             pos += 2;
-                            let px = [
-                                t[usize::from(u >> 4)],
-                                t[usize::from(u & 15)],
-                                t[usize::from(v >> 4)],
-                                t[usize::from(v & 15)],
+                            let pixels = [
+                                table[usize::from(first_byte >> 4)],
+                                table[usize::from(first_byte & 15)],
+                                table[usize::from(second_byte >> 4)],
+                                table[usize::from(second_byte & 15)],
                             ];
-                            for (i, s) in seg.iter_mut().enumerate() {
-                                self.put(*s, &[px[i]], None, 1)?;
-                                *s += 1;
+                            for (segment_index, segment) in segments.iter_mut().enumerate() {
+                                self.put(*segment, &[pixels[segment_index]], None, 1)?;
+                                *segment += 1;
                             }
                         }
                     }
                     OP_RAW => {
-                        for s in seg.iter_mut() {
+                        for segment in segments.iter_mut() {
                             let src = self.bytes.get(pos..pos + len).ok_or(FormatError::Truncated {
                                 want: len,
                                 at: pos,
                                 have: self.bytes.len().saturating_sub(pos),
                             })?;
-                            self.put(*s, src, None, len)?;
-                            *s += len;
+                            self.put(*segment, src, None, len)?;
+                            *segment += len;
                             pos += len;
                         }
                     }
                     OP_SKIP => {
-                        for s in seg.iter_mut() {
-                            *s += len;
+                        for segment in segments.iter_mut() {
+                            *segment += len;
                         }
                     }
                     OP_EOB => {
                         eob = len;
                         if self.modex {
-                            for s in seg.iter_mut() {
-                                *s += len.max(1) * self.width;
+                            for segment in segments.iter_mut() {
+                                *segment += len.max(1) * self.width;
                             }
                         }
                         break;
@@ -448,15 +465,17 @@ impl<'a> Decoder<'a> {
         Ok(pos)
     }
 
-    /// Mode X planes to display order: plane row r is frame row `4r + p`.
-    fn uninterleave(&self, fb: &[u8]) -> Vec<u8> {
-        let w = self.width;
-        let q = w * self.height / 4;
-        let mut out = vec![0u8; fb.len()];
-        for p in 0..4 {
-            for r in 0..self.height / 4 {
-                let src = p * q + r * w;
-                out[(4 * r + p) * w..(4 * r + p) * w + w].copy_from_slice(&fb[src..src + w]);
+    /// Mode X planes to display order: a plane's row is the frame row
+    /// `4·plane_row + plane`.
+    fn uninterleave(&self, frame_buffer: &[u8]) -> Vec<u8> {
+        let width = self.width;
+        let quarter = width * self.height / 4;
+        let mut out = vec![0u8; frame_buffer.len()];
+        for plane in 0..4 {
+            for row in 0..self.height / 4 {
+                let src = plane * quarter + row * width;
+                out[(4 * row + plane) * width..(4 * row + plane) * width + width]
+                    .copy_from_slice(&frame_buffer[src..src + width]);
             }
         }
         out
@@ -468,16 +487,17 @@ mod tests {
     use super::*;
 
     /// A minimal file: one chunk whose payload is `ops`, for the shapes
-    /// these tests need. `w=640 h=8` keeps a band tiny and inspectable.
-    fn file(w: u16, h: u16, initial_repeat: u8, ops: &[u8]) -> Vec<u8> {
-        let mut b = vec![0u8; CHUNKS + 7 + ops.len()];
-        b[HDR_W..HDR_W + 2].copy_from_slice(&w.to_le_bytes());
-        b[HDR_H..HDR_H + 2].copy_from_slice(&h.to_le_bytes());
-        b[HDR_REPEAT] = initial_repeat;
+    /// these tests need. `width=640 height=8` keeps a band tiny and
+    /// inspectable.
+    fn file(width: u16, height: u16, initial_repeat: u8, ops: &[u8]) -> Vec<u8> {
+        let mut bytes = vec![0u8; CHUNKS + 7 + ops.len()];
+        bytes[HDR_W..HDR_W + 2].copy_from_slice(&width.to_le_bytes());
+        bytes[HDR_H..HDR_H + 2].copy_from_slice(&height.to_le_bytes());
+        bytes[HDR_REPEAT] = initial_repeat;
         let total = u32::try_from(7 + ops.len()).unwrap();
-        b[CHUNKS + 1..CHUNKS + 5].copy_from_slice(&total.to_le_bytes());
-        b[CHUNKS + 7..].copy_from_slice(ops);
-        b
+        bytes[CHUNKS + 1..CHUNKS + 5].copy_from_slice(&total.to_le_bytes());
+        bytes[CHUNKS + 7..].copy_from_slice(ops);
+        bytes
     }
 
     /// SOLID fills all four segments of every band; EOB ends a band
@@ -489,14 +509,14 @@ mod tests {
         // SOLID, len 640 = (2 << 8) | 128: paint the whole first band
         // (4 rows) with 3; then EOB len 2 skips the second band.
         let ops = vec![0x40 | 0x02, 128, 3, 0x88 | 2];
-        let f = file(640, 8, 5, &ops);
-        let s = Stream::parse(&f).unwrap();
-        let m = s.decode().unwrap();
-        assert_eq!(m.frames.len(), 1);
-        assert_eq!(m.frames[0].hold, 5, "the initial repeat is the clock");
-        let rows: Vec<Vec<u8>> = m.frames[0].indexed.chunks(640).map(<[u8]>::to_vec).collect();
-        assert!(rows[..4].iter().all(|r| r.iter().all(|v| *v == 3)), "band 0 painted, 4 rows");
-        assert!(rows[4..].iter().all(|r| r.iter().all(|v| *v == 0)), "the skipped band did not");
+        let bytes = file(640, 8, 5, &ops);
+        let stream = Stream::parse(&bytes).unwrap();
+        let movie = stream.decode().unwrap();
+        assert_eq!(movie.frames.len(), 1);
+        assert_eq!(movie.frames[0].hold, 5, "the initial repeat is the clock");
+        let rows: Vec<Vec<u8>> = movie.frames[0].indexed.chunks(640).map(<[u8]>::to_vec).collect();
+        assert!(rows[..4].iter().all(|row| row.iter().all(|value| *value == 3)), "band 0 painted, 4 rows");
+        assert!(rows[4..].iter().all(|row| row.iter().all(|value| *value == 0)), "the skipped band did not");
     }
 
     /// LUT1 expansion, including its bit-by-index rule — a set bit
@@ -509,13 +529,18 @@ mod tests {
         let mut ops = vec![0x08 | 0x40, 8, 10, 11];
         ops.extend_from_slice(&[0xF0; 4]);
         ops.push(0x88 | 1); // EOB ends the only band early
-        let f = file(640, 4, 1, &ops);
-        let m = Stream::parse(&f).unwrap().decode().unwrap();
-        for seg in 0..4 {
-            let at = seg * 640;
-            // The bit (7 - seg) picks column 0 of every segment and the
-            // bit (3 - seg) picks its column 1 — 0xF0 paints [11, 10].
-            assert_eq!(&m.frames[0].indexed[at..at + 8], &[11, 10, 11, 10, 11, 10, 11, 10], "segment {seg}");
+        let bytes = file(640, 4, 1, &ops);
+        let movie = Stream::parse(&bytes).unwrap().decode().unwrap();
+        for segment_index in 0..4 {
+            let at = segment_index * 640;
+            // The bit (7 - segment_index) picks column 0 of every segment
+            // and the bit (3 - segment_index) picks its column 1 — 0xF0
+            // paints [11, 10].
+            assert_eq!(
+                &movie.frames[0].indexed[at..at + 8],
+                &[11, 10, 11, 10, 11, 10, 11, 10],
+                "segment {segment_index}"
+            );
         }
     }
 
@@ -531,11 +556,11 @@ mod tests {
         ops.extend_from_slice(&[6u8; 768]);
         // Paint everything so the palette is observable: SOLID len 640.
         ops.extend_from_slice(&[0x40 | 0x02, 128, 7, OP_END]);
-        let f = file(640, 4, 2, &ops);
-        let m = Stream::parse(&f).unwrap().decode().unwrap();
-        assert_eq!(m.audio, vec![1, 2, 3, 4]);
-        assert_eq!(m.frames[0].rgb[0], 6 << 2, "6-bit DAC to 8-bit");
-        assert!(m.frames[0].indexed.iter().all(|v| *v == 7));
-        assert_eq!(m.channels, 1, "4 bytes over 2 holds is not stereo");
+        let bytes = file(640, 4, 2, &ops);
+        let movie = Stream::parse(&bytes).unwrap().decode().unwrap();
+        assert_eq!(movie.audio, vec![1, 2, 3, 4]);
+        assert_eq!(movie.frames[0].rgb[0], 6 << 2, "6-bit DAC to 8-bit");
+        assert!(movie.frames[0].indexed.iter().all(|value| *value == 7));
+        assert_eq!(movie.channels, 1, "4 bytes over 2 holds is not stereo");
     }
 }
