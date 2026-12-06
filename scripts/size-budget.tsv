@@ -17,7 +17,7 @@ crates/ll_cook/src/extract.rs	545	62	18
 crates/ll_cook/src/lib.rs	25	0	0
 crates/ll_cook/src/main.rs	10	4	1
 crates/ll_cook/src/manifest.rs	1187	31	4
-crates/ll_cook/src/objects.rs	508	111	28
+crates/ll_cook/src/objects.rs	665	129	34
 crates/ll_cook/src/pictures.rs	79	29	6
 crates/ll_cook/src/pipeline.rs	3076	174	35
 crates/ll_cook/src/screens_def.rs	97	57	11
@@ -25,7 +25,7 @@ crates/ll_cook/src/screens.rs	354	60	23
 crates/ll_cook/src/sha256.rs	141	45	4
 crates/ll_cook/src/unplaced.rs	241	61	13
 crates/ll_cook/tests/common/mod.rs	100	20	5
-crates/ll_cook/tests/cook_e2e.rs	1283	312	32
+crates/ll_cook/tests/cook_e2e.rs	1315	312	32
 crates/ll_cook/tests/digit_font_census.rs	87	47	6
 crates/ll_cook/tests/fixtures_are_slices.rs	93	42	6
 crates/ll_cook/tests/schema.rs	283	160	6

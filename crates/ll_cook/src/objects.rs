@@ -31,6 +31,14 @@
 //!   (`ZWODOSPD,992,610,wodospad.grp`: a painted column, the flowing
 //!   strip over it, and the splash at its foot). The cooker expands
 //!   them.
+//! - A lone identifier token on its own line — `GEN_RAN` in RAN.01's
+//!   `ptaki.des`, `TRASA`/`KTRASA`/`TUNTRAS` in ENA2/KARA.07/TUNGA.11
+//!   — heads a generated GROUP BLOCK: its `key=value` and path lines
+//!   run to the one entry line below them and belong to THAT entry,
+//!   never to whatever sits above the header. The block's
+//!   `x_start`/`x_end` are that entry's patrol strip, stated as its
+//!   `bounds` property, unless the entry authored its own. RAN.01
+//!   (census answer 4, 2026-12-06) is the record that put this here.
 //! - Property lines (`damage=20`), movement-parameter lines (`1 33,-3`)
 //!   and blank lines are not placements and are skipped.
 //! - `<TOKEN>,x1,y1;x2,y2` — a REGION: an axis-aligned box in world
@@ -100,12 +108,29 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
     // above — the shape that says a `.SEQ` image below it belongs to
     // that object rather than to the world. See `Placement::attached_to`.
     let mut after_props = false;
+    // An open generated-group block: the lone-token header opened it, and
+    // its `x_start`/`x_end` answer for the ONE entry line below — that is
+    // where RAN.01 authored its birds' patrol strips (the RAN.01 census,
+    // answer 4). The block's other numbers (`time_no_move/time_relax/
+    // time_rand/offset/direction`) are the generator's own words about
+    // when its animals start moving, not the animal's walk law, and the
+    // path lines of `TRASA`/`KTRASA` blocks stay polylines; only a stated
+    // strip travels with the member.
+    let mut open_group: Option<(Option<i32>, Option<i32>)> = None;
+    // Where each group's strip must land: (member index, x_start, x_end).
+    let mut group_strips: Vec<(usize, i32, i32)> = Vec::new();
     for line in text.lines() {
         let line = line.trim();
         if line.is_empty() || line.bytes().all(|byte| byte.is_ascii_digit()) {
             continue; // blank or the leading count line
         }
         let fields: Vec<&str> = line.split(',').map(str::trim).collect();
+        // Inside an open block, property-shaped lines answer to the block.
+        if let Some(block) = open_group.as_mut()
+            && read_group_parameter(line, block)
+        {
+            continue;
+        }
         // Property lines belong to the placement above them.
         if let Some((key, value)) = line.split_once('=')
             && is_ident(key)
@@ -136,6 +161,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
         {
             continue;
         }
+        let before = out.len();
         match fields.as_slice() {
             // <KIND>,<art>.seq,x,y — a static picture or a group member
             // (PICT planes, GRABOBJ tools…): art given directly, no script.
@@ -242,9 +268,23 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                     });
                 }
             }
+            // A lone identifier token is a generated-group header (see
+            // the module's line grammar): what follows it runs to the
+            // entry below, and answers for THAT entry.
+            [token] if is_ident(token) => {
+                open_group = Some((None, None));
+                after_props = false;
+            }
             _ => {}
         }
+        // The entry line consumes the open block.
+        if out.len() > before
+            && let Some((Some(x_start), Some(x_end))) = open_group.take()
+        {
+            group_strips.push((out.len() - 1, x_start, x_end));
+        }
     }
+    place_the_patrols_the_groups_authored(&mut out, &group_strips);
     out
 }
 
@@ -253,6 +293,38 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
 /// below it the actor's own — see `Placement::attached_to`.
 fn is_patrol_actor(placement: &Placement) -> bool {
     placement.props.iter().any(|(key, _)| key == "bounds" || key == "scope")
+}
+
+/// True when the line is a property of the OPEN group block: its
+/// `x_start`/`x_end` answer through to the member below, and what the
+/// block says otherwise — the generator's start-up numbers
+/// (`time_no_move/time_relax/time_rand/offset/direction`) and the path
+/// words of an ENA2 `TRASA` block (`f=`) — is read and stays here.
+fn read_group_parameter(line: &str, block: &mut (Option<i32>, Option<i32>)) -> bool {
+    let Some((key, value)) = line.split_once('=') else {
+        return false;
+    };
+    if !is_ident(key) {
+        return false;
+    }
+    match key.trim() {
+        "x_start" => block.0 = value.trim().parse().ok(),
+        "x_end" => block.1 = value.trim().parse().ok(),
+        _ => {}
+    }
+    true
+}
+
+/// Give each generated group's authored patrol strip to its member —
+/// unless the member wrote a `bounds=` of its own, which outranks the
+/// block's, as an entry's own words always do.
+fn place_the_patrols_the_groups_authored(placements: &mut [Placement], strips: &[(usize, i32, i32)]) {
+    for (member, x_start, x_end) in strips {
+        let placed = &mut placements[*member];
+        if !placed.props.iter().any(|(key, _)| key == "bounds") {
+            placed.props.push(("bounds".to_owned(), format!("{x_start},{x_end}")));
+        }
+    }
 }
 
 /// One authored region line: `<TOKEN>,x1,y1;x2,y2`, an axis-aligned box
@@ -320,6 +392,91 @@ fn split_point(text: &str) -> Option<(i32, i32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// RAN.01's `ptaki.des` shape (docs/roadmap/v0.3-0.9.md §CENSUS,
+    /// RAN.01, answer 4): the level's five generated birds each sit
+    /// under a lone-token group header — `GEN_RAN` — whose parameter
+    /// block authors the patrol strip ONCE, before the entry line it
+    /// belongs to. The block's `x_start`/`x_end` ARE the member's
+    /// `bounds=`; what stays with the generator are its own spawn
+    /// numbers (`time_no_move/time_relax/time_rand/offset/direction`:
+    /// when and how the group's animals start moving, not the walk law
+    /// of the one animal). An entry written after a block — this file's
+    /// vulture — belongs to no group.
+    #[test]
+    fn the_patrol_a_group_authors_is_its_member_s_bounds() {
+        let src = "2\n\
+            GEN_RAN\n\
+            x_start=16200\n\
+            x_end=28600\n\
+            time_no_move=8000000\n\
+            time_relax=200\n\
+            time_rand=10\n\
+            offset=0\n\
+            direction=1\n\
+            GPTAK_RA,dummy,orzel.mov,200,200\n\
+            damage=15\n\
+            attack_dist=150\n\
+            SEP_RAN,dummy,sep_old.mov,14800,230\n\
+            damage=20\n\
+            time=50\n";
+        let placements = parse_placements(src);
+        assert_eq!(placements.len(), 2, "{placements:?}");
+        let bird = &placements[0];
+        let bounds = bird.props.iter().filter(|(key, _)| key == "bounds").collect::<Vec<_>>();
+        assert_eq!(bounds.len(), 1, "the strip the group authored, once");
+        assert_eq!(bounds[0].1, "16200,28600", "the group's own numbers, as the member's bounds");
+        for key in ["x_start", "x_end", "time_no_move", "time_relax", "time_rand", "offset", "direction"] {
+            assert!(
+                !bird.props.iter().any(|(k, _)| k == key),
+                "{key} is the generator's word, not the animal's property"
+            );
+        }
+        assert!(
+            bird.props.iter().any(|(k, v)| k == "damage" && v == "15"),
+            "what the entry writes itself stays its own"
+        );
+        assert_eq!(
+            placements[1].props.iter().filter(|(key, _)| key == "bounds").count(),
+            0,
+            "an entry after the block belongs to no group — RAN.01's vulture authored no box at all"
+        );
+        assert_eq!(
+            placements[1].props.iter().filter(|(key, _)| key == "time").count(),
+            1,
+            "and its own property lines are still its own"
+        );
+    }
+
+    /// A group's numbers never answer for the entry ABOVE the header:
+    /// ENA2's `TRASA` blocks and KARA.07's `KTRASA` ones sit between
+    /// their members, and this parser used to attach what followed the
+    /// header to the previous placement. A path block carries no patrol
+    /// strip, so it bounds nothing.
+    #[test]
+    fn a_group_block_answers_its_member_and_never_the_entry_above() {
+        let src = "2\n\
+            EBECZKA,dummy,beczk_lf.mov,1332,553\n\
+            damage=5\n\
+            TRASA\n\
+            f=0,-1800\n\
+            7 678,722;697,720;709,714;\n\
+            EBECZKA,dummy,beczk_rt.mov,0,0\n\
+            damage=6\n";
+        let placements = parse_placements(src);
+        assert_eq!(placements.len(), 2, "{placements:?}");
+        assert!(
+            !placements[0].props.iter().any(|(key, _)| key == "f"),
+            "the path word belongs to the block, not to the entry above it"
+        );
+        assert!(placements[0].props.iter().any(|(k, v)| k == "damage" && v == "5"), "its own properties stay");
+        assert_eq!(
+            placements[0].props.iter().filter(|(key, _)| key == "bounds").count(),
+            0,
+            "a path block authors no patrol strip"
+        );
+        assert!(placements[1].props.iter().any(|(k, v)| k == "damage" && v == "6"));
+    }
 
     /// ZARIA.01's rhino record, and TUNGA's shape of the same accident:
     /// an image written below an object's properties is that object's own

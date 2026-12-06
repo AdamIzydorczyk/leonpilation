@@ -1076,6 +1076,38 @@ fn the_levels_clouds_arrive_with_their_own_patrol_and_gait() {
     }
 }
 
+/// The birds of RAN.01's `ptaki.des` sit under generated `GEN_RAN`
+/// group blocks; each block authors one patrol strip (`x_start=`/
+/// `x_end=`) before its entry line, and that strip IS the member's
+/// bounds (the RAN.01 census answer 4, `objects::parse_placements`).
+/// Measured from the record: two blocks run 0..12250, three run
+/// 16200..28600; the vulture below the last block authored no box and
+/// gets none from this reading.
+#[test]
+fn a_generated_group_s_patrol_arrives_with_its_member() {
+    let Some((manifest, _dir)) = cooked("RAN.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let birds: Vec<_> = manifest.objects.iter().filter(|placed| placed.kind.eq_ignore_ascii_case("GPTAK_RA")).collect();
+    assert_eq!(birds.len(), 5, "ptaki.des: five entries under five GEN_RAN blocks");
+    let mut strips: Vec<[i32; 2]> =
+        birds.iter().map(|bird| bird.bounds.expect("the strip its own group authored")).collect();
+    strips.sort_unstable();
+    assert_eq!(
+        strips,
+        [[0, 12250], [0, 12250], [16200, 28600], [16200, 28600], [16200, 28600]],
+        "each member carries its own block's numbers, none carries another's"
+    );
+    let vulture = manifest
+        .objects
+        .iter()
+        .find(|placed| placed.kind.eq_ignore_ascii_case("SEP_RAN"))
+        .expect("the vulture is placed");
+    assert!(vulture.physics.is_some(), "its DANGER word answers its physics, as it always did");
+    assert_eq!(vulture.bounds, None, "and it is the level's one animal whose record authors no box");
+}
+
 /// `JUNCTION` — the hub between levels, which is not a level — is the
 /// record that writes `belka=none` and `sample=none`: the authored word
 /// for "this level draws no belt" and "this level has no sounds", the

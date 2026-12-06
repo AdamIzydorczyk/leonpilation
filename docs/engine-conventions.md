@@ -163,6 +163,19 @@ animals their own records wrote — KARA.07's six grasshoppers, TUNGA2.12's four
 SADES.06's slug and worm, LONA.05's spring animal: their acceptance weighs them, dated in
 docs/JOURNAL.md.
 
+A `bounds=` can be authored by a group, not only by the entry (the same census, answer 4):
+RAN.01's five `GPTAK_RA` sit under lone-token `GEN_RAN` blocks in `ptaki.des`, and each block
+writes its patrol strip once — `x_start=0 x_end=12250` — above the entry line it belongs to.
+`ll_cook::objects::parse_placements` reads that shape: the header opens a block, the block's
+lines answer to the entry below it (never to the entry above — that misreading used to hang a
+group's numbers on the previous placement), and its `x_start`/`x_end` are that member's bounds
+unless the entry authored its own. The generator's own start-up numbers
+(`time_no_move/time_relax/time_rand/offset/direction`) stay with the generator: they are not a
+walk law. ENA2's `TRASA`, KARA.07's `KTRASA` and TUNGA.11's `TUNTRAS` blocks share the shape,
+author no strip, and bound nothing. Measured: the ran-01 bundle is the only manifest that
+moves (five `bounds: None` → the authored strips), its load says `creatures alive: 184 → 189`;
+the accepted levels carry no group blocks and their loads, goldens and recipes did not move.
+
 The one extension is authored **swimmers** (`RYBA`): they carry `F`/`T`/`G` plus a DANGER flag —
 the cook extracts physics from DANGER states too, not only `BY_X` — but no `bounds=`, because the
 pond owns them. Their art (a ripple ellipse at every frame's bottom; grow → leap → turn → dive)

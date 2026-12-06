@@ -10,6 +10,40 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — a patrol a group authors belongs to its member
+
+RAN.01's birds pass the creature test and fail for want of a box — and
+their box IS authored, just not on the entry. `ptaki.des` puts each of
+the five `GPTAK_RA` under a lone-token `GEN_RAN` header whose parameter
+block writes the patrol strip once (`x_start=0 x_end=12250`, and
+16200..28600 for the last three) above the entry line it belongs to.
+The parser knew only comma-headed records, so the block's lines fell
+onto the placement ABOVE the header — one bird carried another group's
+numbers, and none carried its own. DECIDED (the RAN.01 census answer 4,
+docs/roadmap/v0.3-0.9.md): a group block answers for the entry below it,
+and what it authors as a patrol — `x_start`/`x_end` — is that member's
+`bounds=`, unless the entry wrote one of its own; the generator's
+start-up numbers (`time_no_move/time_relax/time_rand/offset/direction`)
+stay with the generator, because they say when a group starts moving,
+not how one animal walks. The same shape heads ENA2's `TRASA`,
+KARA.07's `KTRASA` and TUNGA.11's `TUNTRAS` blocks — path blocks, no
+strip, nothing bounded — and their parsing is unchanged in outcome. The
+vulture under the last block authored no box and gets none from this
+reading: its answer is the air (census answer 4, landed in the engine).
+
+MEASURED: ran-01's manifest is the only one that moves — five
+`bounds: None` become the authored strips — and its load says
+`creatures alive: 184 → 189`. ZARIA.01's and ZARIA.02's records carry
+no group blocks; their loads (7 with 3 in the water, 12), goldens and
+accept recipes are byte-identical. Pinned by
+`objects::tests::the_patrol_a_group_authors_is_its_member_bounds`,
+`objects::tests::a_group_block_answers_its_member_and_never_the_entry_above`
+and `cook_e2e::a_generated_group_s_patrol_arrives_with_its_member`
+(each member carries its own block's numbers, none another's). The
+law as shipped is docs/engine-conventions.md §A creature is a creature
+exactly when the level authored one. No `FORMAT_VERSION` move: `bounds`
+is a field the manifest already carries; only its values arrived.
+
 ## 2026-12-06 — a gait a script commands is what moves its body
 
 RAN.01's census counted 184 animals in one file and the load said
