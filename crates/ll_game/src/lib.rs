@@ -2414,6 +2414,7 @@ mod tests {
             attached_to: None,
             plane: None,
             params: vec![],
+            lions_own: false,
         }
     }
     /// ZARIA.01 says which of its planes its own animals ride:

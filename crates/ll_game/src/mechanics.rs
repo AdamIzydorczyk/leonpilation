@@ -929,6 +929,7 @@ mod tests {
             attached_to: None,
             plane: None,
             params: vec![stop],
+            lions_own: false,
         }
     }
 
@@ -953,6 +954,7 @@ mod tests {
             attached_to: None,
             plane: None,
             params: vec![],
+            lions_own: false,
         }
     }
 
@@ -983,6 +985,7 @@ mod tests {
             attached_to: None,
             plane: None,
             params: vec![],
+            lions_own: false,
         })
         .collect()
     }

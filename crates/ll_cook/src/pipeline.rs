@@ -1271,6 +1271,8 @@ fn bake_objects(
                 .find(|(_, other)| other.kind.eq_ignore_ascii_case(&placed.kind))
                 .or_else(|| placements.iter().find(|(_, other)| other.kind.eq_ignore_ascii_case("BAL")))
                 .map_or(0, |(plane, _)| *plane);
+            let mut placed = placed;
+            placed.lions_own = true;
             placements.push((plane, placed));
         }
     } else if let Some(name) = own_record {
@@ -1471,6 +1473,7 @@ fn bake_objects(
             attached_to: placed.attached_to.map(|(left, top)| PointI32 { left, top }),
             plane: Some(plane),
             params: placed.params,
+            lions_own: placed.lions_own,
         });
     }
     // Backdrop pictures first so actors draw on top of them.

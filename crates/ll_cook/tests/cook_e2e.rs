@@ -1148,6 +1148,7 @@ fn the_lions_own_record_places_his_balloon() {
     };
     let mount =
         manifest.objects.iter().find(|object| object.kind == "BAL_RAN").expect("the lion's own balloon is placed");
+    assert!(mount.lions_own, "and the bundle says HIS record placed it — the engine asks who, not what shape");
     assert_eq!((mount.pos.left, mount.pos.top), (14520, 210), "lewran.des verbatim");
     assert_eq!(mount.plane, Some(2), "it rides the plane the level gives its own balloons");
     assert!(!mount.anims.is_empty(), "and it is baked like any other placement — `balon.mov` is a still balloon");

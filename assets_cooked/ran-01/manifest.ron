@@ -1,5 +1,5 @@
 (
-    format_version: 41,
+    format_version: 42,
     level: (
         name: "RAN.01",
         world_size: (
@@ -43109,6 +43109,7 @@
             attached_to: None,
             plane: Some(2),
             params: [],
+            lions_own: true,
         ),
     ],
     ground: (

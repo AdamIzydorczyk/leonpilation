@@ -951,6 +951,7 @@ mod tests {
                 attached_to: None,
                 plane: Some(2),
                 params: Vec::new(),
+                lions_own: false,
             },
             PlacedObject {
                 kind: "POCISK".into(),
@@ -969,6 +970,7 @@ mod tests {
                 attached_to: Some(pt(2120, 200)),
                 plane: Some(2),
                 params: Vec::new(),
+                lions_own: false,
             },
         ];
         let fruit = ThrowRecord::find(&objects, "POCISK", &Tunables::default()).expect("the level places fruit");

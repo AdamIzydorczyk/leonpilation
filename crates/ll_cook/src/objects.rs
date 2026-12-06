@@ -94,6 +94,13 @@ pub struct Placement {
     /// reference build reads the first of these the same way ("the mat
     /// belongs under the rhino, not at the world corner", PR-95).
     pub attached_to: Option<(i32, i32)>,
+    /// Set by the cooker on lines read from the level's LION descriptor
+    /// — the fourth `lew=` field (RAN.01's `lewran.des`, the balloon he
+    /// rides; the RAN.01 census answer 5). Nothing in a placement line
+    /// says where its line came from; only the cook knows, and the
+    /// engine asks who placed the balloon rather than guessing it from
+    /// a shape a backdrop's balloon would answer too.
+    pub lions_own: bool,
 }
 
 // One placement record, one pass, including the two offsets the
@@ -195,6 +202,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         params: Vec::new(),
                         from_group: None,
                         attached_to,
+                        lions_own: false,
                     });
                 }
             }
@@ -214,6 +222,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         params: Vec::new(),
                         from_group: None,
                         attached_to: None,
+                        lions_own: false,
                     });
                 }
             }
@@ -265,6 +274,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         params,
                         from_group: None,
                         attached_to,
+                        lions_own: false,
                     });
                 }
             }

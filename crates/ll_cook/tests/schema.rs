@@ -129,6 +129,10 @@ fn sample() -> Manifest {
             attached_to: Some(PointI32 { left: 1700, top: 600 }),
             plane: None,
             params: vec![1308],
+            // Carried true here on purpose: the word must survive the
+            // round trip, and false is the skip-if-default that would
+            // ship it untested.
+            lions_own: true,
         }],
         ground: Ground {
             polylines: vec![vec![PointI32 { left: -100, top: 1500 }, PointI32 { left: 3000, top: 1500 }]],

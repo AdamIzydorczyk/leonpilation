@@ -55,6 +55,7 @@ fn ladder() -> PlacedObject {
         attached_to: None,
         plane: None,
         params: vec![],
+        lions_own: false,
     }
 }
 

@@ -130,7 +130,14 @@ use serde::{Deserialize, Serialize};
 /// stays three). Measured: six bundles carry records — RAN.01 1,
 /// ENA.03 1, SADES.06 6, TUNGA2.12 4, KARA.07 3, KADMAR.07 1 — and
 /// the other seven carry none.
-pub const FORMAT_VERSION: u32 = 41;
+/// 42: `lions_own` on a placement — true when the level's LION
+/// descriptor (the fourth `lew=` field) placed it (the RAN.01 census
+/// answer 5, 2026-12-06). RAN.01's `lewran.des` places his balloon,
+/// `BAL_RAN,dummy,balon.mov,14520,210`; the engine must know that one
+/// is the balloon his chain walks to, and a backdrop's still balloon
+/// answers the same shape and is not his. An addition:
+/// `#[serde(default)]`, so only the marked placements carry the word.
+pub const FORMAT_VERSION: u32 = 42;
 
 /// How a level runs the engine's generic machines — the law a level authors
 /// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
@@ -992,6 +999,15 @@ pub struct PlacedObject {
     /// what they mean is per kind, and the engine says which.
     #[serde(default)]
     pub params: Vec<i32>,
+    /// True when the level's LION descriptor placed this — the fourth
+    /// `lew=` field (RAN.01's `lewran.des`: `BAL_RAN,dummy,balon.mov,
+    /// 14520,210`, the balloon he rides; the RAN.01 census answer 5).
+    /// The engine asks who placed a thing rather than guessing it from
+    /// a shape: his chain walks to the balloon HIS record named, and a
+    /// still balloon of the backdrop answers the same shape and is not
+    /// his. Nothing else in the level is asked for it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lions_own: bool,
 }
 
 /// One authored interface element (the level's `belka.des` belt):
