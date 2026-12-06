@@ -2226,7 +2226,7 @@ mod tests {
         assert_eq!(short.iter().map(|piece| piece.1).sum::<u32>(), 4);
     }
     /// Which row of the strip's repeat a column tiling shows at height
-    /// `y` inside the column's box.
+    /// `height` inside the column's box.
     fn column_row_at(pieces: &[(u32, u32, f32)], height: u32) -> u32 {
         pieces
             .iter()

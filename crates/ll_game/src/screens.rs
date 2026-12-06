@@ -76,8 +76,8 @@ pub(crate) fn screen_rows(screen: menu::Screen) -> usize {
 fn up(renderer: &mut ll_render::Renderer, name: &str, composed: &menu::Composed) -> Paint {
     Paint {
         tex: renderer.upload_rgba(name, composed.width as u32, composed.height as u32, &composed.rgba),
-        w: composed.width as u32,
-        h: composed.height as u32,
+        width: composed.width as u32,
+        height: composed.height as u32,
         anchor: composed.anchor,
     }
 }
@@ -200,7 +200,7 @@ fn screen_paint(renderer: &mut ll_render::Renderer, art: &menu::Art) -> ScreenPa
             }
             let tex =
                 renderer.upload_rgba(if empty { "menu-bar-empty" } else { "menu-bar-full" }, w as u32, h as u32, &rgba);
-            Some(Paint { tex, w: w as u32, h: h as u32, anchor: [0, 0] })
+            Some(Paint { tex, width: w as u32, height: h as u32, anchor: [0, 0] })
         };
         Some((copy(false)?, copy(true)?))
     });
@@ -226,8 +226,8 @@ fn screen_paint(renderer: &mut ll_render::Renderer, art: &menu::Art) -> ScreenPa
             .map(|l| {
                 l.as_ref().map(|(rgba, w, h)| Paint {
                     tex: renderer.upload_rgba("menu-opt-authored", *w as u32, *h as u32, rgba),
-                    w: *w as u32,
-                    h: *h as u32,
+                    width: *w as u32,
+                    height: *h as u32,
                     // Not the sheet's centring law but the FORM's: every
                     // label the form spells ends at `menu::OPTION_LABEL_EDGE`
                     // (measured from its record), so the authored label is
@@ -368,8 +368,8 @@ impl Game {
             let (sx, sy) = (band.left + pt[0] * band.scale, band.top + pt[1] * band.scale);
             sprites.push(Sprite {
                 tex: p.tex,
-                src: [0, 0, p.w, p.h],
-                dst: [sx - p.anchor[0] as f32, sy - p.anchor[1] as f32, p.w as f32, p.h as f32],
+                src: [0, 0, p.width, p.height],
+                dst: [sx - p.anchor[0] as f32, sy - p.anchor[1] as f32, p.width as f32, p.height as f32],
                 mode: SpriteMode::Normal,
             });
         }
@@ -497,8 +497,12 @@ impl Game {
                 // column's edge, not the sheet spot behind it.
                 if let Some(p) = s.option_labels.get(k).and_then(|p| p.as_ref()) {
                     let e = menu::OPTION_LABEL_EDGE;
-                    let rect =
-                        (e[0] as f32 - p.anchor[0] as f32, e[1] as f32 - p.anchor[1] as f32, p.w as f32, p.h as f32);
+                    let rect = (
+                        e[0] as f32 - p.anchor[0] as f32,
+                        e[1] as f32 - p.anchor[1] as f32,
+                        p.width as f32,
+                        p.height as f32,
+                    );
                     if inside(rect, pt) {
                         return Some(k);
                     }
@@ -893,7 +897,7 @@ impl Game {
     ) {
         let (Some(full), Some(empty)) = (screen.bar_full.as_ref(), screen.bar_empty.as_ref()) else { return };
         let [tx0, tx1, ty] = menu::OPTION_TRACKS[track];
-        let (wide, h) = (full.w as i32, menu::OPTION_BAR_H);
+        let (wide, h) = (full.width as i32, menu::OPTION_BAR_H);
         let (fill, y) = (menu::slider_fill(level, tx0, tx1).min(wide), ty - h / 2);
         let quad = |paint: &Paint, src: i32, at: i32, span: i32| Sprite {
             tex: paint.tex,
@@ -974,14 +978,14 @@ impl Game {
             // one pair's frames serve every row of their kind and the
             // form's lettering stays exactly where it was drawn.
             Some(p) => {
-                let centre = -p.anchor[1] + p.h as i32 / 2;
+                let centre = -p.anchor[1] + p.height as i32 / 2;
                 place(sprites, p, band, [0, spot[1] - centre]);
             }
             None => {
                 if let Some(l) = sheet
                     && (!cue.asked || cue.blink)
                 {
-                    place_label(sprites, l, band, [spot[0], spot[1] - (l.h as i32 / 2)], false);
+                    place_label(sprites, l, band, [spot[0], spot[1] - (l.height as i32 / 2)], false);
                 }
             }
         }
@@ -1047,7 +1051,7 @@ fn level_of(value: OptionValue) -> u32 {
 /// The rectangle an anchored picture covers on the map: the record's
 /// own place, exactly as `place` draws it.
 pub(crate) fn art_rect(piece: &Paint) -> (f32, f32, f32, f32) {
-    (-piece.anchor[0] as f32, -piece.anchor[1] as f32, piece.w as f32, piece.h as f32)
+    (-piece.anchor[0] as f32, -piece.anchor[1] as f32, piece.width as f32, piece.height as f32)
 }
 
 /// The rectangle a sheet label covers in a missing picture's place —
@@ -1055,7 +1059,7 @@ pub(crate) fn art_rect(piece: &Paint) -> (f32, f32, f32, f32) {
 /// exactly as `place_label` draws it.
 fn sheet_rect(piece: &Paint, spot: [i32; 2], below: bool) -> (f32, f32, f32, f32) {
     let top = if below { spot[1] as f32 + 6.0 } else { spot[1] as f32 };
-    (spot[0] as f32 - piece.w as f32 * 0.5, top, piece.w as f32, piece.h as f32)
+    (spot[0] as f32 - piece.width as f32 * 0.5, top, piece.width as f32, piece.height as f32)
 }
 
 /// The rectangle a screen word's ART covers, exactly as
@@ -1063,14 +1067,19 @@ fn sheet_rect(piece: &Paint, spot: [i32; 2], below: bool) -> (f32, f32, f32, f32
 /// word's middle stands on the row's spot. A screen's hit test and its
 /// picture come from one place.
 pub(crate) fn word_rect(piece: &Paint, spot: [i32; 2]) -> (f32, f32, f32, f32) {
-    let dy = spot[1] - (-piece.anchor[1] + piece.h as i32 / 2);
-    (-piece.anchor[0] as f32, (-piece.anchor[1] + dy) as f32, piece.w as f32, piece.h as f32)
+    let dy = spot[1] - (-piece.anchor[1] + piece.height as i32 / 2);
+    (-piece.anchor[0] as f32, (-piece.anchor[1] + dy) as f32, piece.width as f32, piece.height as f32)
 }
 
 /// …and the rectangle a SHEET word covers where a record does not —
 /// centred on the same spot, as the same drawer stands it.
 fn sheet_word_rect(piece: &Paint, spot: [i32; 2]) -> (f32, f32, f32, f32) {
-    (spot[0] as f32 - piece.w as f32 * 0.5, spot[1] as f32 - piece.h as f32 * 0.5, piece.w as f32, piece.h as f32)
+    (
+        spot[0] as f32 - piece.width as f32 * 0.5,
+        spot[1] as f32 - piece.height as f32 * 0.5,
+        piece.width as f32,
+        piece.height as f32,
+    )
 }
 
 /// Place one uploaded picture at a spot on the map's 320×200 band,
@@ -1081,12 +1090,12 @@ fn place(sprites: &mut Vec<Sprite>, piece: &Paint, band: &Band, spot: [i32; 2]) 
     let (sx, sy) = (band.left + spot[0] as f32 * band.scale, band.top + spot[1] as f32 * band.scale);
     sprites.push(Sprite {
         tex: piece.tex,
-        src: [0, 0, piece.w, piece.h],
+        src: [0, 0, piece.width, piece.height],
         dst: [
             sx - piece.anchor[0] as f32 * band.scale,
             sy - piece.anchor[1] as f32 * band.scale,
-            piece.w as f32 * band.scale,
-            piece.h as f32 * band.scale,
+            piece.width as f32 * band.scale,
+            piece.height as f32 * band.scale,
         ],
         mode: SpriteMode::Normal,
     });
@@ -1100,8 +1109,13 @@ fn place_label(sprites: &mut Vec<Sprite>, piece: &Paint, band: &Band, spot: [i32
     let top = if below { sy + 6.0 * band.scale } else { sy };
     sprites.push(Sprite {
         tex: piece.tex,
-        src: [0, 0, piece.w, piece.h],
-        dst: [sx - piece.w as f32 * band.scale * 0.5, top, piece.w as f32 * band.scale, piece.h as f32 * band.scale],
+        src: [0, 0, piece.width, piece.height],
+        dst: [
+            sx - piece.width as f32 * band.scale * 0.5,
+            top,
+            piece.width as f32 * band.scale,
+            piece.height as f32 * band.scale,
+        ],
         mode: SpriteMode::Normal,
     });
 }
@@ -1141,7 +1155,10 @@ mod tests {
         for (j, w) in first.words.iter().enumerate() {
             let want = menu::label(&menu::CORNERS[j].word().to_uppercase(), 2).expect("the sheet spells the corners");
             assert_eq!(
-                (usize::from(u16::try_from(w.label.w).unwrap()), usize::from(u16::try_from(w.label.h).unwrap())),
+                (
+                    usize::from(u16::try_from(w.label.width).unwrap()),
+                    usize::from(u16::try_from(w.label.height).unwrap())
+                ),
                 (want.width, want.height),
                 "and each fallback label is that corner's own word"
             );
@@ -1182,7 +1199,7 @@ mod tests {
     /// drift from is where `place`/`place_label`/`draw_word_pair`
     /// stand the picture, not what any adapter uploaded.
     fn art(w: u32, h: u32, anchor: [i32; 2]) -> Paint {
-        Paint { tex: ll_render::TexId::zero(), w, h, anchor }
+        Paint { tex: ll_render::TexId::zero(), width: w, height: h, anchor }
     }
     /// The ONE empty screen paint: every part present at zero size, so
     /// it answers nothing anywhere and a test may stand one real thing
@@ -1440,7 +1457,8 @@ mod tests {
         // The invitation's word end — the drawn word below the arrow's
         // head, part of the same ask, not a separate one.
         let word = paint.arrows[0].start.as_ref().expect("the chapter's invitation is its record's");
-        m.pointer = Some([-word.anchor[0] as f32 + word.w as f32 - 3.0, -word.anchor[1] as f32 + word.h as f32 - 3.0]);
+        m.pointer =
+            Some([-word.anchor[0] as f32 + word.width as f32 - 3.0, -word.anchor[1] as f32 + word.height as f32 - 3.0]);
         Game::pointer_ask(m, Some(&paint), &[0]);
         assert_eq!(m.held_ask, Some(menu::Ask::Arrow(0)), "standing on the word is standing on the arrow");
         assert!(!m.corners && m.cursor == 0, "the held ask becomes the one cursor, on the arrow group");
@@ -1468,8 +1486,8 @@ mod tests {
         let want = [
             -standing.anchor[0] as f32 + menu::PRESS_SHIFT[0] as f32,
             -standing.anchor[1] as f32 + menu::PRESS_SHIFT[1] as f32,
-            standing.w as f32,
-            standing.h as f32,
+            standing.width as f32,
+            standing.height as f32,
         ];
         assert_eq!(pressed, want, "the press is the move down, colours unchanged");
         assert!(

@@ -11,30 +11,32 @@
 //!
 //! the count first, then that many triples; anything past the count is not
 //! read, and a triple whose numbers are missing keeps the zero the
-//! engine's record constructor wrote. One record is a VERTICAL wall: its
-//! `x`, its TOP `y`, and how far DOWN it runs (`len`, so the face covers
-//! `y..y+len`). The shipped set writes one triple per line and every file
+//! engine's record constructor wrote. One record is a VERTICAL wall: the
+//! three integers are its face, its TOP line and how far DOWN it runs, so
+//! the face covers `top..top+length` (the record's own column names are
+//! `x,y,len`, as the grammar above keeps them; `Blockade` carries the
+//! words). The shipped set writes one triple per line and every file
 //! carries exactly `1+3*count` integers; negative lengths also occur, and
-//! the engine's y test is an overlap of both ends symmetrically, so the
-//! face here is the span between `y` and `y+len` either way.
+//! the engine's line test is an overlap of both ends symmetrically, so the
+//! face here is the span between `top` and `top+length` either way.
 
 use crate::error::{FormatError, Result};
 
 /// One `blokady` record, exactly as written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Blockade {
-    /// The face: a vertical barrier at this world x.
-    pub x: i32,
-    /// Its top y (y down).
-    pub y: i32,
-    /// How far down it runs from `y`.
-    pub len: i32,
+    /// The face: the world across it stands at.
+    pub face: i32,
+    /// Its top line (the line grows down).
+    pub top: i32,
+    /// How far down it runs from `top`.
+    pub length: i32,
 }
 
 /// The wall the record covers: `(x, top, bottom)`, sign-normalised.
 pub fn face(b: &Blockade) -> (i32, i32, i32) {
-    let (lo, hi) = if b.len < 0 { (b.y + b.len, b.y) } else { (b.y, b.y + b.len) };
-    (b.x, lo, hi)
+    let (lo, hi) = if b.length < 0 { (b.top + b.length, b.top) } else { (b.top, b.top + b.length) };
+    (b.face, lo, hi)
 }
 
 /// Every record the file declares. Err only when the file is not a
@@ -51,9 +53,9 @@ pub fn parse(text: &str) -> Result<Vec<Blockade>> {
     let mut out = Vec::with_capacity(count as usize);
     for _ in 0..count {
         out.push(Blockade {
-            x: numbers.next().unwrap_or(0),
-            y: numbers.next().unwrap_or(0),
-            len: numbers.next().unwrap_or(0),
+            face: numbers.next().unwrap_or(0),
+            top: numbers.next().unwrap_or(0),
+            length: numbers.next().unwrap_or(0),
         });
     }
     Ok(out)
@@ -113,7 +115,7 @@ mod tests {
         let text = "6\n0,0,700\n2240,0,700\n1299,341,118\n1462,244,28\n1540,194,27\n1620,0,200\n";
         let walls = parse(text).expect("a blokady file");
         assert_eq!(walls.len(), 6, "the count it declares, no more");
-        assert_eq!(walls[2], Blockade { x: 1299, y: 341, len: 118 });
+        assert_eq!(walls[2], Blockade { face: 1299, top: 341, length: 118 });
         assert_eq!(face(&walls[2]), (1299, 341, 459), "the face it covers");
     }
 
@@ -124,12 +126,12 @@ mod tests {
         let walls = parse(" 2 100,300,50 \n 200\n400 \n").expect("a stream of numbers");
         assert_eq!(
             walls,
-            vec![Blockade { x: 100, y: 300, len: 50 }, Blockade { x: 200, y: 400, len: 0 }],
+            vec![Blockade { face: 100, top: 300, length: 50 }, Blockade { face: 200, top: 400, length: 0 }],
             "two records, the second with no length"
         );
         assert!(parse("\n").is_err(), "no count is not a blokady file");
         assert_eq!(
-            face(&Blockade { x: 100, y: 500, len: -100 }),
+            face(&Blockade { face: 100, top: 500, length: -100 }),
             (100, 400, 500),
             "a negative length is the same face, read the other way"
         );

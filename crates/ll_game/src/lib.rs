@@ -2253,7 +2253,10 @@ mod tests {
         let m = zaria();
         let balloons = level_balloons(&m.objects);
         // The one east of the three rolling stones, at (1542,272).
-        let east = balloons.iter().find(|b| b.x > 1500.0 && b.y < 300.0).expect("the one past the rolling stones");
+        let east = balloons
+            .iter()
+            .find(|b| b.centre > 1500.0 && b.foot_line < 300.0)
+            .expect("the one past the rolling stones");
         let picture = object_picture_box(&m, &m.objects[east.src_index]).expect("its picture");
         assert_eq!((picture.2 - picture.0, picture.3 - picture.1), (24.0, 49.0), "a box he can be inside, not a point");
 
@@ -2261,7 +2264,7 @@ mod tests {
         // point is met by nothing: no surface of this level runs
         // within 60 px of it — the terrace is above it, the valley
         // floor 400 px below.
-        let (px, py) = (east.x + 10.0, east.y + 10.0);
+        let (px, py) = (east.centre + 10.0, east.foot_line + 10.0);
         let at_point = ground_at(&m, px);
         assert!(at_point.iter().all(|y| (y - py).abs() > 60.0), "nothing stands at the point: {at_point:?}");
         // …and the surface the PICTURE hangs under ends one body's
@@ -2637,7 +2640,7 @@ mod tests {
             &falls,
             &mut hidden,
         );
-        let waiting: Vec<(i32, i32)> = wet.iter().map(|b| (b.x as i32, b.y as i32)).collect();
+        let waiting: Vec<(i32, i32)> = wet.iter().map(|b| (b.centre as i32, b.foot_line as i32)).collect();
         assert_eq!(waiting, vec![(1270, 460), (990, 608)], "in the water, they wait");
         assert_eq!(dry.len(), 4, "the four that hang in the air hang there");
         assert_eq!(hidden.len(), waiting.len(), "and the object pipeline is told to stop drawing them");

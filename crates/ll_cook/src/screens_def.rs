@@ -83,8 +83,8 @@ pub(crate) fn bake(
                     .map(|e| ScreenEntry {
                         kind: e.kind.clone(),
                         value: e.value.clone(),
-                        left: e.x,
-                        top: e.y,
+                        left: e.left,
+                        top: e.top,
                         file: e.file.clone(),
                         arg: e.arg,
                     })

@@ -31,7 +31,8 @@
 use crate::error::{FormatError, Result};
 
 /// One line of a menu definition, its fields as written. `value` is the
-/// single name for a one-name line; `x`/`y` the pair every other form
+/// single name for a one-name line; the record's `x`/`y` pair — read
+/// here as `left`/`top` — which every other form
 /// carries; `file` the named record; `arg` the trailing number. Fields
 /// a form does not carry stay `None` — they were not written.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,8 +40,8 @@ pub struct MnuEntry {
     /// The kind word before `=`: `background`, `button`, `key`, …
     pub kind: String,
     pub value: Option<String>,
-    pub x: i32,
-    pub y: i32,
+    pub left: i32,
+    pub top: i32,
     pub file: Option<String>,
     pub arg: Option<i32>,
 }
@@ -80,16 +81,16 @@ pub fn parse(text: &str) -> Result<MnuScreen> {
         let entry = match parts.len() {
             // `background=back.pcx` — one name, no place.
             1 if !parts[0].is_empty() => {
-                MnuEntry { kind, value: Some(parts[0].to_owned()), x: 0, y: 0, file: None, arg: None }
+                MnuEntry { kind, value: Some(parts[0].to_owned()), left: 0, top: 0, file: None, arg: None }
             }
             // `key=27,1`, `default=100,60` — a pair of plain numbers.
-            2 => MnuEntry { kind, value: None, x: number(parts[0])?, y: number(parts[1])?, file: None, arg: None },
+            2 => MnuEntry { kind, value: None, left: number(parts[0])?, top: number(parts[1])?, file: None, arg: None },
             // `static=0,0,pomoc00.seq` — a place and a record.
             3 => MnuEntry {
                 kind,
                 value: None,
-                x: number(parts[0])?,
-                y: number(parts[1])?,
+                left: number(parts[0])?,
+                top: number(parts[1])?,
                 file: Some(parts[2].to_owned()),
                 arg: None,
             },
@@ -97,8 +98,8 @@ pub fn parse(text: &str) -> Result<MnuScreen> {
             4 => MnuEntry {
                 kind,
                 value: None,
-                x: number(parts[0])?,
-                y: number(parts[1])?,
+                left: number(parts[0])?,
+                top: number(parts[1])?,
                 file: Some(parts[2].to_owned()),
                 arg: Some(number(parts[3])?),
             },
@@ -126,21 +127,21 @@ mod tests {
         assert_eq!(s.entries_of("mask").next().unwrap().value.as_deref(), Some("mask.pcm"));
         assert_eq!(
             s.entries_of("default").next().unwrap(),
-            &MnuEntry { kind: "default".into(), value: None, x: 100, y: 60, file: None, arg: None }
+            &MnuEntry { kind: "default".into(), value: None, left: 100, top: 60, file: None, arg: None }
         );
         assert_eq!(
             s.entries_of("arrow").next().unwrap(),
             &MnuEntry {
                 kind: "arrow".into(),
                 value: None,
-                x: 0,
-                y: 0,
+                left: 0,
+                top: 0,
                 file: Some("level01.seq".into()),
                 arg: Some(11),
             }
         );
         assert_eq!(s.entries_of("button").count(), 1);
-        assert_eq!(s.entries_of("key").next().unwrap().x, 27);
+        assert_eq!(s.entries_of("key").next().unwrap().left, 27);
         // The comment is dropped, and it is the ONLY line dropped: an
         // `.MNU` keeps every other line, in order.
         assert_eq!(s.entries.len(), 8);
@@ -156,7 +157,7 @@ mod tests {
         let s = parse(text).expect("the form parses");
         let vol = |kind: &str| {
             let e = s.entries_of(kind).next().unwrap();
-            (e.x, e.y, e.file.clone().unwrap(), e.arg.unwrap())
+            (e.left, e.top, e.file.clone().unwrap(), e.arg.unwrap())
         };
         assert_eq!(vol("_music_vol"), (199, 81, "scroll.seq".into(), 70));
         assert_eq!(vol("_sfx_vol"), (200, 101, "scroll.seq".into(), 71));

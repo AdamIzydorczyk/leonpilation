@@ -61,8 +61,8 @@ pub struct PlacedObject {
     pub class: String,
     /// Script/art fields as authored (`dummy,script.mov` or `name.seq`).
     pub art: Vec<String>,
-    pub x: i32,
-    pub y: i32,
+    pub left: i32,
+    pub top: i32,
     /// Properties from the following `key=value` lines.
     pub props: Vec<(String, String)>,
     /// True for entries authored at (0,0): attached to the previous entry.
@@ -124,7 +124,14 @@ pub fn parse_placement(text: &str) -> Result<PlacementDoc> {
             }
         };
         let is_child = x == 0 && y == 0 && !doc.entries.is_empty();
-        doc.entries.push(PlacedObject { class, art, x, y, props: Vec::new(), is_child_of_previous: is_child });
+        doc.entries.push(PlacedObject {
+            class,
+            art,
+            left: x,
+            top: y,
+            props: Vec::new(),
+            is_child_of_previous: is_child,
+        });
     }
     let placed = doc.entries.iter().filter(|e| !e.is_child_of_previous).count() as u32;
     if placed > declared {

@@ -747,8 +747,8 @@ mod tests {
             assert!(
                 (box_pop_seconds(&m.objects, b.src_index) - 0.35).abs() < 1e-6,
                 "the box at ({:.0},{:.0}) pops for its own 350 ms",
-                b.x,
-                b.y
+                b.centre,
+                b.foot_line
             );
         }
     }

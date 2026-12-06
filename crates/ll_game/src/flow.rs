@@ -547,7 +547,7 @@ impl Game {
         };
         let tex = renderer.upload_rgba("title", w, h, &img.into_raw());
         log::info!("the level's title card stands: {name} {png} at {w}x{h}");
-        self.run = RunState::TitleCard(TitleShow { tex, w, h, held: 0.0 });
+        self.run = RunState::TitleCard(TitleShow { tex, width: w, height: h, held: 0.0 });
     }
 
     /// The title card's frame: the still drawn into the whole window
@@ -556,7 +556,7 @@ impl Game {
     pub(crate) fn frame_title(&mut self, dt: f32) {
         let RunState::TitleCard(show) = &mut self.run else { return };
         show.held += dt;
-        let (tex, w, h) = (show.tex, show.w, show.h);
+        let (tex, w, h) = (show.tex, show.width, show.height);
         let over = show.held >= self.app.launch.title_beat;
         let (Some(window), Some(renderer), Some(surface)) =
             (self.app.window.clone(), &mut self.app.renderer, &self.app.surface)

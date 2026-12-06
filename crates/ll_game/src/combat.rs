@@ -835,7 +835,7 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
             a.set_timeline(tl, Tempo::LegacyHold);
             a.restart();
         }
-        log::info!("the balloon at ({:.0},{:.0}) pops: energy {:.0}", b.x, b.y, lion.energy());
+        log::info!("the balloon at ({:.0},{:.0}) pops: energy {:.0}", b.centre, b.foot_line, lion.energy());
     }
 }
 
@@ -867,7 +867,7 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
             // The last pick's pop has played out: the original wrote
             // `-1` into the box's own energy when it spent that charge,
             // and an object with no energy is gone.
-            log::info!("the question-mark box at ({:.0},{:.0}) is out of picks and goes", s.x, s.y);
+            log::info!("the question-mark box at ({:.0},{:.0}) is out of picks and goes", s.centre, s.foot_line);
             hidden.push(s.src_index);
         }
         if s.popping() {
@@ -897,8 +897,8 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
             Some(e) => {
                 log::info!(
                     "the question-mark box at ({:.0},{:.0}) opens: {} — energy {:.0}, {} lives",
-                    s.x,
-                    s.y,
+                    s.centre,
+                    s.foot_line,
                     e.label(),
                     lion.energy(),
                     *lives
@@ -909,7 +909,9 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
                     log::info!("the lion is under {} for {} steps ({:.1} s)", e.label(), powers.steps_left(e), secs);
                 }
             }
-            None => log::info!("the question-mark box at ({:.0},{:.0}) opens on nothing it can give", s.x, s.y),
+            None => {
+                log::info!("the question-mark box at ({:.0},{:.0}) opens on nothing it can give", s.centre, s.foot_line)
+            }
         }
     }
 }
@@ -948,7 +950,7 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
             continue;
         }
         c.turned = true;
-        *checkpoint = (c.x, c.y);
+        *checkpoint = (c.centre, c.foot_line);
         // And the sound its placement authored: this level's `KORONA`
         // line writes `sample=18`, whose row is `korona.wav` — the file
         // is named for the thing, exactly as the placement is.
@@ -967,7 +969,7 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
             a.set_timeline(tl, Tempo::Cycle(seconds));
             a.restart();
         }
-        log::info!("the crown at ({:.0},{:.0}) turns: a lost life comes back there", c.x, c.y);
+        log::info!("the crown at ({:.0},{:.0}) turns: a lost life comes back there", c.centre, c.foot_line);
     }
 }
 

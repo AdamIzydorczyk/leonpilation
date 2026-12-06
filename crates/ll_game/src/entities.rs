@@ -88,8 +88,8 @@ pub(crate) const BALLOON_ENERGY: f32 = 32.0;
 #[derive(Clone, Debug)]
 pub(crate) struct Balloon {
     pub(crate) src_index: usize,
-    pub(crate) x: f32,
-    pub(crate) y: f32,
+    pub(crate) centre: f32,
+    pub(crate) foot_line: f32,
     /// Whether it has popped, and the ticks of the pop state left to
     /// draw. The balloon's own hit point is its `pos` + (10,10), the
     /// offset the original's pickup code puts on it.
@@ -144,8 +144,8 @@ pub(crate) fn balloon_pop_seconds(objects: &[PlacedObject], i: usize, fallback: 
 #[derive(Clone, Debug)]
 pub(crate) struct SurpriseBox {
     pub(crate) src_index: usize,
-    pub(crate) x: f32,
-    pub(crate) y: f32,
+    pub(crate) centre: f32,
+    pub(crate) foot_line: f32,
     /// Picks left in this box, exactly as authored (`count=`), doubled
     /// when the game's difficulty word is set (`0x3e657: add ebx,ebx`).
     pub(crate) charges: u32,
@@ -208,7 +208,7 @@ pub(crate) fn level_balloons(objects: &[PlacedObject]) -> Vec<Balloon> {
         .iter()
         .enumerate()
         .filter(|(_, o)| o.kind.eq_ignore_ascii_case("BAL"))
-        .map(|(i, o)| Balloon { src_index: i, x: o.pos.left as f32, y: o.pos.top as f32, popped: None })
+        .map(|(i, o)| Balloon { src_index: i, centre: o.pos.left as f32, foot_line: o.pos.top as f32, popped: None })
         .collect()
 }
 
@@ -228,8 +228,8 @@ pub(crate) fn level_surprises(objects: &[PlacedObject], easy: bool) -> Vec<Surpr
             let authored = o.power.as_ref().map_or(0, |p| p.count.max(0) as u32);
             SurpriseBox {
                 src_index: i,
-                x: o.pos.left as f32,
-                y: o.pos.top as f32,
+                centre: o.pos.left as f32,
+                foot_line: o.pos.top as f32,
                 charges: if easy { authored * 2 } else { authored },
                 waiting: None,
             }
@@ -261,8 +261,8 @@ pub(crate) fn level_surprises(objects: &[PlacedObject], easy: bool) -> Vec<Surpr
 #[derive(Clone, Debug)]
 pub(crate) struct Crown {
     pub(crate) src_index: usize,
-    pub(crate) x: f32,
-    pub(crate) y: f32,
+    pub(crate) centre: f32,
+    pub(crate) foot_line: f32,
     /// Whether he has reached it. The record makes `A_TWIST` a state
     /// with NO way out — no gate, no transition line of its own — so
     /// once the meet has raised it, the crown's rows are what it is
@@ -293,7 +293,7 @@ pub(crate) fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
         .iter()
         .enumerate()
         .filter(|(_, o)| is_crown(o))
-        .map(|(i, o)| Crown { src_index: i, x: o.pos.left as f32, y: o.pos.top as f32, turned: false })
+        .map(|(i, o)| Crown { src_index: i, centre: o.pos.left as f32, foot_line: o.pos.top as f32, turned: false })
         .collect()
 }
 
@@ -796,7 +796,7 @@ mod tests {
     #[test]
     fn a_box_uses_one_pick_at_a_time_and_ends_after_its_last() {
         let pop = 0.35;
-        let mut box_ = SurpriseBox { src_index: 0, x: 680.0, y: 450.0, charges: 2, waiting: None };
+        let mut box_ = SurpriseBox { src_index: 0, centre: 680.0, foot_line: 450.0, charges: 2, waiting: None };
         box_.spend(pop);
         assert!(box_.popping(), "the meet starts its `A_WAIT`");
         assert_eq!(box_.charges, 1, "…and one pick is spent, not both");

@@ -826,7 +826,7 @@ fn bake_walls(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) 
     };
     let text = decode_text(payload(etapy_hd, &rec)?);
     let walls = blk::parse(&text).map_err(fmt_err("blokady"))?;
-    Ok(walls.into_iter().map(|b| Blockade { left: b.x, top: b.y, length: b.len }).collect())
+    Ok(walls.into_iter().map(|b| Blockade { left: b.face, top: b.top, length: b.length }).collect())
 }
 
 /// The module the level's `muzyka=` names, copied VERBATIM into the

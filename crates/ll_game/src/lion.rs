@@ -1001,7 +1001,7 @@ impl Water {
         probe_across >= self.left && probe_across <= self.right && probe_line >= self.top && probe_line <= self.bottom
     }
 
-    /// Whether one of the engine's fall columns takes the body at `x`,
+    /// Whether one of the engine's fall columns takes the body at `centre`,
     /// `foot_line` — see `Self::push_column` for the box and why it is lifted.
     ///
     /// A column is not a surface to stand in: it takes a body at rest in it

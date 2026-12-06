@@ -355,7 +355,7 @@ fn an_animal_meets_what_it_can_reach_and_throws_at_what_it_cannot() {
     let obj = bird();
     let reach = {
         let c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the bird is placed");
-        c.half_w + MELEE_REACH
+        c.half_width + MELEE_REACH
     };
 
     let mut close = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the bird is placed");

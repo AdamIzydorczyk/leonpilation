@@ -263,7 +263,7 @@ pub fn rest_frame(obj: &PlacedObject) -> usize {
     anim.timeline.iter().find(|(f, _, _)| *f != NO_ART_FRAME).map_or(anim.frame as usize, |(f, _, _)| *f)
 }
 
-/// The actor spawn: physics `y` at the rest frame's bottom line, so
+/// The actor spawn: the physics foot line at the rest frame's bottom line, so
 /// the resting draw (`foot_line - frame.height`) lands exactly at the
 /// authored `pos.top` — props and actors share one placement semantics.
 pub fn spawn_pos(obj: &PlacedObject, rest_frame_h: i32) -> (f32, f32) {
@@ -367,7 +367,7 @@ pub struct Creature {
     /// shape boxes it never wrote out numerically; what this engine
     /// uses is the drawn frame itself, inset 8 px so neighbouring art
     /// (a spider's legs) does not count as shoulders.
-    half_w: f32,
+    half_width: f32,
     top_off: f32,
 
     /// Life: the authored `energy=` (worm 20, spider 50, rhino 60 —
@@ -695,7 +695,7 @@ impl Creature {
             left_ground: None,
             swimmer,
             dir: -1.0,
-            half_w: ((rest_frame.0 - 16) / 2).max(8) as f32,
+            half_width: ((rest_frame.0 - 16) / 2).max(8) as f32,
             top_off: (rest_frame.1 - 4).max(8) as f32,
             hp: obj.energy.unwrap_or(20) as f32,
             damage: obj.damage.unwrap_or(0) as f32,
@@ -765,7 +765,7 @@ impl Creature {
     /// shoves, it does not hurt. He clears it by jumping over it, and
     /// the rectangle is only as wide as the creature's own drawn frame.
     pub fn body_box(&self) -> (f32, f32, f32, f32) {
-        (self.centre - self.half_w, self.foot_line - self.top_off, self.centre + self.half_w, self.foot_line)
+        (self.centre - self.half_width, self.foot_line - self.top_off, self.centre + self.half_width, self.foot_line)
     }
 
     /// Where its blow answers from while the attack runs: its own body,
@@ -874,7 +874,7 @@ impl Creature {
     pub fn throwing_hand(&self) -> (f32, f32) {
         let b = self.body_box();
         let dir = if self.facing == Facing::Right { 1.0 } else { -1.0 };
-        (self.centre + dir * self.half_w, b.1 + (b.3 - b.1) * 0.25)
+        (self.centre + dir * self.half_width, b.1 + (b.3 - b.1) * 0.25)
     }
 
     /// The point the throw this animal is making is aimed at: the middle

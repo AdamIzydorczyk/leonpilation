@@ -129,8 +129,9 @@ pub(crate) fn is_crown(obj: &PlacedObject) -> bool {
 /// file its own `blokady=` entry names (`zar.blk` for ZARIA.01 — the
 /// world's two faces, one wall inside the third waterfall's column from
 /// y=341 to 459, and three at the cliff top behind the boulders). What
-/// each covers is the record's own arithmetic: `x`, its top `y`, and how
-/// far down it runs. The engine has no walls of its own; a level that
+/// each covers is the record's own arithmetic: its face, its top line and
+/// how far down it runs (the record's three columns are `x,y,len`; the
+/// parsed record carries the words). The engine has no walls of its own; a level that
 /// names no file has none.
 pub(crate) fn level_walls(level: &LevelAssets) -> Vec<Wall> {
     level
@@ -139,7 +140,7 @@ pub(crate) fn level_walls(level: &LevelAssets) -> Vec<Wall> {
         .iter()
         .map(|b| {
             let (x, top, bottom) =
-                ll_format::blk::face(&ll_format::blk::Blockade { x: b.left, y: b.top, len: b.length });
+                ll_format::blk::face(&ll_format::blk::Blockade { face: b.left, top: b.top, length: b.length });
             Wall { face: x as f32, top: top as f32, bottom: bottom as f32 }
         })
         .collect()

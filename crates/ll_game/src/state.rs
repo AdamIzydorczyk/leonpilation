@@ -253,8 +253,8 @@ pub(crate) struct MenuFrame {
 /// exactly where the records would have placed it.
 pub(crate) struct Paint {
     pub(crate) tex: TexId,
-    pub(crate) w: u32,
-    pub(crate) h: u32,
+    pub(crate) width: u32,
+    pub(crate) height: u32,
     pub(crate) anchor: [i32; 2],
 }
 
@@ -374,8 +374,8 @@ impl ValuePaint {
 
 pub(crate) struct TitleShow {
     pub(crate) tex: TexId,
-    pub(crate) w: u32,
-    pub(crate) h: u32,
+    pub(crate) width: u32,
+    pub(crate) height: u32,
     pub(crate) held: f32,
 }
 

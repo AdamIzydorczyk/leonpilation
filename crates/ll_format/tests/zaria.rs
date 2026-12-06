@@ -250,7 +250,7 @@ fn level_des_and_placement_files() {
     assert_eq!(p.entries.len(), 3);
     assert_eq!(p.entries[0].class, "RYBA");
     assert_eq!(p.entries[0].props, vec![("damage".into(), "20".into())]);
-    assert_eq!(p.entries[1].x, 70);
+    assert_eq!(p.entries[1].left, 70);
     assert!(p.entries[2].is_child_of_previous);
 }
 
