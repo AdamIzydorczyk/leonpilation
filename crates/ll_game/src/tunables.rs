@@ -546,100 +546,100 @@ pub const LEVELS_FILE: &str = "config/levels.ron";
 /// The one door every layer walks: a name the table does not carry,
 /// or a value of the kind the name does not take, is an error out
 /// loud — refused, never guessed past.
-pub(crate) fn apply(t: &mut Tunables, name: &str, v: PropValue) -> Result<(), String> {
+pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Result<(), String> {
     let kind = TABLE
         .iter()
-        .find(|(n, _)| *n == name)
-        .map(|(_, k)| *k)
+        .find(|(property, _)| *property == name)
+        .map(|(_, kind)| *kind)
         .ok_or_else(|| format!("unknown property '{name}' — the table names it differently or not at all"))?;
     match (kind, name) {
-        ('f', "air_accel") => t.air_accel = v.as_f32(),
-        ('f', "air_intent") => t.air_intent = v.as_f32(),
-        ('f', "apex_hang") => t.apex_hang = v.as_f32(),
-        ('f', "apex_threshold") => t.apex_threshold = v.as_f32(),
-        ('f', "attack_cooldown") => t.attack_cooldown = v.as_f32(),
-        ('f', "balloon_energy") => t.balloon_energy = v.as_f32(),
-        ('i', "branch_hold_ticks") => t.branch_hold_ticks = v.as_i64()?,
-        ('i', "buffer_ticks") => t.buffer_ticks = v.as_i64()?,
-        ('f', "climb_mount_clear") => t.climb_mount_clear = v.as_f32(),
-        ('f', "climb_mount_reach") => t.climb_mount_reach = v.as_f32(),
-        ('f', "climb_pace_fallback_px_per_s") => t.climb_pace_fallback_px_per_s = v.as_f32(),
-        ('i', "coyote_ticks") => t.coyote_ticks = v.as_i64()?,
-        ('f', "dead_zone_view") => t.dead_zone_view = v.as_f32(),
-        ('f', "deflation_carry_view") => t.deflation_carry_view = v.as_f32(),
-        ('f', "deflation_carry_view_per_s") => t.deflation_carry_view_per_s = v.as_f32(),
-        ('f', "effect_seconds") => t.effect_seconds = v.as_f32(),
-        ('f', "energy_at_start") => t.energy_at_start = v.as_f32(),
-        ('f', "exit_ground_reach") => t.exit_ground_reach = v.as_f32(),
-        ('f', "fallback_state_seconds") => t.fallback_state_seconds = v.as_f32(),
-        ('i', "fight_buffer_ticks") => t.fight_buffer_ticks = v.as_i64()?,
-        ('f', "fling_drift_across") => t.fling_drift_across = v.as_f32(),
-        ('f', "fling_moment") => t.fling_moment = v.as_f32(),
-        ('f', "fling_velocity") => t.fling_velocity = v.as_f32(),
-        ('f', "flight_guard") => t.flight_guard = v.as_f32(),
-        ('f', "follow") => t.follow = v.as_f32(),
-        ('f', "ground_accel") => t.ground_accel = v.as_f32(),
-        ('f', "gravity_fall") => t.gravity_fall = v.as_f32(),
-        ('f', "gravity_rise") => t.gravity_rise = v.as_f32(),
-        ('f', "heard_at") => t.heard_at = v.as_f32(),
-        ('f', "heard_past") => t.heard_past = v.as_f32(),
-        ('i', "hit_grace_ticks") => t.hit_grace_ticks = v.as_i64()?,
-        ('f', "hit_impulse_up") => t.hit_impulse_up = v.as_f32(),
-        ('f', "hit_impulse_across") => t.hit_impulse_across = v.as_f32(),
-        ('f', "jump_cut") => t.jump_cut = v.as_f32(),
-        ('f', "jump_velocity") => t.jump_velocity = v.as_f32(),
-        ('f', "kilof_row_ms_scale") => t.kilof_row_ms_scale = v.as_f32(),
-        ('f', "lead_follow_rate") => t.lead_follow_rate = v.as_f32(),
-        ('f', "lead_full_v") => t.lead_full_v = v.as_f32(),
-        ('f', "lead_view") => t.lead_view = v.as_f32(),
-        ('f', "letdown_speedup") => t.letdown_speedup = v.as_f32(),
-        ('f', "lion_contact_damage") => t.lion_contact_damage = v.as_f32(),
-        ('f', "look_view") => t.look_view = v.as_f32(),
-        ('f', "max_fall") => t.max_fall = v.as_f32(),
-        ('i', "max_lives") => t.max_lives = whole("the life ceiling", v.as_i64()?)?,
-        ('f', "melee_reach") => t.melee_reach = v.as_f32(),
-        ('f', "offered_climb_floor_px_per_s") => t.offered_climb_floor_px_per_s = v.as_f32(),
-        ('f', "pit_respawn_margin") => t.pit_respawn_margin = v.as_f32(),
-        ('f', "plant_spring") => t.plant_spring = v.as_f32(),
-        ('f', "pour_reach") => t.pour_reach = v.as_f32(),
-        ('f', "pour_up") => t.pour_up = v.as_f32(),
-        ('f', "reach") => t.reach = v.as_f32(),
-        ('f', "rest_tol") => t.rest_tol = v.as_f32(),
-        ('f', "rhino_notice_px") => t.rhino_notice_px = v.as_f32(),
-        ('f', "roll_speed") => t.roll_speed = v.as_f32(),
-        ('f', "rope_bounce") => t.rope_bounce = v.as_f32(),
-        ('f', "run_speed") => t.run_speed = v.as_f32(),
-        ('f', "side") => t.side = v.as_f32(),
-        ('f', "smooth_rate") => t.smooth_rate = v.as_f32(),
-        ('f', "spring_start") => t.spring_start = v.as_f32(),
-        ('f', "spring_stop") => t.spring_stop = v.as_f32(),
-        ('i', "start_lives") => t.start_lives = whole("the starting life count", v.as_i64()?)?,
-        ('f', "step_tol") => t.step_tol = v.as_f32(),
-        ('f', "strike_end") => t.strike_end = v.as_f32(),
-        ('f', "strike_start") => t.strike_start = v.as_f32(),
-        ('f', "swimmer_leap_stretch") => t.swimmer_leap_stretch = v.as_f32(),
-        ('f', "throw_arm") => t.throw_arm = v.as_f32(),
-        ('f', "throw_range") => t.throw_range = v.as_f32(),
-        ('f', "throw_seconds") => t.throw_seconds = v.as_f32(),
-        ('f', "walk_cycle_seconds") => t.walk_cycle_seconds = v.as_f32(),
-        ('f', "walk_eps") => t.walk_eps = v.as_f32(),
-        ('f', "water_dive_damage") => t.water_dive_damage = v.as_f32(),
+        ('f', "air_accel") => props.air_accel = value.as_f32(),
+        ('f', "air_intent") => props.air_intent = value.as_f32(),
+        ('f', "apex_hang") => props.apex_hang = value.as_f32(),
+        ('f', "apex_threshold") => props.apex_threshold = value.as_f32(),
+        ('f', "attack_cooldown") => props.attack_cooldown = value.as_f32(),
+        ('f', "balloon_energy") => props.balloon_energy = value.as_f32(),
+        ('i', "branch_hold_ticks") => props.branch_hold_ticks = value.as_i64()?,
+        ('i', "buffer_ticks") => props.buffer_ticks = value.as_i64()?,
+        ('f', "climb_mount_clear") => props.climb_mount_clear = value.as_f32(),
+        ('f', "climb_mount_reach") => props.climb_mount_reach = value.as_f32(),
+        ('f', "climb_pace_fallback_px_per_s") => props.climb_pace_fallback_px_per_s = value.as_f32(),
+        ('i', "coyote_ticks") => props.coyote_ticks = value.as_i64()?,
+        ('f', "dead_zone_view") => props.dead_zone_view = value.as_f32(),
+        ('f', "deflation_carry_view") => props.deflation_carry_view = value.as_f32(),
+        ('f', "deflation_carry_view_per_s") => props.deflation_carry_view_per_s = value.as_f32(),
+        ('f', "effect_seconds") => props.effect_seconds = value.as_f32(),
+        ('f', "energy_at_start") => props.energy_at_start = value.as_f32(),
+        ('f', "exit_ground_reach") => props.exit_ground_reach = value.as_f32(),
+        ('f', "fallback_state_seconds") => props.fallback_state_seconds = value.as_f32(),
+        ('i', "fight_buffer_ticks") => props.fight_buffer_ticks = value.as_i64()?,
+        ('f', "fling_drift_across") => props.fling_drift_across = value.as_f32(),
+        ('f', "fling_moment") => props.fling_moment = value.as_f32(),
+        ('f', "fling_velocity") => props.fling_velocity = value.as_f32(),
+        ('f', "flight_guard") => props.flight_guard = value.as_f32(),
+        ('f', "follow") => props.follow = value.as_f32(),
+        ('f', "ground_accel") => props.ground_accel = value.as_f32(),
+        ('f', "gravity_fall") => props.gravity_fall = value.as_f32(),
+        ('f', "gravity_rise") => props.gravity_rise = value.as_f32(),
+        ('f', "heard_at") => props.heard_at = value.as_f32(),
+        ('f', "heard_past") => props.heard_past = value.as_f32(),
+        ('i', "hit_grace_ticks") => props.hit_grace_ticks = value.as_i64()?,
+        ('f', "hit_impulse_up") => props.hit_impulse_up = value.as_f32(),
+        ('f', "hit_impulse_across") => props.hit_impulse_across = value.as_f32(),
+        ('f', "jump_cut") => props.jump_cut = value.as_f32(),
+        ('f', "jump_velocity") => props.jump_velocity = value.as_f32(),
+        ('f', "kilof_row_ms_scale") => props.kilof_row_ms_scale = value.as_f32(),
+        ('f', "lead_follow_rate") => props.lead_follow_rate = value.as_f32(),
+        ('f', "lead_full_v") => props.lead_full_v = value.as_f32(),
+        ('f', "lead_view") => props.lead_view = value.as_f32(),
+        ('f', "letdown_speedup") => props.letdown_speedup = value.as_f32(),
+        ('f', "lion_contact_damage") => props.lion_contact_damage = value.as_f32(),
+        ('f', "look_view") => props.look_view = value.as_f32(),
+        ('f', "max_fall") => props.max_fall = value.as_f32(),
+        ('i', "max_lives") => props.max_lives = whole("the life ceiling", value.as_i64()?)?,
+        ('f', "melee_reach") => props.melee_reach = value.as_f32(),
+        ('f', "offered_climb_floor_px_per_s") => props.offered_climb_floor_px_per_s = value.as_f32(),
+        ('f', "pit_respawn_margin") => props.pit_respawn_margin = value.as_f32(),
+        ('f', "plant_spring") => props.plant_spring = value.as_f32(),
+        ('f', "pour_reach") => props.pour_reach = value.as_f32(),
+        ('f', "pour_up") => props.pour_up = value.as_f32(),
+        ('f', "reach") => props.reach = value.as_f32(),
+        ('f', "rest_tol") => props.rest_tol = value.as_f32(),
+        ('f', "rhino_notice_px") => props.rhino_notice_px = value.as_f32(),
+        ('f', "roll_speed") => props.roll_speed = value.as_f32(),
+        ('f', "rope_bounce") => props.rope_bounce = value.as_f32(),
+        ('f', "run_speed") => props.run_speed = value.as_f32(),
+        ('f', "side") => props.side = value.as_f32(),
+        ('f', "smooth_rate") => props.smooth_rate = value.as_f32(),
+        ('f', "spring_start") => props.spring_start = value.as_f32(),
+        ('f', "spring_stop") => props.spring_stop = value.as_f32(),
+        ('i', "start_lives") => props.start_lives = whole("the starting life count", value.as_i64()?)?,
+        ('f', "step_tol") => props.step_tol = value.as_f32(),
+        ('f', "strike_end") => props.strike_end = value.as_f32(),
+        ('f', "strike_start") => props.strike_start = value.as_f32(),
+        ('f', "swimmer_leap_stretch") => props.swimmer_leap_stretch = value.as_f32(),
+        ('f', "throw_arm") => props.throw_arm = value.as_f32(),
+        ('f', "throw_range") => props.throw_range = value.as_f32(),
+        ('f', "throw_seconds") => props.throw_seconds = value.as_f32(),
+        ('f', "walk_cycle_seconds") => props.walk_cycle_seconds = value.as_f32(),
+        ('f', "walk_eps") => props.walk_eps = value.as_f32(),
+        ('f', "water_dive_damage") => props.water_dive_damage = value.as_f32(),
         _ => return Err(format!("the table and this match disagree about '{name}' — a defect in this file")),
     }
     Ok(())
 }
 
 /// Counts a run counts from (lives) are whole and not negative.
-fn whole(what: &str, v: i64) -> Result<u32, String> {
-    i32::try_from(v).map(|_| v as u32).map_err(|_| format!("{what} is a small whole number, not {v}"))
+fn whole(what: &str, value: i64) -> Result<u32, String> {
+    i32::try_from(value).map(|_| value as u32).map_err(|_| format!("{what} is a small whole number, not {value}"))
 }
 
 /// Apply a whole layer, in name order, refusing the whole layer if
 /// any name in it is refused — the honoured-whole-or-refused-whole
 /// law the launch file already holds.
-pub(crate) fn apply_layer(t: &mut Tunables, layer: &BTreeMap<String, PropValue>) -> Result<(), String> {
+pub(crate) fn apply_layer(props: &mut Tunables, layer: &BTreeMap<String, PropValue>) -> Result<(), String> {
     for (name, v) in layer {
-        apply(t, name, *v)?;
+        apply(props, name, *v)?;
     }
     Ok(())
 }
@@ -673,9 +673,9 @@ pub(crate) fn read_level_file(slug: &str) -> Result<BTreeMap<String, PropValue>,
 /// (RON like every readable data file here; the table IS the field
 /// list, and a name outside it is refused).
 fn parse_properties(text: &str) -> Result<BTreeMap<String, PropValue>, String> {
-    let raw: BTreeMap<String, PropValue> = ron::from_str(text).map_err(|e| format!("properties: {e}"))?;
+    let raw: BTreeMap<String, PropValue> = ron::from_str(text).map_err(|cause| format!("properties: {cause}"))?;
     for name in raw.keys() {
-        if !TABLE.iter().any(|(n, _)| n == name) {
+        if !TABLE.iter().any(|(property, _)| property == name) {
             return Err(format!(
                 "properties: unknown property '{name}' — the table names it differently or not at all"
             ));
@@ -687,10 +687,11 @@ fn parse_properties(text: &str) -> Result<BTreeMap<String, PropValue>, String> {
 /// The per-level file's shape: a map of level slugs to property
 /// maps, keyed by the slug and never by a path or a display name.
 fn parse_layers(text: &str) -> Result<BTreeMap<String, BTreeMap<String, PropValue>>, String> {
-    let raw: BTreeMap<String, BTreeMap<String, PropValue>> = ron::from_str(text).map_err(|e| format!("levels: {e}"))?;
+    let raw: BTreeMap<String, BTreeMap<String, PropValue>> =
+        ron::from_str(text).map_err(|cause| format!("levels: {cause}"))?;
     for layer in raw.values() {
         for name in layer.keys() {
-            if !TABLE.iter().any(|(n, _)| n == name) {
+            if !TABLE.iter().any(|(property, _)| property == name) {
                 return Err(format!(
                     "levels: unknown property '{name}' — the table names it differently or not at all"
                 ));
@@ -722,19 +723,19 @@ pub(crate) fn parse_flag(arg: &str) -> Result<(String, PropValue), String> {
 /// replayed last. Called at the level's load, because the level is
 /// what picks the section.
 pub(crate) fn resolve_for(launch: &Launch, slug: &str) -> Result<Tunables, String> {
-    let mut t = launch.tunables;
-    apply_layer(&mut t, &read_level_file(slug)?)?;
+    let mut props = launch.tunables;
+    apply_layer(&mut props, &read_level_file(slug)?)?;
     for (name, v) in &launch.tune_flags {
-        apply(&mut t, name, *v)?;
+        apply(&mut props, name, *v)?;
     }
-    Ok(t)
+    Ok(props)
 }
 
 /// The slug a bundle runs as: the catalog's key — `--level`'s word,
 /// and the bundle directory's own name by the path convention
 /// `the_shipped_catalog_names_what_exists` pins.
 pub(crate) fn slug_of(bundle: &std::path::Path) -> String {
-    bundle.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+    bundle.file_name().map(|file_name| file_name.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -745,19 +746,19 @@ mod tests {
     /// refuses a float of seconds.
     #[test]
     fn a_named_override_lands_on_the_table() {
-        let mut t = Tunables::default();
+        let mut props = Tunables::default();
         let layer = parse_properties(r#"{ "jump_velocity": 600.0, "coyote_ticks": 6 }"#).expect("named and honoured");
-        apply_layer(&mut t, &layer).expect("named and honoured");
-        assert_eq!(t.jump_velocity, 600.0);
-        assert_eq!(t.coyote_ticks, 6);
-        assert!(apply(&mut t, "coyote_ticks", PropValue::F(6.5)).is_err());
+        apply_layer(&mut props, &layer).expect("named and honoured");
+        assert_eq!(props.jump_velocity, 600.0);
+        assert_eq!(props.coyote_ticks, 6);
+        assert!(apply(&mut props, "coyote_ticks", PropValue::F(6.5)).is_err());
     }
 
     /// An unknown name is refused out loud, from either door.
     #[test]
     fn an_unknown_property_is_refused() {
-        let mut t = Tunables::default();
-        assert!(apply(&mut t, "jump_velocty", PropValue::F(1.0)).is_err());
+        let mut props = Tunables::default();
+        assert!(apply(&mut props, "jump_velocty", PropValue::F(1.0)).is_err());
         assert!(parse_properties(r#"{ "jumping_velocity": 600.0 }"#).is_err());
         assert!(parse_layers(r#"{ "zaria-01": { "gravity_rises": 900.0 } }"#).is_err());
     }
@@ -767,11 +768,11 @@ mod tests {
     /// as `config`'s launch defaults are the shipped numbers.
     #[test]
     fn the_defaults_are_the_engines_own_constants() {
-        let t = Tunables::default();
-        assert_eq!(t.jump_velocity, lion::JUMP_VELOCITY);
-        assert_eq!(t.coyote_ticks, lion::COYOTE_TICKS);
-        assert_eq!(t.lead_view, follow::LEAD_VIEW);
-        assert_eq!(t.walk_cycle_seconds, playback::Animator::WALK_CYCLE_SECONDS);
+        let props = Tunables::default();
+        assert_eq!(props.jump_velocity, lion::JUMP_VELOCITY);
+        assert_eq!(props.coyote_ticks, lion::COYOTE_TICKS);
+        assert_eq!(props.lead_view, follow::LEAD_VIEW);
+        assert_eq!(props.walk_cycle_seconds, playback::Animator::WALK_CYCLE_SECONDS);
     }
 
     /// The shipped files are the code's own numbers — all of them and
@@ -787,10 +788,10 @@ mod tests {
         for (name, _) in TABLE {
             assert!(file.contains_key(*name), "config/game.ron must name {name} — it is the complete starting point");
         }
-        let t0 = Tunables::default();
-        let mut t = t0;
-        apply_layer(&mut t, &file).expect("the shipped file is all named kinds");
-        assert_eq!(t, t0, "the shipped file equals the code's constants");
+        let defaults = Tunables::default();
+        let mut props = defaults;
+        apply_layer(&mut props, &file).expect("the shipped file is all named kinds");
+        assert_eq!(props, defaults, "the shipped file equals the code's constants");
         let text = std::fs::read_to_string(root.join(LEVELS_FILE)).expect("the repo carries config/levels.ron");
         let layers = parse_layers(&text).expect("the shipped level file reads");
         assert!(layers.is_empty(), "no level has an authored property section yet");
@@ -801,95 +802,95 @@ mod tests {
     /// with `--nocapture` when the file is re-baselined.
     #[test]
     fn dump_game_file() {
-        let t = Tunables::default();
+        let props = Tunables::default();
         // Name-sorted, the order the file states. The table itself is
         // grouped by owner module, so the round-trip sorts.
         let mut rows = TABLE.to_vec();
         rows.sort_by_key(|(name, _)| *name);
         for (name, kind) in rows {
-            let v = match kind {
+            let current = match kind {
                 'i' => match name {
-                    "hit_grace_ticks" => t.hit_grace_ticks.to_string(),
-                    "coyote_ticks" => t.coyote_ticks.to_string(),
-                    "buffer_ticks" => t.buffer_ticks.to_string(),
-                    "branch_hold_ticks" => t.branch_hold_ticks.to_string(),
-                    "fight_buffer_ticks" => t.fight_buffer_ticks.to_string(),
-                    "start_lives" => t.start_lives.to_string(),
-                    "max_lives" => t.max_lives.to_string(),
+                    "hit_grace_ticks" => props.hit_grace_ticks.to_string(),
+                    "coyote_ticks" => props.coyote_ticks.to_string(),
+                    "buffer_ticks" => props.buffer_ticks.to_string(),
+                    "branch_hold_ticks" => props.branch_hold_ticks.to_string(),
+                    "fight_buffer_ticks" => props.fight_buffer_ticks.to_string(),
+                    "start_lives" => props.start_lives.to_string(),
+                    "max_lives" => props.max_lives.to_string(),
                     _ => panic!("unhandled int {name}"),
                 },
                 _ => {
-                    let f = match name {
-                        "air_accel" => t.air_accel,
-                        "air_intent" => t.air_intent,
-                        "apex_hang" => t.apex_hang,
-                        "apex_threshold" => t.apex_threshold,
-                        "attack_cooldown" => t.attack_cooldown,
-                        "balloon_energy" => t.balloon_energy,
-                        "climb_mount_clear" => t.climb_mount_clear,
-                        "climb_mount_reach" => t.climb_mount_reach,
-                        "climb_pace_fallback_px_per_s" => t.climb_pace_fallback_px_per_s,
-                        "dead_zone_view" => t.dead_zone_view,
-                        "deflation_carry_view" => t.deflation_carry_view,
-                        "deflation_carry_view_per_s" => t.deflation_carry_view_per_s,
-                        "effect_seconds" => t.effect_seconds,
-                        "energy_at_start" => t.energy_at_start,
-                        "exit_ground_reach" => t.exit_ground_reach,
-                        "fallback_state_seconds" => t.fallback_state_seconds,
-                        "fling_drift_across" => t.fling_drift_across,
-                        "fling_moment" => t.fling_moment,
-                        "fling_velocity" => t.fling_velocity,
-                        "flight_guard" => t.flight_guard,
-                        "follow" => t.follow,
-                        "ground_accel" => t.ground_accel,
-                        "gravity_fall" => t.gravity_fall,
-                        "gravity_rise" => t.gravity_rise,
-                        "heard_at" => t.heard_at,
-                        "heard_past" => t.heard_past,
-                        "hit_impulse_up" => t.hit_impulse_up,
-                        "hit_impulse_across" => t.hit_impulse_across,
-                        "jump_cut" => t.jump_cut,
-                        "jump_velocity" => t.jump_velocity,
-                        "kilof_row_ms_scale" => t.kilof_row_ms_scale,
-                        "lead_follow_rate" => t.lead_follow_rate,
-                        "lead_full_v" => t.lead_full_v,
-                        "lead_view" => t.lead_view,
-                        "letdown_speedup" => t.letdown_speedup,
-                        "lion_contact_damage" => t.lion_contact_damage,
-                        "look_view" => t.look_view,
-                        "max_fall" => t.max_fall,
-                        "melee_reach" => t.melee_reach,
-                        "offered_climb_floor_px_per_s" => t.offered_climb_floor_px_per_s,
-                        "pit_respawn_margin" => t.pit_respawn_margin,
-                        "plant_spring" => t.plant_spring,
-                        "pour_reach" => t.pour_reach,
-                        "pour_up" => t.pour_up,
-                        "reach" => t.reach,
-                        "rest_tol" => t.rest_tol,
-                        "rhino_notice_px" => t.rhino_notice_px,
-                        "roll_speed" => t.roll_speed,
-                        "rope_bounce" => t.rope_bounce,
-                        "run_speed" => t.run_speed,
-                        "side" => t.side,
-                        "smooth_rate" => t.smooth_rate,
-                        "spring_start" => t.spring_start,
-                        "spring_stop" => t.spring_stop,
-                        "step_tol" => t.step_tol,
-                        "strike_end" => t.strike_end,
-                        "strike_start" => t.strike_start,
-                        "swimmer_leap_stretch" => t.swimmer_leap_stretch,
-                        "throw_arm" => t.throw_arm,
-                        "throw_range" => t.throw_range,
-                        "throw_seconds" => t.throw_seconds,
-                        "walk_cycle_seconds" => t.walk_cycle_seconds,
-                        "walk_eps" => t.walk_eps,
-                        "water_dive_damage" => t.water_dive_damage,
+                    let current_value = match name {
+                        "air_accel" => props.air_accel,
+                        "air_intent" => props.air_intent,
+                        "apex_hang" => props.apex_hang,
+                        "apex_threshold" => props.apex_threshold,
+                        "attack_cooldown" => props.attack_cooldown,
+                        "balloon_energy" => props.balloon_energy,
+                        "climb_mount_clear" => props.climb_mount_clear,
+                        "climb_mount_reach" => props.climb_mount_reach,
+                        "climb_pace_fallback_px_per_s" => props.climb_pace_fallback_px_per_s,
+                        "dead_zone_view" => props.dead_zone_view,
+                        "deflation_carry_view" => props.deflation_carry_view,
+                        "deflation_carry_view_per_s" => props.deflation_carry_view_per_s,
+                        "effect_seconds" => props.effect_seconds,
+                        "energy_at_start" => props.energy_at_start,
+                        "exit_ground_reach" => props.exit_ground_reach,
+                        "fallback_state_seconds" => props.fallback_state_seconds,
+                        "fling_drift_across" => props.fling_drift_across,
+                        "fling_moment" => props.fling_moment,
+                        "fling_velocity" => props.fling_velocity,
+                        "flight_guard" => props.flight_guard,
+                        "follow" => props.follow,
+                        "ground_accel" => props.ground_accel,
+                        "gravity_fall" => props.gravity_fall,
+                        "gravity_rise" => props.gravity_rise,
+                        "heard_at" => props.heard_at,
+                        "heard_past" => props.heard_past,
+                        "hit_impulse_up" => props.hit_impulse_up,
+                        "hit_impulse_across" => props.hit_impulse_across,
+                        "jump_cut" => props.jump_cut,
+                        "jump_velocity" => props.jump_velocity,
+                        "kilof_row_ms_scale" => props.kilof_row_ms_scale,
+                        "lead_follow_rate" => props.lead_follow_rate,
+                        "lead_full_v" => props.lead_full_v,
+                        "lead_view" => props.lead_view,
+                        "letdown_speedup" => props.letdown_speedup,
+                        "lion_contact_damage" => props.lion_contact_damage,
+                        "look_view" => props.look_view,
+                        "max_fall" => props.max_fall,
+                        "melee_reach" => props.melee_reach,
+                        "offered_climb_floor_px_per_s" => props.offered_climb_floor_px_per_s,
+                        "pit_respawn_margin" => props.pit_respawn_margin,
+                        "plant_spring" => props.plant_spring,
+                        "pour_reach" => props.pour_reach,
+                        "pour_up" => props.pour_up,
+                        "reach" => props.reach,
+                        "rest_tol" => props.rest_tol,
+                        "rhino_notice_px" => props.rhino_notice_px,
+                        "roll_speed" => props.roll_speed,
+                        "rope_bounce" => props.rope_bounce,
+                        "run_speed" => props.run_speed,
+                        "side" => props.side,
+                        "smooth_rate" => props.smooth_rate,
+                        "spring_start" => props.spring_start,
+                        "spring_stop" => props.spring_stop,
+                        "step_tol" => props.step_tol,
+                        "strike_end" => props.strike_end,
+                        "strike_start" => props.strike_start,
+                        "swimmer_leap_stretch" => props.swimmer_leap_stretch,
+                        "throw_arm" => props.throw_arm,
+                        "throw_range" => props.throw_range,
+                        "throw_seconds" => props.throw_seconds,
+                        "walk_cycle_seconds" => props.walk_cycle_seconds,
+                        "walk_eps" => props.walk_eps,
+                        "water_dive_damage" => props.water_dive_damage,
                         _ => panic!("unhandled float {name}"),
                     };
-                    format!("{f}")
+                    format!("{current_value}")
                 }
             };
-            println!("    \"{name}\": {v},");
+            println!("    \"{name}\": {current},");
         }
     }
 
@@ -931,29 +932,30 @@ mod tests {
                     stack.push(path);
                     continue;
                 }
-                if path.extension().is_none_or(|e| e != "rs") {
+                if path.extension().is_none_or(|extension| extension != "rs") {
                     continue;
                 }
                 let rel = path.strip_prefix(&src).expect("a path under src/").to_string_lossy().replace('\\', "/");
                 let module = rel.trim_end_matches(".rs").trim_end_matches("/mod").to_owned();
                 for line in std::fs::read_to_string(&path).expect("readable").lines() {
-                    let t = line.trim_start();
-                    let Some(rest) = t
+                    let trimmed = line.trim_start();
+                    let Some(rest) = trimmed
                         .strip_prefix("pub(crate) const ")
-                        .or_else(|| t.strip_prefix("pub const "))
-                        .or_else(|| t.strip_prefix("const "))
+                        .or_else(|| trimmed.strip_prefix("pub const "))
+                        .or_else(|| trimmed.strip_prefix("const "))
                     else {
                         continue;
                     };
-                    let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                    let name: String =
+                        rest.chars().take_while(|letter| letter.is_alphanumeric() || *letter == '_').collect();
                     if !name.is_empty() && rest[name.len()..].starts_with(':') {
                         decls.push((module.clone(), name));
                     }
                 }
             }
         }
-        let table: std::collections::HashSet<&str> = TABLE.iter().map(|(n, _)| *n).collect();
-        let excepted: Vec<&str> = EXCEPTIONS.iter().map(|(n, _)| *n).collect();
+        let table: std::collections::HashSet<&str> = TABLE.iter().map(|(property, _)| *property).collect();
+        let excepted: Vec<&str> = EXCEPTIONS.iter().map(|(property, _)| *property).collect();
         let mut named = 0;
         let mut matched = 0;
         for (module, name) in &decls {
@@ -962,10 +964,9 @@ mod tests {
                 continue;
             }
             let home = module.trim_end_matches("/tests");
-            if excepted
-                .iter()
-                .any(|e| *e == name.as_str() || *e == format!("{module}.{name}") || *e == format!("{home}.{name}"))
-            {
+            if excepted.iter().any(|listed| {
+                *listed == name.as_str() || *listed == format!("{module}.{name}") || *listed == format!("{home}.{name}")
+            }) {
                 matched += 1;
                 continue;
             }
