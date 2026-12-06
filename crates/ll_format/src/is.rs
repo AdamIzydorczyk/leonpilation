@@ -370,13 +370,15 @@ impl<'a> Decoder<'a> {
                             let pattern = *self.byte(pos)?;
                             pos += 1;
                             for (segment_index, segment) in segments.iter_mut().enumerate() {
-                                let hi = if pattern & (1 << (7 - segment_index)) != 0 { table[1] } else { table[0] };
-                                self.put(*segment, &[hi], None, 1)?;
+                                let upper_shade =
+                                    if pattern & (1 << (7 - segment_index)) != 0 { table[1] } else { table[0] };
+                                self.put(*segment, &[upper_shade], None, 1)?;
                                 *segment += 1;
                             }
                             for (segment_index, segment) in segments.iter_mut().enumerate() {
-                                let lo = if pattern & (1 << (3 - segment_index)) != 0 { table[1] } else { table[0] };
-                                self.put(*segment, &[lo], None, 1)?;
+                                let lower_shade =
+                                    if pattern & (1 << (3 - segment_index)) != 0 { table[1] } else { table[0] };
+                                self.put(*segment, &[lower_shade], None, 1)?;
                                 *segment += 1;
                             }
                         }
@@ -384,8 +386,9 @@ impl<'a> Decoder<'a> {
                             let pattern = *self.byte(pos)?;
                             pos += 1;
                             for (segment_index, segment) in segments.iter_mut().enumerate() {
-                                let hi = if pattern & (1 << (7 - segment_index)) != 0 { table[1] } else { table[0] };
-                                self.put(*segment, &[hi], None, 1)?;
+                                let upper_shade =
+                                    if pattern & (1 << (7 - segment_index)) != 0 { table[1] } else { table[0] };
+                                self.put(*segment, &[upper_shade], None, 1)?;
                                 *segment += 1;
                             }
                         }

@@ -33,10 +33,14 @@ pub struct Blockade {
     pub length: i32,
 }
 
-/// The wall the record covers: `(x, top, bottom)`, sign-normalised.
-pub fn face(b: &Blockade) -> (i32, i32, i32) {
-    let (lo, hi) = if b.length < 0 { (b.top + b.length, b.top) } else { (b.top, b.top + b.length) };
-    (b.face, lo, hi)
+/// The wall the record covers: `(face, from_line, to_line)`, sign-normalised.
+pub fn face(blockade: &Blockade) -> (i32, i32, i32) {
+    let (from_line, to_line) = if blockade.length < 0 {
+        (blockade.top + blockade.length, blockade.top)
+    } else {
+        (blockade.top, blockade.top + blockade.length)
+    };
+    (blockade.face, from_line, to_line)
 }
 
 /// Every record the file declares. Err only when the file is not a

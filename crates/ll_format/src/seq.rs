@@ -181,8 +181,8 @@ impl<'a> SeqBlob<'a> {
             let chunk_left = index * CHUNK_WIDTH;
             for (row, run) in rows.iter().enumerate() {
                 let mut across = chunk_left as isize + run.gap.unwrap_or(0) as isize;
-                for op in &run.ops {
-                    match op {
+                for opcode in &run.ops {
+                    match opcode {
                         PatchOp::Gap(amount) => across += *amount as isize,
                         PatchOp::Fill(value, length) => {
                             for _ in 0..*length {
@@ -297,14 +297,14 @@ fn decode_dc80(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
         if len > 0 {
             let mut rest = &content[1..];
             row.gap = Some(content[0] as usize);
-            let mut want_op = true;
+            let mut want_opcode = true;
             let mut last_was_fill = false;
             while !rest.is_empty() {
-                if want_op {
-                    let op = rest[0];
+                if want_opcode {
+                    let opcode = rest[0];
                     rest = &rest[1..];
-                    if op >= 0x80 {
-                        // fill: (op & 0x7f) copies of the next byte
+                    if opcode >= 0x80 {
+                        // fill: (opcode & 0x7f) copies of the next byte
                         if rest.is_empty() {
                             return Err(FormatError::Malformed {
                                 what: "seq fill run",
@@ -312,23 +312,23 @@ fn decode_dc80(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
                                 reason: "value byte missing".into(),
                             });
                         }
-                        row.ops.push(PatchOp::Fill(rest[0], (op & 0x7F) as usize));
+                        row.ops.push(PatchOp::Fill(rest[0], (opcode & 0x7F) as usize));
                         rest = &rest[1..];
                         last_was_fill = true;
                     } else {
-                        // copy: exactly `op` literal bytes
-                        if rest.len() < op as usize {
+                        // copy: exactly `opcode` literal bytes
+                        if rest.len() < opcode as usize {
                             return Err(FormatError::Malformed {
                                 what: "seq copy run",
                                 at,
                                 reason: "run exceeds row".into(),
                             });
                         }
-                        row.ops.push(PatchOp::Copy(rest[..op as usize].to_vec()));
-                        rest = &rest[op as usize..];
+                        row.ops.push(PatchOp::Copy(rest[..opcode as usize].to_vec()));
+                        rest = &rest[opcode as usize..];
                         last_was_fill = false;
                     }
-                    want_op = false;
+                    want_opcode = false;
                 } else {
                     // marker position: chains more runs onto the row
                     let marker = rest[0];
@@ -342,7 +342,7 @@ fn decode_dc80(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
                     }
                     if marker < 0x40 {
                         row.ops.push(PatchOp::Gap(marker as usize));
-                        want_op = true;
+                        want_opcode = true;
                         continue;
                     }
                     if last_was_fill {
@@ -371,7 +371,7 @@ fn decode_dc80(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
                         rest = &rest[1..];
                         last_was_fill = true;
                     }
-                    want_op = false;
+                    want_opcode = false;
                 }
             }
         }

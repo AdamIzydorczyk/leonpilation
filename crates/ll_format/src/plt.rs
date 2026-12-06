@@ -46,10 +46,10 @@ pub fn parse(text: &str) -> Result<GroundDoc> {
     for line in lines {
         lineno += 1;
         let line = line.trim_end_matches(';');
-        let mut it = line.split_whitespace();
-        let Some(count_str) = it.next() else { continue };
-        let Ok(segments_declared) = count_str.parse::<u32>() else { continue };
-        let body = it.collect::<Vec<_>>().join(" ");
+        let mut words = line.split_whitespace();
+        let Some(count_text) = words.next() else { continue };
+        let Ok(segments_declared) = count_text.parse::<u32>() else { continue };
+        let body = words.collect::<Vec<_>>().join(" ");
         let mut points = Vec::new();
         for pair in body.split([';', '!']) {
             let pair = pair.trim();

@@ -40,7 +40,7 @@ pub fn carried(rel: &str) -> PathBuf {
 /// The original game's tree, named by `$LL_CD` and by nothing else.
 /// Unset, or pointing at nothing, means there is no disc here.
 pub fn ll_cd() -> Option<PathBuf> {
-    std::env::var_os("LL_CD").map(PathBuf::from).filter(|p| p.exists())
+    std::env::var_os("LL_CD").map(PathBuf::from).filter(|path| path.exists())
 }
 
 /// An input that may come from either place: this repository's copy

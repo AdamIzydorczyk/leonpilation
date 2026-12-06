@@ -31,11 +31,11 @@ crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
 crates/ll_cook/tests/schema.rs	283	160	6
 crates/ll_cook/tests/screens_e2e.rs	196	70	7
 crates/ll_cook/tests/vendored_records.rs	94	34	7
-crates/ll_format/src/blk.rs	139	26	9
+crates/ll_format/src/blk.rs	143	26	9
 crates/ll_format/src/byte.rs	82	10	2
 crates/ll_format/src/des.rs	213	57	19
 crates/ll_format/src/error.rs	22	0	0
-crates/ll_format/src/is.rs	566	127	53
+crates/ll_format/src/is.rs	569	130	53
 crates/ll_format/src/lib.rs	34	0	0
 crates/ll_format/src/llrs.rs	189	35	16
 crates/ll_format/src/mnu.rs	181	43	18

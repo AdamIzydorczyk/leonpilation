@@ -110,9 +110,9 @@ pub fn parse(text: &str) -> Result<MovScript> {
 
         if line.starts_with("s ") {
             // art-switch frame line: `s <stem> <idx>,<dur>[,directives...]`
-            let mut it = line.splitn(3, ' ').filter(|part| !part.is_empty());
-            let stem = it.nth(1).unwrap_or_default().to_string();
-            if let Some(rest) = it.next() {
+            let mut parts = line.splitn(3, ' ').filter(|part| !part.is_empty());
+            let stem = parts.nth(1).unwrap_or_default().to_string();
+            if let Some(rest) = parts.next() {
                 if let Some(frame_line) = parse_frame_line(rest) {
                     state.frames.push(MovFrameLine { art_stem: Some(stem), ..frame_line });
                 } else {
@@ -198,9 +198,9 @@ fn parse_frame_line(text: &str) -> Option<MovFrameLine> {
 }
 
 fn parse_pair(value: &str) -> Option<[i32; 2]> {
-    let mut it = value.split(',');
-    let across = it.next()?.trim().parse().ok()?;
-    let down = it.next()?.trim().parse().ok()?;
+    let mut parts = value.split(',');
+    let across = parts.next()?.trim().parse().ok()?;
+    let down = parts.next()?.trim().parse().ok()?;
     Some([across, down])
 }
 

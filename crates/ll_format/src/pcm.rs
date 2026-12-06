@@ -13,14 +13,14 @@
 //! row    an opcode stream that covers EXACTLY 20 dwords (= 80 px)
 //! ```
 //!
-//! Row opcodes (op, then extra bytes; a dword paints up to 4 px p0..p3):
+//! Row opcodes (opcode, then extra bytes; a dword paints up to 4 px p0..p3):
 //!
 //! ```text
 //! 0      skip b1 dwords            1/2/4/8  single pixel p3/p2/p1/p0 = b1
 //! 3 p2,p3   5 p1,p3   6 p1,p2   7 p1..p3  9 p0,p3  a p0,p2  b p0,p2,p3
 //! c p0,p1   d p0,p1,p3            e p0,p1,p2          (each 4 bytes total)
 //! f      copy b1 raw dwords        10  b1 dwords of pattern b2 b3 b2 b3
-//! 11+    terminates the row (the opcode value is op-0x11 extra)
+//! 11+    terminates the row (the opcode value is opcode-0x11 extra)
 //! ```
 //! Pixels never painted stay transparent.
 
@@ -117,20 +117,20 @@ impl PcmLayer {
         }
         loop {
             let at = cur.pos();
-            let raw_op = cur.u8()?;
+            let raw_opcode = cur.u8()?;
             // Opcodes 0x11..0x1f are the ordinary codes with the row-end
-            // bit set; the row must land on exactly 20 dwords at that op.
-            let end = raw_op >= 0x11;
-            let op = if end { raw_op - 0x11 } else { raw_op };
-            if op > 0x10 {
+            // bit set; the row must land on exactly 20 dwords at that opcode.
+            let end = raw_opcode >= 0x11;
+            let opcode = if end { raw_opcode - 0x11 } else { raw_opcode };
+            if opcode > 0x10 {
                 return Err(FormatError::Malformed {
                     what: "pcm opcode",
                     at,
-                    reason: format!("bad opcode {raw_op:02x}"),
+                    reason: format!("bad opcode {raw_opcode:02x}"),
                 });
             }
             let fail_at = |reason: String| -> FormatError { FormatError::Malformed { what: "pcm row", at, reason } };
-            match op {
+            match opcode {
                 0 => {
                     let skip = cur.u8()? as usize;
                     covered += skip;
@@ -141,7 +141,7 @@ impl PcmLayer {
                     covered += 1;
                 }
                 2 | 4 | 8 => {
-                    let pixel = match op {
+                    let pixel = match opcode {
                         2 => 2,
                         4 => 1,
                         _ => 0,
@@ -150,7 +150,7 @@ impl PcmLayer {
                     paint!(pixel, value);
                     covered += 1;
                 }
-                // Multi-pixel opcodes: bit 0..3 of `op` select p3,p2,p1,p0;
+                // Multi-pixel opcodes: bit 0..3 of `opcode` select p3,p2,p1,p0;
                 // which payload byte feeds each pixel is an explicit table.
                 0x3 => {
                     let payload = cur.bytes(3)?;
@@ -162,7 +162,7 @@ impl PcmLayer {
                 0x5 | 0x6 | 0x7 | 0x9 | 0xa | 0xb | 0xc | 0xd | 0xe => {
                     let payload = cur.bytes(3)?;
                     let (first, second, third) = (payload[0], payload[1], payload[2]);
-                    let pixel_table: &[(usize, u8)] = match op {
+                    let pixel_table: &[(usize, u8)] = match opcode {
                         0x5 => &[(1, first), (3, third)],
                         0x6 => &[(1, first), (2, second)],
                         0x7 => &[(1, first), (2, second), (3, third)],
@@ -207,7 +207,7 @@ impl PcmLayer {
                 }
                 _ => unreachable!(),
             }
-            // An op carrying the end bit closes the row: it must land the
+            // An opcode carrying the end bit closes the row: it must land the
             // row on exactly 20 dwords.
             if end {
                 if covered != DWORDS_PER_ROW {
