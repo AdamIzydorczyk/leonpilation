@@ -88,7 +88,7 @@ use world::World;
 /// the shared pictures, and the configuration the game was launched with. `App`
 /// outlives every level: `World::load` uploads a level's textures through this
 /// renderer, and swapping a `World` in or out (docs/archive/REFACTOR-PLAN.md
-/// P3's Exit) never recreates any of it.
+/// P3's Exit) never recreates any of them.
 struct App {
     args: Args,
     renderer: Option<Renderer>,
@@ -348,9 +348,9 @@ impl Game {
         // Read them all, then answer them: the ear is a separate thing
         // from the run, and one pad event may stand a level up.
         let mut batch: Vec<gilrs::EventType> = Vec::new();
-        while let Some(ev) = gil.next_event() {
-            if !matches!(ev.event, gilrs::EventType::ButtonRepeated(..)) {
-                batch.push(ev.event);
+        while let Some(pad_event) = gil.next_event() {
+            if !matches!(pad_event.event, gilrs::EventType::ButtonRepeated(..)) {
+                batch.push(pad_event.event);
             }
         }
         for event in batch {
@@ -360,14 +360,14 @@ impl Game {
                 // A held button's repeat is not a press — the same law
                 // the keyboard's auto-repeat carries — and was already
                 // let out of the batch.
-                gilrs::EventType::AxisChanged(axis, v, _) => {
-                    let (neg, pos) = match axis {
+                gilrs::EventType::AxisChanged(axis, deflection, _) => {
+                    let (left_part, right_part) = match axis {
                         gilrs::ev::Axis::LeftStickX | gilrs::ev::Axis::DPadX => (Some(Pad::Left), Some(Pad::Right)),
                         gilrs::ev::Axis::LeftStickY | gilrs::ev::Axis::DPadY => (Some(Pad::Up), Some(Pad::Down)),
                         _ => (None, None),
                     };
-                    for (part, sign) in [(neg, v < 0.0), (pos, v > 0.0)] {
-                        let held = part.is_some() && v.abs() > PAD_DEAD && sign;
+                    for (part, sign) in [(left_part, deflection < 0.0), (right_part, deflection > 0.0)] {
+                        let held = part.is_some() && deflection.abs() > PAD_DEAD && sign;
                         self.pad_stick(part, held, event_loop);
                     }
                 }
@@ -441,7 +441,7 @@ impl Game {
             // A boot screen is an authored cut like every other: it
             // answers only the three asking words (Space, Enter,
             // Escape — `keymap::ends_film`, asked 2026-12-02), and
-            // every other key just plays past it. F11 is heard as
+            // every other key just plays past item. F11 is heard as
             // itself, here and through the verb table below, so the
             // window keeps its shape under a film. (Held-key repeats
             // are not presses — same law as the title card's.)
@@ -647,7 +647,7 @@ impl Game {
                 return;
             }
             // A level's OWN screen: the level is presented exactly as
-            // it stopped and its pictures are drawn over it. No fixed
+            // it stopped and its pictures are drawn over item. No fixed
             // step runs, exactly as for a card or a film — the ask and
             // the law are the `level_screens` module's.
             RunState::LevelScreen { .. } => {
@@ -694,7 +694,7 @@ impl Game {
         // Re-derive the run's state right here, not only at the top
         // of the next frame: a deflation or a departure can start or
         // end INSIDE the loop above, and the code this replaced
-        // re-probed the lion live at every read below it. Stale by
+        // re-probed the lion live at every read below item. Stale by
         // one frame, `ending_level()` lies to `done()` and a
         // `--steps` run whose last step is exactly the tick the level
         // ends on lets go of the window mid-departure — the guard
@@ -717,7 +717,7 @@ impl Game {
         // Counted off `phys_steps`, not off `steps`: one float multiply
         // of the whole count is exact where summing `PHYS_DT` per step
         // drifts, so one frame of 6 steps and two frames of 3 give the
-        // identical animation time to the bit.
+        // identical animation time to the bitem.
         let sim_dt = (self.phys_steps - before_steps) as f32 * PHYS_DT;
         let Some((action, frame_idx)) = self.advance_playback(sim_dt) else {
             return;
@@ -766,8 +766,8 @@ impl Game {
                 if let (Some(level), Some(lion), Some(terrain)) =
                     (&self.world.level, &mut self.world.lion, &mut self.world.terrain)
                 {
-                    let (ww, _) = world_size(level);
-                    lion.step(&StepInput::default(), terrain, ww);
+                    let (world_width, _) = world_size(level);
+                    lion.step(&StepInput::default(), terrain, world_width);
                 }
                 self.phys_steps += 1;
                 self.phys_acc -= PHYS_DT;
@@ -804,14 +804,14 @@ impl Game {
     /// run's own record answering when there is one.
     fn tick_input(&mut self) -> StepInput {
         // Field-by-field borrows: input flags and world state are disjoint.
-        let dir = if self.app.args.auto_walk { 1 } else { (self.right_held as i32) - (self.left_held as i32) };
+        let walk_dir = if self.app.args.auto_walk { 1 } else { (self.right_held as i32) - (self.left_held as i32) };
         // `take_presses`). They are read here, not stored: the use key
         // once stayed latched, and one press of X then worked every
         // stone the lion walked up to.
         let (jump_pressed, equip_pressed, use_pressed, throw_pressed) =
             take_presses(&mut self.jump_latch, &mut self.equip_latch, &mut self.use_latch, &mut self.throw_latch);
-        let input = if let Some(sc) = &self.script {
-            sc.input_at(self.phys_steps)
+        let input = if let Some(script) = &self.script {
+            script.input_at(self.phys_steps)
         } else if self.app.args.auto_walk {
             // Walk right, jump in a regular rhythm (headless smoke).
             StepInput {
@@ -828,8 +828,8 @@ impl Game {
             }
         } else {
             StepInput {
-                dir,
-                push: dir,
+                dir: walk_dir,
+                push: walk_dir,
                 jump_pressed,
                 jump_held: self.jump_held,
                 up: self.up_held,
@@ -857,15 +857,15 @@ impl Game {
             return;
         };
         let lion_pos = (lion.centre, lion.foot_line);
-        let (_, wh) = world_size(level);
+        let (_, world_height) = world_size(level);
         // The level's ending is a cutscene: while the departure
         // runs, no animal chases or bites a lion who has left the
         // level. Only `Lion::start_departure` opens that window,
-        // and only the level's last animal closes it.
+        // and only the level's last animal closes item.
         if !lion.departing() && !lion.departed() {
             let stance = lion_stance(lion);
             for creature in &mut self.world.creatures {
-                creature.step(PHYS_DT, terrain, lion_pos, stance, wh);
+                creature.step(PHYS_DT, terrain, lion_pos, stance, world_height);
             }
             // …and the animals that carry one let go of it at the
             // row their own reach opens on. An egg is the level's
@@ -902,28 +902,28 @@ impl Game {
         // behind `K_GEN1` (gadgets::tick_gadgets).
         let pour_ask = lion.take_pour_ask();
         tick_gadgets(&mut self.world.gadgets, level, lion, terrain, pour_ask, &self.world.sound, &self.world.tunables);
-        for it in &mut self.world.items {
-            if it.collect(lion_from, lion_pos) {
+        for item in &mut self.world.items {
+            if item.collect(lion_from, lion_pos) {
                 // What a pickup hands the lion depends on what it IS.
                 // Tools and fruit join the kit the belt's slot shows;
                 // the scepter joins nothing — it is a chance kept for the
                 // moment the counted lives run out, and the belt has no
                 // icon for it because the level's own art puts it on the
                 // continue ask instead (see `ItemKind::Berlo`).
-                let held = if it.kind == items::ItemKind::Berlo {
+                let held = if item.kind == items::ItemKind::Berlo {
                     self.world.berlo += 1;
                     self.world.berlo
                 } else {
-                    self.world.inventory.add(it.kind)
+                    self.world.inventory.add(item.kind)
                 };
-                if let Some(object_index) = it.src_index {
+                if let Some(object_index) = item.src_index {
                     self.world.hidden_objects.push(object_index);
                     // What the pickup sounds like is the level's
                     // answer for that object (`pickup_sound`):
                     // the tools name a row on their own member
                     // lines, the fruit names none and takes the
                     // level's sample for the art it is drawn with.
-                    match pickup_sound(it.kind, level.manifest.objects[object_index].sound) {
+                    match pickup_sound(item.kind, level.manifest.objects[object_index].sound) {
                         Pickup::Authored(sample) => self.world.sound.play_index(sample),
                         Pickup::Named(name) => self.world.sound.play(name),
                         Pickup::Silent => {}
@@ -932,18 +932,18 @@ impl Game {
                     // the tool takes its GWIAZDKI sparkles too.
                     self.world.hidden_objects.extend(items::group_siblings(&level.manifest.objects, object_index));
                 }
-                if it.kind == items::ItemKind::Berlo {
+                if item.kind == items::ItemKind::Berlo {
                     log::info!(
                         "collected the berlo at ({:.0},{:.0}) — the run keeps {held}, and each one is one more chance",
-                        it.centre,
-                        it.foot_line
+                        item.centre,
+                        item.foot_line
                     );
                 } else {
                     log::info!(
                         "collected {} at ({:.0},{:.0}) — holding {held}",
-                        it.kind.label(),
-                        it.centre,
-                        it.foot_line
+                        item.kind.label(),
+                        item.centre,
+                        item.foot_line
                     );
                 }
             }
@@ -959,7 +959,7 @@ impl Game {
         let (Some(level), Some(terrain)) = (&self.world.level, &mut self.world.terrain) else {
             return;
         };
-        let (_, wh) = world_size(level);
+        let (_, world_height) = world_size(level);
         if step_machinery(
             &mut self.world.boulders,
             &mut self.world.falls,
@@ -967,7 +967,7 @@ impl Game {
             column_speed,
             terrain,
             &level.manifest,
-            wh,
+            world_height,
             &self.world.tunables,
         ) && self.world.water.as_ref().is_some_and(|water| !water.flowing())
         {
@@ -1047,7 +1047,7 @@ impl Game {
                 level,
             },
         );
-        // The swing, at the row the state armed it. `Lion::fight_hit_open`
+        // The swing, at the row the state armed item. `Lion::fight_hit_open`
         // is the window the original's one law of damage opens
         // (`ATC_ON`…`ATC_OFF`), so its first tick IS the blow landing,
         // not a drawing detail — and row 0 of the level's list is
@@ -1080,8 +1080,14 @@ impl Game {
             // `4,3,2,1,0` and then ends the run. Before this the pit
             // took nothing, so the level's one lethal feature was a
             // lift, and the lives the interface counts never moved.
-            let (cx, cy) = self.world.checkpoint;
-            lose_a_life(&mut self.world.lives, lion, (cx, cy), "down out of the level", self.world.death_ticks);
+            let (saved_centre, saved_line) = self.world.checkpoint;
+            lose_a_life(
+                &mut self.world.lives,
+                lion,
+                (saved_centre, saved_line),
+                "down out of the level",
+                self.world.death_ticks,
+            );
         }
     }
 
@@ -1218,7 +1224,7 @@ impl Game {
         // rows get (see `creatures::ask_at`, `Gadget::just_asked`). The
         // ask is ONE ask; what it starts STANDS: the state's first row
         // writes `smp_loop 0`, so the song loops under the whole wait
-        // (`Sound::stand_index`), and no other voice of it joins it.
+        // (`Sound::stand_index`), and no other voice of it joins item.
         // While it runs the level's own tune is OFF — the level ducks
         // that tune for its radio in the numbers themselves (`VOL_MUSIC`
         // 170→120→80→40 down the sit, 60→110→190 back up the stand) and
@@ -1242,9 +1248,9 @@ impl Game {
             self.world.walkman_asked = false;
         } else {
             if !self.world.walkman_asked && self.world.walkman_ask.is_none() {
-                self.world.walkman_ask = self.world.walkman_play.as_ref().and_then(|tl| {
-                    let (song_index, rows) = tl.sound.clone()?;
-                    Some((song_index, rows::row_start_clock_ticks(tl, *rows.first()?)))
+                self.world.walkman_ask = self.world.walkman_play.as_ref().and_then(|timeline| {
+                    let (song_index, rows) = timeline.sound.clone()?;
+                    Some((song_index, rows::row_start_clock_ticks(timeline, *rows.first()?)))
                 });
             }
             if let Some((song_index, at)) = self.world.walkman_ask
@@ -1277,8 +1283,8 @@ impl Game {
             return;
         };
         for creature in &mut self.world.creatures {
-            if let Some(obj) = level.manifest.objects.get(creature.src_index) {
-                creature.advance_playback(obj, sim_dt);
+            if let Some(object) = level.manifest.objects.get(creature.src_index) {
+                creature.advance_playback(object, sim_dt);
             }
         }
     }
@@ -1287,7 +1293,7 @@ impl Game {
         let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &self.world.lion, &mut self.world.cam) else {
             return;
         };
-        let (ww, wh) = world_size(level);
+        let (world_width, world_height) = world_size(level);
         // The camera follows, and when he LOOKS — the authored
         // look-up/look-down states — it shifts its top toward what he
         // is looking at, so the answer to the look is on screen. The
@@ -1299,7 +1305,7 @@ impl Game {
             Action::LookDown => -1,
             _ => 0,
         };
-        camera.update(sim_dt, lion.centre, lion.foot_line, lion.speed_across, look, ww, wh);
+        camera.update(sim_dt, lion.centre, lion.foot_line, lion.speed_across, look, world_width, world_height);
     }
 
     /// Hand the picture to the window. `false` = no surface to draw on,
@@ -1349,16 +1355,20 @@ impl Game {
             && let (Some(path), Some(renderer)) = (self.app.args.shot.clone(), &mut self.app.renderer)
         {
             let whole_window = self.app.launch.window.is_some();
-            let (pw, ph) = if whole_window {
+            let (shot_width, shot_height) = if whole_window {
                 let size = self.app.window.as_ref().unwrap().inner_size();
                 (size.width.max(1), size.height.max(1))
             } else {
                 (camera.view_width.max(1.0) as u32, camera.view_height.max(1.0) as u32)
             };
-            let target = renderer.create_render_target("end-shot", pw, ph);
+            let target = renderer.create_render_target("end-shot", shot_width, shot_height);
             if whole_window {
-                let (rect, _) =
-                    frame_for(whole_level(&self.app.args, self.world.level.as_ref()), self.app.zoom, pw, ph);
+                let (rect, _) = frame_for(
+                    whole_level(&self.app.args, self.world.level.as_ref()),
+                    self.app.zoom,
+                    shot_width,
+                    shot_height,
+                );
                 match &armor_lens {
                     Some(lens) => renderer.draw_window_into_with_lens(&target, &rect, camera, sprites, lens),
                     None => renderer.draw_window_into(&target, &rect, camera, sprites),
@@ -1371,8 +1381,8 @@ impl Game {
             }
             match renderer.read_rgba(&target) {
                 Ok(rgba) => {
-                    let _ = image::save_buffer(&path, &rgba, pw, ph, image::ColorType::Rgba8);
-                    log::info!("wrote {}/{}", path.display(), pw);
+                    let _ = image::save_buffer(&path, &rgba, shot_width, shot_height, image::ColorType::Rgba8);
+                    log::info!("wrote {}/{}", path.display(), shot_width);
                 }
                 Err(cause) => log::warn!("end-shot failed: {cause}"),
             }
@@ -1582,14 +1592,14 @@ fn lose_a_life(lives: &mut u32, lion: &mut Lion, at: (f32, f32), cause: &str, de
 /// order lists the central palms (ANIPL2) after their coconuts
 /// (ANI2, `kokos`), which hid the fruit behind the leaves. Palms,
 /// backdrop pictures and water paint behind props and actors.
-fn is_backdrop(obj: &ll_cook::manifest::PlacedObject) -> bool {
-    matches!(obj.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB" | "WODA" | "PALMA")
+fn is_backdrop(object: &ll_cook::manifest::PlacedObject) -> bool {
+    matches!(object.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB" | "WODA" | "PALMA")
 }
 
 /// Draw order: backdrops first (each group keeps manifest order).
 fn draw_order(objects: &[ll_cook::manifest::PlacedObject]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..objects.len()).collect();
-    order.sort_by_key(|&i| !is_backdrop(&objects[i])); // stable sort
+    order.sort_by_key(|&index| !is_backdrop(&objects[index])); // stable sort
     order
 }
 
@@ -1604,8 +1614,8 @@ fn draw_order(objects: &[ll_cook::manifest::PlacedObject]) -> Vec<usize> {
 /// and they hold the fruit), water (the swimmers' lane), ladders,
 /// ropes, the catapult, stones, fruit, tools and their sparkles — all
 /// things the lion can stand on, take or use.
-fn is_decor(obj: &ll_cook::manifest::PlacedObject) -> bool {
-    matches!(obj.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB")
+fn is_decor(object: &ll_cook::manifest::PlacedObject) -> bool {
+    matches!(object.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB")
 }
 
 /// The row of the authored stone gesture (`A_KAMIEN`, `seq=stone`) at
@@ -1632,7 +1642,7 @@ enum Pickup {
     Authored(u32),
     /// The level's sample under this name.
     Named(&'static str),
-    /// As silent as the level left it.
+    /// As silent as the level left item.
     Silent,
 }
 
@@ -1662,7 +1672,7 @@ fn step_animal_throws(
     thrown: &mut Vec<Thrown>,
     next_id: &mut u32,
     objects: &[PlacedObject],
-    t: Tunables,
+    props: Tunables,
 ) {
     for creature in creatures.iter_mut() {
         if !creature.throw_due() {
@@ -1671,23 +1681,23 @@ fn step_animal_throws(
         let Some(record) = ammo.get(&creature.src_index) else {
             continue;
         };
-        let (hx, hy) = creature.throwing_hand();
+        let (hand_across, hand_line) = creature.throwing_hand();
         let id = *next_id;
         *next_id += 1;
         thrown.push(Thrown::aimed_at(
             record,
-            (hx, hy),
+            (hand_across, hand_line),
             creature.facing,
             creature.throw_aim(),
             id,
             creature.src_index,
             creature.attack_damage(),
-            t,
+            props,
         ));
-        let (ax, ay) = creature.throw_aim();
+        let (aim_across, aim_line) = creature.throw_aim();
         log::info!(
             "the {} at ({:.0},{:.0}) throws what its own record carries: a {} leaves it at \
-             ({hx:.0},{hy:.0}), aimed at ({ax:.0},{ay:.0}), {:.0} off the lion",
+             ({hand_across:.0},{hand_line:.0}), aimed at ({aim_across:.0},{aim_line:.0}), {:.0} off the lion",
             kind_of(objects, creature.src_index),
             creature.centre,
             creature.foot_line,
@@ -1717,8 +1727,8 @@ fn step_machinery(
     column_speed: f32,
     terrain: &mut Terrain,
     manifest: &Manifest,
-    world_h: f32,
-    t: &tunables::Tunables,
+    world_height: f32,
+    props: &tunables::Tunables,
 ) -> bool {
     if boulders.is_empty() {
         return false;
@@ -1726,8 +1736,8 @@ fn step_machinery(
     let mut new_ground = Vec::new();
     let mut new_faces = Vec::new();
     for boulder in boulders.iter_mut() {
-        let Some(obj) = manifest.objects.get(boulder.src_index) else { continue };
-        if boulder.step(obj, PHYS_DT, terrain, world_h, t) {
+        let Some(object) = manifest.objects.get(boulder.src_index) else { continue };
+        if boulder.step(object, PHYS_DT, terrain, world_height, props) {
             if let Some(top) = boulder.platform() {
                 new_ground.push(top);
             }
@@ -1735,7 +1745,7 @@ fn step_machinery(
             // sides a wall: a stone that has come to rest is part of the
             // rock, and the next one along is IN FRONT of him, not under
             // his feet.
-            if let Some(faces) = boulder.side_walls(obj) {
+            if let Some(faces) = boulder.side_walls(object) {
                 new_faces.extend(faces);
             }
         }
@@ -1757,9 +1767,9 @@ fn step_machinery(
     if !falls.is_empty()
         && falls.iter().all(|fall| !fall.flowing())
         && let Some(water) = water.as_mut()
-        && let Some(obj) = manifest.objects.get(water.src_index)
+        && let Some(object) = manifest.objects.get(water.src_index)
     {
-        water.cut(obj);
+        water.cut(object);
         changed = true;
     }
     changed
@@ -1801,17 +1811,17 @@ fn lake_answers_what_it_held(
 /// window and collision query uses this, so physics always matches
 /// what is on screen.
 fn frame_box(
-    pos: ll_cook::manifest::PointI32,
+    authored_point: ll_cook::manifest::PointI32,
     frame: &ll_cook::manifest::SpriteFrame,
     mirrored: bool,
 ) -> (f32, f32, f32, f32) {
-    let (left, top) = (pos.left as f32, pos.top as f32);
-    let (ax, ay) = (frame.source_anchor.left as f32, frame.source_anchor.top as f32);
+    let (left, top) = (authored_point.left as f32, authored_point.top as f32);
+    let (anchor_across, anchor_line) = (frame.source_anchor.left as f32, frame.source_anchor.top as f32);
     // Mirroring follows `Sprite::anchored`: a flipped frame draws at
     // `pos + anchor - width .. pos + anchor`. Ignoring it leaves a
     // mirrored prop's physics ~one frame-width off its art.
-    let left_edge = if mirrored { left + ax - frame.width as f32 } else { left - ax };
-    (left_edge, top - ay, left_edge + frame.width as f32, top - ay + frame.height as f32)
+    let left_edge = if mirrored { left + anchor_across - frame.width as f32 } else { left - anchor_across };
+    (left_edge, top - anchor_line, left_edge + frame.width as f32, top - anchor_line + frame.height as f32)
 }
 
 /// One-line debug view of every live creature (kind @ x, foot y).
@@ -1832,8 +1842,8 @@ fn creature_states(creatures: &[Creature], objects: &[ll_cook::manifest::PlacedO
 
 /// The plane a placement rides, when the level really put it on one:
 /// `None` for the world, and for any plane that moves with the world.
-fn rides_a_plane(layers: &[BakedLayer], obj: &PlacedObject) -> Option<usize> {
-    let plane_index = obj.plane?;
+fn rides_a_plane(layers: &[BakedLayer], object: &PlacedObject) -> Option<usize> {
+    let plane_index = object.plane?;
     layers.get(plane_index).filter(|layer| layer.scroll != [100, 100]).map(|_| plane_index)
 }
 /// What a placement is called, for the log.
@@ -1869,7 +1879,7 @@ fn animal_left_behind(
 /// uses (`creatures::ATTACK_BOX`, this engine's reading of a state's
 /// attack box), set out in front of him from his own body. What is
 /// authored is that the state arms a hit, and that it is in front of
-/// the one who made it.
+/// the one who made item.
 fn lion_strike_box(body: (f32, f32, f32, f32), facing: Facing) -> (f32, f32, f32, f32) {
     let reach = creatures::ATTACK_BOX.0;
     match facing {
@@ -1883,7 +1893,7 @@ fn lion_strike_box(body: (f32, f32, f32, f32), facing: Facing) -> (f32, f32, f32
 /// `NOSOROG,dummy,nos.mov,1700,600` followed by `damage=`, `bounds=`,
 /// `scope=`, `energy=` and then `PICT,panc.seq,20,29` — an image at an
 /// offset from that animal, not a picture at the world corner (20,29),
-/// which is where reading it as a placement put it. Cooked, each carries
+/// which is where reading it as a placement put item. Cooked, each carries
 /// `attached_to` = its parent's position; this is who they belong to.
 /// ZARIA.01 writes exactly one, under its one rhino.
 ///
@@ -1898,7 +1908,7 @@ pub(crate) fn attached_pictures<'a>(
         .objects
         .iter()
         .enumerate()
-        .filter(move |(_, o)| o.attached_to == Some(parent.pos) && o.kind.eq_ignore_ascii_case("PICT"))
+        .filter(move |(_, object)| object.attached_to == Some(parent.pos) && object.kind.eq_ignore_ascii_case("PICT"))
 }
 
 /// The box a placement's own picture covers in the world. `pos` is the
@@ -2070,7 +2080,7 @@ pub fn run() -> std::process::ExitCode {
         }
     } else if let Some(bundle) = args.assets.clone() {
         // The raw door: the bundle opens exactly as the command
-        // spelled it. When its directory is a listed level, the run
+        // spelled item. When its directory is a listed level, the run
         // stands on that level all the same, and `--assets
         // ./assets_cooked/zaria-01` keeps the chain its proper
         // spelling always had; a tree with no catalog to read answers
@@ -2126,7 +2136,7 @@ mod tests {
 
     /// The rule itself: an authored row outranks everything; the fruit
     /// with no row takes the level's `kokos.wav`; anything else stays as
-    /// silent as the level left it.
+    /// silent as the level left item.
     #[test]
     fn a_pickup_asks_the_levels_own_sound_for_that_object() {
         assert!(matches!(pickup_sound(ItemKind::Pickaxe, Some(10)), Pickup::Authored(10)));
@@ -2224,8 +2234,8 @@ mod tests {
         );
 
         for boulder in boulders.iter_mut() {
-            let obj = &manifest.objects[boulder.src_index];
-            assert!(boulder.release(obj), "every stone names the switch its station answers");
+            let object = &manifest.objects[boulder.src_index];
+            assert!(boulder.release(object), "every stone names the switch its station answers");
         }
         // Worked loose and left to the machinery: the same pass that
         // makes its top ground adds its faces.
@@ -2242,9 +2252,10 @@ mod tests {
             );
         }
         for boulder in &boulders {
-            let obj = &manifest.objects[boulder.src_index];
-            let faces =
-                boulder.side_walls(obj).unwrap_or_else(|| panic!("the route ends in its notch: x={}", boulder.centre));
+            let object = &manifest.objects[boulder.src_index];
+            let faces = boulder
+                .side_walls(object)
+                .unwrap_or_else(|| panic!("the route ends in its notch: x={}", boulder.centre));
             assert_eq!(faces.len(), 2, "both of its sides");
             assert!(
                 faces.iter().all(|width| (width.bottom - boulder.foot_line).abs() < 0.01),
@@ -2296,10 +2307,10 @@ mod tests {
         // point is met by nothing: no surface of this level runs
         // within 60 px of it — the terrace is above it, the valley
         // floor 400 px below.
-        let (px, py) = (east.centre + 10.0, east.foot_line + 10.0);
-        let at_point = ground_at(&manifest, px);
+        let (probe_across, probe_line) = (east.centre + 10.0, east.foot_line + 10.0);
+        let at_point = ground_at(&manifest, probe_across);
         assert!(
-            at_point.iter().all(|surface_line| (surface_line - py).abs() > 60.0),
+            at_point.iter().all(|surface_line| (surface_line - probe_line).abs() > 60.0),
             "nothing stands at the point: {at_point:?}"
         );
         // …and the surface the PICTURE hangs under ends one body's
@@ -2340,7 +2351,7 @@ mod tests {
     fn a_mirrored_frame_s_box_sits_on_the_other_side_of_its_position() {
         // The `palma_palm` rest frame: 94x104 anchored at (-6,-12),
         // and the `palml` placement at (965,335) drawn flipped.
-        let pos = ll_cook::manifest::PointI32 { left: 965, top: 335 };
+        let authored_point = ll_cook::manifest::PointI32 { left: 965, top: 335 };
         let frame = ll_cook::manifest::SpriteFrame {
             left: 0,
             top: 0,
@@ -2350,14 +2361,14 @@ mod tests {
             source_anchor: ll_cook::manifest::PointI32 { left: -6, top: -12 },
             water_line: None,
         };
-        assert_eq!(frame_box(pos, &frame, false), (971.0, 347.0, 1065.0, 451.0));
-        assert_eq!(frame_box(pos, &frame, true), (865.0, 347.0, 959.0, 451.0));
+        assert_eq!(frame_box(authored_point, &frame, false), (971.0, 347.0, 1065.0, 451.0));
+        assert_eq!(frame_box(authored_point, &frame, true), (865.0, 347.0, 959.0, 451.0));
         // The authored crown line (885,380)-(947,380) for this
         // placement lies inside the MIRRORED box — physics that
         // ignored the flip missed the drawn palm by ~100 px, which
         // is why only the first, unmirrored palm ever reacted.
-        let flip = frame_box(pos, &frame, true);
-        assert!(flip.0 < 885.0 && 947.0 < flip.2);
+        let mirrored_box = frame_box(authored_point, &frame, true);
+        assert!(mirrored_box.0 < 885.0 && 947.0 < mirrored_box.2);
     }
 
     /// A PALMA placement as the cook writes it — only the fields the
@@ -2384,12 +2395,12 @@ mod tests {
     }
 
     fn palm_at(across: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
-        let pt = |point: (i32, i32)| ll_cook::manifest::PointI32 { left: point.0, top: point.1 };
+        let point = |placed: (i32, i32)| ll_cook::manifest::PointI32 { left: placed.0, top: placed.1 };
         ll_cook::manifest::PlacedObject {
             kind: "PALMA".into(),
             pos: ll_cook::manifest::PointI32 { left: across, top: 0 },
             raw: false,
-            collision: crown.map(pt).to_vec(),
+            collision: crown.map(point).to_vec(),
             anims: Vec::new(),
             bounds: None,
             scope: Vec::new(),
@@ -2432,12 +2443,12 @@ mod tests {
 
         // The drift itself, on the mid plan's authored 85/66.
         let camera = FollowCam::new(1700.0, 640.0, 340.0, 250.0, 2240.0, 700.0, Tunables::default());
-        let (dx, dy) = plane_shift(&manifest.layers[1], &camera);
-        assert!((dx - camera.left * 0.15).abs() < 0.01, "the mid plan lags the camera by 15% sideways");
-        assert!((dy - camera.top * 0.34).abs() < 0.01, "and by 34% up and down");
+        let (shift_across, shift_down) = plane_shift(&manifest.layers[1], &camera);
+        assert!((shift_across - camera.left * 0.15).abs() < 0.01, "the mid plan lags the camera by 15% sideways");
+        assert!((shift_down - camera.top * 0.34).abs() < 0.01, "and by 34% up and down");
         // Composed: screen position = authored - 0.85·camera, the law
         // the reference build reads off the film for this one object.
-        let screen_across = 1613.0 + dx - camera.left;
+        let screen_across = 1613.0 + shift_across - camera.left;
         assert!(
             (screen_across - (1613.0 - 0.85 * camera.left)).abs() < 0.01,
             "the snake stands where the level put it on its plane"
@@ -2458,7 +2469,7 @@ mod tests {
         let mut same = order.clone();
         same.sort();
         assert_eq!(same, (0..manifest.objects.len()).collect::<Vec<usize>>(), "one entry per placement");
-        let flags: Vec<bool> = order.iter().map(|&i| is_backdrop(&manifest.objects[i])).collect();
+        let flags: Vec<bool> = order.iter().map(|&index| is_backdrop(&manifest.objects[index])).collect();
         let cut = flags.iter().position(|is_back| !*is_back).expect("an interactive placement");
         assert!(
             flags[..cut].iter().all(|is_back| *is_back) && flags[cut..].iter().all(|is_back| !*is_back),
