@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "RAN.01",
         world_size: (
@@ -44604,6 +44604,13 @@
             x: 28880,
             y: 0,
             len: 400,
+        ),
+    ],
+    ceilings: [
+        (
+            x: 20,
+            y: 100,
+            width: 28800,
         ),
     ],
     hud: [

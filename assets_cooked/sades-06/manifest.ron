@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "SADES.06",
         world_size: (
@@ -46877,6 +46877,38 @@
             x: 1000,
             y: 0,
             len: 3000,
+        ),
+    ],
+    ceilings: [
+        (
+            x: 0,
+            y: 185,
+            width: 1000,
+        ),
+        (
+            x: 47,
+            y: 997,
+            width: 241,
+        ),
+        (
+            x: 495,
+            y: 1384,
+            width: 178,
+        ),
+        (
+            x: 41,
+            y: 1817,
+            width: 53,
+        ),
+        (
+            x: 55,
+            y: 2621,
+            width: 272,
+        ),
+        (
+            x: 0,
+            y: 0,
+            width: 1000,
         ),
     ],
     hud: [

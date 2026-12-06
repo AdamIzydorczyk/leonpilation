@@ -10,6 +10,44 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — a level's ceiling is a record it carries
+
+`sufity=` names a `.SUF` file and this repository had never read one:
+`ran.suf` is `1` then `20,100,28800`, `kara.suf` three spans, and the
+same shape hides in the ENA.03, SADES.06 and TUNGA2.12 blocks under the
+name `sufity.des`. DECIDED (the RAN.01 census answers 4 and 5,
+docs/roadmap/v0.3-0.9.md): the file is carried verbatim into
+`manifest.ceilings`, beside `walls`, as its records read — a stream of
+integers like `.BLK`, one count and triples, but its third number means
+ACROSS, not down. The record itself says so: 28 800 down from y=100 on
+a level 400 tall states nothing, while across it spans 20..28820 of a
+world whose faces `ran.blk` puts at -1 and 28880 — the sky-line those
+two records agree on, the roof of the balloon ride, and the edge of the
+air for the animal whose record leaves it without a box. `ll_format::suf`
+is the parser, `pipeline::bake_ceilings` the pass, `FORMAT_VERSION` 41
+(an addition: `#[serde(default)]`, a section no old bundle carried). A level with no ceiling names `none.des` — not a hole but a
+real record, the number `0` — so the clean-cook law holds untouched.
+
+MEASURED, ALL THIRTEEN RE-COOKED: six bundles carry records — RAN.01 1,
+ENA.03 1, SADES.06 6, TUNGA2.12 4, KARA.07 3, KADMAR.07 1 — and the
+other seven carry none; no PNG changed; no new warn (the thirteen-target
+loop still says three, and RAN.01 is not among the speakers); the
+summary line counts the pass like every other (`ceilings=`), and the
+example in docs/asset-pipeline.md is a current, verbatim line. Nothing
+in the game asks of a ceiling yet — the reading that arrives is the sky
+it bounds, dated with the engine change that lands it.
+
+Pinned by `ll_format::suf::tests::a_sufity_file_is_a_count_and_that_many_spans`,
+`ll_format::suf::tests::none_des_is_the_record_zero` and
+`cook_e2e::the_levels_ceiling_records_arrive_in_the_bundle`. Verified
+at the commit: `cargo test -p ll_cook -p ll_format` green;
+`LL_CD=$HOME/Projects/LL_RECOMPILE/LL_CD ./scripts/golden.sh check` —
+every anchor byte-identical; `./scripts/accept.sh check` — both recipes
+and the guardrails green; clippy clean. docs/provenance.md §the formats
+row and the read-by-nothing sentence move with the law (`back_rect=`
+was left on that sentence by an earlier sitting and is corrected here,
+dated: it has been read since the world-extent law of the same day).
+
 ## 2026-12-06 — a patrol a group authors belongs to its member
 
 RAN.01's birds pass the creature test and fail for want of a box — and

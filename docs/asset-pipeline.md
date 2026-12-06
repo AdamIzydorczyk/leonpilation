@@ -53,7 +53,7 @@ A clean cook ends with one summary line, exit code 0. This is the line
 from re-cooking the current bundle:
 
 ```text
-cooked assets_cooked/zaria-01 (layers=3 sheets=27 animations=37 objects=82 polylines=45 regions=3 walls=6 sounds=27)
+cooked assets_cooked/zaria-01 (layers=3 sheets=27 screens_art=24 unclaimed=0 screens=4 animations=37 objects=82 polylines=45 regions=3 walls=6 ceilings=0 sounds=27)
 ```
 
 The output directory is named from the level key: lowercased, `.` → `-`
@@ -594,6 +594,7 @@ ZARIA.01 values:
 | `lew=` | `TLewZaria,Lew.zar,lew.mov,lew.des` | `Class,LeafBlock,Script.MOV,Script.DES`. The leaf table names the hero's art tables in ANIMACJE; the `.MOV` (from the HD ANIMACJE) is the lion's state machine, cooked into timelines + sprite sheets. |
 | `platformy=` | `zaria_a.plt` | The `.PLT` walkability file in the level's HD ETAPY block → ground polylines (`manifest.ground`). |
 | `blokady=` | `zar.blk` | The `.BLK` wall file, records verbatim → `manifest.walls`. Names a file the block does not carry: warn, no walls. |
+| `sufity=` | `ran.suf` | The `.SUF` ceiling file, records verbatim → `manifest.ceilings` — the same stream-of-numbers shape as `.BLK`, the third number reading across, not down (`ll_format::suf`; RAN.01's `20,100,28800` on a 28880-wide world). The levels with no ceiling name `none.des`, which is the real record `0` — parsed, silent, no warn. Names a file the block does not carry: warn, no ceilings. (The RAN.01 census answers 4 and 5; `FORMAT_VERSION` 41.) |
 | `paleta=` | `zar.pal` | The `.PAL` record — baked into the RGBA PNGs at cook time; the level's runtime never sees a palette (the map's art is the one surface that still does — §The pipeline's laws). |
 | `muzyka=` | `zaria.mod` | Names a `.MOD` in the `SOUND` archive; bytes copied verbatim to `music/` → `manifest.music`. |
 | `sample=` | `sample.des` | The level's own sound list, a record in its ETAPY block (KADMAR.07 writes `SAMPLE.LST`). Row order is the index authored `sample=N` placements address; each named file is copied verbatim from `SOUND` to `sounds/` → `manifest.sounds`. |
@@ -601,7 +602,7 @@ ZARIA.01 values:
 | `belka=` | `belka.des` | The authored HUD belt, a DES record in the level's ETAPY block → `hud/` sheets + `manifest.hud` positions. |
 
 The shipped descriptor carries keys the pipeline reads nothing of (for
-ZARIA.01: `intro=`, `lew_rect=`, `sufity=`) — the parser keeps them, no
+ZARIA.01: `intro=`, `lew_rect=`) — the parser keeps them, no
 one acts on them.
 
 The list files and the belt are two more DES dialects (`ll_format::des`):

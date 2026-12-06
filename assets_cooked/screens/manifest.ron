@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "SCREENS",
         world_size: (
@@ -2538,6 +2538,7 @@
     ),
     regions: [],
     walls: [],
+    ceilings: [],
     hud: [],
     sounds: [],
     music: None,

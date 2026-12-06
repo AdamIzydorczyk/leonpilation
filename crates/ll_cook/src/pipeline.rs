@@ -20,13 +20,13 @@ use std::path::{Path, PathBuf};
 use crate::screens_def;
 use crate::unplaced;
 use ll_format::llrs::{Container, Slot};
-use ll_format::{blk, des, is, modmusic, mov, pal, pcm, pcx, plt, seq, wav};
+use ll_format::{blk, des, is, modmusic, mov, pal, pcm, pcx, plt, seq, suf, wav};
 
 use crate::cook::{
     CookError, decode_text, find_leaf_record, find_record, owning_leaf, payload, read_file, write_bytes,
 };
 use crate::manifest::{
-    self, BakedLayer, Blockade, FILM_GAME_END, FILM_LEVEL_END, Film, Ground, LevelInfo, Manifest, MusicTrack,
+    self, BakedLayer, Blockade, Ceiling, FILM_GAME_END, FILM_LEVEL_END, Film, Ground, LevelInfo, Manifest, MusicTrack,
     ObjectAnim, ObjectPhysics, PlacedObject, PointI32, PowerUp, Region, SizeU32, SoundEvent, SoundFormat, SpriteFrame,
     SpriteSheet, StateTimeline, TitleCard,
 };
@@ -74,6 +74,7 @@ pub struct CookSummary {
     pub polylines: usize,
     pub regions: usize,
     pub walls: usize,
+    pub ceilings: usize,
     pub hud: usize,
     pub sounds: usize,
     pub films: usize,
@@ -162,6 +163,13 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     // carry, has none.
     manifest.walls = bake_walls(&etapy_hd, opts.level, &level_des)?;
     summary.walls = manifest.walls.len();
+
+    // The level's ceilings (`sufity=ran.suf`): the sky-line it authored.
+    // Copied verbatim beside the walls — the same stream-of-numbers
+    // record shape, the third number meaning across rather than down
+    // (`ll_format::suf`; the RAN.01 census answers 4 and 5).
+    manifest.ceilings = bake_ceilings(&etapy_hd, opts.level, &level_des)?;
+    summary.ceilings = manifest.ceilings.len();
 
     // Protagonist start, and how far his world goes — read off the
     // records above, which is why this block stands after them.
@@ -912,6 +920,23 @@ fn bake_walls(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) 
         .into_iter()
         .map(|blockade| Blockade { left: blockade.face, top: blockade.top, length: blockade.length })
         .collect())
+}
+
+/// The ceilings of the file the level's `sufity=` entry names, records
+/// verbatim. The levels that name `none.des` name a real record — the
+/// number 0 — and carry nothing; only a name the block does not hold
+/// says so at warn, as every record-not-found fallback does.
+fn bake_ceilings(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) -> Result<Vec<Ceiling>, CookError> {
+    let Some(name) = level_des.get("sufity") else {
+        return Ok(Vec::new());
+    };
+    let Ok(rec) = find_record(etapy_hd, level, name) else {
+        log::warn!("sufity {name} not found for {level}: no authored ceilings");
+        return Ok(Vec::new());
+    };
+    let text = decode_text(payload(etapy_hd, &rec)?);
+    let ceilings = suf::parse(&text).map_err(fmt_err("sufity"))?;
+    Ok(ceilings.into_iter().map(|roof| Ceiling { left: roof.left, top: roof.top, width: roof.width }).collect())
 }
 
 /// The module the level's `muzyka=` names, copied VERBATIM into the

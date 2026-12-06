@@ -117,7 +117,20 @@ use serde::{Deserialize, Serialize};
 /// CHANGED value, not an addition: no `#[serde(default)]`, and the gate
 /// stays exact — a bundle the old cook wrote is refused out loud and
 /// re-cooked.
-pub const FORMAT_VERSION: u32 = 40;
+/// 41: `ceilings` — the records of the level's `sufity=` file, carried
+/// verbatim like the walls (`ll_format::suf`; the RAN.01 census
+/// answers 4 and 5, 2026-12-06). A level that wrote a sky wrote it in
+/// a record: `ran.suf` (`1` then `20,100,28800`) is the first this
+/// repository was handed, and its third number reads ACROSS, not down —
+/// 28 800 down from y=100 on a level 400 tall says nothing, while
+/// `ran.blk` puts the world's faces at -1 and 28880 and a span
+/// 20..28820 is the sky-line those records agree on. Six levels name
+/// `none.des`, which is the real record `0`: parseable, silent, no new
+/// warn (measured over the thirteen-target loop, whose warn count
+/// stays three). Measured: six bundles carry records — RAN.01 1,
+/// ENA.03 1, SADES.06 6, TUNGA2.12 4, KARA.07 3, KADMAR.07 1 — and
+/// the other seven carry none.
+pub const FORMAT_VERSION: u32 = 41;
 
 /// How a level runs the engine's generic machines — the law a level authors
 /// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
@@ -1027,6 +1040,24 @@ pub struct Blockade {
     pub length: i32,
 }
 
+/// One record of the level's `sufity=` file: a HORIZONTAL ceiling — the
+/// span from x `x` across `width`, at line `y`. Copied verbatim, as the
+/// walls are. `ran.suf` (`1` then `20,100,28800`) is the record that
+/// opened this field (the RAN.01 census answers 4 and 5, 2026-12-06):
+/// the level's own sky-line — the roof of the balloon ride, and the
+/// edge of the air the vulture's record leaves it without a box of its
+/// own. The grammar is the wall file's and the third number means
+/// across, not down — see `ll_format::suf`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Ceiling {
+    #[serde(rename = "x")]
+    pub left: i32,
+    #[serde(rename = "y")]
+    pub top: i32,
+    /// How far across, from `x`.
+    pub width: i32,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
     pub format_version: u32,
@@ -1048,6 +1079,12 @@ pub struct Manifest {
     /// that names no file or names one it does not carry.
     #[serde(default)]
     pub walls: Vec<Blockade>,
+    /// The level's `sufity=` ceilings, records verbatim (RAN.01 names
+    /// `ran.suf`: one span at y=100 across the world — its sky-line).
+    /// Empty for the levels that name `none.des`, which is the record
+    /// `0`. See [`Ceiling`].
+    #[serde(default)]
+    pub ceilings: Vec<Ceiling>,
     /// Authored HUD (`belka=`); empty for levels whose belt the
     /// cook could not read.
     #[serde(default)]
@@ -1170,6 +1207,7 @@ impl Manifest {
             ground: Ground { polylines: Vec::new() },
             regions: Vec::new(),
             walls: Vec::new(),
+            ceilings: Vec::new(),
             hud: Vec::new(),
             sounds: Vec::new(),
             music: None,

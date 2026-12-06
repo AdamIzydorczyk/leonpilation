@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "KADMAR.07",
         world_size: (
@@ -49930,6 +49930,13 @@
             x: 1929,
             y: 565,
             len: 134,
+        ),
+    ],
+    ceilings: [
+        (
+            x: 0,
+            y: 0,
+            width: 3000,
         ),
     ],
     hud: [

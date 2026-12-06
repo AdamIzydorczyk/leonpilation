@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "TUNGA2.12",
         world_size: (
@@ -28214,6 +28214,28 @@
             x: 1100,
             y: 521,
             len: 41,
+        ),
+    ],
+    ceilings: [
+        (
+            x: 0,
+            y: 613,
+            width: 358,
+        ),
+        (
+            x: 0,
+            y: 740,
+            width: 358,
+        ),
+        (
+            x: 0,
+            y: -40,
+            width: 2600,
+        ),
+        (
+            x: 0,
+            y: 235,
+            width: 233,
         ),
     ],
     hud: [

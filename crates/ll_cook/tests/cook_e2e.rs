@@ -1108,6 +1108,30 @@ fn a_generated_group_s_patrol_arrives_with_its_member() {
     assert_eq!(vulture.bounds, None, "and it is the level's one animal whose record authors no box");
 }
 
+/// A level's `sufity=` file is its ceiling record, and the bundle
+/// carries it like the `blokady=` walls (the RAN.01 census answers 4
+/// and 5): `ran.suf` is `1` then `20,100,28800` — one span at y=100
+/// over almost the whole world, the ride's roof. Six levels name
+/// `none.des`, which is the record `0` — no ceiling — and carries no
+/// warn.
+#[test]
+fn the_levels_ceiling_records_arrive_in_the_bundle() {
+    let Some((manifest, _dir)) = cooked("RAN.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    assert_eq!(
+        manifest.ceilings,
+        vec![ll_cook::manifest::Ceiling { left: 20, top: 100, width: 28800 }],
+        "ran.suf verbatim"
+    );
+    let Some((zaria, _dir)) = cooked("ZARIA.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    assert!(zaria.ceilings.is_empty(), "ZARIA.01 names none.des, and none.des is the record 0");
+}
+
 /// `JUNCTION` — the hub between levels, which is not a level — is the
 /// record that writes `belka=none` and `sample=none`: the authored word
 /// for "this level draws no belt" and "this level has no sounds", the

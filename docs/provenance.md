@@ -76,15 +76,17 @@ descriptors and 4 index blocks of `LEVELDES` (§The text layer).
 | `.MOD` | verbatim | `music/` — 21 of the 22: thirteen level tunes by `muzyka=`, eight per-chapter lost-life tunes by `config/bake_laws.ron`, `MAPKA.MOD` and `LOOSER.MOD` by the screens bundle |
 | `.DES`, `.MOV`, `.PLT`, `.BLK`, `.PAL`, `.LST`, `.GRP` | law and text | the level's layers, objects, state timelines, ground, walls, HUD, sound list and palette in its `manifest.ron` — never carried as bytes, always as the numbers they state |
 | `.MNU` | `ll_format::mnu` at cook time | carried line for line: `manifest.screens` of the bundle whose block defines it — 13 in `screens/`, 53 in the level bundles (FORMAT_VERSION 37); `menu/laws.rs`'s constants are checked against them, and nothing reads the section at play time yet |
-| `.SUF` | **nothing reads it** | named by `sufity=` in three descriptors (KADMAR, KARA, RAN) and by no other record; the ceilings it holds are not drawn and not collided with |
+| `.SUF` | `ll_format::suf` at cook time (the `.BLK` stream grammar; the third number reads across, not down) | the records verbatim in `manifest.ceilings` of the six blocks that carry one — RAN.01 1, ENA.03 1, SADES.06 6, TUNGA2.12 4, KARA.07 3, KADMAR.07 1 (measured 2026-12-06, the RAN.01 census answers 4 and 5); the levels naming `none.des` name the record `0` and carry none. Not drawn and not collided with yet — what the game asks of a ceiling arrives with the sky that reads it |
 
 One `.MOD` is named by nothing at all: `RAN1.MOD` — 4 channels, 2 song
 rows, and the title field of the file is empty (`ll-cook
 --example mod_titles data/SOUND` prints the titles the shipped author
 wrote; 11 of the 22 tunes have no title, and the other 11 are named by a
 law, not by a level). It is not cooked and nothing here guesses what it
-framed. Six descriptor keys are read by nothing either: `maski=`,
-`sufity=`, `demolist=`, `back_rect=`, `lew_rect=` and `intro=`. The last
+framed. Four descriptor keys are read by nothing: `maski=`, `demolist=`,
+`lew_rect=` and `intro=`. (`back_rect=` and `sufity=` stood on that list
+until 2026-12-06, when the world-extent law and the ceiling records
+began reading them.) The last
 of those is worth naming because it looks load-bearing: `intro=` names the
 title card, and the cook finds the card by the chapter stem instead —
 which is the same file for the Polish set this repository carries, and a

@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "KADMAR2",
         world_size: (
@@ -17203,6 +17203,7 @@
             len: 124,
         ),
     ],
+    ceilings: [],
     hud: [
         (
             sheet: "hud_energia",

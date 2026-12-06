@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "LONA.05",
         world_size: (
@@ -41456,6 +41456,7 @@
             len: 599,
         ),
     ],
+    ceilings: [],
     hud: [
         (
             sheet: "hud_glowa",

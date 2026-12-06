@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "ZARIA.02",
         world_size: (
@@ -24277,6 +24277,7 @@
             len: 700,
         ),
     ],
+    ceilings: [],
     hud: [
         (
             sheet: "hud_energia",

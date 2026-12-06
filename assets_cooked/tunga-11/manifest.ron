@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "TUNGA.11",
         world_size: (
@@ -21099,6 +21099,7 @@
             len: 600,
         ),
     ],
+    ceilings: [],
     hud: [
         (
             sheet: "hud_energia",

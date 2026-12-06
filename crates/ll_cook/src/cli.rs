@@ -151,7 +151,7 @@ fn cook_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path, level: 
         .map_err(|cause| anyhow::anyhow!("{cause:#}"))?;
     println!(
         "cooked {} (layers={} sheets={} screens_art={} unclaimed={} screens={} animations={} objects={} polylines={} regions={} \
-         walls={} sounds={})",
+         walls={} ceilings={} sounds={})",
         summary.dir.display(),
         summary.layers,
         summary.sheets,
@@ -163,6 +163,7 @@ fn cook_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path, level: 
         summary.polylines,
         summary.regions,
         summary.walls,
+        summary.ceilings,
         summary.sounds,
     );
     Ok(())

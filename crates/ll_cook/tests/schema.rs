@@ -2,9 +2,9 @@
 //! to read back exactly. No data files required.
 
 use ll_cook::manifest::{
-    AuthoredArt, BakedLayer, Blockade, FILM_LEVEL_END, FORMAT_VERSION, Film, Gameplay, Ground, HudItem, LevelInfo,
-    Manifest, MusicTrack, ObjectAnim, ObjectPhysics, PlacedObject, PointI32, Region, ScreenDef, ScreenEntry, SizeU32,
-    SoundEvent, SoundFormat, SpriteFrame, SpriteSheet, StateTimeline, TitleCard,
+    AuthoredArt, BakedLayer, Blockade, Ceiling, FILM_LEVEL_END, FORMAT_VERSION, Film, Gameplay, Ground, HudItem,
+    LevelInfo, Manifest, MusicTrack, ObjectAnim, ObjectPhysics, PlacedObject, PointI32, Region, ScreenDef, ScreenEntry,
+    SizeU32, SoundEvent, SoundFormat, SpriteFrame, SpriteSheet, StateTimeline, TitleCard,
 };
 
 // A whole manifest, field for field: what `ll-cook` writes, `ll-game`
@@ -136,8 +136,10 @@ fn sample() -> Manifest {
         hud: vec![HudItem { sheet: "hud_ikoko".into(), left: 285, top: 165 }],
         // The level's own region line, verbatim (ZARIA.01 ANI2.DES).
         regions: vec![Region { kind: "DRECT".into(), rect: [988, 645, 1340, 750] }],
-        // …and the walls of the `blokady=` file the level names (zar.blk).
+        // …and the walls of the `blokady=` file the level names (zar.blk),
+        // and the ceilings of the `sufity=` file another level names (ran.suf).
         walls: vec![Blockade { left: 1299, top: 341, length: 118 }],
+        ceilings: vec![Ceiling { left: 20, top: 100, width: 28800 }],
         // …and the level's own sound list, one row of it as the cook
         // writes it: index, name, path, the rate the level asks for, and
         // what the file really is.

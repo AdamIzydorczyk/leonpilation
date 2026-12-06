@@ -1,5 +1,5 @@
 (
-    format_version: 40,
+    format_version: 41,
     level: (
         name: "ENA2",
         world_size: (
@@ -15111,6 +15111,7 @@
             len: 181,
         ),
     ],
+    ceilings: [],
     hud: [
         (
             sheet: "hud_energia",
