@@ -145,7 +145,7 @@ impl ThrowRecord {
             .iter()
             .enumerate()
             .filter(|(_, o)| o.kind.eq_ignore_ascii_case(kind) && !o.raw && o.attached_to.is_none())
-            .find_map(|(i, o)| Self::of(i, o, props))
+            .find_map(|(index, object)| Self::of(index, object, props))
     }
 
     /// The record of the body one placement carries: the `POCISK,…,0,0`
@@ -153,9 +153,9 @@ impl ThrowRecord {
     /// AT the animal with `attached_to` naming it. `None` when that
     /// animal was written with no ammunition, or with an empty slot.
     pub fn carried_by(objects: &[PlacedObject], kind: &str, parent: PointI32, props: &Tunables) -> Option<Self> {
-        objects.iter().enumerate().find_map(|(i, o)| {
-            (o.attached_to == Some(parent) && o.kind.eq_ignore_ascii_case(kind))
-                .then(|| Self::of(i, o, props))
+        objects.iter().enumerate().find_map(|(index, object)| {
+            (object.attached_to == Some(parent) && object.kind.eq_ignore_ascii_case(kind))
+                .then(|| Self::of(index, object, props))
                 .flatten()
         })
     }
@@ -163,24 +163,26 @@ impl ThrowRecord {
     /// Read a flight out of one placement: its state list, its launch
     /// word, the smoke its `A_DEAD` rows write (none is a real answer:
     /// a level's `JAJO.MOV` exists with every smoke row commented out).
-    fn of(i: usize, o: &PlacedObject, props: &Tunables) -> Option<Self> {
-        let flight = o.anims.iter().position(flight_state)?;
-        let launch = o.anims[flight].launch.first().map(|&(_, dx, dy)| (dx, dy))?;
-        let smoke = o.anims.iter().position(|a| a.state.eq_ignore_ascii_case("A_DEAD") && !a.timeline.is_empty());
+    fn of(index: usize, object: &PlacedObject, props: &Tunables) -> Option<Self> {
+        let flight = object.anims.iter().position(flight_state)?;
+        let launch = object.anims[flight].launch.first().map(|&(_, dx, dy)| (dx, dy))?;
+        let smoke =
+            object.anims.iter().position(|anim| anim.state.eq_ignore_ascii_case("A_DEAD") && !anim.timeline.is_empty());
         Some(Self {
-            src_index: i,
+            src_index: index,
             flight,
             smoke,
             launch,
-            smoke_seconds: smoke.map_or(0.0, |i| anim_seconds(&o.anims[i], props.fallback_state_seconds)),
+            smoke_seconds: smoke
+                .map_or(0.0, |at_index| anim_seconds(&object.anims[at_index], props.fallback_state_seconds)),
         })
     }
 }
 
 /// An `A_RZUT` this engine can fly: the state exists and its own rows
 /// gave the body a velocity.
-fn flight_state(a: &ObjectAnim) -> bool {
-    a.state.eq_ignore_ascii_case("A_RZUT") && !a.launch.is_empty()
+fn flight_state(anim: &ObjectAnim) -> bool {
+    anim.state.eq_ignore_ascii_case("A_RZUT") && !anim.launch.is_empty()
 }
 
 /// One body in the air (or in its smoke).
@@ -215,7 +217,7 @@ pub struct Thrown {
     elapsed: f32,
     /// The properties this body flies by — the values resolved for the
     /// level that threw it, carried from `new`/`aimed_at`.
-    t: Tunables,
+    props: Tunables,
     /// Seconds the flight lasted, kept after it ends for whoever reports
     /// the body coming down.
     flown: f32,
@@ -234,11 +236,11 @@ impl Thrown {
     /// thrower's arm (`THROW_ARM`). The x side is turned by the thrower's
     /// facing exactly as the reference's direction word turns it, and the
     /// body is falling under the world's gravity from its first tick.
-    pub fn new(record: &ThrowRecord, at: (f32, f32), facing: Facing, id: u32, p: Tunables) -> Self {
-        let dir = if facing == Facing::Right { 1.0 } else { -1.0 };
-        let (fx, fy) = record.launch;
-        let scale = if fx == 0.0 { 1.0 } else { p.throw_arm / fx.abs() };
-        Self::launch(record, at, (fx * scale * dir, fy * scale), facing, id, 0.0, None, p)
+    pub fn new(record: &ThrowRecord, at: (f32, f32), facing: Facing, id: u32, props: Tunables) -> Self {
+        let direction = if facing == Facing::Right { 1.0 } else { -1.0 };
+        let (forward, up) = record.launch;
+        let scale = if forward == 0.0 { 1.0 } else { props.throw_arm / forward.abs() };
+        Self::launch(record, at, (forward * scale * direction, up * scale), facing, id, 0.0, None, props)
     }
 
     /// Let go of it, aimed where the thrower is aiming: the launch is
@@ -264,17 +266,17 @@ impl Thrown {
     #[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
     pub fn aimed_at(
         record: &ThrowRecord,
-        at: (f32, f32),
+        start: (f32, f32),
         facing: Facing,
         target: (f32, f32),
         id: u32,
         thrower: usize,
         damage: f32,
-        p: Tunables,
+        props: Tunables,
     ) -> Self {
-        let t = p.throw_seconds;
-        let dy = target.1 - at.1;
-        let vx = (target.0 - at.0) / t;
+        let flight_secs = props.throw_seconds;
+        let delta_line = target.1 - start.1;
+        let across = (target.0 - start.0) / flight_secs;
         // The vertical half of the aim, solved against the two gravities
         // this world really uses. A body thrown DOWN never stops falling,
         // so its rise is the plain one: `dy = vy·t + ½·g·t²`. A body
@@ -289,34 +291,42 @@ impl Thrown {
         // squared into a quadratic in the up-speed u. A target too high
         // to arrive at in `t` has no solution (a negative discriminant);
         // what is thrown then is the highest arc there is.
-        let vy = if dy > 0.5 * p.gravity_fall * t * t {
-            (dy - 0.5 * p.gravity_fall * t * t) / t
+        let up = if delta_line > 0.5 * props.gravity_fall * flight_secs * flight_secs {
+            (delta_line - 0.5 * props.gravity_fall * flight_secs * flight_secs) / flight_secs
         } else {
-            let (gr, gf) = (p.gravity_rise, p.gravity_fall);
-            let (a, b, c) = (1.0 / (gr * gf) - 1.0 / (gr * gr), 2.0 * t / gr, 2.0 * dy / gf - t * t);
-            let disc = b * b - 4.0 * a * c;
-            if disc < 0.0 { gr * t } else { (-b + disc.sqrt()) / (2.0 * a) }
+            let (rise_gravity, fall_gravity) = (props.gravity_rise, props.gravity_fall);
+            let (quad_a, quad_b, quad_c) = (
+                1.0 / (rise_gravity * fall_gravity) - 1.0 / (rise_gravity * rise_gravity),
+                2.0 * flight_secs / rise_gravity,
+                2.0 * delta_line / fall_gravity - flight_secs * flight_secs,
+            );
+            let discriminant = quad_b * quad_b - 4.0 * quad_a * quad_c;
+            if discriminant < 0.0 {
+                rise_gravity * flight_secs
+            } else {
+                (-quad_b + discriminant.sqrt()) / (2.0 * quad_a)
+            }
         };
-        Self::launch(record, at, (vx, -vy), facing, id, damage, Some(thrower), p)
+        Self::launch(record, start, (across, -up), facing, id, damage, Some(thrower), props)
     }
 
     #[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
     fn launch(
         record: &ThrowRecord,
-        at: (f32, f32),
-        (vx, vy): (f32, f32),
+        start: (f32, f32),
+        (speed_across, speed_down): (f32, f32),
         facing: Facing,
         id: u32,
         damage: f32,
         thrower: Option<usize>,
-        p: Tunables,
+        props: Tunables,
     ) -> Self {
         Self {
-            t: p,
-            centre: at.0,
-            foot_line: at.1,
-            speed_across: vx,
-            speed_down: vy,
+            props,
+            centre: start.0,
+            foot_line: start.1,
+            speed_across,
+            speed_down,
             facing,
             src_index: record.src_index,
             flight: record.flight,
@@ -416,7 +426,10 @@ impl Thrown {
             }
             return self.alive;
         }
-        if self.elapsed >= self.t.flight_guard || self.centre < 0.0 || self.centre > world.0 || self.foot_line > world.1
+        if self.elapsed >= self.props.flight_guard
+            || self.centre < 0.0
+            || self.centre > world.0
+            || self.foot_line > world.1
         {
             // Out of the level, or a flight that met nothing for the
             // guard's length: not landed, just gone — no smoke, because
@@ -426,8 +439,8 @@ impl Thrown {
             self.alive = false;
             return false;
         }
-        let g = if self.speed_down < 0.0 { self.t.gravity_rise } else { self.t.gravity_fall };
-        self.speed_down += g * dt;
+        let gravity = if self.speed_down < 0.0 { self.props.gravity_rise } else { self.props.gravity_fall };
+        self.speed_down += gravity * dt;
         let from = self.foot_line;
         self.centre += self.speed_across * dt;
         self.foot_line += self.speed_down * dt;
@@ -532,27 +545,27 @@ pub(crate) fn step_throws(
 ) {
     let objects = &level.manifest.objects;
     let world = world_size(level);
-    for t in thrown.iter_mut() {
-        let obj = &objects[t.src_index()];
-        let what = kind_of(objects, t.src_index());
+    for item in thrown.iter_mut() {
+        let obj = &objects[item.src_index()];
+        let what = kind_of(objects, item.src_index());
         // The state that draws it runs on the physics clock, so the
         // smoke of a body that stopped is over in the same time whether
         // this run is live or recorded.
-        t.advance_playback(obj, PHYS_DT);
-        if t.flying() {
-            let here = thrown_box(level, t);
+        item.advance_playback(obj, PHYS_DT);
+        if item.flying() {
+            let here = thrown_box(level, item);
             // An animal's throw is aimed at the lion; the lion's own
             // fruit is aimed at the animals, and the reference's answer
             // entry for `POCISK` spends it there.
-            if t.thrower().is_some() {
+            if item.thrower().is_some() {
                 if let Some(lb) = lion_box
-                    && t.damage() > 0.0
+                    && item.damage() > 0.0
                     && boxes_hit(here, lb)
                 {
                     // The body an animal threw is that animal's attack, so
                     // the same answer as its teeth: invisibility and the
                     // armor both take it, and it is spent either way.
-                    if powers.takes_damage() && lion.hit_from(t.pos().0, t.damage(), hit_len) {
+                    if powers.takes_damage() && lion.hit_from(item.pos().0, item.damage(), hit_len) {
                         // His cry: the comment above is right that an
                         // animal's throw IS that animal's attack, so it is
                         // answered as its teeth are. Row 12, `au.wav`, the
@@ -562,36 +575,36 @@ pub(crate) fn step_throws(
                         sound.play("au.wav");
                         log::info!(
                             "the thrown {what} reaches the lion at ({:.0},{:.0}): energy {:.0}",
-                            t.pos().0,
-                            t.pos().1,
+                            item.pos().0,
+                            item.pos().1,
                             lion.energy()
                         );
                     } else {
                         log::debug!(
                             "the thrown {what} reaches the lion at ({:.0},{:.0}) and takes nothing",
-                            t.pos().0,
-                            t.pos().1
+                            item.pos().0,
+                            item.pos().1
                         );
                     }
-                    t.spend();
+                    item.spend();
                 }
             } else {
-                for c in creatures.iter_mut() {
-                    if c.phase() == Phase::Dying || !boxes_hit(here, c.body_box()) {
+                for animal in creatures.iter_mut() {
+                    if animal.phase() == Phase::Dying || !boxes_hit(here, animal.body_box()) {
                         continue;
                     }
-                    let before = c.hp();
-                    if !c.hit_by_lion(t.id(), props.lion_contact_damage, LionBlow::Thrown) {
+                    let before = animal.hp();
+                    if !animal.hit_by_lion(item.id(), props.lion_contact_damage, LionBlow::Thrown) {
                         continue;
                     }
                     log::info!(
                         "the thrown {what} reaches the {} at ({:.0},{:.0}): life {} -> {}{}",
-                        kind_of(objects, c.src_index),
-                        c.centre,
-                        c.foot_line,
+                        kind_of(objects, animal.src_index),
+                        animal.centre,
+                        animal.foot_line,
                         before,
-                        c.hp(),
-                        if c.phase() == Phase::Dying { ", it dies" } else { "" }
+                        animal.hp(),
+                        if animal.phase() == Phase::Dying { ", it dies" } else { "" }
                     );
                     // The animal's own answer — being hit, or dying — is
                     // asked by its own state (`Creature::just_asked`), not
@@ -600,24 +613,24 @@ pub(crate) fn step_throws(
                     // refused it (2026-11-30) — a hit that answers with
                     // the thing's own name reads as a wrong sound, and
                     // the level writes no row for an impact.
-                    t.spend();
+                    item.spend();
                     break;
                 }
             }
         }
         // The ground, the map's edge or the guard ends the flight; only
         // the animal it met is already reported above.
-        let (was_flying, flown, x, y) = (t.flying(), t.flown(), t.pos().0, t.pos().1);
-        t.step(PHYS_DT, terrain, world);
-        if was_flying && !t.flying() {
-            if x < 0.0 || x > world.0 || y > world.1 {
+        let (was_flying, flown, centre, foot_line) = (item.flying(), item.flown(), item.pos().0, item.pos().1);
+        item.step(PHYS_DT, terrain, world);
+        if was_flying && !item.flying() {
+            if centre < 0.0 || centre > world.0 || foot_line > world.1 {
                 log::info!(
-                    "the thrown {what} is out of the level at ({x:.0},{y:.0}), {flown:.2} s \
+                    "the thrown {what} is out of the level at ({centre:.0},{foot_line:.0}), {flown:.2} s \
                      into its flight — no ground took it"
                 );
             } else if flown >= FLIGHT_GUARD {
                 log::info!(
-                    "the thrown {what} runs out of flight at ({x:.0},{y:.0}): the record ends \
+                    "the thrown {what} runs out of flight at ({centre:.0},{foot_line:.0}): the record ends \
                      nothing, so this engine does"
                 );
             } else {
@@ -629,24 +642,26 @@ pub(crate) fn step_throws(
                 // every landing reads as the wrong sound. The level's
                 // silence is the answer; what was hit, if anything was,
                 // says so with its own state's word.
-                log::info!("the thrown {what} comes down at ({x:.0},{y:.0}), {flown:.2} s into its flight");
+                log::info!(
+                    "the thrown {what} comes down at ({centre:.0},{foot_line:.0}), {flown:.2} s into its flight"
+                );
             }
         }
     }
-    thrown.retain(|t| t.alive());
+    thrown.retain(|item| item.alive());
 }
 
 /// The box a thrown body presents: the frame its own record draws, stood
 /// on the body's point (bottom-centre, as every body here is measured).
 /// The coconut's own picture is 12×13; what the record draws is what can
 /// be met, exactly as it is for the lion (`lion_body`).
-pub(crate) fn thrown_box(level: &LevelAssets, t: &Thrown) -> (f32, f32, f32, f32) {
-    let obj = &level.manifest.objects[t.src_index()];
-    let (anim, frame, _) = t.frame_to_draw(obj);
-    let (x, y) = t.pos();
-    let (w, h) =
-        sheet_frame(level, &obj.anims[anim].sheet, frame).map_or((12.0, 13.0), |f| (f.width as f32, f.height as f32));
-    (x - w / 2.0, y - h, x + w / 2.0, y)
+pub(crate) fn thrown_box(level: &LevelAssets, item: &Thrown) -> (f32, f32, f32, f32) {
+    let obj = &level.manifest.objects[item.src_index()];
+    let (anim, frame, _) = item.frame_to_draw(obj);
+    let (centre, foot_line) = item.pos();
+    let (width, height) = sheet_frame(level, &obj.anims[anim].sheet, frame)
+        .map_or((12.0, 13.0), |frame| (frame.width as f32, frame.height as f32));
+    (centre - width / 2.0, foot_line - height, centre + width / 2.0, foot_line)
 }
 
 #[cfg(test)]
@@ -660,8 +675,8 @@ mod tests {
     use ll_cook::manifest::PointI32;
     use std::path::Path;
 
-    fn pt(x: i32, y: i32) -> PointI32 {
-        PointI32 { left: x, top: y }
+    fn pt(left: i32, top: i32) -> PointI32 {
+        PointI32 { left, top }
     }
 
     fn ground() -> Terrain {
@@ -680,43 +695,47 @@ mod tests {
     fn a_thrown_body_arcs_and_the_ground_ends_its_flight() {
         let terrain = ground();
         let world = (2240.0, 760.0);
-        let mut t = Thrown::new(&fruit(), (400.0, 650.0), Facing::Right, 1, Tunables::default());
-        assert!(t.flying() && t.alive());
+        let mut thrown_item = Thrown::new(&fruit(), (400.0, 650.0), Facing::Right, 1, Tunables::default());
+        assert!(thrown_item.flying() && thrown_item.alive());
 
         // It goes up first: the launch word's y side is upward, and the
         // body is under the world's gravity from its first tick.
         let mut top: f32 = 650.0;
         for _ in 0..24 {
-            t.step(PHYS_DT, &terrain, world);
-            top = top.min(t.pos().1);
+            thrown_item.step(PHYS_DT, &terrain, world);
+            top = top.min(thrown_item.pos().1);
         }
-        assert!(t.pos().0 > 400.0, "it travels the way it was thrown");
+        assert!(thrown_item.pos().0 > 400.0, "it travels the way it was thrown");
         assert!(top < 650.0 - 5.0, "and it rises before it falls: apex y={top:.0}");
 
         // Then it comes down and the ground takes it, at the line the
         // swept query answers, and it is spent: no more travelling, and
         // the smoke of its own record begins.
         let mut steps = 0;
-        while t.flying() && steps < 2000 {
-            t.step(PHYS_DT, &terrain, world);
+        while thrown_item.flying() && steps < 2000 {
+            thrown_item.step(PHYS_DT, &terrain, world);
             steps += 1;
         }
-        assert!(!t.flying(), "the ground ends a flight that nothing else met");
-        assert!((t.pos().1 - 680.0).abs() < 0.01, "it is set down on the ground line");
-        assert!(t.flown() < FLIGHT_GUARD, "and it was the ground, not the guard");
+        assert!(!thrown_item.flying(), "the ground ends a flight that nothing else met");
+        assert!((thrown_item.pos().1 - 680.0).abs() < 0.01, "it is set down on the ground line");
+        assert!(thrown_item.flown() < FLIGHT_GUARD, "and it was the ground, not the guard");
         // …inside the reach of an arm: the class word at full size would
         // carry this body off the level instead.
-        assert!(t.pos().0 < 400.0 + 400.0, "and it came down within his arm: {:.0} px", t.pos().0 - 400.0);
-        assert!(t.alive(), "the smoke is still to be drawn");
+        assert!(
+            thrown_item.pos().0 < 400.0 + 400.0,
+            "and it came down within his arm: {:.0} px",
+            thrown_item.pos().0 - 400.0
+        );
+        assert!(thrown_item.alive(), "the smoke is still to be drawn");
 
         // The smoke runs the length of the record's own `A_DEAD` rows,
         // then the body is gone.
         let mut smoked = 0;
-        while t.alive() && smoked < 2000 {
-            t.step(PHYS_DT, &terrain, world);
+        while thrown_item.alive() && smoked < 2000 {
+            thrown_item.step(PHYS_DT, &terrain, world);
             smoked += 1;
         }
-        assert!(!t.alive(), "the puff is over and the caller takes it out");
+        assert!(!thrown_item.alive(), "the puff is over and the caller takes it out");
         assert!((smoked as f32 * PHYS_DT - 0.35).abs() < 0.02, "for exactly the rows the record writes");
     }
 
@@ -727,13 +746,13 @@ mod tests {
     fn a_record_that_writes_no_smoke_ends_at_the_ground() {
         let egg = ThrowRecord { src_index: 0, flight: 0, smoke: None, launch: (1200.0, -300.0), smoke_seconds: 0.0 };
         let terrain = ground();
-        let mut t = Thrown::new(&egg, (400.0, 650.0), Facing::Right, 2, Tunables::default());
+        let mut thrown_item = Thrown::new(&egg, (400.0, 650.0), Facing::Right, 2, Tunables::default());
         let mut steps = 0;
-        while t.flying() && steps < 2000 {
-            t.step(PHYS_DT, &terrain, (2240.0, 760.0));
+        while thrown_item.flying() && steps < 2000 {
+            thrown_item.step(PHYS_DT, &terrain, (2240.0, 760.0));
             steps += 1;
         }
-        assert!(!t.alive(), "it is spent and there is nothing after it");
+        assert!(!thrown_item.alive(), "it is spent and there is nothing after it");
     }
 
     /// The record's `F` word is a CLASS word — the same line is in the
@@ -745,15 +764,15 @@ mod tests {
     #[test]
     fn the_fruit_flies_the_records_line_at_the_reach_of_his_arm() {
         let terrain = ground();
-        let mut t = Thrown::new(&fruit(), (400.0, 654.0), Facing::Right, 1, Tunables::default());
+        let mut thrown_item = Thrown::new(&fruit(), (400.0, 654.0), Facing::Right, 1, Tunables::default());
         let mut steps = 0;
         let mut rise: f32 = 0.0;
-        while t.flying() && steps < 2000 {
-            t.step(PHYS_DT, &terrain, (2240.0, 760.0));
-            rise = rise.max(654.0 - t.pos().1);
+        while thrown_item.flying() && steps < 2000 {
+            thrown_item.step(PHYS_DT, &terrain, (2240.0, 760.0));
+            rise = rise.max(654.0 - thrown_item.pos().1);
             steps += 1;
         }
-        let reach = t.pos().0 - 400.0;
+        let reach = thrown_item.pos().0 - 400.0;
         assert!((150.0..260.0).contains(&reach), "the reach of an arm, not of the class word: {reach:.0} px");
         // `F 1200,-300` at 620 px/s of forward is 155 px/s of lift: 9 px
         // of rise. The word's full size would be 37 px, and a throw with
@@ -791,15 +810,15 @@ mod tests {
     #[test]
     fn a_body_that_falls_past_the_world_leaves_the_level() {
         let terrain = Terrain::from_polylines(&[vec![pt(-100, 680), pt(300, 680)]], 700.0);
-        let mut t = Thrown::new(&fruit(), (290.0, 650.0), Facing::Right, 10, Tunables::default());
+        let mut thrown_item = Thrown::new(&fruit(), (290.0, 650.0), Facing::Right, 10, Tunables::default());
         let mut steps = 0;
-        while t.flying() && steps < 2000 {
-            t.step(PHYS_DT, &terrain, (2240.0, 760.0));
+        while thrown_item.flying() && steps < 2000 {
+            thrown_item.step(PHYS_DT, &terrain, (2240.0, 760.0));
             steps += 1;
         }
-        assert!(!t.flying(), "out of the bottom of the world it is gone");
-        assert!(!t.alive(), "and nothing is left to draw");
-        assert!(t.pos().1 > 760.0, "it left the level's height: y={:.0}", t.pos().1);
+        assert!(!thrown_item.flying(), "out of the bottom of the world it is gone");
+        assert!(!thrown_item.alive(), "and nothing is left to draw");
+        assert!(thrown_item.pos().1 > 760.0, "it left the level's height: y={:.0}", thrown_item.pos().1);
     }
 
     /// An animal's throw is aimed, not fired: the body is let go so that
@@ -821,9 +840,9 @@ mod tests {
         let (mut near, mut near_at) = (f32::MAX, 0.0);
         while egg.flying() && steps < 400 {
             egg.step(PHYS_DT, &terrain, (2240.0, 760.0));
-            let d = (egg.pos().0 - target.0).hypot(egg.pos().1 - target.1);
-            if d < near {
-                (near, near_at) = (d, steps as f32 * PHYS_DT);
+            let distance = (egg.pos().0 - target.0).hypot(egg.pos().1 - target.1);
+            if distance < near {
+                (near, near_at) = (distance, steps as f32 * PHYS_DT);
             }
             steps += 1;
         }
@@ -846,9 +865,9 @@ mod tests {
         let (mut near, mut near_at) = (f32::MAX, 0.0);
         while egg.flying() && steps < 400 {
             egg.step(PHYS_DT, &terrain, (2240.0, 760.0));
-            let d = (egg.pos().0 - target.0).hypot(egg.pos().1 - target.1);
-            if d < near {
-                (near, near_at) = (d, steps as f32 * PHYS_DT);
+            let distance = (egg.pos().0 - target.0).hypot(egg.pos().1 - target.1);
+            if distance < near {
+                (near, near_at) = (distance, steps as f32 * PHYS_DT);
             }
             steps += 1;
         }
@@ -972,11 +991,11 @@ mod tests {
     /// the hand and the row the physics lets go are one row.
     #[test]
     fn the_fruit_is_let_go_as_the_last_picture_of_the_throw_begins() {
-        let m = zaria();
-        let tl = find_timeline(&m.animations, "A_RZUT", "throw").cloned().expect("A_RZUT rows");
-        let (rows, release) = throw_state_ticks(&tl);
-        assert_eq!(tl.timeline.len(), 8, "the authored gesture is eight rows");
-        assert!(tl.timeline.iter().all(|(_, d)| *d == 300), "eight rows of 300 ms");
+        let manifest = zaria();
+        let timeline = find_timeline(&manifest.animations, "A_RZUT", "throw").cloned().expect("A_RZUT rows");
+        let (rows, release) = throw_state_ticks(&timeline);
+        assert_eq!(timeline.timeline.len(), 8, "the authored gesture is eight rows");
+        assert!(timeline.timeline.iter().all(|(_, hold_ms)| *hold_ms == 300), "eight rows of 300 ms");
         assert_eq!(rows, 72, "…played at the state-feed scale this engine uses");
         assert!(
             (rows - 9..rows).contains(&release),
@@ -987,11 +1006,11 @@ mod tests {
         // first empty hand — is on screen from precisely that tick and
         // from no earlier one. The release is read off the same row
         // clock on purpose: the two cannot drift apart.
-        let mut a = Animator::new();
-        a.set_timeline(&tl, Tempo::Cycle(rows as f32 * PHYS_DT));
+        let mut animator = Animator::new();
+        animator.set_timeline(&timeline, Tempo::Cycle(rows as f32 * PHYS_DT));
         let mut first_empty_hand = None;
         for tick in 1..=rows {
-            if a.advance(PHYS_DT) == tl.timeline.len() - 1 && first_empty_hand.is_none() {
+            if animator.advance(PHYS_DT) == timeline.timeline.len() - 1 && first_empty_hand.is_none() {
                 first_empty_hand = Some(tick);
             }
         }
