@@ -45,9 +45,9 @@ impl FilmPlayer {
     pub fn new(name: &str, width: usize, height: usize, movie: &Movie) -> Self {
         let mut starts = Vec::with_capacity(movie.frames.len());
         let mut at = 0u64;
-        for p in &movie.frames {
+        for frame in &movie.frames {
             starts.push(at);
-            at += u64::from(p.hold.max(1));
+            at += u64::from(frame.hold.max(1));
         }
         Self {
             name: name.to_owned(),
@@ -69,7 +69,7 @@ impl FilmPlayer {
     /// at or before it. Pure on purpose — the whole law of the film's
     /// clock, testable without a wall clock.
     pub fn presentation_at(&self, block: u64) -> usize {
-        match self.starts.partition_point(|&s| s <= block) {
+        match self.starts.partition_point(|&start| start <= block) {
             0 => 0,
             n => n - 1,
         }
@@ -111,24 +111,30 @@ impl FilmPlayer {
 /// A presentation's pixels: its palette indices through the palette in
 /// force when the codec showed it (the decoder carries that palette
 /// per frame precisely so a player never has to track it).
-pub fn rgba(p: &Presentation) -> Vec<u8> {
-    let mut out = Vec::with_capacity(p.indexed.len() * 4);
-    for &i in &p.indexed {
-        let c = usize::from(i) * 3;
-        out.extend_from_slice(&[p.rgb[c], p.rgb[c + 1], p.rgb[c + 2], 255]);
+pub fn rgba(presentation: &Presentation) -> Vec<u8> {
+    let mut out = Vec::with_capacity(presentation.indexed.len() * 4);
+    for &palette_index in &presentation.indexed {
+        let colour = usize::from(palette_index) * 3;
+        out.extend_from_slice(&[
+            presentation.rgb[colour],
+            presentation.rgb[colour + 1],
+            presentation.rgb[colour + 2],
+            255,
+        ]);
     }
     out
 }
 
-/// Where a film of `fw`×`fh` lands in a `win_w`×`win_h` window:
-/// as large as fits, centred, the band beside it left to the frame's
-/// own background. The film keeps the shape the codec decoded — no
-/// stretch the original never showed.
+/// Where a film of `film_width`×`film_height` lands in a
+/// `window_width`×`window_height` window: as large as fits, centred,
+/// the band beside it left to the frame's own background. The film
+/// keeps the shape the codec decoded — no stretch the original never
+/// showed.
 #[must_use]
-pub fn fit(fw: f32, fh: f32, win_w: f32, win_h: f32) -> [f32; 4] {
-    let scale = (win_w / fw).min(win_h / fh);
-    let (w, h) = (fw * scale, fh * scale);
-    [(win_w - w) / 2.0, (win_h - h) / 2.0, w, h]
+pub fn fit(film_width: f32, film_height: f32, window_width: f32, window_height: f32) -> [f32; 4] {
+    let scale = (window_width / film_width).min(window_height / film_height);
+    let (band_width, band_height) = (film_width * scale, film_height * scale);
+    [(window_width - band_width) / 2.0, (window_height - band_height) / 2.0, band_width, band_height]
 }
 
 #[cfg(test)]
@@ -136,7 +142,7 @@ mod tests {
     use super::*;
 
     fn frames(holds: &[u32]) -> Vec<Presentation> {
-        holds.iter().map(|&h| Presentation { indexed: vec![0, 1], rgb: [0; 768], hold: h }).collect()
+        holds.iter().map(|&hold| Presentation { indexed: vec![0, 1], rgb: [0; 768], hold }).collect()
     }
 
     fn player(holds: &[u32]) -> FilmPlayer {
@@ -150,14 +156,14 @@ mod tests {
     #[test]
     fn a_presentation_owns_its_holds_of_blocks() {
         // holds 3,1,2 → blocks [0..3), [3..4), [4..6)
-        let p = player(&[3, 1, 2]);
-        assert_eq!(p.blocks, 6);
-        for b in 0..3 {
-            assert_eq!(p.presentation_at(b), 0, "block {b} is frame 0's");
+        let player = player(&[3, 1, 2]);
+        assert_eq!(player.blocks, 6);
+        for block in 0..3 {
+            assert_eq!(player.presentation_at(block), 0, "block {block} is frame 0's");
         }
-        assert_eq!(p.presentation_at(3), 1);
-        for b in 4..6 {
-            assert_eq!(p.presentation_at(b), 2, "block {b} is frame 2's");
+        assert_eq!(player.presentation_at(3), 1);
+        for block in 4..6 {
+            assert_eq!(player.presentation_at(block), 2, "block {block} is frame 2's");
         }
     }
 
@@ -166,19 +172,19 @@ mod tests {
     /// a frame silently dropped.
     #[test]
     fn a_zero_hold_still_shows_its_frame() {
-        let p = player(&[2, 0, 2]);
-        assert_eq!(p.presentation_at(2), 1, "the zero-hold frame is shown");
-        assert_eq!(p.presentation_at(3), 2);
+        let player = player(&[2, 0, 2]);
+        assert_eq!(player.presentation_at(2), 1, "the zero-hold frame is shown");
+        assert_eq!(player.presentation_at(3), 2);
     }
 
     /// A presentation's pixels are its indices through its own palette:
     /// the frame shows what the codec saw when it showed it.
     #[test]
     fn the_pixels_are_the_indices_through_the_palette_in_force() {
-        let mut p = Presentation { indexed: vec![1, 0], rgb: [0; 768], hold: 1 };
-        p.rgb[0..3].copy_from_slice(&[10, 20, 30]);
-        p.rgb[3..6].copy_from_slice(&[1, 2, 3]);
-        assert_eq!(rgba(&p), vec![1, 2, 3, 255, 10, 20, 30, 255], "index 1 first, then 0, each opaque");
+        let mut frame = Presentation { indexed: vec![1, 0], rgb: [0; 768], hold: 1 };
+        frame.rgb[0..3].copy_from_slice(&[10, 20, 30]);
+        frame.rgb[3..6].copy_from_slice(&[1, 2, 3]);
+        assert_eq!(rgba(&frame), vec![1, 2, 3, 255, 10, 20, 30, 255], "index 1 first, then 0, each opaque");
     }
 
     /// The fit: as large as fits, centred, shape kept. 320×200 into a
@@ -187,8 +193,8 @@ mod tests {
     #[test]
     fn the_film_fills_the_window_it_fits_without_losing_its_shape() {
         let check = |got: [f32; 4], want: [f32; 4]| {
-            for (g, w) in got.iter().zip(want) {
-                assert!((g - w).abs() < 1e-3, "{got:?} != {want:?}");
+            for (got_edge, wanted_edge) in got.iter().zip(want) {
+                assert!((got_edge - wanted_edge).abs() < 1e-3, "{got:?} != {want:?}");
             }
         };
         check(fit(320.0, 200.0, 1280.0, 720.0), [64.0, 0.0, 1152.0, 720.0]);
