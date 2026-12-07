@@ -2041,6 +2041,21 @@ impl Lion {
         self.ride.is_some() && self.ride_shell <= 0.0
     }
 
+    /// A balloon the ride reaches fills the shell back to what the ride
+    /// opened with. THE BALLOON'S HEALTH IS ITS BALLOON: a fresh one of
+    /// the level's own `BAL` placements is the only thing in a sky stage
+    /// that puts anything back, and the user asked for exactly that
+    /// (2026-12-07: "balloons should restore hp"). Returns whether the
+    /// number moved — at a full shell the balloon is left hanging, the
+    /// same law the pickup path states for his energy (PR-536).
+    pub fn refill_his_shell(&mut self) -> bool {
+        if self.ride.is_none() || self.ride_shell >= self.props.balloon_shell_energy {
+            return false;
+        }
+        self.ride_shell = self.props.balloon_shell_energy;
+        true
+    }
+
     /// Whether the balloon ride is what carries him: the meet law of the
     /// balloons asks this (while riding, a balloon he reaches pops
     /// whatever his energy — a ride that cannot end is unplayable), and

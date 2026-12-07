@@ -1128,31 +1128,36 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
             }
             continue;
         }
-        // A RIDE THE LEVEL DRIVES is not met by a placement it passes.
-        // CITED OVERRIDE — the pop → its row-6 `GEN K_GEN2` word →
-        // `[A_START_LAD1]` landing (the RAN.01 census answer 5 and the
-        // §Q2 cycle): that pop is how a ride CALLED from a crown ends,
-        // because it is the only ending that chain has, and it is why the
-        // energy gate below was overridden at all. A drive the level
-        // opened has endings of its own — the shell spent, the level's own
-        // edge — and stage one of the sky runs to the first crown with
-        // nothing in the lane taking the balloon away (the user,
-        // 2026-12-07). Measured on these keys: the first pickup, at
-        // (3424,252), ended the flight 9.3 km short of the stage.
-        if lion.ride_driven() {
-            continue;
-        }
+        // THE LEVEL'S OWN BALLOONS RESTORE WHAT A RIDE SPENDS (the user,
+        // 2026-12-07: "balloons should restore hp"). A ride — the one the
+        // level opened, or one a crown called — IS met by a `BAL` placement
+        // it reaches, and what the meet gives back is the SHELL the ride
+        // spends its blows on: a balloon's health is its balloon, and the
+        // level's balloon line at y=252…300 is the sky stage's one
+        // lifeline. CITED, NOT DROPPED: what this function first did,
+        // which held a driven ride clear of every balloon it passed — the
+        // pop's row-6 `GEN K_GEN2` word asks `[A_START_LAD1]` and lands
+        // him (the RAN.01 census answer 5, the §Q2 cycle), and measured on
+        // the sky keys the first pickup at (3424,252) ended stage one 9.3
+        // km short of its crown. That ending still stands for a ride a
+        // CROWN called: it is the only ending that chain has, and it is
+        // why the energy gate was overridden at all. What moved is that a
+        // drive the level opened has endings of its own — its shell spent,
+        // the level's own edge, the boss's stone — so its meet is the
+        // heal, and the pop's landing word is not raised at it.
+        let riding = lion.riding();
+        let driven = lion.ride_driven();
         // Full, and the balloon is left hanging: the original does not
         // pop it, and it is there to be popped later. CITED OVERRIDE
-        // (the RAN.01 census answer 5, 2026-12-06): while the balloon
-        // ride carries him, the meet pops it whatever his energy. The
-        // class script answers the meet signal with `A_DEAD` ungated;
-        // the chain ends ONLY at a popped balloon's own word; and a
-        // ride that cannot end is unplayable — the energy gate is the
-        // PR-536 heal law, and playability outranks the literal
-        // reading of it. The heal still answers wherever it can.
-        let riding = lion.riding();
+        // (the RAN.01 census answer 5, 2026-12-06): while a ride a CROWN
+        // called carries him, the meet pops it whatever his energy — the
+        // chain ends ONLY at a popped balloon's own word and a ride that
+        // cannot end is unplayable. A drive at a full shell is not that
+        // case: it has other endings, and its balloon waits.
         if !riding && lion.energy() >= ENERGY_AT_START {
+            continue;
+        }
+        if driven && lion.shell_energy() >= props.balloon_shell_energy {
             continue;
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
@@ -1162,11 +1167,15 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         if !boxes_hit(picture, lion_box) {
             continue;
         }
-        if !lion.heal(props.balloon_energy) && !riding {
+        let filled = if riding { lion.refill_his_shell() } else { lion.heal(props.balloon_energy) };
+        if !filled && !riding {
             continue;
         }
         balloon.popped = Some(balloon_pop_seconds(objects, balloon.src_index, props.fallback_state_seconds));
-        balloon.pop_signals = pop_signal_delays(objects, balloon.src_index);
+        // A drive does not hear this balloon's landing word: the drive's
+        // endings are its own (see above). A ride a crown called does, and
+        // that is the chain's only ending.
+        balloon.pop_signals = if driven { Vec::new() } else { pop_signal_delays(objects, balloon.src_index) };
         // Row 14 is `balon.wav`. The class here is `BAL` and its art is
         // `balonik.ani` — `balonik`, "little balloon" — and the row is the
         // level's own word for the same thing: this is the one act a balloon
@@ -1179,7 +1188,14 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
             anim.set_timeline(tl, Tempo::LegacyHold);
             anim.restart();
         }
-        log::info!("the balloon at ({:.0},{:.0}) pops: energy {:.0}", balloon.centre, balloon.foot_line, lion.energy());
+        // The ledger named, and the number that was actually filled: the
+        // shell for a ride, his energy on foot.
+        let (what, left) = if riding { ("the shell", lion.shell_energy()) } else { ("energy", lion.energy()) };
+        log::info!(
+            "the balloon at ({:.0},{:.0}) pops and fills {what} again: {left:.0}",
+            balloon.centre,
+            balloon.foot_line
+        );
     }
 }
 
