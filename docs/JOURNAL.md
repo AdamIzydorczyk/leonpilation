@@ -10,6 +10,106 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-07 — an eleventh word on the same sky: the ride's four keys, the picture's own pace, and the health a run actually spends
+
+The sitting's word, six things at once, at the level Pass H had just
+shipped: "change make possible to move baloon in all direction during
+camera move, other words camera should move forward in own pace and
+meantime should be possible move baloon independly, and ballon moving
+shouldnt have influence on camera moving"; "for some reason lion get
+demage during fly without reason (clouds hurt him, smoke from volcano?)";
+"taking damage seems not works or hud lion head to show health not works";
+"balloons should restore hp"; "suprise boxes seems give rewards twice";
+"siting sep model is to low should sit on rock not below". Its follow-up
+word an hour later drew the camera's stopping rules — "when the camera
+catches up to the character from the left, it should stop; at the same
+time, it shouldn't be possible to stop the camera simply by placing a
+balloon at the left edge of the screen — the character should then be
+pushed" — and named the stage the level is owed: the view stopping before
+the boss, the lion out of the balloon in the middle of the lava, the
+vulture flying and dropping its bombs, a crown when its attack stops. The
+camera and the five answers are this sitting; that stage is its next.
+
+THE PICTURE'S PACE IS THE LEVEL'S, AND THE RIDE'S KEYS ARE THE PLAYER'S.
+The first half of the word asked the balloon to steer four ways *while the
+camera runs its own pace*, and the second half said what the camera stops
+for. Both are one law: while the level drives a ride, `Lion::ride_drive`
+says the pace the ride's OWN record caps its drive state at (RAN's 90
+px/s under `[A_RIGHT_WUL]`'s `T=90`) and whether the level is the one
+holding the ride — a drive answered with no forward speed is a ride
+against a face of its own painted ground — and `follow::FollowCam` runs
+that axis on the pace and on nothing else. The followed path is not asked
+for it: the lead is an answer to the followed body's speed and the caller
+carries a lagging ride, so asked of a ride it feeds itself and the picture
+comes out of the balloon. The ride that falls behind the picture is held
+at its left edge (`ride_carry_view`, 120/640 of the view) — "the
+character should then be pushed" — and the view comes to a ride the level
+holds and goes no further, which is the accepted first tree, cited and
+unchanged ("ride stops couse blocks on tree and that is ok"). The ride's
+`K_FWD`/`K_BKWD` gates are open again: CITED, NOT DROPPED, this stage's
+first word closed them ("only possible is controlling up and down") and
+its forward half stands untouched — nothing held IS `[A_RIGHT_WUL]` — what
+moved is who carries the pace. The arithmetic the level's own numbers
+produce is stated in the law rather than hidden: the drive and the
+player's forward key raise the SAME record state, so a ride can lose
+ground to the picture and be carried, and cannot outrun its own `T`. The
+seat is the same picture's: `SEP_RAN` is set down on the rock his level
+PICTURES at his column — (14 800,237), the face its own first layer draws
+there — and not on the walking floor 100 px below it, which is what the
+sit's first reading did ("siting sep model is to low should sit on rock
+not below"); the bird, the ride and the picture now answer to one surface.
+
+A RUN SHOWS THE HEALTH IT IS SPENDING, AND THE LEVEL'S BALLOONS GIVE IT
+BACK. "for some reason lion get demage during fly without reason (clouds
+hurt him, smoke from volcano?)" was sent to the records before anything was
+changed, and the payer the word suspected does not exist: all 184 clouds
+are painted scenery taking nothing, all 102 `dngani_dym` pictures carry
+`damage=0`, and the first contacts on the sky keys are 1-px grazes of the
+flock's boxes. What was invisible was the cost, not the damage — and the
+belt's head had been filling from his energy while the flight was spending
+its shell. `Lion::health_at_stake` is now the one decider of which ledger
+a run is losing and `present::HudReading` carries the full it is a share
+of, so the head shows the shell while a ride carries him and his energy on
+foot; asked of the picture, `--tune ride_shell_energy=40` moves 4 630
+pixels of that corner against the same run at a full shell, where the two
+were byte-identical before. The level's balloons answer that same ledger:
+a `BAL` a ride reaches fills the shell back to the level's own full, a
+full shell leaves the balloon hanging exactly as the original skips a
+pickup at full energy, and the drive does not hear the pop's landing word —
+a ride the level opened has endings of its own — while the crown's chain
+keeps that word as its only ending and the on-foot `+32` is untouched.
+And a question-mark box answers the CROSSING, not the time spent inside
+it: `SurpriseBox::arrives` raises the pick on the edge, so the flight that
+hangs over a box takes one reward and not one per turn of its cycle; the
+authored `count=`, the `A_WAIT` cycle and its `time=350` stand as written.
+
+What moved, measured: the RAN.01 anchors were re-recorded — six of the
+eight change by one line, the load naming the bird at (14 800,237) instead
+of (14 800,339) — and the sky route is the one that runs the drive's
+arithmetic, so its flock meets moved with the picture (first x=931 →
+x=1 075, last x=11 005 → x=11 780, still 470 px west of the strip line
+the record authored and nothing east of it): 34 meets of 20 spend 680 of
+the 1 000-point shell, the crown turns with 320, the band's nine prices of
+33 follow to 23, and the three boxes that route crosses open once each,
+where two of them opened twice before. The ride's own line — the crown at
+(12 760,200), the volcano band, the east end, the far face and the 49
+meets of the crown-called flight — did not move by one position, which is
+the proof that the law changed the picture and not the ride. The new pins
+are `follow::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_-
+lags`, `lion::tests::the_balloon_takes_its_horizontal_keys_and_the_level_-
+keeps_the_pace`, `lion::tests::the_meter_is_shown_the_health_the_run_is_-
+actually_losing`, `combat::tests::a_balloon_the_drive_reaches_fills_the_-
+shell_and_the_ride_flys_on`, `entities::tests::a_box_picks_once_per_meet_-
+and_not_once_per_pop`, and the seat's two pins from §Pass H's law being
+corrected; the laws as shipped are §THE RIDE STEERS FOUR WAYS AND THE VIEW
+KEEPS ITS OWN PACE, §THE LEVEL'S OWN BIRD SITS ITS STONE…, §THE HEAD
+SHOWS THE HEALTH THE RUN IS ACTUALLY LOSING and the two paragraphs of
+§Boxes and powers / §Balloons. What this leaves for the next sitting is
+the stage the word asked for: the view and the drive stopping before the
+vulture, the lion out of the balloon on the volcano band's ground, the
+bird taking flight and dropping its `jajo` bombs, and the crown appearing
+when its attack stops — the last of roadmap Pass E's open list.
+
 ## 2026-12-07 — a tenth word on the same sky: three birds on the picture, the boss on his stone, the eagle its own shape
 
 The sitting's next word, against the stream the ninth word had just

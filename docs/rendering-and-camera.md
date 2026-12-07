@@ -332,6 +332,43 @@ unchanged by the lead law: the look was never the problem. And nothing here touc
 world clamp itself: the room ahead ends at the map, and `--world-view` still frames the
 whole level without moving at all.
 
+### While the level drives a ride, the level owns the pace
+
+One case takes the horizontal axis away from the followed path entirely.
+On a ride the LEVEL opened (RAN.01's sky, opened at its own load), the
+game says the camera the ride's own record states — `Lion::ride_drive`
+answers `(the pace that record caps its drive state at, whether the
+level is holding the ride)` and `follow::FollowCam::set_levels_drive`
+holds it for the frame. The view then advances that far every tick and
+nothing more from the target: the deadzone, the lead and the smoothing
+are not asked for that axis at all. Asking them was tried first and it
+is a loop, not a framing: the lead is an answer to the followed body's
+speed, and the caller carries a ride that falls behind, so the carried
+ride paces the lead and the led view moves the ride — on the level the
+picture's pace came out of the balloon's own speed and its lead offset,
+and the picture slowed or stopped exactly when the ride did. (The user,
+2026-12-07: "camera should move forward in own pace and meantime should
+be possible move baloon independly, and ballon moving shouldnt have
+influence on camera moving".)
+
+The rest of that word is the arithmetic of the two edges, both stated at
+[`RIDE_CARRY_VIEW`]: a ride that falls behind the picture is HELD at its
+left boundary — `world` sets his centre at `FollowCam::ride_carry_line`
+(a share of the picture, `ride_carry_view`, default 120/640), so parking
+a balloon at the left edge of the screen cannot stall the view, it is
+pushed — and the one thing the view DOES stop for is a ride the LEVEL is
+holding: a drive asked and answered with no forward speed is a ride
+against a face of its own painted ground, and there the view comes to him
+and goes no further and nobody is pushed through the rock. A ride that
+outruns the pace is followed, but only past the deadzone every other
+target is held inside, and the view is never pulled backwards for a ride.
+The vertical axis keeps the followed path in every case: a balloon's
+climb and dive are the player's. Pinned by
+`follow::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_lags`;
+the ride's own side of the law — who raises which state, and what a key
+can do against the level's cap — is §THE RIDE STEERS FOUR WAYS AND THE
+VIEW KEEPS ITS OWN PACE in [Engine conventions](engine-conventions.md).
+
 The camera itself is a box deadzone on x, a lead in the direction of travel, and
 exponential smoothing of the form `1 − exp(−rate·dt)` — frame-rate independent, so the
 settle converges identically at any frame rate — with the view clamped to the world

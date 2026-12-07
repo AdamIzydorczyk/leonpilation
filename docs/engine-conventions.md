@@ -662,12 +662,25 @@ and_levels_at_the_balloon`.)
 THE LEVEL'S OWN BIRD SITS ITS STONE IN THE MIDDLE OF ITS LEVEL'S
 VOLCANOES. A bird of the `SEP` class that no generator authored a strip
 for — the level placed it itself, once — is set down, at load, on the
-surface its own level's ground records lay under the post the level wrote
-(`level_build::settle_the_levels_own_bird`, called where the ground is
-built, both venues; `Creature::sit_his_stone`): RAN.01 places `SEP_RAN`
-at (14 800,230), over the strip its `ran.blk` runs 14 450…14 950, whose
-top face is at y=339, so his feet come to the stone at (14 800,339) and
-his body with them. The search for that surface starts a body's height
+surface his own level PICTURES at the column the level wrote (`level_-
+build::seat_the_levels_own_bird`, called where the ground is built, both
+venues; `Creature::sit_his_stone`): RAN.01 places `SEP_RAN` at
+(14 800,230), and at that world column the level's first-layer picture
+IS a rock — `plan1.png` column 2 000 first inks at row 229, and the face
+this engine builds from that picture (`layer_art::PaintedGround::-
+the_highest_face_across`) stands at y=237, so his feet come to the top of
+the rock he is drawn on, at (14 800,237). The search asks the picture
+FIRST and the walking ground only where no picture stands (`ran.blk`'s
+14 450…14 950 strip, top face y=339, is the fallback), bounded by two of
+the animal's own heights (`Creature::height_above_foot`) so a surface the
+post was never meant to sit on answers nothing. CITED, NOT DROPPED: the
+sit's first reading asked the level's WALKING ground, found the floor of
+the volcano band, and stood him at the FOOT of the rock his own picture
+draws him on top of — the eleventh word refused that ("siting sep model
+is to low should sit on rock not below", 2026-12-07), and the same face
+is what stops a ride there (§THE LEVEL'S PAINTED FIRST LAYER IS A WALL
+FOR A RIDE): the bird, the ride and the picture answer to one surface.
+The search for a surface starts a body's height
 ABOVE the post (`Creature::feet_probe_line`) — from the post itself the
 first surface below is the one the body already stands in, and the sit
 would move him the height of himself. From there he is the still sentry
@@ -695,8 +708,9 @@ law sits is still one: ZARIA.01, ZARIA.02 and TUNGA2.12 all author strips
 for their `SEP`/`SEP2` birds, and those stay the flock's own — a bird
 WITH a strip is an obstacle of it, not a boss. (Pinned by
 `creatures::tests::a_levels_own_bird_sits_its_stone_in_the_middle_of_its_-
-volcanoes`, and said at the load: every RAN.01 accept anchor carries the
-line naming where he sits.)
+volcanoes` and by `layer_art::tests::the_rock_under_the_levels_own_bird_-
+is_its_own_post`, and said at the load: every RAN.01 accept anchor carries
+the line naming where he sits.)
 
 WHAT THE BOSS DOES WITH THAT STANDING IS STILL OPEN. Seated, he is in the
 level and answers what reaches him: the balloon's meet pays his authored
@@ -1163,10 +1177,53 @@ nothing it named. Pinned together by
 `opening_flow::the_opening_ride_belongs_to_the_opening_not_to_the_level`.
 What the driven ride runs by is still only the records: the drive is
 `[A_RIGHT_WUL]`'s `F=1000,0` under its own `T=90`, asked by the engine
-instead of by `K_FWD` (a driven ride's `K_FWD`/`K_BKWD` gates are closed
-— up/down only; the transitions stay in the kit), and a driven climb or
-dive keeps that same forward line under `[A_UP_WUL]`/`[A_DOWN_WUL]`'s
-own caps. A ride *called from the crown* keeps the four keys.
+instead of by `K_FWD`, and a driven climb or dive keeps that same forward
+line under `[A_UP_WUL]`/`[A_DOWN_WUL]`'s own caps. A ride *called from
+the crown* keeps the four keys.
+
+**THE RIDE STEERS FOUR WAYS AND THE VIEW KEEPS ITS OWN PACE** (the user,
+2026-12-07: "make possible to move baloon in all direction during camera
+move, other words camera should move forward in own pace and meantime
+should be possible move baloon independly, and ballon moving shouldnt
+have influence on camera moving" … "when the camera catches up to the
+character from the left, it should stop; at the same time, it shouldn't
+be possible to stop the camera simply by placing a balloon at the left
+edge of the screen — the character should then be pushed"). CITED, NOT
+DROPPED: this stage's first word closed the ride's `K_FWD`/`K_BKWD` gates
+— "balloon should go forward without pressing button, only possible is
+controlling up and down" — and the forward half of that word stands
+untouched: nothing held IS `[A_RIGHT_WUL]`, the engine asks it, and its
+numbers are the record's. What moved is WHO carries the forward pace.
+While a ride the LEVEL opened is flying, `Lion::ride_drive` says the pace
+its own record caps the drive at (RAN's 90 px/s, `[A_RIGHT_WUL]`'s `T`)
+and whether the LEVEL is holding the ride — a drive asked and answered
+with no forward speed, which is a ride against a face of its own painted
+ground; `follow::FollowCam::set_levels_drive` hands that to the camera,
+and the camera's horizontal axis then runs on it and on nothing else. The
+followed path is not asked for that axis at all: its lead is an answer to
+the followed body's speed, and asked of a carried ride it feeds itself —
+the view creeps, the caller carries the ride, the carried ride paces the
+lead — and the picture's pace comes out of the balloon, not out of the
+record. Three
+consequences, one for each of the user's sentences: the frame advances at
+the pace whatever the ride does, its own speed forward or back moving the
+view no more than the pace asks; a ride that falls behind the picture is
+HELD at its left edge — `world` sets his centre at `FollowCam::ride_-
+carry_line`, `ride_carry_view` of the picture (120/640), so parking a
+balloon at the left edge cannot stall the view, it is pushed; and the one
+thing the view stops for is a ride the LEVEL holds, where it comes to him
+and goes no further and nobody is pushed through the rock — the accepted
+picture of the first tree (`ran-01-sky`: the drive stops at x≈1 745,
+"ride stops couse blocks on tree and that is ok"). A ride a CROWN called
+keeps the ordinary follow: the player's keys run it, so the view follows
+him as it does on foot, and `ride_drive` says `None` for it. Because the
+level's drive and the player's forward key raise the SAME record state,
+the arithmetic of what the key can do is the level's too: a ride can lose
+ground to the picture and be carried along, and it cannot outrun its own
+`T` cap; its rows and its states answer the key either way. (Pinned by
+`follow::tests::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_-
+lags` and `lion::tests::the_balloon_takes_its_horizontal_keys_and_the_-
+level_keeps_the_pace`.)
 **The hit surface of the ride is the whole balloon with the lion under
 it, and what a blow spends is the balloon's shell** — his own energy
 keeps what it had (the user, 2026-12-07): `Lion::shell_blow` keeps
