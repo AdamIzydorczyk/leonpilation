@@ -10,6 +10,65 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-07 — a second pass at RAN.01's sky: the strategy text checked against the records, and nothing in the game changed
+
+The user's report was three words — "lion walking, not flying in baloon" — and
+when asked which thing they meant, they answered "ride never started". Then they
+brought the stage's own strategy text ("purely arcade: keep flying right the
+whole time; the birds hunt the balloon's canopy, not Lew; lie low by a rock and
+pull a sharp climb when they close; the vulture is a non-stop drop of bombs;
+then right again, more birds") and asked whether the enemies here work like
+that, against `$LL_FILMS` once more. They said to ignore the KARA half.
+
+THE REPORT IS NOT ABOUT THE RIDE. It is about the road to it. The ride opens and
+flies exactly as `LEW.RAN` writes it — measured again on these keys, the crown
+turns, `A_MA_KORONE` puts it on, the walk walks, "the inflation runs out and he
+is aboard: A_FLY_WUL". But the mount is one line in the lion's own record,
+`BAL_RAN,dummy,balon.mov,14520,210`, the spawn is `pozycja=40,200`, and the
+level's own air traffic settles what that means: `ptaki.des`'s five `GEN_RAN`
+groups split their patrol strips at x=12 250 and x=16 200 — the stage is a
+walked west half and a flown east half, and the three `KORONA` at 12 760, 14 520
+and 16 100 are its triggers. Twelve kilometres of cone field stand between the
+spawn and the nearest one: a 46 px hole every 3 200 px over nothing, and a turned
+crown is the only thing this engine writes a checkpoint from (combat.rs:1027), so
+the first hole returns the player to x=40. A held right from the spawn ("--script
+w40,×5") never reaches a crown and dies out of lives. The new evidence in this
+entry is `ll-cook cat data/original/hd/ANIMACJE lewran.des --block RAN.01`,
+which answers one line and nothing else, and that generator split; neither
+changes the spawn, and Q1's answer stands unchanged — a recording that opens at
+the mount does not contradict `pozycja=40,200` any more than a highlight reel
+contradicts a start line.
+
+THE CAST IS THERE AND IS HARMLESS, and the text's claims split cleanly. What
+works: the birds keep the height their record gives them (their `G` has no
+vertical word) and their authored strike answers — "the gptak_ra hits the lion
+for 20 at (200,231)" — rows, `atc:` window, `contact:` and `damage=` all read;
+the ride's own climb (`A_UP_WUL`, the roof clamp at foot line 156) is the
+"sharp climb", and `ran-01-ride-edge`'s 1.9 s of held UP is it measured. What
+does not: every RAN bird carries `scope: []`, so no bird ever notices or moves
+toward him, and nothing in this engine can hit anything but the lion — the
+canopy is unhit-able. The records author the missing half verbatim: each bird is
+a `GEN_RAN` group with `x_start`/`x_end`, `time_no_move`/`time_relax`/
+`time_rand`, `offset=-40|-100|0`, `direction=1` and **`attack_dist=150`**, and
+the vulture's next line is **`POCISK,jajo.ani,jajo.mov,0,0`** — the boss's
+weapon is an egg. `ll_cook` keeps ONE of those words, the strip, as `bounds=`;
+the rest has no field in the manifest. For the eggs it is a data gap, not an
+engine gap — the throw machinery already runs for ZARIA.02's armed animals
+(`throw_due` → `step_animal_throws` → `thrown.rs`) — and all 769 `launch:` entries
+of this bundle are empty. Its take-off/circle/leave graph is never followed
+because `timeline_of` drops transitions, so the boss plays `A_STAY` and drifts at
+`T=40`.
+
+NOTHING SHIPPED THIS SITTING, and that is the finding: the reading went into
+docs/roadmap/v0.3-0.9.md §Pass C with four owed items in order — the walked west
+half as a route, the generator's words carried into the manifest with a
+`FORMAT_VERSION` bump, the vulture's eggs, and following a creature's own state
+chain — the last of those named as owed to a later version, not scheduled. No
+law moved, because no behaviour moved; the census answers that Pass C agrees with
+(4, 5, 6) and the corridor arithmetic of Q8 are cited there, not restated.
+
+
+
 ## 2026-12-07 — the RAN.01 recordings read end to end: nine answers, four of them changes
 
 Pass B of the film reading was the whole question set (docs/roadmap/v0.3-0.9.md
