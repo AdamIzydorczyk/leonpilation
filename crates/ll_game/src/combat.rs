@@ -1218,18 +1218,21 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
             );
             hidden.push(surprise.src_index);
         }
-        if surprise.popping() {
-            continue;
-        }
-        if surprise.charges == 0 {
-            continue; // `0x3e6b6`: an empty box does nothing
-        }
-        let Some(lion_box) = lion_body(level, lion, held) else { continue };
-        let Some(picture) = object_picture_box(&level.manifest, &objects[surprise.src_index]) else {
-            continue;
-        };
-        if !boxes_hit(picture, lion_box) {
-            continue;
+        // ONE MEET, ONE PICK: the pick answers the CROSSING, not the
+        // duration of the touch (`SurpriseBox::arrives` — the user,
+        // 2026-12-07: "surprise boxes seems give rewards twice", and the
+        // sky route measured exactly that, twice at each of its three
+        // boxes). Asked first, before the pop and the count are read, so
+        // the meet is tracked while the box is busy and the edge it answers
+        // cannot be missed by a tick that had nothing else to do.
+        let met =
+            match (lion_body(level, lion, held), object_picture_box(&level.manifest, &objects[surprise.src_index])) {
+                (Some(lion_box), Some(picture)) => boxes_hit(picture, lion_box),
+                _ => false,
+            };
+        let arrived = surprise.arrives(met);
+        if !arrived || surprise.popping() || surprise.charges == 0 {
+            continue; // `0x3e6b6`: an empty box does nothing, and a busy one waits out its own `A_WAIT`
         }
         surprise.spend(box_pop_seconds(objects, surprise.src_index));
         // The box's sound is the one its OWN placement authored — both of

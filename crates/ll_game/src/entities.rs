@@ -174,6 +174,10 @@ pub(crate) struct SurpriseBox {
     /// Picks left in this box, exactly as authored (`count=`), doubled
     /// when the game's difficulty word is set (`0x3e657: add ebx,ebx`).
     pub(crate) charges: u32,
+    /// Whether the lion's body is in the box right now — kept every tick,
+    /// because a MEET is the event a pick answers, and a meet is a
+    /// crossing, not a duration (see [`Self::arrives`]).
+    in_contact: bool,
     /// Seconds of the box's own `A_WAIT` left. ENGINE LAW in one part
     /// only: that state's single row is the pacing hold `0,100`, which
     /// on this engine's rules keeps the picture it was standing on, so a
@@ -187,6 +191,33 @@ impl SurpriseBox {
     /// nor changes picture while its own `A_WAIT` runs.
     pub(crate) fn popping(&self) -> bool {
         self.waiting.is_some()
+    }
+
+    /// ONE MEET, ONE PICK. Asks whether this tick is the START of a meet:
+    /// true once, when the lion's body comes into the box, and not again
+    /// until it has left and come back. Asked every tick, popping or not,
+    /// because the meet is what a pick answers and a meet is a crossing,
+    /// not a duration.
+    ///
+    /// WHY: the class's own script re-arms the box at its `time=` (350 ms)
+    /// and the original pays the next touch it finds — so a lion who
+    /// touches the box and stays in it, which is what a balloon does to a
+    /// 40 px box at 90 px/s, spends two picks in one pass and the user
+    /// reads that as the box giving its reward twice (2026-12-07:
+    /// "surprise boxes seems give rewards twice"). Measured on RAN.01's
+    /// own keys, that is exactly what happened: each of the three boxes on
+    /// the sky route opened twice, at x=4 680, 7 680 and 10 680, and each
+    /// then went out of existence because its authored `count=1` doubled to
+    /// 2 by the level's own easy word. One meet, one pick, is the same law
+    /// this engine already runs for the balloon's shell (`answer_blow`'s
+    /// window) and for the volcano class (the per-eruption `burned` word):
+    /// the event is the crossing, and one crossing is paid once. The
+    /// doubled count still stands, and is still reachable — two passes of
+    /// the same box, or a second player's pass, draw the second pick.
+    pub(crate) fn arrives(&mut self, touching: bool) -> bool {
+        let arrived = touching && !self.in_contact;
+        self.in_contact = touching;
+        arrived
     }
 
     /// Use one pick up: the box spends a charge and starts its own
@@ -264,6 +295,7 @@ pub(crate) fn level_surprises(objects: &[PlacedObject], easy: bool) -> Vec<Surpr
                 centre: object.pos.left as f32,
                 foot_line: object.pos.top as f32,
                 charges: if easy { authored * 2 } else { authored },
+                in_contact: false,
                 waiting: None,
             }
         })
@@ -907,7 +939,8 @@ mod tests {
     #[test]
     fn a_box_uses_one_pick_at_a_time_and_ends_after_its_last() {
         let pop = 0.35;
-        let mut box_ = SurpriseBox { src_index: 0, centre: 680.0, foot_line: 450.0, charges: 2, waiting: None };
+        let mut box_ =
+            SurpriseBox { src_index: 0, centre: 680.0, foot_line: 450.0, charges: 2, in_contact: false, waiting: None };
         box_.spend(pop);
         assert!(box_.popping(), "the meet starts its `A_WAIT`");
         assert_eq!(box_.charges, 1, "…and one pick is spent, not both");
@@ -930,5 +963,46 @@ mod tests {
         assert!(ended, "the last pick's pop ends with the box gone");
         assert_eq!(box_.charges, 0, "and nothing is left in it to give");
         assert!(!box_.tick(PHYS_DT), "an empty, finished box does nothing at all, however often he reaches it");
+    }
+
+    /// ONE MEET, ONE PICK (the user, 2026-12-07: "surprise boxes seems
+    /// give rewards twice"). Measured on RAN.01's own sky keys before this
+    /// law: every one of the three boxes on that route opened TWICE in one
+    /// pass — x=4 680, 7 680, 10 680 — because the class re-arms the box
+    /// at its own `time=350 ms` and the balloon sits inside a 40 px box
+    /// for longer than that. Here: a body that comes in, stays through
+    /// several pops, and leaves, is met once; and the box's second pick is
+    /// still there for the next pass.
+    #[test]
+    fn a_box_picks_once_per_meet_and_not_once_per_pop() {
+        let mut box_ =
+            SurpriseBox { src_index: 0, centre: 680.0, foot_line: 450.0, charges: 2, in_contact: false, waiting: None };
+        let pop = 0.35;
+        let steps_of_a_second = (1.0 / PHYS_DT).round() as u64;
+        let mut picks = 0;
+        fn spend_a_meet(touching: bool, box_: &mut SurpriseBox, pop: f32, picks: &mut u32) {
+            if box_.arrives(touching) {
+                box_.spend(pop);
+                *picks += 1;
+            }
+            while box_.popping() {
+                box_.tick(PHYS_DT);
+            }
+        }
+        // In the box for two full seconds — longer than two of its own
+        // 350 ms pops.
+        for _ in 0..2 * steps_of_a_second {
+            spend_a_meet(true, &mut box_, pop, &mut picks);
+        }
+        assert_eq!(picks, 1, "one crossing of the box is one pick, however long it lasts");
+        assert_eq!(box_.charges, 1, "and the second pick is still in the box for the next pass");
+        // Out of it, and back in: that is a second meet, and it is paid.
+        for _ in 0..steps_of_a_second {
+            spend_a_meet(false, &mut box_, pop, &mut picks);
+        }
+        assert_eq!(picks, 1, "leaving the box asks nothing of it");
+        spend_a_meet(true, &mut box_, pop, &mut picks);
+        assert_eq!(picks, 2, "coming back in after leaving IS a new meet, and the box still had a pick for it");
+        assert_eq!(box_.charges, 0, "…and that was the last one the level authored");
     }
 }
