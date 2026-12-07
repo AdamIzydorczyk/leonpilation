@@ -10,6 +10,69 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-07 — the RAN.01 recordings read end to end: nine answers, four of them changes
+
+Pass B of the film reading was the whole question set (docs/roadmap/v0.3-0.9.md
+§ON FILM, RAN.01): Q0 to Q9, both recordings of the level — the dedicated
+capture and the one playthrough that reaches the end — against this
+engine's own deterministic runs. The reading's rule held: a recording can
+settle order and seconds, never a byte, so every answer ends in a pin or in
+a sentence saying nothing changed. What the films settled: the game's own
+chapter film says a `.IS` plays in real time, so film seconds are this
+engine's seconds at no scale factor (Q0, pinned by
+`ll_format::tests::rans_chapter_film_decodes_and_its_clock_is_seconds`);
+both recordings ride, lose the balloon to its own `A_DEAD` row, spend a
+life on black, and stand back up at the mount riding again — the cycle Q2
+had already taken from the states (Q2, Q3 unchanged here); the ride reaches
+the far face in the air (Q5, the `ran-01-ride-edge` route); the bundle's
+`ran.is` IS the film the 1996 build plays at this level's end, cut for cut
+inside 0.08 s over eight cuts (Q6); and the level's end is followed, in the 1996 build, by its own film and
+then the next chapter's card (Q5, Q6).
+What the films did NOT settle, named rather than smoothed: the row clock
+(a picture cannot say which record row is showing, so the face-value rows
+stand, Q4 — and their face-value lengths are what the recordings show:
+wear 6.2 s, inflation 18.4 s, set-down 18.4 s); the animals' own motion
+(5 px/s authored caps against a 90 px/s camera and ±45..±90 px/s of
+measurement noise, so the 190 stand or fall by the records, and the load
+line matches them exactly: 184 + 5 + 1, Q8); whether the card answers a
+key (Q9 — theirs is ~5 s of black and a ~20 s card, ours stays); and the
+digits' palette (Q7 — one font is the user's law and the glyph shapes are
+one font, but the recordings' RAN.01 digits are red and this bundle's bake
+through RAN's palette is grey, and a recording cannot set a palette).
+One Pass A reading was wrong and is corrected where it was written: there
+is no "magenta balloon disc" in the top-left of RAN.01's HUD — that is the
+balloon's own envelope in the middle of the picture — and the green card
+with a white bear that never moves at the bottom-right of one recording is
+its uploader's watermark, not the game.
+
+Two things the recordings found that the records had left broken. The
+level's `belka1.des` lays out its interface as `gotowe`/`lit`/`korona`/
+`litm`/`ikoko`/`crown`, and `present::hud_sprites` asked ZARIA's spellings:
+ten of twelve cooked levels drew no lives number and three no energy head,
+silently, and both recordings draw both parts at RAN.01 at the places the
+belt names them. Fixed by the law docs/gameplay-mechanics.md already
+owned — the role, never the name — read from the placement the way the
+cook reads the counters apart; pinned by
+`present::tests::every_belt_spelling_draws_its_head_and_its_lives_number`,
+which fails at RAN.01's head line on the tree before it (34197c9). And the
+cloud ceiling: `chmury.des` places its 184 `damage=100` puffs every 150 px
+across the WHOLE level in three rows at y=80/90/100, not in one band at one
+end, so the line a ride can fly is foot 217..253 — 35 px — with the
+balloons, the birds and the geysers inside it. That arithmetic is in
+scripts/recipes/ran-01.sh (93f5982) and in the reading instead of being
+tuned away, and it is why `ran-01-ride-edge` flies `--no-creatures`.
+Q1's answer changed nothing: both recordings open among the volcano steam
+at x≈13 000–16 000 — the mount's own region — and the spawn stays
+`pozycja=40,200`.
+
+Gates at the end of the reading: `cargo test --workspace`, the windowed
+lib tests on one thread, `cargo clippy --workspace --all-targets`,
+`./scripts/golden.sh check` with `$LL_CD`, every accept recipe,
+`./scripts/refs-check.sh`, `./scripts/size.sh check`. The size ratchet
+moved twice, both by review and both named in their commits: a 43-line
+`ll_cook` example that writes a film's frames, +21 lines of film pins, and
+`present.rs` +108 for two role rules and one test over three bundles.
+
 ## 2026-12-07 — the balloon ride is a cycle: the one-shot law had no record behind it
 
 Pass B of the film reading (docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01)
