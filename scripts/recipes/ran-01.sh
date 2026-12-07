@@ -22,7 +22,10 @@
 #    `A_CHANGE_LEVEL`, no `A_ODLOT`, no `AC_XCHG_LEVEL`, `regions: []` —
 #    so its end is its edge, the third door of the order the records write
 #    (answer 7). `ran-01-exit` reaches "the level's end has played" in a
-#    bounded run, which is what the answer says proves it.
+#    bounded run on foot, which is what the answer says proves it, and
+#    `ran-01-ride-edge` reaches it IN THE AIR — the way the game's own
+#    recordings end this level (the film reading, docs/roadmap/v0.3-0.9.md
+#    §ON FILM, RAN.01, §Q5, 2026-12-07).
 #
 # The open route walks from the level's OWN spawn (`pozycja=40,200`, the
 # census header) a short way right — the same shape as ZARIA.01's and
@@ -68,6 +71,50 @@ log_routes=(
     # life (combat::answer_the_levels_edge). The two lines the anchor keeps
     # are the far-face word and "the level's end has played".
     'ran-01-exit|--mute --assets $COOKED_BUNDLE --spawn 28400,298 --steps 900 --script w6'
+    # THE SAME EDGE, REACHED IN THE AIR — the route the game's own
+    # recordings take: the second playthrough ends this level without ever
+    # leaving the balloon (the film reading §Q5, 2026-12-07). It is the
+    # chain from `ran-01-ride` again — the turned crown at (14520,300), the
+    # walk to `BAL_RAN`, the 18.4 s of inflation — and then nothing but
+    # held RIGHT, for as long as the level is wide: `[A_RIGHT_WUL]` is
+    # `F=1000,0` under `T=90`, so the ride's own cap is 90 px/s and the
+    # distance from its mount to `ran.blk`'s last face is 14 297 px, which
+    # at that cap is ~159 s of flight. The script gives
+    # 165 s of held RIGHT; the anchor's
+    # line says the edge answered at x=28848, which is `step_ride`'s own
+    # clamp to the face (lion.rs `ride_fly`), so reaching it is one
+    # comparison, exactly as on foot. `--steps` is 193 s of clock.
+    #
+    # ONE KEY IS NOT THE RIDE'S OWN WORD, and the record it overrides is
+    # cited here rather than dropped: a ride that holds its boarding height
+    # is a ride that pops the first balloon it reaches. Boarding puts his
+    # foot line at the BOTTOM of the mount's own picture — `bal_ran_uj11a`
+    # is 62×206 at (14520,210), so y=416 — and his flying box is the 100 px
+    # above his foot line that `uj01` draws (a 64×108 frame anchored at
+    # (30,107)). Every `BAL` the level places east of the mount hangs at
+    # y ≥ 252, so at the boarding height the meet at (19424,252) ends the
+    # chain 4.9 kr in (measured on these keys, 2026-12-07: "the balloon at
+    # (19424,252) pops"). The 1.9 s of held UP is the ride's own
+    # `[A_UP_WUL]` — `F=0,1000` under its own caps — and it takes him to
+    # the level's OWN roof, `ran.suf` = `20,100,28800`, where the body band
+    # stops the climb at foot line 156; above the balloons, along the roof,
+    # the crossing is 159 s of nothing but the level's edge.
+    #
+    # WHY `--no-creatures` IS ON, MEASURED (the film reading §Q8): this
+    # level's sky is a wall. `chmury.des` places 184 clouds, each authored
+    # `damage=100`, every 150 px in one band at y=80..116 from x=14 500 to
+    # x=28 750 — INSIDE the band the level's own roof gives the ride — so
+    # a flight that rises off the balloons dies at once (on these keys with
+    # the cast armed: "the zwierz hits the lion for 100 at (14534,116)"),
+    # and the only line under the clouds is foot line ≥217, which is where
+    # the level hangs its balloons (y ≥ 252, and the meet ends the ride)
+    # and where its birds stand (y=200..351, 15-20 per touch) and its
+    # geysers reach (tops from 221, 33 each). A ride-to-the-edge with the
+    # cast armed is therefore NOT reachable in this engine's reading, and
+    # that arithmetic is written down in the reading (§Q8) instead of being
+    # tuned away; what this route asks is the one thing no other route of
+    # this level asks — that the edge answers while the balloon carries him.
+    'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --no-creatures --spawn 14460,339 --steps 23200 --script w0.3,j,i1,a0.5,w0.2,i20,u1.9,w55,w55,w55'
 )
 shot_routes=(
     # The opening picture itself: the whole 28 880 px level at rest — the

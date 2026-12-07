@@ -1,0 +1,19 @@
+loaded level RAN.01 (3 layers, 43 sheets, 153 ground polylines)
+backdrop drift (authored speed): plan3 40%/80%, plan2 70%/70%, plan1 100%/100%
+the level's lion names no walk this engine asks by: the pair his states write is read — A_WALK_FWD walks, A_STAY stands, on the `uj09` sheet
+the lion's balloon ride is read from his states: A_MA_KORONE wears the turned crown, A_GO_TO_BALON_L walks to the balloon and A_GO_BALON inflates it, A_FLY_WUL is the ride, A_START_LAD1 and A_LADOW land him
+the lion's own balloon: BAL_RAN at (14520,210) — his chain walks to it
+the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
+the lion's fight: this level's lion has no attack states
+the level's question-mark boxes: 5 wearing 2,2,2,2,2 — exactly what the level authored
+--no-creatures: 190 animals the level placed are out of this run
+creatures alive: 0, waiting in the water: 0, gadgets armed: 0, lake: none, waterfalls: 0, boulders on the cliff: 0
+pickables on the map: 0 (all authored); interface belt items: 6
+sound: --mute — the level runs silent
+the game hears the gamepads
+the crown at (14520,300) turns: a lost life comes back there
+the turned crown asks his own record: A_MA_KORONE puts it on and calls the balloon on his right
+the inflation runs out and he is aboard: A_FLY_WUL
+the crown at (16100,100) turns: a lost life comes back there
+the lion stands at the level's far face at (28848,156): its own edge ends it
+the level's end has played: the game lets go of the window
