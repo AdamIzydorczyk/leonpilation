@@ -29,7 +29,7 @@ use crate::follow::FollowCam;
 use crate::gadgets::ground_line_sprites;
 use crate::items::{Inventory, ItemKind};
 use crate::level_build::{Owner, world_size};
-use crate::lion::{self, Action, ENERGY_AT_START, Facing, Lion, PHYS_DT};
+use crate::lion::{self, Action, Facing, Lion, PHYS_DT};
 use crate::mechanics;
 use crate::playback::Animator;
 use crate::playback::find_timeline;
@@ -555,9 +555,18 @@ pub(crate) fn sheet_frame<'a>(
 /// engine beat its one flashing part is counted in. Grouped because
 /// they are one reading of one world — the belt's whole knowledge of
 /// it — and not eight separate arguments.
+/// `energy` is the health the run is spending RIGHT NOW, and `full` is
+/// what its full looks like: his own energy and the level's `energia_at_
+/// start` on foot, and THE BALLOON SHELL and its own 100 while a ride
+/// carries him (the user, 2026-12-07, at RAN.01: "taking damage seems not
+/// works or hud lion head to show health not works"). Asked as a pair,
+/// because the meter is a share: showing the shell against his own 100
+/// would be a second number, not the one at stake. `Lion::
+/// health_at_stake` is the one place that decides it.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct HudReading {
     pub(crate) energy: f32,
+    pub(crate) full: f32,
     pub(crate) lives: u32,
     pub(crate) crown_parts: u32,
     pub(crate) phys_steps: u64,
@@ -627,7 +636,8 @@ pub(crate) fn hud_sprites(
     read: &HudReading,
     hud_scale: f32,
 ) -> Vec<Sprite> {
-    let (energy, lives, crown_parts, phys_steps) = (read.energy, read.lives, read.crown_parts, read.phys_steps);
+    let (energy, full, lives, crown_parts, phys_steps) =
+        (read.energy, read.full, read.lives, read.crown_parts, read.phys_steps);
     // `hud_scale` is the belt's share of the 320-px screen it was
     // authored for — the default, and the user story behind it
     // ("hud is too big in current resolution, should be scaled down",
@@ -713,12 +723,18 @@ pub(crate) fn hud_sprites(
     // Bottom-left: the energy head and the lives number. The head is
     // the meter itself — frame 0 is the whole face, and the sheet
     // walks to the bald head as the number goes to zero — so it reads
-    // the live energy straight across its frames. ENGINE READING: the
-    // original's own step between frames is not in the readable data.
+    // the live health straight across its frames. WHICH LIVE HEALTH is
+    // the pair `HudReading` carries: on foot his own energy, and while a
+    // ride carries him the shell the blows are spent on — that is the
+    // number the run is actually losing, and the user asked for the head
+    // to move with it (2026-12-07: "taking damage seems not works or hud
+    // lion head to show health not works"). Asked as a share of its own
+    // full, never of a second constant. ENGINE READING: the original's
+    // own step between frames is not in the readable data.
     if let Some(part) = head_part {
         let frame_count =
             level.manifest.sheets.iter().find(|sheet| sheet.name == part.sheet).map_or(10, |sheet| sheet.frames.len());
-        let drained = (1.0 - energy / ENERGY_AT_START).clamp(0.0, 1.0);
+        let drained = (1.0 - energy / full.max(1.0)).clamp(0.0, 1.0);
         let frame_index = (drained * (frame_count - 1) as f32).round() as usize;
         out.extend(frame_sprite(&part.sheet, frame_index, 0.0, part.left, part.top));
     }
@@ -1638,8 +1654,13 @@ impl Game {
         // position from this level's `belka.des` belt (see
         // `present::hud_sprites`).
         if action != Action::Death {
+            // The meter reads whichever health the run is spending: the
+            // balloon shell while a ride carries him, his own energy on
+            // foot (`Lion::health_at_stake`).
+            let (energy, full) = lion.health_at_stake();
             let read = HudReading {
-                energy: lion.energy(),
+                energy,
+                full,
                 lives: self.world.lives,
                 crown_parts: self.world.crown_parts,
                 phys_steps: self.phys_steps,
@@ -1893,6 +1914,7 @@ pub(crate) fn lion_body(level: &LevelAssets, lion: &Lion, held: Option<ItemKind>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lion::ENERGY_AT_START;
     use crate::tunables::Tunables;
 
     use crate::attached_pictures;
@@ -2493,7 +2515,7 @@ mod tests {
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         assert!(!sprites.is_empty(), "the belt draws from the real bundle");
@@ -2526,7 +2548,7 @@ mod tests {
             &inv,
             &level,
             &camera,
-            &HudReading { energy: 0.0, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &HudReading { energy: 0.0, full: 0.0, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         let last = energia.frames.last().expect("the meter has frames");
@@ -2539,7 +2561,7 @@ mod tests {
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, lives: 12, crown_parts: 0, phys_steps: 0 },
+            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 12, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         assert_eq!(
@@ -2564,7 +2586,7 @@ mod tests {
             &fruit,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         assert_eq!(
@@ -2601,7 +2623,7 @@ mod tests {
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         let head = placed("hud_energia").expect("this belt names its head");
@@ -2643,7 +2665,7 @@ mod tests {
             &fruit,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         let count = placed("hud_litm").expect("this belt names its fruit digits `litm`");
@@ -2688,7 +2710,7 @@ mod tests {
                 &Inventory::starting(),
                 &level,
                 &camera,
-                &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+                &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
                 config::DEFAULT_HUD_SCALE,
             );
             let (_, head_line) = at(head.left, head.top);
@@ -2738,7 +2760,13 @@ mod tests {
                 &inv,
                 &level,
                 &camera,
-                &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: parts, phys_steps: steps },
+                &HudReading {
+                    energy: ENERGY_AT_START,
+                    full: ENERGY_AT_START,
+                    lives: 5,
+                    crown_parts: parts,
+                    phys_steps: steps,
+                },
                 config::DEFAULT_HUD_SCALE,
             )
         };
@@ -2802,14 +2830,14 @@ mod tests {
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         let big = hud_sprites(
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE * 2.0,
         );
         assert_eq!(base.len(), big.len(), "the same belt, only bigger");

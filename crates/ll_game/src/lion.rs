@@ -2032,6 +2032,25 @@ impl Lion {
         true
     }
 
+    /// What the belt's head shows: WHICH health the run is spending and
+    /// what its full is. On foot that is his own energy and the level's
+    /// `energia_at_start`; while a ride carries him it is the SHELL and
+    /// its own full, because that is the number his blows are actually
+    /// paying (the user, 2026-12-07, flying RAN.01: "taking damage seems
+    /// not works or hud lion head to show health not works" — measured on
+    /// that level the head was drawing his energy, which a ride never
+    /// spends, so it never moved while the run was losing its balloon).
+    /// The pair, not one number: the meter is a share of ITS full, and
+    /// the two fulls are separate tunables that a scenario may move
+    /// apart (`--f` and `--energy`).
+    pub fn health_at_stake(&self) -> (f32, f32) {
+        if self.riding() {
+            (self.ride_shell, self.props.balloon_shell_energy)
+        } else {
+            (self.energy, self.props.energy_at_start)
+        }
+    }
+
     /// What the balloon shell has left, and whether it has given out.
     pub fn shell_energy(&self) -> f32 {
         self.ride_shell

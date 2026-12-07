@@ -1368,6 +1368,40 @@ fn a_blow_on_the_ride_spends_the_shell_not_the_lion() {
     assert!(lion.riding(), "an empty shell is answered by the life law, not by a fall");
 }
 
+/// THE BELT IS SHOWN THE HEALTH THE RUN IS ACTUALLY LOSING (the user,
+/// 2026-12-07, flying RAN.01: "taking damage seems not works or hud lion
+/// head to show health not works"). Measured on that level: the head
+/// read his own energy, and a ride never spends his energy — the run was
+/// losing its balloon and the meter never moved. `Lion::health_at_stake`
+/// is the one place that decides which of the two the interface is
+/// given, and it is asked as a PAIR with its own full, because the meter
+/// is a share of a full and the two fulls are separate tunables a
+/// scenario may move apart.
+#[test]
+fn the_meter_is_shown_the_health_the_run_is_actually_losing() {
+    let kit = ran_chain_running();
+    let props = Tunables::default();
+    let mut lion = Lion::new(40.0, 200.0, props);
+    assert_eq!(
+        lion.health_at_stake(),
+        (props.energy_at_start, props.energy_at_start),
+        "on foot it is his own energy, against the full its own level states"
+    );
+    lion.open_ride_in_air(&kit, None, &[]);
+    assert_eq!(
+        lion.health_at_stake(),
+        (props.balloon_shell_energy, props.balloon_shell_energy),
+        "on a ride it is the shell, against the shell's own full"
+    );
+    assert!(lion.shell_blow(lion.centre + 30.0, 33.0, 24), "a volcano class's authored 33 lands on the balloon");
+    let (shown, full) = lion.health_at_stake();
+    assert!(
+        (shown - (props.balloon_shell_energy - 33.0)).abs() < 0.01,
+        "and the number the belt is given moved with the blow: {shown}"
+    );
+    assert_eq!(full, props.balloon_shell_energy, "…measured against its own full, never his");
+}
+
 /// A spent shell is a spent life, and the level's driven ride RE-OPENS
 /// at the spot he marked when the deflation's rows run out (the user,
 /// 2026-12-07; what the recordings show of this level — §Q2). The body
