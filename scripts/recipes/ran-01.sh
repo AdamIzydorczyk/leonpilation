@@ -100,20 +100,26 @@ log_routes=(
     # stops the climb at foot line 156; above the balloons, along the roof,
     # the crossing is 159 s of nothing but the level's edge.
     #
-    # WHY `--no-creatures` IS ON, MEASURED (the film reading §Q8): this
-    # level's sky is a wall. `chmury.des` places 184 clouds, each authored
-    # `damage=100`, every 150 px in one band at y=80..116 from x=14 500 to
-    # x=28 750 — INSIDE the band the level's own roof gives the ride — so
-    # a flight that rises off the balloons dies at once (on these keys with
+    # WHY `--no-creatures` IS ON, MEASURED (the film reading,
+    # docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, Q8): this level's sky is
+    # a wall. `chmury.des` places 184 clouds, each authored `damage=100`,
+    # every 150 px from x=200 to x=28 750 in three rows at y=80, y=90 and
+    # y=100 — the whole width of the level, in three rows, not one band at
+    # one end. The art is 76×16, so the ceiling's lower edge is y=116, and
+    # the lion's flying box is the 100 px above his foot line: the two
+    # meet at ANY foot line above 216, while the level's own roof
+    # (`ran.suf` = `20,100,28800`) lets him climb to foot line 156. So a
+    # flight that rises off the balloons dies at once (on these keys with
     # the cast armed: "the zwierz hits the lion for 100 at (14534,116)"),
     # and the only line under the clouds is foot line ≥217, which is where
     # the level hangs its balloons (y ≥ 252, and the meet ends the ride)
     # and where its birds stand (y=200..351, 15-20 per touch) and its
-    # geysers reach (tops from 221, 33 each). A ride-to-the-edge with the
-    # cast armed is therefore NOT reachable in this engine's reading, and
-    # that arithmetic is written down in the reading (§Q8) instead of being
-    # tuned away; what this route asks is the one thing no other route of
-    # this level asks — that the edge answers while the balloon carries him.
+    # geysers reach (tops from 221, 33 each): a 35 px corridor, flown.
+    # A ride-to-the-edge with the cast armed is therefore NOT reachable in
+    # this engine's reading, and that arithmetic is written down in the
+    # reading instead of being tuned away; what this route asks is the one
+    # thing no other route of this level asks — that the edge answers while
+    # the balloon carries him.
     'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --no-creatures --spawn 14460,339 --steps 23200 --script w0.3,j,i1,a0.5,w0.2,i20,u1.9,w55,w55,w55'
 )
 shot_routes=(
