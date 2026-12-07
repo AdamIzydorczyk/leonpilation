@@ -1297,12 +1297,13 @@ fn the_ride_runs_the_chain_his_own_states_author() {
 }
 
 /// STAGE ONE OF THE SKY (the user, 2026-12-07): the level opens ON the
-/// balloon, and the balloon drives itself — no forward key is held, no
-/// forward key is even asked. Every number is still the record's: the
-/// drive is `[A_RIGHT_WUL]`'s `F=1000,0` under its own `T=90`, the
-/// climb is `[A_UP_WUL]`'s, the roof is the level's `sufity=` line; what
-/// the stage rule adds is WHO raises the forward word (the engine) and
-/// WHAT the left/right keys cannot do (nothing).
+/// balloon, and the balloon drives itself — no forward key is held.
+/// Every number is still the record's: the drive is `[A_RIGHT_WUL]`'s
+/// `F=1000,0` under its own `T=90`, the climb is `[A_UP_WUL]`'s, the
+/// roof is the level's `sufity=` line; what the stage rule adds is WHO
+/// raises the forward word (the engine). The left/right keys belong to
+/// the player — same day, a later word, and the test below carries that
+/// reading.
 #[test]
 fn the_level_opens_on_the_balloon_and_the_balloon_drives_itself() {
     let kit = ran_chain_running();
@@ -1322,14 +1323,23 @@ fn the_level_opens_on_the_balloon_and_the_balloon_drives_itself() {
         lion.step(&StepInput::default(), &ground, 29100.0);
     }
     assert!(lion.centre > before + 80.0, "forward without a key: {} -> {}", before, lion.centre);
-    // The left and right keys reach nothing of a driven ride — holding
-    // back cannot slow, stop or turn it (the stage rule; the records'
-    // `K_FWD`/`K_BKWD` transitions stand untouched in the kit).
+    // THE HORIZONTAL KEYS ARE THE PLAYER'S (the user, 2026-12-07:
+    // "make possible to move baloon in all direction during camera
+    // move"). CITED, NOT DROPPED: this test's first form held that no
+    // key could brake the drive — the stage rule that gave the player
+    // one axis and the level the other — and that is superseded: the
+    // forward pace is the VIEW's to keep now (`follow::RIDE_CARRY_VIEW`
+    // and `Lion::ride_drive`), so a backward key answers the record's
+    // own `[A_LEFT_WUL]` under that state's own `T=90` and turns him.
     let back = StepInput { dir: -1, push: -1, ..StepInput::default() };
     for _ in 0..120 {
         lion.step(&back, &ground, 29100.0);
     }
-    assert!((lion.speed_across - 90.0).abs() < 0.01, "no key brakes the drive: {}", lion.speed_across);
+    assert!(
+        (lion.speed_across + 90.0).abs() < 0.01,
+        "a backward key is `[A_LEFT_WUL]`'s own cap: {}",
+        lion.speed_across
+    );
     // Up is all the player has, and it is the record's up: the climb
     // runs `[A_UP_WUL]` and the level's own `sufity=` line is its top —
     // while the drive keeps its line, one axis each.
@@ -1366,6 +1376,64 @@ fn a_blow_on_the_ride_spends_the_shell_not_the_lion() {
     // And the drive does not stop at a graze: the ride carries him
     // through the hit (no hit pose interrupts the ride — `step_ride`).
     assert!(lion.riding(), "an empty shell is answered by the life law, not by a fall");
+}
+
+/// THE BALLOON TAKES ITS HORIZONTAL KEYS, AND THE LEVEL KEEPS THE PACE
+/// (the user, 2026-12-07: "change make possible to move baloon in all
+/// direction during camera move, other words camera should move forward
+/// in own pace and meantime should be possible move baloon independly,
+/// and ballon moving shouldnt have influence on camera moving"). Two
+/// owners, one law each: the ride answers `K_BKWD` with its record's own
+/// `[A_LEFT_WUL]` under that state's own `T=90` — nothing held is still
+/// `[A_RIGHT_WUL]`, exactly as the stage's first word asked — and the
+/// pace the VIEW runs at is the ride record's own cap, with whether the
+/// level is holding the ride. CITED, NOT DROPPED: the first word's
+/// "only possible is controlling up and down", which closed these two
+/// gates and answered a backward key by having the drive push back.
+#[test]
+fn the_balloon_takes_its_horizontal_keys_and_the_level_keeps_the_pace() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let run = |back: bool| -> (f32, f32) {
+        let mut lion = Lion::new(2_000.0, 200.0, Tunables::default());
+        lion.open_ride_in_air(&kit, None, &[]);
+        let input =
+            StepInput { dir: if back { -1 } else { 0 }, push: if back { -1 } else { 0 }, ..StepInput::default() };
+        for _ in 0..60 {
+            lion.step(&input, &ground, 29100.0);
+        }
+        (lion.centre, lion.speed_across)
+    };
+    let (flew_on, on_pace) = run(false);
+    let (came_back, back_pace) = run(true);
+    assert!(on_pace > 80.0, "nothing held is still the record's own drive: {on_pace}");
+    assert!(back_pace < -80.0, "a backward key is the record's own `[A_LEFT_WUL]`: {back_pace}");
+    assert!(came_back < flew_on - 40.0, "and the key moves him for real: {came_back} against {flew_on}");
+
+    // The pace the level's view runs at, and who is holding the ride.
+    let mut lion = Lion::new(2_000.0, 200.0, Tunables::default());
+    assert_eq!(lion.ride_drive(), None, "on foot the view has no pace of its own");
+    lion.open_ride_in_air(&kit, None, &[]);
+    assert_eq!(lion.ride_drive(), Some((90.0, true)), "the record's own `T=90`, and the drive has not moved him yet");
+    for _ in 0..60 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert_eq!(lion.ride_drive(), Some((90.0, false)), "the drive runs: the view keeps that pace whatever he does");
+    // A ride a CROWN called is the player's, start to finish: the view
+    // follows him and has no pace of its own.
+    let mut called = Lion::new(2_000.0, 600.0, Tunables::default());
+    for _ in 0..5 {
+        called.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!(called.grounded(), "he stands on the level's ground to be asked");
+    let walked = called.call_balloon(&kit, (2_060.0, 480.0, 2_100.0, 590.0), &[]);
+    assert!(walked, "the turned crown calls his balloon");
+    for _ in 0..300 {
+        called.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!(called.riding(), "and he is in the chain: {}", called.ride.is_some());
+    assert!(!called.ride_driven(), "a crown's ride is not the level's drive");
+    assert_eq!(called.ride_drive(), None, "…and the view keeps no pace for it");
 }
 
 /// THE BELT IS SHOWN THE HEALTH THE RUN IS ACTUALLY LOSING (the user,

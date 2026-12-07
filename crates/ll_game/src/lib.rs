@@ -1360,7 +1360,29 @@ impl Game {
             Action::LookDown => -1,
             _ => 0,
         };
+        // THE LEVEL'S OWN DRIVE. On a ride the level opened, the view
+        // runs at the ride record's own pace and the ride's own motion
+        // neither speeds it nor stalls it; the ride is held at the view's
+        // left edge instead of being left behind by it, and the view
+        // stops for a ride the LEVEL is holding — a face of its own
+        // ground is not carried anywhere. (The user, 2026-12-07, and the
+        // law is `follow::RIDE_CARRY_VIEW`.)
+        camera.set_levels_drive(lion.ride_drive());
         camera.update(sim_dt, lion.centre, lion.foot_line, lion.speed_across, look, world_width, world_height);
+        // THE RIDE IS HELD AT THE VIEW'S LEFT EDGE, NOT LEFT BEHIND BY IT
+        // (the user, 2026-12-07: "it shouldn't be possible to stop the
+        // camera simply by placing a balloon at the left edge of the
+        // screen — the character should then be pushed"). Only while the
+        // LEVEL drives the ride, and only while the level is not the one
+        // holding it: a ride the level's own ground holds is where the
+        // view stops, and nothing is pushed through a face of that
+        // ground. (`follow::RIDE_CARRY_VIEW`.)
+        if let Some((_, held_by_the_level)) = lion.ride_drive() {
+            let carry_line = camera.ride_carry_line();
+            if !held_by_the_level && let Some(lion) = &mut self.world.lion {
+                lion.centre = lion.centre.max(carry_line).min(world_width);
+            }
+        }
     }
 
     /// Hand the picture to the window. `false` = no surface to draw on,

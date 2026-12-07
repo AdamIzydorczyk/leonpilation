@@ -119,6 +119,7 @@ pub struct Tunables {
     pub look_view: f32,
     pub lead_full_v: f32,
     pub lead_follow_rate: f32,
+    pub ride_carry_view: f32,
     // The level's machinery (mechanics.rs): `follow` is the cliff-
     // head follow distance, `reach`/`side` the pry-stick's length
     // and stance window — the names the module's constants carry.
@@ -219,6 +220,7 @@ impl Default for Tunables {
             look_view: follow::LOOK_VIEW,
             lead_full_v: follow::LEAD_FULL_V,
             lead_follow_rate: follow::LEAD_FOLLOW_RATE,
+            ride_carry_view: follow::RIDE_CARRY_VIEW,
             roll_speed: mechanics::ROLL_SPEED,
             follow: mechanics::FOLLOW,
             rest_tol: mechanics::REST_TOL,
@@ -274,6 +276,7 @@ static TABLE: &[(&str, char)] = &[
     ("apex_threshold", 'f'),
     ("attack_cooldown", 'f'),
     ("balloon_energy", 'f'),
+    ("ride_carry_view", 'f'),
     ("ride_shell_energy", 'f'),
     ("branch_hold_ticks", 'i'),
     ("buffer_ticks", 'i'),
@@ -635,6 +638,7 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "apex_threshold") => props.apex_threshold = value.as_f32(),
         ('f', "attack_cooldown") => props.attack_cooldown = value.as_f32(),
         ('f', "balloon_energy") => props.balloon_energy = value.as_f32(),
+        ('f', "ride_carry_view") => props.ride_carry_view = value.as_f32(),
         ('f', "ride_shell_energy") => props.balloon_shell_energy = value.as_f32(),
         ('i', "branch_hold_ticks") => props.branch_hold_ticks = value.as_i64()?,
         ('i', "buffer_ticks") => props.buffer_ticks = value.as_i64()?,
@@ -929,6 +933,7 @@ mod tests {
                         "apex_threshold" => props.apex_threshold,
                         "attack_cooldown" => props.attack_cooldown,
                         "balloon_energy" => props.balloon_energy,
+                        "ride_carry_view" => props.ride_carry_view,
                         "ride_shell_energy" => props.balloon_shell_energy,
                         "climb_mount_clear" => props.climb_mount_clear,
                         "climb_mount_reach" => props.climb_mount_reach,

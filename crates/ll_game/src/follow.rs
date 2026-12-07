@@ -70,6 +70,29 @@ pub const LEAD_FULL_V: f32 = 100.0;
 /// (2026-11-30). At 1.2/s the same room is answered at 0.41 of the
 /// picture per second: in place 2.2 s into a run, 0.8 s after a turn.
 pub const LEAD_FOLLOW_RATE: f32 = 1.2;
+/// How far inside the picture a ride the LEVEL drives is carried to —
+/// the share of the view's width the view's left edge will not leave him
+/// behind (120 px of the 640-wide view it was framed on).
+///
+/// THE LAW: while the level drives a ride, the view advances at the
+/// ride's OWN pace — the pace the ride's record caps its drive at — and
+/// the ride's own motion neither speeds it nor stalls it (the user,
+/// 2026-12-07, at RAN.01: "camera should move forward in own pace and
+/// meantime should be possible move baloon independly, and ballon moving
+/// shouldnt have influence on camera moving"). A view that keeps its
+/// pace will overtake a ride that does not match it; what that means is
+/// the same user's next words: "when the camera catches up to the
+/// character from the left, it should stop; at the same time, it
+/// shouldn't be possible to stop the camera simply by placing a balloon
+/// at the left edge of the screen — the character should then be
+/// pushed". So the view's left edge is a boundary the ride is held at:
+/// it carries him along instead of running past him, and it stops for
+/// him ONLY where the level itself is holding him — a face of its own
+/// ground, which is not carried anywhere (that is the same ride's word
+/// the accepted anchor keeps: "ride stops couse blocks on tree and that
+/// is ok"). The margin is a share, like every other framing number here,
+/// so the carry is the same at any zoom.
+pub const RIDE_CARRY_VIEW: f32 = 120.0 / 640.0;
 
 pub struct FollowCam {
     pub left: f32,
@@ -78,6 +101,11 @@ pub struct FollowCam {
     pub view_height: f32,
     focus: f32,
     lead_speed: f32,
+    /// The level's own drive, while it has one: `(the pace its ride
+    /// record caps the drive at, whether the level is holding the ride)`.
+    /// Said every frame by [`Self::set_levels_drive`]; `None` is a view
+    /// that follows its target and nothing else.
+    levels_drive: Option<(f32, bool)>,
     /// The camera's feel as the run resolved it (`elapsed`); the
     /// module's constants are the defaults it was built with.
     tunables: Tunables,
@@ -94,8 +122,16 @@ impl FollowCam {
         world_height: f32,
         tunables: Tunables,
     ) -> Self {
-        let mut cam =
-            Self { left: 0.0, top: 0.0, view_width, view_height, focus: target_centre, lead_speed: 0.0, tunables };
+        let mut cam = Self {
+            left: 0.0,
+            top: 0.0,
+            view_width,
+            view_height,
+            focus: target_centre,
+            lead_speed: 0.0,
+            levels_drive: None,
+            tunables,
+        };
         cam.snap(target_centre, target_line, world_width, world_height);
         cam
     }
@@ -148,9 +184,62 @@ impl FollowCam {
 
         // Exponential smoothing — identical convergence at any frame rate.
         let alpha = 1.0 - (-self.tunables.smooth_rate * dt).exp();
-        self.left += (want_left - self.left) * alpha;
+        let frame_start = self.left;
+        if let Some((pace, held_by_the_level)) = self.levels_drive {
+            // THE LEVEL OWNS THE HORIZONTAL PACE while it drives a ride
+            // (`set_levels_drive`, [`RIDE_CARRY_VIEW`]). The followed path
+            // above is not used for that axis at all: its lead is an
+            // answer to the followed body's SPEED, and on a ride the level
+            // drives that answer feeds itself — the view creeps, the caller
+            // carries the ride, the carried ride paces the lead, and the
+            // picture's pace comes out of the balloon instead of out of
+            // the record. The level's `pace` is the only pace here. Two
+            // cases, one each of the user's two sentences:
+            if held_by_the_level {
+                // "when the camera catches up to the character from the
+                // left, it should stop": the view comes to him and goes no
+                // further — and never retreats for him.
+                let boundary = target_centre - self.view_width * self.tunables.ride_carry_view;
+                self.left = frame_start + (boundary - frame_start).max(0.0) * alpha;
+            } else {
+                // "the camera should move forward in own pace … ballon
+                // moving shouldnt have influence on camera moving": the
+                // frame advances at the pace, whatever the ride does. A
+                // ride that has genuinely gained on that pace is followed
+                // the way any target is — only once it leaves the
+                // deadzone the engine keeps for every camera — and never
+                // pulled back for a ride that falls behind: the caller
+                // holds him at [`Self::ride_carry_line`] instead.
+                let zone = self.view_width * self.tunables.dead_zone_view;
+                let gained = (target_centre - (self.left + self.view_width * 0.5 + zone)).max(0.0);
+                self.left = frame_start + pace.max(0.0) * dt + gained * alpha;
+            }
+        } else {
+            self.left += (want_left - self.left) * alpha;
+        }
         self.top += (want_top - self.top) * alpha;
         self.clamp_view(world_width, world_height);
+    }
+
+    /// THE LEVEL OWNS THE PICTURE'S PACE while it drives a ride: say it
+    /// every frame with `(the pace the ride's own record caps its drive
+    /// at, whether the level is holding the ride)`, and say `None` the
+    /// moment the ride is not the level's drive. `update` then keeps
+    /// that pace (see [`RIDE_CARRY_VIEW`]), and [`Self::ride_carry_line`]
+    /// answers where its left edge stands ready to carry the ride.
+    pub fn set_levels_drive(&mut self, drive: Option<(f32, bool)>) {
+        self.levels_drive = drive;
+    }
+
+    /// The line a ride the level drives is held at — the view's left
+    /// edge plus its carry margin. The caller keeps the ride there
+    /// instead of letting the view run past it; asked only while
+    /// `set_levels_drive` says a drive is running and the level is not
+    /// holding the ride, because a drive answered with no forward speed
+    /// is a drive against a face of the level's own ground and the view
+    /// stops at that, it does not push the ride through the rock.
+    pub fn ride_carry_line(&self) -> f32 {
+        self.left + self.view_width * self.tunables.ride_carry_view
     }
 
     #[allow(clippy::unused_self)]
@@ -431,6 +520,86 @@ mod tests {
             cam.update(1.0 / 60.0, 1000.0, 683.0, 0.0, 1, 2240.0, 700.0);
         }
         assert!(cam.top < floor, "the look up from the same floor does move");
+    }
+
+    /// THE LEVEL'S OWN DRIVE KEEPS ITS PACE AND CARRIES THE RIDE (the
+    /// user, 2026-12-07, at a balloon ride: "camera should move forward
+    /// in own pace and meantime should be possible move baloon
+    /// independly, and ballon moving shouldnt have influence on camera
+    /// moving" … "when the camera catches up to the character from the
+    /// left, it should stop; at the same time, it shouldn't be possible
+    /// to stop the camera simply by placing a balloon at the left edge of
+    /// the screen — the character should then be pushed"). Three halves:
+    /// a ride that does not match the pace neither stalls the view nor is
+    /// left behind by it; the ride's own speed, forward or back, moves
+    /// the view no more than the pace asks; and a ride the LEVEL holds —
+    /// a drive answered with no forward speed, which is a face of the
+    /// level's ground — is where the view catches up and stops, and
+    /// nobody is pushed.
+    #[test]
+    fn the_levels_drive_keeps_its_pace_and_carries_a_ride_that_lags() {
+        let (dt, pace, world) = (1.0 / 60.0, 90.0, 28_880.0);
+        // `held_from`: the second from which the LEVEL holds the ride —
+        // a drive answered with no forward speed. `f32::INFINITY` is a
+        // ride the level never holds.
+        let run = |ride_speed: f32, held_from: f32, seconds: f32| -> (f32, f32, f32) {
+            let mut cam = FollowCam::new(3_000.0, 300.0, 640.0, 360.0, world, 400.0, Tunables::default());
+            let (mut centre, mut elapsed, mut worst_step) = (3_000.0, 0.0f32, f32::MAX);
+            for _ in 0..(seconds / dt) as i64 {
+                centre += ride_speed * dt;
+                let (before, held) = (cam.left, elapsed >= held_from);
+                cam.set_levels_drive(Some((pace, held)));
+                cam.update(dt, centre, 300.0, ride_speed, 0, world, 400.0);
+                if !held {
+                    centre = centre.max(cam.ride_carry_line());
+                }
+                worst_step = worst_step.min(cam.left - before);
+                elapsed += dt;
+            }
+            (cam.left, centre, worst_step)
+        };
+        // A ride that holds station in the world: the picture still runs
+        // at the record's pace for the whole three seconds, and the
+        // second it would pass him is the second it starts carrying him.
+        let (view, carried, _) = run(0.0, f32::INFINITY, 3.0);
+        assert!(view - 2_680.0 >= 3.0 * pace * 0.99, "the view ran its own pace: {}", view - 2_680.0);
+        assert!(carried > 3_000.0, "and he was carried, not left at its left edge: {carried}");
+        assert!((carried - (view + 640.0 * RIDE_CARRY_VIEW)).abs() < 1.0, "held AT the boundary, not past it");
+        // The ride's own motion — forward at its own cap or back at the
+        // same cap — never costs the view a px of its pace: every frame
+        // advances at least that far, whichever way the balloon is going.
+        for ride_speed in [90.0, -90.0] {
+            let (_, _, worst) = run(ride_speed, f32::INFINITY, 3.0);
+            assert!(worst >= pace * dt - 1e-3, "a ride at {ride_speed} px/s stalled the view to {worst} a frame");
+        }
+        // And a ride that outruns the level's pace is followed, not left
+        // behind by it: a balloon flying twice the pace the record drives
+        // at stays inside the picture.
+        let (ahead_view, ahead_ride, _) = run(2.0 * pace, f32::INFINITY, 3.0);
+        assert!(
+            ahead_ride - ahead_view < 640.0,
+            "a ride that gained left the picture: {} at view {ahead_view}",
+            ahead_ride
+        );
+        // HELD BY THE LEVEL from the first frame — a drive asked and
+        // answered with no forward speed, which is a ride against a face
+        // of the level's own ground: the view comes to him and stops
+        // there, and nothing is pushed through the rock. This is the
+        // accepted picture ("ride stops couse blocks on tree and that is
+        // ok").
+        let (never_ran, held_still, _) = run(0.0, 0.0, 3.0);
+        assert!(never_ran > 2_680.0, "the view catches up to a ride the level holds: {never_ran}");
+        assert!(never_ran <= 2_880.0 + 0.01, "…and stops at him, not past him: {never_ran}");
+        assert_eq!(held_still, 3_000.0, "…and it does not shove him along");
+        // HELD only from the second second on, after the view has run its
+        // pace: the view comes to the ride it was chasing, settles at him,
+        // and stays there — the carry never shoves a ride the level is
+        // holding.
+        let (stopped, still, _) = run(0.0, 1.0, 3.0);
+        assert_eq!(still, 3_000.0, "a ride the level holds is not carried anywhere");
+        assert!((stopped - 2_880.0).abs() <= 1.0, "the view comes to him and stops at him, never past: {stopped}");
+        let settled_longer = run(0.0, 1.0, 5.0).0;
+        assert!((stopped - settled_longer).abs() <= 1.0, "…and stays there: {stopped} against {settled_longer}");
     }
 
     #[test]

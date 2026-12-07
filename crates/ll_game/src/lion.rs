@@ -2092,6 +2092,24 @@ impl Lion {
         self.ride.is_some() && self.ride_auto
     }
 
+    /// What the level's own drive asks the VIEW to run at, while a drive
+    /// the level opened is flying: the pace the ride's OWN record caps
+    /// its forward state at — `[A_RIGHT_WUL]`'s `F=1000,0` under its
+    /// `T=90` — and whether the level is holding the ride: a drive that
+    /// is asked and answers with no forward speed is a drive against a
+    /// face of the level's ground, and the view stops with it instead of
+    /// pushing the ride through the rock (`follow::FollowCam::
+    /// set_levels_drive`). A ride a crown called has no pace of its
+    /// own — the player's keys run it and the view follows him there as
+    /// it does on foot.
+    pub fn ride_drive(&self) -> Option<(f32, bool)> {
+        if !self.ride_auto || !matches!(self.ride, Some(Ride::Flying)) {
+            return None;
+        }
+        let pace = self.ride_records.as_ref()?.steer_right.physics.as_ref()?.cap[0].abs();
+        Some((pace, self.speed_across == 0.0))
+    }
+
     /// The sheet the state RUNNING right now names as its art. The
     /// `seq=`-word lookup in `present::lion_sheet` answers every level
     /// this engine has accepted; a level whose lion states spell their
@@ -3550,13 +3568,22 @@ impl Lion {
             let held = match cond.as_str() {
                 "K_UP" => input.up,
                 "K_DOWN" => input.down,
-                // STAGE ONE (the user, 2026-12-07): a ride the level
-                // drives answers to no left or right key — up and down
-                // are all the player has. The records' `K_FWD`/`K_BKWD`
-                // transitions stay exactly as written (cited, never
-                // dropped); it is the stage rule that closes their gate.
-                "K_FWD" => input.push > 0 && !self.ride_auto,
-                "K_BKWD" => input.push < 0 && !self.ride_auto,
+                // THE BALLOON STEERS ALL FOUR WAYS (the user,
+                // 2026-12-07: "change make possible to move baloon in
+                // all direction during camera move … camera should move
+                // forward in own pace and meantime should be possible
+                // move baloon independly"). CITED, NOT DROPPED: this
+                // stage's first law closed these two gates — "balloon
+                // should go forward without pressing button, only
+                // possible is controlling up and down" (2026-12-07) —
+                // and the forward half of that still holds, unchanged:
+                // nothing held IS `[A_RIGHT_WUL]`, below. What moved is
+                // who carries the forward pace: it is the VIEW that runs
+                // at the ride record's own pace now
+                // (`follow::FollowCam::set_levels_drive`), so the ride's
+                // own horizontal keys are the player's again.
+                "K_FWD" => input.push > 0,
+                "K_BKWD" => input.push < 0,
                 _ => false,
             };
             if held {
@@ -3597,12 +3624,18 @@ impl Lion {
             None => (0.0, 0.0),
         };
         let (mut cap_x, cap_y) = (cap[0].abs(), cap[1].abs());
-        if self.ride_auto && !matches!(which, Some(RideSteer::Right)) {
+        if self.ride_auto && !matches!(which, Some(RideSteer::Right) | Some(RideSteer::Left)) {
             // A driven climb or dive keeps its drive: the vertical
             // state's own `T` caps the rise, and the forward line stays
-            // `[A_RIGHT_WUL]`'s `F` under its own `T` — the player has
-            // one axis, the level keeps the other. The numbers are the
-            // records' to the digit.
+            // `[A_RIGHT_WUL]`'s `F` under its own `T` — the numbers are
+            // the records' to the digit. CITED, NOT DROPPED: this is
+            // where "the player has one axis, the level keeps the other"
+            // lived (2026-12-07, the same word that opened the ride);
+            // the level keeps its axis now, and it is the VIEW that
+            // carries the pace (`follow::FollowCam::set_levels_drive`),
+            // so a
+            // player who takes the horizontal key takes it for real and
+            // is not answered by the drive pushing back.
             if let Some(ph) = records.steer_right.physics.as_ref().copied() {
                 push_x = ph.accel[0] + ph.gravity[0];
                 cap_x = cap_x.max(ph.cap[0].abs());
