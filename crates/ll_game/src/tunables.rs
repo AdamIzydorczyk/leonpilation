@@ -521,6 +521,7 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("present.DEFLATION_STREAK_FRAME", "the authored deflation row's streak frame"),
     ("present.SCREEN_W", "the authored belt screen's width"),
     ("present.SCREEN_H", "the authored belt screen's height"),
+    ("present.BELT_BOTTOM_ROW", "the authored belt's bottom row, read from the twelve belts' placements"),
     ("powerups.ARMOR_BEND_PX", "the belt art's authored bend"),
     ("powerups.ARMOR_BAND_PX", "the belt art's authored band"),
     ("view.VIEW_ASPECT_W", "the picture's authored 16:9 shape — the picture law"),
