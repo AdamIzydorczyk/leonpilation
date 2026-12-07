@@ -786,13 +786,15 @@ pub struct Lion {
     /// them as the world's own walls stop its sides (the RAN.01 census
     /// answer 5).
     ride_roof: Vec<(f32, f32, f32)>,
-    /// A balloon he reached and boarded is spent: the record places it
-    /// once, and the chain opens once.
-    ride_used: bool,
     /// The first tick of `Boarding`, for the caller to take once: it is
     /// the word to take his balloon out of the world's picture
     /// (`reached_his_balloon`).
     ride_boarded: bool,
+    /// The last tick of the chain, for the caller to take once: the word
+    /// to put that balloon back. Raised when the set-down's rows run out
+    /// and by the fall that ends a ride; the mount is never spent, so the
+    /// same placement is walked to again — the cycle, `call_balloon`.
+    ride_parked: bool,
     /// The sheet words the load resolved for his ground poses — the
     /// `uj09` RAN spells where ZARIA spells `walk` and `idle`. The body
     /// and the picture ask the state that runs for its sheet when the
@@ -1019,7 +1021,8 @@ enum Ride {
     Walking { toward_left: bool },
     /// The boarding chain, index into `board_from_left`/`_right`:
     /// the arrival hitch and the inflation, each for its own rows.
-    /// A balloon he stepped into is spent — the record placed it once.
+    /// His balloon is drawn by his own art from here to the end of the
+    /// chain — the placement waits for it there (`take_ride_ended`).
     Boarding { from_left: bool, index: usize, left: i64 },
     /// `[A_FLY_WUL]` (`G=0,0`, `T=90,90`) and whatever key-steered
     /// state is running, each with its own `F` and caps; the roof is
@@ -1832,6 +1835,18 @@ impl Lion {
     /// stand refuses it, exactly as `start_walkman` refuses; unlike the
     /// radio it does not ask him to be still, because the crown is
     /// reached mid-walk and the records raise it there.
+    ///
+    /// And it may be called AGAIN. The ride is a cycle, not a run: the
+    /// stand `[A_STAY]` answers `A_MA_KORONE(1)=K_GEN1` with no gate and
+    /// no counter, so it answers the meet every time the meet stands, and
+    /// the chain it opens ends at that same stand — `[A_LADOW]`'s one
+    /// transition is `A_STAY(1)=AC_BREAK_NEXT`. Nothing in `LEW.RAN`
+    /// spends a balloon or the chain, and the recordings show the cycle
+    /// the way the states write it: land, walk, fly again (the film
+    /// reading, docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, Q2,
+    /// 2026-12-07). What this engine read before — a `ride_used` flag,
+    /// "the record places it once" — was its own, and no record was
+    /// cited, because none says it.
     pub fn call_balloon(
         &mut self,
         kit: &BalloonRide,
@@ -1839,7 +1854,6 @@ impl Lion {
         roof: &[(f32, f32, f32)],
     ) -> bool {
         if self.ride.is_some()
-            || self.ride_used
             || self.death_ticks > 0
             || self.departure_ticks > 0
             || self.departed
@@ -1935,6 +1949,15 @@ impl Lion {
     /// caller, which takes the placement out of the world.
     pub(crate) fn take_ride_boarded(&mut self) -> bool {
         std::mem::take(&mut self.ride_boarded)
+    }
+
+    /// Take the word that his balloon is the world's picture again: set
+    /// when the chain ends — the set-down's rows running out, or the fall
+    /// that ends a ride for good — read once by the caller, which puts
+    /// the placement back. The cycle needs it: the next ride is walked to
+    /// the same balloon (`call_balloon`).
+    pub(crate) fn take_ride_ended(&mut self) -> bool {
+        std::mem::take(&mut self.ride_parked)
     }
 
     /// The state the ride is drawing right now, with the clock it draws
@@ -2574,8 +2597,8 @@ impl Lion {
             ride_records: None,
             ride_mount: None,
             ride_roof: Vec::new(),
-            ride_used: false,
             ride_boarded: false,
+            ride_parked: false,
             landing_asked: false,
             ride_steer: None,
             walk_sheet: None,
@@ -2659,7 +2682,11 @@ impl Lion {
         // And neither does a balloon ride: the spawn puts him back on his
         // feet, and the ride's own fields — its records, the balloon's
         // picture, the roof, the landing word — belong to the sky he did
-        // not survive. A balloon already boarded stays spent.
+        // not survive. His balloon is not spent with him: a ride that had
+        // taken his balloon out of the world gives it back at the spawn,
+        // so the level still has the mount and the stand can be asked to
+        // walk to it again (§the cycle, `call_balloon`).
+        self.ride_parked |= self.ride.is_some();
         self.ride = None;
         self.ride_records = None;
         self.ride_mount = None;
@@ -3180,10 +3207,12 @@ impl Lion {
                     self.ride = Some(Ride::GettingOff { left: left - 1 });
                 } else {
                     // The chain closes on the state that opened it: the
-                    // stand runs him from here, the balloon he stepped
-                    // into was spent at the boarding, and nothing of the
-                    // ride stays on him.
+                    // stand runs him from here, his balloon goes back to
+                    // the world's picture, and nothing of the ride stays
+                    // on him — so the stand can answer the meet again and
+                    // open the same chain (`call_balloon`).
                     self.ride = None;
+                    self.ride_parked = true;
                 }
             }
         }
@@ -3229,9 +3258,10 @@ impl Lion {
         {
             // Reached. The still picture of his balloon goes with this
             // word: from the arrival hitch on, the balloon is drawn by
-            // HIS art. A record places its balloon once, so the chain
-            // opens once.
-            self.ride_used = true;
+            // HIS art, and it comes back when the chain ends
+            // (`take_ride_ended`). The record places it once and this
+            // engine takes it at its word: one mount, walked to as many
+            // times as the stand is asked.
             self.ride_boarded = true;
             self.speed_across = 0.0;
             let chain = if toward_left { &records.board_from_left } else { &records.board_from_right };

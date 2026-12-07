@@ -31,11 +31,11 @@ cook_level="RAN.01"
 needs_bundle=1
 log_routes=(
     'ran-01-open|--mute --assets $COOKED_BUNDLE --spawn 40,200 --steps 300 --script i1,w2'
-    # The level's one chain, end to end, at the crown and the wall in the
-    # middle of its world (x=14500). A step right and a hop meet the crown
-    # at (14520,300): it TURNS — the law this engine already runs from
-    # ZARIA.02 — and its turn asks the lion's own record, which puts it on
-    # (`A_MA_KORONE`) and calls the balloon he owns, `BAL_RAN` at
+    # The level's one chain, end to end, TWICE, at the crown and the wall
+    # in the middle of its world (x=14500). A step right and a hop meet the
+    # crown at (14520,300): it TURNS — the law this engine already runs
+    # from ZARIA.02 — and its turn asks the lion's own record, which puts
+    # it on (`A_MA_KORONE`) and calls the balloon he owns, `BAL_RAN` at
     # (14520,210). The two half-steps are the wear state's side words, the
     # column the arrival asks for; then TWENTY SECONDS OF NOTHING HELD,
     # which is the point: the walk to his balloon is `[A_GO_TO_BALON_L/R]`'s
@@ -44,10 +44,22 @@ log_routes=(
     # The ride itself is `[A_FLY_WUL]` — `G=0,0`, thrust only from the four
     # control keys — so the 16 s of held LEFT is what flies him; his balloon
     # pops on its own `A_DEAD` row's word, that word asks `[A_START_LAD1]`
-    # (`G=0,200`), and `[A_LADOW]` sets him down. Bounded: the script is
-    # 42.4 s of keys = 5088 steps, the cap is 5300. The SEP answers back
-    # inside the route (three 20s) and the lion wears no life doing it.
-    'ran-01-ride|--mute --assets $COOKED_BUNDLE --spawn 14460,339 --steps 5300 --script w0.3,j,i1,a0.5,w0.2,i20,a16,i4'
+    # (`G=0,200`), and `[A_LADOW]` sets him down.
+    # THEN THE SAME CHAIN OPENS AGAIN, which is what this route is the only
+    # witness of: the set-down's rows run out (`i24` — `[A_LADOW]`'s own 46
+    # rows), a held RIGHT walks him back toward the crown (`w15`), the gap
+    # before it takes a life and the turned crown's spot stands him up
+    # (line 22: the checkpoint law from ZARIA.02), and there, standing on
+    # the checkpoint, he is asked a second time — the inflation takes him up
+    # again (`i26`). `[A_STAY]` answers `A_MA_KORONE(1)=K_GEN1` with no gate
+    # and no counter and `[A_LADOW]` hands back to `[A_STAY]`, so the ride
+    # is a cycle; the mount is the one placement the level wrote and nothing
+    # spends it (the film reading §Q2, 2026-12-07 — both recordings land,
+    # lose the ride, and are flying again seconds later). Bounded: the
+    # script is 104 s of keys = 12 480 steps, the cap is 12 600. The SEP
+    # answers back inside the route (three 20s) and one life goes into the
+    # gap, which the level's own checkpoint pays for.
+    'ran-01-ride|--mute --assets $COOKED_BUNDLE --spawn 14460,339 --steps 12600 --script w0.3,j,i1,a0.5,w0.2,i20,a16,i24,w15,i26'
     # The exit. The level's ground reaches x=28799 and `ran.blk`'s last
     # face is x=28880 — the two records the census names (answer 2, answer
     # 7) — and this route stands on that last ground strip and walks right:

@@ -19,3 +19,6 @@ the balloon at (13330,300) pops: energy 92
 the popped balloon's word lands him: A_START_LAD1
 the ground answers and he steps out: A_LADOW
 the sep_ran hits the lion for 20 at (13354,295): energy 72
+the lion is down out of the level: 4 lives left
+the turned crown asks his own record: A_MA_KORONE puts it on and calls the balloon on his right
+the inflation runs out and he is aboard: A_FLY_WUL

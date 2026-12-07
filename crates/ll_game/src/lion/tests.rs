@@ -1294,11 +1294,117 @@ fn the_ride_runs_the_chain_his_own_states_author() {
     }
     assert!(!lion.riding(), "the chain ends at the stand that opened it");
     assert!(matches!(lion.action(), Action::Idle));
-    assert!(!lion.call_balloon(&kit, mount, &roof), "a record places its balloon once");
 }
 
-/// The walk has no air form: losing the ground un-authorizes the
-/// chain, and because he never reached the balloon it is not spent.
+/// One whole ride, walked and not argued with: the ask, the walk, the
+/// boarding, the flight, the popped balloon's word, the set-down, back to
+/// the stand. Every phase's own numbers are pinned by
+/// `the_ride_runs_the_chain_his_own_states_author`; these two pins need to
+/// be STANDING where a chain ends, so this only walks one.
+fn run_one_ride(
+    lion: &mut Lion,
+    kit: &BalloonRide,
+    ground: &Terrain,
+    mount: (f32, f32, f32, f32),
+    roof: &[(f32, f32, f32)],
+) {
+    assert!(lion.call_balloon(kit, mount, roof), "the stand answers the meet signal");
+    let mut flown = false;
+    for _ in 0..9000 {
+        lion.step(&StepInput::default(), ground, 2000.0);
+        if flown && !lion.riding() {
+            return;
+        }
+        if matches!(lion.action(), Action::BalloonFly) && !flown {
+            // What a popped balloon's `A_DEAD` row asks the chain.
+            lion.balloon_signal("K_GEN2");
+            flown = true;
+        }
+    }
+    panic!("the chain never came back to the stand");
+}
+
+/// THE RIDE IS A CYCLE, NOT A RUN. `[A_STAY]` answers `A_MA_KORONE(1)=K_GEN1`
+/// with no gate and no counter, `[A_LADOW]`'s ONE transition is
+/// `A_STAY(1)=AC_BREAK_NEXT` — the set-down hands him back to the stand that
+/// opened the chain — and `combat::answer_the_crowns` asks that meet on every
+/// tick the boxes meet. Nothing in `LEW.RAN` spends a balloon or a chain:
+/// looked for on the raw text on 2026-12-07 (the film reading,
+/// docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, Q2), no word
+/// in his thirty states does; the transition the first reading of this plan
+/// hoped for, `[A_LADOW] → A_GO_BALON(1)=K_GEN3`, is not in the record
+/// either, and is cited rather than kept. So the same mount, the one
+/// placement the level wrote, is walked to and boarded a second time, and the
+/// picture of it comes back into the world at the set-down.
+#[test]
+fn the_stand_the_set_down_hands_back_opens_the_chain_again() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
+    let mut lion = Lion::new(100.0, 600.0, Tunables::default());
+    for _ in 0..3 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+    }
+    let mount = (500.0, 200.0, 550.0, 250.0);
+    let roof = [(0.0, 2000.0, 100.0)];
+    run_one_ride(&mut lion, &kit, &ground, mount, &roof);
+    assert!(!lion.riding(), "a ride ended");
+    assert!(lion.take_ride_ended(), "its last row puts his balloon back in the world's picture");
+    assert!(lion.call_balloon(&kit, mount, &roof), "and the same stand answers the meet again");
+    assert!(matches!(lion.action(), Action::BalloonWear), "the same chain runs a second time");
+    for _ in 0..700 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+        if matches!(lion.action(), Action::BalloonBoard) {
+            break;
+        }
+    }
+    assert!(matches!(lion.action(), Action::BalloonBoard), "the same balloon is walked to again");
+    for _ in 0..300 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+        if matches!(lion.action(), Action::BalloonFly) {
+            break;
+        }
+    }
+    assert!(matches!(lion.action(), Action::BalloonFly), "and the cycle flies again");
+}
+
+/// A ride that ends in the fall, not on the ground, still gives the
+/// level its balloon back: the spawn raises the same word the set-down
+/// does, so a level with one mount is not left without one.
+#[test]
+fn a_ride_broken_by_a_fall_gives_the_balloon_back_to_the_world() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
+    let mut lion = Lion::new(100.0, 600.0, Tunables::default());
+    for _ in 0..3 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+    }
+    let mount = (500.0, 200.0, 550.0, 250.0);
+    let roof = [(0.0, 2000.0, 100.0)];
+    assert!(lion.call_balloon(&kit, mount, &roof));
+    // Walked to it and aboard: the ride carries him, no key asked.
+    for _ in 0..1000 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+        if matches!(lion.action(), Action::BalloonFly) {
+            break;
+        }
+    }
+    assert!(matches!(lion.action(), Action::BalloonFly), "aboard");
+    assert!(!lion.grounded(), "the ride, not the ground, holds him");
+    lion.respawn(100.0, 600.0);
+    assert!(lion.take_ride_ended(), "the spawn puts his balloon back");
+    assert!(!lion.riding(), "and the ride went with the fall");
+    let mut settled = 0;
+    while !lion.grounded() && settled < 300 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+        settled += 1;
+    }
+    assert!(lion.grounded(), "the spawn stands him up");
+    assert!(lion.call_balloon(&kit, mount, &roof), "the chain is open to him again");
+}
+
+/// The walk has no air form: losing the ground un-authorizes the chain.
+/// Nothing is spent by it — the chain has no spent-state in the records —
+/// so the same mount is walked to again.
 #[test]
 fn a_walk_to_the_balloon_that_loses_the_ground_gives_the_chain_back() {
     let kit = ran_chain_running();
@@ -1317,7 +1423,6 @@ fn a_walk_to_the_balloon_that_loses_the_ground_gives_the_chain_back() {
         }
     }
     assert!(!lion.riding(), "the walk walked off the shelf and the chain ended with it");
-    assert!(!lion.ride_used, "he never reached it: his balloon still waits");
     let mut settled = 0;
     while !lion.grounded() && settled < 300 {
         lion.step(&StepInput::default(), &ground, 2000.0);

@@ -10,6 +10,39 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-07 — the balloon ride is a cycle: the one-shot law had no record behind it
+
+Pass B of the film reading (docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01)
+came to Q2 — is a balloon spent once? — and the answer came from the
+records, not the video. Looked for on the raw `LEW.MOV` text of block
+RAN.01 (`$LL_CD`'s ANIMACJE, cp1250) and its cooked mirror: **no word in
+the lion's thirty states spends a balloon or a chain**, `[A_STAY]` answers
+`A_MA_KORONE(1)=K_GEN1` with no gate and no counter, and `[A_LADOW]`'s
+ONE transition is `A_STAY(1)=AC_BREAK_NEXT` — the set-down hands him back
+to the stand that opened the chain. The continuation this plan had hoped
+to read, `[A_LADOW] → A_GO_BALON(1)=K_GEN3`, is not in the record at all:
+cited here and in the code, not kept. So `ride_used` — "a balloon he
+reached and boarded is spent: the record places it once", this engine's
+own words with no record cited beside them — came out. DECIDED instead:
+the mount is the level's one placement and is never taken out of the
+world for good. `Lion::take_ride_ended` is the take-once word the picture
+needs (raised when the set-down's rows run out, and by the spawn that
+ends a ride in a fall); the cycle's edge is the crown's own word, which
+`combat::answer_the_crowns` asks on every tick the boxes meet, so walking
+back to a turned crown is the way round — no new state, no counter, no
+per-level branch. The films agree with the states: both recordings land,
+and are flying again seconds later, and the second one ends the level in
+the air (the numbers are in the reading).
+
+Proved, not argued: `lion::tests::the_stand_the_set_down_hands_back_opens_the_chain_again`
+runs the chain twice, and
+`lion::tests::a_ride_broken_by_a_fall_gives_the_balloon_back_to_the_world`
+pins the fall path; `ran-01-ride`'s route and its anchor CHANGED ON
+PURPOSE — the route now walks the chain a second time, every old line of
+the anchor still there in order with the cycle's lines after it. Law:
+[engine conventions](engine-conventions.md), §The balloon ride runs as
+the chain of states the lion wrote.
+
 ## 2026-12-07 — RAN.01 on film: the plan for reading the playthrough recordings
 
 The user named a tree of video — playthroughs of the 1996 build — and

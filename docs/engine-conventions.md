@@ -612,10 +612,29 @@ and the PR-536 energy gate would make a ride that cannot end
 unplayable; the heal still answers wherever it can. A blow does not
 interrupt the ride (its counters tick, its cost is paid, no hit pose is
 drawn over the balloon) and death outranks it (the deflation runs
-above `step_ride`, the respawn drops the ride). `ride_used`: a record
-places its balloon once, so one chain per balloon — the walk is not a
-spend, since the level's ground is walkable end to end (measured over
-its `platformy=`: 153 faces, 28.8 kr, no gap wider than a hop).
+above `step_ride`, the respawn drops the ride).
+
+**The ride is a cycle, not a run** (the film reading,
+docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, Q2, 2026-12-07).
+Nothing in `LEW.RAN` spends a balloon or a chain: `[A_STAY]` answers
+`A_MA_KORONE(1)=K_GEN1` with no gate and no counter, and `[A_LADOW]`'s
+ONE transition is `A_STAY(1)=AC_BREAK_NEXT` — the set-down hands him
+back to the same stand that opened the chain, and that stand answers the
+meet again the next time the boxes meet. So the mount is never taken out
+of the world for good: `Lion::take_ride_boarded` hides its placement
+while his own art draws the balloon, and `Lion::take_ride_ended` —
+raised when the set-down's rows run out, and by the spawn that ends a
+ride in a fall — puts it back, so the level still has the balloon to
+walk to. What this repository ran before was a `ride_used` flag — "a
+record places its balloon once, so one chain per balloon" — an engine
+law with no record behind it: looked for on 2026-12-07 in the raw
+`LEW.RAN` text and in its cooked mirror, no spend-word exists, and the
+transition this plan had hoped for (`[A_LADOW]` → `A_GO_BALON`) is not
+in the record either. The cycle's edge is the crown's own word, and
+walking back to a turned crown is the way round. The walk is walkable:
+the level's ground runs end to end (measured over its `platformy=`: 153
+faces, 28.8 kr, no gap wider than a hop), and `ran-01-ride` now walks
+the chain twice — the anchor says so.
 
 ## A lion's sheet is the word its own state writes
 

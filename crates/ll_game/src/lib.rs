@@ -1051,15 +1051,10 @@ impl Game {
                 states_its_own_end: self.world.states_its_own_end,
             },
         );
-        // A balloon he stepped into is drawn by HIS art now: the still
-        // picture the level placed goes out of the world at the
-        // boarding, once (`Lion::take_ride_boarded`).
-        if lion.take_ride_boarded()
-            && let Some(mount) = self.world.balloon_mount
-            && !self.world.hidden_objects.contains(&mount)
-        {
-            self.world.hidden_objects.push(mount);
-        }
+        // A balloon he stepped into is drawn by HIS art now, and his
+        // balloon is the level's own placement: the picture goes out of
+        // the world at the boarding and comes back when the chain ends.
+        answer_the_mounts_picture(lion, self.world.balloon_mount, &mut self.world.hidden_objects);
         // The swing, at the row the state armed item. `Lion::fight_hit_open`
         // is the window the original's one law of damage opens
         // (`ATC_ON`…`ATC_OFF`), so its first tick IS the blow landing,
@@ -1818,6 +1813,28 @@ fn lake_answers_what_it_held(
     balloons.sort_by_key(|balloon| balloon.src_index);
     hidden.retain(|object_index| !let_go.contains(object_index) && !free.contains(object_index));
     log::info!("the water is gone: {} creatures and {} balloons come out of it", let_go.len(), free.len());
+}
+
+/// The mount's picture answers the chain that uses it. A balloon he
+/// stepped into is drawn by HIS art, so the still picture the level
+/// placed goes out of the world at the boarding (`Lion::take_ride_boarded`)
+/// and comes back when the chain ends — its last row run out, or a fall
+/// that ended it (`Lion::take_ride_ended`). The ride is a cycle (the law
+/// and its records: docs/engine-conventions.md §The balloon ride runs as
+/// the chain of states the lion wrote), so the same placement is walked to
+/// again, and a mount that stayed hidden after its own ride would leave a
+/// level with one balloon in it no balloon at all.
+fn answer_the_mounts_picture(lion: &mut Lion, mount: Option<usize>, hidden: &mut Vec<usize>) {
+    let (boarded, ended) = (lion.take_ride_boarded(), lion.take_ride_ended());
+    let Some(mount) = mount else {
+        return;
+    };
+    if boarded && !hidden.contains(&mount) {
+        hidden.push(mount);
+    }
+    if ended {
+        hidden.retain(|index| *index != mount);
+    }
 }
 
 /// The drawn art box of one frame at a placement — the exact geometry
