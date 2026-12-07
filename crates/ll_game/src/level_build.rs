@@ -20,6 +20,7 @@ use crate::present;
 use crate::rides_a_plane;
 use crate::rows::{self, Tempo};
 use crate::rows::{TIME_FEED_SCALE, row_tick};
+use crate::terrain::Terrain;
 use crate::terrain::Wall;
 use crate::tunables::Tunables;
 
@@ -158,20 +159,42 @@ pub(crate) fn ownership(objects: &[PlacedObject], air: Option<[i32; 2]>) -> Vec<
 /// from the same table as everything else here.
 pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunables) -> Vec<Creature> {
     let air = the_air_the_level_authors(&level.manifest);
-    // Asked once for the level, because the mark below asks it of every
-    // one of its placements.
-    let end_stage = the_end_stage(&level.manifest);
+    // HOW MANY BIRDS A GENERATOR'S STRIP RUNS. `ptaki.des` places five
+    // members under five `GEN_RAN` blocks — two on the strip that ends at
+    // x=12 250, three on the one that begins at 16 200 — and the tenth
+    // word asked a number the placement list cannot give (2026-12-07:
+    // "density still is to low, avarage should be visible 3+- birds on
+    // screen at once"). CITED, NOT DROPPED: that five-entry list,
+    // superseded by `FLOCK_STREAM_SIZE` birds per strip on playability's
+    // standing order; the strip is a generator's word (§C2 read it as
+    // saying WHERE birds appear and HOW OFTEN, not how many exist), so
+    // the count over it is this engine's to write, and what the copies
+    // carry is the member's own record — its art, states and `damage=`,
+    // and its strip. Measured: with a 1 700 px picture, a
+    // 150 px/s bird and waits drawn 4…12 s, six passes per strip put an
+    // on-screen average at ~3, the word's number, where five members
+    // could not.
+    let strip_size = |object: &ll_cook::manifest::PlacedObject| {
+        level.manifest.objects.iter().filter(|other| other.kind == object.kind && other.bounds == object.bounds).count()
+    };
     level
         .manifest
         .objects
         .iter()
         .enumerate()
         .filter(|(object_index, _)| owners[*object_index] == Owner::Actor)
-        .filter_map(|(object_index, object)| {
+        .flat_map(|(object_index, object)| {
             let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
-            let frame = present::sheet_frame(level, &object.anims[anim_index].sheet, creatures::rest_frame(object))?;
-            let mut animal =
-                Creature::from_placed(object_index, object, (frame.width as i32, frame.height as i32), props, air)?;
+            let Some(frame) =
+                present::sheet_frame(level, &object.anims[anim_index].sheet, creatures::rest_frame(object))
+            else {
+                return Vec::new();
+            };
+            let Some(mut animal) =
+                Creature::from_placed(object_index, object, (frame.width as i32, frame.height as i32), props, air)
+            else {
+                return Vec::new();
+            };
             // A placement the level rides on one of its drifting planes is
             // part of the picture, not of the melee: it is drawn at the
             // plane's pace and it takes nothing from anyone (`Creature::
@@ -180,60 +203,99 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
             if rides_a_plane(&level.manifest.layers, object).is_some() {
                 animal.sit_in_the_picture();
             }
-            // THE LEVEL'S OWN BIRD, as distinct from its flocks: a bird of
-            // the `SEP` class — the class the engine already knows as the
-            // level's last bird, the one that flies the level's win — that
-            // NO GENERATOR authored a strip for. RAN.01's `PTAKI.DES`
-            // generates all five of its flock birds under `GEN_RAN` blocks
-            // whose `x_start`/`x_end` the cook carries as `bounds=`, and
-            // then places its yellow bird once, itself: `SEP_RAN,dummy,
-            // sep_old.mov,14800,230` with `damage=20` and its own egg, and
-            // no strip anywhere. Such a bird is the level's END GUARD: it is
-            // held out of the picture until the view reaches the level's own
-            // end stage — the last repetition of its first-layer picture
-            // (`layer_art::the_last_repetition`, x=25 600 at RAN.01), which
-            // is where its own ground records lay their last plates and
-            // where the lion stands to fight it (the user, 2026-12-07:
-            // "yellow bird should appears at the end and it is boss shouldnt
-            // appears before"). Measured over every staged bundle, this is
-            // one placement: the `SEP`/`SEP2` birds of ZARIA.01, ZARIA.02
-            // and TUNGA2.12 all carry an authored `bounds=` strip, and no
-            // level but RAN.01 has an end stage at all.
-            if let Some(line) = end_stage.filter(|_| the_levels_own_bird(object)) {
-                animal.guard_the_end_stage(line);
+            let mut animals = vec![animal];
+            if animals[0].is_a_generated_flock_bird() {
+                let members = strip_size(object).max(1);
+                let each = birds_of_a_strip(members, props.flock_stream_size);
+                for _ in 1..each {
+                    let copy = Creature::from_placed(
+                        object_index,
+                        object,
+                        (frame.width as i32, frame.height as i32),
+                        props,
+                        air,
+                    );
+                    if let Some(copy) = copy {
+                        animals.push(copy);
+                    }
+                }
             }
-            Some(animal)
+            animals
         })
         .collect()
 }
 
-/// THE LINE A LEVEL'S END STAGE BEGINS AT: the last whole repetition of
-/// the level's own first-layer picture, which is what `layer_art` reads
-/// that picture for (`the_last_repetition` states which layer that is and
-/// why). `None` for a level whose picture is placed once — every staged
-/// bundle but RAN.01: one picture, one world, no end stage.
-pub(crate) fn the_end_stage(manifest: &ll_cook::manifest::Manifest) -> Option<f32> {
-    crate::layer_art::the_last_repetition(manifest).map(|line| line as f32)
+/// How many birds of ITS OWN a generator's strip runs: the stream's size
+/// shared out over the members the level placed on that strip, rounded up
+/// to whole birds. RAN.01 writes two members on its west strip and three
+/// on its east, so each west member flies three times and each east
+/// member twice — six birds a strip either way, the tenth word's number,
+/// over a placement list that could not reach it (cited at `actors`).
+pub(crate) fn birds_of_a_strip(members: usize, stream_size: f32) -> usize {
+    (stream_size as usize).div_ceil(members.max(1))
 }
 
 /// THE LEVEL'S OWN BIRD, as distinct from its flocks: a bird of the
 /// `SEP` class — the class the engine already knows as the level's last
-/// bird, the one that flies the level's win — that NO GENERATOR authored
-/// a strip for. RAN.01's `PTAKI.DES` generates all five of its flock
-/// birds under `GEN_RAN` blocks whose `x_start`/`x_end` the cook carries
-/// as `bounds=`, and then places its yellow bird once, itself:
-/// `SEP_RAN,dummy,sep_old.mov,14800,230`, `damage=20`, with its own egg
-/// (`POCISK,jajo.ani,jajo.mov`) and no strip anywhere. Such a bird is the
-/// level's END GUARD: it is held out of the picture until the view comes
-/// past the level's end line, which is where the level's own ground
-/// records lay their last plates and where the lion stands to fight it
-/// (the user, 2026-12-07: "yellow bird should appears at the end and it
-/// is boss shouldnt appears before"). Measured over every staged bundle,
-/// this is one placement: the `SEP`/`SEP2` birds of ZARIA.01, ZARIA.02
-/// and TUNGA2.12 all carry an authored `bounds=` strip, and no level but
-/// RAN.01 has an end stage at all.
+/// bird — that NO GENERATOR authored a strip for. RAN.01's `PTAKI.DES`
+/// generates all five of its flock birds under `GEN_RAN` blocks whose
+/// `x_start`/`x_end` the cook carries as `bounds=`, and then places its
+/// yellow bird once, itself: `SEP_RAN,dummy,sep_old.mov,14800,230`,
+/// `damage=20`, with its own egg (`POCISK,jajo.ani,jajo.mov`) and no
+/// strip anywhere. Measured over every staged bundle, this is one
+/// placement: the `SEP`/`SEP2` birds of ZARIA.01, ZARIA.02 and
+/// TUNGA2.12 all carry an authored `bounds=` strip.
 pub(crate) fn the_levels_own_bird(object: &ll_cook::manifest::PlacedObject) -> bool {
     object.kind.to_ascii_uppercase().starts_with("SEP") && object.bounds.is_none()
+}
+
+/// THE LEVEL'S OWN BIRD SITS ITS STONE — asked once, after its ground
+/// is built, because the stone is the ground's to answer. The bird the
+/// level placed itself, at its own post in the middle of the level's
+/// volcanoes, is set down on the surface the level's ground records lay
+/// under that post (RAN.01: `SEP_RAN` at (14 800,230) over the strip
+/// `ran.blk` runs 14 450…14 950, whose top face is at y=339), and it
+/// waits there — the still sentry the walk already knows, answering
+/// only what comes into its window. The tenth word asked it by two
+/// words, and the second corrected the first (2026-12-07: "that model
+/// should sit on stone after lava eruption part before start of boss
+/// fight", then "one mistake, fight with sep should be in the middle of
+/// vulcans with lava"). CITED, NOT DROPPED: this sitting's sixth word,
+/// which held the same bird out of its picture until the level's end
+/// stage and flew it the arena — the record's own post is its stage,
+/// and the record wins. A post with no ground under it keeps its authored line, and
+/// the load says so.
+pub(crate) fn settle_the_levels_own_bird(
+    animals: &mut [Creature],
+    manifest: &ll_cook::manifest::Manifest,
+    terrain: &Terrain,
+) {
+    for animal in animals.iter_mut().filter(|animal| the_levels_own_bird(&manifest.objects[animal.src_index])) {
+        let post = (animal.centre, animal.foot_line);
+        // His feet go DOWN to the stone, never up through it: the line is
+        // found below a point clear of his own picture (`Creature::
+        // feet_probe_line`), and his body is then placed with its feet on
+        // it. A search started from the post itself finds the surface his
+        // body already stands in, and the sit would move him the height of
+        // himself.
+        let probe = animal.feet_probe_line();
+        let surface_line = terrain.surface_below(post.0, probe, probe + 4_000.0).map_or(post.1, |(_, line)| line);
+        animal.sit_his_stone(post.0, surface_line);
+        // Said by name and post, because a level's boss has to say where
+        // it is and what it waits for.
+        log::info!(
+            "the level's own {} sits its stone at ({:.0},{:.0}): the post its own record wrote, in the middle of \
+             its level's volcanoes{}",
+            manifest.objects[animal.src_index].kind.to_ascii_lowercase(),
+            animal.centre,
+            animal.foot_line,
+            if surface_line == post.1 {
+                ", under no ground the level recorded — it keeps the line it was placed at"
+            } else {
+                ""
+            },
+        );
+    }
 }
 
 /// The level's set-piece machines, read off its placements: everything
@@ -993,5 +1055,45 @@ mod tests {
         let mut bare = palm_at(700, [(1, 2), (3, 4)]);
         bare.collision = Vec::new();
         assert!(palm_crowns(std::slice::from_ref(&bare)).is_empty(), "no crown line, no platform");
+    }
+
+    /// HOW MANY BIRDS A GENERATOR'S STRIP RUNS (the user's tenth word on
+    /// RAN.01's sky, 2026-12-07: "density still is to low, avarage should
+    /// be visible 3+- birds on screen at once"). Asked on the shipped
+    /// records, because the number is measured against what they place:
+    /// `PTAKI.DES` writes five `GPTAK_RA` members — two under blocks whose
+    /// strip ends at x=12 250, three under blocks whose strip begins at
+    /// 16 200 — and five birds over two disjoint strips cannot show three
+    /// on one picture. CITED, NOT DROPPED: that five-entry list,
+    /// superseded by `flock_stream_size` birds per strip; the members'
+    /// records (art, states, `damage=` and strip) are what
+    /// the copies carry.
+    #[test]
+    fn the_flock_streams_more_birds_of_a_strip_than_the_level_placed() {
+        let ran = {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+            let text =
+                std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+            ron::from_str::<Manifest>(&text).expect("parse manifest.ron")
+        };
+        let birds: Vec<&PlacedObject> = ran.objects.iter().filter(|object| object.kind == "GPTAK_RA").collect();
+        assert_eq!(birds.len(), 5, "the placement list, as the level wrote it");
+        let mut strips: Vec<[i32; 2]> = birds.iter().map(|bird| bird.bounds.expect("its own block's strip")).collect();
+        strips.sort_unstable();
+        strips.dedup();
+        assert_eq!(strips, [[0, 12_250], [16_200, 28_600]], "two strips, disjoint");
+        let props = Tunables::default();
+        let birds_on = |strip: [i32; 2]| birds.iter().filter(|bird| bird.bounds == Some(strip)).count();
+        for &strip in &strips {
+            let members = birds_on(strip);
+            let each = birds_of_a_strip(members, props.flock_stream_size);
+            assert_eq!(each * members, props.flock_stream_size as usize, "the strip runs its stream size");
+            assert!(each >= 2, "no bird of a thin strip is asked to fly alone twice over: {each}");
+        }
+        let total: usize = strips
+            .iter()
+            .map(|strip| birds_on(*strip) * birds_of_a_strip(birds_on(*strip), props.flock_stream_size))
+            .sum();
+        assert_eq!(total, 12, "six per strip over the level's two strips, where it placed five");
     }
 }

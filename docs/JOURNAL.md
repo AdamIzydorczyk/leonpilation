@@ -10,6 +10,100 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-07 — a tenth word on the same sky: three birds on the picture, the boss on his stone, the eagle its own shape
+
+The sitting's next word, against the stream the ninth word had just
+shipped: "density still is to low, avarage should be visible 3+- birds on
+screen at once, [the `sep_ran_uj04a` sheet] that model should sit on
+stone after after lava eruption part before start of boss fight, [the
+`gptak_ra_orzel1` sheet] that bird should have separated mechanic adjusted
+to animation of attacking" — and its own correction an hour later: "one
+mistake, fight with sep should be in the middle of vulcans with lava".
+The correction is the one that mattered: it moved the boss off a stage
+this engine had invented for him and back onto the post his own record
+wrote.
+
+THE NUMBER OF BIRDS A STRIP RUNS IS THIS ENGINE'S, AND THE WORD GAVE THE
+NUMBER. Six birds per generator strip (`flock_stream_size`), shared out
+over the members the level placed there — RAN.01 writes two west and three
+east, so each member flies two or three times and each strip streams six.
+The five-entry placement list that cannot reach three on a picture is
+cited where it is superseded, and the generator block's own reading (the
+film reading §C2: a `GEN_…` says WHERE birds appear and HOW OFTEN) is the
+reason the count is the engine's to write. Measured at a fixed seed over
+two minutes of one 1 700 px picture: 3.36 birds on it on average, six at
+the most, empty 5% of the time — the word's own question, counted as a
+test. The wait's random span narrowed to 8 s in the same sitting; the
+ninth word's speed and drawn lines stand.
+
+THE BOSS SITS HIS STONE, AT THE POST THE LEVEL WROTE. The level's own
+bird — a `SEP` no generator drew a strip for, one placement over the
+twelve bundles — is settled where its ground is built, on the surface its
+own records lay under its authored post: (14 800,230) becomes (14 800,339),
+the top face of the `ran.blk` strip 14 450…14 950, in the middle of that
+level's volcano band, where the crown walk already stands 100 px west. The
+surface is sought from a body's height above the post, not from the post:
+his own picture is 226 px tall and the sit would otherwise move him the
+height of himself. The sixth word's end-guard staging — hold him out of
+his picture until x=25 600 and fly him the arena — is deleted, machinery
+and all, its word named in the law that replaces it, and the one predicate
+it was routed through answers true for every animal now. What a seated
+boss DOES when a body comes into him is still the open work the same
+census named: he writes no `A_ATAK` and no `scope=`, and the meet on foot
+pays only animals whose own states answer being met with death.
+
+A FLOCK BIRD ACTS AT THE DISTANCE ITS OWN RECORD ALREADY NAMED. Every
+member of `ptaki.des` writes `attack_dist=150`; §C2 names that word among
+what the cook drops, and a dropped word cannot reach the engine, so the
+number is stated where it runs, cited there, and becomes the animal's
+notice range where its record wrote no `scope=` — which opens the bird's
+own `A_ATAK` rows and measures the blow inside their own `atc=` window: a
+wind-up the player can fly out of, in the bird's own clawed art. No price
+was added: one meet, one payment, the same law as before.
+
+THE EAGLE FLIES THE SHAPE ITS OWN SHEETS DRAW. That member is named apart
+by its art (`orzel.mov` → `gptak_ra_orzel1`/`_orzel2`), and the two
+sheets draw the mechanic the word asked for: `_orzel1` runs its attack
+frames down a 45° diagonal, `_orzel2` along the level. Its pass is drawn
+from a picture corner, comes in at that angle, levels AT the balloon's
+foot line — the strike lands on the diagonal, the level flight is the
+exit the art draws — and flies out west; it does not stop for its
+wind-up, because the shape is a pass, not a hover. The ask is the
+animal's art, never a kind list, so a level that names no eagle has no
+eagle.
+
+WHAT MOVED, MEASURED: the census line reads `creatures alive: 197` where
+it read 190 — 184 pictures of paint, six birds a strip, one seated bird.
+The RAN.01 anchors were re-recorded and their recipe re-worded: the sky
+flight pays 33 meets of 20 (660 of its 1 000-point shell) and its last
+flock meet is at x=11 005, still 1 245 px west of the strip line at
+12 250; the roof-line flight pays 49 meets of 15 and its first east meet
+is at x=16 272, 72 px east of the line the record authored — the stage
+break the level wrote holds at the new density; and the walk of the level's
+end now carries the meet ON FOOT at x=28 600, the bird-on-touch word
+anchored outside a unit test for the first time. Every RAN.01 anchor
+carries the load line naming the bird at his stone. The other eleven
+bundles are byte-identical.
+
+Pinned by `level_build::tests::the_flock_streams_more_birds_of_a_strip_-
+than_the_level_placed`, `creatures::tests::a_strip_of_the_flock_keeps_-
+about_three_birds_on_the_picture`,
+`a_flock_bird_fights_with_its_own_attack_at_the_distance_its_record_-
+states`, `the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_-
+levels_at_the_balloon`, and `a_levels_own_bird_sits_its_stone_in_the_-
+middle_of_its_volcanoes` — the last replacing the sixth word's
+`a_levels_own_bird_is_out_of_its_picture_until_its_end_stage`. Two named
+properties moved and one is new (`flock_return_rand_seconds` 12 → 8,
+`flock_stream_size` 6, `flock_notice_px` 150), so `config/game.ron` was
+regenerated from the code. The laws are
+docs/engine-conventions.md §THE FLOCK'S DENSITY IS A COUNT OF A STRIP,
+§THE FLOCK BIRD'S OWN MECHANIC IS ITS ATTACK ANIMATION, §THE EAGLE OF THE
+FLOCK FLIES THE SHAPE ITS OWN SHEETS DRAW and §THE LEVEL'S OWN BIRD SITS
+ITS STONE IN THE MIDDLE OF ITS LEVEL'S VOLCANOES; the work order is
+docs/roadmap/v0.3-0.9.md §Pass H. The feel — whether three birds read as
+three, whether the bird on his stone reads as a boss — stays the human's
+half: `cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-07 — a ninth word on the same sky: the stream is denser, slower, over a larger area
 
 The same sitting's next word, heard against the stream Pass F had

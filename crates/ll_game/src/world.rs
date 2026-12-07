@@ -30,7 +30,7 @@ use crate::entities::{Balloon, Crown, SurpriseBox, WindUp};
 use crate::follow::FollowCam;
 use crate::gadgets::Gadget;
 use crate::items::{Inventory, ItemKind, WorldItem};
-use crate::level_build::{Owner, world_size};
+use crate::level_build::{Owner, settle_the_levels_own_bird, world_size};
 use crate::lion::{self, Action, ChiselZone, Facing, FightSpec, Lion, Water};
 use crate::mechanics::{self, Boulder, Supply, Waterfall};
 use crate::playback::Animator;
@@ -663,6 +663,10 @@ impl World {
         level_records::read_the_levels_animals(&mut wd, args, &level);
         level_records::arm_the_levels_machines(&mut wd, args, &level);
         let terrain = level_records::build_the_ground_and_walls(&mut wd, &level);
+        // THE LEVEL'S OWN BIRD, on its stone: asked with the ground built,
+        // because the stone it sits is the ground's to answer
+        // (`level_build::settle_the_levels_own_bird`, the user, 2026-12-07).
+        settle_the_levels_own_bird(&mut wd.creatures, &level.manifest, &terrain);
         every_level::catch_the_buried_bodies(&mut wd, &terrain);
         level_records::build_the_levels_machinery(&mut wd, args, &level, &terrain);
         level_records::split_what_the_water_holds(&mut wd, &level);

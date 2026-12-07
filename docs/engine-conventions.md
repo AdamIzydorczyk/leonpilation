@@ -499,10 +499,10 @@ behind the sky it plays in, at its second plane's slower pace, in a wall
 (playability over the literal record), and the number is not hidden: it is
 in `docs/roadmap`'s census of the level, and `config/levels.ron`'s one
 section says what the first stage's cost is instead — the flock's
-authored 20 a blow, 160 of shell for the measured flight to the first
-crown (8 meets through a drawn stream, the last of them at x=11 819 and
-nothing of the flock east of its own strip line x=12 250), with this
-level's shell at 1000 for the room that leaves. (Pinned by
+authored 20 a blow, 660 of shell for the measured flight to the first
+crown (33 meets through a drawn stream of six, the last of them at
+x=11 005 and nothing of the flock east of its own strip line x=12 250),
+with this level's shell at 1000 for the room that leaves. (Pinned by
 `combat::tests::a_cloud_the_balloon_meets_is_paint_and_takes_nothing`.)
 
 ## A LEVEL'S STAGES ARE WHAT ITS OWN RECORDS SEPARATE
@@ -595,38 +595,125 @@ drawn once per pass, at the same draw as the wait. (Pinned by
 area`; the drawn line is flown through the pass inside the stream's own
 pin.)
 
-THE LEVEL'S OWN BIRD IS ITS END GUARD. A bird of the `SEP` class that no
-generator authored a strip for — the level placed it itself, once — is
-held out of its picture until the view reaches the level's END STAGE: the
-line where the level's first-layer picture begins its last whole
-repetition (`layer_art::the_last_repetition`, asked at the read by
-`level_build::actors`, carried as `Creature::guard_the_end_stage`, and
-said by name at the load, because a level whose boss is missing from its
-sky has to say why). Held out means out of the level at that point: one
-line, `Creature::in_the_picture(view_left)`, is what the draw, the flock's
-stream, the animal's own step and throw, the lion's blade and armor, the
-bodies in his way and a thrown fruit all ask, so a guard that is not in
-the picture neither flies nor fights nor is hit. (That one line answers
-`true` for every animal but a level's own end guard, which is why no other
-level's picture or fight moved.) From its line it is in the level with the
-one sky it was never authored: the arena, which at that point is the view.
-It stands in that sky on NO wait — the stream's drawn waits are for
-obstacles, and this bird is the stage's adversary, there from its
-stage's first frame — and its drive stays its record's (`SEP_RAN`:
-`cap=(40,10)`, the pace every other animal of these levels moves at,
-which is not the 5 px/s the sitting's eighth word refused). Measured over the
-staged bundles this is one placement:
-ZARIA.01, ZARIA.02 and TUNGA2.12 all author strips for theirs, and no
-level but RAN.01 has an end stage at all. (Pinned by
-`creatures::tests::a_levels_own_bird_is_out_of_its_picture_until_its_end_-
-stage`.)
+THE FLOCK'S DENSITY IS A COUNT OF A STRIP, AND THE WORD GAVE THE NUMBER
+("density still is to low, avarage should be visible 3+- birds on screen
+at once", 2026-12-07, the tenth word). The ninth word's answer — shorter
+waits over the five birds the level placed — was measured and is not
+enough: five bodies over two disjoint strips (x≤12 250 and x≥16 200)
+cannot put three on one 1 700 px picture. What a strip RUNS is therefore
+this engine's number, `flock_stream_size` = 6 birds, shared out over the
+members the level placed on it by `level_build::birds_of_a_strip`: RAN.01
+writes two members on its west strip and three on its east, so each
+member flies two or three times over and each strip streams six. CITED,
+NOT DROPPED: the five-entry placement list, superseded on the standing
+order (playability before the literal record), and the reading of the
+`GEN_…` block at §C2 — it says WHERE birds appear and HOW OFTEN, which is
+a stream over a range, not a census of bodies; what the copies carry is
+each member's own record, its art, states, `damage=` and strip. The wait
+'s random span narrowed to 8 s at the same sitting, the other half of the
+number. Measured on the shipped records at a fixed seed over two minutes
+of one picture: 3.36 birds on it on average, six at the most, empty for
+5% of the time — the word's own question, counted
+(`creatures::tests::a_strip_of_the_flock_keeps_about_three_birds_on_the_-
+picture`, and the count itself by `level_build::tests::the_flock_streams_-
+more_birds_of_a_strip_than_the_level_placed`).
+
+THE FLOCK BIRD'S OWN MECHANIC IS ITS ATTACK ANIMATION, AT THE DISTANCE
+ITS RECORD ALREADY NAMED ("that bird should have separated mechanic
+adjusted to animation of attacking", same word). `ptaki.des` writes
+`attack_dist=150` on every member — the generator's word for how far off
+a bird ACTS, and §C2 already names it among the fields the cook drops. A
+word the cook drops cannot reach the engine, so the number is stated
+where it runs (`creatures::FLOCK_NOTICE_PX`, cited there) and becomes
+that animal's NOTICE range where its record wrote no `scope=`: the ask at
+150 px opens the bird's own `A_ATAK` rows, the blow is measured inside
+their own `atc=` window, and the player can fly out of the wind-up. No
+other record in the carried data writes that word, and none that writes
+it also writes a `scope=`, so nothing else's notice range moves. The
+PRICE is unchanged and stays one law: what a balloon meets pays is what
+a balloon meets pays (`combat::answer_the_balloon_meet`), and a bird
+already riding past is not asked to pay twice — which is why this is a
+mechanic and not a second damage source. (Pinned by
+`creatures::tests::a_flock_bird_fights_with_its_own_attack_at_the_-
+distance_its_record_states`.)
+
+THE EAGLE OF THE FLOCK FLIES THE SHAPE ITS OWN SHEETS DRAW ("this orzel
+should attack from right corner both down and up, should attack at an
+angle and then fly horizontally to the left", same word). One member of
+RAN.01's flock is named apart by its art — `orzel.mov`, arriving as the
+sheets `gptak_ra_orzel1` and `_orzel2` — and the two sheets draw the
+answer: `_orzel1` runs its `A_ATAK` frames down a 45° diagonal,
+`_orzel2` along the level. So that bird's pass is drawn as a CORNER, not
+a line: it waits off the picture's right edge at the top or the bottom
+corner (`flock_notice_px`-independent; `EAGLE_CORNER_INSET` inside the
+edge), and its pass comes in AT AN ANGLE — `EAGLE_SWOOP_SLOPE`, the
+diagonal its own rows draw — until it crosses the balloon's foot line,
+where it levels off (`EAGLE_LEVEL_AT`, level AT the crossing, so the
+strike lands on the diagonal and the level flight is the exit the art
+draws) and flies horizontally WEST out of the picture. It is asked from
+the animal's art (`anim.sheet` contains `orzel`), never from a kind list,
+so no other bird's flight changes and a level that names no eagle has no
+eagle. Its strike is a FLY-THROUGH: the eagle does not stop for its
+wind-up the way the other flock birds do, because the shape the word and
+the sheets give is a pass, not a hover. (Pinned by
+`creatures::tests::the_orzel_of_the_flock_swoops_in_from_a_picture_corner_-
+and_levels_at_the_balloon`.)
+
+THE LEVEL'S OWN BIRD SITS ITS STONE IN THE MIDDLE OF ITS LEVEL'S
+VOLCANOES. A bird of the `SEP` class that no generator authored a strip
+for — the level placed it itself, once — is set down, at load, on the
+surface its own level's ground records lay under the post the level wrote
+(`level_build::settle_the_levels_own_bird`, called where the ground is
+built, both venues; `Creature::sit_his_stone`): RAN.01 places `SEP_RAN`
+at (14 800,230), over the strip its `ran.blk` runs 14 450…14 950, whose
+top face is at y=339, so his feet come to the stone at (14 800,339) and
+his body with them. The search for that surface starts a body's height
+ABOVE the post (`Creature::feet_probe_line`) — from the post itself the
+first surface below is the one the body already stands in, and the sit
+would move him the height of himself. From there he is the still sentry
+the walk already knows (`cap = 0` or perched: neither driven nor turned
+by what he notices), he is never a bird of the flock's stream, and the
+picture does not hold him out: he is drawn, met and hit from the level's
+first frame, at the post his own record wrote. The tenth word asked it
+twice and the second word corrected the first ("that model should sit on
+stone after after lava eruption part before start of boss fight", then
+"one mistake, fight with sep should be in the middle of vulcans with
+lava"); the record's post IS the middle of that level's volcano band, so
+the record wins over this engine's earlier staging. CITED, NOT DROPPED —
+this law supersedes the same sitting's sixth word, which held this bird
+out of its picture until the level's END STAGE (the line where the level's
+first-layer picture begins its last whole repetition, `layer_art::the_-
+last_repetition`) and flew it the arena at x=25 600; that law's machinery
+is gone — the flag its read carried, the flow's re-aim at the end stage,
+and a picture test that could answer false for one animal — and
+`Creature::in_the_picture(_)` stands only as the one routing
+point every ask goes through, answering `true` for every animal. What the
+end stage still is: the level's own last picture, named by the load's log,
+and the arena's ground is still the level's `ran.plt` and not its
+wallpaper (below). Measured over the staged bundles the placement this
+law sits is still one: ZARIA.01, ZARIA.02 and TUNGA2.12 all author strips
+for their `SEP`/`SEP2` birds, and those stay the flock's own — a bird
+WITH a strip is an obstacle of it, not a boss. (Pinned by
+`creatures::tests::a_levels_own_bird_sits_its_stone_in_the_middle_of_its_-
+volcanoes`, and said at the load: every RAN.01 accept anchor carries the
+line naming where he sits.)
+
+WHAT THE BOSS DOES WITH THAT STANDING IS STILL OPEN. Seated, he is in the
+level and answers what reaches him: the balloon's meet pays his authored
+`damage=20` like any other meet. He writes no `A_ATAK` rows, no `scope=`
+and no `attack_dist=`, and the meet on foot pays only animals whose own
+states answer being met with death (`Creature::dies_when_met`) — so today
+a lion walking into him pays nothing and he does not die. His egg
+(`POCISK,jajo.ani,jajo.mov`), his authored `time=50` and the platform the
+level says falls when the lion leaves are the boss fight this engine has
+not built: roadmap Pass E.
 
 THE END STAGE'S GROUND IS THE LEVEL'S OWN, AND THE PAINTED LAYER LAYS NO
 GROUND ANYWHERE. An earlier reading of the same words laid the picture's
 tops as walking ground east of that line — 1 926 fragments of cone flank,
 and a lion strolling the whole of the level's art. That was wrong and is
-superseded: `PaintedGround` carries `end_stage` (a line, for the end guard
-and the log) and `for_a_ride` (faces, asked of a ride only) and lays no
+superseded: `PaintedGround` carries `end_stage` (a line, for the load's
+log) and `for_a_ride` (faces, asked of a ride only) and lays no
 `GroundLine` for anybody. What the level's `ran.plt` records east of
 x=25 600 are — 17 lines, two of them 500 px of authored plate — is the
 arena; the lion stands there because the level drew a floor there, not

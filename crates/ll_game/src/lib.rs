@@ -880,10 +880,10 @@ impl Game {
             // so the walk answers this frame's lines and the stream places
             // its next bird at this frame's edges.
             if let Some(camera) = &self.world.camera {
-                let (view_left, view_right) = (camera.left, camera.left + camera.view_width);
+                let view = (camera.left, camera.left + camera.view_width, camera.top, camera.top + camera.view_height);
                 creatures::keep_the_flock_in_the_view(
                     &mut self.world.creatures,
-                    (view_left, view_right),
+                    view,
                     world_width,
                     PHYS_DT,
                     &self.world.tunables,

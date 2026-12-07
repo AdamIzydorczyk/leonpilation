@@ -677,12 +677,13 @@ level that states no ending at all is ended by the far face of its own
 world, and `ran-01-exit` (2026-12-07) stands on that level's last
 ground strip and walks onto it, the anchor keeping the far-face word and
 "the level's end has played" — with `--no-creatures` on it as a word
-about this route, not about the level: the level's east end now carries
-no visible animal at ground height (the flock's stream parks its waiting
-birds out of the picture, and its end guard flies at the height its
-record placed it at, where a walking lion's body never reaches), so the
-same walk with its cast armed reaches the face too, and `ran-01-guard`
-anchors that. The `...` in
+about this route, not about the level: the level's east end DOES carry
+birds at ground height (the east strip its own records authored ends at
+x=28 600, inside the clamped arena view, and at the tenth word's density
+one of them meets the walk there), so the same walk with its cast armed
+reaches the face too and `ran-01-guard` anchors that meet — its body
+ended by its own `AC_ENEMY → A_DEAD` and its authored 15 off the lion's
+energy. The `...` in
 the script is elision for this page only — the shipped file spells
 every step. A mechanic the level's other routes never reach is not
 accepted, so a route is added when one appears: `zaria-02-climb` is
@@ -706,18 +707,22 @@ THEIR OWN RECORDS WRITE). Re-measured the same day the level's stages
 were separated by their own records (roadmap Pass E), again that day
 when the volcano cycle law replaced the standing-face one, again
 when the flock became a drawn stream (roadmap Pass F), and again the
-same day that stream's ninth word set its numbers (Pass G): the flight to
-that crown pays 8
-meets of the flock's authored 20 — 160 of the level's 1 000-point shell —
+same day that stream's ninth word set its numbers (Pass G), and again
+when its tenth word made the count of a strip the engine's number
+(Pass H): the flight to
+that crown pays 33
+meets of the flock's authored 20 — 660 of the level's 1 000-point shell —
 its birds arriving on drawn waits through the view's right edge on drawn
-flight lines, the
-last of the stage's met at x=11 819, nothing of the flock east of x=12 250,
+flight lines, six of a strip rather than the five bodies the level
+listed, the
+last of the stage's met at x=11 005, nothing of the flock east of x=12 250,
 the line `ptaki.des` ends that
-member's strip at, the crown turns with 840 left, and the crossing of the
-band after it spends 297 more and ends the run with 543, no life spent. The opening two
+member's strip at, the crown turns with 340 left, and the crossing of the
+band after it spends 297 more and ends the run with 43, no life spent. The opening two
 seconds of the level's own route carry no bird — the shortest wait is
-four seconds, and the first bird this seed draws meets at x=2 921, some
-thirty seconds into the opening. The route is not one
+four seconds, and the first bird this seed draws meets the ride at
+x=931: a wait flown out, then an entry at the stream's speed, the ride
+coming at it at its own 90. The route is not one
 held key: the level's first layer is a wall for a ride, its own trees stop
 the drive at x≈1 745 (the user's word the same day: "ride stops couse
 blocks on tree and that is ok"), and the accepted script is the measured
@@ -726,19 +731,20 @@ used to end a life there takes nothing: those 184 pictures ride the
 level's second plane, and the load says they are paint (§PAINTED SCENERY
 TAKES NOTHING). Two routes came out of that same day, and they are why
 this file says a recipe is data and not a fixed shape: `ran-01-guard`
-walks the level's east end with its cast armed, where the level's own
-bird — held out of its picture for the first 25 600 px of its world —
-is in its sky at last, its presence said by the load line and
-photographed windowed (roadmap Pass E); since Pass F the same walk
-carries no bird and no blow — the stream parks the east flock out of
-the picture there, the guard flies at a lion's-unreachable height on
-these keys, and the bird-on-touch meet the route once carried is
-anchored by `ran-01-sky`'s eight balloon meets and, on foot, at unit
-level; and
+walks the level's east end with its cast armed — since Pass H it is
+where the meet ON FOOT is anchored: one bird of the east flock meets the
+walk at x=28 600, the line its own record authored, ends by its own
+`AC_ENEMY → A_DEAD` with its authored 15 off the lion's energy
+(`combat::answer_the_meets_on_foot`); the level's own bird is not there
+— the tenth word sat him on the stone his own ground lays at
+(14 800,339), in the middle of his level's volcano band, and every
+RAN.01 anchor carries the load line that says so (roadmap Pass H, and
+the windowed photograph the sixth word's staging had is history); and
 `ran-01-exit` keeps `--no-creatures`, for the reason its anchor says,
 which is no longer that the level's birds make a gauntlet of its east end
-(their authored strips end at x=28 600 and the stream keeps them inside
-them) but that a route about `ran.blk` says its own word and nothing
+(their authored strips end at x=28 600, the stream keeps them inside
+them, and at the tenth word's density one of them is met there) but that
+a route about `ran.blk` says its own word and nothing
 else. A route's last key reaching a
 law is why these files carry the whole script: the anchor is the argument.
 

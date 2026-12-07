@@ -179,8 +179,67 @@ pub const FLOCK_RETURN_SECONDS: f32 = 4.0;
 /// the random the user asked for ("randomly appears"). The draw is
 /// `FLOCK_RETURN_SECONDS + unit × this`, `unit` from the level run's own
 /// seeded stream (`FlockDraw`), so `--seed` replays the same sky and a
-/// windowed run does not.
-pub const FLOCK_RETURN_RAND_SECONDS: f32 = 12.0;
+/// windowed run does not. The tenth word narrowed it (2026-12-07:
+/// "density still is to low, avarage should be visible 3+- birds on
+/// screen at once"): with `FLOCK_STREAM_SIZE` birds per generator strip
+/// and a 1 700 px picture closing on the ride at 240 px/s (~7.8 s in
+/// frame each pass), waits drawn 4…12 s put SIX passes in a cycle of
+/// ~15.8 s — an on-screen average of ~3, the number the word asked.
+pub const FLOCK_RETURN_RAND_SECONDS: f32 = 8.0;
+
+/// How many birds of its own the stream keeps running for each
+/// generator's strip. The tenth word asked for it by a number, not a
+/// mood (2026-12-07: "density still is to low, avarage should be
+/// visible 3+- birds on screen at once") — and it cannot be met inside
+/// the placement list: `ptaki.des` places TWO members on the west strip
+/// and THREE on the east, so even five always-in-frame birds never show
+/// three on one picture alongside a moving ride. CITED, NOT DROPPED:
+/// that list — five entries, superseded by this number on
+/// playability's standing order, the record named in the code and in
+/// `level_build::actors`, which reads the strip's members and streams
+/// this many of them. `GEN_RAN` is a generator's word — §C2 read it as
+/// saying WHERE birds appear and HOW OFTEN, not how many exist — so a
+/// count over it is this engine's to write, and the members' records
+/// (their art, states, `damage=` and strip) are what it
+/// duplicates.
+pub const FLOCK_STREAM_SIZE: f32 = 6.0;
+
+/// How far inside the picture's corners the eagle opens its hunt: the
+/// corner it is drawn at, inset in both directions (the user's picture
+/// of the hunt, 2026-12-07: the orzel starts at "right corner… down
+/// and up"). The corner is INSIDE the view, not behind its edge — the
+/// first frame of the hunt has to be SEEN — and in x it is the stream's
+/// own east end.
+const EAGLE_CORNER_INSET: f32 = 40.0;
+
+/// The slope of the orzel's swoop as the tangent of its angle from
+/// horizontal: 1.0 is a 45° diagonal up or down from the corner. The
+/// word asked the shape by name (2026-12-07: "should attack at an
+/// angle and then fly horizontally to the left"), and the orzel's own
+/// sheets draw exactly that — `gptak_ra_orzel1` runs frame 0 to 9 down
+/// a diagonal, `gptak_ra_orzel2` along the level.
+const EAGLE_SWOOP_SLOPE: f32 = 1.0;
+
+/// How level the eagle's pass is as it crosses the balloon's line: it
+/// levels out AT the crossing, not a pixel past it, so the strike lands
+/// on the diagonal and the level-off is the exit the art draws. The
+/// distance it acts at is the record's own (`FLOCK_NOTICE_PX`); this
+/// only says where the fly-through ends.
+const EAGLE_LEVEL_AT: f32 = 8.0;
+
+/// How far off a body a generator's bird ACTS at, px. This is the
+/// record's own number: every member of RAN.01's `ptaki.des` writes
+/// `attack_dist=150`, and the generator block is what says at what
+/// distance its birds act (docs/roadmap/v0.3-0.9.md §CENSUS RAN.01, the
+/// film reading §C2, which names `attack_dist` among the fields the cook
+/// drops). The tenth word asked that word to run (2026-12-07: "that
+/// bird should have separated mechanic adjusted to animation of
+/// attacking"), and a word the cook drops cannot reach the engine — so
+/// the number is stated here and cited there, exactly as the bird's
+/// speed and its flight line are. It becomes the animal's NOTICE range
+/// where its record wrote no `scope=`, which is what makes the wind-up
+/// come before the touch instead of at it.
+pub const FLOCK_NOTICE_PX: f32 = 150.0;
 
 /// How tall a band the flock's flight lines are drawn across, px. The
 /// ninth word asked it (2026-12-07: "apperas over a larger area"): the
@@ -442,12 +501,32 @@ pub struct Creature {
     /// bird came back into the sky east of the crown. Cited, not dropped:
     /// the flow was mine, the strip is the record's, and the record wins.
     authored_bounds: Option<(f32, f32)>,
-    /// The x of the level's own end stage, for the ONE bird the level
-    /// placed itself rather than generated (`level_build::actors`): this
-    /// animal is out of the picture — not drawn, not met, not asked — until
-    /// the view comes past this line. `None` for every other animal in
-    /// every level.
-    end_guard_past: Option<f32>,
+    /// Whether this animal is the level's OWN bird sitting its stone —
+    /// see `sit_his_stone`. The tenth word's correction made it (2026-
+    /// 12-07: "fight with sep should be in the middle of vulcans with
+    /// lava"), replacing the sixth-word reading of the same sitting that
+    /// flew the bird to the arena at the level's end.
+    perched_on_stone: bool,
+    /// Whether this generator's bird is the EAGLE of its flock — the
+    /// member the level's own record separated by its art: `ptaki.des`
+    /// gives it `orzel.mov` ("orzel" is the level's word for eagle),
+    /// and its sheets arrive named `gptak_ra_orzel1`/`_orzel2`. Asked
+    /// at the read from the record's own name, never from a kind list.
+    eagle_hunt: bool,
+    /// Whether the eagle is still on its swoop (set at the entry the
+    /// flow draws, cleared as its pass levels out at the balloon's
+    /// line). The shape it walks is the one the word asked (2026-12-07:
+    /// "this orzel should attack from right corner both down and up,
+    /// should attack at an angle and then fly horizontally to the
+    /// left"): in at a drawn corner of the picture — top-right or
+    /// bottom-right — down (or up) a diagonal, level at the balloon's
+    /// line, west off the picture from there.
+    eagle_swooping: bool,
+    /// Whether the eagle's CURRENT pass came in at the picture's top
+    /// corner (false = the bottom one). Drawn with the wait at each
+    /// re-entry: "both down and up" is a per-pass choice, not a
+    /// property of the bird.
+    eagle_from_top: bool,
     /// The flock stream's wait, seconds: how long this generator's bird
     /// sits out of sight behind the view's right edge before it flies in
     /// again. `0.0` means the bird is flying — its own pass, in the
@@ -878,6 +957,39 @@ impl Creature {
         // five), which for a flying body is the walk's push, not a fall.
         let oneway_west = object.kind.to_ascii_uppercase().starts_with("GPTAK");
         let walk_force = phys.accel[0].abs().max(phys.gravity[0].abs());
+        // THE EAGLE OF THE FLOCK, read off the record's own separation:
+        // `ptaki.des` gives one of its five members `orzel.mov`, and its
+        // art arrives named `gptak_ra_orzel1`/`_orzel2` — the level
+        // itself wrote that one as something apart ("orzel" is eagle).
+        // The tenth word asks what it acts like, and the second word on
+        // it settled the shape (2026-12-07: "this orzel should attack
+        // from right corner both down and up, should attack at an angle
+        // and then fly horizontally to the left"), which
+        // `walk_the_authored_path` runs for exactly this member. The
+        // name is asked of the record's art, never of a kind list: a
+        // level whose records name no orzel has no eagle.
+        let eagle_hunt =
+            oneway_west && object.anims.iter().any(|anim| anim.sheet.to_ascii_lowercase().contains("orzel"));
+        // THE DISTANCE AN ACT AT. `ptaki.des` writes `attack_dist=150` on
+        // every member — the generator's word for how far off a bird ACTS
+        // (§C2 quotes the block: "a generator … says at what distance they
+        // act") — and the tenth word asked the mechanic to match ("that
+        // bird should have separated mechanic adjusted to animation of
+        // attacking", 2026-12-07). Nothing past the raw record has ever
+        // read that word — §C2 names it among the fields the cook drops,
+        // and nothing in `ll_cook` or `ll_format` asks it — so this is the
+        // same order as the bird's speed and its flight line: the record's
+        // number, stated here and cited there, not invented. No other record in the carried data writes
+        // the word, and none that writes it also writes a `scope=` — so
+        // where `scope=` is absent, for a generator's bird, THAT distance
+        // is its notice range: the same number the notice law and the
+        // opened `attack_box` already ask of a `scope=` — the ask at 150
+        // px, the blow measured in the rows' own window, a wind-up the
+        // player can fly out of.
+        if scope_across == 0.0 && oneway_west {
+            scope_across = props.flock_notice_px;
+            scope_down = props.flock_notice_px;
+        }
         // What being HIT does to this animal, read off its own states.
         // Most animals key a reel to the enemy-hit words (`A_DOSTAL`,
         // asked by `AC_ENEMY`/`AC_ENEMY_ATC`) and this engine plays that
@@ -905,7 +1017,10 @@ impl Creature {
             spawn,
             bounds: (bounds[0] as f32, bounds[1] as f32),
             authored_bounds: object.bounds.map(|[from, to]| (from as f32, to as f32)),
-            end_guard_past: None,
+            perched_on_stone: false,
+            eagle_hunt,
+            eagle_swooping: false,
+            eagle_from_top: false,
             flock_wait: 0.0,
             flock_line: spawn.1,
             unstreamed: oneway_west,
@@ -1421,38 +1536,70 @@ impl Creature {
         true
     }
 
-    /// The level placed THIS bird itself — it is its end guard, not one of
-    /// its flocks — and the load named the line its end stage begins at
-    /// (`level_build::actors`, the user, 2026-12-07: "yellow bird should
-    /// appears at the end and it is boss shouldnt appears before"). Its
-    /// drive stays its record's (`SEP_RAN`: `cap=(40,10)` — the pace
-    /// every other animal of these levels moves at): the sitting's eighth
-    /// word refused birds that "stay in place", and this one was never
-    /// one of them — nor is it an obstacle of the stream. It is the
-    /// stage's adversary, and it stands in its stage from its first
-    /// frame, on no wait.
-    pub(crate) fn guard_the_end_stage(&mut self, line: f32) {
-        self.end_guard_past = Some(line);
+    /// Whether this animal is one of the level's GENERATED flock birds —
+    /// a placement under a `GEN…` block, which the flock's stream drives
+    /// (`oneway_west`). Asked at the read, where the stream's size is
+    /// settled (`level_build::actors`, `FLOCK_STREAM_SIZE`).
+    pub(crate) fn is_a_generated_flock_bird(&self) -> bool {
+        self.oneway_west
+    }
+
+    /// THE LEVEL'S OWN BIRD SITS ITS STONE. The level placed this bird
+    /// itself — no generator authored a strip for it — and it placed it
+    /// IN THE MIDDLE OF ITS VOLCANOES: `SEP_RAN,dummy,sep_old.mov,
+    /// 14800,230` stands between the eruption columns, over the ground
+    /// strip `ran.blk` lays at 14 450…14 950. The tenth word's correction
+    /// put the fight there (2026-12-07: "fight with sep should be in the
+    /// middle of vulcans with lava"), superseding this sitting's sixth
+    /// word, which had it flying the arena at the level's end ("yellow
+    /// bird should appears at the end and it is boss shouldnt appears
+    /// before") — the record's own post is its stage, and the record
+    /// wins. This says the bird is the perched one and sets its feet on
+    /// the stone found under the post (`level_build` asks the terrain; a
+    /// post with no ground under it keeps its authored line, and the
+    /// load says so). It sits as the walk already knows the still
+    /// sentry (SNAKE.MOV): no intent to reach, answering only what
+    /// comes into its window — with its own record's `damage=` and touch
+    /// answering, while the boss's deeper fight (`time=50`, its egg)
+    /// stays the open work it is.
+    pub(crate) fn sit_his_stone(&mut self, post: f32, surface_line: f32) {
+        self.perched_on_stone = true;
+        self.centre = post;
+        self.foot_line = surface_line;
+        self.spawn = (post, surface_line);
+        self.speed_down = 0.0;
+        self.speed_across = 0.0;
     }
 
     /// Whether this animal is in the level at all, given how far the view
-    /// has come: everything is, except a level's own end guard before its
-    /// end stage. Asked at the draw, at the meet and in the flock flow, so
-    /// a held-out bird is neither seen nor felt nor re-armed.
-    pub(crate) fn in_the_picture(&self, view_left: f32) -> bool {
-        self.end_guard_past.is_none_or(|line| view_left >= line)
+    /// has come: everything always is. This is where the sitting's sixth
+    /// word held the level's own bird out before its end stage; the
+    /// tenth word's correction ended that law (see `sit_his_stone`), and
+    /// the one line every ask — the draw, the meets, the flow — still
+    /// routes through stays, so a future reading that holds an animal out
+    /// has exactly one place to say it.
+    pub(crate) fn in_the_picture(&self, _view_left: f32) -> bool {
+        true
     }
 
-    /// Whether this animal is the level's own end guard — said by the load's
-    /// log, which has to answer why the level's yellow bird is not in its
-    /// sky for the first 25 600 px of it.
-    pub(crate) fn is_end_guard(&self) -> bool {
-        self.end_guard_past.is_some()
+    /// Whether this animal is the level's own bird, sitting its stone in
+    /// the middle of the level's volcanoes. Asked by the flock's stream
+    /// (a bird on its stone is no obstacle of it) and named by the load's
+    /// log, which has to answer where the level's yellow bird is.
+    pub(crate) fn is_perched_on_stone(&self) -> bool {
+        self.perched_on_stone
     }
 
-    /// The line the level named for its own end stage, for the log.
-    pub(crate) fn the_end_stage_named(&self) -> f32 {
-        self.end_guard_past.unwrap_or(0.0)
+    /// The line to ask the level's ground FROM when this animal is to be
+    /// sat on its stone: a body's height ABOVE its post, clear of its own
+    /// picture. Asked from the post itself, the first surface below is the
+    /// one the body already stands in, and a sit that moves an animal the
+    /// height of itself is a walk into a wall — RAN.01's volcano bird is
+    /// 226 px tall above its post (its rest row, `uj04a`, is 230 px and
+    /// the read takes the row less its 4 px of slack), while the stone it
+    /// is asked to sit on is 109 px BELOW that post.
+    pub(crate) fn feet_probe_line(&self) -> f32 {
+        self.foot_line - self.top_off
     }
 
     /// The flow's own re-entry: a sky bird whose `A_DEAD` rows have run
@@ -2015,10 +2162,28 @@ impl Creature {
         // The still animal has no intent to reach: no edge rules, no
         // patrol, nothing that turns it while it stands — only the
         // head-turn the notice law already gives it, and the aim the
-        // gesture takes when it opens.
-        let still = self.cap == 0.0;
+        // gesture takes when it opens. A bird the level set on its
+        // stone answers this same way: it sits, and it answers only
+        // what comes into its window (the tenth word, 2026-12-07: the
+        // boss "should sit on stone"; see `sit_his_stone`).
+        let still = self.cap == 0.0 || self.perched_on_stone;
         let mut dir = if self.swimmer || still { 0.0 } else { self.dir };
-        if self.oneway_west {
+        if self.eagle_hunt {
+            // THE ORZEL'S HUNT. It never turns: like every bird of this
+            // sky it comes west at the oncoming balloon, and what makes it
+            // the eagle is the LINE it flies — in at a drawn corner of the
+            // picture, down (or up) a diagonal to the balloon's line, and
+            // level from there ("attack from right corner both down and
+            // up, should attack at an angle and then fly horizontally to
+            // the left", the user, 2026-12-07). The corner was drawn by
+            // the flow with the wait; the diagonal is walked here, on the
+            // bird's own capped drive split across both axes; the level-
+            // off opens as the pass CROSSSES the balloon's line, so the
+            // strike lands on the diagonal — which is where the orzel's
+            // own sheets put it: `gptak_ra_orzel1` runs frames 4…9 down
+            // its `A_ATAK` at the bottom of exactly that slope.
+            dir = -1.0;
+        } else if self.oneway_west {
             // STAGE ONE OF THE SKY (the user, 2026-12-07): the
             // generator's birds do not turn at the ends of their strip —
             // they cross it, west into the oncoming balloon, and out of
@@ -2067,6 +2232,25 @@ impl Creature {
             self.speed_across = -self.speed_across;
         }
         self.speed_across = approach(self.speed_across, dir * self.cap, self.accel * dt);
+        if self.eagle_hunt {
+            // The other half of the swoop: the same capped drive down or
+            // up, until the pass is level at the balloon's line. A flying
+            // script states no vertical drive at all (`G=20,0`), so
+            // nothing else in the engine would move this bird up or down —
+            // the hunt's slope is asked here and nowhere else. While the
+            // strike's rows run the animal stands, as every animal stands
+            // through its own `A_ATAK` (the pose is the ask the player
+            // reads), and the level-off holds for the rest of the pass:
+            // one angle and one exit per pass, not a chase of the balloon.
+            if !self.eagle_swooping || (lion.1 - self.foot_line).abs() <= EAGLE_LEVEL_AT {
+                self.eagle_swooping = false;
+                self.speed_down = 0.0;
+            } else {
+                let down = (lion.1 - self.foot_line).signum();
+                self.speed_down = down * self.cap * EAGLE_SWOOP_SLOPE;
+            }
+            self.foot_line += self.speed_down * dt;
+        }
         let next = self.centre + self.speed_across * dt;
         // The one-way bird holds its course to the strip's west end and
         // stops there for the one tick until the flow answers it — the
@@ -2284,6 +2468,24 @@ fn draw_the_next_pass(creature: &mut Creature, props: &Tunables, draw: &mut Floc
     creature.foot_line = creature.flock_line;
 }
 
+/// What the eagle's pass is drawn at: the corner of THIS picture it
+/// comes in from — top-right or bottom-right, a per-pass draw. The
+/// corner is inside the frame on purpose: the word asked the hunt to be
+/// seen from its first frame ("this orzel should attack from right
+/// corner both down and up", 2026-12-07), so a waiting eagle waits AT
+/// its corner, off the picture's right edge in x, and its pass starts
+/// from there. The line it flies down (or up) is settled by the walk: it
+/// levels out as its pass REACHES the balloon's line, which is the
+/// strike point the orzel's own art draws.
+fn draw_the_eagles_pass(creature: &mut Creature, view: (f32, f32, f32, f32), props: &Tunables, draw: &mut FlockDraw) {
+    let (_, _, top, bottom) = view;
+    creature.flock_wait = props.flock_return_seconds + draw.unit() * props.flock_return_rand_seconds;
+    creature.eagle_from_top = draw.unit() < 0.5;
+    creature.eagle_swooping = true;
+    creature.flock_line = if creature.eagle_from_top { top + EAGLE_CORNER_INSET } else { bottom - EAGLE_CORNER_INSET };
+    creature.foot_line = creature.flock_line;
+}
+
 /// One bird of the flock, one frame of the stream: its sky re-pointed
 /// at this view, its next pass drawn if it left the picture, a waiting
 /// bird held out of sight at whichever edge that sky still reaches, a
@@ -2291,16 +2493,16 @@ fn draw_the_next_pass(creature: &mut Creature, props: &Tunables, draw: &mut Floc
 /// `keep_the_flock_in_the_view`, the function that calls it.
 fn stream_one_flock_bird(
     creature: &mut Creature,
-    left: f32,
-    right: f32,
+    view: (f32, f32, f32, f32),
     world_width: f32,
     dt: f32,
     props: &Tunables,
     draw: &mut FlockDraw,
 ) {
-    if creature.is_end_guard() || !creature.flies_the_screen() || !creature.in_the_picture(left) {
+    if creature.is_perched_on_stone() || !creature.flies_the_screen() || !creature.in_the_picture(view.0) {
         return;
     }
+    let (left, right, _, _) = view;
     // The bird's own body, plus the margin that keeps it clear of the
     // picture's edge at both ends of its passage.
     let body = 2.0 * creature.half_width + 8.0;
@@ -2331,8 +2533,14 @@ fn stream_one_flock_bird(
         // its third). (This replaces both of the old flow's re-arm
         // rules: the beat said the next pass was immediate, at a
         // fixed one-screen-per-member line, at one shared height.)
+        // The eagle draws a different pass: a corner and a diagonal
+        // instead of a level line (the tenth word, same day).
         if creature.flock_wait <= 0.0 {
-            draw_the_next_pass(creature, props, draw);
+            if creature.eagle_hunt {
+                draw_the_eagles_pass(creature, view, props, draw);
+            } else {
+                draw_the_next_pass(creature, props, draw);
+            }
         }
         creature.unstreamed = false;
     }
@@ -2341,6 +2549,13 @@ fn stream_one_flock_bird(
         let park = if enters_east { east_end } else { west_end };
         creature.centre = park;
         creature.foot_line = creature.flock_line;
+        if creature.eagle_hunt {
+            // The eagle holds its drawn corner while it waits: it is off
+            // the picture's right edge and nothing of it is seen, and
+            // when the wait runs out its pass starts FROM the corner the
+            // draw chose, not from an edge.
+            creature.centre = right - EAGLE_CORNER_INSET;
+        }
         // A bird flying in is already flying: it enters at the
         // stream's speed rather than accelerating from its rest. (The
         // record's `G=20,0` push stays its own — it is what holds
@@ -2392,6 +2607,32 @@ fn stream_one_flock_bird(
 /// too, within `FLOCK_LINE_SPREAD` of the line its record placed it at
 /// — the ninth word, "apperas over a larger area" (2026-12-07).
 ///
+/// HOW MANY BIRDS THE STREAM RUNS is the tenth word's number, not the
+/// placement list's (`FLOCK_STREAM_SIZE`, 2026-12-07: "density still is
+/// to low, avarage should be visible 3+- birds on screen at once"):
+/// `level_build::actors` reads each generator strip's members and builds
+/// that many birds from them, so a strip of two members streams three
+/// birds each and a strip of three streams two each. The members' records
+/// — their art, states, `damage=` and strip — are what the
+/// copies carry; the count over `GEN_RAN` is this engine's to write, and
+/// the five-entry list it supersedes is named there.
+///
+/// ONE OF THEM IS THE EAGLE, and its pass is not a straight line. The
+/// member `ptaki.des` gave `orzel.mov` enters at a drawn corner of the
+/// picture — top-right or bottom-right, drawn like the wait — flies the
+/// diagonal down (or up) to the balloon's line, strikes there, and
+/// leaves level to the west: "this orzel should attack from right corner
+/// both down and up, should attack at an angle and then fly horizontally
+/// to the left" (2026-12-07). The flow draws the corner and the entry;
+/// `walk_the_authored_path` walks the shape.
+///
+/// THE LEVEL'S OWN BIRD IS NOT IN THIS FLOW at all. It has no strip, so
+/// the stream has no sky to re-point for it; the tenth word's correction
+/// sits it on its stone in the middle of the level's volcanoes
+/// (`Creature::sit_his_stone`), where it waits like the still sentry the
+/// walk already knows. That replaces this sitting's sixth word, which
+/// flew it the arena past the level's end line.
+///
 /// A beaten bird comes back through the stream too. `combat::answer_the_
 /// levels_endings` leaves the sky's birds in the level, and when its
 /// `A_DEAD` rows have run this function winds it back to its fly state —
@@ -2414,46 +2655,18 @@ fn stream_one_flock_bird(
 /// and the lion walked into a row of standing birds).
 pub(crate) fn keep_the_flock_in_the_view(
     creatures: &mut [Creature],
-    view: (f32, f32),
+    view: (f32, f32, f32, f32),
     world_width: f32,
     dt: f32,
     props: &Tunables,
     draw: &mut FlockDraw,
 ) {
-    let (left, right) = view;
+    let (left, right, top, bottom) = view;
     if right - left <= 0.0 {
         return;
     }
     for creature in creatures.iter_mut() {
-        stream_one_flock_bird(creature, left, right, world_width, dt, props, draw);
-    }
-
-    // THE LEVEL'S OWN END GUARD, AT ITS STAGE: one bird, and the one bird
-    // the flock's stream has no part in — it is not a member of a flock,
-    // it was authored no strip, and it is the stage's adversary, not one
-    // of its obstacles: no wait is ever drawn for it, it is simply there
-    // once its stage begins, at the drive its own record states. The sky
-    // it is given is the arena, which at that point is everything the
-    // level has left of the view (the user, 2026-12-07: "yellow bird
-    // should appears at the end and it is boss shouldnt appears before").
-    // Its ends are the view, kept inside the level's edge: the boss is
-    // seen, not crowded out of the map.
-    for creature in creatures.iter_mut() {
-        if !creature.is_end_guard() || !creature.in_the_picture(left) {
-            continue;
-        }
-        let body = 2.0 * creature.half_width + 8.0;
-        let (west_end, east_end) = (left - body, right + body);
-        let east_end = east_end.min(world_width);
-        if west_end >= east_end || !creature.fly_between(west_end, east_end) {
-            continue;
-        }
-        if creature.centre <= west_end || creature.centre > east_end {
-            creature.centre = east_end;
-        }
-        if creature.dying_finished() {
-            creature.come_back_into_the_flock(east_end);
-        }
+        stream_one_flock_bird(creature, (left, right, top, bottom), world_width, dt, props, draw);
     }
 }
 

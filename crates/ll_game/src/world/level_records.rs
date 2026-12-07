@@ -490,18 +490,6 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     if scenery > 0 {
         log::info!("{} of the level's animals ride its drifting planes: painted scenery, they take nothing", scenery);
     }
-    // THE LEVEL'S OWN BIRD, held out until its end stage (`level_build::
-    // actors`, `Creature::guard_the_end_stage`). Said by name and line,
-    // because a level whose boss is missing from its sky has to say why.
-    for animal in world.creatures.iter().filter(|animal| animal.is_end_guard()) {
-        log::info!(
-            "the level's own {} at ({:.0},{:.0}) is its end guard: it is not in its picture before x={:.0}",
-            kind_of(&level.manifest.objects, animal.src_index),
-            animal.centre,
-            animal.foot_line,
-            animal.the_end_stage_named(),
-        );
-    }
     // `--no-creatures`: the animals stay unarmed, so nothing walks, throws
     // or is drawn, and the count left out is said — such a run has to look
     // like one, not like a level that never had animals.
