@@ -19,7 +19,7 @@
 
 use std::collections::BTreeMap;
 
-use ll_cook::manifest::{BakedLayer, PlacedObject, StateTimeline};
+use ll_cook::manifest::{BakedLayer, HudItem, PlacedObject, StateTimeline};
 use ll_render::{Camera, Lens, Sprite, SpriteMode, TexId};
 
 use crate::assets::{self, LevelAssets};
@@ -508,11 +508,12 @@ pub(crate) fn sheet_frame<'a>(
 /// The interface, exactly as authored. The level's `belka.des`
 /// belt (cooked into `manifest.hud`) names every part and its
 /// top-left on the original 320x200 screen: the energy head
-/// (`energia` — 10 frames, the lion's face fading to a bald head
-/// as energy drains) and the lives digits bottom-left (`cyfryd` on
-/// ZARIA.01, `litt` on ZARIA.02 — one ten-glyph strip under two
-/// names, see `belt_part` below; since 2026-12-06 the glyphs are the
-/// same big strip in every bundle, whatever a level's belt line
+/// (`energia` on ZARIA, `glowa` on LONA.05, `gotowe` on RAN.01 — 10 or
+/// 11 frames, the lion's face fading to a bald head as energy drains) and
+/// the lives digits bottom-left (`cyfryd`, `litt`, `lit`, `cyfry_d` … one
+/// ten-glyph strip under a dozen names, see `belt_part` and the role rules
+/// below; since 2026-12-06 the glyphs are the same big strip in every
+/// bundle, whatever a level's belt line
 /// spells: `ll_cook::pipeline::INTERFACE_DIGITS`); bottom-right, ONE framed slot
 /// picture: `ikoko` is the whole panel with its red fruit bowl, the
 /// count digits are a separate digit-per-frame sheet (`cyfry_m`,
@@ -546,6 +547,63 @@ pub(crate) struct HudReading {
     pub(crate) lives: u32,
     pub(crate) crown_parts: u32,
     pub(crate) phys_steps: u64,
+}
+
+/// A digit strip of the authored belt, by its name FAMILY: `cyfr*`
+/// ("cyfry" — digits) and `lit*` ("little") are the interface's two
+/// counters in every spelling this repository has read; no other belt
+/// word is one — a head, a crown, a tool slot, a bowl never are. The
+/// same test the cook applies to the art (`ll_cook::pipeline::digit_kind`).
+fn is_digit_strip(sheet: &str) -> bool {
+    let stem = sheet.strip_prefix("hud_").unwrap_or(sheet).to_ascii_lowercase();
+    stem.starts_with("cyfr") || stem.starts_with("lit")
+}
+
+/// The belt's bottom row: every part of it stands at y=152..175 in the
+/// twelve belts this repository has cooked, while the only other parts a
+/// belt places — its crown pictures, at x=30..85 — stand at y=30..55.
+const BELT_BOTTOM_ROW: i32 = 140;
+
+/// Which belt part plays which of the three roles the interface draws:
+/// the energy head, the lives digits, the fruit count. THE ROLES ARE READ
+/// FROM THE PLACEMENT, NOT FROM THE SPELLING (2026-12-07, the RAN.01 film
+/// reading, docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, Q7). Asking a list
+/// of names was asking the spellings of two levels; the twelve belts this
+/// repository has cooked spell the same three parts eleven other ways.
+/// Measured across those twelve manifests on 2026-12-07: the head is
+/// `energia` eight times, `glowa` (LONA.05) and `glowa1` (KADMAR.07) —
+/// Polish for "head" — and `gotowe` once, at RAN.01, and in all twelve it
+/// is the belt's LEFTMOST part on its bottom row (x=3..10). The digit
+/// strips are `cyfry_d` seven times, plus `cyfryd`, `litt`, `lit`
+/// (RAN.01), `litm` once as a LIVES strip and `litmm` once as a fruit
+/// strip (KADMAR.07 spells them that way round); which counter one counts
+/// is its PLACE, left or right of the screen's middle — the line `place`
+/// already hugs the belt to. Asking the two names left ten of the twelve
+/// levels with no lives number and three with no energy head, silently.
+/// Both recordings of the 1996 build draw the head and the red lives digit
+/// at RAN.01 at the places its own `belka1.des` gives them, (3,165) and
+/// (40,175), and the head there is RAN's own `GOTOWE.SEQ` art — the meter
+/// is the level's part and stays its part (docs/asset-pipeline.md §The
+/// interface digits are one font moves only the glyphs). What this does
+/// NOT reach, named rather than guessed: the fruit bowl's panel and the
+/// tool slot are asked by their own names, because the belt places both at
+/// exactly the same place (285,165) and no placement tells them apart —
+/// LONA.05's `kula` and KARA.07's `igwiaz` variants wait for the level
+/// that lists them.
+fn belt_roles(level: &LevelAssets) -> (Option<&HudItem>, Option<&HudItem>, Option<&HudItem>) {
+    let on_left = |left: i32| (left as f32) < SCREEN_W / 2.0;
+    let digit_strip = |want_left: bool| {
+        level.manifest.hud.iter().find(|part| is_digit_strip(&part.sheet) && on_left(part.left) == want_left)
+    };
+    let head = || {
+        level
+            .manifest
+            .hud
+            .iter()
+            .filter(|part| on_left(part.left) && part.top >= BELT_BOTTOM_ROW && !is_digit_strip(&part.sheet))
+            .min_by_key(|part| part.left)
+    };
+    (head(), digit_strip(true), digit_strip(false))
 }
 
 pub(crate) fn hud_sprites(
@@ -633,24 +691,25 @@ pub(crate) fn hud_sprites(
     // the sheet keeps its name, and the level keeps its authored place.
     let belt_part = |roles: &[&str]| roles.iter().find_map(|role| placed_of(role));
 
+    // The three parts the interface draws are found by the rules in
+    // `belt_roles`, beside this function; the crown and the two slot
+    // pictures keep their own asks, which is where their own words are.
+    let (head_part, lives_part, fruit_part) = belt_roles(level);
+
     // Bottom-left: the energy head and the lives number. The head is
     // the meter itself — frame 0 is the whole face, and the sheet
     // walks to the bald head as the number goes to zero — so it reads
     // the live energy straight across its frames. ENGINE READING: the
     // original's own step between frames is not in the readable data.
-    if let Some(part) = placed_of("hud_energia") {
-        let frame_count = level
-            .manifest
-            .sheets
-            .iter()
-            .find(|sheet| sheet.name == "hud_energia")
-            .map_or(10, |sheet| sheet.frames.len());
+    if let Some(part) = head_part {
+        let frame_count =
+            level.manifest.sheets.iter().find(|sheet| sheet.name == part.sheet).map_or(10, |sheet| sheet.frames.len());
         let drained = (1.0 - energy / ENERGY_AT_START).clamp(0.0, 1.0);
         let frame_index = (drained * (frame_count - 1) as f32).round() as usize;
-        out.extend(frame_sprite("hud_energia", frame_index, 0.0, part.left, part.top));
+        out.extend(frame_sprite(&part.sheet, frame_index, 0.0, part.left, part.top));
     }
-    if let Some(part) = belt_part(&["hud_cyfryd", "hud_litt"]) {
-        out.extend(digits(part.sheet.as_str(), &lives.to_string(), part.left, part.top));
+    if let Some(part) = lives_part {
+        out.extend(digits(&part.sheet, &lives.to_string(), part.left, part.top));
     }
 
     // THE CROWN, ASKED FOR BY THE LEVEL'S OWN WORD
@@ -734,8 +793,8 @@ pub(crate) fn hud_sprites(
             if let Some(part) = placed_of("hud_ikoko") {
                 out.extend(frame_sprite("hud_ikoko", 0, 0.0, part.left, part.top));
             }
-            if let Some(part) = belt_part(&["hud_cyfry_m", "hud_litm"]) {
-                out.extend(digits(part.sheet.as_str(), &format!("{fruit:02}"), part.left, part.top));
+            if let Some(part) = fruit_part {
+                out.extend(digits(&part.sheet, &format!("{fruit:02}"), part.left, part.top));
             }
         }
         Some(tool) => {
@@ -2481,6 +2540,55 @@ mod tests {
             2,
             "the count is the zero-padded pair over the bowl, as on zaria-01"
         );
+    }
+
+    /// THE BELT'S ROLES SURVIVE EVERY SPELLING THIS REPOSITORY COOKS —
+    /// the pin for the role rules in `hud_sprites`. Three bundles, three
+    /// spellings of the same two parts: ZARIA.01 `energia`/`cyfryd`,
+    /// ZARIA.02 `energia`/`litt`, RAN.01 `gotowe`/`lit`. RAN.01 is the
+    /// case the game's own recordings made visible: both of them draw a
+    /// lion's head and a red lives digit at the bottom-left of RAN.01, at
+    /// the places its own `belka1.des` gives those parts — (3,165) and
+    /// (40,175), the same places and roles ZARIA.02's belt gives its
+    /// `energia` and `litt` (the film reading, docs/roadmap/v0.3-0.9.md
+    /// §ON FILM, RAN.01, Q7, 2026-12-07). On the tree before the role
+    /// rules RAN.01 drew neither, because the asks were the two ZARIA
+    /// names; the head it does draw is its own `GOTOWE.SEQ` art, which is
+    /// the meter's own law — only the digit GLYPHS are the game's one font.
+    #[test]
+    fn every_belt_spelling_draws_its_head_and_its_lives_number() {
+        for (slug, head_sheet, lives_sheet) in [
+            ("zaria-01", "hud_energia", "hud_cyfryd"),
+            ("zaria-02", "hud_energia", "hud_litt"),
+            ("ran-01", "hud_gotowe", "hud_lit"),
+        ] {
+            let Some((_device, level)) = belt_bundle_at(slug) else {
+                eprintln!("skip: no GPU adapter for the belt art");
+                return;
+            };
+            let camera = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
+            let placed = |name: &str| level.manifest.hud.iter().find(|part| part.sheet == name);
+            let head = placed(head_sheet).expect("this belt places its head");
+            let lives = placed(lives_sheet).expect("this belt places its lives digits");
+            let at = belt_place(&camera, config::DEFAULT_HUD_SCALE);
+            let sprites = hud_sprites(
+                &Inventory::starting(),
+                &level,
+                &camera,
+                &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+                config::DEFAULT_HUD_SCALE,
+            );
+            let (_, head_line) = at(head.left, head.top);
+            assert!(
+                sprites.iter().any(|sprite| (sprite.dst[1] - head_line).abs() < 0.01),
+                "{slug}: the energy head draws at this belt's own line"
+            );
+            let (lives_left, lives_line) = at(lives.left, lives.top);
+            let digits: Vec<&Sprite> =
+                sprites.iter().filter(|sprite| (sprite.dst[1] - lives_line).abs() < 0.01).collect();
+            assert_eq!(digits.len(), 1, "{slug}: five lives is one digit of this level's own strip");
+            assert_eq!(digits[0].dst[0], lives_left, "{slug}: the lives digit stands at the authored place");
+        }
     }
 
     /// THE CROWN A LEVEL WORD WINS — where it stands and how it

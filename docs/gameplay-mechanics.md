@@ -591,6 +591,19 @@ balloon at full energy — `draw.give` moves down the level's own roster and the
 spending a life opens the offer again. NOT YET HERE, as open work: flight (needs the `SMIGLO` prop and a KADMAR level), any screen mark for turned controls (nothing readable says how the original
 showed them, and this engine changes no picture for them), and what the six letters really are — the only thing between this engine's book-authored pool and the per-box pool the levels actually wrote.
 
+THE ROLES ARE READ FROM THE BELT'S PLACEMENT, NOT FROM A LIST OF NAMES (2026-12-07, the RAN.01 film reading, docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, Q7). The 2026-12-05 seam named the roles but
+asked them by a list of the two spellings ZARIA happens to use, and the twelve belts this repository has cooked spell the same parts eleven other ways. Measured across those twelve manifests: the energy
+head is `energia` eight times, `glowa`/`glowa1` (Polish "head", LONA.05 and KADMAR.07) and `gotowe` once (RAN.01) — and in every one of the twelve it is the belt's leftmost part on its bottom row
+(x=3..10, y=152..165), while the only other parts a belt places, its crown pictures, stand at y=30..55. The digit strips are `cyfry_d` seven times, plus `cyfryd`, `litt`, `lit` (RAN.01), `litm` once as a
+LIVES strip and `litmm` once as a fruit strip (KADMAR.07 spells them that way round) — which counter a strip counts is its PLACE, left or right of the screen's middle, the same reading the cook already
+applies (`ll_cook::pipeline::digit_kind`, §"The interface digits are one font" in docs/asset-pipeline.md). So `present::hud_sprites` now finds the head as the leftmost non-digit part of the bottom row and
+each counter as the digit-family strip on its own side. WHAT THIS LEAVES ASKED BY NAME, ON PURPOSE: the fruit bowl's panel and the tool slot are authored at exactly the same place (285,165), so no
+placement tells them apart and they keep their own names — LONA.05's `kula` and KARA.07's `igwiaz` variants wait for the level that lists them. The evidence that this was a real hole is the game's own:
+both recordings of RAN.01 draw a lion's head and a red lives digit at the bottom-left of that level, at the places its own `belka1.des` gives them, and RAN.01's belt lays those two parts at (3,165) and
+(40,175) — the same places and roles ZARIA.02's gives its `energia` and `litt`. The head drawn there is RAN's own `GOTOWE.SEQ` art: the meter is the level's part and only the digit GLYPHS are the game's
+one font. Pinned by `every_belt_spelling_draws_its_head_and_its_lives_number` (three bundles, three spellings; on the tree with the name lists it fails at RAN.01's head line). As before, no `--shot` anchor
+moves: the belt is drawn only in play.
+
 THE BELT'S TWO COUNTERS ARE DRAWN IN ONE FONT (2026-12-06, the user, at the belt that had just started working: "hud in zaria 1 have other font of lives and coconut counter that zaria 2, zaria 2 should have
 like zaria 1"; asked how far to carry it, "every level, one rule"). The role law above made ZARIA.02 show its numbers; it drew them in another typeface, because the records hold no one typeface and their names
 mean nothing: seven names spell the two counters across twelve level blocks — `CYFRYD.SEQ` once at 130×29, `CYFRY_D.SEQ` eight times at 120×21, and `LITT`/`LIT`/`LITM`/`LITMM` ("little" in Polish) in four more —
