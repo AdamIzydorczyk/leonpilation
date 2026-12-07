@@ -183,6 +183,48 @@ fn the_ride_opens_above_the_ground_its_levels_picture_draws() {
     );
 }
 
+/// THE ROCK UNDER THE LEVEL'S OWN BIRD IS HIS OWN POST (2026-12-07, the
+/// user at the picture: "siting sep model is to low should sit on rock not
+/// below"). `PTAKI.DES` writes `SEP_RAN,dummy,sep_old.mov,14800,230`, and
+/// this level's first-layer picture — the same picture the ride is stopped
+/// by — is a ROCK TOP at that world x: `plan1.png` column 2 000 (the
+/// picture is 3 200 px wide and its world is 28 880, so the record's 14
+/// 800 is its 2 000) first inks at row 229 and the face this engine
+/// builds from it, at the module's own `INK` threshold, stands at y=237.
+/// The record placed him ON his stone. Measured here so the claim is a
+/// number and not an impression. What this refuses is the other reading
+/// the same sitting tried, which asked the level's WALKING ground and
+/// found the floor of the volcano band 109 px under the line the record
+/// writes (`ran.blk` 14 450…14 950 at y=339) and stood the boss at the
+/// foot of his own rock.
+#[test]
+fn the_rock_under_the_levels_own_bird_is_its_own_post() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+    let manifest = {
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("the cooked RAN.01 bundle");
+        ron::from_str::<Manifest>(&text).expect("parse manifest.ron")
+    };
+    let placed =
+        manifest.objects.iter().find(|object| object.kind == "SEP_RAN").expect("RAN.01 places its own bird once");
+    assert_eq!((placed.pos.left, placed.pos.top), (14_800, 230), "the record's own post");
+    let painted = painted_ground(&manifest, &dir);
+    let rock = painted
+        .the_highest_face_across(placed.pos.left as f32, placed.pos.left as f32 + 1.0)
+        .expect("the level's picture stands at the column it placed him at");
+    assert_eq!(rock, 237.0, "the face the shipped picture builds at his post, measured");
+    assert!(
+        (rock - placed.pos.top as f32).abs() <= 8.0,
+        "the record's post is not on the rock it drew: post y={}, the face at that column stands at y={rock}",
+        placed.pos.top
+    );
+    let floor = 339.0;
+    assert!(
+        rock < floor - 100.0,
+        "and the walking ground of the band, the floor the first reading sat him on, is far below the rock: \
+         floor {floor}, rock {rock}"
+    );
+}
+
 /// WHERE THE LEVEL'S END STAGE BEGINS (the user, 2026-12-07, at his
 /// level's end: "lion should be on foot only on last stage with boss
 /// fight, it shouldnt have access to rest of map after that" — and, of its

@@ -2313,13 +2313,17 @@ fn ran() -> Manifest {
     ron::from_str(&text).expect("parse manifest.ron")
 }
 
-/// THE LEVEL'S OWN BIRD SITS ITS STONE IN ITS VOLCANOES (the user,
-/// 2026-12-07, twice: "that model should sit on stone after after lava
-/// eruption part before start of boss fight", corrected the same day —
-/// "one mistake, fight with sep should be in the middle of vulcans with
-/// lava"). Asked on the shipped records: `SEP_RAN` stands at its own
-/// post, 14 800 between the eruption columns, and the ground the level's
-/// `ran.blk` records lay under that post is the stone it sits. This
+/// THE LEVEL'S OWN BIRD SITS THE ROCK HIS LEVEL DREW (the user,
+/// 2026-12-07, three times: "that model should sit on stone after after
+/// lava eruption part before start of boss fight", corrected the same day
+/// — "one mistake, fight with sep should be in the middle of vulcans with
+/// lava" — and refused the floor the next day: "siting sep model is to
+/// low should sit on rock not below"). Asked on the shipped records:
+/// `SEP_RAN` stands at his own post, 14 800 between the eruption columns,
+/// and the rock under him is the one the level's own first-layer picture
+/// draws at that column — not the walking floor of the band under it
+/// (`layer_art::tests::the_rock_under_the_levels_own_bird_is_its_own_
+/// post` measures the shipped picture against the record's post). This
 /// replaces the sitting's sixth word, which held the same bird out of
 /// its picture until the level's end stage (x=25 600) and flew it the
 /// arena — the record's own post is its stage.
@@ -2345,21 +2349,53 @@ fn a_levels_own_bird_sits_its_stone_in_the_middle_of_its_volcanoes() {
     };
     let mut animals = vec![build("SEP_RAN"), build("GPTAK_RA")];
 
-    // THE STONE, as the level's ground records lay it: the plate `ran.blk`
-    // runs 14 450…14 950 with its top face at y=339 — the ground strip
-    // the level's own walk route (`--spawn 14700,339`) stands on, and the
-    // crown of the sky stage sits on it at (14 520,300).
-    let stone: Vec<PointI32> =
+    // HIS STONE IS THE ROCK THE LEVEL DREW, not the floor under it. The
+    // picture's face at his column (`plan1`'s, pinned against the shipped
+    // art in `layer_art::tests::the_rock_under_the_levels_own_bird_is_its_
+    // own_post`) stands at y=237; the `ran.blk` plate 14 450…14 950 at
+    // y=339 is the floor of the band and the walk route (`--spawn
+    // 14700,339`) stands on THAT. Both are inside the reach, so the order
+    // is the law: the picture is asked first, and the seat is the rock.
+    let floor: Vec<PointI32> =
         [(14_450, 339), (14_950, 339)].iter().map(|(x, y)| PointI32 { left: *x, top: *y }).collect();
-    let terrain = Terrain::from_polylines(&[stone], 1_000.0);
-    crate::level_build::settle_the_levels_own_bird(&mut animals, &manifest, &terrain);
+    let terrain = Terrain::from_polylines(&[floor], 1_000.0);
+    let painted =
+        crate::layer_art::PaintedGround { for_a_ride: vec![[14_450.0, 237.0, 14_950.0, 400.0]], end_stage: None };
+    let before = (animals[0].centre, animals[0].foot_line);
+    crate::level_build::seat_the_levels_own_bird(&mut animals, &manifest, &painted, &terrain);
 
     assert!(animals[0].is_perched_on_stone(), "the level's own bird is the perched one");
     assert!(!animals[1].is_perched_on_stone(), "a bird the generator authored is not");
-    assert_eq!((animals[0].centre, animals[0].foot_line), (14_800.0, 339.0), "its feet on the stone under its post");
-    assert_eq!(animals[0].spawn, (14_800.0, 339.0), "and its post IS the stone: no return to the air it was placed in");
+    assert_eq!(
+        (animals[0].centre, animals[0].foot_line),
+        (14_800.0, 237.0),
+        "its feet on the rock at its post, not the floor of the band (it was built at {before:?})"
+    );
+    assert_eq!(animals[0].spawn, (14_800.0, 237.0), "and its post IS the stone: no return to the air it was placed in");
     assert!(animals[0].in_the_picture(0.0), "it is in its level from the first frame — the end-stage law is gone");
     assert!(animals[1].in_the_picture(0.0), "as is every other animal");
+
+    // NO PICTURE, NO SEAT: a level whose first layer is scenery takes the
+    // walking ground its records lay under the post — and with neither, it
+    // keeps the line its record wrote and the load says so. (The `warn` is
+    // the record-not-found fallback every such answer in this engine makes.)
+    let mut adrift = vec![build("SEP_RAN")];
+    crate::level_build::seat_the_levels_own_bird(
+        &mut adrift,
+        &manifest,
+        &crate::layer_art::PaintedGround::default(),
+        &terrain,
+    );
+    assert_eq!(adrift[0].foot_line, 339.0, "the band's floor, 44 px under his feet, carries him when no picture does");
+    let empty = Terrain::from_polylines(&[], 1_000.0);
+    let mut adrift = vec![build("SEP_RAN")];
+    crate::level_build::seat_the_levels_own_bird(
+        &mut adrift,
+        &manifest,
+        &crate::layer_art::PaintedGround::default(),
+        &empty,
+    );
+    assert_eq!(adrift[0].foot_line, 295.0, "and with nothing under him at all he keeps the line his record built");
 
     // NOT OF THE FLOCK'S STREAM. It has no strip, so the stream has no
     // sky to re-point for it and no wait to draw: it sits, and the walk
@@ -2367,7 +2403,7 @@ fn a_levels_own_bird_sits_its_stone_in_the_middle_of_its_volcanoes() {
     let (perched_bounds, flock_bounds) = (animals[0].bounds, animals[1].bounds);
     flow(&mut animals, (5_000.0, 6_700.0), &mut creatures::FlockDraw::new(Some(1)));
     assert_eq!(animals[0].bounds, perched_bounds, "the flow does not re-point a bird that has no strip");
-    assert_eq!(animals[0].foot_line, 339.0, "nor puts it anywhere but its stone");
+    assert_eq!(animals[0].foot_line, 237.0, "nor puts it anywhere but his stone");
     assert_eq!(animals[0].flock_wait, 0.0, "and no wait is drawn for a bird that never leaves");
     assert_ne!(animals[1].bounds, flock_bounds, "…while the flock bird takes the view's sky, as ever");
 
@@ -2376,8 +2412,8 @@ fn a_levels_own_bird_sits_its_stone_in_the_middle_of_its_volcanoes() {
     // answers what comes into its window with its own `damage=20`.
     animals[0].step(PHYS_DT, &terrain, (14_760.0, 320.0), LionStance::Airborne, 1_000.0);
     assert!(
-        animals[0].foot_line <= 339.0 + crate::creatures::STEP_TOL && (animals[0].centre - 14_800.0).abs() < 1.0,
-        "the boss left its stone: ({}, {})",
+        animals[0].foot_line <= 237.0 + crate::creatures::STEP_TOL && (animals[0].centre - 14_800.0).abs() < 1.0,
+        "the boss left his stone: ({}, {})",
         animals[0].centre,
         animals[0].foot_line
     );

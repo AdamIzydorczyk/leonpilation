@@ -16,7 +16,7 @@ use crate::follow::FollowCam;
 use crate::gadgets::ground_line_sprites;
 use crate::inputs::Script;
 use crate::level_build::{
-    Owner, actors, branch_ground, level_walls, ownership, palm_platforms, settle_the_levels_own_bird,
+    Owner, actors, branch_ground, level_walls, ownership, palm_platforms, seat_the_levels_own_bird,
     the_air_the_level_authors, world_size,
 };
 use crate::lion::{Lion, PHYS_DT};
@@ -127,9 +127,9 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     // through it.
     let owners = ownership(&level.manifest.objects, the_air_the_level_authors(&level.manifest));
     let mut creatures = actors(&level, &owners, Tunables::default());
-    // The same settling the window does: the level's own bird, on the
-    // stone its own ground records lay under its post.
-    settle_the_levels_own_bird(&mut creatures, &level.manifest, &terrain);
+    // The same seating the window does: the level's own bird, on the rock
+    // its own picture draws at his column.
+    seat_the_levels_own_bird(&mut creatures, &level.manifest, &level.painted_ground, &terrain);
     if args.no_creatures {
         log::info!("--no-creatures: {} animals the level placed are out of this run", creatures.len());
         creatures.clear();

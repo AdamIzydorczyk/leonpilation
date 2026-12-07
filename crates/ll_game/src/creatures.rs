@@ -1547,17 +1547,23 @@ impl Creature {
     /// THE LEVEL'S OWN BIRD SITS ITS STONE. The level placed this bird
     /// itself — no generator authored a strip for it — and it placed it
     /// IN THE MIDDLE OF ITS VOLCANOES: `SEP_RAN,dummy,sep_old.mov,
-    /// 14800,230` stands between the eruption columns, over the ground
-    /// strip `ran.blk` lays at 14 450…14 950. The tenth word's correction
-    /// put the fight there (2026-12-07: "fight with sep should be in the
+    /// 14800,230` stands between the eruption columns, and the rock it
+    /// sits is the one the level's OWN PICTURE draws at that column:
+    /// `plan1.png` column 2 000 is a rock top and the face built from it
+    /// stands at y=237, while the record's line builds feet at 295 — 58
+    /// px inside its own rock (`level_build::seat_the_levels_own_bird`
+    /// asks the picture, not the walking ground: the floor of the band is
+    /// at 339, and sitting him there put him at the foot of the rock he
+    /// is drawn on top of, which the user refused the next day: "siting
+    /// sep model is to low should sit on rock not below", 2026-12-07).
+    /// The tenth word's correction
+    /// put the fight there (same day: "fight with sep should be in the
     /// middle of vulcans with lava"), superseding this sitting's sixth
-    /// word, which had it flying the arena at the level's end ("yellow
-    /// bird should appears at the end and it is boss shouldnt appears
-    /// before") — the record's own post is its stage, and the record
-    /// wins. This says the bird is the perched one and sets its feet on
-    /// the stone found under the post (`level_build` asks the terrain; a
-    /// post with no ground under it keeps its authored line, and the
-    /// load says so). It sits as the walk already knows the still
+    /// word, which had it flying the arena at the level's end
+    /// ("yellow bird should appears at the end and it is boss shouldnt
+    /// appears before") — the record's own post is its stage, and the
+    /// record wins. This says the bird is the perched one and sets its
+    /// feet on that line. It sits as the walk already knows the still
     /// sentry (SNAKE.MOV): no intent to reach, answering only what
     /// comes into its window — with its own record's `damage=` and touch
     /// answering, while the boss's deeper fight (`time=50`, its egg)
@@ -1590,16 +1596,17 @@ impl Creature {
         self.perched_on_stone
     }
 
-    /// The line to ask the level's ground FROM when this animal is to be
-    /// sat on its stone: a body's height ABOVE its post, clear of its own
-    /// picture. Asked from the post itself, the first surface below is the
-    /// one the body already stands in, and a sit that moves an animal the
-    /// height of itself is a walk into a wall — RAN.01's volcano bird is
-    /// 226 px tall above its post (its rest row, `uj04a`, is 230 px and
-    /// the read takes the row less its 4 px of slack), while the stone it
-    /// is asked to sit on is 109 px BELOW that post.
-    pub(crate) fn feet_probe_line(&self) -> f32 {
-        self.foot_line - self.top_off
+    /// How tall this animal's own body is above its foot line — the
+    /// bound on where a surface may count as ITS stone. The seat of the
+    /// level's own bird is only taken where the rock stands within two of
+    /// these heights of his post (`level_build::seat_the_levels_own_bird`
+    /// ); a surface further away is the level's floor. RAN.01's volcano
+    /// bird is 61 px tall above its feet, the rock at his column stands
+    /// 58 px above them and the band's floor is 44 px below: the bound is
+    /// what keeps a surface two bodies away from being chosen as his
+    /// stone by nearness alone.
+    pub(crate) fn height_above_foot(&self) -> f32 {
+        self.top_off
     }
 
     /// The flow's own re-entry: a sky bird whose `A_DEAD` rows have run

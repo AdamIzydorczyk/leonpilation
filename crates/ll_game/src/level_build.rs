@@ -249,52 +249,83 @@ pub(crate) fn the_levels_own_bird(object: &ll_cook::manifest::PlacedObject) -> b
     object.kind.to_ascii_uppercase().starts_with("SEP") && object.bounds.is_none()
 }
 
-/// THE LEVEL'S OWN BIRD SITS ITS STONE — asked once, after its ground
-/// is built, because the stone is the ground's to answer. The bird the
-/// level placed itself, at its own post in the middle of the level's
-/// volcanoes, is set down on the surface the level's ground records lay
-/// under that post (RAN.01: `SEP_RAN` at (14 800,230) over the strip
-/// `ran.blk` runs 14 450…14 950, whose top face is at y=339), and it
-/// waits there — the still sentry the walk already knows, answering
-/// only what comes into its window. The tenth word asked it by two
-/// words, and the second corrected the first (2026-12-07: "that model
-/// should sit on stone after lava eruption part before start of boss
-/// fight", then "one mistake, fight with sep should be in the middle of
-/// vulcans with lava"). CITED, NOT DROPPED: this sitting's sixth word,
-/// which held the same bird out of its picture until the level's end
-/// stage and flew it the arena — the record's own post is its stage,
-/// and the record wins. A post with no ground under it keeps its authored line, and
-/// the load says so.
-pub(crate) fn settle_the_levels_own_bird(
+/// THE LEVEL'S OWN BIRD SITS THE ROCK HIS LEVEL DREW — asked once, after
+/// its ground is built. The bird the level placed itself, at its own post
+/// in the middle of the level's volcanoes, has its feet set on the top the
+/// level's OWN PICTURE draws at that column: the face of the front-most
+/// layer, the same face a ride is stopped by (`layer_art::painted_ground`).
+/// Measured on the shipped RAN.01: `plan1.png` column 2 000 — the world's
+/// x=14 800, which is where `PTAKI.DES` places him — is a rock top: its
+/// first inked row is 229 and the face this engine builds from it stands
+/// at y=237 (`layer_art::tests::the_rock_under_the_levels_own_bird_is_
+/// its_own_post` pins the number). The record's line
+/// `SEP_RAN,dummy,sep_old.mov,14800,230` builds feet at 295 — a record's
+/// `y` is his picture's top line, see `spawn_pos` — so the record itself
+/// sat him 58 px INTO his own rock; and the
+/// first reading of this function asked the level's WALKING ground, found
+/// the floor of the band 44 px under his feet (`ran.blk` 14 450…14 950 at
+/// y=339), and stood him at the foot of the rock he is drawn on top of —
+/// which the user refused the next day (2026-12-07: "siting sep model is
+/// to low should sit on rock not below"). The tenth word's two words
+/// stand: the model sits on stone, and the fight is in the middle of the
+/// volcanoes; what moved is which surface is his stone. CITED, NOT
+/// DROPPED: this sitting's sixth word, which held the same bird out of
+/// its picture until the level's end stage and flew it the arena — the
+/// record's own post is its stage.
+///
+/// The seat is taken only where a surface the level itself recorded stands
+/// at his post — within two of his own heights, above or below. A bird no
+/// record carries is left at the line its record wrote and the load says
+/// so at `warn`, because that is a record this engine cannot honour.
+pub(crate) fn seat_the_levels_own_bird(
     animals: &mut [Creature],
     manifest: &ll_cook::manifest::Manifest,
+    painted: &crate::layer_art::PaintedGround,
     terrain: &Terrain,
 ) {
     for animal in animals.iter_mut().filter(|animal| the_levels_own_bird(&manifest.objects[animal.src_index])) {
         let post = (animal.centre, animal.foot_line);
-        // His feet go DOWN to the stone, never up through it: the line is
-        // found below a point clear of his own picture (`Creature::
-        // feet_probe_line`), and his body is then placed with its feet on
-        // it. A search started from the post itself finds the surface his
-        // body already stands in, and the sit would move him the height of
-        // himself.
-        let probe = animal.feet_probe_line();
-        let surface_line = terrain.surface_below(post.0, probe, probe + 4_000.0).map_or(post.1, |(_, line)| line);
-        animal.sit_his_stone(post.0, surface_line);
+        // The rock first, asked as the ride is asked — what face of the
+        // level's own picture stands at this world column — and only if
+        // the picture carries nothing at that column, the level's walking
+        // ground under the post. Both are bounded by two of his own
+        // heights (`Creature::height_above_foot`): a surface further away
+        // than that is the level's floor, not his stone. Measured on the
+        // shipped record: his post reads y=230 as his PICTURE'S TOP LINE
+        // (`spawn_pos` adds the rest frame's 65 px, so the built feet
+        // come to 295) and the rock at his column stands at 237 — 58 px
+        // above his feet, well inside two bodies; the band's floor is at
+        // 339, 44 px below them and inside the same reach, which is why
+        // the picture is asked first and the ground only as a fallback.
+        let reach = animal.height_above_foot() * 2.0;
+        let drawn = painted.the_highest_face_across(post.0, post.0 + 1.0);
+        let (seat, stood_on) = match drawn {
+            Some(line) if (line - post.1).abs() <= reach => (line, "the rock its own picture draws at that column"),
+            None => match terrain.surface_below(post.0, post.1, post.1 + reach) {
+                Some((_, line)) => (line, "the ground its own records lay under that post"),
+                None => (post.1, "nothing its records carry"),
+            },
+            _ => (post.1, "nothing its picture carries at his post"),
+        };
+        animal.sit_his_stone(post.0, seat);
         // Said by name and post, because a level's boss has to say where
         // it is and what it waits for.
-        log::info!(
-            "the level's own {} sits its stone at ({:.0},{:.0}): the post its own record wrote, in the middle of \
-             its level's volcanoes{}",
-            manifest.objects[animal.src_index].kind.to_ascii_lowercase(),
-            animal.centre,
-            animal.foot_line,
-            if surface_line == post.1 {
-                ", under no ground the level recorded — it keeps the line it was placed at"
-            } else {
-                ""
-            },
-        );
+        if stood_on.starts_with("nothing") {
+            log::warn!(
+                "the level's own {} sits at ({:.0},{:.0}) on {stood_on} — it keeps the line its record wrote",
+                manifest.objects[animal.src_index].kind.to_ascii_lowercase(),
+                animal.centre,
+                animal.foot_line,
+            );
+        } else {
+            log::info!(
+                "the level's own {} sits his stone at ({:.0},{:.0}): {stood_on}, in the middle of its level's \
+                 volcanoes",
+                manifest.objects[animal.src_index].kind.to_ascii_lowercase(),
+                animal.centre,
+                animal.foot_line,
+            );
+        }
     }
 }
 
