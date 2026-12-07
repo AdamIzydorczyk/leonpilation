@@ -11492,6 +11492,161 @@
             ],
         ),
         (
+            name: "pocisk_wybuch",
+            png: "sheets/pocisk_wybuch.png",
+            size: (
+                w: 542,
+                h: 97,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 30,
+                    h: 31,
+                    anchor: (
+                        x: 14,
+                        y: 30,
+                    ),
+                    source_anchor: (
+                        x: 14,
+                        y: 15,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 30,
+                    y: 0,
+                    w: 18,
+                    h: 18,
+                    anchor: (
+                        x: 7,
+                        y: 17,
+                    ),
+                    source_anchor: (
+                        x: 7,
+                        y: 8,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 48,
+                    y: 0,
+                    w: 50,
+                    h: 41,
+                    anchor: (
+                        x: 20,
+                        y: 40,
+                    ),
+                    source_anchor: (
+                        x: 20,
+                        y: 25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 98,
+                    y: 0,
+                    w: 90,
+                    h: 75,
+                    anchor: (
+                        x: 45,
+                        y: 74,
+                    ),
+                    source_anchor: (
+                        x: 45,
+                        y: 45,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 188,
+                    y: 0,
+                    w: 112,
+                    h: 97,
+                    anchor: (
+                        x: 51,
+                        y: 96,
+                    ),
+                    source_anchor: (
+                        x: 51,
+                        y: 56,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 300,
+                    y: 0,
+                    w: 72,
+                    h: 66,
+                    anchor: (
+                        x: 31,
+                        y: 65,
+                    ),
+                    source_anchor: (
+                        x: 31,
+                        y: 36,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 372,
+                    y: 0,
+                    w: 86,
+                    h: 72,
+                    anchor: (
+                        x: 39,
+                        y: 71,
+                    ),
+                    source_anchor: (
+                        x: 39,
+                        y: 41,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 458,
+                    y: 0,
+                    w: 84,
+                    h: 76,
+                    anchor: (
+                        x: 37,
+                        y: 75,
+                    ),
+                    source_anchor: (
+                        x: 37,
+                        y: 43,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pocisk_granat",
+            png: "sheets/pocisk_granat.png",
+            size: (
+                w: 8,
+                h: 22,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 8,
+                    h: 22,
+                    anchor: (
+                        x: 3,
+                        y: 21,
+                    ),
+                    source_anchor: (
+                        x: 3,
+                        y: 20,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
             name: "bal_ran_uj11a",
             png: "sheets/bal_ran_uj11a.png",
             size: (
@@ -43224,6 +43379,104 @@
             params: [],
         ),
         (
+            kind: "POCISK",
+            pos: (
+                x: 14800,
+                y: 230,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_DEAD",
+                    sheet: "pocisk_wybuch",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 200, false),
+                        (1, 200, false),
+                        (2, 200, false),
+                        (3, 200, false),
+                        (4, 200, false),
+                        (5, 200, false),
+                        (6, 200, false),
+                    ],
+                    atc: [],
+                    loops: [],
+                    sound: Some((8, [
+                        1,
+                    ])),
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
+                    gate: None,
+                    transitions: [],
+                    launch: [],
+                ),
+                (
+                    state: "A_RZUT",
+                    sheet: "pocisk_granat",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                        (0, 20, false),
+                    ],
+                    atc: [
+                        (0, 12),
+                    ],
+                    contact: Some(0),
+                    loops: [],
+                    sound: Some((7, [
+                        0,
+                    ])),
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 65.0),
+                    )),
+                    gate: None,
+                    transitions: [
+                        ("A_DEAD", "AC_DUP"),
+                    ],
+                    launch: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (100.0, 100.0),
+                gravity: (0.0, 0.0),
+            )),
+            group: None,
+            attached_to: Some((
+                x: 14800,
+                y: 230,
+            )),
+            plane: Some(2),
+            params: [],
+        ),
+        (
             kind: "BAL_RAN",
             pos: (
                 x: 14520,
@@ -45186,161 +45439,6 @@
                     source_anchor: (
                         x: 0,
                         y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "pocisk_granat",
-            png: "unclaimed/pocisk_granat.png",
-            size: (
-                w: 8,
-                h: 22,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 8,
-                    h: 22,
-                    anchor: (
-                        x: 3,
-                        y: 20,
-                    ),
-                    source_anchor: (
-                        x: 3,
-                        y: 20,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "pocisk_wybuch",
-            png: "unclaimed/pocisk_wybuch.png",
-            size: (
-                w: 542,
-                h: 97,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 30,
-                    h: 31,
-                    anchor: (
-                        x: 14,
-                        y: 15,
-                    ),
-                    source_anchor: (
-                        x: 14,
-                        y: 15,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 30,
-                    y: 0,
-                    w: 18,
-                    h: 18,
-                    anchor: (
-                        x: 7,
-                        y: 8,
-                    ),
-                    source_anchor: (
-                        x: 7,
-                        y: 8,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 48,
-                    y: 0,
-                    w: 50,
-                    h: 41,
-                    anchor: (
-                        x: 20,
-                        y: 25,
-                    ),
-                    source_anchor: (
-                        x: 20,
-                        y: 25,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 98,
-                    y: 0,
-                    w: 90,
-                    h: 75,
-                    anchor: (
-                        x: 45,
-                        y: 45,
-                    ),
-                    source_anchor: (
-                        x: 45,
-                        y: 45,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 188,
-                    y: 0,
-                    w: 112,
-                    h: 97,
-                    anchor: (
-                        x: 51,
-                        y: 56,
-                    ),
-                    source_anchor: (
-                        x: 51,
-                        y: 56,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 300,
-                    y: 0,
-                    w: 72,
-                    h: 66,
-                    anchor: (
-                        x: 31,
-                        y: 36,
-                    ),
-                    source_anchor: (
-                        x: 31,
-                        y: 36,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 372,
-                    y: 0,
-                    w: 86,
-                    h: 72,
-                    anchor: (
-                        x: 39,
-                        y: 41,
-                    ),
-                    source_anchor: (
-                        x: 39,
-                        y: 41,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 458,
-                    y: 0,
-                    w: 84,
-                    h: 76,
-                    anchor: (
-                        x: 37,
-                        y: 43,
-                    ),
-                    source_anchor: (
-                        x: 37,
-                        y: 43,
                     ),
                     water_line: None,
                 ),

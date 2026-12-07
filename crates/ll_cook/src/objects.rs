@@ -300,9 +300,19 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
 
 /// A bounded patrol actor: the entry carries the authored `bounds=` or
 /// `scope=` of the enemy-placement grammar. This is what makes an image
-/// below it the actor's own — see `Placement::attached_to`.
+/// below it the actor's own — see `Placement::attached_to`. Since the
+/// eleventh word on RAN.01 (the boss stage, 2026-12-07) it also answers
+/// for an entry that authored no bounds but an authored `time=` — a
+/// duration its own script was meant to run: RAN.01's `SEP_RAN` ends
+/// `…damage=20 time=50 / POCISK,jajo.ani,jajo.mov,0,0`, the same shape
+/// the bounded birds above author, only scripted instead of bounded.
+/// Measured across every record this repository carries: of the nine
+/// classes that author such children, the six that author no bounds all
+/// author `damage=`, and only `SEP_RAN` authors a `time=` — the other
+/// `time=` holders (`KLODA`) author no child at all, so this widens the
+/// attach for that one bird and no other.
 fn is_patrol_actor(placement: &Placement) -> bool {
-    placement.props.iter().any(|(key, _)| key == "bounds" || key == "scope")
+    placement.props.iter().any(|(key, _)| key == "bounds" || key == "scope" || key == "time")
 }
 
 /// True when the line is a property of the OPEN group block: its
@@ -544,6 +554,31 @@ mod tests {
         }
         assert_eq!((placements[2].left, placements[2].top), (70, 523));
         assert_eq!((placements[3].left, placements[3].top), (85, 532));
+    }
+
+    /// RAN.01's own bird record from the level's `ETAPY` block. It
+    /// authors no `bounds=`/`scope=` — it authors `time=`, a duration
+    /// its own script was meant to run — and ends with the same
+    /// `POCISK,jajo.ani,jajo.mov,0,0` line the bounded birds do. That
+    /// `time=` is enough to make the picture below it the actor's own
+    /// (see `is_patrol_actor`): the egg is carried at the bird, not
+    /// dropped at the world origin (the eleventh word on RAN.01, the
+    /// boss stage, 2026-12-07 — "the vulture should take flight and drop
+    /// bombs"). An entry that authors `time=` but no child (`KLODA`) is
+    /// untouched: nothing is carried because nothing was written.
+    #[test]
+    fn a_scripted_actors_egg_is_carried_by_a_time_without_bounds() {
+        let src = "1\n\
+            SEP_RAN,dummy,sep_old.mov,14800,230\n\
+            damage=20\n\
+            time=50\n\
+            POCISK,jajo.ani,jajo.mov,0,0\n";
+        let placements = parse_placements(src);
+        assert_eq!(placements.len(), 2, "{placements:?}");
+        let egg = &placements[1];
+        assert_eq!(egg.kind, "POCISK");
+        assert_eq!(egg.attached_to, Some((14800, 230)), "the SEP_RAN's, authored time not bounds");
+        assert_eq!((egg.left, egg.top), (14800, 230), "carried at the bird that has it");
     }
 
     #[test]
