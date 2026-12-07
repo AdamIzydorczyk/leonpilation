@@ -158,6 +158,7 @@ pub struct Tunables {
     pub pit_respawn_margin: f32,
     // The sky's flock stream (creatures.rs, the user 2026-12-07).
     pub flock_bird_speed: f32,
+    pub flock_line_spread: f32,
     pub flock_return_seconds: f32,
     pub flock_return_rand_seconds: f32,
     // What the lion throws (thrown.rs).
@@ -241,6 +242,7 @@ impl Default for Tunables {
             rhino_notice_px: creatures::RHINO_NOTICE_PX,
             pit_respawn_margin: creatures::PIT_RESPAWN_MARGIN,
             flock_bird_speed: creatures::FLOCK_BIRD_SPEED,
+            flock_line_spread: creatures::FLOCK_LINE_SPREAD,
             flock_return_seconds: creatures::FLOCK_RETURN_SECONDS,
             flock_return_rand_seconds: creatures::FLOCK_RETURN_RAND_SECONDS,
             flight_guard: thrown::FLIGHT_GUARD,
@@ -284,6 +286,7 @@ static TABLE: &[(&str, char)] = &[
     ("fallback_state_seconds", 'f'),
     ("fight_buffer_ticks", 'i'),
     ("flock_bird_speed", 'f'),
+    ("flock_line_spread", 'f'),
     ("flock_return_rand_seconds", 'f'),
     ("flock_return_seconds", 'f'),
     ("fling_drift_across", 'f'),
@@ -630,6 +633,7 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "fallback_state_seconds") => props.fallback_state_seconds = value.as_f32(),
         ('i', "fight_buffer_ticks") => props.fight_buffer_ticks = value.as_i64()?,
         ('f', "flock_bird_speed") => props.flock_bird_speed = value.as_f32(),
+        ('f', "flock_line_spread") => props.flock_line_spread = value.as_f32(),
         ('f', "flock_return_rand_seconds") => props.flock_return_rand_seconds = value.as_f32(),
         ('f', "flock_return_seconds") => props.flock_return_seconds = value.as_f32(),
         ('f', "fling_drift_across") => props.fling_drift_across = value.as_f32(),
@@ -855,9 +859,10 @@ mod tests {
         let layers = parse_layers(&text).expect("the shipped level file reads");
         // Exactly the sections this repository has decided on, no more. One
         // exists: RAN.01's balloon shell, 1000 — the number the measured
-        // flight to that level's first crown asks for (28 of its flock's
-        // authored 20-point blows, 560, on a path that touches nothing
-        // else), with the measurement and the reason — the clouds of
+        // flight to that level's first crown asks for (what the drawn
+        // stream costs across that stage is stated, with its own
+        // measurement, in the section's comment; a path that touches
+        // nothing else), with the measurement and the reason — the clouds of
         // `chmury.des` are painted scenery and take nothing, the
         // volcanoes belong to the stage past the first crown — written in
         // the file itself and in docs/engine-conventions.md. A new section
@@ -916,6 +921,7 @@ mod tests {
                         "exit_ground_reach" => props.exit_ground_reach,
                         "fallback_state_seconds" => props.fallback_state_seconds,
                         "flock_bird_speed" => props.flock_bird_speed,
+                        "flock_line_spread" => props.flock_line_spread,
                         "flock_return_rand_seconds" => props.flock_return_rand_seconds,
                         "flock_return_seconds" => props.flock_return_seconds,
                         "fling_drift_across" => props.fling_drift_across,

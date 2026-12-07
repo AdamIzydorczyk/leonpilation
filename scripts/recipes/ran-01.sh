@@ -91,13 +91,14 @@ log_routes=(
     # its first tree to its first crown, generated against the shipped art
     # and kept here in full because the anchor is the argument. What the
     # flight pays, in its own log order: `ptaki.des`'s birds fly IN from
-    # the view's right edge after drawn waits (the eighth word,
+    # the view's right edge after drawn waits (the eighth and ninth words,
     # §THE FLOCK IS AN OBSTACLE STREAM, NOT A ROW OF PLACEMENTS) — and
     # those the balloon meets are ENDED by their own `AC_ENEMY → A_DEAD`
     # (the meet asked of the balloon, not of the animal's gesture,
     # `combat::answer_the_balloon_meet`), 20 of shell each. The first is
-    # met at x=1 057 — no sooner than a drawn wait at the ride's own pace
-    # puts it there — and the last at x=11 875, nothing of the flock east
+    # met at x=2 921 — no sooner than a drawn wait and an entry flying
+    # the slower speed at the ride's own pace put it there — and the last
+    # at x=11 819, nothing of the flock east
     # of its own strip line x=12 250, 510 px west of the crown. Nothing of
     # that flock is in the sky between there and the crown: the authored
     # strip outranks the view (`Creature::authored_bounds`, the user,
@@ -105,9 +106,9 @@ log_routes=(
     # should stop appears"), and that gap is the level's arithmetic, not a
     # rule of this engine's. The level's
     # `SEP_RAN` is not in that sky either — it is its end guard, and
-    # `ran-01-guard` is where it is. The anchor's arithmetic: 13 meets of 20
-    # spends 260 of this level's 1 000-point shell, and the `KORONA` at
-    # (12 760,200) turns with 740 left and no life spent. `u1` at the end
+    # `ran-01-guard` is where it is. The anchor's arithmetic: 8 meets of 20
+    # spends 160 of this level's 1 000-point shell, and the `KORONA` at
+    # (12 760,200) turns with 840 left and no life spent. `u1` at the end
     # climbs the ride to foot line 156 and into the volcano band's column
     # line — and that is the user's second order of the same day read on
     # film: "now its blocking at the end on lava from volcanno, but
@@ -117,7 +118,7 @@ log_routes=(
     # of the class's authored 33, one per placement — the `kamole` at
     # (13 463,290) pays twice, which is its own chain coming round again
     # (its 11 s of rows IS the interval, not a timer of this engine's) —
-    # 297 of the 740 the crown left, and the ride finishes with 443 and no
+    # 297 of the 840 the crown left, and the ride finishes with 543 and no
     # life spent. Nothing blocks: the drive never stops inside the band,
     # and every price in it is paid by a picture, not a wall. (The 184 clouds are paint on the level's
     # second plane and take nothing, so this anchor carries no cloud blow;
@@ -199,7 +200,7 @@ log_routes=(
     # begins, stands in that sky at the height its record placed it at
     # (y=295), a walking lion's body nowhere near it. The bird-on-touch
     # word ("bird on touch should die and give demage to lion", the user,
-    # 2026-12-07) stays anchored by the two meets the `ran-01-sky` route
+    # 2026-12-07) stays anchored by the eight meets the `ran-01-sky` route
     # carries — the SAME meet asked of the balloon, `combat::answer_the_-
     # balloon_meet` against the animal's own `AC_ENEMY… → A_DEAD` — and its
     # on-foot twin (`combat::answer_the_meets_on_foot`) by the unit tests;
@@ -236,7 +237,8 @@ log_routes=(
     # `[A_UP_WUL]` — `F=0,1000` under its own caps — and it takes him to the
     # level's OWN roof, `ran.suf` = `20,100,28800`, where the body band stops
     # the climb at foot line 156; above everything, along the roof, the
-    # crossing is 159 s of nothing but the level's edge.
+    # crossing is 159 s of one held key to the level's edge — what the
+    # armed cast puts into it now is the flock, below.
     #
     # WHY THE CAST IS ON NOW, MEASURED, AND WHAT IT OVERRIDES. This route
     # used to run `--no-creatures`, because of an arithmetic about clouds:
@@ -257,10 +259,18 @@ log_routes=(
     # and no face of the band stops the drive: the anchor's last two lines
     # are still the far face at (28 848,156) and "the level's end has
     # played". What the roof line is for, now, is the level's own
-    # geometry: the flocks fly at foot line 231 and the level lets a climb
-    # reach foot 156; the band's columns reach the roof line and are paid
-    # for, and its vent pictures stand below it, on the ground the level
-    # put there.
+    # geometry: the level lets a climb reach foot 156, the band's columns
+    # reach the roof line and are paid for, and its vent pictures stand
+    # below it, on the ground the level put there. And the flock's lines
+    # are drawn now, not fixed: the same sitting's ninth word (roadmap
+    # Pass G) draws every pass's flight line within 300 px of the post
+    # its record placed the bird at, so the east flock reaches every line
+    # the level has, the roof included — and this flight carries it:
+    # sixteen meets, at that trio's own authored `damage=15` (the census,
+    # Pass E), 240 of shell from the 802 the crown left, arriving at the
+    # face with 562. The density that word asked, measured at the highest
+    # line the level has — and an obstacle stream that costs the way and
+    # still ends at its own edge, not one that blocks it.
     'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 23200 --script a1.4,j,i2,a0.5,w0.2,i20,u1.9,w55,w55,w55'
 )
 shot_routes=(

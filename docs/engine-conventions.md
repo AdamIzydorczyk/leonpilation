@@ -499,8 +499,8 @@ behind the sky it plays in, at its second plane's slower pace, in a wall
 (playability over the literal record), and the number is not hidden: it is
 in `docs/roadmap`'s census of the level, and `config/levels.ron`'s one
 section says what the first stage's cost is instead — the flock's
-authored 20 a blow, 260 of shell for the measured flight to the first
-crown (13 meets through a drawn stream, the last of them at x=11 875 and
+authored 20 a blow, 160 of shell for the measured flight to the first
+crown (8 meets through a drawn stream, the last of them at x=11 819 and
 nothing of the flock east of its own strip line x=12 250), with this
 level's shell at 1000 for the room that leaves. (Pinned by
 `combat::tests::a_cloud_the_balloon_meets_is_paint_and_takes_nothing`.)
@@ -542,13 +542,13 @@ edge for `tunables.flock_return_seconds` + a random span up to
 `tunables.flock_return_rand_seconds` more — every bird its own draw from the run's
 seeded stream (`creatures::FlockDraw`, the same xorshift and the same
 `--seed` law as the question-boxes' `powerups::Draw`) — then flies IN at
-`flock_bird_speed`, 300 px/s west across the whole picture, and is gone
-past the left edge, where the next draw takes it. A bird never waits
-half-in the picture: the place it sits out a draw is out of the frame —
-behind the right edge, or, when the strip (or the level's own edge) ENDS
-inside this view and there is no invisible way in at the east, behind the
-left one. A bird sitting visibly at the end of its own strip is exactly
-the picture this word refused (measured at the RAN.01 arena before this
+`flock_bird_speed` west across the whole picture, and is gone past the
+left edge, where the next draw takes it. A bird never waits half-in the
+picture: the place it sits out a draw is out of the frame — behind the
+right edge, or, when the strip (or the level's own edge) ENDS inside
+this view and there is no invisible way in at the east, behind the left
+one. A bird sitting visibly at the end of its own strip is exactly the
+picture this word refused (measured at the RAN.01 arena before this
 rule: the east flock's strip ends at 28 600, and five birds stood there
 in a row in front of the lion). That speed cites and
 overrides the stated 5 (AGENTS.md's standing order: playability over the
@@ -557,8 +557,8 @@ appears" means: five independent draws, so five birds arrive at no
 shared rhythm, and `--seed` replays the same sky. The earlier reading —
 every bird on one fixed beat, a screen per member — is what this word
 refused; its spacing is gone. The view keeps owning both ends; the strip
-still outranks the view above; the height, the `G=20,0` push, the
-`damage=20` and the states stay the record's. A beaten bird comes back
+still outranks the view above; the `G=20,0` push, the authored `damage=` and
+the states stay the record's. A beaten bird comes back
 through the stream too — wound to its fly state by `come_back_into_the_
 flock` and then given a drawn wait, so it is not instantly replaced in
 front of the balloon. (Pinned, on invented records, by
@@ -566,6 +566,34 @@ front of the balloon. (Pinned, on invented records, by
 waits`, `a_beaten_sky_bird_comes_back_through_the_stream`, and the strip
 boundary by `the_generators_bird_flys_the_view_inside_the_strip_its_-
 record_authored`.)
+
+THE SAME SITTING'S NINTH WORD SET THE STREAM'S THREE NUMBERS AND ADDED
+A FOURTH ("density appeard birds should be higher, should be slower, and
+apperas over a larger area", 2026-12-07). DENSITY is the wait: drawn
+4…16 s, not the 10…25 the first reading shipped an hour earlier — with
+five birds per generator and ~11 s of flight each, the sky carries two
+to three at a time and enters one every ~3 s. SLOWER is the speed:
+150 px/s, not the 300 that first reading shipped — a whole picture is
+~11.3 s of visible flight, an object the player has TIME to steer
+around, closing on the 90 px/s ride in ~6.8 s. (Both supersede numbers
+this same day wrote; that is the record of this sitting, and
+`config/game.ron` carries today's.) LARGER AREA is drawn, not given:
+every pass draws its FLIGHT LINE as it draws its wait — uniformly
+within `flock_line_spread` px of the height the record placed the bird
+at, so the five birds of one shared post cross a band of sky, not one
+line. What would lawfully separate them is the generator's own
+`offset=`/`time_rand=` words — read by nothing downstream of the cook
+(the film reading, §C2) — so the generator's word for a spread is cited
+and read here as this engine's band. Its measure is the level's own
+playable sky: a ride flies foot lines 156 (a roof) to 416 (the bottom
+of `BAL_RAN`'s own mount), and a bird's box reaches 100 px of that from
+its foot line — ±150 about the authored line meets a balloon at EVERY
+line the level lets it fly. A drawn line is FLOWN, never jumped: the
+walk of a flying shape holds the height it is given, and the line is
+drawn once per pass, at the same draw as the wait. (Pinned by
+`creatures::tests::the_flock_draws_each_pass_a_line_over_a_larger_-
+area`; the drawn line is flown through the pass inside the stream's own
+pin.)
 
 THE LEVEL'S OWN BIRD IS ITS END GUARD. A bird of the `SEP` class that no
 generator authored a strip for — the level placed it itself, once — is

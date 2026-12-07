@@ -704,17 +704,20 @@ came round again, the record's chain being the interval and not any
 timer of this engine's (§THE LEVEL'S VOLCANOES RUN THE STATE CHAINS
 THEIR OWN RECORDS WRITE). Re-measured the same day the level's stages
 were separated by their own records (roadmap Pass E), again that day
-when the volcano cycle law replaced the standing-face one, and again
-when the flock became a drawn stream (roadmap Pass F): the flight to
-that crown pays 13
-meets of the flock's authored 20 — 260 of the level's 1 000-point shell —
-its birds arriving on drawn waits through the view's right edge, the
-last of the stage's met at x=11 875, nothing of the flock east of x=12 250,
+when the volcano cycle law replaced the standing-face one, again
+when the flock became a drawn stream (roadmap Pass F), and again the
+same day that stream's ninth word set its numbers (Pass G): the flight to
+that crown pays 8
+meets of the flock's authored 20 — 160 of the level's 1 000-point shell —
+its birds arriving on drawn waits through the view's right edge on drawn
+flight lines, the
+last of the stage's met at x=11 819, nothing of the flock east of x=12 250,
 the line `ptaki.des` ends that
-member's strip at, the crown turns with 740 left, and the crossing of the
-band after it spends 297 more and ends the run with 443, no life spent. The opening two
+member's strip at, the crown turns with 840 left, and the crossing of the
+band after it spends 297 more and ends the run with 543, no life spent. The opening two
 seconds of the level's own route carry no bird — the shortest wait is
-ten seconds — and its first meet is at x=1 057. The route is not one
+four seconds, and the first bird this seed draws meets at x=2 921, some
+thirty seconds into the opening. The route is not one
 held key: the level's first layer is a wall for a ride, its own trees stop
 the drive at x≈1 745 (the user's word the same day: "ride stops couse
 blocks on tree and that is ok"), and the accepted script is the measured
@@ -730,7 +733,7 @@ photographed windowed (roadmap Pass E); since Pass F the same walk
 carries no bird and no blow — the stream parks the east flock out of
 the picture there, the guard flies at a lion's-unreachable height on
 these keys, and the bird-on-touch meet the route once carried is
-anchored by `ran-01-sky`'s two balloon meets and, on foot, at unit
+anchored by `ran-01-sky`'s eight balloon meets and, on foot, at unit
 level; and
 `ran-01-exit` keeps `--no-creatures`, for the reason its anchor says,
 which is no longer that the level's birds make a gauntlet of its east end

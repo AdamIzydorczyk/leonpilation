@@ -17,46 +17,41 @@ creatures alive: 190, waiting in the water: 0, gadgets armed: 0, lake: none, wat
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
-the balloon ends the gptak_ra at (1057,231): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1057,231): shell 980
-the balloon ends the gptak_ra at (1153,229): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1153,229): shell 960
-the gptak_ra hits the balloon's shell for 20 at (2895,231): shell 940
-the gptak_ra hits the balloon's shell for 20 at (3461,229): shell 920
-the gptak_ra hits the balloon's shell for 20 at (4670,231): shell 900
+the balloon ends the gptak_ra at (2921,217): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (2921,217): shell 980
 the question-mark box at (4680,220) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (4680,220) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (4680,220) is out of picks and goes
 the lion is no longer under inverted controls
-the gptak_ra hits the balloon's shell for 20 at (5838,229): shell 880
-the gptak_ra hits the balloon's shell for 20 at (6595,231): shell 860
+the gptak_ra hits the balloon's shell for 20 at (6004,199): shell 960
+the balloon ends the gptak_ra at (6221,159): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (6221,159): shell 940
+the gptak_ra hits the balloon's shell for 20 at (7072,142): shell 920
 the question-mark box at (7680,150) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (7680,150) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (7680,150) is out of picks and goes
-the gptak_ra hits the balloon's shell for 20 at (7959,229): shell 840
-the gptak_ra hits the balloon's shell for 20 at (8324,231): shell 820
+the gptak_ra hits the balloon's shell for 20 at (8065,186): shell 900
 the lion is no longer under inverted controls
-the gptak_ra hits the balloon's shell for 20 at (9542,231): shell 800
-the gptak_ra hits the balloon's shell for 20 at (9645,229): shell 780
+the gptak_ra hits the balloon's shell for 20 at (8917,150): shell 880
 the question-mark box at (10680,150) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (10680,150) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (10680,150) is out of picks and goes
-the gptak_ra hits the balloon's shell for 20 at (11132,229): shell 760
+the gptak_ra hits the balloon's shell for 20 at (10961,139): shell 860
 the lion is no longer under inverted controls
-the gptak_ra hits the balloon's shell for 20 at (11875,231): shell 740
+the gptak_ra hits the balloon's shell for 20 at (11819,166): shell 840
 the crown at (12760,200) turns: a lost life comes back there
-the dngani at (12930,230) burns the balloon's shell for 33: 707
-the dngani at (13105,221) burns the balloon's shell for 33: 674
-the dngani at (13290,238) burns the balloon's shell for 33: 641
-the dngani at (13463,290) burns the balloon's shell for 33: 608
-the dngani at (13463,290) burns the balloon's shell for 33: 575
-the dngani at (13605,233) burns the balloon's shell for 33: 542
-the dngani at (14175,238) burns the balloon's shell for 33: 509
-the dngani at (14459,281) burns the balloon's shell for 33: 476
-the dngani at (14963,296) burns the balloon's shell for 33: 443
+the dngani at (12930,230) burns the balloon's shell for 33: 807
+the dngani at (13105,221) burns the balloon's shell for 33: 774
+the dngani at (13290,238) burns the balloon's shell for 33: 741
+the dngani at (13463,290) burns the balloon's shell for 33: 708
+the dngani at (13463,290) burns the balloon's shell for 33: 675
+the dngani at (13605,233) burns the balloon's shell for 33: 642
+the dngani at (14175,238) burns the balloon's shell for 33: 609
+the dngani at (14459,281) burns the balloon's shell for 33: 576
+the dngani at (14963,296) burns the balloon's shell for 33: 543

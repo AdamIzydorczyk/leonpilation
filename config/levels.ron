@@ -6,17 +6,18 @@
 // §THE FIRST LAYER IS A WALL FOR A RIDE, and §PAINTED SCENERY TAKES
 // NOTHING). RAN.01's stage one is a balloon flight the level itself
 // drives, and what the level puts in it is its flock: five `GPTAK_RA`
-// members authored `damage=20`, kept coming back by the flock's own flow
+// members, the two WEST ones — the only ones whose strip reaches this
+// stage — authored `damage=20`, kept coming back by the flock's own flow
 // (`creatures::keep_the_flock_in_the_view`). Its 184 cloud pictures of
 // `chmury.des` are painted on a drifting plane and take nothing at all,
 // and its volcanoes belong to the stage after the first crown. Measured
 // over the shipped records with the level's own flight path — the line
 // held under the cloud row, the cone stretches the painted first layer
 // stands above it climbed one at a time, no face touched — the flight to
-// the first crown meets 13 of those 20-point blows: 260. The flock is a
+// the first crown meets 8 of those 20-point blows: 160. The flock is a
 // drawn stream (docs/engine-conventions.md §THE FLOCK IS AN OBSTACLE
 // STREAM, NOT A ROW OF PLACEMENTS), so its birds arrive at no shared
-// rhythm and the last of that stage's meets at x=11 875, the flock
+// rhythm and the last of that stage's meets at x=11 819, the flock
 // nothing east of its own strip line x=12 250; past the crown, the
 // volcano columns cost one authored 33 per
 // eruption, nine of them across the band: 297 more. The

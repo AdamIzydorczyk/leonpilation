@@ -1216,12 +1216,27 @@ fn the_flock_streams_in_from_the_right_edge_after_drawn_waits() {
         for (rank, bird) in flock.iter().enumerate() {
             let now = (tick as f32) * PHYS_DT;
             let there = bird.centre > view.0 && bird.centre < view.1;
+            if there {
+                // A drawn line is FLOWN, not jumped: through a pass the
+                // bird holds the line drawn for it — the walk of a
+                // flying shape never moves its height by itself.
+                assert!(
+                    (bird.foot_line - bird.flock_line).abs() < 0.01,
+                    "bird {rank} left its drawn line mid-pass: {} vs {}",
+                    bird.foot_line,
+                    bird.flock_line
+                );
+            }
             if there && !in_view[rank] {
                 if let Some(left) = left_at[rank] {
                     let gap = now - left;
                     assert!(
                         gap >= props.flock_return_seconds - 0.2
-                            && gap <= props.flock_return_seconds + props.flock_return_rand_seconds + body / 300.0 + 0.2,
+                            && gap
+                                <= props.flock_return_seconds
+                                    + props.flock_return_rand_seconds
+                                    + body / props.flock_bird_speed
+                                    + 0.2,
                         "bird {rank} flew in {gap} s after leaving the left edge — outside the drawn range"
                     );
                     min_gap = min_gap.min(gap);
@@ -1260,6 +1275,56 @@ fn the_flock_streams_in_from_the_right_edge_after_drawn_waits() {
         "a crossing is a flight, not a crawl: {}",
         was - bird.centre
     );
+}
+
+/// THE AREA IS DRAWN TOO (the user, 2026-12-07, ninth word on the same
+/// sky: birds should appear "over a larger area"). The generator put all
+/// five members at ONE post, (200,200) at RAN.01, and the group's own
+/// separator words — `offset=`/`time_rand=` — are read by nothing
+/// downstream of the cook, so unspread the stream crosses the sky at
+/// exactly one height. Each pass therefore draws its FLIGHT LINE as it
+/// draws its wait: uniformly within `flock_line_spread` of the height
+/// the record placed the bird at — a band that reaches a balloon at
+/// every line the level lets it fly (the level's own playable sky,
+/// foot lines 156 to 416) — and no two birds of one placement draw the
+/// same line, any more than they draw the same wait.
+#[test]
+fn the_flock_draws_each_pass_a_line_over_a_larger_area() {
+    let object = generator_bird();
+    let mut flock = (0..5)
+        .map(|rank| {
+            Creature::from_placed(rank, &object, FRAME, Tunables::default(), None)
+                .expect("the generator bird is an actor")
+        })
+        .collect::<Vec<_>>();
+    for bird in &mut flock {
+        bird.authored_bounds = None;
+    }
+    let props = Tunables::default();
+    let mut draw = creatures::FlockDraw::new(Some(0));
+    creatures::keep_the_flock_in_the_view(&mut flock, (10_000.0, 11_700.0), 28_880.0, PHYS_DT, &props, &mut draw);
+    // EVERY line inside the band about the authored height — the band
+    // is measured from the record's own post, never beyond it.
+    let (band_low, band_high) =
+        (flock[0].spawn.1 - props.flock_line_spread * 0.5, flock[0].spawn.1 + props.flock_line_spread * 0.5);
+    for bird in &flock {
+        assert!(
+            (band_low..=band_high).contains(&bird.foot_line),
+            "a flight line drawn outside the band about its authored height: {} vs {}",
+            bird.foot_line,
+            bird.spawn.1
+        );
+    }
+    // NO SHARED LINE: the five birds of one placement each drew their
+    // own, and the stream is spread over the sky the level plays in —
+    // not the one line the shared post draws.
+    let mut lines: Vec<f32> = flock.iter().map(|bird| bird.foot_line).collect();
+    lines.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    for pair in lines.windows(2) {
+        assert!(pair[1] - pair[0] > 0.1, "two birds drew the same line: {lines:?}");
+    }
+    let spread = lines[4] - lines[0];
+    assert!(spread > 100.0, "the placement crosses more than a line: {spread} px of sky");
 }
 
 /// A BIRD WITH A STRIP OF ITS OWN STREAMS INSIDE IT (the user,
@@ -1350,11 +1415,11 @@ fn the_generators_bird_flys_the_view_inside_the_strip_its_record_authored() {
 /// A_DEAD`, `combat::answer_the_balloon_meet`), its death rows play out,
 /// and the generator sends it in again — alive, at the life its record
 /// wrote (no `energy=`, so the class's 20), at the line the stream
-/// enters behind, at the height it was placed at — AFTER a drawn wait,
-/// like any other pass, so a beaten bird is not instantly replaced in
-/// front of the balloon. The word `GEN_RAN` is a generator's word: five
-/// individuals spent in one pass is what a placement list would read as,
-/// not that (the user, 2026-12-07).
+/// enters behind, on a freshly drawn pass — its own wait and its own
+/// flight line, like any other pass — so a beaten bird is not instantly
+/// replaced in front of the balloon, at the height it died at. The word
+/// `GEN_RAN` is a generator's word: five individuals spent in one pass
+/// is what a placement list would read as, not that (the user, 2026-12-07).
 #[test]
 fn a_beaten_sky_bird_comes_back_through_the_stream() {
     let object = generator_bird();
@@ -1365,7 +1430,7 @@ fn a_beaten_sky_bird_comes_back_through_the_stream() {
     let view = (10_000.0f32, 11_700.0f32);
     let props = Tunables::default();
     let mut draw = creatures::FlockDraw::new(Some(3));
-    let (energy, flew_at) = (flock[0].hp(), flock[0].foot_line);
+    let energy = flock[0].hp();
     assert!(flock[0].hit_by_lion(7, energy, LionBlow::Blade), "the meet spends its life");
     let died_at = flock[0].centre;
     let (mut back_at, mut back_tick) = (0.0f32, 0usize);
@@ -1392,7 +1457,15 @@ fn a_beaten_sky_bird_comes_back_through_the_stream() {
     assert!(back_tick > 0, "its death rows ran and the stream sent it in again");
     assert_eq!(back.hp(), energy, "with the life its record wrote, not the one it died on");
     assert!(back_at > view.1, "and it sat out of sight behind the view's right edge: {back_at}");
-    assert_eq!(back.foot_line, flew_at, "at the height it was placed at, not the death's");
+    // Its next pass is drawn like any other: NOT the height it died at,
+    // and not necessarily the height it was placed at — a line drawn
+    // within the band about that height, the ninth word's larger area.
+    assert!(
+        (back.foot_line - back.spawn.1).abs() <= props.flock_line_spread * 0.5 + 0.01,
+        "returned at a line drawn within the band of its authored height: {} vs {}",
+        back.foot_line,
+        back.spawn.1
+    );
     assert!(back.centre > died_at, "east of where it was beaten, ready for the next pass");
 }
 

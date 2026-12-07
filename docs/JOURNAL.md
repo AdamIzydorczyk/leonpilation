@@ -10,6 +10,57 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-07 — a ninth word on the same sky: the stream is denser, slower, over a larger area
+
+The same sitting's next word, heard against the stream Pass F had
+minutes earlier shipped: "density appeard birds should be higher,
+should be slower, and apperas over a larger area". Three numbers and a
+drawn line; no new mechanism.
+
+TWO NUMBERS, BOTH SUPERSEDED THE SAME DAY'S OWN. The wait is drawn
+4…16 s, not the 10…25 an hour earlier: with five birds per generator
+and ~11 s of visible flight each the sky carries two to three at a time
+and enters one every ~3 s — an obstacle FIELD, where the first reading
+measured a crossing every 4…6 s and an empty sky between. The speed is
+150 px/s, not the 300: a whole picture is ~11.3 s of flight, an object
+the player has TIME to steer around, closing on the 90 px/s ride in
+~6.8 s. The record they override is still the stated `T=5,5`, cited
+where it is overridden as ever; the earlier same-day numbers are named
+where they were written (roadmap Pass F), not quietly dropped.
+
+THE AREA IS DRAWN, LIKE THE WAIT. The level put all five members at one
+post, (200,200), so unspread every pass flew exactly one line. What
+would separate them lawfully is the group's own `offset=`/`time_rand=`
+words — read by nothing downstream of the cook (§C2) — so the
+generator's word for a spread is cited and read as this engine's band:
+each pass draws its FLIGHT LINE uniformly within `flock_line_spread`
+(300 px) of the height the record placed the bird at, at the same draw
+as the wait, and the walk of a flying shape holds it — drawn once,
+never jumped mid-pass. The band's measure is the level's own playable
+sky: a ride flies foot lines 156 (a roof) to 416 (the bottom of
+`BAL_RAN`'s own mount), and a bird's box reaches 100 px of that from
+its foot line. A returned, beaten bird draws a line too — it is no
+longer replaced at the height it died at.
+
+MEASURED, RE-RECORDED. The RAN.01 anchors were re-recorded and its
+recipe re-worded: the opening still carries no bird, and this seed's
+first meets at x=2 921; the flight to the first crown pays 8 meets —
+160, the west pair's authored 20 — the crown turns with 840 and the
+run ends at 543 after the nine volcano prices (unchanged, 297); the
+ride-edge flight, which before this word carried no bird at all, now
+carries sixteen — the east trio met at its authored 15 (`ptaki.des`
+writes that 15; Pass E's census), 240 of shell, arriving at the far
+face with 562 — the density asked, seen at the level's own roof line,
+where drawn lines now reach. The guard walk still carries no bird and
+no blow; the ride and exit anchors did not move a line; the other
+twelve bundles are byte-identical. The law as shipped is
+docs/engine-conventions.md §THE FLOCK IS AN OBSTACLE STREAM (its ninth-
+word paragraph); the new pin is
+`creatures::tests::the_flock_draws_each_pass_a_line_over_a_larger_area`
+with the line-is-flown assertions inside the stream's own pin; the
+census note and the open items are at roadmap Pass G. `config/game.ron`
+was regenerated from the code: three rows moved, one added.
+
 ## 2026-12-07 — an eighth word on the same sky: the flock becomes a drawn stream
 
 Asked to play the level once more, the user refused its sky itself: "all
