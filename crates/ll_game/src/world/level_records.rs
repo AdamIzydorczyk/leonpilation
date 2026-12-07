@@ -29,8 +29,8 @@ use crate::items::{self};
 use crate::kind_of;
 use crate::level_build::{
     actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
-    palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_mount_he_owns,
-    throw_state_ticks,
+    palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors,
+    the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes, throw_state_ticks,
 };
 use crate::lion::{PHYS_DT, load_balloon_ride};
 use crate::mechanics::{Boulder, Supply};
@@ -139,6 +139,14 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
             balloon.pos.top
         );
     }
+    // And the line a level that opens ON its balloon opens him at: the
+    // height the level hangs its own balloons at, read from its own
+    // placements (see `World::balloon_line` for the record it stands
+    // over). Read once here; the two places that open a run ask it.
+    world.balloon_line = the_line_the_levels_balloons_hang_at(&level.manifest);
+    if let (Some(_), Some(line)) = (&world.balloon_ride, world.balloon_line) {
+        log::info!("the level's balloon line: y={line:.0} — a run that opens on the balloon opens there");
+    }
     // And the roof his ride answers to: the level's `sufity=` lines
     // themselves (RAN.01: `20,100,28800`), the same records the air
     // span was read from at Step 3. Read whenever the level wrote them;
@@ -149,6 +157,44 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
         .iter()
         .map(|roof| (roof.left as f32, roof.left.saturating_add(roof.width) as f32, roof.top as f32))
         .collect();
+}
+
+/// PLAYABILITY — the line the ride opens at is raised when the level's
+/// own picture stands its ground above it (docs/engine-conventions.md
+/// §THE FIRST LAYER IS A WALL FOR A RIDE, and the user's words of
+/// 2026-12-07: "solid on fly" and "it can not say on the top of
+/// terrain"). The record it overrules is cited, not dropped:
+/// `World::balloon_line` reads the height the level hangs its own
+/// balloons at, and at RAN.01 that is the `BAL` at (3424,252) — while
+/// the front layer of that same level, `plan1.png`, draws its first
+/// cone with its top at y=233 forty px east of the ride's start. A ride
+/// opened at 252 is INSIDE that cone, and the law that makes the layer a
+/// wall for a ride then holds it there: measured, the auto-driving
+/// balloon stopped at x=81 and the level could not be begun.
+///
+/// So the line is asked of the sky in front of it: the answer is the
+/// LOWEST line that meets no face the layer stands across the screen the
+/// ride opens on, which is what the ride's own first seconds of flight
+/// need of it. At RAN.01 that is y=218 — and 218 is that level's own
+/// corridor, measured the same day: its clouds' lowest box edge is
+/// y=116 and the balloon's flying box is 100 px tall, so a ride at or
+/// under 218 flies under all 184 of them, and the record's 252 flies
+/// into its mountains. A level whose picture draws no ground, or whose
+/// record line is already clear, keeps what it states.
+pub(crate) fn raise_the_opening_line_above_the_painted_ground(world: &mut World, level: &LevelAssets, centre: f32) {
+    let Some(recorded) = world.balloon_line else { return };
+    let ahead = centre + crate::view::view_size(1.0).0;
+    let Some(highest) = level.painted_ground.the_highest_face_across(centre, ahead) else {
+        return;
+    };
+    if highest >= recorded {
+        return;
+    }
+    log::info!(
+        "the balloon line the level states (y={recorded:.0}) stands inside the level's own painted ground \
+         (its highest face across the opening screen tops y={highest:.0}); the ride opens at y={highest:.0}"
+    );
+    world.balloon_line = Some(highest);
 }
 
 /// The tools the level gives its own key: the place for the pickaxe, from
@@ -290,6 +336,16 @@ pub(super) fn read_the_levels_props(world: &mut World, args: &Args, level: &Leve
     }
     world.crowns = level_crowns(&level.manifest.objects);
     world.checkpoint = spawn_point(args, level);
+    // A life lost in the sky comes back in the sky: the spot a driven
+    // ride re-opens at is this marked spot, so it carries the same line
+    // the level opened on. The same exemption applies as to the opening
+    // itself — a `--spawn` scenario begins and returns at the spot it
+    // named, and opens no ride (`world::load`).
+    if args.spawn.is_none()
+        && let Some(line) = world.balloon_line
+    {
+        world.checkpoint.1 = line;
+    }
 }
 
 /// The water the level placed and the endings its records write: the
@@ -395,6 +451,57 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
         .map(|(object, owner)| object_animator(object, *owner, world.tunables.fallback_state_seconds))
         .collect();
     world.creatures = actors(level, &world.object_owners, world.tunables);
+    // THE VOLCANOES ARE NOT ANIMALS: they are the level's ground, so
+    // `--no-creatures` leaves them exactly where they stand and the body
+    // law asks them like asks a wall (`level_build::the_volcanoes states
+    // which placements these are, split by the ELEMENT each one's own
+    // states name, and names the record it overrides).
+    let class = the_volcanoes(&level.manifest);
+    world.volcanoes = class.solid;
+    world.lava = class.burning;
+    world.volcano_smoke = class.smoke;
+    // Their animation belongs to the physics from here: a volcano is a state
+    // chain with hand-offs (`AC_TIME`, `K_GEN1`), not a strip to loop, and
+    // one clock has to answer for the picture and the body. So the animator
+    // this load built for them is taken away and the draw asks the
+    // placement's own state instead (`combat::step_the_volcano_cycle`,
+    // `present::volcano_sprite`).
+    for volcano in world.volcanoes.iter().chain(world.lava.iter()) {
+        if let Some(slot) = world.object_anims.get_mut(volcano.object) {
+            *slot = None;
+        }
+    }
+    if !world.volcanoes.is_empty() || !world.lava.is_empty() {
+        log::info!(
+            "the level's volcanoes: {} machines that stand while their own states show the vent and are flown \
+             through, burning, while they show the column; its {} pictures of colourful lava are never a wall; its {} \
+             other pictures of that class stay nothing",
+            world.volcanoes.len(),
+            world.lava.len(),
+            class.not_volcanoes
+        );
+    }
+    // PAINTED SCENERY — the placements the level rides on one of its
+    // drifting planes belong to its picture, not to its melee, and take
+    // nothing from anybody who comes into them (`Creature::sit_in_the_
+    // picture`). Said by count: a run through RAN.01's 184-picture cloud
+    // wall has to read as one that knows the clouds are paint.
+    let scenery = world.creatures.iter().filter(|animal| animal.is_painted_scenery()).count();
+    if scenery > 0 {
+        log::info!("{} of the level's animals ride its drifting planes: painted scenery, they take nothing", scenery);
+    }
+    // THE LEVEL'S OWN BIRD, held out until its end stage (`level_build::
+    // actors`, `Creature::guard_the_end_stage`). Said by name and line,
+    // because a level whose boss is missing from its sky has to say why.
+    for animal in world.creatures.iter().filter(|animal| animal.is_end_guard()) {
+        log::info!(
+            "the level's own {} at ({:.0},{:.0}) is its end guard: it is not in its picture before x={:.0}",
+            kind_of(&level.manifest.objects, animal.src_index),
+            animal.centre,
+            animal.foot_line,
+            animal.the_end_stage_named(),
+        );
+    }
     // `--no-creatures`: the animals stay unarmed, so nothing walks, throws
     // or is drawn, and the count left out is said — such a run has to look
     // like one, not like a level that never had animals.
@@ -466,7 +573,8 @@ pub(super) fn arm_the_levels_machines(world: &mut World, args: &Args, level: &Le
 }
 
 /// The surface and the faces: the level's own polylines, the platforms
-/// its palms and grown branches lay, and the walls of the file its
+/// its palms and grown branches lay, the ground its own first layer
+/// paints over its last repetition, and the walls of the file its
 /// `blokady=` names. The one `Terrain` everything else is asked against.
 pub(super) fn build_the_ground_and_walls(world: &mut World, level: &LevelAssets) -> Terrain {
     // The level's walking surface, built first: the boulders of the
@@ -477,6 +585,17 @@ pub(super) fn build_the_ground_and_walls(world: &mut World, level: &LevelAssets)
     // …and the branch the level's hill ends on, which its own record
     // breaks off and regrows (`level_build::branch_ground`).
     ground.extend(branch_ground(level));
+    // …and NOTHING from the level's painted first layer. The user asked
+    // for it there on 2026-12-07 ("on foot solid only platform to final
+    // boss fight at the end of level") and refused it the same day at the
+    // level's end ("lion should be on foot only on last stage with boss
+    // fight, it shouldnt have access to rest of map after that, if he
+    // leave boss fight platform should fall down"): the painted layer is a
+    // wall for a ride and no surface for a lion anywhere, and the end
+    // stage's arena is the level's own `platformy=` ground — 17 of
+    // RAN.01's 153 lines east of its last picture repetition, the two
+    // widest 500 px each at y=399 (`layer_art`, which carries the whole
+    // law and the measurement that decided it).
     let world_height = level.manifest.level.world_size.height as f32;
     let mut terrain = Terrain::from_polylines(&ground, world_height);
     // The level's own walls: the records of the file its `blokady=`

@@ -1296,6 +1296,173 @@ fn the_ride_runs_the_chain_his_own_states_author() {
     assert!(matches!(lion.action(), Action::Idle));
 }
 
+/// STAGE ONE OF THE SKY (the user, 2026-12-07): the level opens ON the
+/// balloon, and the balloon drives itself — no forward key is held, no
+/// forward key is even asked. Every number is still the record's: the
+/// drive is `[A_RIGHT_WUL]`'s `F=1000,0` under its own `T=90`, the
+/// climb is `[A_UP_WUL]`'s, the roof is the level's `sufity=` line; what
+/// the stage rule adds is WHO raises the forward word (the engine) and
+/// WHAT the left/right keys cannot do (nothing).
+#[test]
+fn the_level_opens_on_the_balloon_and_the_balloon_drives_itself() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let mut lion = Lion::new(40.0, 200.0, Tunables::default());
+    let roof = [(20.0, 28820.0, 100.0)];
+    lion.open_ride_in_air(&kit, None, &roof);
+    assert!(lion.riding(), "the level begins on his own balloon, not on his feet");
+    assert!(lion.take_ride_boarded(), "his balloon is HIS art from the first tick");
+    // Nothing held: the drive gathers to `[A_RIGHT_WUL]`'s own cap.
+    for _ in 0..120 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!((lion.speed_across - 90.0).abs() < 0.01, "the record's `T=90`, driven: {}", lion.speed_across);
+    let before = lion.centre;
+    for _ in 0..120 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!(lion.centre > before + 80.0, "forward without a key: {} -> {}", before, lion.centre);
+    // The left and right keys reach nothing of a driven ride — holding
+    // back cannot slow, stop or turn it (the stage rule; the records'
+    // `K_FWD`/`K_BKWD` transitions stand untouched in the kit).
+    let back = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    for _ in 0..120 {
+        lion.step(&back, &ground, 29100.0);
+    }
+    assert!((lion.speed_across - 90.0).abs() < 0.01, "no key brakes the drive: {}", lion.speed_across);
+    // Up is all the player has, and it is the record's up: the climb
+    // runs `[A_UP_WUL]` and the level's own `sufity=` line is its top —
+    // while the drive keeps its line, one axis each.
+    let up = StepInput { up: true, ..StepInput::default() };
+    for _ in 0..240 {
+        lion.step(&up, &ground, 29100.0);
+    }
+    assert!(lion.foot_line < 200.0, "held UP is `[A_UP_WUL]`: foot {}", lion.foot_line);
+    assert!((lion.foot_line - 156.0).abs() < 0.01, "the roof stays the level's: foot {}", lion.foot_line);
+    assert!((lion.speed_across - 90.0).abs() < 0.01, "and the drive does not stall on a climb: {}", lion.speed_across);
+}
+
+/// The hit surface of the ride is the whole balloon with the lion under
+/// it, and what a blow spends is the balloon's shell — his own energy
+/// keeps what it had (the user, 2026-12-07). The window is unchanged:
+/// the same grace floor, one law, the balloon's ledger this time.
+#[test]
+fn a_blow_on_the_ride_spends_the_shell_not_the_lion() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let mut lion = Lion::new(40.0, 200.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    let energy = lion.energy();
+    assert!((lion.shell_energy() - lion.props.balloon_shell_energy).abs() < 0.01, "the shell starts full");
+    for graze in 1..=5 {
+        assert!(lion.shell_blow(lion.centre + 30.0, 20.0, 24), "graze {graze} lands");
+        assert!(!lion.shell_blow(lion.centre + 30.0, 20.0, 24), "the grace window takes the next");
+        for _ in 0..100 {
+            lion.step(&StepInput::default(), &ground, 29100.0);
+        }
+    }
+    assert_eq!(lion.energy(), energy, "he took nothing — the balloon did");
+    assert!(lion.shell_spent(), "five authored 20s spent the authored 100");
+    // And the drive does not stop at a graze: the ride carries him
+    // through the hit (no hit pose interrupts the ride — `step_ride`).
+    assert!(lion.riding(), "an empty shell is answered by the life law, not by a fall");
+}
+
+/// A spent shell is a spent life, and the level's driven ride RE-OPENS
+/// at the spot he marked when the deflation's rows run out (the user,
+/// 2026-12-07; what the recordings show of this level — §Q2). The body
+/// half: `respawn` keeps the ride's records for exactly that; the
+/// `combat`/`lose_a_life` half runs the same path at the game level.
+#[test]
+fn the_driven_ride_reopens_at_the_spot_he_marked() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let mut lion = Lion::new(40.0, 200.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    for _ in 0..60 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!(lion.shell_blow(lion.centre + 30.0, 100.0, 24), "one cloud's authored 100 empties it");
+    assert!(lion.shell_spent());
+    lion.respawn(40.0, 200.0);
+    lion.restore_energy();
+    assert!(!lion.riding(), "the deflation runs on the ground first");
+    lion.start_deflating(60);
+    for _ in 0..70 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!(lion.riding() && matches!(lion.action(), Action::BalloonFly), "the sky takes him again");
+    assert!(
+        (lion.shell_energy() - lion.props.balloon_shell_energy).abs() < 0.01,
+        "the next life starts with a full shell: {}",
+        lion.shell_energy()
+    );
+    for _ in 0..120 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!((lion.speed_across - 90.0).abs() < 0.01, "driven again");
+}
+
+/// THE SKY IS OWED BACK AT THE OTHER END OF THE CUT TOO (the user,
+/// 2026-12-07, at stage one of the sky: "after death lion is not in
+/// baloon"). `A_DEAD(33)=|K_ANY` is the state's own second way out, and a
+/// player who is still holding up or down when the screen goes black
+/// answers it without meaning to. Measured on the level, 2026-12-07: every
+/// scripted route — which touches no key while the cut runs — re-opened the
+/// ride, and the one played run that did re-opened nothing; the law held
+/// only for the runs that never answered the record's own exit.
+#[test]
+fn a_cut_skipped_with_a_key_still_ends_in_the_sky() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let mut lion = Lion::new(40.0, 200.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    for _ in 0..60 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!(lion.shell_blow(lion.centre + 30.0, 100.0, 24), "the shell is spent");
+    lion.respawn(40.0, 200.0);
+    lion.restore_energy();
+    assert!(!lion.riding(), "the cut runs on the ground first");
+    lion.start_deflating(60);
+    lion.skip_deflation();
+    for _ in 0..10 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!(
+        lion.riding() && matches!(lion.action(), Action::BalloonFly),
+        "the key is the record's own way out of the cut, not a way out of the sky"
+    );
+    assert!(
+        (lion.shell_energy() - lion.props.balloon_shell_energy).abs() < 0.01,
+        "and the next life starts with a full shell: {}",
+        lion.shell_energy()
+    );
+}
+
+/// The third exit of the same cut: a level whose records carry no death
+/// rows at all (`start_deflating` asked with no ticks) spends the life and
+/// asks the next one to run at once — the driven ride included, for the
+/// same reason as the other two ends.
+#[test]
+fn a_life_with_no_rows_to_deflate_gives_the_sky_back_at_once() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let mut lion = Lion::new(40.0, 200.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    for _ in 0..60 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!(lion.shell_blow(lion.centre + 30.0, 100.0, 24), "the shell is spent");
+    lion.respawn(40.0, 200.0);
+    lion.restore_energy();
+    lion.start_deflating(0);
+    for _ in 0..10 {
+        lion.step(&StepInput::default(), &ground, 29100.0);
+    }
+    assert!(lion.riding(), "no rows to run is not a life spent on foot");
+}
+
 /// One whole ride, walked and not argued with: the ask, the walk, the
 /// boarding, the flight, the popped balloon's word, the set-down, back to
 /// the stand. Every phase's own numbers are pinned by
@@ -3367,4 +3534,49 @@ fn a_machines_throw_leaves_his_air_his_own() {
         props.air_intent
     );
     assert!(thrown_vx - jump_vx < 1.0, "the two airs are the same air: {jump_vx:.0} px/s against {thrown_vx:.0}");
+}
+
+/// THE RIDE'S ANSWER TO ITS KEYS, MEASURED FROM ITS RECORDS (2026-12-07).
+/// The numbers are the ride states' own: `[A_UP_WUL]` and `[A_DOWN_WUL]`
+/// write `F=1000` under `T=11,90` and `[A_FLY_WUL]` `T=90,90`, while the
+/// state a driven ride is left at when nothing is held — `[A_RIGHT_WUL]`,
+/// the level's own drive — writes `T=90,1`. So a held key gathers to 90 px
+/// per second in 0.09 s and a released one is clamped to 1: the balloon
+/// stops almost dead and drifts at a px per second, with no gravity to bring
+/// it back. Nothing here is an invented drag, and the whole stage-one
+/// flight plan (the accept recipe `ran-01-sky`, and the note in
+/// docs/engine-conventions.md) is built on these four numbers.
+#[test]
+fn the_rides_keys_answer_with_the_records_own_thrust_and_caps() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let mut lion = Lion::new(40.0, 225.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    let up = StepInput { up: true, ..StepInput::default() };
+    let down = StepInput { down: true, ..StepInput::default() };
+    let none = StepInput::default();
+    let at = |lion: &mut Lion, steps: usize, input: &StepInput| {
+        for _ in 0..steps {
+            lion.step(input, &ground, 29100.0);
+        }
+    };
+    at(&mut lion, 10, &up);
+    assert!(
+        (lion.speed_down + 1000.0 * 10.0 / 120.0).abs() < 0.01,
+        "the thrust is the record's `F=1000`: {}",
+        lion.speed_down
+    );
+    at(&mut lion, 1, &up);
+    assert_eq!(lion.speed_down, -90.0, "`T=90` is the cap and it is reached at the eleventh step");
+    at(&mut lion, 19, &up);
+    assert!((lion.foot_line - 206.18).abs() < 0.01, "a quarter second of a held key is 18.8 px: {}", lion.foot_line);
+    at(&mut lion, 1, &none);
+    assert_eq!(lion.speed_down, -1.0, "nothing held is `[A_RIGHT_WUL]`, whose own vertical cap is 1");
+    let before = lion.foot_line;
+    at(&mut lion, 120, &none);
+    assert!((before - lion.foot_line - 1.0).abs() < 0.01, "and it holds the line it was left at, at 1 px per second");
+    at(&mut lion, 11, &down);
+    assert_eq!(lion.speed_down, 90.0, "the dive is the same record, downward");
+    at(&mut lion, 1, &none);
+    assert_eq!(lion.speed_down, 1.0, "and released, the same 1 px per second");
 }

@@ -17,6 +17,7 @@ use crate::mechanics::{Boulder, Supply, Waterfall};
 use crate::playback::Animator;
 use crate::playback::find_timeline;
 use crate::present;
+use crate::rides_a_plane;
 use crate::rows::{self, Tempo};
 use crate::rows::{TIME_FEED_SCALE, row_tick};
 use crate::terrain::Wall;
@@ -115,6 +116,23 @@ pub(crate) fn the_mount_he_owns(manifest: &Manifest) -> Option<usize> {
         .map(|(index, _)| index)
 }
 
+/// The line the level hangs its OWN balloons at, at the west end of the
+/// stage: the west-most placement of the balloon class and the `y` it
+/// was placed at. RAN.01: the `BAL` at (3424,252) — its balloons sit
+/// at 252 there and go down to 270, 282 and 300 further east as its
+/// ground falls away. That `y` is the placement's anchor point, the
+/// same point a lion's own state art carries at his feet, so a ride
+/// opened at it hangs its balloon where the level hangs its own. A
+/// level that places no balloon states no line.
+pub(crate) fn the_line_the_levels_balloons_hang_at(manifest: &Manifest) -> Option<f32> {
+    manifest
+        .objects
+        .iter()
+        .filter(|object| object.kind.to_uppercase().starts_with("BAL"))
+        .min_by_key(|object| object.pos.left)
+        .map(|object| object.pos.top as f32)
+}
+
 pub(crate) fn owner_of(object: &PlacedObject, air: Option<[i32; 2]>) -> Owner {
     if creatures::is_actor(object, air) {
         Owner::Actor
@@ -140,6 +158,9 @@ pub(crate) fn ownership(objects: &[PlacedObject], air: Option<[i32; 2]>) -> Vec<
 /// from the same table as everything else here.
 pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunables) -> Vec<Creature> {
     let air = the_air_the_level_authors(&level.manifest);
+    // Asked once for the level, because the mark below asks it of every
+    // one of its placements.
+    let end_stage = the_end_stage(&level.manifest);
     level
         .manifest
         .objects
@@ -149,9 +170,70 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
         .filter_map(|(object_index, object)| {
             let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
             let frame = present::sheet_frame(level, &object.anims[anim_index].sheet, creatures::rest_frame(object))?;
-            Creature::from_placed(object_index, object, (frame.width as i32, frame.height as i32), props, air)
+            let mut animal =
+                Creature::from_placed(object_index, object, (frame.width as i32, frame.height as i32), props, air)?;
+            // A placement the level rides on one of its drifting planes is
+            // part of the picture, not of the melee: it is drawn at the
+            // plane's pace and it takes nothing from anyone (`Creature::
+            // sit_in_the_picture`, the user's law of 2026-12-07). Asked
+            // here, at the read, because the planes are the level's.
+            if rides_a_plane(&level.manifest.layers, object).is_some() {
+                animal.sit_in_the_picture();
+            }
+            // THE LEVEL'S OWN BIRD, as distinct from its flocks: a bird of
+            // the `SEP` class — the class the engine already knows as the
+            // level's last bird, the one that flies the level's win — that
+            // NO GENERATOR authored a strip for. RAN.01's `PTAKI.DES`
+            // generates all five of its flock birds under `GEN_RAN` blocks
+            // whose `x_start`/`x_end` the cook carries as `bounds=`, and
+            // then places its yellow bird once, itself: `SEP_RAN,dummy,
+            // sep_old.mov,14800,230` with `damage=20` and its own egg, and
+            // no strip anywhere. Such a bird is the level's END GUARD: it is
+            // held out of the picture until the view reaches the level's own
+            // end stage — the last repetition of its first-layer picture
+            // (`layer_art::the_last_repetition`, x=25 600 at RAN.01), which
+            // is where its own ground records lay their last plates and
+            // where the lion stands to fight it (the user, 2026-12-07:
+            // "yellow bird should appears at the end and it is boss shouldnt
+            // appears before"). Measured over every staged bundle, this is
+            // one placement: the `SEP`/`SEP2` birds of ZARIA.01, ZARIA.02
+            // and TUNGA2.12 all carry an authored `bounds=` strip, and no
+            // level but RAN.01 has an end stage at all.
+            if let Some(line) = end_stage.filter(|_| the_levels_own_bird(object)) {
+                animal.guard_the_end_stage(line);
+            }
+            Some(animal)
         })
         .collect()
+}
+
+/// THE LINE A LEVEL'S END STAGE BEGINS AT: the last whole repetition of
+/// the level's own first-layer picture, which is what `layer_art` reads
+/// that picture for (`the_last_repetition` states which layer that is and
+/// why). `None` for a level whose picture is placed once — every staged
+/// bundle but RAN.01: one picture, one world, no end stage.
+pub(crate) fn the_end_stage(manifest: &ll_cook::manifest::Manifest) -> Option<f32> {
+    crate::layer_art::the_last_repetition(manifest).map(|line| line as f32)
+}
+
+/// THE LEVEL'S OWN BIRD, as distinct from its flocks: a bird of the
+/// `SEP` class — the class the engine already knows as the level's last
+/// bird, the one that flies the level's win — that NO GENERATOR authored
+/// a strip for. RAN.01's `PTAKI.DES` generates all five of its flock
+/// birds under `GEN_RAN` blocks whose `x_start`/`x_end` the cook carries
+/// as `bounds=`, and then places its yellow bird once, itself:
+/// `SEP_RAN,dummy,sep_old.mov,14800,230`, `damage=20`, with its own egg
+/// (`POCISK,jajo.ani,jajo.mov`) and no strip anywhere. Such a bird is the
+/// level's END GUARD: it is held out of the picture until the view comes
+/// past the level's end line, which is where the level's own ground
+/// records lay their last plates and where the lion stands to fight it
+/// (the user, 2026-12-07: "yellow bird should appears at the end and it
+/// is boss shouldnt appears before"). Measured over every staged bundle,
+/// this is one placement: the `SEP`/`SEP2` birds of ZARIA.01, ZARIA.02
+/// and TUNGA2.12 all carry an authored `bounds=` strip, and no level but
+/// RAN.01 has an end stage at all.
+pub(crate) fn the_levels_own_bird(object: &ll_cook::manifest::PlacedObject) -> bool {
+    object.kind.to_ascii_uppercase().starts_with("SEP") && object.bounds.is_none()
 }
 
 /// The level's set-piece machines, read off its placements: everything
@@ -180,6 +262,228 @@ pub(crate) fn level_gadgets(objects: &[PlacedObject], owners: &[Owner], props: T
 pub(crate) fn is_crown(object: &PlacedObject) -> bool {
     object.kind.eq_ignore_ascii_case("KORONA")
 }
+
+/// THE LEVEL'S VOLCANOES, and what the same class draws that is not one
+/// (the user, 2026-12-07, at RAN.01: "volcanos should be solid", and of
+/// the three ways to answer it he chose the wall: solid, picture-sized,
+/// costing no damage — then the same day, flying the level's second stage,
+/// the second half: "now its blocking at the end on lava from volcanno,
+/// but shouldn't, lava should be penetrable, but eruptions should be with
+/// some interval to not give demage every time and give oportunity to move
+/// without hurt". What stands is the machine; what it throws is lava.)
+///
+/// What the class is, the level says: `RAN.DES` writes
+/// `animacje=none,wulkany.des,dymy.des` — its animation lists are the
+/// volcanoes and the smokes — and the placements those lists write are the
+/// class `DNGANI`. The class carries more than volcanoes, and the element
+/// each placement's own states name says which it is: the sheet is the
+/// class and the element (`dngani_gejzer`), the element being the member
+/// `hd/ANIMACJE` names. `VOLCANO_ELEMENTS` are the eruption's three — the
+/// geyser, the lava, and the rock it throws. What the class draws and is
+/// NOT asked here: `dym`, "smoke", 102 of RAN.01's 133 — gas is not a
+/// thing to fly into — and `niet1`/`niet2`, the 17 bats the v0.3 census
+/// answered as animated decor (docs/roadmap/v0.3-0.9.md, the RAN.01 census
+/// answer 4, re-looked at on 2026-12-07 against the art: `dngani_niet1`
+/// frame 0 is a 302×211 black block and its later rows are a 76×69 bat, so
+/// reading those placements as volcano cones was a mistake of mine, not a
+/// reading of the records). Measured over every bundle the same day, those
+/// three spellings are the only volcano elements any of them carries.
+///
+/// CITED, NOT DROPPED: no `DNGANI` placement of any shipped bundle writes
+/// a `SOLID` word in any state, and none carries a `collision=` line — on
+/// the literal reading of the records nothing here is a body at all (all
+/// 133 of RAN.01's, and the 14 volcanoes among them, measured 2026-12-07).
+/// The order that overrides it is the engine's standing one — playability
+/// over the literal record (AGENTS.md invariants) — and the same order the
+/// animal body law already states (`Creature::is_body`: a thing that stands
+/// on the level's ground is a body whatever its record wrote). The picture
+/// decides the size: the volcano's box is the frame its own animator is
+/// drawing, which is what the player steers by, and it grows and shrinks
+/// with the eruption the record cycles — and since the same day's second
+/// word on it, what the cycle is DRAWING decides which half of the law
+/// answers: at rest the machine stands, erupting it is lava, penetrable,
+/// and paid for once per eruption (`combat::answer_the_volcanoes`).
+///
+/// Returns the placements and the count of the class left out — the load
+/// line says both, so a run of this level can see what it is asking of the
+/// level and what it is not.
+pub(crate) struct VolcanoClass {
+    /// The placements whose machine STANDS — the geyser's cone and the rock
+    /// the volcano throws — while they are at rest, asked of every body
+    /// (`combat::answer_the_volcanoes`). While they are erupting they are
+    /// lava like any other's and nothing stands them.
+    pub solid: Vec<Volcano>,
+    /// The placements that BURN — the `lawa` element, colourful lava running
+    /// in a channel. It never stands: the user's word of 2026-12-07 on the
+    /// level's second stage, "colorfoul lava should be penetrable but give
+    /// demage to lion in baloon", and the same day's second word on the
+    /// whole class — "now its blocking at the end on lava from volcanno,
+    /// but shouldn't, lava should be penetrable, but eruptions should be
+    /// with some interval to not give demage every time and give oportunity
+    /// to move without hurt". The picture's own box is what the meet is
+    /// asked against, and the cost is the class's authored `damage=`, paid
+    /// like any other blow — once per eruption, which is the interval.
+    pub burning: Vec<Volcano>,
+    /// How many placements of the class stay nothing at all — the smoke
+    /// and the bats, which are the level's picture. Their count is said
+    /// at the load, and their element decides one more thing, a render
+    /// matter: `smoke` below.
+    pub not_volcanoes: usize,
+    /// The placements whose element is `dym` — smoke, in the class's own
+    /// word. Gas is not a body and it is not behind the player either: it
+    /// is drawn OVER the figure, so a balloon that flies into a plume is
+    /// seen inside it (the user, 2026-12-07: "balloon with lion should
+    /// fly in back of smog/dym from volcanno not foreground"). RAN.01's
+    /// `dymy.des` writes 102 of them; no other bundle this cook carries
+    /// holds the element at all, so no other level's picture moves.
+    pub smoke: Vec<usize>,
+}
+
+/// One placement of the class, as the physics asks it — INCLUDING its own
+/// animation, which the load takes over from the draw: a volcano is not a
+/// looping strip, it is a state chain, and the physics is what runs it so
+/// that the picture and the body are one clock (`combat::answer_the_
+/// volcanoes` advances it and `present::volcano_sprite` draws the row it
+/// reached).
+#[derive(Clone)]
+pub(crate) struct Volcano {
+    /// The placement, by index in `manifest.objects`.
+    pub object: usize,
+    /// For each of the placement's art states, the height of the TALLEST
+    /// picture that state draws — in the level's own words, `A_RUN` is
+    /// 45..49 px of cone and `A_HIGH` is 185..213 px of column.
+    pub state_heights: Vec<u32>,
+    /// The CONE: the shortest of those. Whichever state a placement runs,
+    /// the one the level authored at the size of its machine is its vent,
+    /// and the line it draws is what separates the machine from what it
+    /// throws — the user, 2026-12-07: "volcanos should be solid" for the
+    /// machine, "lava should be penetrable" for what it throws. Measured on
+    /// RAN.01's fourteen volcanoes: 49 px for a geyser, 14 px for a lava
+    /// channel, 14 px for the rock.
+    pub cone: u32,
+    /// Where its own state chain has reached: which state, which row of it,
+    /// and how far into that row. The chain is the placement's own
+    /// `transitions` (`combat::answer_the_volcanoes` follows them); this is
+    /// the only clock it has, and the draw reads it.
+    pub state: usize,
+    pub row: usize,
+    pub clock: f32,
+    /// Whether THIS eruption has burned the lion already. An eruption burns
+    /// once, not once a tick and not once a touch: the user's second word
+    /// of 2026-12-07 — "eruptions should be with some interval to not give
+    /// demage every time and give oportunity to move without hurt" — and
+    /// the interval is the record's own chain: this is cleared when the
+    /// placement is back at its vent, and for the class whose chain names
+    /// `K_GEN1` — contact with the lion — the eruption itself ends at the
+    /// touch that paid it.
+    pub burned: bool,
+}
+
+impl Volcano {
+    /// Whether the state it is running is an eruption rather than its vent:
+    /// the state draws taller than the machine's own cone.
+    pub(crate) fn erupting(&self) -> bool {
+        self.state_heights.get(self.state).copied().unwrap_or(0) > self.cone
+    }
+
+    /// The picture it is showing: `(state, frame, mirrored)` — the row of
+    /// the state its chain has reached. ONE answer for the body and for the
+    /// draw, so the box is always the picture the player steers by.
+    pub(crate) fn shown_picture(&self, object: &PlacedObject) -> Option<(usize, usize, bool)> {
+        let anim = object.anims.get(self.state)?;
+        let (frame, _, mirrored) = *anim.timeline.get(self.row).or_else(|| anim.timeline.first())?;
+        Some((self.state, frame, mirrored))
+    }
+}
+
+/// Read the `DNGANI` class by the ELEMENT its own states name (see
+/// [`volcano_element`]) and split it three ways: the machines that stand
+/// while they are quiet, the lava that never stands, and the rest that is a
+/// picture. The smoke's placements are still counted as pictures — being
+/// drawn in front of the player is not being a body.
+pub(crate) fn the_volcanoes(manifest: &Manifest) -> VolcanoClass {
+    let mut read = VolcanoClass::default();
+    for (index, object) in manifest.objects.iter().enumerate() {
+        if !object.kind.eq_ignore_ascii_case("DNGANI") {
+            continue;
+        }
+        match object.anims.iter().map(|anim| volcano_element(&anim.sheet)).max() {
+            Some(element) if SOLID_VOLCANO_ELEMENTS.contains(&element) => {
+                read.solid.push(the_volcano(manifest, object, index));
+            }
+            Some(element) if BURNING_VOLCANO_ELEMENTS.contains(&element) => {
+                read.burning.push(the_volcano(manifest, object, index));
+            }
+            Some(element) => {
+                if element == SMOKE_ELEMENT {
+                    read.smoke.push(index);
+                }
+                read.not_volcanoes += 1;
+            }
+            None => read.not_volcanoes += 1,
+        }
+    }
+    read
+}
+
+/// The placement as the physics asks it: itself, and what each of its art
+/// states draws — the height of the tallest picture a state names, which is
+/// how the cone (the shortest of the states) and the eruption (any state
+/// above it) are told apart. A placement with no art of its own has no cone
+/// and asks nothing of anybody.
+fn the_volcano(manifest: &Manifest, object: &PlacedObject, index: usize) -> Volcano {
+    let state_heights: Vec<u32> = object
+        .anims
+        .iter()
+        .map(|anim| {
+            // One entry per state, in the order `Volcano::state` counts: a
+            // state whose art is not in the bundle draws nothing, which is
+            // a height of none, not a state that disappears from the chain.
+            let Some(sheet) = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet) else {
+                return 0;
+            };
+            let rows = || anim.timeline.iter().map(|&(frame, _, _)| frame).chain(std::iter::once(anim.frame as usize));
+            rows().filter_map(|frame| sheet.frames.get(frame)).map(|picture| picture.height).max().unwrap_or(0)
+        })
+        .collect();
+    Volcano {
+        object: index,
+        cone: state_heights.iter().copied().min().unwrap_or(0),
+        state_heights,
+        state: 0,
+        row: 0,
+        clock: 0.0,
+        burned: false,
+    }
+}
+
+impl Default for VolcanoClass {
+    /// A level with no `DNGANI` placement: nothing stands, nothing burns,
+    /// nothing drifts in front.
+    fn default() -> Self {
+        Self { solid: Vec::new(), burning: Vec::new(), not_volcanoes: 0, smoke: Vec::new() }
+    }
+}
+
+/// The element a placement's art names itself by: the class and the
+/// element, as the cook wrote them (`dngani_gejzer`). `""` for a sheet
+/// that is not the class's at all.
+fn volcano_element(sheet: &str) -> &str {
+    sheet.strip_prefix("dngani_").unwrap_or("")
+}
+
+/// The elements the level's own container names its eruption with, and
+/// which of them are walls. The geyser and the rock it throws stand; the
+/// lava is penetrable and costs a blow (the user, 2026-12-07, in two
+/// orders: "volcanos should be solid" for the stage the balloon starts
+/// in, and "colorfoul lava should be penetrable but give demage to lion
+/// in baloon" for the stage past its first crown — the colourful lava is
+/// what the `lawa` pictures draw, and it begins east of that crown).
+const SOLID_VOLCANO_ELEMENTS: [&str; 2] = ["gejzer", "kamole"];
+const BURNING_VOLCANO_ELEMENTS: [&str; 1] = ["lawa"];
+
+/// The element that is gas: the class's own word `dym`, "smoke".
+const SMOKE_ELEMENT: &str = "dym";
 
 /// The walls this level's physics asks of every mover: the records of the
 /// file its own `blokady=` entry names (`zar.blk` for ZARIA.01 — the

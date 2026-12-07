@@ -373,6 +373,26 @@ pub struct Creature {
 
     spawn: (f32, f32),
     bounds: (f32, f32),
+    /// The strip THIS record authored — the placement's own `bounds=`, or
+    /// the `x_start`/`x_end` of the `GEN_…` block that generated it, which
+    /// the cook carries as its `bounds=`. `None` when nothing authored a
+    /// strip for it. `keep_the_flock_in_the_view` re-times a one-way bird's
+    /// loop against the view but may never carry it past what its own
+    /// record drew a sky for: the user's law of 2026-12-07 on RAN.01's
+    /// stages, "after crown before stage with colorfoul lava birds should
+    /// stop appears" — and the level had already written that, twice: its
+    /// two west birds' strips END at x=12 250, a little before its first
+    /// crown at 12 760, and its three east birds' strips BEGIN at 16 200,
+    /// past the lava. Only the view-following flow ignored it, so a west
+    /// bird came back into the sky east of the crown. Cited, not dropped:
+    /// the flow was mine, the strip is the record's, and the record wins.
+    authored_bounds: Option<(f32, f32)>,
+    /// The x of the level's own end stage, for the ONE bird the level
+    /// placed itself rather than generated (`level_build::actors`): this
+    /// animal is out of the picture — not drawn, not met, not asked — until
+    /// the view comes past this line. `None` for every other animal in
+    /// every level.
+    end_guard_past: Option<f32>,
     scope: (f32, f32),
     /// Spot-loop water life: no patrol, no facing flips (see
     /// `is_swimmer`).
@@ -407,15 +427,55 @@ pub struct Creature {
     half_width: f32,
     top_off: f32,
 
+    /// STAGE ONE OF THE SKY (the user, 2026-12-07, at RAN.01): a
+    /// `GPTAK*` member — the word `ptaki.des`'s `GEN_RAN` generator
+    /// header writes for its birds — keeps ONE authored direction across
+    /// its strip: WEST, toward the balloon the level drives east; the
+    /// meeting is what the player steers around. The strip's west end
+    /// RE-ARMS the bird at its east end — a generator's flow, not the
+    /// patrol flip. What the group also writes (`time_no_move`,
+    /// `time_relax`, `time_rand`, `offset`, `direction`) exists nowhere
+    /// downstream of the cook (the film reading §C2 measured exactly
+    /// that), so the re-entry stands on the strip's own ends until those
+    /// fields are read. The records' `direction=1` sign — which nothing
+    /// decodes — is overruled by the user's word, cited here and never
+    /// dropped, and so are the strip's ends: they follow the player's
+    /// view (`keep_the_flock_in_the_view`, same date), not the authored
+    /// `x_start`/`x_end` box. What stays the record's is every
+    /// magnitude: the drive is the member's own `G` magnitude under its
+    /// own `T` cap, and the height and damage are its placement and
+    /// states, untouched.
+    oneway_west: bool,
+
+    /// Whether this animal's OWN states answer being hit with death
+    /// rather than a reel — see `from_placed` (RAN's `AC_ENEMY →
+    /// A_DEAD` birds). What the balloon's meet may do is this answer.
+    dies_when_met: bool,
+
     /// Life: the authored `energy=` (worm 20, spider 50, rhino 60 —
     /// the reference's PR-551 read that these placement properties ARE
     /// applied by the class property reader), spent by what the lion's
-    /// hits carry.
+    /// hits carry. `authored_hp` keeps that number beside it, so a body
+    /// the level's flow sends in again (`come_back_into_the_flock`)
+    /// starts with the life its record wrote, not with what it died on.
     hp: f32,
+    authored_hp: f32,
     /// What its own attack carries: the authored `damage=` (worm 10/15,
     /// spider 15, rhino 10 on ZARIA.01). Applied verbatim, exactly as
     /// the reference's PR-550 read does for the lion's own 22×16/10.
     damage: f32,
+    /// PAINTED SCENERY — this placement is one the level rides on a
+    /// parallax plane of its own (`rides_a_plane`), so it is drawn where
+    /// that plane carries it and it is part of the picture, not of the
+    /// melee: it takes nothing from anybody it is walked or flown into
+    /// (`attack_damage`). RAN.01's 184 cloud pictures of `chmury.des` are
+    /// the whole of what this marks in the shipped records; the user named
+    /// the law at them on 2026-12-07 ("clouds never hurts", and of the
+    /// level's first stage "only birds hurting"). Their authored
+    /// `damage=100` is cited here, not quietly dropped: it is a number the
+    /// engine now asks of nothing, because the level put those pictures
+    /// behind the sky it plays in, at the plane's slower pace.
+    painted_scenery: bool,
     /// `Alive` walks; `Hit` plays the authored `A_DOSTAL` (the `*_hit`
     /// sheets exist for every creature); `Dying` plays the authored
     /// `A_DEAD` once and asks to be removed when it ends.
@@ -726,6 +786,33 @@ impl Creature {
         }
         let spawn =
             if swimmer { (object.pos.left as f32, object.pos.top as f32) } else { spawn_pos(object, rest_frame.1) };
+        // The generator's own word-mark: `ptaki.des` places no birds, it
+        // GENERATES them — the `GEN_RAN` header and `GPTAK_RA` members —
+        // and the cook carries the strip and the physics and nothing of
+        // the aim (`objects.rs`, and the film reading §C2). Stage one of
+        // the sky reads that mark back: these birds fly one way, west,
+        // and their drive takes the magnitude the member states itself —
+        // a `GPTAK` record states force as its `G` pair (`G=20,0` on all
+        // five), which for a flying body is the walk's push, not a fall.
+        let oneway_west = object.kind.to_ascii_uppercase().starts_with("GPTAK");
+        let walk_force = phys.accel[0].abs().max(phys.gravity[0].abs());
+        // What being HIT does to this animal, read off its own states.
+        // Most animals key a reel to the enemy-hit words (`A_DOSTAL`,
+        // asked by `AC_ENEMY`/`AC_ENEMY_ATC`) and this engine plays that
+        // reel. RAN's members write no reel at all and key the SAME word
+        // to their death: `[A_ATAK] … AC_ENEMY → A_DEAD`, the burst of
+        // feathers the `gptak_ra_uj03`/`uj014`/`nowy03`/`drugi04` sheets
+        // draw in four or five rows. So a balloon that meets a bird ends
+        // it because the bird's record says a bird that is met dies
+        // (the user, 2026-12-07: "birds shouldnt block ballon, they have
+        // animation of death after hit"); and the wall of `chmury.des`
+        // is NOT ended, because all 184 cloud records write
+        // `transitions: []` — the level states nothing happens to a
+        // cloud, and it is the level that says so.
+        let dies_when_met = object
+            .anims
+            .iter()
+            .any(|anim| anim.transitions.iter().any(|(to, word)| word.starts_with("AC_ENEMY") && to == "A_DEAD"));
         Some(Self {
             src_index,
             centre: spawn.0,
@@ -735,8 +822,10 @@ impl Creature {
             facing: Facing::Left, // '-n' art's natural pose faces left
             spawn,
             bounds: (bounds[0] as f32, bounds[1] as f32),
+            authored_bounds: object.bounds.map(|[from, to]| (from as f32, to as f32)),
+            end_guard_past: None,
             scope: (scope_across, scope_down),
-            accel: phys.accel[0],
+            accel: if oneway_west { walk_force } else { phys.accel[0] },
             cap: phys.cap[0],
             gravity: phys.gravity[1],
             dead_gravity: dead_anim
@@ -757,10 +846,14 @@ impl Creature {
             left_ground: None,
             swimmer,
             dir: -1.0,
+            oneway_west,
+            dies_when_met,
             half_width: ((rest_frame.0 - 16) / 2).max(8) as f32,
             top_off: (rest_frame.1 - 4).max(8) as f32,
             hp: object.energy.unwrap_or(20) as f32,
+            authored_hp: object.energy.unwrap_or(20) as f32,
             damage: object.damage.unwrap_or(0) as f32,
+            painted_scenery: false,
             phase: Phase::Alive,
             phase_seconds: 0.0,
             hit_budget: BlowBudget::OPEN,
@@ -981,9 +1074,26 @@ impl Creature {
 
     /// What its own attack would take off the lion: the authored
     /// `damage=`, verbatim. Zero for a creature the level gave none,
-    /// which is the same as not attacking at all.
+    /// which is the same as not attacking at all — and zero for one the
+    /// level painted on a drifting plane, which is scenery
+    /// ([`Creature::sit_in_the_picture`]).
     pub fn attack_damage(&self) -> f32 {
-        self.damage
+        if self.painted_scenery { 0.0 } else { self.damage }
+    }
+
+    /// The level rode this placement onto one of its parallax planes
+    /// (`rides_a_plane`): it goes on being drawn, at the plane's own
+    /// pace, and from here on it hurts nobody. Asked at the read, once,
+    /// because it is a fact about the level's records and not about any
+    /// one meet.
+    pub fn sit_in_the_picture(&mut self) {
+        self.painted_scenery = true;
+    }
+
+    /// Whether the level put this one in its picture rather than its
+    /// melee — the question the load's log answers by count.
+    pub fn is_painted_scenery(&self) -> bool {
+        self.painted_scenery
     }
 
     pub fn phase(&self) -> Phase {
@@ -1168,7 +1278,108 @@ impl Creature {
     /// he is touching it, and an animal he has just struck is in its
     /// `A_DOSTAL` or its `A_DEAD` and answers nothing.
     pub fn bites_on_contact(&self) -> bool {
-        self.atk_anim.is_none() && self.damage > 0.0
+        self.atk_anim.is_none() && self.attack_damage() > 0.0
+    }
+
+    /// Whether this animal's record answers being hit with its own
+    /// death. Only the meet law asks it (see `from_placed`, and
+    /// `combat`'s balloon meet); an animal that writes a reel keeps the
+    /// reel, and one that writes neither is answered nothing.
+    pub fn dies_when_met(&self) -> bool {
+        self.dies_when_met
+    }
+
+    /// Whether this animal is the generator's one-way bird — the kind
+    /// whose flow runs between the SCREEN's edges, and whose meet the
+    /// balloon ends (`keep_the_flock_in_the_view`, the user, 2026-12-07).
+    pub(crate) fn flies_the_screen(&self) -> bool {
+        self.oneway_west
+    }
+
+    /// The bird's strip follows the view — WITHIN the strip its own record
+    /// authored. Its west end is just past the view's left edge — where the
+    /// bird disappears — and its east end the line it comes back in behind,
+    /// one view width per member of the flock away from the next one's. The
+    /// walk and the re-entry are then one law: the walk reaches the west
+    /// end, the strip sends the bird to the east end, and the view says
+    /// where those ends are. The bird's authored height and drive are kept.
+    ///
+    /// The authored strip outranks the view's sky, and it is what keeps the
+    /// level's stages apart (`Creature::authored_bounds`, the user,
+    /// 2026-12-07: "after crown before stage with colorfoul lava birds
+    /// should stop appears"). Nothing was invented for that: the strip is
+    /// `PTAKI.DES`'s own `x_start`/`x_end`, and the level's two west birds
+    /// end theirs at x=12 250 — a little before its first crown at 12 760 —
+    /// while its three east birds begin theirs at 16 200, past the lava.
+    /// Only my view-following flow ignored it, so a west bird came back
+    /// into the sky east of the crown. An authored strip NARROWER than one
+    /// screen is the level's own, and the bird is not given a sky wider
+    /// than that.
+    pub(crate) fn fly_between(&mut self, mut west_end: f32, mut east_end: f32) {
+        if let Some((from, to)) = self.authored_bounds.filter(|s| s.1 > s.0) {
+            west_end = west_end.max(from);
+            east_end = east_end.min(to);
+            if east_end <= west_end {
+                // None of this bird's authored strip is in the sky the view
+                // is asking it to fly: its record keeps it, and it walks the
+                // strip it was given instead of a loop of the view's.
+                self.bounds = (from, to);
+                return;
+            }
+        }
+        self.bounds = (west_end, east_end);
+    }
+
+    /// The level placed THIS bird itself — it is its end guard, not one of
+    /// its flocks — and the load named the line its end stage begins at
+    /// (`level_build::actors`, the user, 2026-12-07: "yellow bird should
+    /// appears at the end and it is boss shouldnt appears before").
+    pub(crate) fn guard_the_end_stage(&mut self, line: f32) {
+        self.end_guard_past = Some(line);
+    }
+
+    /// Whether this animal is in the level at all, given how far the view
+    /// has come: everything is, except a level's own end guard before its
+    /// end stage. Asked at the draw, at the meet and in the flock flow, so
+    /// a held-out bird is neither seen nor felt nor re-armed.
+    pub(crate) fn in_the_picture(&self, view_left: f32) -> bool {
+        self.end_guard_past.is_none_or(|line| view_left >= line)
+    }
+
+    /// Whether this animal is the level's own end guard — said by the load's
+    /// log, which has to answer why the level's yellow bird is not in its
+    /// sky for the first 25 600 px of it.
+    pub(crate) fn is_end_guard(&self) -> bool {
+        self.end_guard_past.is_some()
+    }
+
+    /// The line the level named for its own end stage, for the log.
+    pub(crate) fn the_end_stage_named(&self) -> f32 {
+        self.end_guard_past.unwrap_or(0.0)
+    }
+
+    /// The flow's own re-entry: a sky bird whose `A_DEAD` rows have run
+    /// is wound back to its fly state, given the life its record wrote,
+    /// and set down at the line the flock comes in behind
+    /// (`keep_the_flock_in_the_view`, the user, 2026-12-07). Its height
+    /// is its own; the death's fall is not, so the body is put back at
+    /// the height it was placed at.
+    pub(crate) fn come_back_into_the_flock(&mut self, arm_line: f32) {
+        self.phase = Phase::Alive;
+        self.phase_seconds = 0.0;
+        self.hp = self.authored_hp;
+        self.hit_cd = 0.0;
+        self.pending_hit = None;
+        self.attacking = false;
+        self.attack_timer = 0.0;
+        self.left_ground = None;
+        self.entry = 0;
+        self.centre = arm_line;
+        self.foot_line = self.spawn.1;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
+        self.dir = -1.0;
+        self.facing = Facing::Left;
     }
 
     /// Whether this animal's body is one he is held off by — which the
@@ -1710,14 +1921,28 @@ impl Creature {
         // gesture takes when it opens.
         let still = self.cap == 0.0;
         let mut dir = if self.swimmer || still { 0.0 } else { self.dir };
-        if !self.swimmer && !still && self.centre <= self.bounds.0 {
+        if self.oneway_west {
+            // STAGE ONE OF THE SKY (the user, 2026-12-07): the
+            // generator's birds do not turn at the ends of their strip —
+            // they cross it, west into the oncoming balloon, and the
+            // strip's west end re-arms the next pass at its east end.
+            // The strip itself is the player's view, not the authored
+            // `x_start`/`x_end` box: `keep_the_flock_in_the_view`
+            // re-points it every tick.
+            dir = -1.0;
+        } else if !self.swimmer && !still && self.centre <= self.bounds.0 {
             dir = 1.0;
         } else if !self.swimmer && !still && self.centre >= self.bounds.1 {
             dir = -1.0;
         }
         if self.attacking || self.phase != Phase::Alive {
             dir = 0.0;
-        } else if noticed {
+        } else if noticed && !self.oneway_west {
+            // Notice turns a patrol toward the lion. It does NOT turn a
+            // generator's bird: its flow is the point of the sky stage —
+            // it comes at the balloon from ahead, and turning east the
+            // moment the balloon came into its scope would send it away
+            // (the user, 2026-12-07: birds fly against the player).
             dir = (lion.0 - self.centre).signum();
         }
         if dir != 0.0 {
@@ -1745,8 +1970,19 @@ impl Creature {
             self.speed_across = -self.speed_across;
         }
         self.speed_across = approach(self.speed_across, dir * self.cap, self.accel * dt);
-        self.centre = (self.centre + self.speed_across * dt).clamp(self.bounds.0, self.bounds.1);
-        self.moved += (self.centre - prev_centre).abs();
+        let next = self.centre + self.speed_across * dt;
+        if self.oneway_west && next <= self.bounds.0 {
+            // The strip re-arms the bird at its own far end — the
+            // generator's flow the `time_*`/`offset` rows would clock if
+            // anything downstream read them (nothing does; §C2). The
+            // flight's own distance feeds `moved` up to the west end and
+            // no further: the re-entry is a new bird, not a jump.
+            self.moved += (self.bounds.0 - prev_centre).abs();
+            self.centre = self.bounds.1;
+        } else {
+            self.centre = next.clamp(self.bounds.0, self.bounds.1);
+            self.moved += (self.centre - prev_centre).abs();
+        }
     }
 
     /// Vertical: only for creatures the script grounds (a CHECK_LN
@@ -1938,6 +2174,114 @@ pub(crate) fn words_at(anim: Option<&ObjectAnim>) -> Vec<(f32, String)> {
             .collect()
     })
     .unwrap_or_default()
+}
+
+/// STAGE ONE OF THE SKY (the user, 2026-12-07, at RAN.01): "birds
+/// should came from behind right edge of screen and came to the left …
+/// if lion not hit them should disappear after left edge of screen".
+/// The generator's flock flies between the SCREEN's edges, not the
+/// level's: every bird's beat is one screen wide, and the first screen is
+/// the view itself — the bird enters behind the view's right edge, crosses
+/// the picture, and is gone past its left edge, where its own beat re-arms
+/// it behind the right edge again. The rest of the flock waits one screen
+/// further east each, crossing a sky of its own width in the same time, so
+/// the birds arrive one at a time.
+///
+/// RECORDS OVERIDDEN, cited and not dropped: `ptaki.des` writes a
+/// `GEN_RAN` strip per member (`x_start=0 x_end=12250` for one,
+/// `x_start=16200 x_end=28600` for another) and puts ALL FIVE members at
+/// the same authored post, (200,200); what would separate them — the
+/// group's `offset=`/`time_rand=`/`time_relax=` words — is read by nothing
+/// downstream of the cook (the film reading §C2). The strip's ends here are
+/// the player's screens, and the spacing is measured: banded only by their
+/// ends, the five birds flew in as a flock and the ride met five of them
+/// in three seconds (2026-12-07), which is a wall, not a stage. The bird's
+/// height, its `G`/`T` drive, its `damage=20` and its states stay the
+/// record's.
+///
+/// A beaten bird comes back with the flow. `combat::answer_the_levels_
+/// endings` leaves the sky's birds in the level, and when its `A_DEAD`
+/// rows have
+/// run this function winds it back to its fly state at the line the
+/// flock enters on. The word `GEN_RAN` is a generator's word: five
+/// individuals spent in one pass is what a placement list would read as,
+/// not that.
+pub(crate) fn keep_the_flock_in_the_view(creatures: &mut [Creature], view: (f32, f32), world_width: f32) {
+    let (left, right) = view;
+    let width = right - left;
+    if width <= 0.0 {
+        return;
+    }
+    let flock = creatures
+        .iter_mut()
+        .filter(|creature| !creature.is_end_guard() && creature.flies_the_screen() && creature.in_the_picture(left))
+        .enumerate();
+    for (rank, creature) in flock {
+        // The bird's own body, plus the margin that keeps it clear of
+        // the picture's edge at both ends of its loop.
+        let body = 2.0 * creature.half_width + 8.0;
+        // THE FLOCK'S SKY, ONE SCREEN PER MEMBER: the first member's beat
+        // is the view itself, and every member after it waits a screen
+        // further east, crossing a sky of its own width in the same time.
+        // That is what separates birds the records put at one and the same
+        // authored post — measured on the shipped records before this
+        // spacing (2026-12-07): banded only by their ends, all five flew
+        // in together and the ride met five of them in three seconds,
+        // which spends a 100-point shell before the first crown. One bird
+        // at a time, in reach of the up and down keys, is a stage to fly.
+        let slot = width + 2.0 * body;
+        let west_end = left - body + rank as f32 * slot;
+        let east_end = west_end + slot;
+        if east_end > world_width {
+            // A level narrower than the flock's whole sky keeps its own
+            // records: this flow never crowds a bird into the level's edge.
+            continue;
+        }
+        creature.fly_between(west_end, east_end);
+        // The flow's own ends, answered at this tick's lines: the west
+        // end is where the bird left the picture, the east end is the
+        // line it comes back in behind. (The walk's strip rule would
+        // re-arm at the line as of the last tick, which the view has
+        // already moved past, and a bird west of its own slot's line is
+        // not on its way to anyone.)
+        if creature.centre <= west_end || creature.centre > east_end {
+            creature.centre = east_end;
+        }
+        if creature.dying_finished() {
+            creature.come_back_into_the_flock(east_end);
+        }
+    }
+
+    // THE LEVEL'S OWN END GUARD, AT ITS STAGE: one bird, and the one bird
+    // the flock's spacing has no part in — it is not a member of a flock
+    // and it was authored no strip, so the sky it is given is the arena,
+    // which at that point is everything the level has left of the view
+    // (the user, 2026-12-07: "yellow bird should appears at the end and
+    // it is boss shouldnt appears before"). It is asked after the flock on
+    // purpose: a member of a flock waits a screen further east than the
+    // one before it, and a guard put at the back of that line would stand
+    // outside a world narrower than the flock's whole sky — measured at
+    // the RAN.01 arena, where the east flock's slots run past the level's
+    // own edge (2026-12-07). Its ends are the view, kept inside the
+    // level's edge: the boss is seen, not crowded out of the map.
+    for creature in creatures.iter_mut() {
+        if !creature.is_end_guard() || !creature.in_the_picture(left) {
+            continue;
+        }
+        let body = 2.0 * creature.half_width + 8.0;
+        let (west_end, east_end) = (left - body, right + body);
+        let east_end = east_end.min(world_width);
+        if west_end >= east_end {
+            continue;
+        }
+        creature.fly_between(west_end, east_end);
+        if creature.centre <= west_end || creature.centre > east_end {
+            creature.centre = east_end;
+        }
+        if creature.dying_finished() {
+            creature.come_back_into_the_flock(east_end);
+        }
+    }
 }
 
 #[cfg(test)]

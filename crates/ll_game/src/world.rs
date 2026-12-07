@@ -110,6 +110,18 @@ pub(crate) struct World {
     /// the_mount_he_owns`). `None` for every lion whose record placed
     /// nothing — which is every lion but RAN's.
     pub(crate) balloon_mount: Option<usize>,
+    /// The height a level that opens ON its balloon opens him at: the
+    /// line the level hangs its own balloons at (`level_build::
+    /// the_line_the_levels_balloons_hang_at` — RAN.01's `BAL` at
+    /// (3424,252)). CITED OVERRIDE, stage one of the sky (the user,
+    /// 2026-12-07): `lewran.des`'s own `pozycja=40,200` is a spot in
+    /// the cloud wall the level places there — its 184 `chmury.des`
+    /// members picture down to y=116 and the ride's box reaches 101 px
+    /// above his feet — so the stage would open by losing the balloon to
+    /// a cloud before the player has seen anything. The
+    /// level's own balloon art states the height instead; the x stays
+    /// the descriptor's. `None` for every level that places no balloon.
+    pub(crate) balloon_line: Option<f32>,
     /// The roof the ride answers to: the level's own `sufity=` lines as
     /// `(left, right, top)` — RAN.01's single `20,100,28800` (the
     /// RAN.01 census answer 5, "the ride's roof is the level's own").
@@ -287,6 +299,22 @@ pub(crate) struct World {
     /// Living creatures (bounds + BY_X physics placements), in manifest
     /// order of `src_index`.
     pub(crate) creatures: Vec<Creature>,
+    /// The volcano placements whose machine STANDS while it is quiet — the
+    /// geysers and the rock of `level_build::the_volcanoes` — with what
+    /// each rests at and whether its current eruption has burned anybody
+    /// (`combat::answer_the_volcanoes`). Empty for a level that places no
+    /// volcanoes, which is every level but the RAN ones.
+    pub(crate) volcanoes: Vec<crate::level_build::Volcano>,
+    /// The level's BURNING volcano placements — its `lawa` pictures, which
+    /// stop nobody and cost the class's authored `damage=` when a body
+    /// comes through an eruption of them (`combat::answer_the_volcanoes`).
+    pub(crate) lava: Vec<crate::level_build::Volcano>,
+    /// The level's volcano placements whose element is smoke (`dym`): no
+    /// kind of body, and drawn AFTER the figure, so a balloon that flies
+    /// into a plume is inside it and not in front of it (`present::
+    /// smoke_over_the_figure`, the user, 2026-12-07: "balloon with lion
+    /// should fly in back of smog/dym from volcanno not foreground").
+    pub(crate) volcano_smoke: Vec<usize>,
     /// `--no-creatures`: the launch left the level's animals out, so
     /// their placements draw nothing and no body of the engine has an
     /// animal to answer. A test word — it is never a property and never
@@ -414,6 +442,7 @@ impl World {
             walkman_song: None,
             balloon_ride: None,
             balloon_mount: None,
+            balloon_line: None,
             balloon_roof: Vec::new(),
             standing_for: 0.0,
             standing_cycle: 0.0,
@@ -468,6 +497,9 @@ impl World {
             object_anims: Vec::new(),
             object_owners: Vec::new(),
             creatures: Vec::new(),
+            volcanoes: Vec::new(),
+            lava: Vec::new(),
+            volcano_smoke: Vec::new(),
             no_creatures: false,
             waiting_creatures: Vec::new(),
             gadgets: Vec::new(),
@@ -514,6 +546,12 @@ impl World {
     /// has kept (`menu::kept_for`), or `Carry::default()` when nothing is
     /// brought. `--lives` outranks the lives it carries — a command's
     /// ask for one run is the stronger word.
+    // Named per the size ratchet (its 102 NLOC sit over the shared 100):
+    // this is the constructor clippy.toml and the note above say stays
+    // whole — the one place that says what a load is, in the order the
+    // records are asked. Its families' readings live in `world/`'s own
+    // child files; what remains here is the order itself.
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn load(args: &Args, launch: &Launch, renderer: &mut Renderer, carry: Carry) -> Result<Self> {
         // The run's own shape, the same for every level: the order the
         // properties resolve in, and the launch's asks for this run.
@@ -570,6 +608,43 @@ impl World {
         // are named apart from them.
 
         level_records::read_the_lions_rows(&mut wd, &level);
+        // STAGE ONE OF THE SKY (the user, 2026-12-07, at RAN.01): a
+        // level whose lion states author a balloon ride — measured over
+        // every bundle, only RAN's lion closes that chain — opens ON the
+        // balloon: the descriptor's x at the level's own balloon line,
+        // the flight driven by the engine on the record's own
+        // `[A_RIGHT_WUL]` numbers, the shell full. The record it overrules
+        // (the chain opens at a turned crown) is cited in
+        // `Lion::open_ride_in_air`, never dropped.
+        //
+        // ASKED ONLY OF A RUN THAT BEGINS AT THE DESCRIPTOR'S SPOT. A
+        // `--spawn` scenario names its own spot and begins ON FOOT at it:
+        // the hatch exists to skip the opening chain (`config::spawn_point`),
+        // and the opening ride IS this level's opening chain — a scenario
+        // that was handed a balloon at its spawn point could not walk to
+        // the crown it was spawned to test, and its own accepted routes
+        // (the chain, the far face on foot) stopped meaning anything. The
+        // chain a crown calls is how a scenario gets a balloon; the ride's
+        // records stay read and armed either way (`read_the_lions_rows`).
+        if let Some(kit) = wd.balloon_ride.clone().filter(|_| args.spawn.is_none()) {
+            let mount = wd
+                .balloon_mount
+                .and_then(|index| crate::object_picture_box(&level.manifest, &level.manifest.objects[index]));
+            // The height he opens at: the line the level hangs its own
+            // balloons at (`World::balloon_line`, which cites the
+            // descriptor `y` it stands over) — raised where that line
+            // stands inside the ground the level's own picture draws for
+            // this ride (`level_records::raise_the_opening_line_above_the_
+            // painted_ground`, which cites the record it overrules). Asked
+            // here, once, so the opening and the re-open at a death both
+            // stand on the corrected line: `read_the_lions_fight` marks the
+            // checkpoint from this same value.
+            level_records::raise_the_opening_line_above_the_painted_ground(&mut wd, &level, lion.centre);
+            if let Some(line) = wd.balloon_line {
+                lion.foot_line = line;
+            }
+            lion.open_ride_in_air(&kit, mount, &wd.balloon_roof);
+        }
         level_records::read_the_lions_tools(&mut wd, &level);
         level_records::read_the_lions_fight(&mut wd, &level);
         level_records::read_the_levels_props(&mut wd, args, &level);

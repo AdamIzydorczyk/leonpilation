@@ -247,6 +247,340 @@ each part carrying its own law comments. New parts read the SHAPES the records w
 only species-named branch left is the rhino's notice floor, taken at load like every other load-time reading (`run_anim_index`, `named_reactions`: state names resolve to indices there and once). A
 further kind needs a case only when its records break a shape, and that case belongs in the part whose law it answers. Structure only throughout: goldens and every route byte-identical across the split.
 
+## THE LEVEL'S VOLCANOES RUN THE STATE CHAINS THEIR OWN RECORDS WRITE
+
+(the user, 2026-12-07, at stage one of the sky: "volcanos should be
+solid" — and at the end of that level's second stage, the same day: "now
+its blocking at the end on lava from volcanno, but shouldn't, lava should
+be penetrable, but eruptions should be with some interval to not give
+demage every time and give oportunity to move without hurt". The second
+order reads the first: the machine is a body while it is the machine, and
+it is lava while it is throwing. Neither half quietly drops the other.)
+
+WHAT THE CLASS IS, the level says: `RAN.DES` writes
+`animacje=none,wulkany.des,dymy.des` — its animation lists are the
+volcanoes and the smokes — and the placements those two containers write
+are the class `DNGANI`. Measured over the cooked bundles on 2026-12-07:
+133 at `ran-01`, and 20 / 4 / 1 at `kara-07` / `tunga-11` / `kadmar2`
+(only `ran-01` of these is a listed level, and no other bundle this cook
+carries holds a volcano element at all — the whole of this law is inert in
+the other twelve). The class carries more than volcanoes, and the ELEMENT
+a placement's own states name says which it is
+— the sheet is the class and the element (`dngani_gejzer`), the element
+being the member `hd/ANIMACJE` names — so `level_build::the_volcanoes`
+asks that word and splits the class by it: `gejzer` and `kamole` (the
+geyser's column and the rock it throws) are the machines, and `lawa` —
+the colourful lava that runs in a channel — is the class's other half,
+what the machines throw; which of them stands and which never does is
+below. `dym` — "smoke", 102 of RAN.01's 133 — is no kind of body at all:
+gas is not a thing to fly into, and it is drawn over the figure it covers
+(§A LEVEL'S GAS IS DRAWN OVER WHAT IT COVERS). Neither do `niet1`/`niet2`,
+the 17 bats the census answered as animated decor (the RAN.01 census
+answer 4, which
+this law leaves exactly where it put them: looked at against the art the
+same day, `dngani_niet1`'s first frame is a 302×211 black block and its
+later rows a 76×69 bat, so an earlier reading of this very law called
+those placements volcano cones — a mistake of mine, not a reading of the
+records). At RAN.01 that is 9 machines (6 `gejzer`, 3 `kamole`),
+5 channels of `lawa`, and 119 pictures that stay nothing.
+`--no-creatures` leaves every volcano where it stands, because they are
+the level's ground and not its animals.
+
+CITED, NOT DROPPED: no `DNGANI` placement of any shipped bundle writes a
+`SOLID` word in any state, and none carries a `collision=` line — read
+literally, nothing here is a body at all. The order that overrides it is
+this engine's standing one, playability over the literal record
+(AGENTS.md invariants), and the same order the animal body law already
+states two sections up: a thing that stands on the level's ground is a
+body whatever its record wrote.
+
+ONE CLOCK FOR THE PICTURE AND THE BODY. A volcano is not a strip to
+loop: `wulkany.des` and `DYMY.DES` write these placements a CHAIN of art
+states with hand-offs — the geyser at (12 930,230) is `[A_RUN]`, four
+rows of 500 ms, `=AC_TIME→ [A_HIGH]`, eight rows of 500 ms, `=AC_TIME→`
+back; the lava channel at (14 459,281) adds `[A_MIDDLE]`, with a
+`K_GEN1` edge out of it. So the PHYSICS runs that chain: the load takes
+the placement's animation over from the draw (`world/level_records.rs`
+empties the animator slot), `combat::step_the_volcano_cycle` plays the
+rows at the milliseconds those rows were written in and follows the
+edges — `AC_TIME` is the state's own clock running out, the reading
+`gadgets` already runs for the level's trees, and `K_GEN1` is contact
+with the lion, asked at the meeting itself, which is what that key says
+it means (`ll_cook::manifest::ObjectAnim::transitions`) — and
+`present::volcano_sprite` draws the row it reached. The box the body
+answers and the picture on screen are always the same row of the same
+record: the player steers by what is standing. A state that names no
+timed hand-off keeps its last row, as `rows::Tempo::LegacyHold` means
+elsewhere.
+
+WHAT THE STATE IS TELLING, the level's own art says: `the_volcano` reads
+the TALLEST picture each state names; the state whose top is shortest is
+the placement's vent, its `cone`, and every state above that line is an
+eruption. Measured on the shipped bundle, 2026-12-07: a geyser is 49 px
+of cone against columns of 185…213, a lava channel 14 px against
+235, the thrown rock 14 px against 275 — and the cycles, summed from the
+rows' own milliseconds, run 6 s (geyser) to 11 s and 21.4 s (channels).
+So ONE question, for every placement of the class:
+
+- **AT ITS VENT** the machine stands: `gejzer` and `kamole` are faces of
+  the level's ground for a walk and a ride alike, on the same
+  `separate_from_body` the animals' bodies answer, with the same
+  exception (a surface at or under his feet is a thing he is above, not a
+  thing in his way) and no damage asked — the user chose a wall for those
+  in his first order, and three touches of scenery would empty a
+  100-point shell. `lawa` at its vent is a channel on the ground and
+  stops nobody: its own stage's word was that its lava is flown through.
+- **ERUPTING** it is lava, whatever its element was: `separate_from_body`
+  is never reached — that is the block the second order refused — the
+  drive keeps its line, and the class's authored `damage=33` is paid
+  through the same blow path every other damaging body pays
+  (`Lion::shell_blow` for a ride, `Lion::hit_from` on foot).
+
+AND ONE ERUPTION BURNS ONCE: the placement carries a `burned` word, set
+when a blow of its lands and cleared when it is back at its vent. A ride
+held inside a column pays for that eruption once and nothing more until
+the cone comes back; a ride that waits the eruption out, or crosses while
+the vent is showing, pays nothing at all. THE INTERVAL IS IN THE LEVEL,
+NOT IN THIS ENGINE: no timer, constant or tunable was added — the
+chain's own rows are the interval, and on the states whose record names
+`K_GEN1` the eruption that reached him ENDS at that touch
+(`combat::end_the_eruption_the_lion_ends`), so the record itself says a
+throw that landed is a throw spent. The accept anchors keep the
+arithmetic: `ran-01-sky` pays nine burns of 33 to fly the band at the
+column line — one per placement, the `kamole` at (13 463,290) twice
+because its 11 s of rows came round again — and `ran-01-ride-edge` pays
+six on the roof line; the ride that flies UNDER the band, below every
+placement's post, pays nothing.
+
+What this law still does NOT do: ask a blink. The hit-window keep-off in
+`push_lion_off_bodies` is about a body that is not there to hurt him; a
+face of the level's ground is not a thing his being briefly unhittable
+can undo, and letting him stand inside a volcano for a second of flicker
+is a picture, not a mercy. (`powers.takes_damage()` still gates the
+blow, as it does every other one, so two things meeting him in one tick
+are one price.)
+
+(Pinned, on the shipped records, by
+`combat::tests::the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt`
+and
+`combat::tests::the_levels_lava_is_no_wall_at_any_row_and_its_eruption_is_paid_once`
+— one geyser and one channel asked at both ends of their own ranges.)
+
+**THE FIRST LAYER IS THE WORLD'S GROUND — FOR A RIDE** (the same report,
+2026-12-07: "not all vulcanos are solid, all first layer should be
+solid", with the balloon standing inside a painted cone. The first half of
+that sentence is the section above; this is its second half, and it is
+the bigger one: RAN.01's mountains are not placements at all.)
+
+WHAT THE PICTURE IS, the records say: `RAN.DES` writes
+`warstwa=3,tlo,plan3,tlo,plan2,tlo,plan1` and `speed=39,40;85,66;100,100`
+— three layers, and the third of them stands still in the world at the
+world's own pace while the other two drift past. RAN.01's `plan1` is one
+3200×400 PNG tiled nine times across its 28 880 px. Measured against the
+descriptor's ground polylines, its **plate tops agree within ~2 px** (the
+median drawn top is y=307 against the walk line at ~314) — and its
+**cones stand above that line**: at 65.7% of the columns the picture is
+above the walk line, by a median 69 px and up to 217 px. The records
+author the plates and say nothing about the cones; the balloon was flying
+through them. Four cooked bundles carry such a layer — `plan1` at
+`ran-01`, `tunga-11`, `zaria-01`, `zaria-02`, each one full-height and
+pinned to the world at 100/100.
+
+WHAT THE LAW IS, and where it stops, is the user's own answer to the
+question the measurement raised, and its correction the same day
+(2026-12-07: "all first layer should be solid … solid on fly, on foot
+solid only platform to final boss fight at the end of level"): the
+painted field is a wall **for a ride**, everywhere in the level; a lion
+on foot keeps his level's recorded ground exactly as its polylines write
+it, and gains painted ground only over the level's last picture
+repetition — for RAN.01, its ninth and last 3200 px tile, from
+x=25 600, where the boss fight is. Measured first, that is the only
+answer that keeps the level walkable — the cones reach 217 px while the
+lion's own jump carries his feet 56 — and it keeps one rule in one
+place: a balloon is the only thing in this engine that flies through a
+picture of the world's ground, so that picture answers to the balloon.
+`combat::answer_the_painted_faces` is asked of every body, riding or on
+foot, and returns at once for anyone who is not riding; the walking
+lion's ground stays the level's polylines and nothing else — the picture
+lays no `GroundLine` anywhere, at its last tile or at any other
+(`layer_art::PaintedGround` carries faces for a ride and one line, its
+`end_stage`, for the level's own bird; §THE END STAGE'S GROUND IS THE
+LEVEL'S OWN).
+
+HOW THE PICTURE BECOMES BOXES is `layer_art`, at the load, from the same
+PNGs the renderer is handed — the one rule `rope_art` and `plant_art`
+already state for a rope's line and a branch's platform: the topmost ink
+row of every column, then columns joined into a wall while its drawn top
+stays within 8 px of itself. The wall takes the LOWEST row of its run, so
+it never stands higher than any part of the picture it covers; the worst
+case is a ride grazing 8 px into a flank it could see coming. Only a
+layer authored to follow the world at the world's own pace, and whose
+picture maps onto that world one pixel per pixel, is read at all — a
+drifting layer is scenery, and one placed by the renderer's cover rule
+would name a surface the player is not shown. Measured on the shipped
+bundle: 3 983 walls, the tallest top at y=187 where the picture's own
+highest ink row is y=182 — at or below the art, always, and never
+burying more than the 8 px. The walls are sorted by their tops and the
+meet asks them up to the ride's own foot line and no further, so a ride
+above the painted ground meets a handful of faces, not the map. Like the
+machines of the volcano class above at their vents, it asks no damage and
+no blink: what stops the ride is the rock, and `damage=` belongs to the
+meets of the
+bodies that are — the class's own lava, and the animals — which is what
+the section "PAINTED SCENERY TAKES NOTHING" below keeps apart.
+
+A FACE, NEVER A SHELF (the user's next word the same day: "baloon shoudnt
+can land, in first phase should be can to block but it can not say on the
+top of terrain"). Every one of these walls reaches the world's bottom, and
+`separate_from_body` answers a shallower side on the horizontal axis ONLY,
+so a painted cone can stop a ride and can never hold one up: the balloon
+is blocked, it is not parked. The opening of the level is where that bit
+of the law bit first — the level states the line a ride opens at (its
+west-most `BAL`, y=252) and its own picture stands the first cone above
+that line within 40 px, half a second of the ride's own drive: measured,
+the flight stopped at x=81. So the opening line is asked of the layer, not
+of the `BAL`: `world::level_records::raise_the_opening_line_above_the_
+painted_ground` takes the lowest line that meets no face across the screen
+the ride opens on — y=225 for RAN.01, which is inside the corridor the
+level's own two edges leave (the clouds' lowest box edge is y=116, the
+flying box is 100 px) — and that corrected line is what the checkpoint
+remembers, so a death puts the ride back at the same clear height. A level
+that draws no painted ground, or states no balloon line, keeps its own.
+(Pinned by `layer_art::tests::the_levels_painted_first_layer_stands_at_the_size_it_draws`,
+`layer_art::tests::the_ride_opens_above_the_ground_its_levels_picture_draws`,
+`layer_art::tests::the_last_repetition_is_the_levels_own_last_tile_of_picture`
+and, for the ride-not-on-foot half, by
+`combat::tests::the_painted_first_layer_blocks_a_ride_and_never_carries_it`.)
+
+CITED, NOT DROPPED: no `tlo` layer carries a `collision=` line anywhere in
+the original's records, and the ground polylines stop at the plates —
+read literally, these cones are scenery and a balloon may pass through
+them, which is what the build did. The order that overrides it is this
+engine's standing one, playability over the literal record (AGENTS.md
+invariants), the same order the two sections above state.
+
+## PAINTED SCENERY TAKES NOTHING, and one stage's danger is what its level puts in it
+
+(The user, 2026-12-07, at the sky stage: "clouds never hurts", and of
+RAN.01's first stage "only birds hurting". The whole sentence names both
+stages: "on first stage only birds hurting, on next stage volcanos with
+colorfoul lava" — and the second half is the volcano section above, whose
+`gejzer`/`lawa`/`kamole` bodies begin east of the first crown.)
+
+THE TEST IS THE PLANE, not a record's silence. A placement the level rides
+on one of its drifting parallax planes is part of its picture, not of its
+melee: `crate::rides_a_plane` already says which placements those are, for
+the renderer, and `level_build::actors` asks it once at the read and marks
+the animal `painted_scenery`. From there `Creature::attack_damage()` is
+zero, which is the single question every meet asks — `answer_their_blows`
+for a lion on foot, `answer_the_balloon_meet` for a ride — so a picture
+cannot bite, be paid for, or empty a shell; it is drawn where its plane
+carries it and nothing else. `bites_on_contact` asks the same number, so a
+picture is not even a body that is touched.
+
+WHY NOT "no `A_ATAK` state means harmless", which is the tempting rule and
+is wrong: measured over the twelve staged bundles, that test would disarm
+`ROZ_KOLC`, `ROBALE`, `SLIMAK`, `PANTERA`, `FOKA`, `RYBKA` and the bosses
+— every animal whose reach is its body and whose record writes no attack
+rows, which is most of what the accepted levels fight. The plane test
+touches exactly one set of placements in all of them: RAN.01's 184
+pictures of `chmury.des`, every one on `plan2` at 70/70 while every bird,
+volcano, crown, balloon and lion state of the level rides `plan1` at
+100/100. That is what the load's log says by count ("184 of the level's
+animals ride its drifting planes: painted scenery, they take nothing"), so
+a run through the cloud wall reads as one that knows the clouds are paint.
+
+CITED, NOT DROPPED: `chmury.des` authors each of those 184 placements
+`damage=100` and `energy=150`, and one of them is exactly the global
+balloon shell (`lion::RIDE_SHELL_ENERGY` = 100), so read literally the
+first five seconds of this sky end a life. What the level did with them —
+behind the sky it plays in, at its second plane's slower pace, in a wall
+184 deep — is what makes it scenery. The same order as the sections above
+(playability over the literal record), and the number is not hidden: it is
+in `docs/roadmap`'s census of the level, and `config/levels.ron`'s one
+section says what the first stage's cost is instead — the flock's
+authored 20 a blow, 660 of shell for the measured flight to the first
+crown (33 meets, the last of them at x=12 250 where the west pair's own
+strip ends), with this level's shell at 1000 for the 340 of room that
+leaves. (Pinned by
+`combat::tests::a_cloud_the_balloon_meets_is_paint_and_takes_nothing`.)
+
+## A LEVEL'S STAGES ARE WHAT ITS OWN RECORDS SEPARATE
+
+(The user, 2026-12-07, on the same level: "after crown before stage with
+colorfoul lava birds should stop appears"; "yellow bird should appears at
+the end and it is boss shouldnt appears before"; "lion should be on foot
+only on last stage with boss fight, it shouldnt have access to rest of map
+after that, if he leave boss fight platform should fall down"; "balloon
+with lion should fly in back of smog/dym from volcanno not foreground";
+"bird on touch should die and give demage to lion". None of it needed a
+new object invented: the level had written almost all of it and the engine
+was reading past it.)
+
+THE STRIP ITS RECORD AUTHORED OUTRANKS THE VIEW. `keep_the_flock_in_the_view`
+re-times a one-way bird's flight against what is on screen — that is what
+puts the birds in from the right edge and takes them out at the left. It
+may not carry a bird outside the strip its own record drew, which is the
+`x_start`/`x_end` of the `GEN_…` block that generated it, carried by the
+cook as `bounds=` (`Creature::authored_bounds`). Where the two do not
+overlap, the flock simply has no sky in that view. RAN.01 wrote its own
+stage break with those numbers — its two west birds end their strip at
+x=12 250, a little before its first crown at 12 760, and its three east
+birds begin theirs at 16 200, past the colourful lava — and only my
+view-following flow ignored it, so a west bird came back into the sky east
+of the crown. The record wins.
+
+THE LEVEL'S OWN BIRD IS ITS END GUARD. A bird of the `SEP` class that no
+generator authored a strip for — the level placed it itself, once — is
+held out of its picture until the view reaches the level's END STAGE: the
+line where the level's first-layer picture begins its last whole
+repetition (`layer_art::the_last_repetition`, asked at the read by
+`level_build::actors`, carried as `Creature::guard_the_end_stage`, and
+said by name at the load, because a level whose boss is missing from its
+sky has to say why). Held out means out of the level at that point: one
+line, `Creature::in_the_picture(view_left)`, is what the draw, the flock's
+flow, the animal's own step and throw, the lion's blade and armor, the
+bodies in his way and a thrown fruit all ask, so a guard that is not in
+the picture neither flies nor fights nor is hit. (That one line answers
+`true` for every animal but a level's own end guard, which is why no other
+level's picture or fight moved.) From its line it is in the level with the
+one sky it was never authored: the arena, which at that point is the view
+(`keep_the_flock_in_the_view` takes a bird with no strip of its record's
+in from behind the right edge — the same law as the level's flocks, at the
+level's end). Measured over the staged bundles this is one placement:
+ZARIA.01, ZARIA.02 and TUNGA2.12 all author strips for theirs, and no
+level but RAN.01 has an end stage at all. (Pinned by
+`creatures::tests::a_levels_own_bird_is_out_of_its_picture_until_its_end_-
+stage`.)
+
+THE END STAGE'S GROUND IS THE LEVEL'S OWN, AND THE PAINTED LAYER LAYS NO
+GROUND ANYWHERE. An earlier reading of the same words laid the picture's
+tops as walking ground east of that line — 1 926 fragments of cone flank,
+and a lion strolling the whole of the level's art. That was wrong and is
+superseded: `PaintedGround` carries `end_stage` (a line, for the end guard
+and the log) and `for_a_ride` (faces, asked of a ride only) and lays no
+`GroundLine` for anybody. What the level's `ran.plt` records east of
+x=25 600 are — 17 lines, two of them 500 px of authored plate — is the
+arena; the lion stands there because the level drew a floor there, not
+because its wallpaper has edges. (Pinned by
+`layer_art::tests::the_painted_layer_lays_no_ground_for_a_lion_anywhere`.)
+
+THE MEET ON FOOT IS THE SAME MEET. An animal whose own states answer being
+met with its death is ended by the lion's body coming into it exactly as
+it is ended by the whole balloon: one rule, one event, walking or riding
+(`answer_the_meets_on_foot`), and paid on the same window and the same
+budget every other blow spends (`answer_blow`), so the animal's own
+gesture is never a second price for one meeting. What ends the animal is
+read from ITS record (`Creature::dies_when_met`), never from a kind list.
+
+A LEVEL'S GAS IS DRAWN OVER WHAT IT COVERS. The `dym` pictures are not
+behind the figure they hide — they are what the air there IS, so a balloon
+that flies into a plume is seen inside it. The draw order is the level's
+art, the figure, the gas, then the interface, which is never behind
+anything (`present::gas_sprites`). The element word is the discriminator,
+and the gas asks no body anywhere. (Pinned by the element counts in
+`combat::tests::the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt`.)
+
 ## Palms are platforms, and physics boxes mirror with the art
 
 Palms (`PALMA`) are plain platforms, exactly as the original authored them: each placement carries
@@ -612,7 +946,123 @@ and the PR-536 energy gate would make a ride that cannot end
 unplayable; the heal still answers wherever it can. A blow does not
 interrupt the ride (its counters tick, its cost is paid, no hit pose is
 drawn over the balloon) and death outranks it (the deflation runs
-above `step_ride`, the respawn drops the ride).
+above `step_ride`, the respawn drops the ride). A ride **the level
+opened** is a second case, cited against the same record: nothing in the
+lane takes that balloon away — a `BAL` placement it flies past is not met
+at all (`Lion::ride_driven`), because the drive has endings of its own
+(its shell, the level's edge) and the first pickup, at (3424,252), ended
+the flight 9.3 km short of the first crown. The pop stays the way a
+*crown-called* ride ends: it is the only ending that chain writes.
+
+**The meet, and what it does to the animal on the other side** (the
+user, 2026-12-07: "all ballon must be hitable", "birds shouldnt block
+ballon, they have animation of death after hit"). While a balloon carries
+him, bodies are met by `combat::answer_the_balloon_meet`, not through the
+animal's own gesture — `answer_their_blows` asks nothing of a riding
+lion, since a bird that never chose to attack would otherwise be
+unhittable, and its bite would be a second payment for one touch. The
+meet is the whole balloon's box against the body as it stands, and all
+three of its answers come from records:
+
+- the SHELL pays the member's authored `damage=` (never his energy;
+  `Lion::shell_blow`, the same grace window, one payment per continuous
+  touch);
+- what being hit does to the animal is what ITS OWN states say: a member
+  whose states answer an `AC_ENEMY…` word with its `A_DEAD` is ended by
+  the meet and plays those rows (`Creature::dies_when_met` — all five
+  `ptaki.des` birds, the feather burst their `gptak_ra_uj03`/`_uj014`/
+  `_nowy03`/`_drugi04` sheets draw), while one that writes a reel keeps
+  the reel and one that writes nothing — all 184 clouds, `transitions:
+  []` — is answered nothing and hangs where the level put it;
+- and no body is ever a wall to the ride: `push_lion_off_bodies` asks
+  nothing of a riding lion, so a bird's body neither stops the drive nor
+  shoves it off its line.
+
+**STAGE ONE OF THE SKY — the level opens the ride itself** (the user,
+2026-12-07; playability over the literal record-reading, AGENTS.md
+invariants). A level whose lion states author a balloon ride — measured
+over every bundle, only RAN.01's do — opens ON the balloon:
+`world::load` calls `Lion::open_ride_in_air`, and `step_deflation`
+re-opens that ride at the marked spot when the next life's deflation
+ends. The spot is the descriptor's x at **the line the level hangs its
+own balloons at** (`level_build::the_line_the_levels_balloons_hang_at`:
+the west-most placement of the balloon class — RAN's `BAL` at (3424,252)).
+CITED OVERRIDE: its `pozycja=40,200` is a point inside the cloud wall the
+level places there — `chmury.des`'s 184 members picture down to y=116 and
+the ride's box reaches 100 px above his feet — so the stage would open by
+losing the balloon to a cloud the player has not seen yet; measured on the
+same keys, 252 clears that wall by 34 px and the ground under it by 46.
+The records this overrides are cited, not dropped: RAN's chain opens the
+ride at a turned crown, walked to at `[A_GO_TO_BALON]`; §ON FILM Q1 (2026-12-07) first
+kept that opening — and BOTH recordings' first frames show the balloon
+aloft, §C1 argued the walk is the west half's design. The user's word
+settles it: the sky is the level, its first stage flown from the start
+(birds west-bound to meet you, up/down yours, the first `KORONA` your
+checkpoint), and the walked chain stays exactly where the records put
+it — as the way a *crown-called* ride opens. A `--spawn` scenario is the
+other half of one rule, not an exception to it: that flag names a spot
+precisely to skip the opening chain, and for this level the opening chain
+IS the ride — so a scenario begins on foot where it says, the chain still
+read and armed for the crown that calls it, and the balloon line moves
+nothing it named. Pinned together by
+`opening_flow::the_opening_ride_belongs_to_the_opening_not_to_the_level`.
+What the driven ride runs by is still only the records: the drive is
+`[A_RIGHT_WUL]`'s `F=1000,0` under its own `T=90`, asked by the engine
+instead of by `K_FWD` (a driven ride's `K_FWD`/`K_BKWD` gates are closed
+— up/down only; the transitions stay in the kit), and a driven climb or
+dive keeps that same forward line under `[A_UP_WUL]`/`[A_DOWN_WUL]`'s
+own caps. A ride *called from the crown* keeps the four keys.
+**The hit surface of the ride is the whole balloon with the lion under
+it, and what a blow spends is the balloon's shell** — his own energy
+keeps what it had (the user, 2026-12-07): `Lion::shell_blow` keeps
+`hit_from`'s window law (same grace floor, same blink, no hit pose, and
+no throw-back: the flight's own states ARE its physics) and writes to
+the shell ledger, capacity `ride_shell_energy` (100, the same scale as
+every authored `damage=`: a cloud's one touch is one shell, the birds'
+20s are five). An empty shell answers the life law — `answer_the_balloon_-
+meet` spends it, at the spot he marked — and the driven ride re-opens
+there: what the
+recordings show of this level (land, lose the balloon, be flying again
+seconds later, §Q2). A set-down ends a driven ride like any ride: from
+the ground up, the crown's chain answers again.
+
+**THE CUT OF A SPENT LIFE ENDS TWO WAYS, AND THE SKY IS OWED BACK AT
+BOTH** (the user, 2026-12-07, at the same stage: "after death lion is not
+in baloon"). The state's own record writes both exits — its rows running
+out, and `A_DEAD(33)=|K_ANY`, any key at all — so
+`Lion::the_sky_is_paid_back` is the one place the owed ride is paid, and
+it is called at the end of the rows (`step_deflation`), at the end a key
+takes (`skip_deflation`), and at once when the level carries no rows to
+run (`start_deflating` with no ticks). Measured on the level: every
+scripted route re-opened the ride — a `--steps` run touches no key while
+the cut runs — and the one played run, a player still holding up or down
+or answering the black screen with the very key the record invites, kept
+him on foot at the spot he marked. Paying the sky at one of the two ends
+was a law that held only for the runs that never answered the record's own
+way out, which is not one rule applied the same way in every case that
+meets it. Pinned by
+`lion::tests::a_cut_skipped_with_a_key_still_ends_in_the_sky` and
+`lion::tests::a_life_with_no_rows_to_deflate_gives_the_sky_back_at_once`;
+the rows' own end was already held by
+`lion::tests::the_driven_ride_reopens_at_the_spot_he_marked`, and
+`combat::tests::a_cloud_the_balloon_meets_stands_because_its_record_answers_nothing`
+now asks the meet and the cut apart, so the life law and the owe-back stay
+separate claims.
+And the level's generated birds fly: `ptaki.des` GENERATES five
+`GPTAK_RA` under `GEN_RAN` headers (strips `0..12250` and `16200..28600`
+— the level's own halves; §C2 read the fields and the cook carries the
+strip and the physics) — a `GPTAK*` body crosses its strip WEST, into
+the oncoming balloon, and its strip re-arms it at the far end; the
+group's `direction`/`offset`/`time_*` have no reading downstream and are
+cited at the law (sign: the user's word; magnitude: the member's stated
+`G=20` under its stated `T=5`). Pinned by `lion::tests::the_level_opens_on_the_balloon_and_the_balloon_drives_itself`,
+`…a_blow_on_the_ride_spends_the_shell_not_the_lion`,
+`…the_driven_ride_reopens_at_the_spot_he_marked`,
+`creatures::tests::the_generators_birds_cross_their_strip_west_and_re_enter_at_its_far_end`,
+and `combat::tests::the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death`
+— asked on the shipped bundle, box by box, with the ride's own line
+unchanged — and its other half,
+`combat::tests::a_cloud_the_balloon_meets_stands_because_its_record_answers_nothing`.
 
 **The ride is a cycle, not a run** (the film reading,
 docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, Q2, 2026-12-07).
@@ -654,6 +1104,22 @@ the picture unchanged. The body box is drawn from the same sheet, so
 the physics box and the picture cannot disagree about what he is
 wearing. (Pinned by
 `lion::tests::the_states_of_the_ride_name_their_own_pictures_and_the_bundle_has_them`.)
+
+**THE CUT OF A SPENT LIFE DRAWS THE SHEET THE DYING STATE NAMES** (the
+user, 2026-12-07, at stage one of the sky: "after death should appears
+animation of death dedicated for this map"). A life is paid for with the
+level's lion script's `A_DEAD` rows, and those rows are numbers in one
+sheet, so the sheet is part of the record of the picture: `present::death_-
+screen_sprites` asks the sheet the death `StateTimeline` itself names and
+falls back to a sheet called `death` only when that ask answers nothing —
+the same order `playback::find_timeline` keeps. Measured over the shipped
+bundles: ZARIA's lion states name their `death` sheet themselves, so
+asking the record moves nothing there; RAN.01 writes `A_DEAD`/`A_DEAD1` on
+`uj05_1` — its own balloon-burst with the lion in it, 64 rows — and carries
+no sheet called `death` at all (its `death.mod` is a tune, not a sheet), so
+on the level that asked for its death animation the cut was a black screen
+with nothing on it. Pinned by
+`present::tests::the_deflation_blacks_out_before_its_cut_and_a_placement_asks_its_rest_frame`.
 
 ## A name names its role, not its letter
 

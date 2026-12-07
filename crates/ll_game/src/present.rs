@@ -10,7 +10,8 @@
 //! The frame ASSEMBLY came here too (2026-12-01):
 //! the picture half of a frame — `build_frame` and its sprite passes
 //! (`backdrop_sprites`, `placement_sprites`, `air_and_ground_sprites`,
-//! `figure_and_interface`), the lion's animator and its sheet-reading
+//! `figure`, `gas_sprites`, `interface` — in that order, which IS the
+//! draw order), the lion's animator and its sheet-reading
 //! rules (`lion_playback`, `set_lion_playback`, `lion_sheet_name`,
 //! `lion_sheet`, `lion_body`, `row_art_state`), and the parallax maths
 //! (`backdrop_tiles`, `backdrop_anchor`, `plane_shift`). They sit as an
@@ -77,6 +78,19 @@ pub(crate) fn object_sprite(
     mirrored: bool,
 ) -> Option<Sprite> {
     object_state_sprite(level, object, 0, frame_index, mirrored)
+}
+
+/// A volcano, drawn at the row its own state chain has reached — a chain
+/// the PHYSICS runs, because the body a player steers by and the picture
+/// they see must be the same row of the same record
+/// (`combat::step_the_volcano_cycle`). Nothing here advances a clock.
+pub(crate) fn volcano_sprite(
+    level: &LevelAssets,
+    object: &PlacedObject,
+    volcano: &crate::level_build::Volcano,
+) -> Option<Sprite> {
+    let (state_index, frame_index, mirrored) = volcano.shown_picture(object)?;
+    object_state_sprite(level, object, state_index, frame_index, mirrored)
 }
 
 /// An object that rides one of the level's parallax planes, drawn where
@@ -903,6 +917,7 @@ pub(crate) fn deflation_way_in_seconds(rows: &[(usize, u32)]) -> f32 {
 pub(crate) fn death_screen_sprites(
     level: &assets::LevelAssets,
     black: Option<TexId>,
+    state_sheet: &str,
     rows: &[(usize, u32)],
     row: usize,
     elapsed: f32,
@@ -919,9 +934,27 @@ pub(crate) fn death_screen_sprites(
             mode: SpriteMode::Normal,
         });
     }
-    let (Some(tex), Some(sheet)) =
-        (level.sheets.get("death").copied(), level.manifest.sheets.iter().find(|sheet| sheet.name == "death"))
+    // THE CUT DRAWS THE ART THE DYING STATE'S OWN RECORD NAMES (the user,
+    // 2026-12-07, at RAN.01: "after death should appears animation of
+    // death dedicated for this map"). A life is paid for with the level's
+    // lion script's `A_DEAD` rows, and those rows are numbers in a sheet —
+    // the sheet the record itself names is the only place they are the
+    // pictures they are. Measured over the shipped bundles: ZARIA's lion
+    // states name their `death` sheet themselves, so asking the record
+    // moves nothing there; RAN.01's lion writes `A_DEAD`/`A_DEAD1` on `uj05_1`
+    // — its own balloon-burst, 64 rows — and carries no sheet called
+    // `death` at all, so on the level that asked for its death animation
+    // the cut was a black screen with nothing on it. A sheet named `death`
+    // stays the second ask: it is what a record that names no state falls
+    // back to (`playback::find_timeline`'s own order, kept here as the
+    // fallback it is).
+    let Some(sheet) = [state_sheet, "death"]
+        .into_iter()
+        .find_map(|wanted| level.manifest.sheets.iter().find(|candidate| candidate.name == wanted))
     else {
+        return out;
+    };
+    let Some(tex) = level.sheets.get(&sheet.name).copied() else {
         return out;
     };
     let Some(&(frame_index, _)) = rows.get(row).or(rows.last()) else {
@@ -1237,7 +1270,13 @@ impl Game {
         self.backdrop_sprites(&mut sprites, sim_dt);
         self.placement_sprites(&mut sprites, blink_off, sim_dt);
         self.air_and_ground_sprites(&mut sprites);
-        let (armor_lens, death_cut) = self.figure_and_interface(&mut sprites, action, frame_index, blink_off);
+        let armor_lens = self.figure(&mut sprites, frame_index, blink_off);
+        // THE LEVEL'S GAS LAST among its own art: smoke is what the air in
+        // its volcano stage IS, so the figure inside a plume is seen
+        // through it, not in front of it (`gas_sprites`). The interface
+        // that follows is never behind anything, not even smoke.
+        self.gas_sprites(&mut sprites, sim_dt);
+        let death_cut = self.interface(&mut sprites, action);
         let Some(camera) = &self.world.camera else {
             return None;
         };
@@ -1312,7 +1351,22 @@ impl Game {
             if self.world.hidden_objects.contains(&object_index) {
                 continue; // a collected authored object (fruit) is gone
             }
+            if self.world.volcano_smoke.contains(&object_index) {
+                continue; // the level's gas is drawn over the figure (`gas_sprites`)
+            }
             let object = &level.manifest.objects[object_index];
+            // A volcano is drawn at the state ITS OWN RECORDS' CHAIN has
+            // reached, which the physics is what runs: the column that is on
+            // screen is the column that is standing, and the vent that is on
+            // screen is the vent the lion can be held out at.
+            if let Some(volcano) =
+                self.world.volcanoes.iter().chain(self.world.lava.iter()).find(|asked| asked.object == object_index)
+            {
+                if let Some(sprite) = volcano_sprite(level, object, volcano) {
+                    sprites.push(sprite);
+                }
+                continue;
+            }
             // A picture the level authored inside an animal's own record
             // (the rhino's armour, `PICT,panc.seq` under `NOSOROG`) is
             // not a thing standing at the coordinates it names, and it is
@@ -1433,6 +1487,14 @@ impl Game {
                 let creature =
                     self.world.creatures.binary_search_by_key(&object_index, |candidate| candidate.src_index).ok();
                 if let Some(animal) = creature.map(|slot| &self.world.creatures[slot]) {
+                    if !animal.in_the_picture(self.world.camera.as_ref().map_or(0.0, |camera| camera.left)) {
+                        // The level's own bird, before its end stage: no
+                        // picture at all, not a hidden body
+                        // (`Creature::in_the_picture`, the user, 2026-12-07:
+                        // "yellow bird should appears at the end and it is
+                        // boss shouldnt appears before").
+                        continue;
+                    }
                     if blink_off && animal.blinking() {
                         continue; // the animal's own answer to a blow that landed
                     }
@@ -1470,18 +1532,37 @@ impl Game {
                 // record placed — the fallback under the actor path,
                 // unchanged.
             }
-            let (frame, mirrored) = match anim.as_mut() {
-                Some(animator) => {
-                    let anim = object.anims.first().unwrap();
-                    let entry = animator.advance_entry(sim_dt).min(anim.timeline.len() - 1);
-                    let (_, _, mirror_flag) = anim.timeline[entry];
-                    (anim.timeline[entry].0, mirror_flag)
-                }
-                None => (object.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false),
+            push_placed_picture(level, object, anim, sprites, sim_dt);
+        }
+    }
+
+    /// THE LEVEL'S GAS, OVER THE FIGURE (the user, 2026-12-07, at the
+    /// volcano stage: "balloon with lion should fly in back of smog/dym
+    /// from volcanno not foreground"). A `dym` placement is the class's own
+    /// word for smoke, and the level names that list itself:
+    /// `animacje=none,wulkany.des,dymy.des`. This engine already says the
+    /// smoke is no kind of body (`level_build::the_volcanoes`: "gas is not
+    /// a thing to fly into") — and it is not behind the player either: gas
+    /// is what the air there IS, so a balloon that flies into a plume is
+    /// seen INSIDE it. Asked after the figure for exactly that reason, and
+    /// before the interface, which is never behind anything. Measured over
+    /// every staged bundle, only ran-01 holds the element — 102 of its 133
+    /// `DNGANI` placements; the class's art elsewhere is `fire`, `miecz`
+    /// and numbered members — so no other level's picture moves.
+    pub(crate) fn gas_sprites(&mut self, sprites: &mut Vec<Sprite>, sim_dt: f32) {
+        if self.world.volcano_smoke.is_empty() {
+            return;
+        }
+        let Some(level) = &self.world.level else {
+            return;
+        };
+        for object_index in self.world.volcano_smoke.clone() {
+            let (Some(object), Some(anim)) =
+                (level.manifest.objects.get(object_index), self.world.object_anims.get_mut(object_index))
+            else {
+                continue;
             };
-            if let Some(sprite) = object_sprite(level, object, frame, mirrored) {
-                sprites.push(sprite);
-            }
+            push_placed_picture(level, object, anim, sprites, sim_dt);
         }
     }
 
@@ -1514,19 +1595,14 @@ impl Game {
         }
     }
 
-    /// The figure himself — or the armor's lens — and the authored
-    /// interface, then the picture of a spent life, which replaces
-    /// everything above it.
-    pub(crate) fn figure_and_interface(
-        &mut self,
-        sprites: &mut Vec<Sprite>,
-        action: Action,
-        frame_index: usize,
-        blink_off: bool,
-    ) -> (Option<Lens>, bool) {
-        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &mut self.world.lion, &self.world.camera)
-        else {
-            return (None, false);
+    /// The figure himself — or the armor's lens, when the mask is worn.
+    /// Split from the interface because the level's GAS is drawn between
+    /// them: a plume of the level's own smoke is in front of the figure it
+    /// covers (`gas_sprites`, the user, 2026-12-07), while the interface is
+    /// never behind anything.
+    pub(crate) fn figure(&mut self, sprites: &mut Vec<Sprite>, frame_index: usize, blink_off: bool) -> Option<Lens> {
+        let (Some(level), Some(lion)) = (&self.world.level, &mut self.world.lion) else {
+            return None;
         };
         // The figure himself — unless the armor is worn. Then he is not
         // drawn at all: his silhouette becomes a lens, and the world
@@ -1547,7 +1623,16 @@ impl Game {
                 sprites.push(sprite);
             }
         }
+        armor_lens
+    }
 
+    /// The authored interface, then the picture of a spent life, which
+    /// replaces everything above it.
+    pub(crate) fn interface(&mut self, sprites: &mut Vec<Sprite>, action: Action) -> bool {
+        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &mut self.world.lion, &self.world.camera)
+        else {
+            return false;
+        };
         // HUD: the authored interface — energy head + lives digits
         // bottom-left, the item slot bottom-right — every pixel and
         // position from this level's `belka.des` belt (see
@@ -1577,17 +1662,19 @@ impl Game {
             // ANIMATION's clock — those rows at the pace they are played
             // at — and never by the length the tune gave the cut, which
             // says nothing about how fast a blown lion travels.
-            let (rows, row, elapsed) =
-                self.world.death_timeline.as_ref().map_or((&[] as &[(usize, u32)], 0, 0.0), |timeline| {
+            let (rows, row, elapsed, state_sheet) =
+                self.world.death_timeline.as_ref().map_or((&[] as &[(usize, u32)], 0, 0.0, ""), |timeline| {
                     (
                         &timeline.timeline[..],
                         lion.animator().row().min(timeline.timeline.len().saturating_sub(1)),
                         lion.deflation_seconds() - deflation_way_in_seconds(&timeline.timeline[..]),
+                        timeline.sheet.as_str(),
                     )
                 });
             *sprites = death_screen_sprites(
                 level,
                 self.app.black_tex,
+                state_sheet,
                 rows,
                 row,
                 elapsed,
@@ -1596,7 +1683,33 @@ impl Game {
                 &self.world.tunables,
             );
         }
-        (armor_lens, death_cut)
+        death_cut
+    }
+}
+
+/// The one way a placement this engine does not drive is drawn: its own
+/// animator's next row — or its authored first frame where it has no
+/// animator — through `object_sprite`, at its authored position. The
+/// placement pass and the gas pass both end here, so the two cannot drift
+/// apart on what row a placement is showing.
+fn push_placed_picture(
+    level: &crate::assets::LevelAssets,
+    object: &ll_cook::manifest::PlacedObject,
+    anim: &mut Option<crate::playback::Animator>,
+    sprites: &mut Vec<Sprite>,
+    sim_dt: f32,
+) {
+    let (frame, mirrored) = match anim.as_mut() {
+        Some(animator) => {
+            let Some(anim) = object.anims.first() else { return };
+            let entry = animator.advance_entry(sim_dt).min(anim.timeline.len() - 1);
+            let (_, _, mirror_flag) = anim.timeline[entry];
+            (anim.timeline[entry].0, mirror_flag)
+        }
+        None => (object.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false),
+    };
+    if let Some(sprite) = object_sprite(level, object, frame, mirrored) {
+        sprites.push(sprite);
     }
 }
 
@@ -2721,7 +2834,8 @@ mod tests {
             return;
         };
         let black = renderer.upload_rgba("black-test", 1, 1, &[0, 0, 0, 255]);
-        let out = death_screen_sprites(&level, Some(black), &[(0, 0)], 0, 0.0, 640.0, 360.0, &Tunables::default());
+        let out =
+            death_screen_sprites(&level, Some(black), "death", &[(0, 0)], 0, 0.0, 640.0, 360.0, &Tunables::default());
         assert_eq!(out.len(), 2, "the black, then the cut on top of it");
         assert_eq!(out[0].src, [0, 0, 1, 1]);
         assert_eq!(out[0].dst, [0.0, 0.0, 640.0, 360.0], "black is the whole view");
@@ -2729,6 +2843,44 @@ mod tests {
             level.manifest.sheets.iter().find(|sheet| sheet.name == "death").expect("the bundle carries the death cut");
         let frame = death.frames.first().expect("the cut has frames");
         assert_eq!(out[1].src, [frame.left, frame.top, frame.width, frame.height]);
+        // The ask is the SHEET THE DYING STATE NAMES; a level whose lion
+        // script carries no death sheet at all (`uj05_1`, RAN.01) draws
+        // its own animation. A name that answers nothing is the fallback:
+        // the level's `death` sheet, exactly as before (the why is in
+        // `death_screen_sprites`; the user, 2026-12-07).
+        let own_sheet = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name != "death")
+            .map(|sheet| sheet.name.clone())
+            .expect("the bundle has another sheet to name");
+        let own = death_screen_sprites(
+            &level,
+            Some(black),
+            &own_sheet,
+            &[(0, 0)],
+            0,
+            0.0,
+            640.0,
+            360.0,
+            &Tunables::default(),
+        );
+        assert_eq!(own.len(), 2, "the map's own death art is drawn, not a black screen");
+        assert_ne!(own[1].src, out[1].src, "and it is that sheet's picture, not the level's generic cut");
+        let fallback = death_screen_sprites(
+            &level,
+            Some(black),
+            "no-sheet-this-level-carries",
+            &[(0, 0)],
+            0,
+            0.0,
+            640.0,
+            360.0,
+            &Tunables::default(),
+        );
+        assert_eq!(fallback.len(), 2, "a state that names nothing still gets the level's death cut");
+        assert_eq!(fallback[1].src, out[1].src, "and it is the same frame the level was cut with before");
         let palm = level
             .manifest
             .objects

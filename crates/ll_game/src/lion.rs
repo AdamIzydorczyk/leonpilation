@@ -279,6 +279,14 @@ pub const BODY_HALF: f32 = 32.0;
 /// to be in the way. The same window the climbable grab uses.
 pub const BODY_TOP: f32 = 56.0;
 
+/// The balloon shell's capacity: what the balloon can take before it
+/// gives out, on the SAME scale as every authored `damage=` (a cloud is
+/// 100 — one touch is one shell; the birds of RAN.01 are 20 — five
+/// grazes). No record states a shell number; this is an authored
+/// decision, stated as a property (`balloon_shell_energy`, the user
+/// 2026-12-07) so the feel is tunable like every other number here.
+pub const RIDE_SHELL_ENERGY: f32 = 100.0;
+
 const NEVER: i64 = -1_000_000_000;
 
 /// No face is holding him — the value `Lion::walled_at` starts at and
@@ -810,6 +818,31 @@ pub struct Lion {
     /// the flight the key opens is the one that draws the picture and
     /// lends its caps.
     ride_steer: Option<RideSteer>,
+    /// STAGE ONE OF THE SKY (the user, 2026-12-07, at RAN.01): the ride
+    /// that LEVEL opens — the one that begins on the balloon at the spot
+    /// its descriptor names, and every one that re-opens there after a
+    /// spent life — drives itself east on its own. The drive is not an
+    /// invented push: it is the flight's own `[A_RIGHT_WUL]` record
+    /// (`F=1000,0` under its own `T=90`) asked by the engine instead of
+    /// by `K_FWD`; what the override is, cited, is the key gate — the
+    /// forward and back keys reach nothing of this ride (only up and
+    /// down steer; `Ride::ride_fly`). A ride called from the crown
+    /// keeps the four keys the records write.
+    ride_auto: bool,
+    /// The balloon shell: what a blow spends while a ride carries him,
+    /// instead of his own energy (the user, 2026-12-07: the hit target
+    /// is the balloon, and the whole balloon with the lion hanging under
+    /// it is one hit surface). It starts full with the ride, at the
+    /// property `balloon_shell_energy`; empty, the balloon gives out and
+    /// the law of a spent life answers — and the next life begins in the
+    /// sky again where it was marked (`ride_owed`).
+    ride_shell: f32,
+    /// The word that a ride was running when the life went with it, so
+    /// the next one re-opens it at the marked spot when the deflation's
+    /// rows run out — what the recordings show (land, lose the ride,
+    /// fly again seconds later; the film reading §Q2) and what the
+    /// stage design asks.
+    ride_owed: bool,
     /// The game's properties this body runs by: the values resolved
     /// for the level that made it (`World::load`), handed to
     /// `Lion::new` there. The module's constants stay what they
@@ -1702,10 +1735,17 @@ impl Lion {
     /// platformer — `A_DEAD` raises no state of its own and ends on
     /// its own clock.
     pub fn start_deflating(&mut self, ticks: i64) {
-        if ticks <= 0 || self.departure_ticks > 0 || self.departed {
-            // No rows: the life is simply spent. And the level's own
-            // ending outranks a lost life — a zero-energy win is won,
-            // and the departure holds the body (its rows say `lock`).
+        if self.departure_ticks > 0 || self.departed {
+            // The level's own ending outranks a lost life — a zero-energy
+            // win is won, and the departure holds the body (its rows say
+            // `lock`).
+            return;
+        }
+        if ticks <= 0 {
+            // No rows: the life is simply spent, and the next life is
+            // asked to run at once — the sky a driven ride was cut short
+            // in included (`the_sky_is_paid_back`).
+            self.the_sky_is_paid_back();
             return;
         }
         self.death_ticks = ticks;
@@ -1732,10 +1772,43 @@ impl Lion {
 
     /// `A_DEAD(33)=|K_ANY` — the state's own named way out is any key
     /// at all. A skip ends the deflation; the next life is asked to
-    /// run right away.
+    /// run right away — and the sky a driven ride was cut short in is
+    /// paid back at this end of the cut exactly as at the other one
+    /// (`the_sky_is_paid_back`).
     pub fn skip_deflation(&mut self) {
         self.death_ticks = 0;
         self.death_runs = 0;
+        self.the_sky_is_paid_back();
+    }
+
+    /// THE CUT OF A SPENT LIFE ENDS TWO WAYS, AND THE SKY IS OWED BACK
+    /// AT BOTH (the user, 2026-12-07, at stage one of the sky: "after
+    /// death lion is not in baloon"). The state's own record writes both
+    /// exits — its rows running out, and `A_DEAD(33)=|K_ANY` — so paying
+    /// the ride at only the first was a law that held just for a run that
+    /// touches no key. Measured: every scripted scenario re-opened the
+    /// level's ride when the cut's rows ended, and a played run — a player
+    /// who is still holding up or down, or who answers the black screen
+    /// with a key, which is what the record invites — kept him on foot at
+    /// the spot he marked. A level whose records carry no death rows at all
+    /// (`start_deflating` with no ticks) owes it back at once, for the
+    /// same reason.
+    fn the_sky_is_paid_back(&mut self) {
+        if !self.ride_owed {
+            return;
+        }
+        // The level's driven ride re-opens at the spot he marked, its
+        // shell full again — the next life begins in the sky (what the
+        // recordings show of this level, the film reading §Q2). The
+        // records, the roof and the mount stayed with him through
+        // `respawn` for exactly this tick.
+        self.ride_owed = false;
+        self.ride_shell = self.props.balloon_shell_energy;
+        self.ride_boarded = true;
+        self.ride = Some(Ride::Flying);
+        if let Some(kit) = &self.ride_records {
+            log::info!("the cut of a life ends and the sky takes him again: {}", kit.fly.state);
+        }
     }
 
     /// Seconds the deflation has been running: the fixed steps it has
@@ -1878,6 +1951,9 @@ impl Lion {
         self.landing_asked = false;
         self.ride_steer = None;
         self.ride_boarded = false;
+        self.ride_auto = false;
+        self.ride_shell = self.props.balloon_shell_energy;
+        self.ride_owed = false;
         self.ride = Some(Ride::Wearing { left: rows::row_clock_ticks(&kit.wear).max(1), toward_left });
         // Standing still when the state opens, as every `_PR`-less
         // one-shot here is: the walk's own `G` puts the speed back.
@@ -1890,12 +1966,96 @@ impl Lion {
         true
     }
 
+    /// Open the level's ride IN THE AIR: the level itself puts him on
+    /// his balloon at the spot its descriptor names, and the flight runs
+    /// driven — STAGE ONE OF THE SKY (the user, 2026-12-07, at RAN.01:
+    /// "balloon should go forward without pressing button, only possible
+    /// is controlling up and down"). The record it overrules, cited and
+    /// never dropped: RAN's own chain opens the ride at a turned crown,
+    /// walked to at `A_GO_TO_BALON` (`G=400,0`), and §ON FILM Q1 first
+    /// kept that opening at the spawn the descriptor states; the both
+    /// recordings' first frames show the balloon aloft, and the user's
+    /// word is the product law (playability over the literal reading,
+    /// AGENTS.md invariants). Nothing here invents motion: the drive is
+    /// `[A_RIGHT_WUL]`'s own `F=1000,0` under its own `T=90`, asked by
+    /// the engine instead of `K_FWD`, and the roof, the corridor and the
+    /// way down are the records' exactly as `call_balloon` runs them.
+    /// The mount goes out of the world's picture on the first tick, as
+    /// at a boarding (`take_ride_boarded`).
+    pub fn open_ride_in_air(
+        &mut self,
+        kit: &BalloonRide,
+        mount_box: Option<(f32, f32, f32, f32)>,
+        roof: &[(f32, f32, f32)],
+    ) {
+        self.ride_records = Some(kit.clone());
+        self.ride_mount = mount_box;
+        self.ride_roof = roof.to_vec();
+        self.landing_asked = false;
+        self.ride_steer = None;
+        self.ride_auto = true;
+        self.ride_shell = self.props.balloon_shell_energy;
+        self.ride_owed = false;
+        // His balloon is drawn by HIS art from the first tick, exactly
+        // as it is from the arrival hitch of a walked chain.
+        self.ride_boarded = true;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
+        self.grounding = None;
+        self.ride = Some(Ride::Flying);
+        log::info!(
+            "the level opens on his own balloon: {} runs driven, {} up and down steer him, and the shell carries {}",
+            kit.fly.state,
+            kit.steer_up.state,
+            self.ride_shell as i64
+        );
+    }
+
+    /// A blow while a ride carries him spends the SHELL, not him (the
+    /// user, 2026-12-07). What it keeps of `hit_from` is the window:
+    /// the same grace floor, the same blink — the ride's counters tick
+    /// and no hit pose interrupts it, as `step_ride` already states.
+    /// What it drops, cited: the throw-back `hit_from` takes from the
+    /// reaction record (`I -320,-250`) — the flight's own states ARE
+    /// its physics, and a balloon blown off its drive is a stage rule
+    /// the records do not write. The whole balloon with the lion under
+    /// it is the hit surface: the caller's box question is unchanged.
+    pub fn shell_blow(&mut self, from_centre: f32, damage: f32, for_ticks: i64) -> bool {
+        let _ = from_centre; // no throw-back: the drive keeps its line
+        if self.hurt_cd > 0.0 {
+            return false;
+        }
+        self.ride_shell = (self.ride_shell - damage).max(0.0);
+        self.hurt_cd = for_ticks.max(self.props.hit_grace_ticks).max(1) as f32 * PHYS_DT;
+        self.blink_cd = self.hurt_cd;
+        self.hit_ticks = for_ticks.max(1);
+        true
+    }
+
+    /// What the balloon shell has left, and whether it has given out.
+    pub fn shell_energy(&self) -> f32 {
+        self.ride_shell
+    }
+
+    pub fn shell_spent(&self) -> bool {
+        self.ride.is_some() && self.ride_shell <= 0.0
+    }
+
     /// Whether the balloon ride is what carries him: the meet law of the
     /// balloons asks this (while riding, a balloon he reaches pops
     /// whatever his energy — a ride that cannot end is unplayable), and
     /// so does every reader that must not ask a riding lion to jump.
     pub fn riding(&self) -> bool {
         self.ride.is_some()
+    }
+
+    /// Whether the ride carrying him is one the LEVEL opened and drives —
+    /// stage one of the sky (see `open_ride_in_air`). What that changes
+    /// is who asks the forward word and what may end the ride: a driven
+    /// ride ends at its shell or the level's edge, never at a pickup it
+    /// flies past.
+    pub fn ride_driven(&self) -> bool {
+        self.ride.is_some() && self.ride_auto
     }
 
     /// The sheet the state RUNNING right now names as its art. The
@@ -2601,6 +2761,9 @@ impl Lion {
             ride_parked: false,
             landing_asked: false,
             ride_steer: None,
+            ride_auto: false,
+            ride_shell: 0.0,
+            ride_owed: false,
             walk_sheet: None,
             idle_sheet: None,
             props,
@@ -2686,11 +2849,23 @@ impl Lion {
         // taken his balloon out of the world gives it back at the spawn,
         // so the level still has the mount and the stand can be asked to
         // walk to it again (§the cycle, `call_balloon`).
-        self.ride_parked |= self.ride.is_some();
+        // ONE exception, the user's law of the sky (2026-12-07): when
+        // the LEVEL opened the ride — the ride that drives itself from
+        // the level's own start — the next life owes that sky, and the
+        // records, roof and mount stay with him so the re-opening has
+        // them when the deflation's rows run out (`step_deflation`,
+        // `open_ride_in_air`'s law). A ride he called from the crown
+        // still goes with the fall, cycle and all, exactly as §Q2's
+        // walked-and-flew-again recordings describe that one.
+        if self.ride_auto {
+            self.ride_owed = self.ride.is_some();
+        } else {
+            self.ride_parked |= self.ride.is_some();
+            self.ride_records = None;
+            self.ride_mount = None;
+            self.ride_roof = Vec::new();
+        }
         self.ride = None;
-        self.ride_records = None;
-        self.ride_mount = None;
-        self.ride_roof = Vec::new();
         self.ride_steer = None;
         self.ride_boarded = false;
         self.landing_asked = false;
@@ -2955,6 +3130,15 @@ impl Lion {
             self.death_runs += 1;
             self.speed_across = 0.0;
             self.speed_down = 0.0;
+            if self.death_ticks == 0 {
+                // The rows ran out: this is one of the two ends the cut's
+                // own record writes, and the sky a driven ride was cut
+                // short in is paid back here exactly as at the other one
+                // (the user, 2026-12-07; what the recordings show of this
+                // level, the film reading §Q2; the why in
+                // `the_sky_is_paid_back`).
+                self.the_sky_is_paid_back();
+            }
             return true;
         }
         false
@@ -3210,8 +3394,14 @@ impl Lion {
                     // stand runs him from here, his balloon goes back to
                     // the world's picture, and nothing of the ride stays
                     // on him — so the stand can answer the meet again and
-                    // open the same chain (`call_balloon`).
+                    // open the same chain (`call_balloon`). A ride the
+                    // level drove is set down like any other: from the
+                    // ground up, the chain the records write answers the
+                    // next crown, keys and all (stage two's control is
+                    // the next work; nothing here reaches past this set-
+                    // down).
                     self.ride = None;
+                    self.ride_auto = false;
                     self.ride_parked = true;
                 }
             }
@@ -3326,8 +3516,13 @@ impl Lion {
             let held = match cond.as_str() {
                 "K_UP" => input.up,
                 "K_DOWN" => input.down,
-                "K_FWD" => input.push > 0,
-                "K_BKWD" => input.push < 0,
+                // STAGE ONE (the user, 2026-12-07): a ride the level
+                // drives answers to no left or right key — up and down
+                // are all the player has. The records' `K_FWD`/`K_BKWD`
+                // transitions stay exactly as written (cited, never
+                // dropped); it is the stage rule that closes their gate.
+                "K_FWD" => input.push > 0 && !self.ride_auto,
+                "K_BKWD" => input.push < 0 && !self.ride_auto,
                 _ => false,
             };
             if held {
@@ -3342,6 +3537,16 @@ impl Lion {
                 self.ride_steer = Some(which);
                 (Some(which), state)
             }
+            // Nothing held on a driven ride IS `[A_RIGHT_WUL]`: the
+            // engine asks the state the record reserves for `K_FWD`, so
+            // the art, the `F=1000,0` and the cap all stay the
+            // record's — only the raiser of the word is the engine
+            // (`open_ride_in_air`, the user 2026-12-07: "balloon should
+            // go forward without pressing button").
+            None if self.ride_auto => {
+                self.ride_steer = Some(RideSteer::Right);
+                (Some(RideSteer::Right), &records.steer_right)
+            }
             None => {
                 self.ride_steer = None;
                 (None, &records.fly)
@@ -3350,14 +3555,25 @@ impl Lion {
         let (accel, cap, gravity) =
             state.physics.as_ref().map_or(([0.0; 2], [0.0; 2], [0.0; 2]), |ph| (ph.accel, ph.cap, ph.gravity));
         let push = accel[0].abs().max(accel[1].abs());
-        let (push_x, push_y) = match which {
+        let (mut push_x, push_y) = match which {
             Some(RideSteer::Up) => (0.0, -push),
             Some(RideSteer::Down) => (0.0, push),
             Some(RideSteer::Left) => (-push, 0.0),
             Some(RideSteer::Right) => (push, 0.0),
             None => (0.0, 0.0),
         };
-        let (cap_x, cap_y) = (cap[0].abs(), cap[1].abs());
+        let (mut cap_x, cap_y) = (cap[0].abs(), cap[1].abs());
+        if self.ride_auto && !matches!(which, Some(RideSteer::Right)) {
+            // A driven climb or dive keeps its drive: the vertical
+            // state's own `T` caps the rise, and the forward line stays
+            // `[A_RIGHT_WUL]`'s `F` under its own `T` — the player has
+            // one axis, the level keeps the other. The numbers are the
+            // records' to the digit.
+            if let Some(ph) = records.steer_right.physics.as_ref().copied() {
+                push_x = ph.accel[0] + ph.gravity[0];
+                cap_x = cap_x.max(ph.cap[0].abs());
+            }
+        }
         self.speed_across = (-cap_x).max(self.speed_across + (push_x + gravity[0]) * PHYS_DT).min(cap_x);
         self.speed_down = (-cap_y).max(self.speed_down + (push_y + gravity[1]) * PHYS_DT).min(cap_y);
         self.centre = (self.centre + self.speed_across * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);

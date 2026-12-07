@@ -61,6 +61,7 @@
     "reach": 56,
     "rest_tol": 1,
     "rhino_notice_px": 150,
+    "ride_shell_energy": 100,
     "roll_speed": 130,
     "rope_bounce": 300,
     "run_speed": 100,

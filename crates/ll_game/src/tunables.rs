@@ -104,6 +104,7 @@ pub struct Tunables {
     pub hit_impulse_up: f32,
     pub hit_grace_ticks: i64,
     pub balloon_energy: f32,
+    pub balloon_shell_energy: f32,
     // Lives and effects (powerups.rs).
     pub start_lives: u32,
     pub max_lives: u32,
@@ -199,6 +200,7 @@ impl Default for Tunables {
             hit_impulse_up: lion::HIT_IMPULSE_UP,
             hit_grace_ticks: lion::HIT_GRACE_TICKS,
             balloon_energy: entities::BALLOON_ENERGY,
+            balloon_shell_energy: lion::RIDE_SHELL_ENERGY,
             start_lives: powerups::START_LIVES,
             max_lives: powerups::MAX_LIVES,
             effect_seconds: powerups::EFFECT_SECONDS,
@@ -259,6 +261,7 @@ static TABLE: &[(&str, char)] = &[
     ("apex_threshold", 'f'),
     ("attack_cooldown", 'f'),
     ("balloon_energy", 'f'),
+    ("ride_shell_energy", 'f'),
     ("branch_hold_ticks", 'i'),
     ("buffer_ticks", 'i'),
     ("climb_mount_clear", 'f'),
@@ -406,6 +409,11 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("lion.NO_WALL", "the no-wall marker (f32::MAX)"),
     ("powerups.ARMOR_TOUCH", "the no-effect marker (u32::MAX-1)"),
     ("combat.OPEN", "the no-swing-pending constructor of FightState"),
+    ("combat.BALLOON_MEET", "the balloon meet's one-swing id (u32::MAX) — an id, not a magnitude"),
+    (
+        "combat.THE_WHOLE_PICTURE",
+        "a test's own ask (f32::MAX): the line the picture begins at, given to animals that are not a level's end guard — every view answers them, so the sentinel stands for the whole level and tunes nothing",
+    ),
     // Tables, counts and record vocabulary: sizes and names, not
     // values a run would tune.
     ("lion.MAX_WATER_BOXES", "the water's box table size"),
@@ -458,6 +466,18 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("mechanics.STREAM_KIND", "the object kind exactly as the level's records name it"),
     ("mechanics.FLOW_KIND", "the object kind exactly as the level's records name it"),
     ("mechanics.SPLASH_KIND", "the object kind exactly as the level's records name it"),
+    (
+        "level_build.SOLID_VOLCANO_ELEMENTS",
+        "the element words the level's own animation container names its eruption with — a name list read off `hd/ANIMACJE`, not a magnitude. Split by the element on 2026-12-07 (the user: geysers stand, colourful lava is flown through), which is a reading of the level's words, still not a magnitude",
+    ),
+    (
+        "level_build.BURNING_VOLCANO_ELEMENTS",
+        "the same name list, its lava half — a reading of the level's own element words, not a magnitude",
+    ),
+    (
+        "level_build.SMOKE_ELEMENT",
+        "the one word the level's own animation container names its gas with — the draw order asks it, and it is not a magnitude",
+    ),
     ("inputs.WALK_R", "the input table's key encoding"),
     ("inputs.WALK_L", "the input table's key encoding"),
     ("inputs.HOLD_R", "the input table's key encoding"),
@@ -511,6 +531,30 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "plant_art.MIN_BEND",
         "the px the throw's picture must move the resting surface to be a bend at all — above the sheet's own 1 px drawing noise; the real bends are 4-105 px",
     ),
+    (
+        "layer_art.INK",
+        "the layer's own ink cutoff — where its picture stops being sky, read off the art; one cutoff with `rope_art.INK` and `plant_art.INK`",
+    ),
+    (
+        "layer_art.FLATTEN",
+        "how far a layer's drawn top may move inside one wall — the art's own step, not a feel number; the wall is built from the lowest row of that band, so it never stands above the picture",
+    ),
+    (
+        "layer_art.SEGMENT",
+        "the widest span one wall may cover — a wall count, not a feel number; it keeps the per-tick question a few hundred faces instead of one per column",
+    ),
+    (
+        "layer_art.INK",
+        "the layer's own ink cutoff — where a backdrop's picture stops being sky, read off the art; one cutoff with `rope_art.INK` and `plant_art.INK`",
+    ),
+    (
+        "layer_art.FLATTEN",
+        "how far a layer's drawn top may move within one wall — the art's own step, kept well under the engine's walking step so a wall never leans more than the picture does",
+    ),
+    (
+        "layer_art.SEGMENT",
+        "the widest span one wall may cover — a wall count, not a feel number; it keeps the per-tick question a few hundred boxes instead of one per column",
+    ),
     ("creatures.ATTACK_BOX", "the authored attack box"),
     ("creatures.LION_MID", "the lion's authored mid-body for a bite line"),
     ("thrown.THROW_HAND", "the authored hand offset a throw starts from"),
@@ -560,6 +604,7 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "apex_threshold") => props.apex_threshold = value.as_f32(),
         ('f', "attack_cooldown") => props.attack_cooldown = value.as_f32(),
         ('f', "balloon_energy") => props.balloon_energy = value.as_f32(),
+        ('f', "ride_shell_energy") => props.balloon_shell_energy = value.as_f32(),
         ('i', "branch_hold_ticks") => props.branch_hold_ticks = value.as_i64()?,
         ('i', "buffer_ticks") => props.buffer_ticks = value.as_i64()?,
         ('f', "climb_mount_clear") => props.climb_mount_clear = value.as_f32(),
@@ -795,7 +840,25 @@ mod tests {
         assert_eq!(props, defaults, "the shipped file equals the code's constants");
         let text = std::fs::read_to_string(root.join(LEVELS_FILE)).expect("the repo carries config/levels.ron");
         let layers = parse_layers(&text).expect("the shipped level file reads");
-        assert!(layers.is_empty(), "no level has an authored property section yet");
+        // Exactly the sections this repository has decided on, no more. One
+        // exists: RAN.01's balloon shell, 1000 — the number the measured
+        // flight to that level's first crown asks for (28 of its flock's
+        // authored 20-point blows, 560, on a path that touches nothing
+        // else), with the measurement and the reason — the clouds of
+        // `chmury.des` are painted scenery and take nothing, the
+        // volcanoes belong to the stage past the first crown — written in
+        // the file itself and in docs/engine-conventions.md. A new section
+        // is a decision, and this pin is where it has to be made.
+        let sections: Vec<&str> = layers.keys().map(String::as_str).collect();
+        assert_eq!(sections, ["ran-01"], "the shipped level file's sections are decisions, not drift");
+        let sky = &layers["ran-01"];
+        let names: Vec<&str> = sky.keys().map(String::as_str).collect();
+        assert_eq!(names, ["ride_shell_energy"], "the `{}` section reaches one property", "ran-01");
+        assert_eq!(
+            sky.get("ride_shell_energy"),
+            Some(&PropValue::F(1000.0)),
+            "the sky's shell is the measured flight, with room"
+        );
     }
 
     /// Re-baseline utility: prints the shipped `config/game.ron` body from the
@@ -828,6 +891,7 @@ mod tests {
                         "apex_threshold" => props.apex_threshold,
                         "attack_cooldown" => props.attack_cooldown,
                         "balloon_energy" => props.balloon_energy,
+                        "ride_shell_energy" => props.balloon_shell_energy,
                         "climb_mount_clear" => props.climb_mount_clear,
                         "climb_mount_reach" => props.climb_mount_reach,
                         "climb_pace_fallback_px_per_s" => props.climb_pace_fallback_px_per_s,

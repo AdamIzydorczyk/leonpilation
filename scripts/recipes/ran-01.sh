@@ -10,117 +10,242 @@
 # route of the level reaches is not accepted — docs/testing-and-harness.md
 # §The accept bar):
 #
-#  * the sky and the cliffs as bodies: the load line of every route below
-#    says `creatures alive: 190`, the cloud/bird/volcano/smoke cast of
-#    `chmury.des`, `ptaki.des`, `wulkany.des` and `dymy.des` (the census,
-#    docs/roadmap/v0.3-0.9.md §CENSUS RAN.01, answer 4), and the world is
-#    the records' own 28 880 px, not the back layer's 3 200 (answer 2).
+#  * the sky and the cliffs as what their shapes say: the load line of the
+#    routes with the cast armed says `creatures alive: 190` — the 184 clouds
+#    of `chmury.des`, the 5 birds `ptaki.des` generates and the one `SEP_RAN`
+#    (the census, docs/roadmap/v0.3-0.9.md §CENSUS RAN.01, answer 4) — and
+#    the world is the records' own 28 880 px, not the back layer's 3 200
+#    (answer 2). Every route carries the four lines the level's own records
+#    are read into: the painted first layer as 3 983 walls for a ride and no
+#    ground for a lion anywhere, with its end stage at x=25 600; the volcano
+#    class read by its own state chains — 9 machines (6 `gejzer`, 3 `kamole`)
+#    that stand while their own states show the vent and are flown through,
+#    burning, while they show the column, 5 channels of `lawa` that are
+#    never a wall and pay their authored damage once per eruption, and 119
+#    pictures staying nothing; the 184 clouds as
+#    painted scenery taking nothing; and the level's own `sep_ran` named as
+#    its end guard, out of its picture before x=25 600
+#    (docs/engine-conventions.md §THE LEVEL'S VOLCANOES RUN THE STATE CHAINS
+#    THEIR OWN RECORDS WRITE and §A LEVEL'S STAGES ARE WHAT ITS OWN RECORDS
+#    SEPARATE — the user's laws of 2026-12-07, "volcanos should be solid",
+#    "lava should be penetrable, but eruptions should be with some interval
+#    to not give demage every time", "yellow bird should appears at the
+#    end").
 #  * the crown and the balloon: the ride his own states author (answers 5
-#    and 6) — `ran-01-ride` is the only route in this repository that
-#    flies.
+#    and 6) — `ran-01-sky` flies the ride the LEVEL opens, from its own
+#    balloon line to its first crown, and `ran-01-ride` flies the ride a
+#    TURNED CROWN calls, which is the chain end to end.
+#  * the level's stages, as its own records separate them and as its own
+#    picture stands in it: `ran-01-sky` ends its flock at the line
+#    `ptaki.des` writes (x=12 250, west of the crown) and follows the level's
+#    painted ridges with the one key stage one gives (the drive is stopped by
+#    a tree of `plan1` at x≈1 745, and the user's word on that is "ride stops
+#    couse blocks on tree and that is ok"); `ran-01-ride` flies the empty
+#    kilometre on the other side of that line; `ran-01-guard` walks the
+#    level's east end where its east flock ends (x=28 600) and its own bird
+#    is in its sky at last; and `ran-01-ride-edge` crosses the whole of it in
+#    the air.
 #  * the end this level writes: RAN.01 states no ending at all — no
 #    `A_CHANGE_LEVEL`, no `A_ODLOT`, no `AC_XCHG_LEVEL`, `regions: []` —
 #    so its end is its edge, the third door of the order the records write
 #    (answer 7). `ran-01-exit` reaches "the level's end has played" in a
 #    bounded run on foot, which is what the answer says proves it, and
-#    `ran-01-ride-edge` reaches it IN THE AIR — the way the game's own
-#    recordings end this level (the film reading, docs/roadmap/v0.3-0.9.md
-#    §ON FILM, RAN.01, §Q5, 2026-12-07).
+#    `ran-01-ride-edge` reaches it IN THE AIR AND WITH ITS CAST ARMED — the
+#    way the game's own recordings end this level (the film reading,
+#    docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, §Q5, 2026-12-07).
 #
-# The open route walks from the level's OWN spawn (`pozycja=40,200`, the
-# census header) a short way right — the same shape as ZARIA.01's and
-# ZARIA.02's open routes.
+# `ran-01-open` is the level's OWN opening, no `--spawn` on it: stage one
+# of the sky (the user's law, 2026-12-07, docs/engine-conventions.md
+# §The balloon ride… and roadmap Pass D) opens on the balloon, at the
+# descriptor's x on the line the level hangs its own balloons at (y=252,
+# the west-most `BAL`). What the first two seconds say IS the law: the ride
+# reads, the level's balloon line reads, the drive starts with nothing held,
+# and the first of `ptaki.des`'s birds is met and ended by its own record's
+# answer.
 cook_level="RAN.01"
 needs_bundle=1
 log_routes=(
-    'ran-01-open|--mute --assets $COOKED_BUNDLE --spawn 40,200 --steps 300 --script i1,w2'
-    # The level's one chain, end to end, TWICE, at the crown and the wall
-    # in the middle of its world (x=14500). A step right and a hop meet the
-    # crown at (14520,300): it TURNS — the law this engine already runs
-    # from ZARIA.02 — and its turn asks the lion's own record, which puts
-    # it on (`A_MA_KORONE`) and calls the balloon he owns, `BAL_RAN` at
-    # (14520,210). The two half-steps are the wear state's side words, the
-    # column the arrival asks for; then TWENTY SECONDS OF NOTHING HELD,
-    # which is the point: the walk to his balloon is `[A_GO_TO_BALON_L/R]`'s
-    # own `G=400,0` capped at its `T=90`, so a held key is not what walks
-    # him (the pin `lion::tests::the_ride_runs_the_chain_his_own_states_author`).
-    # The ride itself is `[A_FLY_WUL]` — `G=0,0`, thrust only from the four
-    # control keys — so the 16 s of held LEFT is what flies him; his balloon
-    # pops on its own `A_DEAD` row's word, that word asks `[A_START_LAD1]`
-    # (`G=0,200`), and `[A_LADOW]` sets him down.
-    # THEN THE SAME CHAIN OPENS AGAIN, which is what this route is the only
-    # witness of: the set-down's rows run out (`i24` — `[A_LADOW]`'s own 46
-    # rows), a held RIGHT walks him back toward the crown (`w15`), the gap
-    # before it takes a life and the turned crown's spot stands him up
-    # (line 22: the checkpoint law from ZARIA.02), and there, standing on
-    # the checkpoint, he is asked a second time — the inflation takes him up
-    # again (`i26`). `[A_STAY]` answers `A_MA_KORONE(1)=K_GEN1` with no gate
-    # and no counter and `[A_LADOW]` hands back to `[A_STAY]`, so the ride
-    # is a cycle; the mount is the one placement the level wrote and nothing
-    # spends it (the film reading §Q2, 2026-12-07 — both recordings land,
-    # lose the ride, and are flying again seconds later). Bounded: the
-    # script is 104 s of keys = 12 480 steps, the cap is 12 600. The SEP
-    # answers back inside the route (three 20s) and one life goes into the
-    # gap, which the level's own checkpoint pays for.
-    'ran-01-ride|--mute --assets $COOKED_BUNDLE --spawn 14460,339 --steps 12600 --script w0.3,j,i1,a0.5,w0.2,i20,a16,i24,w15,i26'
-    # The exit. The level's ground reaches x=28799 and `ran.blk`'s last
-    # face is x=28880 — the two records the census names (answer 2, answer
-    # 7) — and this route stands on that last ground strip and walks right:
+    'ran-01-open|--mute --assets $COOKED_BUNDLE --steps 300 --script i1'
+    # STAGE ONE OF THE SKY, RUN TO THE CHECKPOINT — the level's own first
+    # stage, flown on the ride it opened. This is the route that answers the
+    # user's law ("balloon should go forward without pressing button… the
+    # first crown is the checkpoint"): the drive is the ride's own state, so
+    # nothing held IS `[A_RIGHT_WUL]` and the balloon goes forward by itself
+    # and holds its line — measured from the first tick, at the line the
+    # level lets a ride open at (its stated balloon line y=252 stands inside
+    # its own painted ground, so the ride opens at y=225, the load says so).
+    # STAGE ONE ASKS THE UP KEY, AND THE SCRIPT IS THE ROUTE THAT READS IT.
+    # Measured on idle alone: the drive carries the balloon from (40,225) to
+    # x≈1 745 in ~20 s and stops there, against a tree of the level's own
+    # first layer — the picture IS a wall for a ride, which is the law of
+    # §THE LEVEL'S PAINTED FIRST LAYER IS A WALL FOR A RIDE, and the user's
+    # word on it the same day: "ride stops couse blocks on tree and that is
+    # ok". Measured with a temporary line in the frame loop (2026-12-07):
+    # the idle drive is 0.75 px a physics tick — exactly the ride's 90 px/s
+    # under its `T=90` cap — and it reaches x≈1 745 in ~19 s and stops
+    # there. A route, then, is not one key: the script below is the measured
+    # line of up and down corrections that follows the level's ridges from
+    # its first tree to its first crown, generated against the shipped art
+    # and kept here in full because the anchor is the argument. What the
+    # flight pays, in its own log order: `ptaki.des`'s birds meet the
+    # balloon and are ENDED by their own `AC_ENEMY → A_DEAD` (the meet asked
+    # of the balloon, not of the animal's gesture, `combat::answer_the_-
+    # balloon_meet`), 20 of shell each — and the last of them is met at
+    # x=12 250, the line that member's own `GEN_RAN` block ends its strip at
+    # (`x_end=12250`), 510 px west of the crown. Nothing of that flock is in
+    # the sky between there and the crown: the authored strip outranks the
+    # view (`Creature::authored_bounds`, the user, 2026-12-07: "after crown
+    # before stage with colorfoul lava birds should stop appears"), and that
+    # gap is the level's arithmetic, not a rule of this engine's. The level's
+    # `SEP_RAN` is not in that sky either — it is its end guard, and
+    # `ran-01-guard` is where it is. The anchor's arithmetic: 33 meets of 20
+    # spends 660 of this level's 1 000-point shell, and the `KORONA` at
+    # (12 760,200) turns with 340 left and no life spent. `u1` at the end
+    # climbs the ride to foot line 156 and into the volcano band's column
+    # line — and that is the user's second order of the same day read on
+    # film: "now its blocking at the end on lava from volcanno, but
+    # shouldn't, lava should be penetrable, but eruptions should be with
+    # some interval to not give demage every time and give oportunity to
+    # move without hurt". The anchor keeps the passage through: nine burns
+    # of the class's authored 33, one per placement — the `kamole` at
+    # (13 463,290) pays twice, which is its own chain coming round again
+    # (its 11 s of rows IS the interval, not a timer of this engine's) —
+    # 297 of the 340 the crown left, and the ride finishes with 43 and no
+    # life spent. Nothing blocks: the drive never stops inside the band,
+    # and every price in it is paid by a picture, not a wall. (The 184 clouds are paint on the level's
+    # second plane and take nothing, so this anchor carries no cloud blow;
+    # the question-mark boxes are the level's own five and the harness pins
+    # their draw with `--seed 0`. The script is ~150 s of keys; the cap is
+    # 20 000 steps = 333 s.)
+    'ran-01-sky|--mute --assets $COOKED_BUNDLE --steps 20000 --script u0.07,i1.75,u0.12,i1.72,d0.16,i0.38,u0.01,i13.77,d0.1,i0.59,u0.01,i0.72,d0.13,i0.54,u0.01,i0.56,u0.53,i2.14,d0.55,i0.46,u0.06,i1.66,d0.07,i0.72,u0.01,i1.29,u0.06,i1.68,d0.09,i0.55,u0.01,i6.9,u0.07,i1.73,d0.16,i0.78,u0.01,i13.38,d0.09,i0.96,u0.01,i0.35,d0.12,i0.92,u0.01,i0.19,u0.53,i2.13,d0.56,i0.31,u0.01,i0.12,u0.06,i1.66,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.09,i0.48,u0.01,i6.97,u0.06,i1.75,d0.16,i0.29,u0.01,i13.86,d0.1,i0.68,u0.01,i0.62,d0.13,i0.45,u0.01,i0.65,u0.53,i2.14,d0.55,i0.47,u0.06,i1.65,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.09,i0.47,u0.01,i6.97,u0.06,i1.75,d0.16,i0.3,u0.01,i13.85,d0.1,i0.68,u0.01,i0.63,d0.13,i0.46,u0.01,i0.63,u0.53,i2.15,d0.55,i0.46,u0.06,i1.66,d0.07,i0.8,u0.01,i1.22,u0.06,i1.68,d0.09,i0.47,u0.01,i5.92,u1'
+    # THE LEVEL'S ONE CHAIN, asked at the crown in the middle of its world,
+    # the cast armed. The spawn is EAST of the crown's strip edge: `dngani`
+    # at (14 459,281) runs on the west edge of the ground strip the level
+    # puts there (x=14 450…14 950 at y=339), and the walk west meets it —
+    # which is itself half of what this anchor now keeps (the user,
+    # 2026-12-07: "lava should be penetrable, but eruptions should be with
+    # some interval to not give demage every time"): the walk pays the
+    # authored 33 ONCE — the per-eruption `burned` word, and on the states
+    # whose record names `[A_MIDDLE]=K_GEN1→[A_RUN1]` the eruption itself
+    # ends at the touch (`combat::end_the_eruption_the_lion_ends`) —
+    # and the walk goes on to the crown on its feet. So: two steps LEFT and
+    # a hop
+    # meet the crown at (14 520,300) from its east side, and it TURNS — the
+    # law this engine already runs from ZARIA.02 — and its turn asks the
+    # lion's own record, which puts it on (`A_MA_KORONE`) and calls the
+    # balloon he owns, `BAL_RAN` at (14 520,210). The two half-steps are the
+    # wear state's side words, the column the arrival asks for; then TWENTY
+    # SECONDS OF NOTHING HELD, which is the point: the walk to his balloon
+    # is `[A_GO_TO_BALON_L/R]`'s own `G=400,0` capped at its `T=90`, so a
+    # held key is not what walks him (the pin
+    # `lion::tests::the_ride_runs_the_chain_his_own_states_author`), and the
+    # anchor keeps "the inflation runs out and he is aboard". Then SIXTEEN
+    # SECONDS OF HELD LEFT on a ride whose own thrust is only what the four
+    # control keys give it (`[A_FLY_WUL]` `G=0,0`), under the state's own
+    # `T=90` cap — 16 s of one key is at most 1 440 px west, and where the
+    # flight actually got to is what the anchor says (the same day's other
+    # measurement, in `ran-01-sky`'s comment, is that the drive runs under
+    # its own cap), into the band where the eruption's pictures stand
+    # (x=12 930…15 935) — and the anchor says nothing about them, because
+    # the ride flies it at its boarding line: boarding puts his foot line
+    # at the bottom of the mount's own picture (y=416, the `ran-01-ride-edge`
+    # note below), and every placement of that band stands on a post at
+    # y=221…296 — under every column's base. The silence says a ride that
+    # kept under the band, not one the band held. What the anchor
+    # does say is the other half of the stage law: that band is between the
+    # two flocks' strips (12 250 and 16 200), so a ride flown through it
+    # meets no bird at all. `u1` then `i4` are the climb and the settle; the
+    # route is bounded — 44 s of keys = 5 280 steps, the cap 9 000.
+    'ran-01-ride|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 9000 --script a1.4,j,i2,a0.5,w0.2,i20,a16,u1,i4'
+    # THE EXIT. The level's ground reaches x=28799 and `ran.blk`'s last face
+    # is x=28880 — the two records the census names (answer 2, answer 7) —
+    # and this route stands on that last ground strip and walks right:
     # `step_move` clamps his body band to exactly that face and the ending
-    # pass hears the level's own edge end it BEFORE the gap can take a
-    # life (combat::answer_the_levels_edge). The two lines the anchor keeps
-    # are the far-face word and "the level's end has played".
-    'ran-01-exit|--mute --assets $COOKED_BUNDLE --spawn 28400,298 --steps 900 --script w6'
-    # THE SAME EDGE, REACHED IN THE AIR — the route the game's own
-    # recordings take: the second playthrough ends this level without ever
-    # leaving the balloon (the film reading §Q5, 2026-12-07). It is the
-    # chain from `ran-01-ride` again — the turned crown at (14520,300), the
-    # walk to `BAL_RAN`, the 18.4 s of inflation — and then nothing but
+    # pass hears the level's own edge end it BEFORE the gap can take a life
+    # (combat::answer_the_levels_edge). The two lines the anchor keeps are
+    # the far-face word and "the level's end has played".
+    #
+    # `--no-creatures` IS ON, MEASURED, and it is a word about this route,
+    # not about the level — but not the word it used to be. With the flock
+    # kept inside the strips its records authored, the level's east end is
+    # not a gauntlet any more: the east `GEN_RAN` strip ends at x=28 600, so
+    # the last 200 px of its ground is empty of birds — and the walk still
+    # does not reach the face with its cast armed, because that is exactly
+    # where the level's own bird is standing by then (`ran-01-guard`, below,
+    # is those same keys and shows what meets him there). What this route is
+    # for is the level's EDGE, which is a word about `ran.blk` and not about
+    # a fight; the fight is anchored where it belongs.
+    'ran-01-exit|--mute --assets $COOKED_BUNDLE --no-creatures --spawn 28400,298 --steps 900 --script w6'
+    # THE LEVEL'S END, WITH ITS CAST. The same ground and the same keys as
+    # `ran-01-exit`, nothing left out, and the two laws the other route
+    # cannot ask: his BODY ends the birds he walks into — "bird on touch
+    # should die and give demage to lion" (the user, 2026-12-07) — which is
+    # the SAME meet the balloon asks, on foot, and paid in the same breath
+    # (`combat::answer_the_meets_on_foot`, asked of the animal's own
+    # `AC_ENEMY… → A_DEAD` and no kind list); and the level's own `sep_ran`
+    # is in its sky at last, at (28 601,295), and its blow costs him 20.
+    # The three lines land in this order and only here: the two birds at
+    # x=28 598 and 28 595 — inside the last 2 px of the east strip their
+    # own records end at 28 600 — then the guard. That is the end-guard law
+    # seen from the far side: out of the picture for the first 25 600 px of
+    # the level (`ran-01-sky` and `ran-01-ride` both carry the load line
+    # saying so, and neither carries a blow of its), in it from its end
+    # stage, flying the arena the level drew for it. Measured on these keys
+    # with the cast on: energy 100 → 85 → 70 → 50, and the walk stops there,
+    # short of the face. That is why the two routes are two routes.
+    'ran-01-guard|--mute --assets $COOKED_BUNDLE --spawn 28400,298 --steps 900 --script w6'
+    # THE SAME EDGE, REACHED IN THE AIR AND WITH ITS CAST ARMED — the route
+    # the game's own recordings take: the second playthrough ends this level
+    # without ever leaving the balloon (the film reading §Q5, 2026-12-07). It
+    # is the chain from `ran-01-ride` again — the turned crown at (14 520,300),
+    # the walk to `BAL_RAN`, the 18.4 s of inflation — and then nothing but
     # held RIGHT, for as long as the level is wide: `[A_RIGHT_WUL]` is
     # `F=1000,0` under `T=90`, so the ride's own cap is 90 px/s and the
-    # distance from its mount to `ran.blk`'s last face is 14 297 px, which
-    # at that cap is ~159 s of flight. The script gives
-    # 165 s of held RIGHT; the anchor's
-    # line says the edge answered at x=28848, which is `step_ride`'s own
-    # clamp to the face (lion.rs `ride_fly`), so reaching it is one
-    # comparison, exactly as on foot. `--steps` is 193 s of clock.
+    # distance from its mount to `ran.blk`'s last face is 14 297 px, which at
+    # that cap is ~159 s of flight. The script gives 165 s of held RIGHT; the
+    # anchor's line says the edge answered at x=28 848, which is
+    # `step_ride`'s own clamp to the face (lion.rs `ride_fly`), so reaching
+    # it is one comparison, exactly as on foot. `--steps` is 193 s of clock.
     #
     # ONE KEY IS NOT THE RIDE'S OWN WORD, and the record it overrides is
     # cited here rather than dropped: a ride that holds its boarding height
     # is a ride that pops the first balloon it reaches. Boarding puts his
-    # foot line at the BOTTOM of the mount's own picture — `bal_ran_uj11a`
-    # is 62×206 at (14520,210), so y=416 — and his flying box is the 100 px
+    # foot line at the BOTTOM of the mount's own picture — `bal_ran_uj11a` is
+    # 62×206 at (14 520,210), so y=416 — and his flying box is the 100 px
     # above his foot line that `uj01` draws (a 64×108 frame anchored at
     # (30,107)). Every `BAL` the level places east of the mount hangs at
     # y ≥ 252, so at the boarding height the meet at (19424,252) ends the
     # chain 4.9 kr in (measured on these keys, 2026-12-07: "the balloon at
     # (19424,252) pops"). The 1.9 s of held UP is the ride's own
-    # `[A_UP_WUL]` — `F=0,1000` under its own caps — and it takes him to
-    # the level's OWN roof, `ran.suf` = `20,100,28800`, where the body band
-    # stops the climb at foot line 156; above the balloons, along the roof,
-    # the crossing is 159 s of nothing but the level's edge.
+    # `[A_UP_WUL]` — `F=0,1000` under its own caps — and it takes him to the
+    # level's OWN roof, `ran.suf` = `20,100,28800`, where the body band stops
+    # the climb at foot line 156; above everything, along the roof, the
+    # crossing is 159 s of nothing but the level's edge.
     #
-    # WHY `--no-creatures` IS ON, MEASURED (the film reading,
-    # docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, Q8): this level's sky is
-    # a wall. `chmury.des` places 184 clouds, each authored `damage=100`,
-    # every 150 px from x=200 to x=28 750 in three rows at y=80, y=90 and
-    # y=100 — the whole width of the level, in three rows, not one band at
-    # one end. The art is 76×16, so the ceiling's lower edge is y=116, and
-    # the lion's flying box is the 100 px above his foot line: the two
-    # meet at ANY foot line above 216, while the level's own roof
-    # (`ran.suf` = `20,100,28800`) lets him climb to foot line 156. So a
-    # flight that rises off the balloons dies at once (on these keys with
-    # the cast armed: "the zwierz hits the lion for 100 at (14534,116)"),
-    # and the only line under the clouds is foot line ≥217, which is where
-    # the level hangs its balloons (y ≥ 252, and the meet ends the ride)
-    # and where its birds stand (y=200..351, 15-20 per touch) and its
-    # geysers reach (tops from 221, 33 each): a 35 px corridor, flown.
-    # A ride-to-the-edge with the cast armed is therefore NOT reachable in
-    # this engine's reading, and that arithmetic is written down in the
-    # reading instead of being tuned away; what this route asks is the one
-    # thing no other route of this level asks — that the edge answers while
-    # the balloon carries him.
-    'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --no-creatures --spawn 14460,339 --steps 23200 --script w0.3,j,i1,a0.5,w0.2,i20,u1.9,w55,w55,w55'
+    # WHY THE CAST IS ON NOW, MEASURED, AND WHAT IT OVERRIDES. This route
+    # used to run `--no-creatures`, because of an arithmetic about clouds:
+    # the 184 pictures of `chmury.des` are authored `damage=100` each, which
+    # read literally made the whole sky one balloon. The same day's records
+    # say those 184 ride the level's `plan2` at 70/70 while every animal,
+    # volcano, crown, balloon and lion state of it rides `plan1` at 100/100 —
+    # they are the level's paint, not its melee, and the load says so
+    # ("184 … painted scenery, they take nothing",
+    # docs/engine-conventions.md §PAINTED SCENERY TAKES NOTHING). With that
+    # read, the cast-armed flight runs. Measured on these keys it crosses
+    # the eruption band on today's volcano law, and the anchor keeps that
+    # passage: the walk to the crown pays the channel at (14 459,281) once
+    # on foot, and the eastward flight at the roof line pays six of the
+    # band's columns — (14 963), (15 235), (15 458), (15 575) and (15 768)
+    # twice, that one's 7.5 s cycle coming round again while the ride was
+    # still inside. One price per eruption (198 of the 1 000-point shell),
+    # and no face of the band stops the drive: the anchor's last two lines
+    # are still the far face at (28 848,156) and "the level's end has
+    # played". What the roof line is for, now, is the level's own
+    # geometry: the flocks fly at foot line 231 and the level lets a climb
+    # reach foot 156; the band's columns reach the roof line and are paid
+    # for, and its vent pictures stand below it, on the ground the level
+    # put there.
+    'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 23200 --script a1.4,j,i2,a0.5,w0.2,i20,u1.9,w55,w55,w55'
 )
 shot_routes=(
     # The opening picture itself: the whole 28 880 px level at rest — the
@@ -131,7 +256,10 @@ shot_routes=(
     # The same view with the launch word `--no-creatures` on it: no animal
     # body and no animal picture in its place (docs/testing-and-harness.md).
     # With 190 animals in the sky and on the cliffs this is the level where
-    # that word weighs most.
+    # that word weighs most — and since 2026-12-07 it is also the picture
+    # where the level's own gas is NOT drawn over the figure it covers
+    # (`present::gas_sprites`), because the 102 `dym` pictures of
+    # `dymy.des` are placements and placements are what that word drops.
     'ran-01-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the level ends at its own far face"
+feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the level ends at its own far face. NOT yet window-verified for feel: the arena's boss at the level's end has no end the level gives it (its authored time=50, its egg and the platform that falls when the lion leaves are open work, roadmap Pass E)"

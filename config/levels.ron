@@ -1,6 +1,36 @@
 // Per-level property sections, keyed by the slug — the key `--level`
 // picks by and the catalog's own word (docs/testing-and-harness.md).
 // A level with no section here runs exactly the global values above.
-// The file carries no sections yet: a section is an authored decision
-// about one level, and none has been made (2026-12-02).
-{}
+//
+// ONE SECTION, AUTHORED (2026-12-07, docs/engine-conventions.md
+// §THE FIRST LAYER IS A WALL FOR A RIDE, and §PAINTED SCENERY TAKES
+// NOTHING). RAN.01's stage one is a balloon flight the level itself
+// drives, and what the level puts in it is its flock: five `GPTAK_RA`
+// members authored `damage=20`, kept coming back by the flock's own flow
+// (`creatures::keep_the_flock_in_the_view`). Its 184 cloud pictures of
+// `chmury.des` are painted on a drifting plane and take nothing at all,
+// and its volcanoes belong to the stage after the first crown. Measured
+// over the shipped records with the level's own flight path — the line
+// held under the cloud row, the cone stretches the painted first layer
+// stands above it climbed one at a time, no face touched — the flight to
+// the first crown meets 33 of those 20-point blows: 660, its last bird
+// met at x=12 250 where that member's own `GEN_RAN` block ends its
+// strip; past the crown, the volcano columns cost one authored 33 per
+// eruption, nine of them across the band: 297 more. The
+// global shell is 100 (`lion::RIDE_SHELL_ENERGY`), so a first stage
+// flown at the level's own pace ends five birds in, and an empty shell
+// before that crown sends the ride back to the level's opening. This
+// level's ride therefore carries 1000: the measured flight, with room
+// for a pilot who does not thread the flock and the eruption cycles as
+// finely as the machine's script does.
+// record for the balloon's own life is cited, not dropped: `BAL_RAN.des`
+// writes `energy=100` and `lion::ENERGY_AT_START` keeps that as the
+// lion's number; what is raised here is only this level's balloon shell,
+// by the user's order of the same day — "on first stage only birds
+// hurting" — and playability outranks the literal record (AGENTS.md
+// invariants).
+{
+    "ran-01": {
+        "ride_shell_energy": 1000,
+    },
+}

@@ -676,16 +676,53 @@ route reaches is the level's records' business, never the recipe's: a
 level that states no ending at all is ended by the far face of its own
 world, and `ran-01-exit` (2026-12-07) stands on that level's last
 ground strip and walks onto it, the anchor keeping the far-face word and
-"the level's end has played". The `...` in
+"the level's end has played" — with `--no-creatures` on it, for the
+reason its own recipe states and measures (the level's east end is where
+its last flock and its own bird stand; the walk there with its cast armed
+is a fight, and `ran-01-guard` anchors that one). The `...` in
 the script is elision for this page only — the shipped file spells
 every step. A mechanic the level's other routes never reach is not
 accepted, so a route is added when one appears: `zaria-02-climb` is
 the climb of the ladder at (180,245) up to the SEP's ledge, added
 2026-12-04 when the climb-out at the top of a climb became a law
 (§The climb in `docs/gameplay-mechanics.md`), and `ran-01-ride` is the
-crown, the balloon and the landing that same day — the only route in
-this repository that flies (§The balloon ride runs as the chain of
-states the lion wrote in `docs/engine-conventions.md`).
+crown, the balloon and the landing that same day — the first route in
+this repository that flies. `ran-01-sky` (2026-12-07) is the other half
+of that level's sky: the ride the LEVEL opens, flown on idle keys from
+its own balloon line to the first crown, which is the only witness of
+stage one and of the meet the balloon asks (`combat::answer_the_balloon_-
+meet`) — nothing on the ground reaches either (§The balloon ride runs as
+the chain of states the lion wrote in `docs/engine-conventions.md`). Its
+last key is one second of held UP, and what it reaches is the other half
+of the volcano law: the ride climbs to the columns' line and flies
+through them, paying each eruption's authored 33 exactly once — nine
+burns, one per placement, one machine paying twice because its own rows
+came round again, the record's chain being the interval and not any
+timer of this engine's (§THE LEVEL'S VOLCANOES RUN THE STATE CHAINS
+THEIR OWN RECORDS WRITE). Re-measured the same day the level's stages
+were separated by their own records (roadmap Pass E), and again that day
+when the volcano cycle law replaced the standing-face one: the flight to
+that crown pays 33
+meets of the flock's authored 20 — 660 of the level's 1 000-point shell —
+its last bird is met at x=12 250, the line `ptaki.des` ends that
+member's strip at, the crown turns with 340 left, and the crossing of the
+band after it spends 297 more and ends the run with 43, no life spent. The route is not one
+held key: the level's first layer is a wall for a ride, its own trees stop
+the drive at x≈1 745 (the user's word the same day: "ride stops couse
+blocks on tree and that is ok"), and the accepted script is the measured
+line of up/down corrections that follows those ridges to the crown. The cloud wall that
+used to end a life there takes nothing: those 184 pictures ride the
+level's second plane, and the load says they are paint (§PAINTED SCENERY
+TAKES NOTHING). Two routes came out of that same day, and they are why
+this file says a recipe is data and not a fixed shape: `ran-01-guard`
+walks the level's east end with its cast armed, where his BODY ends the
+birds he walks into and the level's own bird — held out of its picture
+for the first 25 600 px of its world — is in its sky at last; and
+`ran-01-exit` keeps `--no-creatures`, for the reason its anchor says,
+which is no longer that the level's birds make a gauntlet of its east end
+(their authored strips end at x=28 600) but that the walk into its end
+stage is a fight with what stands there. A route's last key reaching a
+law is why these files carry the whole script: the anchor is the argument.
 
 Route arguments carry no quoted spaces — the DSL and the flags fit single
 words. Routes share the golden anchors' mechanism and files

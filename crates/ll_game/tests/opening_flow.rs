@@ -527,3 +527,39 @@ fn a_standing_lion_sits_when_the_levels_own_rows_run_out() {
          (sampled at {previous:?} and {sat:?})"
     );
 }
+
+/// THE OPENING RIDE BELONGS TO THE OPENING, NOT TO THE LEVEL (stage one
+/// of the sky, the user, 2026-12-07: the level opens on its own balloon).
+/// A `--spawn` scenario is the other half of one rule: that flag names a
+/// spot precisely to skip the opening chain (`config::spawn_point`), and
+/// for RAN.01 the opening chain IS the ride — so the scenario begins on
+/// foot where it says, the chain still read and armed for the crown that
+/// calls it. Without that second half, a scenario aimed at RAN's crown
+/// was handed a flying balloon at its own spawn point, and the level's
+/// accepted routes for the chain and the far face stopped being routes
+/// through the mechanics they name.
+#[test]
+fn the_opening_ride_belongs_to_the_opening_not_to_the_level() {
+    if !has_display() {
+        eprintln!("skip: no display for the windowed harness");
+        return;
+    }
+    let read = "the lion's balloon ride is read from his states";
+    let opened = "the level opens on his own balloon";
+
+    // The level's own opening: the descriptor's x, the line the level
+    // hangs its own balloons at, the flight driven from the first tick.
+    let out = run_game(&["--level", "ran-01", "--mute", "--steps", "120", "--script", "i0.5"]);
+    assert!(out.status.success(), "the opening run must exit clean");
+    let log = game_log(&out);
+    assert!(log_contains(&log, read), "the chain is read, or no ride runs: {log:?}");
+    assert!(log_contains(&log, "the level's balloon line: y=252"), "the line is the level's own: {log:?}");
+    assert!(log_contains(&log, opened), "the level opens on the balloon it authored: {log:?}");
+
+    // The scenario: same level, chain still read — and no ride opened.
+    let out = run_game(&["--level", "ran-01", "--mute", "--spawn", "14460,339", "--steps", "120", "--script", "i0.5"]);
+    assert!(out.status.success(), "the scenario run must exit clean");
+    let log = game_log(&out);
+    assert!(log_contains(&log, read), "the crown can still call the chain: {log:?}");
+    assert!(!log_contains(&log, opened), "a scenario begins where it says, on foot: {log:?}");
+}

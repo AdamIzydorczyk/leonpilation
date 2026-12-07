@@ -529,7 +529,12 @@ pub(crate) fn start_throw(lion: &mut Lion, inventory: &mut Inventory, rows: i64,
 /// with comes from the same place.
 // Passed field by field like the other step helpers: the caller holds
 // `lion` borrowed, so no `&mut self` can reach this code.
+// The named allow past the shared 100 is the size ratchet's own rule:
+// the one pass that asks every thrown body — its arc, its ground, its
+// thrower's level, its animals and its lion — and splitting that single
+// walk across files would move the order, not just the lines.
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_lines)]
 pub(crate) fn step_throws(
     thrown: &mut Vec<Thrown>,
     creatures: &mut [Creature],
@@ -542,6 +547,7 @@ pub(crate) fn step_throws(
     sound: &sound::Sound,
 
     props: &Tunables,
+    view_left: f32,
 ) {
     let objects = &level.manifest.objects;
     let world = world_size(level);
@@ -565,7 +571,15 @@ pub(crate) fn step_throws(
                     // The body an animal threw is that animal's attack, so
                     // the same answer as its teeth: invisibility and the
                     // armor both take it, and it is spent either way.
-                    if powers.takes_damage() && lion.hit_from(item.pos().0, item.damage(), hit_len) {
+                    // While a ride carries him the blow is the balloon's,
+                    // not his (`Lion::shell_blow`, the user 2026-12-07).
+                    let struck = powers.takes_damage()
+                        && if lion.riding() {
+                            lion.shell_blow(item.pos().0, item.damage(), hit_len)
+                        } else {
+                            lion.hit_from(item.pos().0, item.damage(), hit_len)
+                        };
+                    if struck {
                         // His cry: the comment above is right that an
                         // animal's throw IS that animal's attack, so it is
                         // answered as its teeth are. Row 12, `au.wav`, the
@@ -573,12 +587,21 @@ pub(crate) fn step_throws(
                         // animal carries is its own record's body (a bird's
                         // egg among them), and `kokos` is the coconut.
                         sound.play("au.wav");
-                        log::info!(
-                            "the thrown {what} reaches the lion at ({:.0},{:.0}): energy {:.0}",
-                            item.pos().0,
-                            item.pos().1,
-                            lion.energy()
-                        );
+                        if lion.riding() {
+                            log::info!(
+                                "the thrown {what} reaches the balloon's shell at ({:.0},{:.0}): shell {:.0}",
+                                item.pos().0,
+                                item.pos().1,
+                                lion.shell_energy()
+                            );
+                        } else {
+                            log::info!(
+                                "the thrown {what} reaches the lion at ({:.0},{:.0}): energy {:.0}",
+                                item.pos().0,
+                                item.pos().1,
+                                lion.energy()
+                            );
+                        }
                     } else {
                         log::debug!(
                             "the thrown {what} reaches the lion at ({:.0},{:.0}) and takes nothing",
@@ -590,6 +613,9 @@ pub(crate) fn step_throws(
                 }
             } else {
                 for animal in creatures.iter_mut() {
+                    if !animal.in_the_picture(view_left) {
+                        continue; // the level's own bird, before its end stage
+                    }
                     if animal.phase() == Phase::Dying || !boxes_hit(here, animal.body_box()) {
                         continue;
                     }

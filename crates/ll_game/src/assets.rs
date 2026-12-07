@@ -48,6 +48,16 @@ pub struct LevelAssets {
     /// Empty for a level with no grown plant, and a plant missing from it
     /// throws at the floor `gadgets::PLANT_SPRING`.
     pub plant_throws: BTreeMap<usize, crate::plant_throw::PlantThrow>,
+    /// The level's painted first layer, read as the ground it paints: the
+    /// front-most backdrop layer authored to follow the world at the
+    /// world's own pace, its drawn top per column, tiled across the world
+    /// exactly as the renderer draws it (`layer_art`). Its faces answer a
+    /// ride, by `combat::answer_the_painted_faces`, and answer nothing of
+    /// a lion on foot; its last-repetition line is the level's end stage,
+    /// which owns its end-guard bird (`level_build::actors`). Empty for a
+    /// level whose first layer drifts, which is a level whose picture is
+    /// scenery, and no end stage for a level whose picture is placed once.
+    pub painted_ground: crate::layer_art::PaintedGround,
 }
 
 /// Read one bundle's manifest and hold the cook→load contract: a
@@ -107,7 +117,38 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     // every plant's drawn surface and the level's own ground polylines in one
     // place, and this is the only place that has both (`plant_throw`).
     let plant_throws = crate::plant_throw::measure(&manifest, &plant_pictures);
-    Ok(LevelAssets { manifest, layers, sheets, screens_art, unclaimed, rope_pictures, plant_pictures, plant_throws })
+    // THE PICTURE THAT IS THE GROUND. One level's first layer is a
+    // 3200×400 mountain range tiled nine times across 28 880 px; the
+    // records' ground polylines stop at its flat plate and say nothing
+    // about the 217 px its cones stand above it. Read the drawn top of
+    // the layer that follows the world at the world's own pace, here,
+    // where the bundle's files are in hand (`layer_art`; its faces stop a
+    // ride in `combat::answer_the_painted_faces` and ask nothing of a
+    // lion on foot, and its last repetition's line is the level's end
+    // stage, who owns that ground is the level's own `platformy=` record).
+    let painted = crate::layer_art::painted_ground(&manifest, dir);
+    if !painted.for_a_ride.is_empty() {
+        let highest = painted.for_a_ride.iter().map(|wall| wall[1]).fold(f32::MAX, f32::min);
+        let end_stage = match painted.end_stage {
+            Some(from) => format!("it lays no ground for a lion anywhere; the level's end stage — its last whole picture — begins at x={from:.0}"),
+            None => "it lays no ground for a lion anywhere, and its picture is placed once, so the level has no end stage of its own".to_owned(),
+        };
+        log::info!(
+            "the level's painted first layer stands as {} walls for a ride, at the size it draws; its highest top is y={highest:.0}; {end_stage}",
+            painted.for_a_ride.len(),
+        );
+    }
+    Ok(LevelAssets {
+        manifest,
+        layers,
+        sheets,
+        screens_art,
+        unclaimed,
+        rope_pictures,
+        plant_pictures,
+        plant_throws,
+        painted_ground: painted,
+    })
 }
 
 /// The one log line that names the backdrop's authored drift.
@@ -169,7 +210,7 @@ fn upload_png(renderer: &mut Renderer, label: &str, path: &Path) -> Result<TexId
 
 /// One PNG → its pixels. The renderer's upload and a rope's surface are
 /// the two things that need them, and both read from this one path.
-fn decode_png(path: &Path) -> Result<image::RgbaImage> {
+pub(crate) fn decode_png(path: &Path) -> Result<image::RgbaImage> {
     let img = image::ImageReader::open(path)
         .with_context(|| format!("opening {}", path.display()))?
         .with_guessed_format()

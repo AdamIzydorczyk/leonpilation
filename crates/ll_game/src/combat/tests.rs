@@ -1,0 +1,1724 @@
+use super::*;
+use crate::tunables::Tunables;
+
+use crate::creatures;
+use crate::creatures::LionStance;
+use crate::rides_a_plane;
+use crate::rows;
+use crate::terrain::Terrain;
+use ll_cook::manifest::Manifest;
+use ll_cook::manifest::PointI32;
+use std::path::Path;
+
+/// What a test asks when it wants every animal in the level: the line the
+/// picture begins at. Only a level's own end guard is held out before a
+/// line, and none of these fixtures is one, so any view answers
+/// `Creature::in_the_picture` — `f32::MAX` says "the view has reached
+/// everything the level has".
+const THE_WHOLE_PICTURE: f32 = f32::MAX;
+#[test]
+fn the_blow_spans_his_own_rows_write() {
+    // The law `state_blow_spans` answers is the one his own rows
+    // write. `[A_FIGHT]`: a wind-up, an armed strike (`8,300,ATC_ON
+    // … 13,100,ATC_OFF`), one guard row, then a second wind-up and a
+    // second armed strike — two blows, divided where the arm comes
+    // back to the guard.
+    let machete = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
+    assert_eq!(state_blow_spans(&machete), vec![(0, 11), (12, 18)]);
+
+    // `A_FG_PACKA`: one armed thrust (`8,0,ATC_ON … 14,200,ATC_OFF`)
+    // and `15,200,GOTO 8`, its own cycle running that thrust again.
+    // The first press is the state up to that jump; the second takes
+    // the cycle from the row the jump names. Neither runs the five
+    // rows past it — those are the packa putting itself away, and
+    // they belong to the end of the attack, not to a blow (`own_hide`).
+    let packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
+    assert_eq!(state_blow_spans(&packa), vec![(0, 15), (7, 15)]);
+
+    // The air poses arm one strike and write no second pass: one
+    // blow, and the pickaxe cut, which arms nothing, is one too.
+    assert_eq!(state_blow_spans(&attack_rows(6, &[(2, 5)], &[])), vec![(0, 5)]);
+    assert_eq!(state_blow_spans(&attack_rows(9, &[], &[])), vec![(0, 8)]);
+}
+#[test]
+fn a_state_hides_its_weapon_with_the_rows_past_its_own_loop() {
+    // The packa: the thrust and its cycle, then `6,200 5,200 4,200
+    // 3,200 2,200` — the rows it walks when the cycle is NOT taken,
+    // which are the packa coming off his paw.
+    let mut packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
+    for (index, frame) in [5usize, 4, 3, 2, 1].iter().enumerate() {
+        packa.timeline[16 + index].0 = *frame;
+    }
+    let hidden = own_hide(&packa).expect("rows of their own art past the loop");
+    assert_eq!(
+        hidden.timeline.iter().map(|(frame, _)| *frame).collect::<Vec<_>>(),
+        vec![5, 4, 3, 2, 1],
+        "its own rows, in the order its record wrote them"
+    );
+    assert!(
+        hidden.atc.is_empty() && hidden.loops.is_empty() && hidden.pull.is_empty(),
+        "the put-away fights nobody, cycles nothing and carries him nowhere"
+    );
+
+    // The machete's row past its loop is the frame it is already on
+    // (`19,100` follows `19,200,FC 120,0`), so it hides nothing —
+    // which is exactly why that record names a sheathe state instead.
+    let mut machete = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
+    machete.timeline[19].0 = machete.timeline[18].0;
+    assert!(own_hide(&machete).is_none(), "no picture of its own to hide with");
+
+    // The crouch poses loop on their LAST row: there are no rows past
+    // it, and their own lines stand him back up (`A_DRAP(1)=K_GEN1`).
+    assert!(own_hide(&attack_rows(11, &[(6, 8)], &[(10, 6)])).is_none());
+}
+#[test]
+fn a_fight_ends_with_its_own_rows_or_with_the_state_it_names() {
+    // The order is the record's: a state carrying its own put-away
+    // ends with it; one that only names a sheathe state borrows that;
+    // one naming neither simply stops.
+    let mut sheathe = attack_rows(5, &[], &[]);
+    sheathe.state = "A_FIGHT_END".to_string();
+    let mut machete = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
+    machete.state = "A_FIGHT".to_string();
+    machete.timeline[19].0 = machete.timeline[18].0;
+    machete = hands_off_rows(machete, "A_FIGHT_END");
+
+    let anims = vec![machete.clone(), sheathe.clone()];
+    let (end, ticks) = fight_end(&machete, &anims).expect("the sheathe its line names");
+    assert_eq!(end.timeline, sheathe.timeline, "the state it names, not its own rows");
+    assert_eq!(ticks, rows::state_ticks(&sheathe, rows::TIME_FEED_SCALE), "played at its own row clock");
+
+    let mut packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
+    packa.state = "A_FG_PACKA".to_string();
+    for (index, frame) in [5usize, 4, 3, 2, 1].iter().enumerate() {
+        packa.timeline[16 + index].0 = *frame;
+    }
+    packa = hands_off_rows(packa, "A_DRAP");
+    let (end, _) = fight_end(&packa, &anims).expect("its own put-away");
+    assert_eq!(end.sheet, packa.sheet, "the hand it is holding, not the other one's");
+    assert_eq!(end.timeline.len(), 5, "and only those rows");
+
+    let mut plain = attack_rows(9, &[(2, 5)], &[]);
+    plain.state = "A_KAMIEN".to_string();
+    assert!(fight_end(&plain, &anims).is_none(), "a state writing neither ends at its last row");
+}
+#[test]
+fn the_packa_puts_itself_away_and_the_machete_has_its_sheathe() {
+    // Every hand used to be sent through the machete's `A_FIGHT_END`.
+    // The records answer three different ways, and the cooked level is
+    // the authority: the packa ends with rows of its own sheet, the
+    // machete with the state its line names, the crouch and air poses
+    // with nothing at all.
+    let manifest = zaria();
+    let kit = load_fight(&manifest.animations).expect("the level's lion writes fight states");
+    let sheathe = find_timeline(&manifest.animations, "A_FIGHT_END", "fight").expect("its sheathe");
+    let machete = kit.spec(ItemKind::Machete, FightVariant::Ground).expect("the machete's ground blow");
+    assert_eq!(
+        machete.end_timeline.as_ref().map(|timeline| &timeline.timeline),
+        Some(&sheathe.timeline),
+        "the machete's own line names `A_FIGHT_END(1)=AC_BREAK_NEXT`"
+    );
+
+    let packa = kit.spec(ItemKind::Packa, FightVariant::Ground).expect("the packa's ground thrust");
+    let hidden = packa.end_timeline.as_ref().expect("the packa hides itself");
+    assert_eq!(hidden.sheet, "fight2", "with art of the hand it is holding");
+    assert_eq!(
+        hidden.timeline.iter().map(|(frame, _)| *frame).collect::<Vec<_>>(),
+        vec![5, 4, 3, 2, 1],
+        "the rows past its own `GOTO`, walked back down the thrust"
+    );
+    assert!(packa.end_ticks > 0, "and they are played, not skipped");
+
+    for (kind, variant) in [
+        (ItemKind::Machete, FightVariant::Down),
+        (ItemKind::Packa, FightVariant::Down),
+        (ItemKind::Machete, FightVariant::Up),
+        (ItemKind::Packa, FightVariant::Up),
+    ] {
+        let spec = kit.spec(kind, variant).expect("the pose the level writes");
+        assert_eq!(
+            spec.end_ticks, 0,
+            "{kind:?} {variant:?}: its own lines stand him up or hand back \
+             to the jump — no sheathe art belongs to this pose"
+        );
+    }
+}
+#[test]
+fn the_cycles_of_a_chain_begin_where_the_state_arms_its_strike() {
+    // The opening rows of `[A_FIGHT]` draw frames of `seq=fight`
+    // that show the lion reaching an EMPTY PAW behind his back and
+    // pulling the machete out; `A_FG_PACKA` opens the same way,
+    // the packa coming off his paw. Those rows belong to the
+    // attack that starts when the weapon leaves the bag. A chain
+    // cycle back to that blow plays the state's cycle version
+    // instead — the same rows cut to begin at the state's own
+    // first `ATC_ON`, the one marker that says the strike has
+    // begun.
+    let manifest = zaria();
+    let kit = load_fight(&manifest.animations).expect("the level's lion writes fight states");
+    for (kind, states) in
+        [(ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN"]), (ItemKind::Packa, ["A_FG_PACKA", "A_FG_PACKA_DN"])]
+    {
+        for (variant, state) in [FightVariant::Ground, FightVariant::Down].into_iter().zip(states) {
+            let tl = find_timeline(&manifest.animations, state, "").expect("the state the level writes");
+            let armed = tl.atc.first().expect("the state arms its strike").0;
+            assert!(armed > 0, "{state} opens with rows before its strike");
+            let spec = kit.spec(kind, variant).expect("the pose the level writes");
+            let full = &spec.blows[0];
+            assert_eq!(
+                full.timeline.timeline[0], tl.timeline[0],
+                "the FIRST press keeps the drawing-of-the-weapon opening"
+            );
+            let cycle = spec.cycle_replay.as_ref().expect("a chaining state has a cycle version of its first blow");
+            assert_eq!(
+                cycle.timeline.timeline[0], tl.timeline[armed],
+                "{state} {variant:?}: the cycle begins at the row the state's own \
+                 `ATC_ON` arms — not at the reach into the backpack"
+            );
+            assert_eq!(
+                cycle.windows.first().map(|window| window.0),
+                Some(0),
+                "the cycle's strike is open from its first tick"
+            );
+            assert!(cycle.atk_ticks < full.atk_ticks, "and it is the shorter strike, not the whole opening state");
+        }
+    }
+    for kind in [ItemKind::Machete, ItemKind::Packa] {
+        let spec = kit.spec(kind, FightVariant::Up).expect("the pose the level writes");
+        assert!(spec.cycle_replay.is_none(), "the air poses never chain, so they have no cycle to trim");
+    }
+}
+#[test]
+fn each_blow_carries_its_own_windows_and_its_own_pull() {
+    // Split at the guard row, the second blow's numbers are relative
+    // to ITS first row: its `ATC_ON…ATC_OFF` pair still opens the
+    // strike at the rows the art has the arm out, and only the `FC`
+    // rows inside its own span carry him. Rows of 400 ms each are
+    // exactly 5 ticks, so the expected numbers are plain.
+    let mut tl = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
+    tl.pull = vec![(6, 100.0, 0.0), (12, 100.0, 0.0), (17, 120.0, 0.0)];
+    let blows = attack_blows(&tl);
+    let row = rows::row_tick(400, rows::TIME_FEED_SCALE);
+    assert_eq!(blows.len(), 2);
+    assert_eq!(blows[0].atk_ticks, 12 * row, "rows 0..=11");
+    assert_eq!(blows[0].windows, vec![(5 * row, 11 * row)], "armed at its rows 5..=10");
+    assert_eq!(blows[0].pull, vec![(6 * row, 7 * row, 100.0 * lion::FC_PX_PER_UNIT)]);
+    assert_eq!(blows[1].atk_ticks, 7 * row, "rows 12..=18: the row it loops from ends the blow");
+    assert_eq!(
+        blows[1].windows,
+        vec![(3 * row, 7 * row)],
+        "its own pair, from its own row 3, held open to the last row of the blow \
+         (`ATC_ON` with no `ATC_OFF` is armed until the state ends)"
+    );
+    assert_eq!(
+        blows[1].pull,
+        vec![(1, row, 100.0 * lion::FC_PX_PER_UNIT), (5 * row, 6 * row, 120.0 * lion::FC_PX_PER_UNIT),]
+    );
+}
+/// The cooked level, read the way the game reads it: a crown's
+/// contract is its own record, not this engine's invention, so the
+/// test reads that record off the shipped bundle.
+fn zaria() -> Manifest {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
+    ron::from_str(&text).expect("parse manifest.ron")
+}
+/// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
+/// arming `atc` and writing `loops` — the shapes the lion's own
+/// attack states write, without their art.
+fn attack_rows(row_count: usize, atc: &[(usize, usize)], loops: &[(usize, usize)]) -> StateTimeline {
+    StateTimeline {
+        state: "A_TEST".to_string(),
+        sheet: "fight".to_string(),
+        timeline: (0..row_count).map(|frame_number| (frame_number % 8, 400)).collect(),
+        art: Vec::new(),
+        commands: Vec::new(),
+        moves: Vec::new(),
+        loops: loops.to_vec(),
+        transitions: Vec::new(),
+        pull: Vec::new(),
+        atc: atc.to_vec(),
+        // The level's own word for what this state sounds like; these
+        // fixtures are about the body, not the sound.
+        sound: None,
+        // The `time=` word is the box's own open-for; these fixtures are
+        // about the body. (The schema fixture pins it below.)
+        time: None,
+        physics: None,
+    }
+}
+/// The same rows with the one hand-off their record writes when they
+/// run out: `[A_FIGHT]` names `A_FIGHT_END`, `[A_FG_PACKA]` names
+/// `A_DRAP`. That line, not this engine, decides what an attack ends
+/// with.
+fn hands_off_rows(mut tl: StateTimeline, target: &str) -> StateTimeline {
+    tl.transitions = vec![(target.to_string(), Some("1".to_string()), "AC_BREAK_NEXT".to_string())];
+    tl
+}
+/// The row each of this level's attacks lands on, measured by the
+/// cooker off the animal's own art: the rhinoceros row 4 of its nine
+/// — a row INSIDE the window its record arms, one after `ATC_ON`,
+/// where its horn is down at ground level. The level's other three
+/// attackers (spider, louse, bird) are pinned only to the weaker law:
+/// the measured row never falls outside the authored window, so the
+/// art can only ever narrow a blow, never invent one the record did
+/// not arm. (The user, 2026-11-30: "the rhino's damage arrives
+/// before its attack art".)
+#[test]
+fn every_attack_of_this_level_names_the_row_its_art_reaches_on() {
+    let manifest = zaria();
+    for kind in ["NOSOROG", "PAJAK", "LICHA", "SEP", "SEP2"] {
+        let placed = manifest
+            .objects
+            .iter()
+            .find(|object| object.kind == kind)
+            .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
+        let attack = placed
+            .anims
+            .iter()
+            .find(|anim| anim.state == "A_ATAK")
+            .unwrap_or_else(|| panic!("and {kind} attacks with its own state"));
+        let (on, off) = *attack.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
+        let row = attack.contact.expect("{kind}'s art moves: it names a row");
+        assert!(
+            on <= row && row <= off,
+            "{kind}: the row its art reaches on ({row}) is inside the \
+             window its record arms ({on}…{off})"
+        );
+        if kind == "NOSOROG" {
+            assert_eq!(
+                row, 4,
+                "the horn's tip is at ground level, in the lion's legs, \
+                 one row after the record arms the blow"
+            );
+        }
+    }
+}
+/// The same rows on the census level, ZARIA.02, and named exactly for
+/// the two animals the 2026-12-05 report is about: the snake's bite
+/// belongs on row 5 of its ten — the row its head is out on, one row
+/// EARLIER than the pose-change reading answered with — and the
+/// crocodile's on row 7 of its twelve, where its own art is out, near
+/// the end of the window its record arms (3…7). The rest of the
+/// level's attackers are held to the weaker law, as above: the row the
+/// art reaches on never falls outside the window the record armed.
+/// (The user, 2026-12-05: "check that snake attack is synced with
+/// animation and demage is taken when animation is extended as far as
+/// possible during the attack, same bahaviour like all mlee atackikng
+/// animals should have".)
+#[test]
+fn every_attack_of_the_census_level_names_the_row_its_art_reaches_on() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    for kind in ["CROCODIL", "SNAKE", "PARROT", "SEP", "PAJAK", "LICHA", "NOSOROG"] {
+        let placed = manifest
+            .objects
+            .iter()
+            .find(|object| object.kind == kind)
+            .unwrap_or_else(|| panic!("ZARIA.02 places a {kind}"));
+        let attack = placed
+            .anims
+            .iter()
+            .find(|anim| anim.state == "A_ATAK")
+            .unwrap_or_else(|| panic!("and {kind} attacks with its own state"));
+        let (on, off) = *attack.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
+        let row = attack.contact.expect("{kind}'s art moves: it names a row");
+        assert!(
+            on <= row && row <= off,
+            "{kind}: the row its art reaches on ({row}) is inside the \
+             window its record arms ({on}…{off})"
+        );
+        if kind == "SNAKE" {
+            assert_eq!(
+                row, 5,
+                "the row its head stands furthest out on — the pose reading alone \
+                                answered 6, which is the head coming back in"
+            );
+        }
+        if kind == "CROCODIL" {
+            assert_eq!(row, 7, "its jaw is out at the last row its record arms the blow for");
+        }
+    }
+}
+
+/// The rhinoceros's blow, on the level's own animal: its record arms
+/// `ATC_ON` on row 3 of nine rows of 400 ms, and its art comes down
+/// through rows 3…5 — the horn is at ground level, in the lion's
+/// legs, at row 4. So the blow is out 0.40 s into its 0.90 s state,
+/// not 0.30 s: a tenth of a second later, which is the difference
+/// between the lion being hurt and then watching a horn arrive.
+#[test]
+fn the_rhino_s_blow_lands_where_its_horn_arrives() {
+    let manifest = zaria();
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let (object_index, rhino) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "NOSOROG")
+        .expect("ZARIA.01 places a rhinoceros");
+    let run = rhino.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it walks");
+    let sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(rhino)];
+    let mut creature =
+        Creature::from_placed(object_index, rhino, (rest.width as i32, rest.height as i32), Tunables::default(), None)
+            .expect("the rhinoceros is placed");
+
+    // Stand the lion right in front of it: the reach that opens the
+    // gesture is the rhino's own, and it is already covering him.
+    let lion = (creature.centre + 30.0, creature.foot_line);
+    let mut began = None;
+    let mut bit = None;
+    for tick in 0..200 {
+        if creature.attacking {
+            let began = *began.get_or_insert(tick);
+            if creature.striking() && bit.is_none() {
+                bit = Some(tick - began);
+            }
+        }
+        creature.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_height);
+    }
+    let began = began.expect("it attacks what stands in its reach");
+    let bit = bit.expect("and its blow goes out inside its own window");
+    let into = (began + bit) as f32 * PHYS_DT;
+    assert!(
+        (into - 0.40).abs() < 0.02,
+        "the blow is out 0.40 s into the state — row 4, where the \
+         horn is down at the lion'sheet legs — not the 0.30 sheet its \
+         ATC_ON row alone would say: {into:.3} sheet"
+    );
+}
+/// The blink is not only "no damage": while it runs the animals'
+/// bodies do not shove him either ("during i-frame phisical efect
+/// should also dont touch not only give no demage", the user,
+/// 2026-11-30). Asked on the level's own rhinoceros, whose states
+/// the record says ARE bodies (`SEMI_SOLID`): the same meeting that
+/// moves a lion who can be hurt leaves the one whose reaction is
+/// running exactly where he stands.
+#[test]
+fn a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him() {
+    let manifest = zaria();
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let (object_index, rhino) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "NOSOROG")
+        .expect("ZARIA.01 places a rhinoceros");
+    let run = rhino.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it walks");
+    let sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(rhino)];
+    let mut creature =
+        Creature::from_placed(object_index, rhino, (rest.width as i32, rest.height as i32), Tunables::default(), None)
+            .expect("the rhinoceros is placed");
+    for _ in 0..120 {
+        creature.step(
+            PHYS_DT,
+            &terrain,
+            (creature.centre + 30.0, creature.foot_line),
+            LionStance::Standing,
+            world_height,
+        );
+    }
+    assert_eq!(creature.phase(), Phase::Alive, "it stands there, alive");
+    let is_body = rhino.anims.get(creature.active_anim()).and_then(|anim| solid_word(anim.solid.as_deref()));
+    assert_eq!(
+        is_body,
+        Some(false),
+        "and the state it shows is a body that gives way, exactly as its \
+         record writes (`SEMI_SOLID` on `[A_RUN]`)"
+    );
+
+    // Stand him inside that body: 14 px of side overlap, his feet
+    // on its floor line. The boxes overlap on both axes and the
+    // shallower side is x — the one meeting that pushes at all.
+    let body = creature.body_box();
+    let (across, line) = (body.2 - 4.0, body.3);
+    let his_box = |lion: &Lion| Some((lion.centre - 10.0, lion.foot_line - 30.0, lion.centre + 10.0, lion.foot_line));
+
+    // A lion who can be hurt is moved out of it, away from the
+    // animal he is pressed against.
+    let mut free = Lion::new(across, line, Tunables::default());
+    assert!(!free.blinking(), "nothing is running yet");
+    push_lion_off_bodies(
+        &mut free,
+        std::slice::from_mut(&mut creature),
+        &manifest.objects,
+        THE_WHOLE_PICTURE,
+        &his_box,
+    );
+    let moved = free.centre - across;
+    assert!(
+        moved.abs() > 0.0 && moved.signum() == (across - creature.centre).signum(),
+        "a body that gives way still moves a lion who can be hurt: {across} → {}",
+        free.centre,
+    );
+
+    // The same meeting, the same step, with his reaction's rows
+    // running: he stays exactly where the blow left him.
+    let mut blind = Lion::new(across, line, Tunables::default());
+    assert!(blind.hit_from(creature.centre, 10.0, 4), "the first blow lands");
+    assert!(blind.blinking(), "and its rows ARE the window");
+    // The blow's own knockback is not what is asked of here: put
+    // him back inside the body and ask only the meeting.
+    blind.centre = across;
+    push_lion_off_bodies(
+        &mut blind,
+        std::slice::from_mut(&mut creature),
+        &manifest.objects,
+        THE_WHOLE_PICTURE,
+        &his_box,
+    );
+    assert_eq!(blind.centre, across, "the blink keeps the bodies off him, not just the bites");
+}
+/// A blow his grace takes is spent on the grace. Asked on the
+/// level's bird mid-strike, with his window armed by another blow:
+/// the bite reaches a body that is not there to take it, takes
+/// nothing, and the gesture is gone with it — the same attack has no
+/// second bite when the window closes ("hitling lion during
+/// blinking(iframe) still invoke animation of getting hit and lion
+/// is pushable", the user, 2026-12-02).
+#[test]
+fn a_blow_his_grace_takes_is_spent_and_does_not_come_back() {
+    let manifest = zaria();
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let (object_index, bird) =
+        manifest.objects.iter().enumerate().find(|(_, object)| object.kind == "SEP").expect("ZARIA.01 places a bird");
+    let run = bird.anims.iter().position(|anim| anim.state == "A_RUN").unwrap();
+    let sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(bird)];
+    let mut creature =
+        Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default(), None)
+            .expect("the bird is placed");
+    let mut lion = Lion::new(creature.centre + 30.0, creature.foot_line, Tunables::default());
+    for _ in 0..300 {
+        creature.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_height);
+        if creature.striking() {
+            break;
+        }
+    }
+    assert!(creature.attacking && creature.striking(), "the bird is mid-strike, its blow out");
+    assert!(!creature.lion_bitten(), "and its gesture has not been spent yet");
+
+    // His window is running — another blow armed it, which is not
+    // this loop's business.
+    assert!(lion.hit_from(lion.centre - 40.0, 1.0, 40), "some other blow took its energy and armed the grace");
+    let energy = lion.energy();
+    assert!(lion.in_hit_window(), "and the grace is what the blink shows");
+    assert!(!answer_blow(&mut creature, &mut lion, 10.0, 8), "the bite reaches a body that is not there to take it");
+    assert_eq!(lion.energy(), energy, "and takes nothing");
+    assert!(creature.striking(), "the bird's own strike window is still open");
+    assert!(creature.lion_bitten(), "and the gesture is spent WITH the grace, not kept for later");
+
+    // Out of the window the same attack still cannot reach him: what
+    // keeps him clear is the spent gesture, which is exactly the
+    // gate `step_fight` reads before it asks for the blow.
+    let mut steps = 0;
+    while lion.in_hit_window() {
+        lion.step(&crate::lion::StepInput::default(), &terrain, 2240.0);
+        steps += 1;
+        assert!(steps < 200, "the grace ends");
+    }
+    assert!(creature.lion_bitten(), "and out of it, the attack he already answered is still answered");
+
+    // A NEW attack is a new gesture, and it reaches him again.
+    for _ in 0..600 {
+        creature.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_height);
+        if !creature.lion_bitten() && creature.striking() {
+            break;
+        }
+    }
+    assert!(!creature.lion_bitten(), "its next attack asks again, as the window law has always meant");
+    assert!(answer_blow(&mut creature, &mut lion, 10.0, 8), "and this one lands");
+    assert_eq!(lion.energy(), energy - 10.0, "for the first time from this bird");
+}
+/// The other half of the same meeting, asked of the level's bird:
+/// its record writes no SOLID word in any state (`SEP.MOV`), and
+/// that gap is what the player saw as the model being permeable —
+/// walking into a vulture and through it ("SEP and SEP2 models are
+/// permeable", the user, 2026-12-02). An animal with rows to bite
+/// with is a body whatever its record wrote (`Creature::is_body`),
+/// and this is the meeting that says so: the same walk that carried
+/// the lion through the bird now stops at it.
+#[test]
+fn a_lion_walks_up_to_a_vulture_and_not_through_it() {
+    let manifest = zaria();
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let (object_index, bird) =
+        manifest.objects.iter().enumerate().find(|(_, object)| object.kind == "SEP").expect("ZARIA.01 places a bird");
+    let run = bird.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it walks");
+    let sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(bird)];
+    let mut creature =
+        Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default(), None)
+            .expect("the bird is placed");
+    for _ in 0..120 {
+        creature.step(
+            PHYS_DT,
+            &terrain,
+            (creature.centre + 30.0, creature.foot_line),
+            LionStance::Standing,
+            world_height,
+        );
+    }
+    assert_eq!(creature.phase(), Phase::Alive, "it stands there, alive");
+    // The record's own answer first, so what runs below is known to
+    // be the engine's: no word, and `solid_word` has nothing to say.
+    let authored = bird.anims.get(creature.active_anim()).and_then(|anim| solid_word(anim.solid.as_deref()));
+    assert_eq!(authored, None, "the state it shows writes no SOLID-family word at all");
+
+    // Stand him inside that body, exactly as the rhino case does.
+    let body = creature.body_box();
+    let edge = body.2;
+    let (across, line) = (body.2 - 4.0, body.3);
+    let his_box = |lion: &Lion| Some((lion.centre - 10.0, lion.foot_line - 30.0, lion.centre + 10.0, lion.foot_line));
+    let mut lion = Lion::new(across, line, Tunables::default());
+    push_lion_off_bodies(
+        &mut lion,
+        std::slice::from_mut(&mut creature),
+        &manifest.objects,
+        THE_WHOLE_PICTURE,
+        &his_box,
+    );
+    let moved = lion.centre - across;
+    assert!(
+        moved.abs() > 0.0 && moved.signum() == (across - creature.centre).signum(),
+        "the bird holds the lion out of its body, away from the animal he is \
+         pressed against: {across} → {}",
+        lion.centre,
+    );
+
+    // And a walk into it is a walk stopped, not a walk through: the
+    // push answers every step of it, so his x never crosses the
+    // body's near edge by more than the penetration one step of
+    // walking can buy. Asked on a flat floor at the bird's foot
+    // line, because what is under test is the meeting, not the
+    // level's terrace.
+    let floor = creature.foot_line as i32;
+    let flat = Terrain::from_polylines(
+        &[vec![PointI32 { left: 0, top: floor }, PointI32 { left: 2240, top: floor }]],
+        world_height,
+    );
+    let still = crate::lion::StepInput::default();
+    let mut walking = Lion::new(edge + 8.0, floor as f32 - 2.0, Tunables::default());
+    for _ in 0..8 {
+        walking.step(&still, &flat, 2240.0);
+    }
+    assert!((walking.foot_line - floor as f32).abs() < 2.0, "he is standing on the floor at {floor}");
+    let walking_left = crate::lion::StepInput { dir: -1, push: -1, ..Default::default() };
+    for _ in 0..120 {
+        walking.step(&walking_left, &flat, 2240.0);
+        push_lion_off_bodies(
+            &mut walking,
+            std::slice::from_mut(&mut creature),
+            &manifest.objects,
+            THE_WHOLE_PICTURE,
+            &his_box,
+        );
+    }
+    assert!(
+        walking.centre > edge - 12.0,
+        "120 steps of walking at a bird never carried him through it: he stopped at {}",
+        walking.centre
+    );
+}
+/// The bundle, held for a physics question with no picture in it:
+/// the manifest and empty texture maps. The ending pass reads the
+/// records — `world_size` and nothing else — so the test can ask it
+/// with no renderer and no window.
+fn records_only(slug: &str) -> LevelAssets {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked").join(slug);
+    let text = std::fs::read_to_string(dir.join("manifest.ron"))
+        .unwrap_or_else(|_| panic!("cooked {slug} manifest (test needs it)"));
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    LevelAssets {
+        manifest,
+        layers: Default::default(),
+        sheets: Default::default(),
+        screens_art: Default::default(),
+        unclaimed: Default::default(),
+        rope_pictures: Default::default(),
+        plant_pictures: Default::default(),
+        plant_throws: Default::default(),
+        // The painted first layer needs the bundle's own PNG, which a
+        // records-only level does not read: its faces and its walkway are
+        // empty here, and the tests that need them read the real bundle.
+        painted_ground: Default::default(),
+    }
+}
+
+/// Stand a lion at `across` in that level and ask the ending pass —
+/// with no animal, no balloon and no ending state anywhere near him,
+/// which is exactly the question: does the level end at its face?
+/// Answers with the door and the width the level's own records state.
+fn asked_at_the_face(level: &LevelAssets, across: f32) -> (bool, f32) {
+    let mut lion = Lion::new(across, 298.0, Tunables::default());
+    let mut asked = false;
+    let mut creatures: Vec<Creature> = Vec::new();
+    let mut balloons = Vec::new();
+    let mut surprises = Vec::new();
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut crowns = Vec::new();
+    let mut inventory = Inventory::default();
+    let mut object_anims = Vec::new();
+    let mut hidden = Vec::new();
+    let mut left_behind = Vec::new();
+    let mut crown_parts = 0;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let quiet = sound::Sound::default();
+    let mut state = FightState {
+        props: &Tunables::default(),
+        creatures: &mut creatures,
+        volcanoes: &mut [],
+        lava: &mut [],
+        view_left: 0.0,
+        painted_walls: &[],
+        fight: None,
+        active: &mut None,
+        balloons: &mut balloons,
+        surprises: &mut surprises,
+        draw: &mut draw,
+        powers: &mut powers,
+        crowns: &mut crowns,
+        inventory: &mut inventory,
+        object_anims: &mut object_anims,
+        hidden: &mut hidden,
+        left_behind: &mut left_behind,
+        level_change_asked: &mut asked,
+        crown_parts: &mut crown_parts,
+        lives: &mut lives,
+        checkpoint: &mut checkpoint,
+        departure_ticks: 0,
+        death_ticks: 0,
+        sound: &quiet,
+        level,
+        ride: None,
+        mount: None,
+        roof: &[],
+        states_its_own_end: crate::level_build::states_its_own_end(&level.manifest),
+    };
+    answer_the_levels_endings(&mut lion, &mut state);
+    (asked, world_size(level).0)
+}
+
+/// The second half of the order, at the engine's own door: a level
+/// that states NO end of its own is ended by the far face of its own
+/// world (docs/roadmap/v0.3-0.9.md, the RAN.01 census answer 7). The
+/// door is `answer_the_levels_endings` — the one place that asks
+/// whether a level is over — asked with the real bundles and a lion
+/// standing where `step_move` clamps a body that walked into the
+/// level's last wall: flush at its face. Three answers: at RAN.01's
+/// face the level IS ended; one pixel short of it nothing is; and at
+/// ZARIA.01's face nothing is either — its records state an end, and
+/// that end outranks its edge.
+#[test]
+fn the_far_face_ends_only_the_level_whose_records_state_no_end() {
+    let ran = records_only("ran-01");
+    let (flush_at_rans_face, ran_width) = asked_at_the_face(&ran, 28880.0 - lion::BODY_HALF);
+    assert_eq!(ran_width, 28880.0, "RAN.01's world ends where its own `blokady=` states it");
+    assert!(flush_at_rans_face, "standing flush at that face, the level's own edge ends it");
+    let (a_step_short, _) = asked_at_the_face(&ran, 28880.0 - lion::BODY_HALF - 1.0);
+    assert!(!a_step_short, "one pixel short of the face is not at it, and nothing is ended");
+    let zaria = records_only("zaria-01");
+    let (at_zarias_face, zaria_width) = asked_at_the_face(&zaria, 2240.0 - lion::BODY_HALF);
+    assert_eq!(zaria_width, 2240.0, "ZARIA.01's world ends where its own records state it");
+    assert!(!at_zarias_face, "ZARIA.01 states its end in its lion's `A_ODLOT` rows, so its edge ends nothing");
+}
+
+/// Ask the volcano law about the placements the test has named, on the
+/// rows their own state chains are running (`pose_it_at` puts them there):
+/// nothing else in the level is asked, so whatever moves or burns the lion
+/// is one of the placements the test named. `volcanoes` is what the level's
+/// class read says are its machines and `lava` what it says is its lava —
+/// a test never names a cone or a size, only placements and the ends of a
+/// record's own range.
+fn ask_this_class_of_ground(
+    level: &LevelAssets,
+    lion: &mut Lion,
+    volcanoes: &mut [crate::level_build::Volcano],
+    lava: &mut [crate::level_build::Volcano],
+) {
+    let mut creatures: Vec<Creature> = Vec::new();
+    let mut balloons = Vec::new();
+    let mut surprises = Vec::new();
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut crowns = Vec::new();
+    let mut inventory = Inventory::default();
+    let mut hidden = Vec::new();
+    let mut left_behind = Vec::new();
+    let mut asked = false;
+    let mut crown_parts = 0;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let quiet = sound::Sound::default();
+    // The volcanoes' own animation is no longer here: the physics runs their
+    // chains from the placement lists (`step_the_volcano_cycle`), so the
+    // animator slots stay empty and the machines are only what they are.
+    let mut no_animator: Vec<Option<crate::playback::Animator>> = Vec::new();
+    let mut state = FightState {
+        props: &Tunables::default(),
+        creatures: &mut creatures,
+        volcanoes,
+        lava,
+        view_left: 0.0,
+        painted_walls: &[],
+        fight: None,
+        active: &mut None,
+        balloons: &mut balloons,
+        surprises: &mut surprises,
+        draw: &mut draw,
+        powers: &mut powers,
+        crowns: &mut crowns,
+        inventory: &mut inventory,
+        object_anims: &mut no_animator,
+        hidden: &mut hidden,
+        left_behind: &mut left_behind,
+        level_change_asked: &mut asked,
+        crown_parts: &mut crown_parts,
+        lives: &mut lives,
+        checkpoint: &mut checkpoint,
+        departure_ticks: 0,
+        death_ticks: 0,
+        sound: &quiet,
+        level,
+        ride: None,
+        mount: None,
+        roof: &[],
+        states_its_own_end: crate::level_build::states_its_own_end(&level.manifest),
+    };
+    answer_the_volcanoes(lion, &mut state);
+}
+
+/// The class read of a level with only the named placements left in it. The
+/// split by element, the rest lines and the per-eruption memory all come
+/// from the load's own reading, so a test that asks one of the level's
+/// volcanoes asks the one the engine has.
+fn only_this_class(level: &LevelAssets, objects: &[usize]) -> crate::level_build::VolcanoClass {
+    let mut class = crate::level_build::the_volcanoes(&level.manifest);
+    class.solid.retain(|asked| objects.contains(&asked.object));
+    class.burning.retain(|asked| objects.contains(&asked.object));
+    class.smoke.retain(|index| objects.contains(index));
+    class
+}
+
+/// Where in the placement's own state chain the picture at the given end of
+/// its range is drawn: `false` asks for the vent — the shortest frame of
+/// the state whose top is the cone the load itself read — and `true` the
+/// tallest frame any of its states draws. A test names the ends of the
+/// record's range, never a state number or a row, and reads the same
+/// `cone`/`state_heights` the physics does (`level_build::the_volcano`).
+fn the_picture_at_the_end_of_its_range(
+    level: &LevelAssets,
+    asked: &crate::level_build::Volcano,
+    tallest: bool,
+) -> (usize, usize) {
+    let manifest = &level.manifest;
+    let object = &manifest.objects[asked.object];
+    let named = |state: usize| -> Vec<(usize, u32)> {
+        let anim = &object.anims[state];
+        let sheet = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet).expect("its sheet is baked");
+        anim.timeline
+            .iter()
+            .filter_map(|&(frame, ..)| sheet.frames.get(frame).map(|picture| (frame, picture.height)))
+            .collect()
+    };
+    let state = if tallest {
+        (0..object.anims.len())
+            .filter(|state| !named(*state).is_empty())
+            .max_by_key(|state| named(*state).iter().map(|(_, height)| *height).max())
+            .expect("the class's placements draw their own art")
+    } else {
+        asked
+            .state_heights
+            .iter()
+            .position(|top| *top == asked.cone && *top > 0)
+            .expect("the cone the load read is one of the placement's own states")
+    };
+    let frames = named(state);
+    let chosen = if tallest {
+        frames.iter().max_by_key(|(_, height)| *height)
+    } else {
+        frames.iter().min_by_key(|(_, height)| *height)
+    };
+    (state, chosen.expect("and that state names the frames it draws").0)
+}
+
+/// Put the machine on the row of its own state that draws `frame`, at the
+/// start of that row: the same place a run of the level reaches by playing
+/// the rows before it, and one where the physics' first step of the test
+/// (`step_the_volcano_cycle`) keeps it. The test names no durations.
+fn pose_it_at(
+    volcano: &mut crate::level_build::Volcano,
+    object: &ll_cook::manifest::PlacedObject,
+    state: usize,
+    frame: usize,
+) {
+    let row = object.anims[state]
+        .timeline
+        .iter()
+        .position(|&(drawn, ..)| drawn == frame)
+        .expect("that state of the placement's own chain draws that frame");
+    volcano.state = state;
+    volcano.row = row;
+    volcano.clock = 0.0;
+}
+
+/// The frame a placement's first state opens on — the row a run of the
+/// level is on from its first tick, whether that is a vent or a column.
+fn the_frame_it_opens_on(level: &LevelAssets, index: usize) -> usize {
+    level.manifest.objects[index].anims[0].timeline[0].0
+}
+
+/// The same question of the ground the level painted: only the face the
+/// test named is in the world (`answer_the_painted_faces`).
+fn only_the_painted_faces(level: &LevelAssets, lion: &mut Lion, walls: &[crate::layer_art::Wall]) {
+    let mut creatures: Vec<Creature> = Vec::new();
+    let mut balloons = Vec::new();
+    let mut surprises = Vec::new();
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut crowns = Vec::new();
+    let mut inventory = Inventory::default();
+    let mut object_anims = Vec::new();
+    let mut hidden = Vec::new();
+    let mut left_behind = Vec::new();
+    let mut asked = false;
+    let mut crown_parts = 0;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let quiet = sound::Sound::default();
+    let mut state = FightState {
+        props: &Tunables::default(),
+        creatures: &mut creatures,
+        volcanoes: &mut [],
+        lava: &mut [],
+        view_left: 0.0,
+        painted_walls: walls,
+        fight: None,
+        active: &mut None,
+        balloons: &mut balloons,
+        surprises: &mut surprises,
+        draw: &mut draw,
+        powers: &mut powers,
+        crowns: &mut crowns,
+        inventory: &mut inventory,
+        object_anims: &mut object_anims,
+        hidden: &mut hidden,
+        left_behind: &mut left_behind,
+        level_change_asked: &mut asked,
+        crown_parts: &mut crown_parts,
+        lives: &mut lives,
+        checkpoint: &mut checkpoint,
+        departure_ticks: 0,
+        death_ticks: 0,
+        sound: &quiet,
+        level,
+        ride: None,
+        mount: None,
+        roof: &[],
+        states_its_own_end: crate::level_build::states_its_own_end(&level.manifest),
+    };
+    step_fight(lion, &mut state);
+}
+
+/// THE PAINTED FIRST LAYER IS A WALL FOR A RIDE, AND NEVER A SHELF IT CAN
+/// REST ON (the user, 2026-12-07, at RAN.01: "not all volcanos are solid …
+/// all first layer should be solid", and the next day at a balloon that had
+/// come to sit on a cone: "baloon shoudnt can land, in first phase should
+/// be can to block but it can not say on the top of terrain"). RAN.01's own
+/// balloon line is foot y=252 and the cone it flies into draws its face at
+/// x=107 with its top at y=233. Asked at that face the ride is put back out
+/// of the rock on the side it came from and its drive into it is taken
+/// away — the block, measured to the x the running game stops the ride at —
+/// and its height, its climb and its fall are left exactly as they were:
+/// the mountain stops a balloon, it never carries one. The same level asked
+/// of a lion on foot leaves him where he stands: his ground is the level's
+/// own polylines, plus the picture's last repetition laid with them at the
+/// load (`layer_art::PaintedGround::walkway`, pinned in `layer_art::tests`).
+#[test]
+fn the_painted_first_layer_blocks_a_ride_and_never_carries_it() {
+    let level = records_only("ran-01");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+    let walls = crate::layer_art::painted_ground(&level.manifest, &dir).for_a_ride;
+    let face = *walls
+        .iter()
+        .find(|wall| wall[0] <= 120.0 && 120.0 < wall[2])
+        .expect("the cone RAN.01's balloon line flies into");
+    assert_eq!(
+        (face[0], face[1]),
+        (107.0, 233.0),
+        "the cone the level's own balloon line meets, at the size the picture draws it"
+    );
+    let line = 252.0;
+
+    let kit = lion::load_balloon_ride(&level.manifest.animations).expect("RAN's lion states the ride");
+    // Pressed into the face from the west, at the level's own line.
+    let mut riding = Lion::new(95.0, line, Tunables::default());
+    riding.open_ride_in_air(&kit, None, &[]);
+    riding.speed_across = 90.0;
+    only_the_painted_faces(&level, &mut riding, &walls);
+    assert_eq!(riding.centre, 81.0, "the ride is put out of the face the level drew, on the side it came from");
+    assert_eq!(riding.speed_across, 0.0, "and the drive into it is taken away: that is the block the word asks for");
+    assert_eq!(riding.foot_line, line, "and it is not lifted onto the top: a wall blocks, it never carries");
+
+    // Sunk deep in the same cone and falling: still only sideways, and its
+    // fall is not answered at all — nothing stands on a face of the map.
+    let mut sunk = Lion::new(120.0, 320.0, Tunables::default());
+    sunk.open_ride_in_air(&kit, None, &[]);
+    sunk.speed_down = 90.0;
+    only_the_painted_faces(&level, &mut sunk, &walls);
+    assert!(
+        sunk.centre < 120.0,
+        "and a balloon inside the rock is put out of it, never held up by it: {}",
+        sunk.centre
+    );
+    assert_eq!(
+        (sunk.foot_line, sunk.speed_down),
+        (320.0, 90.0),
+        "its descent goes on: the mountain never takes a ride's weight"
+    );
+
+    let mut foot = Lion::new(95.0, line, Tunables::default());
+    only_the_painted_faces(&level, &mut foot, &walls);
+    assert_eq!(
+        (foot.centre, foot.foot_line),
+        (95.0, line),
+        "a walking lion is never asked these walls: his half of the picture is ground, laid at the load"
+    );
+}
+
+/// THE LEVEL'S VOLCANOES RUN THE STATE CHAINS THEIR OWN RECORDS WRITE, AND
+/// THE STATE THEY ARE ON DECIDES THE ANSWER (the user, 2026-12-07, at stage
+/// one of the sky: "volcanos should be solid" — and at the end of that
+/// level's second stage, the same day: "now its blocking at the end on lava
+/// from volcanno, but shouldn't, lava should be penetrable, but eruptions
+/// should be with some interval to not give demage every time and give
+/// oportunity to move without hurt"). It is ONE machine, and its chain says
+/// which half is on screen: the geyser at (12 930,230) is `[A_RUN]` — four
+/// rows of 500 ms drawing 45…49 px of cone, the state whose top the load
+/// reads as its `cone` — `=AC_TIME→ [A_HIGH]`, eight rows drawing up to
+/// 213 px of column, `=AC_TIME→` back; the record writes `A_HIGH` first, so
+/// a run of the level meets it erupting. Asked on a row of the cone, the
+/// balloon on the level's own line (foot 252) is held out at its face, as a
+/// face of the level's ground, for nothing. Asked on a row of the column,
+/// the ride is not moved at all and its shell pays the class's authored 33
+/// — once, because that eruption's price is spent; and the next eruption
+/// asks its own, because the chain's own clock, not a timer of this
+/// engine's, is the interval. Every number here is the bundle's: the states,
+/// the frames, the source anchors, and the `damage=33` of `DYMY.DES`.
+///
+/// The counts are the census of 2026-12-07 and they are the other half of
+/// the law: of RAN.01's 133 `DNGANI` placements, 14 are the eruption's — and
+/// they are split by the ELEMENT the level's own states name: nine
+/// `gejzer`/`kamole` machines stand while their states show the vent, and
+/// the five channels of colourful `lawa` never stand at all
+/// (`the_levels_lava_is_no_wall_at_any_row_and_its_eruption_is_paid_once`).
+/// The class's 102 smoke (`dym`) and 17 bat (`niet1`/`niet2`) pictures stay
+/// nothing at all.
+#[test]
+#[allow(clippy::too_many_lines)]
+fn the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let class = crate::level_build::the_volcanoes(manifest);
+    assert_eq!(class.not_volcanoes, 119, "the class's smoke and bats are not asked as bodies");
+    assert_eq!(class.solid.len(), 9, "its geysers and thrown rock are the machines of it");
+    assert_eq!(class.burning.len(), 5, "and its five channels of colourful lava are its own other half");
+    assert_eq!(class.smoke.len(), 102, "and its smoke is drawn over the figure, never asked as a body");
+    let placed_at = |left: i32, top: i32| {
+        manifest.objects.iter().position(|object| object.pos == PointI32 { left, top }).expect("the level places it")
+    };
+    let shows = |index: usize, state: usize, frame: usize| {
+        placed_picture_box(manifest, &manifest.objects[index], state, frame).expect("and the sheet carries that frame")
+    };
+    let drawn = |element: &str| {
+        manifest
+            .objects
+            .iter()
+            .filter(|object| {
+                object.kind.eq_ignore_ascii_case("DNGANI")
+                    && object.anims.iter().any(|anim| anim.sheet == format!("dngani_{element}"))
+            })
+            .count()
+    };
+    let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
+    let on_the_levels_line = |across: f32| -> Lion {
+        let mut lion = Lion::new(across, 252.0, Tunables::default());
+        lion.open_ride_in_air(&kit, None, &[]);
+        lion.speed_across = 90.0;
+        lion
+    };
+    let his_box =
+        |lion: &Lion| lion_body(&level, lion, None).expect("the ride's box is the whole balloon with the lion");
+
+    // The cone the physics is given, read out of the level's own sheets: a
+    // geyser's shortest state is 45…49 px of cone — and its chain OPENS on
+    // a column four times that, because the record writes `A_HIGH` first.
+    let vent = placed_at(12930, 230);
+    let asked = only_this_class(&level, &[vent]);
+    assert_eq!(asked.solid.len(), 1, "and the level's own class read puts the geyser with the machines");
+    assert_eq!(
+        asked.solid[0].state_heights,
+        [213, 49],
+        "its states are a 213 px column and a 49 px cone, in the order the record wrote them"
+    );
+    assert_eq!(asked.solid[0].cone, 49, "a geyser's cone is the top of the shortest state its own chain writes");
+    let (vent_state, rest_frame) = the_picture_at_the_end_of_its_range(&level, &asked.solid[0], false);
+    let opening = the_frame_it_opens_on(&level, vent);
+    assert!(opening != rest_frame, "and the row its chain opens on is not its vent picture");
+
+    // AT ITS VENT — the machine stands, at the size the picture draws it,
+    // and asks nothing: the law the user chose for the first stage of the
+    // sky.
+    let cone = shows(vent, vent_state, rest_frame);
+    assert_eq!((cone.2 - cone.0, cone.3 - cone.1), (42.0, 45.0), "the cone, at the size the sheet draws it");
+    let mut asked = only_this_class(&level, &[vent]);
+    pose_it_at(&mut asked.solid[0], &manifest.objects[vent], vent_state, rest_frame);
+    let mut lion = on_the_levels_line(cone.0 + 5.0);
+    let (entered, shell) = (lion.centre, lion.shell_energy());
+    ask_this_class_of_ground(&level, &mut lion, &mut asked.solid, &mut asked.burning);
+    assert!(!boxes_hit(his_box(&lion), cone), "the quiet cone holds the balloon out of its picture");
+    assert!(
+        lion.centre < entered && lion.centre < cone.0,
+        "and out the side he came in at: {entered} → {}",
+        lion.centre
+    );
+    assert_eq!(lion.speed_across, 0.0, "a face of the level's ground is not a body that gives way");
+    assert_eq!(lion.shell_energy(), shell, "and standing against the rock costs nothing");
+
+    // ERUPTING — the same placement on a row of its column state: the ride
+    // keeps its line and pays what the class states. This is the block the
+    // user's second order refused, measured on the row a real run of the
+    // level is on from its first tick.
+    let column = shows(vent, 0, opening);
+    assert!(column.3 - column.1 > 200.0, "what its chain opens on is a column, not a cone");
+    let mut asked = only_this_class(&level, &[vent]);
+    pose_it_at(&mut asked.solid[0], &manifest.objects[vent], 0, opening);
+    let mut lion = on_the_levels_line(column.0 + 5.0);
+    let (entered, shell) = (lion.centre, lion.shell_energy());
+    ask_this_class_of_ground(&level, &mut lion, &mut asked.solid, &mut asked.burning);
+    assert_eq!(lion.centre, entered, "the column is no wall: the ride keeps its line");
+    assert_eq!(lion.speed_across, 90.0, "and its drive into it is not taken away");
+    assert_eq!(lion.shell_energy(), shell - 33.0, "and the class's authored `damage=` is what the eruption costs");
+
+    // ONE ERUPTION, ONE PRICE. Asked again with the same placement still
+    // on the same row of its column state — a different lion, so this
+    // cannot be his own hit window answering — nothing is paid. That is the
+    // "not every time".
+    let mut asked_again = asked;
+    pose_it_at(&mut asked_again.solid[0], &manifest.objects[vent], 0, opening);
+    let mut another = on_the_levels_line(column.0 + 5.0);
+    let paid = another.shell_energy();
+    ask_this_class_of_ground(&level, &mut another, &mut asked_again.solid, &mut asked_again.burning);
+    assert_eq!(
+        (another.centre, another.shell_energy()),
+        (column.0 + 5.0, paid),
+        "and one eruption is not paid twice, by anyone"
+    );
+
+    // THE CHAIN'S OWN CLOCK IS THE INTERVAL: put the vent back on the
+    // screen — which is what clears the price, the engine asking its own
+    // state, not a timer — and the next eruption asks its own.
+    pose_it_at(&mut asked_again.solid[0], &manifest.objects[vent], vent_state, rest_frame);
+    let mut far = on_the_levels_line(column.0 - 3_000.0);
+    let stood = (far.centre, far.speed_across, far.shell_energy());
+    ask_this_class_of_ground(&level, &mut far, &mut asked_again.solid, &mut asked_again.burning);
+    assert_eq!(
+        (far.centre, far.speed_across, far.shell_energy()),
+        stood,
+        "the ride standing 3 000 px from a quiet cone is asked nothing"
+    );
+    pose_it_at(&mut asked_again.solid[0], &manifest.objects[vent], 0, opening);
+    let mut next = on_the_levels_line(column.0 + 5.0);
+    let before = next.shell_energy();
+    ask_this_class_of_ground(&level, &mut next, &mut asked_again.solid, &mut asked_again.burning);
+    assert_eq!(
+        next.shell_energy(),
+        before - 33.0,
+        "the next eruption asks its own price: the record's chain is the interval"
+    );
+
+    // A cone the level stands on its own ground, below the balloon line: the
+    // same pass asks it and finds nothing in his way, because his feet are
+    // above its top line — the exception `push_lion_off_bodies` already
+    // makes of an animal. Asked from the level's OWN lists, on the rows a
+    // run starts at, which is what the engine is given.
+    let channel = placed_at(14459, 281);
+    let stream = shows(channel, 0, the_frame_it_opens_on(&level, channel));
+    assert!(stream.1 > 252.0, "the channel this one opens on stands below the balloon line");
+    let mut high = on_the_levels_line((stream.0 + stream.2) * 0.5);
+    let stood = (high.centre, high.speed_across, high.shell_energy());
+    let mut whole = crate::level_build::the_volcanoes(manifest);
+    ask_this_class_of_ground(&level, &mut high, &mut whole.solid, &mut whole.burning);
+    assert_eq!(
+        (high.centre, high.speed_across, high.shell_energy()),
+        stood,
+        "nothing below his foot line is in his way or on his shell: the ride flies over the whole field"
+    );
+
+    // And the rest of the class is not a body at all: every `dym` smoke and
+    // every `niet` bat the level places is outside the list the physics is
+    // asked with, so the balloon flies through all of it.
+    assert_eq!(drawn("dym"), 102, "the level's smoke pictures (`dymy.des`)");
+    assert_eq!(drawn("niet1") + drawn("niet2"), 17, "and its bats, the census answer 4");
+    let the_rest: Vec<usize> = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .filter(|(_, object)| {
+            object.kind.eq_ignore_ascii_case("DNGANI")
+                && !object.anims.iter().any(|anim| {
+                    anim.sheet
+                        .strip_prefix("dngani_")
+                        .is_some_and(|element| matches!(element, "gejzer" | "lawa" | "kamole"))
+                })
+        })
+        .map(|(index, _)| index)
+        .collect();
+    assert_eq!(the_rest.len(), 119, "the whole class the level places, less its 14 volcanoes");
+    assert!(
+        the_rest.iter().all(|index| {
+            !whole.solid.iter().any(|asked| asked.object == *index)
+                && !whole.burning.iter().any(|asked| asked.object == *index)
+        }),
+        "none of them is asked as a body: gas and bats stay exactly what they were"
+    );
+}
+
+/// THE LEVEL'S COLOURFUL LAVA IS NO WALL AT ANY ROW, AND ITS ERUPTION IS
+/// PAID ONCE (the user, 2026-12-07, at the level's second stage:
+/// "colorfoul lava should be penetrable but give demage to lion in baloon",
+/// and the same day on the interval: "eruptions should be with some interval
+/// to not give demage every time and give oportunity to move without hurt").
+/// The channel at (14 459,281) rests at 32×14 of running lava — the state
+/// whose top the load reads as its `cone` — and its `A_HIGH` state draws a
+/// 72×235 column. A ride put inside the channel on a row of its vent state
+/// is asked NOTHING: it is not moved and nothing is paid — that is the
+/// window the order asks for, and it is the chain's own clock rather than
+/// any timer of this engine's. Put inside the column on a row of the column
+/// state, the same ride is still not moved — colourful lava is no wall at
+/// any row of its chain — and its shell pays the class's authored 33, once.
+#[test]
+fn the_levels_lava_is_no_wall_at_any_row_and_its_eruption_is_paid_once() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let class = crate::level_build::the_volcanoes(manifest);
+    assert!(
+        class.burning.iter().all(|asked| manifest.objects[asked.object].damage == Some(33)),
+        "every one of them carries the class's authored `damage=33` (`DYMY.DES`)"
+    );
+    let channel = manifest
+        .objects
+        .iter()
+        .position(|object| object.pos == PointI32 { left: 14459, top: 281 })
+        .expect("the level places its lava at the crown the ride is asked at");
+    let asked = only_this_class(&level, &[channel]);
+    assert_eq!(asked.burning.len(), 1, "and the level's own class read puts it with the lava, not the machines");
+    assert_eq!(asked.burning[0].cone, 14, "its vent is the 14 px of running channel its own chain rests at");
+
+    let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
+    // The ride, with its edge inside the picture it is being asked about —
+    // the one meeting `separate_from_body` would answer by moving anyone,
+    // because its shallower side is then the horizontal one.
+    let in_the_picture = |picture: (f32, f32, f32, f32)| -> Lion {
+        let mut lion = Lion::new((picture.0 + picture.2) * 0.5, picture.3 - 7.0, Tunables::default());
+        lion.open_ride_in_air(&kit, None, &[]);
+        lion.speed_across = 90.0;
+        assert!(
+            boxes_hit(lion_body(&level, &lion, None).expect("the ride's box"), picture),
+            "the ride is put with its edge inside the picture it is asked about"
+        );
+        lion
+    };
+
+    // AT ITS VENT — a channel of lava on the ground, drawn at its vent
+    // size, asks nobody anything: not the ride's line and not its shell.
+    let (vent_state, rest_frame) = the_picture_at_the_end_of_its_range(&level, &asked.burning[0], false);
+    let stream =
+        placed_picture_box(manifest, &manifest.objects[channel], vent_state, rest_frame).expect("the sheet carries it");
+    assert_eq!((stream.2 - stream.0, stream.3 - stream.1), (24.0, 11.0), "the channel mid-row, as the sheet draws it");
+    let mut asked = only_this_class(&level, &[channel]);
+    pose_it_at(&mut asked.burning[0], &manifest.objects[channel], vent_state, rest_frame);
+    let mut lion = in_the_picture(stream);
+    let met = (lion.centre, lion.speed_across, lion.shell_energy());
+    ask_this_class_of_ground(&level, &mut lion, &mut asked.solid, &mut asked.burning);
+    assert_eq!(
+        (lion.centre, lion.speed_across, lion.shell_energy()),
+        met,
+        "the lava at its vent is neither a wall nor a price: that is the window to move through"
+    );
+
+    // ERUPTING — the same channel on a row of its tallest state: still no
+    // wall, and now the class's authored blow.
+    let (tall_state, tall_frame) = the_picture_at_the_end_of_its_range(&level, &asked.burning[0], true);
+    let column = placed_picture_box(manifest, &manifest.objects[channel], tall_state, tall_frame)
+        .expect("the sheet carries it too");
+    assert!(column.3 - column.1 > 200.0, "and its own states throw a column, not a channel");
+    let mut asked = only_this_class(&level, &[channel]);
+    pose_it_at(&mut asked.burning[0], &manifest.objects[channel], tall_state, tall_frame);
+    let mut lion = in_the_picture(column);
+    let (entered, shell) = (lion.centre, lion.shell_energy());
+    ask_this_class_of_ground(&level, &mut lion, &mut asked.solid, &mut asked.burning);
+    assert_eq!(
+        (lion.centre, lion.speed_across),
+        (entered, 90.0),
+        "the lava is no wall at any row of its chain: his line is his own"
+    );
+    assert_eq!(lion.shell_energy(), shell - 33.0, "and the class's authored damage is what the eruption costs");
+
+    // Once. The same eruption, asked again — with another ride put in the
+    // same column, so this cannot be the first one's hit window answering —
+    // is not a second price.
+    let mut another = in_the_picture(column);
+    let paid = another.shell_energy();
+    ask_this_class_of_ground(&level, &mut another, &mut asked.solid, &mut asked.burning);
+    assert_eq!(another.shell_energy(), paid, "one eruption is one blow, not one a tick or one a touch");
+}
+/// STAGE ONE OF THE SKY — the meet is answered back (the user,
+/// 2026-12-07: "birds shouldnt block ballon, they have animation of
+/// death after hit"). What being hit does to an animal is what ITS
+/// OWN states say: RAN's `ptaki.des` members key `AC_ENEMY` to their
+/// `A_DEAD` (the feather burst the `gptak_ra_uj03` sheet draws in
+/// five rows of 350 ms) and write no reel at all, so the balloon
+/// that paid for the blow ends the bird. The 184 clouds of
+/// `chmury.des` write `transitions: []` — the level states nothing
+/// happens to a cloud — so the same meet leaves a cloud hanging and
+/// takes its authored 100 out of the shell and nothing else. Asked
+/// on the shipped bundle: the bird, the cloud, and the ride's own
+/// line, which no body moves.
+#[test]
+#[allow(clippy::too_many_lines)]
+fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let (object_index, bird) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "GPTAK_RA")
+        .expect("RAN.01 generates birds");
+    let run = bird.anims.iter().position(|anim| anim.state == "A_RUN").expect("and they fly");
+    let sheet = manifest.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("their flight sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(bird)];
+    let air = bird.bounds;
+    let mut creatures = vec![
+        Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default(), air)
+            .expect("the generator's bird is an actor"),
+    ];
+    assert!(creatures[0].dies_when_met(), "its own states key being hit to its death");
+
+    // The balloon, on its own line, with the bird in front of it.
+    let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
+    let mut lion = Lion::new(creatures[0].centre, creatures[0].foot_line, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    let (energy, shell, authored) = (lion.energy(), lion.shell_energy(), bird.damage.unwrap_or(0) as f32);
+    assert!(authored > 0.0, "the member states what its blow costs");
+
+    let mut asked = false;
+    let mut balloons = Vec::new();
+    let mut surprises = Vec::new();
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut crowns = Vec::new();
+    let mut inventory = Inventory::default();
+    let mut object_anims = Vec::new();
+    let mut hidden = Vec::new();
+    let mut left_behind = Vec::new();
+    let mut crown_parts = 0;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let quiet = sound::Sound::default();
+    let his_box = |lion: &Lion| lion_body(&level, lion, None);
+    for _ in 0..400 {
+        {
+            let mut state = FightState {
+                props: &Tunables::default(),
+                creatures: &mut creatures,
+                volcanoes: &mut [],
+                lava: &mut [],
+                view_left: 0.0,
+                painted_walls: &[],
+                fight: None,
+                active: &mut None,
+                balloons: &mut balloons,
+                surprises: &mut surprises,
+                draw: &mut draw,
+                powers: &mut powers,
+                crowns: &mut crowns,
+                inventory: &mut inventory,
+                object_anims: &mut object_anims,
+                hidden: &mut hidden,
+                left_behind: &mut left_behind,
+                level_change_asked: &mut asked,
+                crown_parts: &mut crown_parts,
+                lives: &mut lives,
+                checkpoint: &mut checkpoint,
+                departure_ticks: 0,
+                death_ticks: 0,
+                sound: &quiet,
+                level: &level,
+                ride: None,
+                mount: None,
+                roof: &[],
+                states_its_own_end: crate::level_build::states_its_own_end(manifest),
+            };
+            answer_the_balloon_meet(&mut lion, &mut state);
+        }
+        creatures[0].step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_height);
+        // No body moves a balloon the level drives — the same report:
+        // "birds shouldnt block ballon". Asked with the ride's own
+        // box, which is the whole balloon with the lion under it.
+        let (before_centre, before_speed) = (lion.centre, lion.speed_across);
+        push_lion_off_bodies(&mut lion, creatures.as_mut_slice(), &manifest.objects, THE_WHOLE_PICTURE, &his_box);
+        assert_eq!(
+            (lion.centre, lion.speed_across),
+            (before_centre, before_speed),
+            "a bird's body never shoves the ride off its line"
+        );
+        if creatures[0].phase() == Phase::Dying {
+            break;
+        }
+    }
+    let [creature] = creatures.as_slice() else { unreachable!("one bird was placed") };
+    assert_eq!(creature.phase(), Phase::Dying, "the meet ends the bird, as its own record says");
+    assert_eq!(
+        bird.anims[creature.active_anim()].state,
+        "A_DEAD",
+        "and it plays the death its record carries, not the flight"
+    );
+    assert_ne!(
+        bird.anims[creature.active_anim()].sheet,
+        bird.anims[run].sheet,
+        "the burst sheet, not the flight sheet"
+    );
+    assert!((shell - lion.shell_energy() - authored).abs() < 0.01, "the shell paid the authored {authored}");
+    assert_eq!(lion.energy(), energy, "the lion himself took nothing");
+    assert!(lion.riding(), "and the ride goes on: the bird was never a wall");
+}
+
+/// The other half of the same reading, and the one the user settled on
+/// 2026-12-07 ("clouds never hurts"; of this level's first stage, "only
+/// birds hurting"): the 184 pictures of `chmury.des` write no answer to
+/// being met (`transitions: []` on every one of them) and the level rides
+/// every one of them on `plan2`, a plane that scrolls at 70/70 while its
+/// playing field — every bird, volcano and crown — rides `plan1` at
+/// 100/100. A picture behind the sky the game is played in is part of the
+/// picture: it is drawn at its plane's pace, it is left exactly where its
+/// plane carries it, and its authored `damage=100` is asked of nobody.
+/// One tick of the fight, for the two tests below that ask what the
+/// LEVEL's own bodies do to a bird: the meets first, then the volcanoes —
+/// the faces and the lava asked as the one class they are — then the
+/// painted ground, in the order `step_fight` asks them, with the caller's
+/// creatures and the caller's placement lists, and a lion nobody is
+/// fighting.
+fn asked_about_them(
+    level: &LevelAssets,
+    lion: &mut Lion,
+    creatures: &mut Vec<Creature>,
+    volcanoes: &mut [crate::level_build::Volcano],
+    lava: &mut [crate::level_build::Volcano],
+    walls: &[crate::layer_art::Wall],
+) {
+    let mut balloons = Vec::new();
+    let mut surprises = Vec::new();
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut crowns = Vec::new();
+    let mut inventory = Inventory::default();
+    let mut object_anims = Vec::new();
+    let mut hidden = Vec::new();
+    let mut left_behind = Vec::new();
+    let mut asked = false;
+    let mut crown_parts = 0;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let quiet = sound::Sound::default();
+    let mut state = FightState {
+        props: &Tunables::default(),
+        creatures,
+        volcanoes,
+        lava,
+        view_left: 0.0,
+        painted_walls: walls,
+        fight: None,
+        active: &mut None,
+        balloons: &mut balloons,
+        surprises: &mut surprises,
+        draw: &mut draw,
+        powers: &mut powers,
+        crowns: &mut crowns,
+        inventory: &mut inventory,
+        object_anims: &mut object_anims,
+        hidden: &mut hidden,
+        left_behind: &mut left_behind,
+        level_change_asked: &mut asked,
+        crown_parts: &mut crown_parts,
+        lives: &mut lives,
+        checkpoint: &mut checkpoint,
+        departure_ticks: 0,
+        death_ticks: 0,
+        sound: &quiet,
+        level,
+        ride: None,
+        mount: None,
+        roof: &[],
+        states_its_own_end: crate::level_build::states_its_own_end(&level.manifest),
+    };
+    answer_the_meets_on_foot(lion, &mut state);
+    answer_their_blows(lion, &mut state);
+    answer_the_volcanoes(lion, &mut state);
+    answer_the_painted_faces(lion, &mut state);
+}
+
+/// A BIRD THE LION WALKS INTO IS ENDED, AND IT COSTS ITS RECORD'S BLOW
+/// (the user, 2026-12-07: "bird on touch should die and give demage to
+/// lion"). Under the balloon this meet is `answer_the_balloon_meet`;
+/// against a lion on the ground it is `answer_the_meets_on_foot`, and it
+/// pays the touch in the same breath, through `answer_blow` — the one
+/// place a blow's window and budget live, so the animal's own gesture is
+/// never a second price for one meeting. Nothing about the animal is
+/// invented: the bird, its flight state, its sheet and its `damage=` are
+/// the shipped bundle's, and no blow is asked of the lion.
+#[test]
+fn a_bird_the_lion_walks_into_is_ended_and_costs_its_records_blow() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let (object_index, bird) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "GPTAK_RA")
+        .expect("RAN.01 generates birds");
+    let run = bird.anims.iter().position(|anim| anim.state == "A_RUN").expect("and they fly");
+    let sheet = manifest.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("their flight sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(bird)];
+    let mut creatures = vec![
+        Creature::from_placed(
+            object_index,
+            bird,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            bird.bounds,
+        )
+        .expect("the generator's bird is an actor"),
+    ];
+    assert!(creatures[0].dies_when_met(), "its own states key being hit to its death");
+
+    let mut lion = Lion::new(creatures[0].centre, creatures[0].foot_line, Tunables::default());
+    // The body that meets the bird is the frame his own ground states
+    // name — the words the load hands him, and no level spells them the
+    // same way (RAN's lion writes `A_WALK_FWD`/`A_STAY` on `uj09`, and
+    // it is `world.rs` that reads that pair and gives it to him). Asked
+    // here so the test asks the engine's reading of the records.
+    let (walk, stand) =
+        crate::playback::walked_and_standing(&manifest.animations).expect("RAN's lion spells his own ground states");
+    lion.set_ground_picture(Some(&walk.sheet), Some(&stand.sheet));
+    assert!(lion_body(&level, &lion, None).is_some(), "his body is the frame those rows draw");
+    let (energy, authored) = (lion.energy(), bird.damage.unwrap_or(0) as f32);
+    assert!(authored > 0.0, "the member states what its blow costs");
+    assert!(!lion.riding(), "this is the lion on foot");
+
+    asked_about_them(&level, &mut lion, &mut creatures, &mut [], &mut [], &[]);
+    let [creature] = creatures.as_slice() else { unreachable!("one bird was placed") };
+    assert_eq!(creature.phase(), Phase::Dying, "the touch ends it, exactly as under the balloon");
+    assert_eq!(lion.energy(), energy - authored, "and the lion pays what the member states its blow costs");
+}
+
+/// THE LEVEL'S ELEMENTS DO NOT BLOCK A BIRD (the user, 2026-12-07:
+/// "birds shouldt block on elements, should penetrate"). The faces of the
+/// level's ground — its volcano pictures and its painted first layer —
+/// are asked of the LION's body, because they are the ground he stands or
+/// flies on; an animal is never separated from them, and the sky route
+/// crosses the whole volcano band with birds flying straight through it.
+/// Pinned as a difference: a bird at the middle of every volcano picture
+/// the level places, asked six hundred ticks with the level's real
+/// placement lists and without them — byte-identical. The same pass moves
+/// a lion who stands in one, which
+/// `the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt`
+/// already pins.
+#[test]
+fn the_levels_elements_never_stop_a_bird_on_the_way() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let mut class = crate::level_build::the_volcanoes(manifest);
+    let (object_index, member) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "GPTAK_RA")
+        .expect("RAN.01 generates birds");
+    let run = member.anims.iter().position(|anim| anim.state == "A_RUN").expect("and they fly");
+    let sheet = manifest.sheets.iter().find(|s| s.name == member.anims[run].sheet).expect("their sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(member)];
+
+    // A bird at the middle of each volcano picture the level stands — the
+    // worst case for a bird that might be held out of one.
+    let at_a_face = |index: usize| {
+        let object = &manifest.objects[index];
+        let frame = object.anims[0].timeline[0].0;
+        placed_picture_box(manifest, object, 0, frame).expect("the sheet carries that frame")
+    };
+    let bird_at = |face: (f32, f32, f32, f32)| -> Creature {
+        let mut bird = Creature::from_placed(
+            object_index,
+            member,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            member.bounds,
+        )
+        .expect("the generator's bird is an actor");
+        bird.centre = (face.0 + face.2) * 0.5;
+        bird.foot_line = (face.1 + face.3) * 0.5;
+        assert!(boxes_hit(bird.body_box(), face), "the bird is placed inside the picture it is asked to fly through");
+        bird
+    };
+    // A lion far away from all of them: he is not what is being asked.
+    let mut walk = |with_faces: bool| -> Vec<(f32, f32, f32, f32)> {
+        let mut flock = class
+            .solid
+            .iter()
+            .chain(class.burning.iter())
+            .map(|asked| bird_at(at_a_face(asked.object)))
+            .collect::<Vec<_>>();
+        let mut lion = Lion::new(-4_000.0, 100.0, Tunables::default());
+        // His body has to be real for the question to mean anything: the
+        // passes that read the level's faces read his box first, and the
+        // words that draw it are his own records'.
+        let (walk, stand) = crate::playback::walked_and_standing(&manifest.animations)
+            .expect("RAN's lion spells his own ground states");
+        lion.set_ground_picture(Some(&walk.sheet), Some(&stand.sheet));
+        assert!(lion_body(&level, &lion, None).is_some(), "the pass is not running against an empty box");
+        for _ in 0..600 {
+            if with_faces {
+                asked_about_them(&level, &mut lion, &mut flock, &mut class.solid, &mut class.burning, &[]);
+            } else {
+                asked_about_them(&level, &mut lion, &mut flock, &mut [], &mut [], &[]);
+            }
+        }
+        flock.iter().map(|bird| (bird.centre, bird.foot_line, bird.speed_across, bird.speed_down)).collect()
+    };
+    let (with, without) = (walk(true), walk(false));
+    assert_eq!(with, without, "the level's faces, its lava and its gas moved not one of them");
+    assert!(
+        with.len() == class.solid.len() + class.burning.len() && !with.is_empty(),
+        "every volcano picture the level places had a bird at its middle: {}",
+        with.len()
+    );
+}
+
+#[test]
+fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let (object_index, cloud) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "ZWIERZ")
+        .expect("RAN.01 places its cloud wall");
+    let run = cloud.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it drifts");
+    let sheet = manifest.sheets.iter().find(|s| s.name == cloud.anims[run].sheet).expect("the cloud sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(cloud)];
+    let mut creatures = vec![
+        Creature::from_placed(object_index, cloud, (rest.width as i32, rest.height as i32), Tunables::default(), None)
+            .expect("the cloud is an actor"),
+    ];
+    // The record-level fact, and the one thing the level's own read does
+    // with it (`level_build::actors` marks every placement that rides a
+    // drifting plane, which is what this call stands for).
+    assert!(rides_a_plane(&manifest.layers, cloud).is_some(), "the level rides its clouds on a parallax plane");
+    assert_eq!(
+        manifest
+            .objects
+            .iter()
+            .filter(|o| o.kind == "ZWIERZ")
+            .filter(|o| rides_a_plane(&manifest.layers, o).is_some())
+            .count(),
+        184,
+        "all of `chmury.des`, and nothing else of this level"
+    );
+    creatures[0].sit_in_the_picture();
+    assert!(!creatures[0].dies_when_met(), "no cloud record writes an answer to being hit");
+    assert_eq!(creatures[0].attack_damage(), 0.0, "and its authored 100 is asked of nobody");
+    assert!(!creatures[0].bites_on_contact(), "so it is not a body that bites when touched");
+
+    let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
+    let mut lion = Lion::new(creatures[0].centre, creatures[0].foot_line, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    let (energy, shell, authored) = (lion.energy(), lion.shell_energy(), cloud.damage.unwrap_or(0) as f32);
+    assert!(authored > 0.0, "the record does write a number: {authored}");
+    let mut asked = false;
+    let mut balloons = Vec::new();
+    let mut surprises = Vec::new();
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut crowns = Vec::new();
+    let mut inventory = Inventory::default();
+    let mut object_anims = Vec::new();
+    let mut hidden = Vec::new();
+    let mut left_behind = Vec::new();
+    let mut crown_parts = 0;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let quiet = sound::Sound::default();
+    for _ in 0..600 {
+        {
+            let mut state = FightState {
+                props: &Tunables::default(),
+                creatures: &mut creatures,
+                volcanoes: &mut [],
+                lava: &mut [],
+                view_left: 0.0,
+                painted_walls: &[],
+                fight: None,
+                active: &mut None,
+                balloons: &mut balloons,
+                surprises: &mut surprises,
+                draw: &mut draw,
+                powers: &mut powers,
+                crowns: &mut crowns,
+                inventory: &mut inventory,
+                object_anims: &mut object_anims,
+                hidden: &mut hidden,
+                left_behind: &mut left_behind,
+                level_change_asked: &mut asked,
+                crown_parts: &mut crown_parts,
+                lives: &mut lives,
+                checkpoint: &mut checkpoint,
+                departure_ticks: 0,
+                death_ticks: 0,
+                sound: &quiet,
+                level: &level,
+                ride: None,
+                mount: None,
+                roof: &[],
+                states_its_own_end: crate::level_build::states_its_own_end(manifest),
+            };
+            answer_the_balloon_meet(&mut lion, &mut state);
+        }
+        let [creature] = creatures.as_mut_slice() else { break };
+        creature.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_height);
+    }
+    let [creature] = creatures.as_slice() else { unreachable!("one cloud was placed") };
+    assert_eq!(creature.phase(), Phase::Alive, "the cloud the balloon met is still standing where its plane put it");
+    assert_eq!(lives, 5, "five seconds of flying through it costs nothing: paint is not a body");
+    assert_eq!(lion.shell_energy(), shell, "the shell was never asked, let alone spent");
+    assert_eq!(lion.energy(), energy, "and nothing at all was taken out of the lion");
+    assert!(lion.riding(), "and the ride goes on through the cloud wall it was flown into");
+}

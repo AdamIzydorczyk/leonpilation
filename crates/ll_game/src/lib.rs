@@ -40,6 +40,7 @@ pub mod harness;
 pub mod inputs;
 pub mod items;
 pub mod keymap;
+pub mod layer_art;
 pub mod level_build;
 pub mod level_screens;
 pub mod levels;
@@ -857,14 +858,43 @@ impl Game {
             return;
         };
         let lion_pos = (lion.centre, lion.foot_line);
-        let (_, world_height) = world_size(level);
+        let (world_width, world_height) = world_size(level);
         // The level's ending is a cutscene: while the departure
         // runs, no animal chases or bites a lion who has left the
         // level. Only `Lion::start_departure` opens that window,
         // and only the level's last animal closes item.
+        // Where the view is: the line the level's picture begins at. Every
+        // animal is in it except a level's own end guard before its end
+        // stage (`Creature::in_the_picture`), and one line answers that at
+        // every ask — the flow, the step, the throws, the meets, the draw.
+        let view_left = self.world.camera.as_ref().map_or(0.0, |camera| camera.left);
         if !lion.departing() && !lion.departed() {
+            // The sky's birds fly the SCREEN, not the level: their
+            // strip's ends follow the view, so they come in behind its
+            // right edge and are gone past its left one
+            // (`creatures::keep_the_flock_in_the_view`, the user,
+            // 2026-12-07). Asked BEFORE the animals are stepped, so the
+            // walk re-arms a one-way bird at this frame's lines and the
+            // flock keeps its spacing.
+            if let Some(camera) = &self.world.camera {
+                creatures::keep_the_flock_in_the_view(
+                    &mut self.world.creatures,
+                    (camera.left, camera.left + camera.view_width),
+                    world_width,
+                );
+            }
             let stance = lion_stance(lion);
             for creature in &mut self.world.creatures {
+                // An animal the level holds out of its picture — its own
+                // end guard, before its end stage — is not in this part of
+                // the level at all: it does not fly, throw or get met
+                // before its stage begins (`Creature::in_the_picture`,
+                // the user, 2026-12-07: "yellow bird should appears at
+                // the end and it is boss shouldnt appears before"). Every
+                // other animal answers this true at every view.
+                if !creature.in_the_picture(view_left) {
+                    continue;
+                }
                 creature.step(PHYS_DT, terrain, lion_pos, stance, world_height);
             }
             // …and the animals that carry one let go of it at the
@@ -878,6 +908,7 @@ impl Game {
                 &mut self.world.thrown,
                 &mut self.world.throw_id,
                 &level.manifest.objects,
+                view_left,
                 self.world.tunables,
             );
         }
@@ -896,6 +927,7 @@ impl Game {
             terrain,
             &self.world.sound,
             &self.world.tunables,
+            view_left,
         );
         // The level's one pour, asked with once: the tick the can's
         // pose started is the player's word to the machines waiting
@@ -1026,6 +1058,13 @@ impl Game {
             &mut FightState {
                 props: &self.world.tunables,
                 creatures: &mut self.world.creatures,
+                volcanoes: &mut self.world.volcanoes,
+                lava: &mut self.world.lava,
+                // How far the level has been reached: the one question a
+                // level's own end-guard bird asks before it is in its
+                // picture at all (`Creature::in_the_picture`).
+                view_left: self.world.camera.as_ref().map_or(0.0, |camera| camera.left),
+                painted_walls: &level.painted_ground.for_a_ride,
                 fight: self.world.fight.as_ref(),
                 active: &mut self.world.active_fight,
                 balloons: &mut self.world.balloons,
@@ -1681,9 +1720,13 @@ fn step_animal_throws(
     thrown: &mut Vec<Thrown>,
     next_id: &mut u32,
     objects: &[PlacedObject],
+    view_left: f32,
     props: Tunables,
 ) {
     for creature in creatures.iter_mut() {
+        if !creature.in_the_picture(view_left) {
+            continue; // the level's own bird, before its end stage
+        }
         if !creature.throw_due() {
             continue;
         }
@@ -1950,8 +1993,26 @@ pub(crate) fn attached_pictures<'a>(
 /// the box a thing he reaches answers to.
 pub(crate) fn object_picture_box(manifest: &Manifest, object: &PlacedObject) -> Option<(f32, f32, f32, f32)> {
     let anim = object.anims.first()?;
+    placed_picture_box(manifest, object, 0, anim.frame as usize)
+}
+
+/// The same box for one of the placement's OTHER states and a frame
+/// number inside it — the state index is part of the question, because
+/// rows are numbers inside one sheet and the same number in another state
+/// of the same placement is a different picture (as in
+/// `present::shown_state_sprite`, which draws this same box). A caller
+/// that wants the frame a placement is SHOWING asks its own state chain,
+/// as `level_build::Volcano::shown_picture` does — the volcano's body IS
+/// the frame it is drawing.
+pub(crate) fn placed_picture_box(
+    manifest: &Manifest,
+    object: &PlacedObject,
+    state: usize,
+    frame_number: usize,
+) -> Option<(f32, f32, f32, f32)> {
+    let anim = object.anims.get(state)?;
     let sheet = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet)?;
-    let frame = sheet.frames.get(anim.frame as usize)?;
+    let frame = sheet.frames.get(frame_number)?;
     let (left, top) = (
         object.pos.left as f32 - frame.source_anchor.left as f32,
         object.pos.top as f32 - frame.source_anchor.top as f32,

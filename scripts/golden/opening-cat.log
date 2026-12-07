@@ -1,5 +1,6 @@
 loaded level ZARIA.01 (3 layers, 88 sheets, 45 ground polylines)
 backdrop drift (authored speed): plan3 39%/40%, plan2 85%/66%, plan1 100%/100%
+the level's painted first layer stands as 138 walls for a ride, at the size it draws; its highest top is y=15; it lays no ground for a lion anywhere, and its picture is placed once, so the level has no end stage of its own
 the lion's throw: 8 rows of the `throw` sheet (72 physics ticks), the fruit let go 64/72 ticks in, flying the POCISK record at (70,523) — its line (1200,-300) at his arm's 620 px/s, 0.35s of smoke when it lands
 the lion's throw on air: 8 rows of the `i` sheet (48 physics ticks), the fruit let go 43/48 ticks in, on the same POCISK flight the ground gesture throws
 the level's place for the pickaxe: box (1760,590;1832,620) up to y=380, -40 px a pull over 1.00 s, the blow at 0.80 s into each pull
