@@ -27,8 +27,9 @@
 #    never a wall and pay their authored damage once per eruption, and 119
 #    pictures staying nothing; the 184 clouds as
 #    painted scenery taking nothing; and the level's own `sep_ran` named at
-#    his stone — (14 800,339), the ground its own `ran.blk` lays in the
-#    middle of the volcano band (docs/engine-conventions.md §THE LEVEL'S
+#    his stone — (14 800,237), the top of the rock its own first-layer
+#    picture draws in the middle of the volcano band
+#    (docs/engine-conventions.md §THE LEVEL'S
 #    VOLCANOES RUN THE STATE CHAINS THEIR OWN RECORDS WRITE and
 #    §THE LEVEL'S OWN BIRD SITS ITS STONE IN THE MIDDLE OF ITS LEVEL'S
 #    VOLCANOES — the user's laws of 2026-12-07, "volcanos should be solid",
@@ -39,10 +40,23 @@
 #    and 6) — `ran-01-sky` flies the ride the LEVEL opens, from its own
 #    balloon line to its first crown, and `ran-01-ride` flies the ride a
 #    TURNED CROWN calls, which is the chain end to end.
+#  * the level's VIEW, on the ride the level opens: `ran-01-sky` is the
+#    route that reaches the drive's arithmetic — the picture runs the ride
+#    record's OWN pace (`[A_RIGHT_WUL]` under its `T=90`), the balloon's own
+#    motion neither speeds it nor stalls it, a balloon that falls behind the
+#    picture is held at its left edge, and the view stops only at a ride the
+#    level's own ground holds (the user, 2026-12-07; docs/engine-conventions.md
+#    §THE RIDE STEERS FOUR WAYS AND THE VIEW KEEPS ITS OWN PACE). The meets'
+#    positions are the evidence: the flock flies IN at the view's right edge,
+#    so those moved with the picture — first meet x=931 → x=1 075, last
+#    x=11 005 → x=11 780 — while the ride's own line, the crown at
+#    (12 760,200) and the volcano band's nine prices did not move at all.
 #  * the level's stages, as its own records separate them and as its own
 #    picture stands in it: `ran-01-sky` ends its flock at the line
 #    `ptaki.des` writes (x=12 250, west of the crown) and follows the level's
-#    painted ridges with the one key stage one gives (the drive is stopped by
+#    painted ridges with the keys the stage gives (its up and down, and since
+#    the same day's second word its left and right states too; the drive is
+#    stopped by
 #    a tree of `plan1` at x≈1 745, and the user's word on that is "ride stops
 #    couse blocks on tree and that is ok"); `ran-01-ride` flies the empty
 #    kilometre on the other side of that line; `ran-01-guard` walks the
@@ -102,22 +116,23 @@ log_routes=(
     # those the balloon meets are ENDED by their own `AC_ENEMY → A_DEAD`
     # (the meet asked of the balloon, not of the animal's gesture,
     # `combat::answer_the_balloon_meet`), 20 of shell each. The first is
-    # met at x=931 — no sooner than a drawn wait and an entry flying
+    # met at x=1 075 — no sooner than a drawn wait and an entry flying
     # the slower speed at the ride's own pace put it there — and the last
-    # at x=11 005, nothing of the flock east
-    # of its own strip line x=12 250, 1 245 px west of the crown. Nothing of
+    # at x=11 780, nothing of the flock east
+    # of its own strip line x=12 250, 470 px west of it and 980 px west of
+    # the crown. Nothing of
     # that flock is in the sky between there and the crown: the authored
     # strip outranks the view (`Creature::authored_bounds`, the user,
     # 2026-12-07: "after crown before stage with colorfoul lava birds
     # should stop appears"), and that gap is the level's arithmetic, not a
     # rule of this engine's. The level's
-    # `SEP_RAN` is not in that sky either — he sits the stone his own
-    # ground lays at (14 800,339), 100 px east of the post `ran-01-ride`
-    # is stood on. The
-    # anchor's arithmetic: 33 meets of 20 spends 660 of this level's
+    # `SEP_RAN` is not in that sky either — he sits the top of the rock
+    # its own first-layer picture draws at his column, (14 800,237), 100 px
+    # east of the post `ran-01-ride` is stood on. The
+    # anchor's arithmetic: 34 meets of 20 spends 680 of this level's
     # 1 000-point shell — the density asked for, paid at the authored 20 a
     # meet, and the reason this level's shell is 1 000 — and the `KORONA` at
-    # (12 760,200) turns with 340 left and no life spent. `u1` at the end
+    # (12 760,200) turns with 320 left and no life spent. `u1` at the end
     # climbs the ride to foot line 156 and into the volcano band's column
     # line — and that is the user's second order of the same day read on
     # film: "now its blocking at the end on lava from volcanno, but
@@ -127,12 +142,16 @@ log_routes=(
     # of the class's authored 33, one per placement — the `kamole` at
     # (13 463,290) pays twice, which is its own chain coming round again
     # (its 11 s of rows IS the interval, not a timer of this engine's) —
-    # 297 of the 340 the crown left, and the ride finishes with 43 and no
+    # 297 of the 320 the crown left, and the ride finishes with 23 and no
     # life spent. Nothing blocks: the drive never stops inside the band,
     # and every price in it is paid by a picture, not a wall. (The 184 clouds are paint on the level's
     # second plane and take nothing, so this anchor carries no cloud blow;
     # the question-mark boxes are the level's own five and the harness pins
-    # their draw with `--seed 0`. The script is ~150 s of keys; the cap is
+    # their draw with `--seed 0` — and each of them opens ONCE on this
+    # route, one reward per crossing, the eleventh word's "suprise boxes
+    # seems give rewards twice" (docs/gameplay-mechanics.md §Boxes and
+    # powers, "THE PICK ANSWERS THE CROSSING, NOT THE TIME SPENT INSIDE
+    # IT"). The script is ~150 s of keys; the cap is
     # 20 000 steps = 333 s.)
     'ran-01-sky|--mute --assets $COOKED_BUNDLE --steps 20000 --script u0.07,i1.75,u0.12,i1.72,d0.16,i0.38,u0.01,i13.77,d0.1,i0.59,u0.01,i0.72,d0.13,i0.54,u0.01,i0.56,u0.53,i2.14,d0.55,i0.46,u0.06,i1.66,d0.07,i0.72,u0.01,i1.29,u0.06,i1.68,d0.09,i0.55,u0.01,i6.9,u0.07,i1.73,d0.16,i0.78,u0.01,i13.38,d0.09,i0.96,u0.01,i0.35,d0.12,i0.92,u0.01,i0.19,u0.53,i2.13,d0.56,i0.31,u0.01,i0.12,u0.06,i1.66,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.09,i0.48,u0.01,i6.97,u0.06,i1.75,d0.16,i0.29,u0.01,i13.86,d0.1,i0.68,u0.01,i0.62,d0.13,i0.45,u0.01,i0.65,u0.53,i2.14,d0.55,i0.47,u0.06,i1.65,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.09,i0.47,u0.01,i6.97,u0.06,i1.75,d0.16,i0.3,u0.01,i13.85,d0.1,i0.68,u0.01,i0.63,d0.13,i0.46,u0.01,i0.63,u0.53,i2.15,d0.55,i0.46,u0.06,i1.66,d0.07,i0.8,u0.01,i1.22,u0.06,i1.68,d0.09,i0.47,u0.01,i5.92,u1'
     # THE LEVEL'S ONE CHAIN, asked at the crown in the middle of its world,
@@ -146,7 +165,8 @@ log_routes=(
     # whose record names `[A_MIDDLE]=K_GEN1→[A_RUN1]` the eruption itself
     # ends at the touch (`combat::end_the_eruption_the_lion_ends`) —
     # and the walk goes on to the crown on its feet. The same strip is
-    # where the level's own bird sits — his stone at (14 800,339), 100 px
+    # under the level's own bird — his stone is the top of the rock that
+    # picture draws at (14 800,237), 100 px
     # EAST of this route's post, and the route never turns east, so the
     # anchor carries only the load line that names where he is; what the
     # seated boss does when a body comes into him is open work (roadmap
@@ -208,7 +228,8 @@ log_routes=(
     # balloon asks, paid on foot), and the walk still reaches the far face
     # with the rest of the cast armed and 85 of energy. What it keeps
     # about the level's own bird is now a silence and one load line: he
-    # sits the stone at (14 800,339), 14 km west, and the arena holds
+    # sits the rock his own picture draws at (14 800,237), 14 km west,
+    # and the arena holds
     # nothing of him — the tenth word's "one mistake, fight with sep should
     # be in the middle of vulcans with lava" over this engine's own staging
     # of the sixth word. (That staging was photographed, windowed, at the
@@ -299,4 +320,4 @@ shot_routes=(
     # `dymy.des` are placements and placements are what that word drops.
     'ran-01-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the level ends at its own far face. NOT yet window-verified for feel: the boss on his stone at (14 800,339) in the volcano band — three on the picture at once is a number to be watched by eye, and the fight itself has no end the level gives him (his authored time=50, his egg and the platform that falls when the lion leaves are open work, roadmap Pass E)"
+feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the level ends at its own far face. NOT yet window-verified for feel: the boss on the rock his own picture draws at (14 800,237) in the volcano band — three on the picture at once is a number to be watched by eye, and the fight itself has no end the level gives him (his authored time=50, his egg and the platform that falls when the lion leaves are open work, roadmap Pass E)"
