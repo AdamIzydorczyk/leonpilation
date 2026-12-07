@@ -25,7 +25,7 @@ use ll_render::Renderer;
 use crate::assets::{self, LevelAssets};
 use crate::combat::FightKit;
 use crate::config::{Args, Launch, spawn_point};
-use crate::creatures::Creature;
+use crate::creatures::{self, Creature};
 use crate::entities::{Balloon, Crown, SurpriseBox, WindUp};
 use crate::follow::FollowCam;
 use crate::gadgets::Gadget;
@@ -227,6 +227,9 @@ pub(crate) struct World {
     /// The draw those boxes hand from: which effect the next one gives
     /// (see `powerups`, where the pool and its reason are written).
     pub(crate) draw: Draw,
+    /// The flock's own chance: when the next sky bird flies in behind the
+    /// view's right edge (see `creatures::FlockDraw`, same seed law).
+    pub(crate) flock_draw: creatures::FlockDraw,
     /// What the lion is under right now, and how long: the effects a
     /// question-mark box handed over. See `powerups::Powers`.
     pub(crate) powers: Powers,
@@ -417,6 +420,9 @@ pub(crate) struct World {
 }
 
 impl World {
+    // One literal for the whole world, field by field — what `boot` IS.
+    // Splitting it would move defaults away from the struct they fill.
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn boot(args: &Args) -> Self {
         Self {
             level: None,
@@ -472,6 +478,7 @@ impl World {
             waiting_balloons: Vec::new(),
             surprises: Vec::new(),
             draw: Draw::new(args.power, args.seed),
+            flock_draw: creatures::FlockDraw::new(args.seed),
             powers: Powers::default(),
             crowns: Vec::new(),
             checkpoint: (0.0, 0.0),

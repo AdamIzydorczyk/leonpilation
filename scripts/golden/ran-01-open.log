@@ -17,5 +17,3 @@ creatures alive: 190, waiting in the water: 0, gadgets armed: 0, lake: none, wat
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
-the balloon ends the gptak_ra at (194,231): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (194,231): shell 980

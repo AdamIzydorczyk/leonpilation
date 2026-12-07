@@ -869,18 +869,25 @@ impl Game {
         // every ask — the flow, the step, the throws, the meets, the draw.
         let view_left = self.world.camera.as_ref().map_or(0.0, |camera| camera.left);
         if !lion.departing() && !lion.departed() {
-            // The sky's birds fly the SCREEN, not the level: their
-            // strip's ends follow the view, so they come in behind its
-            // right edge and are gone past its left one
-            // (`creatures::keep_the_flock_in_the_view`, the user,
-            // 2026-12-07). Asked BEFORE the animals are stepped, so the
-            // walk re-arms a one-way bird at this frame's lines and the
-            // flock keeps its spacing.
+            // The sky's birds are an obstacle stream, not a row of
+            // placements: they come in behind the view's right edge after
+            // a drawn wait, cross the picture, and are gone past its left
+            // one (`creatures::keep_the_flock_in_the_view`, the user,
+            // 2026-12-07, twice over — "birds should came from behind
+            // right edge of screen and came to the left" and, at the
+            // level's end, "randomly appears from right edge of screen
+            // and fly to left edge"). Asked BEFORE the animals are stepped,
+            // so the walk answers this frame's lines and the stream places
+            // its next bird at this frame's edges.
             if let Some(camera) = &self.world.camera {
+                let (view_left, view_right) = (camera.left, camera.left + camera.view_width);
                 creatures::keep_the_flock_in_the_view(
                     &mut self.world.creatures,
-                    (camera.left, camera.left + camera.view_width),
+                    (view_left, view_right),
                     world_width,
+                    PHYS_DT,
+                    &self.world.tunables,
+                    &mut self.world.flock_draw,
                 );
             }
             let stance = lion_stance(lion);

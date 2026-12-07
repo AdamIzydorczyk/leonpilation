@@ -10,6 +10,58 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-07 — an eighth word on the same sky: the flock becomes a drawn stream
+
+Asked to play the level once more, the user refused its sky itself: "all
+birds stay in place, should be as obstacles along the way randomly
+appears from right edge of screen and fly to left edge". That was the
+literal truth of what the engine ran: the five `GPTAK_RA` members state
+`T=5,5` — five px/s, a crawl a 90 px/s ride overtakes — and Pass E's
+view-following flow re-armed each one on a fixed beat, one screen per
+member. A bird only seemed to move when the camera carried the meeting;
+at the arena five birds stood in a visible row at x=28 598, walking into
+the lion one after another.
+
+THE DRAW REPLACED THE BEAT. Each bird now sits out of sight for its own
+drawn wait — `flock_return_seconds` (10 s) plus a random span to
+`flock_return_rand_seconds` (15 s) more, from `creatures::FlockDraw`,
+the same seeded xorshift and the same `--seed` law as the question-boxes'
+`powerups::Draw` — then flies IN behind the view's right edge at
+`flock_bird_speed`, 300 px/s across the whole picture, and leaves past
+the left edge for its next draw. Cited, not dropped: the stated 5 is
+named where it is overridden (AGENTS.md's standing order — five px/s
+against a 1 700 px view IS staying in place); the strip boundary, the
+authored height, the `G=20,0` push, the `damage=` and the states are
+untouched. A waiting bird parks OUT of the frame at either edge — and
+where a strip ends inside the view, as the east flock's does 280 px
+short of the level's edge, at its LEFT one, because a bird standing
+visibly at its strip's end is the refused picture. The level placed all
+five members at one post, (200,200); no bird of the stream is ever
+shown there, at load or after. The end guard of Pass E keeps its
+record's `cap=(40,10)` and is given no wait: it is the stage's
+adversary, not one of its obstacles.
+
+MEASURED, RE-RECORDED. The RAN.01 anchors were re-recorded and its
+recipe re-worded to them: the opening two-and-a-half seconds carry no
+bird, the first meet is at x=1 057, and the flight to the first crown
+pays 13 meets — 260 — with the crown turning at 740 and the run ending
+at 443 after the nine volcano prices (unchanged); the guard walk reaches
+the far face with its cast armed, the standing row gone; the ride, exit
+and ride-edge anchors did not move a line. Only `GPTAK*` bodies fly the
+stream, only RAN.01 carries `ptaki.des`, and the other eleven bundles
+are byte-identical. What the re-measure cost, said honestly: the
+meet-ON-FOOT of a sky bird is no longer reachable by any route of this
+level — its birds fly at y≈230…350 and its ground is at 810, and the
+guard route's meets existed only because birds stood at the strip end —
+so that half of the sixth word stays pinned at unit level and not in an
+accept anchor. The law as shipped is docs/engine-conventions.md
+§THE FLOCK IS AN OBSTACLE STREAM, NOT A ROW OF PLACEMENTS; the pins are
+`creatures::tests::the_flock_streams_in_from_the_right_edge_after_drawn_
+waits`, `a_beaten_sky_bird_comes_back_through_the_stream`, and the strip
+boundary by `the_generators_bird_flys_the_view_inside_the_strip_its_
+record_authored`; the census note and the open items are at roadmap
+Pass F.
+
 ## 2026-12-07 — a seventh word on the same sky: the volcanoes run their own state chains
 
 Asked to play the level after the day's six words, the user refused what

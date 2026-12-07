@@ -1082,12 +1082,13 @@ fn a_flying_body_without_a_box_belongs_to_the_air_the_level_authors() {
 /// (`x_start=0, x_end=12250`, `time_no_move`, `time_relax`, `time_rand`,
 /// `offset`, `direction` — fields nothing downstream of the cook reads,
 /// the film reading §C2) over a member `GPTAK_RA,ptak1.mov` with
-/// `damage=20` and physics `T=5,5 G=20,0`. STAGE ONE OF THE SKY (the
-/// user, 2026-12-07): these birds cross their strip WEST, toward the
-/// balloon the level drives east — the meeting the player steers around —
-/// and the strip re-arms the next pass at its own far end. Every
-/// magnitude stays the record's: the drive is the stated 20, the cap the
-/// stated 5, the strip the stated 0..12250.
+/// `damage=20` and physics `T=5,5 G=20,0`. THE FLOCK STREAM (the user,
+/// 2026-12-07, eighth word): these birds cross the view WEST at
+/// `FLOCK_BIRD_SPEED` — a stated 5 px/s is a bird that stays in place,
+/// which is what that word refused, and the constant cites it — they are
+/// gone past its left edge, and their next pass is drawn, not scheduled.
+/// The push (the stated 20), the height, the damage and the states stay
+/// the record's.
 fn generator_bird() -> PlacedObject {
     let mut bird = worm();
     bird.kind = "GPTAK_RA".into();
@@ -1098,64 +1099,72 @@ fn generator_bird() -> PlacedObject {
     bird
 }
 
+/// The flow call as `World::step_bodies` asks it: before the step, at
+/// this frame's edges, from this run's numbers and chance. A test that
+/// drives the stream keeps ONE `FlockDraw` for its run, exactly as the
+/// world does.
+fn flow(flock: &mut [Creature], view: (f32, f32), draw: &mut creatures::FlockDraw) {
+    creatures::keep_the_flock_in_the_view(flock, view, 28_880.0, PHYS_DT, &Tunables::default(), draw);
+}
+
 #[test]
-fn the_generators_birds_cross_their_strip_west_and_re_enter_at_its_far_end() {
+fn the_generators_bird_flys_west_and_holds_its_course_to_the_strips_end() {
     let object = generator_bird();
     let mut animal =
         Creature::from_placed(0, &object, FRAME, Tunables::default(), None).expect("the generator bird is an actor");
     let terrain = flat();
     assert!(animal.centre <= 60.0, "born at the group's entry line");
     let start = animal.centre;
-    // A second of the drive: west, at the stated cap of 5 px/s.
+    // A second of the drive: WEST. Not at the stated 5 — that is the cap
+    // this engine cites and overrides (`FLOCK_BIRD_SPEED`); the walk may
+    // not pass the named speed.
+    let (cap, mut furthest_west) = (Tunables::default().flock_bird_speed, start);
     for _ in 0..120 {
-        animal.step(PHYS_DT, &terrain, (29000.0, 680.0), LionStance::Standing, 20000.0);
+        animal.step(PHYS_DT, &terrain, (29_000.0, 680.0), LionStance::Standing, 20_000.0);
+        assert!(animal.centre <= furthest_west + 0.001, "it never turns: {} after {}", animal.centre, furthest_west);
+        furthest_west = furthest_west.min(animal.centre);
     }
     assert!(animal.centre < start - 2.0, "flies LEFT into the oncoming balloon: {} -> {}", start, animal.centre);
-    assert!(animal.centre > start - 6.0, "never faster than the stated `T=5`: {}", animal.centre);
-    // The west end is not a turn — it re-arms the bird at the east end
-    // of its own strip, and it keeps flying left from there.
-    let mut wrapped = false;
-    for _ in 0..2000 {
-        animal.step(PHYS_DT, &terrain, (29000.0, 680.0), LionStance::Standing, 20000.0);
-        if animal.centre > 12000.0 {
-            wrapped = true;
-            break;
-        }
+    assert!(start - animal.centre <= cap + 1.0, "never faster than the named {}: {}", cap, start - animal.centre);
+    // The strip's west end is NOT a turn and not a re-arm: the walk holds
+    // its course and stops there, and the next pass is the stream's to
+    // place. (An earlier reading had the walk wind itself to the far end
+    // — a placement looping on a beat, which the user's eighth word
+    // refused: "all birds stay in place".)
+    for _ in 0..2_000 {
+        animal.step(PHYS_DT, &terrain, (29_000.0, 680.0), LionStance::Standing, 20_000.0);
     }
-    assert!(wrapped, "the strip re-arms the next pass at its far end");
-    let reentered = animal.centre;
-    for _ in 0..120 {
-        animal.step(PHYS_DT, &terrain, (29000.0, 680.0), LionStance::Standing, 20000.0);
-    }
-    assert!(animal.centre < reentered, "and the next pass is west too: {} -> {}", reentered, animal.centre);
+    assert!(animal.centre.abs() < 1.0, "held at the strip's west end, waiting for the stream: {}", animal.centre);
     // And it holds its authored height — the `G` it states is sideways.
     assert!((animal.foot_line - animal.spawn.1).abs() < 0.01, "a flying shape, not a falling one");
 }
 
-/// STAGE ONE OF THE SKY (the user, 2026-12-07): "birds should came from
-/// behind right edge of screen and came to the left … if lion not hit
-/// them should disappear after left edge of screen". The player's view
-/// owns the ends of the flight: `keep_the_flock_in_the_view` re-points
-/// the strip at the view it is in — its west end just past the view's
-/// left edge, where the bird leaves the picture, and its east end a line
-/// behind the view's right edge, where the next pass enters. The drive
-/// (20), the cap (5) and the height are the record's. What this engine
-/// does NOT do is let a bird carry on across a world nobody is looking
-/// at.
+/// THE FLOCK IS AN OBSTACLE STREAM (the user, 2026-12-07, at the level's
+/// end: "all birds stay in place, should be as obstacles along the way
+/// randomly appears from right edge of screen and fly to left edge").
+/// Asked against a STATIONARY view — the case the earlier reading could
+/// not answer: at the members' stated 5 px/s a bird only moved because
+/// the camera was carrying the meeting, and what the user watched was a
+/// sky of birds that stayed in place. Here the view never moves, and
+/// still every bird: waits out of sight behind the right edge for a
+/// drawn time (`FLOCK_RETURN_SECONDS` + a random span, each bird's own
+/// draw from the run's seeded chance), flies IN from behind that edge,
+/// crosses the whole picture west, and leaves past the left edge for its
+/// next draw.
 ///
 /// THIS IS THE BIRD WITH NO STRIP OF ITS OWN. A bird whose generator
-/// authored a strip flies inside it and no further — the same day's
+/// authored a strip streams inside it and no further — the same day's
 /// other word ("after crown before stage with colorfoul lava birds
 /// should stop appears"), which is RAN.01's own `x_start`/`x_end`
 /// written down: `the_generators_bird_flys_the_view_inside_the_strip_its_record_authored`.
 #[test]
-fn the_generators_bird_flys_the_view_and_not_the_levels_strip() {
+fn the_flock_streams_in_from_the_right_edge_after_drawn_waits() {
     let object = generator_bird();
     // NO STRIP OF ITS OWN: the same record with its `GEN_RAN` block's
     // `x_start`/`x_end` taken back out, which is what a level that
     // generated birds without them hands the engine. The view owns both
-    // ends of that flight.
-    let mut flock = (0..3)
+    // ends of that flight, and the stream's chance owns when.
+    let mut flock = (0..5)
         .map(|rank| {
             Creature::from_placed(rank, &object, FRAME, Tunables::default(), None)
                 .expect("the generator bird is an actor")
@@ -1165,97 +1174,144 @@ fn the_generators_bird_flys_the_view_and_not_the_levels_strip() {
         bird.authored_bounds = None;
     }
     let terrain = flat();
-    // A 1700 px view driving east at the pace the level's own ride
-    // drives (`A_RIGHT_WUL`: `F=1000,0` under `T=90` — 90 px/s, which is
-    // 0.75 px per physics tick). The birds are at their authored 60,
-    // behind it.
-    let mut view = (1_000.0f32, 2_700.0f32);
-    let (mut re_entries, mut behind_the_right, mut west_of_the_view) = (0, 0, 0.0f32);
-    let (mut east_crawl, mut off_own_line) = (0.0f32, 0.0f32);
-    let mut was = [flock[0].centre; 3];
-    for _ in 0..12_000 {
-        // The order the engine asks it in: the view first, then the step
-        // (`World::step_bodies`), so the walk re-arms at this frame's lines.
-        creatures::keep_the_flock_in_the_view(&mut flock, view, 28_880.0);
-        for creature in &mut flock {
-            creature.step(PHYS_DT, &terrain, (2_000.0, 200.0), LionStance::Standing, 700.0);
+    // A still view: nothing is carrying the meeting, so every bit of the
+    // flight is the bird's own.
+    let view = (10_000.0f32, 11_700.0f32);
+    let props = Tunables::default();
+    let mut draw = creatures::FlockDraw::new(Some(0));
+    flow(&mut flock, view, &mut draw);
+    // THE WAIT IS DRAWN, NOT SCHEDULED: every bird's first wait is a
+    // different number in the authored range. (The birds sit at one
+    // shared authored post — (200,200) at RAN.01 — and nothing else
+    // about them differs by rank; the draws are what make five birds a
+    // stream instead of one flock arriving on a beat.)
+    let waits: Vec<f32> = flock.iter().map(|bird| bird.flock_wait).collect();
+    for wait in &waits {
+        assert!(
+            (props.flock_return_seconds - PHYS_DT..=props.flock_return_seconds + props.flock_return_rand_seconds)
+                .contains(wait),
+            "a wait in the authored range: {wait}"
+        );
+    }
+    let mut distinct = waits.clone();
+    distinct.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    for pair in distinct.windows(2) {
+        assert!(pair[1] - pair[0] > 0.1, "no shared rhythm: every bird drew its own wait: {waits:?}");
+    }
+    // Out of sight while it waits: a waiting bird sits behind the right
+    // edge, never trailing past the left one.
+    let body = 2.0 * flock[0].half_width + 8.0;
+    assert!(flock.iter().all(|bird| (bird.centre - (view.1 + body)).abs() < 0.01), "parked behind the right edge");
+    // And the stream runs: watch the birds cross. Each pass leaves the
+    // picture at the left edge and comes in behind the right one no
+    // sooner than the shortest wait and no later than the longest.
+    let (mut crossings, mut min_gap, mut max_gap) = (0, f32::MAX, 0.0f32);
+    let mut in_view = [false; 5];
+    let mut left_at = [None; 5];
+    for tick in 0..8_000 {
+        flow(&mut flock, view, &mut draw);
+        for bird in &mut flock {
+            bird.step(PHYS_DT, &terrain, (10_000.0, 200.0), LionStance::Standing, 700.0);
         }
         for (rank, bird) in flock.iter().enumerate() {
-            // From the second tick the view owns the strip, and that is
-            // what is being measured: a bird's first position — its
-            // authored post, 940 px behind the view — is not its own doing.
-            west_of_the_view = west_of_the_view.max((view.0 - bird.centre).max(0.0));
-            if bird.centre - was[rank] > 500.0 {
-                re_entries += 1;
-                behind_the_right += (bird.centre > view.1) as i32;
-                // Every one lands on its own line: the view's right edge,
-                // its own body, and one screen — its own beat, body
-                // included — per member of the flock.
-                let (body, width) = (2.0 * bird.half_width + 8.0, view.1 - view.0);
-                let own_line = view.1 + body + rank as f32 * (width + 2.0 * body);
-                off_own_line = off_own_line.max((bird.centre - own_line).abs());
-            } else {
-                east_crawl += (bird.centre - was[rank]).max(0.0);
+            let now = (tick as f32) * PHYS_DT;
+            let there = bird.centre > view.0 && bird.centre < view.1;
+            if there && !in_view[rank] {
+                if let Some(left) = left_at[rank] {
+                    let gap = now - left;
+                    assert!(
+                        gap >= props.flock_return_seconds - 0.2
+                            && gap <= props.flock_return_seconds + props.flock_return_rand_seconds + body / 300.0 + 0.2,
+                        "bird {rank} flew in {gap} s after leaving the left edge — outside the drawn range"
+                    );
+                    min_gap = min_gap.min(gap);
+                    max_gap = max_gap.max(gap);
+                    crossings += 1;
+                }
+                in_view[rank] = true;
             }
-            was[rank] = bird.centre;
+            if in_view[rank] && bird.centre <= view.0 {
+                left_at[rank] = Some(now);
+                in_view[rank] = false;
+            }
+            assert!(
+                bird.centre >= view.0 - body - 0.01,
+                "a bird never sits west of the picture's edge: {}",
+                bird.centre
+            );
         }
-        view = (view.0 + 0.75, view.1 + 0.75);
     }
-    assert!(re_entries >= 3, "the flow runs again and again, it is not one pass: {re_entries} re-entries");
-    assert_eq!(re_entries, behind_the_right, "and every one of them is behind the view's right edge");
+    assert!(crossings >= 3, "the stream runs again and again, it is not one pass: {crossings} crossings");
+    assert!(max_gap - min_gap > 1.0, "the gaps differ — a drawn stream, not a beat: {min_gap} .. {max_gap}");
+    // And a crossing is a FLIGHT: "fly to left edge". A bird in the
+    // picture, at the state the stream hands it, covers the named speed
+    // in a second — not the stated 5 px/s, which is what "stays in
+    // place" meant.
+    let bird = &mut flock[0];
+    bird.centre = view.1 - 50.0;
+    bird.speed_across = -props.flock_bird_speed;
+    bird.flock_wait = 0.0;
+    let was = bird.centre;
+    for _ in 0..120 {
+        bird.step(PHYS_DT, &terrain, (10_000.0, 200.0), LionStance::Standing, 700.0);
+    }
     assert!(
-        west_of_the_view < 200.0,
-        "no bird is left trailing behind a view nobody is looking through: {west_of_the_view} px past the left edge"
-    );
-    assert!(
-        east_crawl < 1.0,
-        "the only eastward move is the re-entry: the bird itself flies west throughout: {east_crawl}"
+        was - bird.centre > props.flock_bird_speed * 0.9,
+        "a crossing is a flight, not a crawl: {}",
+        was - bird.centre
     );
 }
 
-/// A BIRD WITH A STRIP OF ITS OWN FLIES INSIDE IT (the user,
+/// A BIRD WITH A STRIP OF ITS OWN STREAMS INSIDE IT (the user,
 /// 2026-12-07: "after crown before stage with colorfoul lava birds
 /// should stop appears"). The level had already written this and did not
 /// need to say it twice: `PTAKI.DES` generates its two west birds under
 /// a `GEN_RAN` block whose `x_start=0,x_end=12250` ends a little before
 /// its first crown at 12 760, and its three east birds under blocks that
-/// begin at 16 200, past the lava. `keep_the_flock_in_the_view` may
-/// re-time a flight against the view; it may not carry a bird into a sky
-/// its record never drew. The view still owns the west end — the bird
-/// leaves the picture at the left edge — but the strip's east end is the
-/// furthest line it re-arms behind, and where the two do not overlap the
-/// flock has no sky in that view at all.
+/// begin at 16 200, past the lava. The stream may re-time a flight
+/// against the view; it may not carry a bird into a sky its record never
+/// drew. The view still owns the west end — the bird leaves the picture
+/// at the left edge — but the strip's east end is the furthest line it
+/// comes back in behind, and where the two do not overlap the stream has
+/// no bird to place at all.
 #[test]
 fn the_generators_bird_flys_the_view_inside_the_strip_its_record_authored() {
-    let object = generator_bird(); // the record verbatim: bounds=(0,12250), drive 20, cap 5
+    let object = generator_bird(); // the record verbatim: bounds=(0,12250), push 20, stated cap 5
     assert_eq!(object.bounds, Some([0, 12_250]), "the strip the `GEN_RAN` block authored");
-    let mut flock = (0..3)
+    let mut flock = (0..5)
         .map(|rank| {
             Creature::from_placed(rank, &object, FRAME, Tunables::default(), None)
                 .expect("the generator bird is an actor")
         })
         .collect::<Vec<_>>();
     let terrain = flat();
+    let mut draw = creatures::FlockDraw::new(Some(7));
     // The same view, and one long enough to drive clean past the line:
     // 1 000 → 23 500 at the level's own ride pace (0.75 px per tick).
     let mut view = (1_000.0f32, 2_700.0f32);
     let (mut furthest_east, mut in_the_view, mut past_the_line) = (0.0f32, 0, 0);
     let (mut off_own_line, mut re_entries) = (0.0f32, 0);
-    let mut was = [flock[0].centre; 3];
+    let mut was = [flock[0].centre; 5];
     for _ in 0..30_000 {
-        creatures::keep_the_flock_in_the_view(&mut flock, view, 28_880.0);
+        flow(&mut flock, view, &mut draw);
         for creature in &mut flock {
             creature.step(PHYS_DT, &terrain, (2_000.0, 200.0), LionStance::Standing, 700.0);
         }
         for (rank, bird) in flock.iter().enumerate() {
             furthest_east = furthest_east.max(bird.centre);
-            if bird.centre - was[rank] > 500.0 {
+            if (bird.centre - was[rank]).abs() > 500.0 {
+                // A placement into the stream is the big jump, and it
+                // lands where the flow parks: normally behind the view's
+                // right edge — its own body clear, capped by the strip's
+                // east end, whichever of the two is WEST. But when the
+                // strip's east end lies INSIDE this view there is no
+                // invisible east edge here, and the flow parks its birds
+                // off the left edge instead — never a bird standing
+                // visibly at the end of its strip.
                 re_entries += 1;
-                // The line it re-arms behind: its own place in the
-                // flock's queue behind the view's right edge, capped by
-                // the strip's east end — whichever of the two is WEST.
-                let (body, width) = (2.0 * bird.half_width + 8.0, view.1 - view.0);
-                let own_line = (view.1 + body + rank as f32 * (width + 2.0 * body)).min(12_250.0);
+                let body = 2.0 * bird.half_width + 8.0;
+                let east_line = (view.1 + body).min(12_250.0);
+                let own_line = if east_line - bird.half_width >= view.1 { east_line } else { view.0 - body };
                 off_own_line = off_own_line.max((bird.centre - own_line).abs());
             }
             was[rank] = bird.centre;
@@ -1269,12 +1325,18 @@ fn the_generators_bird_flys_the_view_inside_the_strip_its_record_authored() {
     }
     assert!(
         in_the_view > 5_000,
-        "the flock flies the view while its strip is in it: {in_the_view} ticks with a bird on screen"
+        "the flock streams the view while its strip is in it: {in_the_view} ticks with a bird on screen"
     );
-    assert!(re_entries >= 3, "again and again, not one pass: {re_entries} re-entries");
-    assert!(off_own_line < 600.0, "every re-entry is at the strip's east end or the view's right edge: {off_own_line}");
+    assert!(re_entries >= 3, "again and again, not one pass: {re_entries} placements into the stream");
+    // The line is the park itself; the measurement is taken a physics
+    // step later, at most one flight step west of it.
+    let allowance = Tunables::default().flock_bird_speed * PHYS_DT + 0.1;
     assert!(
-        furthest_east <= 12_250.0 + 40.0,
+        off_own_line < allowance,
+        "every one parks off an edge of the picture — the view's right edge or, where the strip ends inside the view, its left one: {off_own_line}"
+    );
+    assert!(
+        furthest_east <= 12_250.0 + allowance,
         "no bird of that flock is ever east of the line its record drew its sky to: {furthest_east}"
     );
     assert_eq!(
@@ -1283,39 +1345,53 @@ fn the_generators_bird_flys_the_view_inside_the_strip_its_record_authored() {
     );
 }
 
-/// The other half of the sky's flow: the bird the balloon ended comes
-/// back with the flock. The meet is answered by the bird's own record
-/// (`AC_ENEMY → A_DEAD`, `combat::answer_the_balloon_meet`), its death
-/// rows play out, and the generator sends it in again — alive, at the
-/// life its record wrote (no `energy=`, so the class's 20), at the line
-/// the flock enters behind, at the height it was placed at. The word
-/// `GEN_RAN` is a generator's word: five individuals spent in one pass
-/// is what a placement list would read as, not that (the user,
-/// 2026-12-07).
+/// The other half of the stream: the bird the balloon ended comes back
+/// through it. The meet is answered by the bird's own record (`AC_ENEMY →
+/// A_DEAD`, `combat::answer_the_balloon_meet`), its death rows play out,
+/// and the generator sends it in again — alive, at the life its record
+/// wrote (no `energy=`, so the class's 20), at the line the stream
+/// enters behind, at the height it was placed at — AFTER a drawn wait,
+/// like any other pass, so a beaten bird is not instantly replaced in
+/// front of the balloon. The word `GEN_RAN` is a generator's word: five
+/// individuals spent in one pass is what a placement list would read as,
+/// not that (the user, 2026-12-07).
 #[test]
-fn a_beaten_sky_bird_comes_back_with_the_flock() {
+fn a_beaten_sky_bird_comes_back_through_the_stream() {
     let object = generator_bird();
     let bird =
         Creature::from_placed(0, &object, FRAME, Tunables::default(), None).expect("the generator bird is an actor");
     let mut flock = vec![bird];
     let terrain = flat();
     let view = (10_000.0f32, 11_700.0f32);
+    let props = Tunables::default();
+    let mut draw = creatures::FlockDraw::new(Some(3));
     let (energy, flew_at) = (flock[0].hp(), flock[0].foot_line);
     assert!(flock[0].hit_by_lion(7, energy, LionBlow::Blade), "the meet spends its life");
     let died_at = flock[0].centre;
-    for _ in 0..2_000 {
-        creatures::keep_the_flock_in_the_view(&mut flock, view, 28_880.0);
+    let (mut back_at, mut back_tick) = (0.0f32, 0usize);
+    for tick in 0..8_000 {
+        flow(&mut flock, view, &mut draw);
         for creature in &mut flock {
             creature.step(PHYS_DT, &terrain, (10_500.0, 200.0), LionStance::Standing, 700.0);
         }
-        if flock[0].phase() == Phase::Alive {
+        if back_tick == 0 && flock[0].phase() == Phase::Alive {
+            back_at = flock[0].centre;
+            back_tick = tick;
+        }
+        if back_tick > 0 && flock[0].centre < view.1 {
+            let waited = (tick - back_tick) as f32 * PHYS_DT;
+            assert!(
+                waited >= props.flock_return_seconds - 0.2
+                    && waited <= props.flock_return_seconds + props.flock_return_rand_seconds + 0.2,
+                "the beaten bird waited {waited} s behind the right edge before the next pass"
+            );
             break;
         }
     }
     let back = &flock[0];
-    assert_eq!(back.phase(), Phase::Alive, "its death rows ran and the flow sent it in again");
+    assert!(back_tick > 0, "its death rows ran and the stream sent it in again");
     assert_eq!(back.hp(), energy, "with the life its record wrote, not the one it died on");
-    assert!(back.centre > view.1, "and it came in behind the view's right edge: {}", back.centre);
+    assert!(back_at > view.1, "and it sat out of sight behind the view's right edge: {back_at}");
     assert_eq!(back.foot_line, flew_at, "at the height it was placed at, not the death's");
     assert!(back.centre > died_at, "east of where it was beaten, ready for the next pass");
 }
@@ -1992,28 +2068,29 @@ fn a_levels_own_bird_is_out_of_its_picture_until_its_end_stage() {
     assert!(guard.in_the_picture(end_line), "and in it from the line itself");
     assert!(flock.in_the_picture(0.0), "a bird the generator authored is in its sky from the first frame");
 
-    // Held out of the flock's flow as well: a bird that is not in the
-    // picture is not re-armed by a view either. Asked at a view inside
+    // Held out of the flock's stream as well: a bird that is not in the
+    // picture is not placed by a view either. Asked at a view inside
     // the flock's own strip, where a normal bird's sky IS re-pointed at
     // the screen — the end guard's is not, and it cannot be brought in
     // at the right edge of a screen it has no business being on.
     let (guard_line, flock_line) = (guard.bounds, flock.bounds);
     assert!(flock_line.1 < end_line, "the flock's own strip lies west of the end stage");
     let mut flock_of = vec![guard, flock];
-    creatures::keep_the_flock_in_the_view(&mut flock_of, (5_000.0, 6_700.0), 28_880.0);
+    flow(&mut flock_of, (5_000.0, 6_700.0), &mut creatures::FlockDraw::new(Some(1)));
     assert_eq!(flock_of[0].bounds, guard_line, "the end guard keeps the sky its record placed it in");
     assert_ne!(flock_of[1].bounds, flock_line, "and the flock bird takes the view's sky, as ever");
 
-    // …AND IT IS IN THE FLOCK'S FLOW FROM ITS OWN LINE. A bird the level
+    // …AND IT IS IN THE STREAM'S FLOW FROM ITS OWN LINE. A bird the level
     // placed itself and authored no strip for has no sky of the record's,
     // so from its end stage the sky it is given is the arena — the view,
-    // which at that point is all the level has left. It comes in behind
-    // the right edge, one body clear of it, exactly as the level's flocks
-    // do: the same law, at the level's end.
+    // which at that point is all the level has left. It stands in that
+    // sky, one body clear of the right edge, on no wait: the stream's
+    // drawn waits are for obstacles, and this bird is the stage's
+    // adversary — it is simply there once its stage begins.
     let mut guard = build("SEP_RAN");
     guard.guard_the_end_stage(end_line);
     let mut arena = vec![guard];
-    creatures::keep_the_flock_in_the_view(&mut arena, (25_700.0, 27_400.0), 28_880.0);
+    flow(&mut arena, (25_700.0, 27_400.0), &mut creatures::FlockDraw::new(Some(2)));
     let guard = &arena[0];
     assert!(guard.in_the_picture(25_700.0), "the view has reached its stage");
     let clear = 2.0 * guard.half_width + 8.0;
@@ -2028,12 +2105,13 @@ fn a_levels_own_bird_is_out_of_its_picture_until_its_end_stage() {
         guard.centre
     );
 
-    // WITH THE LEVEL'S FLOCKS IN THE SKY, STILL. A flock member waits a
-    // screen further east than the one before it, and at the arena those
-    // slots run past the level's own edge — asked before this, the guard
-    // stood at the back of that line, outside the world, and never came
-    // in (measured at the arena, 2026-12-07). The guard is asked on its
-    // own, and its east end is kept inside the level's edge.
+    // WITH THE LEVEL'S FLOCKS IN THE SKY, STILL. The stream places its
+    // birds behind the view's right edge, and at the arena that line can
+    // run past the level's own edge — asked before this, the guard stood
+    // outside the world and never came in (measured at the arena,
+    // 2026-12-07). The guard is asked on its own, its east end kept
+    // inside the level's edge, and the flock birds stay inside the
+    // strips their records drew.
     let east = manifest
         .objects
         .iter()
@@ -2042,7 +2120,7 @@ fn a_levels_own_bird_is_out_of_its_picture_until_its_end_stage() {
     let mut with_flock = vec![build_from(east), build("SEP_RAN")];
     with_flock[1].guard_the_end_stage(end_line);
     let before = with_flock[1].centre;
-    creatures::keep_the_flock_in_the_view(&mut with_flock, (27_180.0, 28_880.0), 28_880.0);
+    flow(&mut with_flock, (27_180.0, 28_880.0), &mut creatures::FlockDraw::new(Some(3)));
     let (bird, guard) = (&with_flock[0], &with_flock[1]);
     assert!(bird.bounds.1 <= 28_600.0, "its own strip still owns the flock bird: {:?}", bird.bounds);
     assert_ne!(guard.centre, before, "and the guard is not crowded out of the world by their spacing");

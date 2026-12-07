@@ -15,8 +15,5 @@ creatures alive: 190, waiting in the water: 0, gadgets armed: 0, lake: none, wat
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
-the lion's body ends the gptak_ra at (28598,314): its own record answers being met with its death
-the gptak_ra hits the lion for 15 at (28598,314): energy 85
-the lion's body ends the gptak_ra at (28595,314): its own record answers being met with its death
-the gptak_ra hits the lion for 15 at (28595,314): energy 70
-the sep_ran hits the lion for 20 at (28601,295): energy 50
+the lion stands at the level's far face at (28848,810): its own edge ends it
+the level's end has played: the game lets go of the window

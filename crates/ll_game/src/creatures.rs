@@ -146,6 +146,38 @@ pub const RHINO_NOTICE_PX: f32 = 150.0;
 /// return it to its authored post.
 pub(crate) const PIT_RESPAWN_MARGIN: f32 = 200.0;
 
+/// How fast a generator's bird flies its screen, px/s west. CITED, NOT
+/// DROPPED: all five `GPTAK_RA` members state `T=5,5` — five px/s — and
+/// the level's own films cannot tell a bird moving at five px/s from one
+/// not moving at all (roadmap §Q8). Five px/s is what the user's eighth
+/// word on this sky refused, verbatim: "all birds stay in place, should
+/// be as obstacles along the way randomly appears from right edge of
+/// screen and fly to left edge" (2026-12-07). A 1 700 px view crossed at
+/// 300 px/s is ~5.7 s of flight — a thing the player SEES coming and
+/// steers around, and at the ride's own authored 90 px/s (`[A_RIGHT_WUL]`
+/// `T=90`) it closes on the balloon in ~4.4 s. That is the standing order
+/// (playability over the literal record, AGENTS.md invariants) applied to
+/// one number; the drive's PUSH stays the record's (`G=20,0`), and a bird
+/// entering from behind the right edge is put in at this speed because a
+/// bird flying in is already flying.
+pub const FLOCK_BIRD_SPEED: f32 = 300.0;
+
+/// The shortest wait, seconds, between a flock bird leaving the view's
+/// left edge and flying in again behind its right one. With FIVE birds
+/// (the level's generator writes five) and ~5.7 s of flight each, the
+/// stream the user asked for — "obstacles along the way… randomly appears
+/// from right edge" — arrives roughly one bird every 4…6 s: a sky with
+/// room to fly through, not the wall of five at once that the records'
+/// shared post first measured (2026-12-07, `keep_the_flock_in_the_view`).
+pub const FLOCK_RETURN_SECONDS: f32 = 10.0;
+
+/// How much wider than `FLOCK_RETURN_SECONDS` that wait may be drawn:
+/// the random the user asked for ("randomly appears"). The draw is
+/// `FLOCK_RETURN_SECONDS + unit × this`, `unit` from the level run's own
+/// seeded stream (`FlockDraw`), so `--seed` replays the same sky and a
+/// windowed run does not.
+pub const FLOCK_RETURN_RAND_SECONDS: f32 = 15.0;
+
 /// Whether a placement is a walking creature (vs a prop or static):
 /// authored bounds plus a BY_X state with authored locomotion — or
 /// an armed strike window, which is the still animal (see below).
@@ -393,6 +425,24 @@ pub struct Creature {
     /// the view comes past this line. `None` for every other animal in
     /// every level.
     end_guard_past: Option<f32>,
+    /// The flock stream's wait, seconds: how long this generator's bird
+    /// sits out of sight behind the view's right edge before it flies in
+    /// again. `0.0` means the bird is flying — its own pass, in the
+    /// picture or on its way through it. Drawn once each time a bird
+    /// leaves the view's sky, by `keep_the_flock_in_the_view`, from the
+    /// run's seeded `FlockDraw` (the user, 2026-12-07: "randomly appears
+    /// from right edge of screen and fly to left edge"). Only a
+    /// generator's bird ever holds a non-zero number here.
+    flock_wait: f32,
+    /// Whether this bird still sits at the post its record placed it at,
+    /// unstreamed. The level generated all five of its flock birds at
+    /// one and the same post — (200,200) at RAN.01 — and no bird of the
+    /// stream is ever SHOWN there: the flow draws its first wait and
+    /// parks it behind the view's right edge like every later pass (the
+    /// user, 2026-12-07: birds "randomly appears from right edge of
+    /// screen", not sits at its authored post). `false` for every animal
+    /// that is not a generator's bird.
+    unstreamed: bool,
     scope: (f32, f32),
     /// Spot-loop water life: no patrol, no facing flips (see
     /// `is_swimmer`).
@@ -824,9 +874,15 @@ impl Creature {
             bounds: (bounds[0] as f32, bounds[1] as f32),
             authored_bounds: object.bounds.map(|[from, to]| (from as f32, to as f32)),
             end_guard_past: None,
+            flock_wait: 0.0,
+            unstreamed: oneway_west,
             scope: (scope_across, scope_down),
             accel: if oneway_west { walk_force } else { phys.accel[0] },
-            cap: phys.cap[0],
+            // A generator's bird flies at the stream's speed, not its
+            // stated 5 px/s: `FLOCK_BIRD_SPEED` states whose record this
+            // overrides and why. Every other animal caps at what its own
+            // script writes.
+            cap: if oneway_west { props.flock_bird_speed } else { phys.cap[0] },
             gravity: phys.gravity[1],
             dead_gravity: dead_anim
                 .and_then(|anim_index| object.anims[anim_index].physics)
@@ -1298,42 +1354,50 @@ impl Creature {
 
     /// The bird's strip follows the view — WITHIN the strip its own record
     /// authored. Its west end is just past the view's left edge — where the
-    /// bird disappears — and its east end the line it comes back in behind,
-    /// one view width per member of the flock away from the next one's. The
-    /// walk and the re-entry are then one law: the walk reaches the west
-    /// end, the strip sends the bird to the east end, and the view says
-    /// where those ends are. The bird's authored height and drive are kept.
+    /// bird disappears — and its east end the line it comes back in behind.
+    /// The walk and the re-entry are then one law: the walk reaches the
+    /// west end, the stream re-arms the bird at the east end after its
+    /// wait, and the view says where those ends are. The bird's authored
+    /// height and drive are kept.
     ///
-    /// The authored strip outranks the view's sky, and it is what keeps the
+    /// The answer is whether the VIEW owns this bird's sky at all. The
+    /// authored strip outranks the view's sky, and it is what keeps the
     /// level's stages apart (`Creature::authored_bounds`, the user,
     /// 2026-12-07: "after crown before stage with colorfoul lava birds
     /// should stop appears"). Nothing was invented for that: the strip is
     /// `PTAKI.DES`'s own `x_start`/`x_end`, and the level's two west birds
     /// end theirs at x=12 250 — a little before its first crown at 12 760 —
     /// while its three east birds begin theirs at 16 200, past the lava.
-    /// Only my view-following flow ignored it, so a west bird came back
-    /// into the sky east of the crown. An authored strip NARROWER than one
-    /// screen is the level's own, and the bird is not given a sky wider
-    /// than that.
-    pub(crate) fn fly_between(&mut self, mut west_end: f32, mut east_end: f32) {
+    /// `false` says none of the authored strip meets this view: the bird
+    /// keeps the strip its record drew, and the flock's stream has no bird
+    /// to place. Only a bird with no strip of its own — a level's end
+    /// guard — ever flies a sky the view alone drew.
+    pub(crate) fn fly_between(&mut self, mut west_end: f32, mut east_end: f32) -> bool {
         if let Some((from, to)) = self.authored_bounds.filter(|s| s.1 > s.0) {
             west_end = west_end.max(from);
             east_end = east_end.min(to);
             if east_end <= west_end {
                 // None of this bird's authored strip is in the sky the view
-                // is asking it to fly: its record keeps it, and it walks the
-                // strip it was given instead of a loop of the view's.
+                // is asking it to fly: its record keeps it, and it walks
+                // the strip it was given instead of the stream's pass.
                 self.bounds = (from, to);
-                return;
+                return false;
             }
         }
         self.bounds = (west_end, east_end);
+        true
     }
 
     /// The level placed THIS bird itself — it is its end guard, not one of
     /// its flocks — and the load named the line its end stage begins at
     /// (`level_build::actors`, the user, 2026-12-07: "yellow bird should
-    /// appears at the end and it is boss shouldnt appears before").
+    /// appears at the end and it is boss shouldnt appears before"). Its
+    /// drive stays its record's (`SEP_RAN`: `cap=(40,10)` — the pace
+    /// every other animal of these levels moves at): the sitting's eighth
+    /// word refused birds that "stay in place", and this one was never
+    /// one of them — nor is it an obstacle of the stream. It is the
+    /// stage's adversary, and it stands in its stage from its first
+    /// frame, on no wait.
     pub(crate) fn guard_the_end_stage(&mut self, line: f32) {
         self.end_guard_past = Some(line);
     }
@@ -1924,11 +1988,11 @@ impl Creature {
         if self.oneway_west {
             // STAGE ONE OF THE SKY (the user, 2026-12-07): the
             // generator's birds do not turn at the ends of their strip —
-            // they cross it, west into the oncoming balloon, and the
-            // strip's west end re-arms the next pass at its east end.
+            // they cross it, west into the oncoming balloon, and out of
+            // the picture's left edge. Where the next pass starts is the
+            // stream's, not the walk's (`keep_the_flock_in_the_view`).
             // The strip itself is the player's view, not the authored
-            // `x_start`/`x_end` box: `keep_the_flock_in_the_view`
-            // re-points it every tick.
+            // `x_start`/`x_end` box: the flow re-points it every tick.
             dir = -1.0;
         } else if !self.swimmer && !still && self.centre <= self.bounds.0 {
             dir = 1.0;
@@ -1971,18 +2035,15 @@ impl Creature {
         }
         self.speed_across = approach(self.speed_across, dir * self.cap, self.accel * dt);
         let next = self.centre + self.speed_across * dt;
-        if self.oneway_west && next <= self.bounds.0 {
-            // The strip re-arms the bird at its own far end — the
-            // generator's flow the `time_*`/`offset` rows would clock if
-            // anything downstream read them (nothing does; §C2). The
-            // flight's own distance feeds `moved` up to the west end and
-            // no further: the re-entry is a new bird, not a jump.
-            self.moved += (self.bounds.0 - prev_centre).abs();
-            self.centre = self.bounds.1;
-        } else {
-            self.centre = next.clamp(self.bounds.0, self.bounds.1);
-            self.moved += (self.centre - prev_centre).abs();
-        }
+        // The one-way bird holds its course to the strip's west end and
+        // stops there for the one tick until the flow answers it — the
+        // west end is off the picture's left edge by construction, and
+        // the NEXT pass is the stream's to place (`keep_the_flock_in_the_
+        // view`: wait, re-entry behind the right edge). No re-arm here:
+        // a walk that re-armed its own next pass was a placement looping
+        // on a beat, which is what the user's eighth word refused.
+        self.centre = next.clamp(self.bounds.0, self.bounds.1);
+        self.moved += (self.centre - prev_centre).abs();
     }
 
     /// Vertical: only for creatures the script grounds (a CHECK_LN
@@ -2176,94 +2237,133 @@ pub(crate) fn words_at(anim: Option<&ObjectAnim>) -> Vec<(f32, String)> {
     .unwrap_or_default()
 }
 
-/// STAGE ONE OF THE SKY (the user, 2026-12-07, at RAN.01): "birds
-/// should came from behind right edge of screen and came to the left …
-/// if lion not hit them should disappear after left edge of screen".
-/// The generator's flock flies between the SCREEN's edges, not the
-/// level's: every bird's beat is one screen wide, and the first screen is
-/// the view itself — the bird enters behind the view's right edge, crosses
-/// the picture, and is gone past its left edge, where its own beat re-arms
-/// it behind the right edge again. The rest of the flock waits one screen
-/// further east each, crossing a sky of its own width in the same time, so
-/// the birds arrive one at a time.
+/// THE FLOCK IS AN OBSTACLE STREAM, NOT A ROW OF PLACEMENTS (the user,
+/// 2026-12-07, at the level's end: "all birds stay in place, should be
+/// as obstacles along the way randomly appears from right edge of screen
+/// and fly to left edge"). A generator's bird flies the SCREEN, not the
+/// level: it enters behind the view's right edge, crosses the picture at
+/// `FLOCK_BIRD_SPEED`, and is gone past its left edge. There it stops
+/// being a placement on the map and becomes the next draw of the stream:
+/// its wait is drawn once (`FLOCK_RETURN_SECONDS` + a random span), it
+/// sits out of sight behind the right edge until the wait runs out, and
+/// it flies in from there. Every bird draws its own wait from the run's
+/// own seeded stream (`FlockDraw`), which is what "randomly appears"
+/// means here: five independent waits, so the birds come at no shared
+/// rhythm — and a `--seed` run gets the same sky twice.
+///
+/// An earlier reading of the same law timed every bird to one fixed beat
+/// — a screen per member, the first screen the view itself — and that is
+/// what the eighth word refused: a beat that never changes is birds that
+/// "stay in place" relative to the player, and the members' `T=5,5` cap
+/// means a bird literally stays in place whenever the camera is not
+/// carrying the meeting. The beat is now drawn, and the flight is a
+/// flight (`FLOCK_BIRD_SPEED` cites that record).
 ///
 /// RECORDS OVERIDDEN, cited and not dropped: `ptaki.des` writes a
 /// `GEN_RAN` strip per member (`x_start=0 x_end=12250` for one,
 /// `x_start=16200 x_end=28600` for another) and puts ALL FIVE members at
 /// the same authored post, (200,200); what would separate them — the
 /// group's `offset=`/`time_rand=`/`time_relax=` words — is read by nothing
-/// downstream of the cook (the film reading §C2). The strip's ends here are
-/// the player's screens, and the spacing is measured: banded only by their
-/// ends, the five birds flew in as a flock and the ride met five of them
-/// in three seconds (2026-12-07), which is a wall, not a stage. The bird's
-/// height, its `G`/`T` drive, its `damage=20` and its states stay the
-/// record's.
+/// downstream of the cook (the film reading §C2). THE STRIP'S ENDS STILL
+/// OUTRANK THE VIEW (`Creature::authored_bounds`, the same day's "after
+/// crown before stage with colorfoul lava birds should stop appears"): a
+/// bird whose authored strip does not meet this view is not in this part
+/// of the level, and the stream has no bird to place. The bird's height,
+/// its `G=20,0` push, its `damage=20` and its states stay the record's.
 ///
-/// A beaten bird comes back with the flow. `combat::answer_the_levels_
-/// endings` leaves the sky's birds in the level, and when its `A_DEAD`
-/// rows have
-/// run this function winds it back to its fly state at the line the
-/// flock enters on. The word `GEN_RAN` is a generator's word: five
-/// individuals spent in one pass is what a placement list would read as,
-/// not that.
-pub(crate) fn keep_the_flock_in_the_view(creatures: &mut [Creature], view: (f32, f32), world_width: f32) {
+/// A beaten bird comes back through the stream too. `combat::answer_the_
+/// levels_endings` leaves the sky's birds in the level, and when its
+/// `A_DEAD` rows have run this function winds it back to its fly state —
+/// and draws it a wait like any other pass, so a beaten bird is not
+/// instantly replaced in front of the balloon. The word `GEN_RAN` is a
+/// generator's word: five individuals spent in one pass is what a
+/// placement list would read as, not that.
+pub(crate) fn keep_the_flock_in_the_view(
+    creatures: &mut [Creature],
+    view: (f32, f32),
+    world_width: f32,
+    dt: f32,
+    props: &Tunables,
+    draw: &mut FlockDraw,
+) {
     let (left, right) = view;
-    let width = right - left;
-    if width <= 0.0 {
+    if right - left <= 0.0 {
         return;
     }
-    let flock = creatures
-        .iter_mut()
-        .filter(|creature| !creature.is_end_guard() && creature.flies_the_screen() && creature.in_the_picture(left))
-        .enumerate();
-    for (rank, creature) in flock {
-        // The bird's own body, plus the margin that keeps it clear of
-        // the picture's edge at both ends of its loop.
-        let body = 2.0 * creature.half_width + 8.0;
-        // THE FLOCK'S SKY, ONE SCREEN PER MEMBER: the first member's beat
-        // is the view itself, and every member after it waits a screen
-        // further east, crossing a sky of its own width in the same time.
-        // That is what separates birds the records put at one and the same
-        // authored post — measured on the shipped records before this
-        // spacing (2026-12-07): banded only by their ends, all five flew
-        // in together and the ride met five of them in three seconds,
-        // which spends a 100-point shell before the first crown. One bird
-        // at a time, in reach of the up and down keys, is a stage to fly.
-        let slot = width + 2.0 * body;
-        let west_end = left - body + rank as f32 * slot;
-        let east_end = west_end + slot;
-        if east_end > world_width {
-            // A level narrower than the flock's whole sky keeps its own
-            // records: this flow never crowds a bird into the level's edge.
+    for creature in creatures.iter_mut() {
+        if creature.is_end_guard() || !creature.flies_the_screen() || !creature.in_the_picture(left) {
             continue;
         }
-        creature.fly_between(west_end, east_end);
-        // The flow's own ends, answered at this tick's lines: the west
-        // end is where the bird left the picture, the east end is the
-        // line it comes back in behind. (The walk's strip rule would
-        // re-arm at the line as of the last tick, which the view has
-        // already moved past, and a bird west of its own slot's line is
-        // not on its way to anyone.)
-        if creature.centre <= west_end || creature.centre > east_end {
-            creature.centre = east_end;
+        // The bird's own body, plus the margin that keeps it clear of the
+        // picture's edge at both ends of its passage.
+        let body = 2.0 * creature.half_width + 8.0;
+        if !creature.fly_between(left - body, (right + body).min(world_width)) {
+            // None of this bird's authored strip is in this view: its
+            // record keeps it, and the stream has no bird to place.
+            continue;
+        }
+        let (west_end, east_end) = creature.bounds;
+        // WHERE a waiting bird sits out the draw. Behind the view's right
+        // edge, when its sky reaches past that edge — and a bird wholly
+        // clear of the edge, not half in the picture. When the authored
+        // strip (or the level's own edge) ENDS inside this view, this
+        // flock has no invisible way in here: its record's sky stops
+        // short of it. Then the stream parks its birds off the LEFT edge
+        // instead, out of the picture, waiting for a view they can enter —
+        // never a bird sitting visibly at the end of its strip, which is
+        // the very picture of "birds stay in place" the user's eighth word
+        // refused (measured at the RAN.01 arena, where the east flock's
+        // strip ends at x=28 600, 280 px short of the level's edge: banded
+        // without this rule, five birds parked visibly at 28 598 and the
+        // lion walked into a row of standing birds).
+        let enters_east = east_end - creature.half_width >= right;
+        // The very first time the flow sees this bird, treat it as out of
+        // the picture even if its authored post happens to sit inside this
+        // view — the level parked all five at (200,200), and no bird of
+        // the stream is ever SHOWN at its post (the user, 2026-12-07:
+        // "randomly appears from right edge of screen", not sits there).
+        if creature.unstreamed || creature.centre <= west_end || creature.centre > east_end {
+            // Out of the picture at one of its edges — the bird crossed
+            // to the left, or the view moved past it, or it is being
+            // placed for the first time. Its wait is drawn ONCE, here;
+            // until it runs out the bird sits out of sight at one of the
+            // edges. (This replaces both of the old flow's re-arm rules:
+            // the beat said the next pass was immediate, at a fixed
+            // one-screen-per-member line.)
+            if creature.flock_wait <= 0.0 {
+                creature.flock_wait = props.flock_return_seconds + draw.unit() * props.flock_return_rand_seconds;
+            }
+            creature.unstreamed = false;
+        }
+        if creature.flock_wait > 0.0 {
+            creature.flock_wait -= dt;
+            let park = if enters_east { east_end } else { west_end };
+            creature.centre = park;
+            // A bird flying in is already flying: it enters at the
+            // stream's speed rather than accelerating from its rest. (The
+            // record's `G=20,0` push stays its own — it is what holds
+            // the speed, not what starts it.) A bird parked at the west
+            // line is held there by its own bounds until the view gives
+            // it an east it can enter.
+            creature.speed_across = -props.flock_bird_speed;
         }
         if creature.dying_finished() {
-            creature.come_back_into_the_flock(east_end);
+            let park = if enters_east { east_end } else { west_end };
+            creature.come_back_into_the_flock(park);
+            creature.flock_wait = props.flock_return_seconds + draw.unit() * props.flock_return_rand_seconds;
         }
     }
 
     // THE LEVEL'S OWN END GUARD, AT ITS STAGE: one bird, and the one bird
-    // the flock's spacing has no part in — it is not a member of a flock
-    // and it was authored no strip, so the sky it is given is the arena,
-    // which at that point is everything the level has left of the view
-    // (the user, 2026-12-07: "yellow bird should appears at the end and
-    // it is boss shouldnt appears before"). It is asked after the flock on
-    // purpose: a member of a flock waits a screen further east than the
-    // one before it, and a guard put at the back of that line would stand
-    // outside a world narrower than the flock's whole sky — measured at
-    // the RAN.01 arena, where the east flock's slots run past the level's
-    // own edge (2026-12-07). Its ends are the view, kept inside the
-    // level's edge: the boss is seen, not crowded out of the map.
+    // the flock's stream has no part in — it is not a member of a flock,
+    // it was authored no strip, and it is the stage's adversary, not one
+    // of its obstacles: no wait is ever drawn for it, it is simply there
+    // once its stage begins, at the drive its own record states. The sky
+    // it is given is the arena, which at that point is everything the
+    // level has left of the view (the user, 2026-12-07: "yellow bird
+    // should appears at the end and it is boss shouldnt appears before").
+    // Its ends are the view, kept inside the level's edge: the boss is
+    // seen, not crowded out of the map.
     for creature in creatures.iter_mut() {
         if !creature.is_end_guard() || !creature.in_the_picture(left) {
             continue;
@@ -2271,16 +2371,46 @@ pub(crate) fn keep_the_flock_in_the_view(creatures: &mut [Creature], view: (f32,
         let body = 2.0 * creature.half_width + 8.0;
         let (west_end, east_end) = (left - body, right + body);
         let east_end = east_end.min(world_width);
-        if west_end >= east_end {
+        if west_end >= east_end || !creature.fly_between(west_end, east_end) {
             continue;
         }
-        creature.fly_between(west_end, east_end);
         if creature.centre <= west_end || creature.centre > east_end {
             creature.centre = east_end;
         }
         if creature.dying_finished() {
             creature.come_back_into_the_flock(east_end);
         }
+    }
+}
+
+/// THE FLOCK'S OWN CHANCE — the same xorshift64 stream as
+/// `powerups::Draw`, seeded the same way: `--seed` fixes it, a windowed
+/// run takes the clock. A bird's wait is a draw, so a scripted run gets
+/// the same birds in the same order and every acceptance anchor replays,
+/// while a played run gets a sky that is not the same flight twice
+/// (the user, 2026-12-07: "randomly appears").
+#[derive(Clone, Debug)]
+pub(crate) struct FlockDraw {
+    state: u64,
+}
+
+impl FlockDraw {
+    pub(crate) fn new(seed: Option<u64>) -> Self {
+        Self {
+            state: seed.unwrap_or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0x2d65, |elapsed| elapsed.as_nanos() as u64)
+            }) | 1,
+        }
+    }
+
+    /// A number in [0,1), from the stream.
+    fn unit(&mut self) -> f32 {
+        self.state ^= self.state << 13;
+        self.state ^= self.state >> 7;
+        self.state ^= self.state << 17;
+        ((self.state >> 40) as f32) / (1u64 << 24) as f32
     }
 }
 

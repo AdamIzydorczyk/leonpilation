@@ -499,10 +499,10 @@ behind the sky it plays in, at its second plane's slower pace, in a wall
 (playability over the literal record), and the number is not hidden: it is
 in `docs/roadmap`'s census of the level, and `config/levels.ron`'s one
 section says what the first stage's cost is instead — the flock's
-authored 20 a blow, 660 of shell for the measured flight to the first
-crown (33 meets, the last of them at x=12 250 where the west pair's own
-strip ends), with this level's shell at 1000 for the 340 of room that
-leaves. (Pinned by
+authored 20 a blow, 260 of shell for the measured flight to the first
+crown (13 meets through a drawn stream, the last of them at x=11 875 and
+nothing of the flock east of its own strip line x=12 250), with this
+level's shell at 1000 for the room that leaves. (Pinned by
 `combat::tests::a_cloud_the_balloon_meets_is_paint_and_takes_nothing`.)
 
 ## A LEVEL'S STAGES ARE WHAT ITS OWN RECORDS SEPARATE
@@ -518,17 +518,54 @@ new object invented: the level had written almost all of it and the engine
 was reading past it.)
 
 THE STRIP ITS RECORD AUTHORED OUTRANKS THE VIEW. `keep_the_flock_in_the_view`
-re-times a one-way bird's flight against what is on screen — that is what
-puts the birds in from the right edge and takes them out at the left. It
-may not carry a bird outside the strip its own record drew, which is the
+runs the flock as a stream — birds enter behind the view's right edge
+after drawn waits and cross to its left one (below) — but it may not
+carry a bird outside the strip its own record drew, which is the
 `x_start`/`x_end` of the `GEN_…` block that generated it, carried by the
 cook as `bounds=` (`Creature::authored_bounds`). Where the two do not
-overlap, the flock simply has no sky in that view. RAN.01 wrote its own
-stage break with those numbers — its two west birds end their strip at
-x=12 250, a little before its first crown at 12 760, and its three east
-birds begin theirs at 16 200, past the colourful lava — and only my
+overlap, the stream has no bird to place in that view. RAN.01 wrote its
+own stage break with those numbers — its two west birds end their strip
+at x=12 250, a little before its first crown at 12 760, and its three
+east birds begin theirs at 16 200, past the colourful lava — and only my
 view-following flow ignored it, so a west bird came back into the sky east
 of the crown. The record wins.
+
+THE FLOCK IS AN OBSTACLE STREAM, NOT A ROW OF PLACEMENTS (the user,
+2026-12-07, at the level's end: "all birds stay in place, should be as
+obstacles along the way randomly appears from right edge of screen and
+fly to left edge"). A generator's bird is never a thing that stands at
+its authored post — all five members share one, (200,200), and their
+stated cap is `T=5,5`, five px/s: against a 1 700 px view that is a bird
+that stays in place, and the films cannot even tell it moves (the level
+census §Q8). It is a draw: it waits out of sight behind the view's right
+edge for `tunables.flock_return_seconds` + a random span up to
+`tunables.flock_return_rand_seconds` more — every bird its own draw from the run's
+seeded stream (`creatures::FlockDraw`, the same xorshift and the same
+`--seed` law as the question-boxes' `powerups::Draw`) — then flies IN at
+`flock_bird_speed`, 300 px/s west across the whole picture, and is gone
+past the left edge, where the next draw takes it. A bird never waits
+half-in the picture: the place it sits out a draw is out of the frame —
+behind the right edge, or, when the strip (or the level's own edge) ENDS
+inside this view and there is no invisible way in at the east, behind the
+left one. A bird sitting visibly at the end of its own strip is exactly
+the picture this word refused (measured at the RAN.01 arena before this
+rule: the east flock's strip ends at 28 600, and five birds stood there
+in a row in front of the lion). That speed cites and
+overrides the stated 5 (AGENTS.md's standing order: playability over the
+literal record, the record named in the code); the wait is what "randomly
+appears" means: five independent draws, so five birds arrive at no
+shared rhythm, and `--seed` replays the same sky. The earlier reading —
+every bird on one fixed beat, a screen per member — is what this word
+refused; its spacing is gone. The view keeps owning both ends; the strip
+still outranks the view above; the height, the `G=20,0` push, the
+`damage=20` and the states stay the record's. A beaten bird comes back
+through the stream too — wound to its fly state by `come_back_into_the_
+flock` and then given a drawn wait, so it is not instantly replaced in
+front of the balloon. (Pinned, on invented records, by
+`creatures::tests::the_flock_streams_in_from_the_right_edge_after_drawn_-
+waits`, `a_beaten_sky_bird_comes_back_through_the_stream`, and the strip
+boundary by `the_generators_bird_flys_the_view_inside_the_strip_its_-
+record_authored`.)
 
 THE LEVEL'S OWN BIRD IS ITS END GUARD. A bird of the `SEP` class that no
 generator authored a strip for — the level placed it itself, once — is
@@ -539,15 +576,18 @@ repetition (`layer_art::the_last_repetition`, asked at the read by
 said by name at the load, because a level whose boss is missing from its
 sky has to say why). Held out means out of the level at that point: one
 line, `Creature::in_the_picture(view_left)`, is what the draw, the flock's
-flow, the animal's own step and throw, the lion's blade and armor, the
+stream, the animal's own step and throw, the lion's blade and armor, the
 bodies in his way and a thrown fruit all ask, so a guard that is not in
 the picture neither flies nor fights nor is hit. (That one line answers
 `true` for every animal but a level's own end guard, which is why no other
 level's picture or fight moved.) From its line it is in the level with the
-one sky it was never authored: the arena, which at that point is the view
-(`keep_the_flock_in_the_view` takes a bird with no strip of its record's
-in from behind the right edge — the same law as the level's flocks, at the
-level's end). Measured over the staged bundles this is one placement:
+one sky it was never authored: the arena, which at that point is the view.
+It stands in that sky on NO wait — the stream's drawn waits are for
+obstacles, and this bird is the stage's adversary, there from its
+stage's first frame — and its drive stays its record's (`SEP_RAN`:
+`cap=(40,10)`, the pace every other animal of these levels moves at,
+which is not the 5 px/s the sitting's eighth word refused). Measured over the
+staged bundles this is one placement:
 ZARIA.01, ZARIA.02 and TUNGA2.12 all author strips for theirs, and no
 level but RAN.01 has an end stage at all. (Pinned by
 `creatures::tests::a_levels_own_bird_is_out_of_its_picture_until_its_end_-
@@ -1051,14 +1091,17 @@ separate claims.
 And the level's generated birds fly: `ptaki.des` GENERATES five
 `GPTAK_RA` under `GEN_RAN` headers (strips `0..12250` and `16200..28600`
 — the level's own halves; §C2 read the fields and the cook carries the
-strip and the physics) — a `GPTAK*` body crosses its strip WEST, into
-the oncoming balloon, and its strip re-arms it at the far end; the
+strip and the physics) — a `GPTAK*` body crosses the view WEST, into the
+oncoming balloon, and its next pass is drawn, not scheduled
+(§THE FLOCK IS AN OBSTACLE STREAM, NOT A ROW OF PLACEMENTS); the
 group's `direction`/`offset`/`time_*` have no reading downstream and are
-cited at the law (sign: the user's word; magnitude: the member's stated
-`G=20` under its stated `T=5`). Pinned by `lion::tests::the_level_opens_on_the_balloon_and_the_balloon_drives_itself`,
+cited at the law (sign: the user's word; the push: the member's stated
+`G=20`; its stated `T=5` is cited and overridden by `FLOCK_BIRD_SPEED`).
+Pinned by `lion::tests::the_level_opens_on_the_balloon_and_the_balloon_drives_itself`,
 `…a_blow_on_the_ride_spends_the_shell_not_the_lion`,
 `…the_driven_ride_reopens_at_the_spot_he_marked`,
-`creatures::tests::the_generators_birds_cross_their_strip_west_and_re_enter_at_its_far_end`,
+`creatures::tests::the_generators_bird_flys_west_and_holds_its_course_to_the_strips_end`
+and `the_flock_streams_in_from_the_right_edge_after_drawn_waits`,
 and `combat::tests::the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death`
 — asked on the shipped bundle, box by box, with the ride's own line
 unchanged — and its other half,
