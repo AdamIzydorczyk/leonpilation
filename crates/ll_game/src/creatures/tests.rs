@@ -1731,6 +1731,55 @@ fn a_beaten_sky_bird_comes_back_through_the_stream() {
     assert!(back.centre > died_at, "east of where it was beaten, ready for the next pass");
 }
 
+/// THE BIRD THE STREAM SENDS IN AGAIN CAN BE ENDED AGAIN — AND PLAYS ITS
+/// OWN DEATH AS IT WAS DRAWN (the user, 2026-12-08: "birds not die with
+/// animation after hit", with `gptak_ra_uj03`, `gptak_ra_uj014` and
+/// `gptak_ra_drugi04` attached — the sheets that answer it, which this
+/// level does cook and this engine had stopped playing). What was wrong:
+/// `combat::BALLOON_MEET` is ONE id for every meeting with the whole
+/// balloon, and a struck creature remembers the id that last reached it.
+/// A bird ended once therefore remembered it for the rest of the level:
+/// the next meet paid its authored `damage=20` and the body flew straight
+/// through the balloon, never asked its `AC_ENEMY → A_DEAD` again. On
+/// `ran-01-sky` that read as ten birds ended in the first 1 200 px and 67
+/// meets that ended nothing. The fix is the other half of a reset this
+/// function already performs: `Creature::come_back_into_the_flock` gives
+/// back the life the record wrote, its phase, its window — the memory of
+/// a spent blow belongs to the life that was spent, so it goes with it.
+#[test]
+fn a_bird_that_comes_back_is_ended_by_the_next_meet_and_plays_its_death_again() {
+    let object = generator_bird();
+    let bird =
+        Creature::from_placed(0, &object, FRAME, Tunables::default(), None).expect("the generator bird is an actor");
+    let mut flock = vec![bird];
+    let terrain = flat();
+    let view = (10_000.0f32, 11_700.0f32);
+    let mut draw = creatures::FlockDraw::new(Some(3));
+    let life = flock[0].hp();
+    for round in 0..2 {
+        assert!(
+            flock[0].hit_by_lion(crate::combat::BALLOON_MEET, life, LionBlow::Blade),
+            "round {round}: the meet the whole balloon makes ends this bird — its own record answers being met with its death"
+        );
+        assert_eq!(flock[0].phase(), Phase::Dying, "round {round}: what plays is its death");
+        let playing = &object.anims[flock[0].active_anim()];
+        assert_eq!(playing.state, "A_DEAD", "round {round}: the state its picture is drawn from");
+        assert!(!flock[0].dying_finished(), "…and its rows run whole before anything else is asked of it");
+        let mut back = false;
+        for _ in 0..8_000 {
+            flow(&mut flock, view, &mut draw);
+            for creature in &mut flock {
+                creature.step(PHYS_DT, &terrain, (10_500.0, 200.0), LionStance::Standing, 700.0);
+            }
+            if flock[0].phase() == Phase::Alive {
+                back = true;
+                break;
+            }
+        }
+        assert!(back, "round {round}: its death rows ran and the stream sent it in again");
+    }
+}
+
 /// The air is the level's record, once: the span its ceilings cover.
 /// A level that wrote no ceiling wrote no sky-line, and the engine
 /// says so by giving none (`the_air_the_level_authors`).

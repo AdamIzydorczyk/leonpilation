@@ -10,6 +10,93 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — an eighteenth word at the same controls: a paid blow is blinked, and a met bird dies again
+
+Two parts, both at the balloon. **(1) "blinking on hit not works."** The
+thirteenth word had taken the blink off every shell blow ("lion in baloon
+blinking for some reason in intervals i should only when get demage"),
+which made the ride's blows invisible — this word. One law now answers
+both sentences: `lion::Lion::shell_blow` writes the blink for the window
+a paid blow arms, the same length and the same phase as a blow he pays
+with his own energy, and a meet the window keeps off still pays and writes
+nothing at all — no window, no blink, no `au.wav`. What it hides is the
+whole ride, because `present::lion_sheet` draws the balloon and the lion
+in it as one frame; that is the body his body is IN. Renamed pin:
+`lion::tests::a_blow_the_balloon_pays_is_blinked_like_any_other_blow`,
+which counts the flicker out to the 90-step floor (`lion::HIT_GRACE_TICKS`)
+and asks that the immunity ends with it, not before. **(2) "birds not die
+with animation after hit"**, with `gptak_ra_uj03`, `gptak_ra_uj014` and
+`gptak_ra_drugi04` attached — the feather-burst sheets this level cooks
+and this engine had stopped playing. The cause was a memory outliving the
+bird: the meet ends an animal through `Creature::hit_by_lion`, whose
+budget remembers the id of the blow that reached it, and
+`combat::BALLOON_MEET` is ONE id for the whole balloon — so a bird ended
+once and sent back in by the flock stream paid the balloon for the rest of
+the level and was never asked its `AC_ENEMY → A_DEAD` again. Measured on
+the accepted `ran-01-sky` route: ten birds ended against 77 paid blows.
+`Creature::come_back_into_the_flock` already re-armed its phase, its life
+and its window; the budget is the missing half of that reset. Measured
+again on the same keys: 99 birds ended, 66 of them paid (the other 33
+meet a balloon whose grace window a nearer blow is still holding — one
+window, one payment), plus 8 eruptions at the authored 33: 1 584 of the
+2 400 this level's shell carries, bounded at the stage with 816 and no
+life spent. `ran-01-ride-edge` goes from 44 meets to 31 and reaches the
+far face with 1 770; `ran-01-guard` ends four birds on foot at x=28 600
+where it ended one. New pin:
+`creatures::tests::a_bird_that_comes_back_is_ended_by_the_next_meet_and_-
+plays_its_death_again` — the meet asked twice, with the state its picture
+is drawn from read in between: `A_DEAD`.
+
+The shell arithmetic `config/levels.ron` and the tunables pin state was
+re-measured with it: the honest figure of that flight moved from 1 804 to
+1 584, the shipped capacity stays 2 400, and the room it carries is now
+~800 — forty of the record's own blows.
+
+NOT SETTLED, and it is the first thing to look at in the window: whether
+the whole ride flickering at every paid blow reads as the hit and not as
+noise, and whether the death rows are long enough to be seen at the
+ride's own pace. Still open from the seventeenth word: an ending for the
+mid-screen crown and what its frames are worth, and the speed of getting
+back into the balloon.
+
+## 2026-12-08 — a seventeenth word on the same sky: the level hands its own ride to the player at its own lava, and the crown it shows is the gold one
+
+Six parts at first ("on hit lion should blinking / before volcanos with
+lava segment autoscroll level should stop / boss flying to low / crown not
+disappears after boss fight / crown is green not yellow / lion to slow
+leaving and geting back ballon after boss fight"), then the sentence that
+decided the second of them: "camera still autoscroll on vulcanos with lava
+segment". A first reading stopped only the VIEW's pace and left the balloon
+driven; that is what the second sentence refused. What stands: the line is
+the level's own, not a number of this engine's — `world::level_records`
+reads the west end of the ground the level's burning-element volcanoes
+stand on (RAN.01's first `dngani_lawa` column, x=13 290) into
+`World::free_flight_from`, and `lion::ride_fly` leaves the ride to the
+player's four keys from there: nothing-held asks `[A_RIGHT_WUL]` no more,
+`Lion::ride_drive` answers `None`, and the picture has one thing to
+follow. CITED, NOT DROPPED: the record's own `T=90` runs unchanged for
+every key the player holds and a held forward key is still worth
+`lion::RIDE_FORWARD_BOOST_PX`, so the band is crossed at the record's pace
+— by the player. A level that throws no lava drives its whole sky, as it
+always did. The arena's claim on the ride is asked of the ride the LEVEL
+opened (`Lion::ride_of_the_level`), not of whoever is driving it, so the
+set-down at the beginning of its plate (x=14 482) stands through the
+hand-off — measured on `ran-01-sky`: `the level's own lava begins at
+x=13290 …`, then `the ride is held at the beginning of that ground
+(14482)`, then the lion's feet on the plate at (14482,339). Pinned by
+`lion::tests::the_levels_own_lava_hands_its_ride_to_the_player`.
+
+The fifth part was a wrong name, not a wrong colour: RAN.01's belt places
+BOTH `hud_crown` (its own pixels green, (30,30)) and `hud_korona` (gold,
+(80,30)), and the mid-screen reward asked the first. `present::hud_-
+sprites` now asks `hud_korona` first and falls back to a level's own
+crown art where its belt places no `hud_korona` (zaria-02, ena2, kara-07
+keep theirs).
+
+Left open by this word, and untouched: the blink (answered the next word),
+an ending for the mid-screen crown — it draws while the count is past zero
+and never goes — and the speed of getting back into the balloon.
+
 ## 2026-12-08 — a sixteenth word at the same arena: the bushes are not walls, the sky is flown fuller, a spent box goes, and his own keys answer the set-down
 
 Four parts, one of them two sentences long. **(1) "density of birds still

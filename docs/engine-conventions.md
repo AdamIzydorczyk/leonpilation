@@ -1448,6 +1448,28 @@ three of its answers come from records:
   nothing of a riding lion, so a bird's body neither stops the drive nor
   shoves it off its line.
 
+A BIRD THE STREAM SENDS IN AGAIN IS A NEW BIRD — EVERYTHING THE LIFE IT
+SPENT CARRIED GOES WITH IT (the user, 2026-12-08: "birds not die with
+animation after hit", with `gptak_ra_uj03`, `gptak_ra_uj014` and
+`gptak_ra_drugi04` attached: the feather-burst sheets this level does cook
+and this engine had stopped playing). The meet is ended through
+`Creature::hit_by_lion`, whose per-blow budget is what keeps one meeting
+from being ten: `combat::BALLOON_MEET` is ONE id for the whole balloon,
+and a struck creature remembers the id that last reached it. Left alone,
+that memory outlived the bird: a bird ended once took the balloon for the
+rest of the level — its `damage=20` paid, its body flown straight through
+his, its `AC_ENEMY → A_DEAD` never asked again. Measured on the recorded
+`ran-01-sky` route: ten birds ended in the first 1 200 px and 67 meets
+that ended nothing. So `Creature::come_back_into_the_flock`, which already
+gives back the life the record wrote and re-arms the window, re-arms the
+budget too — a bird the flow sends in again is the same record's answer,
+askable again. Measured on the same route after it: 99 birds ended, 66 of
+them paid, the 33 that did not meeting a balloon whose own grace window
+was still running from a nearer blow. (Pinned by
+`creatures::tests::a_bird_that_comes_back_is_ended_by_the_next_meet_and_-
+plays_its_death_again`, which asks the meet twice and reads the state name
+its picture is drawn from — `A_DEAD` — in between.)
+
 **STAGE ONE OF THE SKY — the level opens the ride itself** (the user,
 2026-12-07; playability over the literal record-reading, AGENTS.md
 invariants). A level whose lion states author a balloon ride — measured
@@ -1559,21 +1581,32 @@ level_keeps_the_pace`, which states the view's pace while the key is held.)
 **The hit surface of the ride is the whole balloon with the lion under
 it, and what a blow spends is the balloon's shell** — his own energy
 keeps what it had (the user, 2026-12-07): `Lion::shell_blow` keeps
-`hit_from`'s window law (the same grace floor, no hit pose, and no
-throw-back: the flight's own states ARE its physics) and writes to
-the shell ledger, capacity `ride_shell_energy` (100, the same scale as
-every authored `damage=`: a cloud's one touch is one shell, the birds'
-20s are five). It writes NO BLINK, and that half is the thirteenth word:
-"lion in baloon blinking for some reason in intervals i should only when
-get demage" (2026-12-08). Measured, the blinking was the ride's own
-weather — the level's volcanoes cost 33 of shell every eruption they
-complete, the flock 15 a meet, and every one of those paid the grace
-window AND the blink while the lion's energy never moved. A blow the
-balloon pays spends the window so that a burst of them cannot all land in
-one instant, and says nothing about the lion's picture; the blink belongs
-to the damage ledger alone. A `damage` of 0 is not a blow at all and is
-asked of neither ledger (`lion::tests::a_blow_the_balloon_pays_leaves_no_-
-blink_on_the_lion`). An empty shell answers the life law — `answer_the_balloon_-
+`hit_from`'s window law — the same grace floor, no hit pose, no
+throw-back (the flight's own states ARE its physics), and the BLINK —
+and writes its price to the shell ledger, capacity `ride_shell_energy`
+(100 by default, the same scale as every authored `damage=`: a cloud's
+one touch is one shell, RAN's birds 20s are five).
+
+THE BLINK IS THE PICTURE OF A BLOW THAT PAID, WHEREVER ITS PRICE IS
+PAID. Two sentences at the same controls, both 2026-12-08, and one law
+answers both. The thirteenth word's "lion in baloon blinking for some
+reason in intervals i should only when get demage" refused a blow that was
+invisible AS a blow — measured then, every interval he saw was a paid meet
+or a completed eruption — and the answer written that day was the wrong
+one: it took the blink off every shell blow. That is the eighteenth word:
+"blinking on hit not works". This engine's reading of the first sentence
+is therefore "only when he takes damage" — not "never while he rides" —
+and the two are the same order. What stands is
+the order `shell_blow` already keeps for the window and the sound: a meet
+the grace window keeps off pays NOTHING and writes nothing at all — no
+window, no blink, no `au.wav` — and a meet that pays the shell writes the
+blink for the window it armed, the same length and the same phase as a
+blow he pays with his own energy (§THE BLINK AND THE I-FRAME WINDOW). The
+picture it hides is the whole ride, because `present::lion_sheet` draws
+the balloon and the lion in it as one frame: that is the body his body is
+IN, and the flicker reads as the balloon taking the hit. A `damage` of 0
+is not a blow at all and is asked of neither ledger
+(`lion::tests::a_blow_the_balloon_pays_is_blinked_like_any_other_blow`). An empty shell answers the life law — `answer_the_balloon_-
 meet` spends it, at the spot he marked — and the driven ride re-opens
 there: what the
 recordings show of this level (land, lose the balloon, be flying again

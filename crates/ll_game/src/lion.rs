@@ -2107,15 +2107,22 @@ impl Lion {
     /// cited: the throw-back `hit_from` takes from the reaction record
     /// (`I -320,-250`) — the flight's own states ARE its physics, and a
     /// balloon blown off its drive is a stage rule the records do not
-    /// write — and the BLINK: the blink is the player's eye on what his
-    /// own body paid, and while the shell pays, his body paid nothing
-    /// (the user, 2026-12-08: "lion in baloon blinking for some reason in
-    /// intervals i should only when get demage" — measured on these runs,
-    /// the balloon's shell was losing 20 and 33 at every meet and every
-    /// eruption, its energy untouched, and the lion under it was blinking
-    /// through the whole flight). The balloon takes the blow; the picture
-    /// of the lion does not. The whole balloon with the lion under it is
-    /// still the hit surface: the caller's box question is unchanged.
+    /// write.
+    ///
+    /// THE BLINK IS THE PICTURE OF A BLOW THAT PAID, WHEREVER ITS PRICE
+    /// IS PAID (the user, twice the same day, 2026-12-08: "lion in baloon
+    /// blinking for some reason in intervals i should only when get
+    /// demage", and "blinking on hit not works"). The first refused a blow
+    /// that was invisible AS a blow; what was written then took the blink
+    /// off every shell blow, which is the second. The order this function
+    /// already keeps answers both: a meet the window keeps off pays
+    /// nothing and writes NOTHING — no window, no blink, no sound — and a
+    /// meet that pays the shell writes the blink for the window it armed,
+    /// as `hit_from` does for a body he pays for himself. Every blink
+    /// therefore answers to a line in the log where the shell really paid;
+    /// nothing else lights it. What the flicker hides is the one frame the
+    /// ride is drawn from — `present::lion_sheet` gives the balloon and
+    /// the lion in it as one picture — which is the body his body is IN.
     pub fn shell_blow(&mut self, from_centre: f32, damage: f32, for_ticks: i64) -> bool {
         let _ = from_centre; // no throw-back: the drive keeps its line
         if self.hurt_cd > 0.0 || damage <= 0.0 {
@@ -2127,7 +2134,7 @@ impl Lion {
         }
         self.ride_shell = (self.ride_shell - damage).max(0.0);
         self.hurt_cd = for_ticks.max(self.props.hit_grace_ticks).max(1) as f32 * PHYS_DT;
-        self.blink_cd = 0.0;
+        self.blink_cd = self.hurt_cd;
         self.hit_ticks = for_ticks.max(1);
         true
     }

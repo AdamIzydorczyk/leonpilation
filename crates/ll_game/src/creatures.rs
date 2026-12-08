@@ -1722,10 +1722,26 @@ impl Creature {
     /// (`keep_the_flock_in_the_view`, the user, 2026-12-07). Its height
     /// is its own; the death's fall is not, so the body is put back at
     /// the height it was placed at.
+    ///
+    /// EVERYTHING THE LIFE IT SPENT CARRIED GOES WITH IT — including the
+    /// memory of which blow reached it. `combat::BALLOON_MEET` is ONE id
+    /// for every meeting with the whole balloon, and a struck creature
+    /// remembers the id last spent; left alone, a bird ended once took the
+    /// balloon for the rest of the level — its `damage=20` paid, its body
+    /// flown straight through his, its `AC_ENEMY → A_DEAD` never asked
+    /// again. Measured on `ran-01-sky`: 10 birds ended in the first 1 200
+    /// px, then 67 meets that ended nothing (the user, 2026-12-08: "birds
+    /// not die with animation after hit", with `gptak_ra_uj03`/`_uj014`/
+    /// `_drugi04` attached — the death art this level cooks and this
+    /// engine had stopped playing). A bird sent in again carries its
+    /// record's life again, so its record's answer is askable again; the
+    /// window was already re-armed here, and the budget is that reset's
+    /// other half.
     pub(crate) fn come_back_into_the_flock(&mut self, arm_line: f32) {
         self.phase = Phase::Alive;
         self.phase_seconds = 0.0;
         self.hp = self.authored_hp;
+        self.hit_budget.rearm();
         self.hit_cd = 0.0;
         self.pending_hit = None;
         self.attacking = false;

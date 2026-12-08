@@ -1735,33 +1735,56 @@ fn the_arena_of_the_levels_own_bird_refuses_him_a_hop() {
     assert!(off_the_plate.in_jump(), "…the plate is the one place it is closed");
 }
 
-/// THE SHELL PAYS, THE LION UNDER IT DOES NOT BLINK (the user,
+/// A BLOW THE SHELL PAYS IS BLINKED LIKE ANY OTHER BLOW (the user,
 /// 2026-12-08, flying RAN.01: "lion in baloon blinking for some reason in
-/// intervals i should only when get demage" — measured on those runs the
-/// balloon was losing 20 and 33 at every meet and every eruption while his
-/// own energy never moved, and he was blinking through the whole flight).
-/// The blow still spends the grace window, because the window is what
-/// keeps one meet from being ten; what it does not write is the blink,
-/// which is the player's eye on what HIS body paid.
+/// intervals i should only when get demage" and, one word later,
+/// "blinking on hit not works"). The first sentence complained about a
+/// blow he could not see AS a blow; what was written then took the blink
+/// off every shell blow, and that is the second. One law answers both, and
+/// it is the order `shell_blow` already keeps for the window and the
+/// sound: a meet the window keeps off pays nothing and writes nothing at
+/// all, and a meet that pays writes the blink for the window it armed —
+/// the same length, the same phase, as a blow he pays with his own energy
+/// (§the one window, 2026-11-30). The picture it hides is the whole ride,
+/// because `present::lion_sheet` draws the balloon and the lion in it as
+/// one frame; that IS the body his body is in.
 #[test]
-fn a_blow_the_balloon_pays_leaves_no_blink_on_the_lion() {
+fn a_blow_the_balloon_pays_is_blinked_like_any_other_blow() {
     let kit = ran_chain_running();
     let mut lion = Lion::new(2_000.0, 200.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
     assert!(lion.shell_blow(lion.centre + 30.0, 33.0, 24), "the volcano's authored 33 lands on the balloon");
     assert!(lion.shell_energy() < lion.props.balloon_shell_energy, "the shell paid it");
-    assert_eq!(lion.energy(), lion.props.energy_at_start, "his own body paid nothing");
-    assert!(!lion.blinking(), "…and nothing of him blinks");
+    assert_eq!(lion.energy(), lion.props.energy_at_start, "his own energy paid nothing");
+    assert!(lion.blinking(), "…and the blow he paid is shown");
 
     // A body that takes nothing is not a blow at all: the window is not
-    // spent either, so the next real meet lands.
+    // spent either, so the next real meet lands — and nothing lights a
+    // blink in between. That is the "for some reason in intervals" of the
+    // first sentence: no line in the log, no blink on the screen.
     let mut again = Lion::new(2_000.0, 200.0, Tunables::default());
     again.open_ride_in_air(&kit, None, &[]);
     assert!(!again.shell_blow(again.centre + 30.0, 0.0, 24), "nothing to pay is not a blow");
+    assert!(!again.blinking(), "and a meet that paid nothing is not blinked");
     assert!(again.shell_blow(again.centre + 30.0, 33.0, 24), "…and the window was not spent on it");
+    assert!(again.blinking(), "this one is");
 
-    // On foot, where he pays himself, the blink is still the same window
-    // as the immunity (§the one window, 2026-11-30).
+    // The blink and the immunity are one length, on the ride as on foot:
+    // the window is what keeps the next meet off, and the blink is the
+    // player seeing that window run.
+    let mut same = Lion::new(2_000.0, 200.0, Tunables::default());
+    same.open_ride_in_air(&kit, None, &[]);
+    assert!(same.shell_blow(same.centre + 30.0, 20.0, 24), "a bird's authored 20 lands");
+    let flat = Terrain::from_polylines(&[vec![pt(0, 400), pt(4_000, 400)]], 500.0);
+    let mut ticks = 0;
+    while same.blinking() {
+        same.step(&StepInput::default(), &flat, 4_000.0);
+        ticks += 1;
+    }
+    assert!(ticks >= same.props.hit_grace_ticks as usize - 2, "the blink runs the whole grace it armed: {ticks} ticks");
+    assert!(!same.in_hit_window(), "and the immunity ends with the blink, not before");
+
+    // On foot, where he pays himself, nothing about the blink changes.
     let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2_000, 600)]], 700.0);
     let mut on_foot = Lion::new(300.0, 600.0, Tunables::default());
     for _ in 0..5 {

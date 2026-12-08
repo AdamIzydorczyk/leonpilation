@@ -718,22 +718,31 @@ when its tenth word made the count of a strip the engine's number
 (Pass H), and again when its twelfth word stopped that ride in the boss's
 arena and its thirteenth moved that arena from a distance to the plate the
 level drew (Passes J and K, 2026-12-08): the flight to
-that crown pays 36
-meets of the flock's authored 20 — 720 of the level's 1 000-point shell —
-its birds arriving on drawn waits through the view's right edge on drawn
-flight lines, six of a strip rather than the five bodies the level
-listed, the
-last of the stage's met at x=11 747, nothing of the flock east of x=12 250,
-the line `ptaki.des` ends that
-member's strip at, the crown turns with 280 left, and the crossing of the
-band's WEST half after it spends 231 more — seven burns of the class's
-authored 33, one machine paying twice because its own rows came round
-again. It goes no further east on that ride because the plate the level's
-own bird stands on runs from x=14 450 to x=14 950, and the ride is brought
-to the first place that plate's own walls leave free — `the level's own
-ground begins at (14450,339) and its own sep_ran waits on that plate at
-(14800,237): the ride is held at the line the level's own wall leaves
-free (14532) and its own word lands him there`. Held, not merely stopped:
+that crown pays 66
+meets of the flock's authored 20 — 1 320 of the level's 2 400-point shell
+— while 99 of those birds are ENDED by the meet, and those two counts
+together are the eighteenth word's whole argument ("birds not die with
+animation after hit", 2026-12-08): the day before, the same route ended
+ten birds and paid 77 blows, because the meet's one id
+(`combat::BALLOON_MEET`) was remembered by a bird the stream had sent
+back in, and a bird that had died once paid for the rest of the level and
+never died again (`Creature::come_back_into_the_flock`). Its birds arrive
+on drawn waits through the view's right edge on drawn flight lines, nine
+of a strip rather than the five bodies the level listed, the last of the
+stage's met at x=11 844, nothing of the flock east of x=12 250, the line
+`ptaki.des` ends that member's strip at, the crown turns with 1 080 left,
+and the crossing of the band's WEST half after it spends 264 more — eight
+burns of the class's authored 33, machines paying twice because their own
+rows came round again. The LEVEL's own drive ends west of there, at the
+first column of the level's own burning element (x=13 290, read into
+`World::free_flight_from`): from that line nothing-held asks the ride
+nothing and the picture has only the balloon to follow. It goes no further
+east under the player's own keys because the plate the level's own bird
+stands on runs from x=14 450 to x=14 950, and the ride is held at the
+beginning of that ground — `the level's own ground begins at (14450,339)
+and its own sep_ran waits on that plate at (14800,237): the ride is held
+at the beginning of that ground (14482) and its own word lands him
+there`. Held, not merely stopped:
 `lion::hold_his_ride_at_the_arena` keeps the balloon over his plate while
 the level drives it and through its own landing chain (`A_START_LAD1` →
 `A_LADOW`), and `Lion::ride_drive` says `None` from the moment the plate
@@ -746,14 +755,14 @@ his first body at the flight line the engine states (roadmap Pass K;
 `docs/engine-conventions.md` §THE ARENA IS THE PLATE THE LEVEL LAID UNDER
 HIS STONE). The band's east half, the crown that stage stops with and
 the far face are `ran-01-ride-edge`'s to keep, and it keeps them after
-running that stage on foot: four of the band's columns for 132 of a new
+running that stage on foot: five of the band's columns for 165 of a new
 balloon's shell — the held forward key rides the drive plus the named
-`RIDE_FORWARD_BOOST_PX`, and at that pace the crossing slips between two
-eruptions — and nineteen of the east flock's birds for 285 more: the
+`RIDE_FORWARD_BOOST_PX`, and at that pace the crossing slips between the
+eruptions — and thirty-one of the east flock's birds for 465 more: the
 boosted flight outruns the drawn stream it once walked through, meeting
 its first 498 px east of the authored line and its last well inside the
 strip's end, arriving at the
-face at (28 848,156) with 583 of shell and the end played. The opening two
+face at (28 848,156) with 1 770 of shell and the end played. The opening two
 seconds of the level's own route carry no bird — the shortest wait is
 four seconds, and the first bird this seed draws meets the ride at
 x=931: a wait flown out, then an entry at the stream's speed, the ride
@@ -767,10 +776,11 @@ level's second plane, and the load says they are paint (§PAINTED SCENERY
 TAKES NOTHING). Two routes came out of that same day, and they are why
 this file says a recipe is data and not a fixed shape: `ran-01-guard`
 walks the level's east end with its cast armed — since Pass H it is
-where the meet ON FOOT is anchored: one bird of the east flock meets the
-walk at x=28 600, the line its own record authored, ends by its own
-`AC_ENEMY → A_DEAD` with its authored 15 off the lion's energy
-(`combat::answer_the_meets_on_foot`); the level's own bird is not there
+where the meet ON FOOT is anchored: four birds of the east flock meet the
+walk at x=28 600, the line their own records authored, every one of them
+ended by its own `AC_ENEMY → A_DEAD`, two of them paying their authored 15
+off the lion's energy and the other two met while the window a nearer blow
+armed is still running (`combat::answer_the_meets_on_foot`); the level's own bird is not there
 — he sits the rock his own picture draws at (14 800,237), in the middle
 of his level's volcano band, and nothing at x=28 400 asks his stage to
 open, which is why that route also carries the line saying its centre
