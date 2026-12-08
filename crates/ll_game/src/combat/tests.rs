@@ -1845,12 +1845,12 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
 /// names by its record position — with that crown in the state its
 /// stage leaves it in, and ask the crown pass once. Answers the part
 /// count, whether the crown turned, and the spot it marked.
-fn asked_at_the_crown(level: &LevelAssets, at: (i32, i32)) -> (u32, bool, (f32, f32)) {
+fn asked_at_the_crown(level: &LevelAssets, at_across: i32, at_line: i32) -> (u32, bool, (f32, f32)) {
     let props = Tunables::default();
     let mut crowns = crate::entities::level_crowns(&level.manifest.objects, &props);
     let crown = crowns
         .iter_mut()
-        .find(|crown| (crown.centre, crown.foot_line) == (at.0 as f32, at.1 as f32))
+        .find(|crown| (crown.centre, crown.foot_line) == (at_across as f32, at_line as f32))
         .expect("this level places a crown there");
     // The stage this crown waits on is over: `appeared` is that fact,
     // and its own law is pinned beside it in `entities`.
@@ -1909,8 +1909,9 @@ fn asked_at_the_crown(level: &LevelAssets, at: (i32, i32)) -> (u32, bool, (f32, 
         states_its_own_end: crate::level_build::states_its_own_end(&level.manifest),
     };
     answer_the_crowns(&mut lion, &mut state);
-    let turned =
-        crowns.iter().any(|crown| (crown.centre, crown.foot_line) == (at.0 as f32, at.1 as f32) && crown.turned);
+    let turned = crowns
+        .iter()
+        .any(|crown| (crown.centre, crown.foot_line) == (at_across as f32, at_line as f32) && crown.turned);
     (crown_parts, turned, checkpoint)
 }
 
@@ -1935,12 +1936,12 @@ fn asked_at_the_crown(level: &LevelAssets, at: (i32, i32)) -> (u32, bool, (f32, 
 #[test]
 fn the_crown_a_stage_waits_on_restores_the_part_the_interface_shows() {
     let ran = records_only("ran-01");
-    let (parts, turned, marked) = asked_at_the_crown(&ran, (14520, 300));
+    let (parts, turned, marked) = asked_at_the_crown(&ran, 14_520, 300);
     assert!(turned, "the arena's own crown answers the meet by turning");
     assert_eq!(marked, (14520.0, 300.0), "and marks its spot as the checkpoint it is");
     assert_eq!(parts, 1, "the stage's crown restores one part of the level's crown");
 
-    let (parts, turned, marked) = asked_at_the_crown(&ran, (12760, 200));
+    let (parts, turned, marked) = asked_at_the_crown(&ran, 12_760, 200);
     assert!(turned, "a crown that waits on nobody still answers the meet the same way");
     assert_eq!(marked, (12760.0, 200.0), "and marks its spot the same way");
     assert_eq!(parts, 0, "but it restores nothing: its level's word is what asks for a part");
