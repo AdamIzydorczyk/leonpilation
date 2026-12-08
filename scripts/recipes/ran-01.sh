@@ -55,8 +55,10 @@
 #    and back (still with auto move camera)", 2026-12-08). The meets'
 #    positions are the evidence for both: the flock flies IN at the view's
 #    right edge, so those moved with the picture — first meet x=931 → x=1 075
-#    when the picture learned its own pace, x=1 024 now that the ride stands
-#    at that left edge instead of 120 px inside it — while the level's own
+#    when the picture learned its own pace, x=1 024 when the ride stands
+#    at that left edge instead of 120 px inside it, x=665 now that the
+#    twenty-sixth word's slower bird (120 px/s) meets the ride farther
+#    west — while the level's own
 #    placements, the crown at (12 760,200) and the volcano band's seven
 #    prices, did not move at all.
 #  * the level's stages, as its own records separate them and as its own
@@ -188,10 +190,10 @@ log_routes=(
     # then his own record raises him, and this route ends with that stage
     # running (see below).
     # anchor's arithmetic: the balloon ends 72 of the flock on this route
-    # and 53 of those meets are paid — 14 at the west members' authored 20
-    # and 39 at the east members' authored 15, both tiers now flying this
+    # and 51 of those meets are paid — 13 at the west members' authored 20
+    # and 38 at the east members' authored 15, both tiers now flying this
     # sky since the twentieth word re-shared the flock's models over all
-    # its strips — 865 of this level's 2 400-point shell. The two counts
+    # its strips — 830 of this level's 2 400-point shell. The two counts
     # belong together and are the
     # eighteenth word's argument ("birds not die with animation after hit",
     # 2026-12-08): the meet ends the bird through `Creature::hit_by_lion`,
@@ -200,18 +202,20 @@ log_routes=(
     # over and never died again — 10 ends against 77 pays on the record of
     # the day before. Now every meet asks its `AC_ENEMY → A_DEAD`, the
     # feather-burst rows of `gptak_ra_uj03`/`_uj014`/`_drugi04` are drawn,
-    # and its price is paid once. The 19 meets that end a bird and pay
+    # and its price is paid once. The 21 meets that end a bird and pay
     # nothing are met by a balloon whose grace window a nearer blow is still
     # holding — one window, one payment, the same law as a blow on foot. The
     # count moved again at the twenty-second word — 62 ended/43 paid before,
-    # 73/53 then — and again at the twenty-fifth: the corner draw consumed a
+    # 73/53 then — again at the twenty-fifth: the corner draw consumed a
     # random per pass and drew half the hunts from above, and with every
     # hunt entering at the bottom corner and climbing, the meets sit
-    # differently on the line — 72/53 now (14 west members at their
-    # authored 20, 39 east at their 15). The
+    # differently on the line (72/53); and again at the twenty-sixth, when
+    # the user's "birds are bit to fast" brought `FLOCK_BIRD_SPEED` to 120
+    # and every meet moved a little west — 72/51 now (13 west members at
+    # their authored 20, 38 east at their 15). The
     # density the tenth word asked for — 3+- on a picture — is what stands,
     # measured again at the twentieth word's numbers; `config/levels.ron`
-    # states the shell. The `KORONA` at (12 760,200) turns with 1 535 left
+    # states the shell. The `KORONA` at (12 760,200) turns with 1 570 left
     # and no life spent. `u1` at the end
     # climbs the ride to foot line 156 and into the volcano band's column
     # line — and that is the user's second order of the same day read on
@@ -502,17 +506,17 @@ log_routes=(
     # Pass G) draws every pass's flight line within 300 px of the post
     # its record placed the bird at, so the east flock reaches every line
     # the level has, the roof included — and this flight carries it, at
-    # twenty-five meets — nine of the west members at their authored 20
-    # and sixteen of the east members at their authored 15 (the census,
-    # Pass E; both tiers fly every strip now, the twentieth word), 420
+    # twenty-five meets — five of the west members at their authored 20
+    # and twenty of the east members at their authored 15 (the census,
+    # Pass E; both tiers fly every strip now, the twentieth word), 400
     # of shell, plus the five eruption prices, arriving at the face with
-    # 1 815 of the 2 400
+    # 1 835 of the 2 400
     # this level's balloon carries. Twice the drive's pace outruns the drawn stream, and
     # that is what the numbers moved by: the density law (the tenth word)
     # is unchanged and still measured on the highest line the level has —
     # the east strip's birds, the first met at
-    # x=16 352 — farther EAST of the line its record authored than before, so the stage
-    # break the level wrote holds the more — the last at x=28 432, near
+    # x=16 377 — farther EAST of the line its record authored than before, so the stage
+    # break the level wrote holds the more — the last at x=28 447, near
     # but no longer AT the strip's own end: at the boosted pace the ride
     # overtakes the last entered bird before its corner line, and the
     # stream's remainder pays at the strip edge only to a walker who stands
@@ -532,7 +536,10 @@ log_routes=(
     # entries clear of each other; and up again at the twenty-second word's
     # honest entries — the orzel waits out of the picture and re-arms to
     # its hunt, so its meets are birds flown in, not birds stood at the
-    # corner. The numbers are the route's
+    # corner; and to twenty-five at the twenty-fifth word's bottom-only
+    # corner, which changed the draw stream itself. The same twenty-five
+    # met again at the twenty-sixth word's slower bird, only with their
+    # west/east split moved. The numbers are the route's
     # arithmetic; the law they anchor is the stream's.)
         'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 30000 --script a1.4,i2,a0.5,w0.2,i20,a16,u1,i4,u1.9,w55,w55,w55'
 )

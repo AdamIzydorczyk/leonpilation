@@ -37,7 +37,7 @@
     "fling_drift_across": -260,
     "fling_moment": 0.8,
     "fling_velocity": 420,
-    "flock_bird_speed": 150,
+    "flock_bird_speed": 120,
     "flock_edge_buffer_px": 40,
     "flock_line_spread": 300,
     "flock_notice_px": 150,

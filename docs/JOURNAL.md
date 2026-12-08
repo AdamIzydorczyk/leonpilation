@@ -10,6 +10,44 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a twenty-sixth word at the same sky: the flock's flight is a bit slower
+
+"birds are bit to fast" — read as its own word says, "a bit": one
+named property, `FLOCK_BIRD_SPEED` 150 → 120 px/s. Nothing else about
+the stream was touched: the word is about how fast birds fly, not how
+often they enter or where, so the drawn waits, lines, corners and the
+eagle's hunt all stand as the twenty-second and twenty-fifth words
+left them.
+
+The number sits under a law that has been asked twice before (the
+ninth word's "should be slower", the twenty-sixth's "bit to fast"),
+and that law names each supersession where it stands: a 1 700 px
+picture is now ~14.2 s of visible flight, and a bird closes on the
+90 px/s ride in ~8.1 s — still an object the player has TIME to steer
+around. The ride's authored push (`G=20,0`) and the cited `T=5` of
+`ptaki.des` are unchanged; this remains the standing order (playability
+over the literal record) applied to one number.
+
+The density law holds at the slower speed with more room, not less —
+`creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_-
+crosses_busy` passes untouched, because slower birds sit in the picture
+longer. The route arithmetic moved with every meet and is restated
+from the re-recorded logs: the sky route pays 51 of 72 birds (13 west
+members at their authored 20, 38 east at their 15 — 830 of the 2 400;
+the first crown turns at 1 570 and the stage is bounded at 1 306),
+the ride-edge route pays 25 for 400 and reaches the far face at 1 835
+with its last meet at x=28 447, and the guard route pays five
+bottom-corner meets on foot at x=28 600 exactly as before — the walk,
+not the stream, sets those. Nothing east of x=12 250 on the sky route
+still holds.
+
+`config/game.ron` was regenerated from the code (`dump_game_file`),
+one row moved. The law is docs/engine-conventions.md §THE FLOCK IS AN
+OBSTACLE STREAM (the SLOWER paragraph), roadmap Pass X, and the
+recipe/levels/harness restatements. Whether 120 reads as "a bit"
+slower rather than sluggish is the human's half:
+`cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-08 — a twenty-fifth word at the same controls: the hunt is the two phases its own sheets name
 
 "the animation should have two phases: first, a flight at an angle

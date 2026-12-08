@@ -165,16 +165,19 @@ pub(crate) const PIT_RESPAWN_MARGIN: f32 = 200.0;
 /// be as obstacles along the way randomly appears from right edge of
 /// screen and fly to left edge" (2026-12-07). The same sitting's ninth
 /// word asked the flight slower: "should be slower" — 150 px/s, half
-/// the 300 that word first shipped at. A 1 700 px view crossed at 150
-/// px/s is ~11.3 s of visible flight — longer than a whole ride-screen
-/// of warning, an object the player has TIME to steer around, and at
-/// the ride's own authored 90 px/s (`[A_RIGHT_WUL]` `T=90`) it still
-/// closes on the balloon in ~6.8 s. That is the standing order
+/// the 300 that word first shipped at. The twenty-sixth word asked for
+/// less (2026-12-08: "birds are bit to fast"), and 150 → 120 is that
+/// word read as "a bit": a 1 700 px view crossed at 120 px/s is ~14.2 s
+/// of visible flight — still longer than a whole ride-screen of warning,
+/// still an object the player has TIME to steer around — and at the
+/// ride's own authored 90 px/s (`[A_RIGHT_WUL]` `T=90`) it still closes
+/// on the balloon in ~8.1 s. At 150 that closing was ~7 s, which the
+/// user's hands refused. That is the standing order
 /// (playability over the literal record, AGENTS.md invariants) applied
 /// to one number; the drive's PUSH stays the record's (`G=20,0`), and a
 /// bird entering from behind the right edge is put in at this speed
 /// because a bird flying in is already flying.
-pub const FLOCK_BIRD_SPEED: f32 = 150.0;
+pub const FLOCK_BIRD_SPEED: f32 = 120.0;
 
 /// The shortest wait, seconds, between a flock bird leaving the view's
 /// left edge and flying in again behind its right one. The ninth word

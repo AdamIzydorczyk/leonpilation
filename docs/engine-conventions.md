@@ -573,9 +573,11 @@ apperas over a larger area", 2026-12-07). DENSITY is the wait: drawn
 4…16 s, not the 10…25 the first reading shipped an hour earlier — with
 five birds per generator and ~11 s of flight each, the sky carries two
 to three at a time and enters one every ~3 s. SLOWER is the speed:
-150 px/s, not the 300 that first reading shipped — a whole picture is
-~11.3 s of visible flight, an object the player has TIME to steer
-around, closing on the 90 px/s ride in ~6.8 s. (Both supersede numbers
+150 px/s, not the 300 that first reading shipped — and the twenty-sixth
+word asked slower again (2026-12-08: "birds are bit to fast"), read as
+"a bit": 120 px/s now, ~14.2 s of visible flight across a whole
+picture, closing on the 90 px/s ride in ~8.1 s — an object the player
+has TIME to steer around, at the word's own pace. (Both supersede numbers
 this same day wrote; that is the record of this sitting, and
 `config/game.ron` carries today's.) LARGER AREA is drawn, not given:
 every pass draws its FLIGHT LINE as it draws its wait — uniformly
