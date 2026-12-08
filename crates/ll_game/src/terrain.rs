@@ -287,16 +287,17 @@ impl Terrain {
         Some((segment.from_across.min(segment.to_across), segment.from_across.max(segment.to_across), line))
     }
 
-    /// The first wall standing at or beyond `from` whose height covers the
-    /// band `head..feet`, however far it is: `wall_ahead` asks a body that
+    /// The first wall standing at or beyond `from_across` whose height
+    /// covers the band `head_line..feet_line`, however far it is:
+    /// `wall_ahead` asks a body that
     /// is moving a step; this asks a place — where the level's own ground
     /// is free to stand a body on. Asked by the arena law
     /// (`lib::answer_the_ground_the_levels_bird_waits_on`) for the line its
     /// level's platform begins at.
-    pub fn first_wall_from(&self, from: f32, head_line: f32, feet_line: f32) -> Option<f32> {
+    pub fn first_wall_from(&self, from_across: f32, head_line: f32, feet_line: f32) -> Option<f32> {
         self.walls
             .iter()
-            .filter(|wall| wall.top < feet_line && wall.bottom > head_line && wall.face >= from)
+            .filter(|wall| wall.top < feet_line && wall.bottom > head_line && wall.face >= from_across)
             .map(|wall| wall.face)
             .min_by(|left, right| left.total_cmp(right))
     }
