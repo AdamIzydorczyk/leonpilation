@@ -315,16 +315,18 @@ pub(crate) struct World {
     pub(crate) arena_plates: Vec<(f32, f32)>,
     /// The line at which this level's own drive stops and the ride is the
     /// player's: the west end of the ground the level's lava-throwing
-    /// volcanoes stand on (`level_records`, reading the `lawa` placements).
-    /// `None` where the level places no such band: it drives its whole sky.
+    /// volcanoes stand on (`level_records::the_lava_bands_two_lines`,
+    /// reading the `lawa` placements). `None` where the level places no
+    /// such band: it drives its whole sky.
     pub(crate) free_flight_from: Option<f32>,
-    /// The line at which that same level takes its drive back: the east end
-    /// of the ground its own lava-throwing volcanoes stand on — the last
-    /// `lawa` column, the one east of the arena it set its ride down in
-    /// front of (`level_records`, reading the same placements as above).
-    /// `None` where the level's band has no east end to hand back to — no
-    /// band at all, or one column, which is the same sky as a band that
-    /// runs to the level's edge.
+    /// The line at which that same level takes its drive back: the first
+    /// crown it hangs east of its volcano band — the checkpoint past the
+    /// volcanoes, east of the arena it set its ride down in front of; a
+    /// band with no crown east of it is handed back at the band's own east
+    /// end instead (`level_records::the_lava_bands_two_lines`). `None` where
+    /// the level's band has nothing to hand back to — no band at all, or one
+    /// whose east end stands no farther east than its own west end, which is
+    /// the same sky as a band that runs to the level's edge.
     pub(crate) driven_again_from: Option<f32>,
     /// What the level's painted first layer lets a ride meet, once its
     /// arenas have been read: `PaintedGround::for_a_ride` without the

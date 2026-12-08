@@ -2270,9 +2270,13 @@ impl Lion {
         // vulcanos with lava segment"; and the same day for the far end:
         // "next auto camera move should back after end of vulcanos with
         // lava"). The lines are the level's own record —
-        // `world::level_records` reads the two ends of the ground its
-        // burning-element volcanoes stand on, RAN.01's first `dngani_lawa`
-        // column at x=13 290 and its last at x=15 575.
+        // `world::level_records::the_lava_bands_two_lines` reads them: the
+        // west end of the ground its burning-element volcanoes stand on,
+        // RAN.01's first `dngani_lawa` column at x=13 290, and the first
+        // crown it hangs east of that band, its `KORONA` at x=16 100 (the
+        // user's next word of the same day named that landmark: "precisly
+        // after first crown checkpoint after vulcans auto scroll should
+        // back").
         // CITED, NOT DROPPED: `[A_RIGHT_WUL]`'s rows run to the level's
         // own edge and are not touched here; what is taken is who ASKS
         // them. A held forward key is worth the drive again
@@ -3834,10 +3838,13 @@ impl Lion {
         self.ride = Some(Ride::Flying);
     }
 
-    /// WHERE THIS LEVEL'S OWN LAVA IS, asked of his centre: `Some(true)`
-    /// between the two lines its burning-element volcanoes stand on,
-    /// `Some(false)` outside them, and `None` for a level that places no
-    /// such volcanoes at all — a sky the level drives end to end.
+    /// WHERE THIS LEVEL'S OWN LAVA BAND IS, asked of his centre:
+    /// `Some(true)` between its two lines — the west end of the ground its
+    /// burning-element volcanoes stand on and the first crown the level
+    /// hangs east of that band — `Some(false)` outside them, and `None` for
+    /// a level that places no such volcanoes at all, a sky the level drives
+    /// end to end (`World::free_flight_from`, `World::driven_again_from`,
+    /// both read by `level_records::the_lava_bands_two_lines`).
     /// [`Lion::whose_hands_his_ride_is_in`] asks it for the ride and the
     /// frame loop (`lib::follow_camera`) asks it for the view that follows
     /// him: ONE reading, so the two can never disagree about where the
@@ -3854,10 +3861,11 @@ impl Lion {
     /// and said back as the answer for the tick: `true` is the player's own
     /// four keys, `false` the level's `[A_RIGHT_WUL]` driving it. THE TWO
     /// LINES ARE THE LEVEL'S OWN PLACEMENTS: the west end of the ground its
-    /// burning-element volcanoes stand on, and their east end
-    /// (`world::level_records`; RAN.01's first `dngani_lawa` column is
-    /// x=13 290, some 1 160 px before the arena plate, and its last is
-    /// x=15 575, east of that plate and of the bird it stands on it). One
+    /// burning-element volcanoes stand on, and the first crown it hangs east
+    /// of that band (`world::level_records::the_lava_bands_two_lines`;
+    /// RAN.01's first `dngani_lawa` column is x=13 290, some 1 160 px
+    /// before the arena plate, and the `KORONA` past its volcano band is
+    /// x=16 100, east of that plate and of the bird it stands on it). One
     /// answer for every ride of such a level — a ride the level opened and a
     /// ride the lion's own chain called are placed by the same lines, since
     /// the lines are about the level's ground, not about who boarded.
@@ -3900,8 +3908,8 @@ impl Lion {
                 );
             } else {
                 log::info!(
-                    "the level's own lava ends at x={:.0}: its drive takes this balloon again — the view runs \
-                     at its pace",
+                    "the crown past the level's own lava stands at x={:.0}: its drive takes this balloon again — \
+                     the view runs at its pace",
                     self.driven_again_from.unwrap_or_default()
                 );
             }

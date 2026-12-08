@@ -472,28 +472,14 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     world.volcanoes = class.solid;
     world.lava = class.burning;
     world.volcano_smoke = class.smoke;
-    // THE LEVEL'S OWN LAVA IS WHERE ITS DRIVE STOPS — and where it starts
-    // again. The two ends of the ground its burning-element volcanoes stand
-    // on are lines the level itself drew: RAN.01's first `dngani_lawa`
-    // column is x=13 290, some 1 160 px before the arena plate the same
-    // level holds the ride at, and its last is x=15 575, east of that
-    // plate and of the bird the level stands on it (`lion::Lion::ride_drive`
-    // carries the first law and the words that asked it;
-    // `lion::Lion::ride_fly` the second, 2026-12-08: "next auto camera move
-    // should back after end of vulcanos with lava"). Between them the ride
-    // is the player's and the picture follows the balloon and gives no
-    // ground back; past the last column the level drives its sky again. A
-    // level that throws no lava drives its whole sky; one that throws a
-    // single column hands the sky to the player and never takes it back,
-    // which is the same sky as a band that runs to the level's edge.
-    let lava_x: Vec<f32> =
-        world.lava.iter().map(|volcano| level.manifest.objects[volcano.object].pos.left as f32).collect();
-    let (west, east) = (lava_x.iter().copied().min_by(f32::total_cmp), lava_x.iter().copied().max_by(f32::total_cmp));
-    world.free_flight_from = west;
-    world.driven_again_from = match (west, east) {
-        (Some(from), Some(until)) if until > from => Some(until),
-        _ => None,
-    };
+    // The band's two lines — where the level hands its drive to the player
+    // and where it takes it back — are `the_lava_bands_two_lines` below.
+    let (free_flight_from, driven_again_from) =
+        the_lava_bands_two_lines(&world.volcanoes, &world.lava, &world.crowns, |index| {
+            level.manifest.objects[index].pos.left as f32
+        });
+    world.free_flight_from = free_flight_from;
+    world.driven_again_from = driven_again_from;
     // Their animation belongs to the physics from here: a volcano is a state
     // chain with hand-offs (`AC_TIME`, `K_GEN1`), not a strip to loop, and
     // one clock has to answer for the picture and the body. So the animator
@@ -585,6 +571,50 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
             object.pos.top,
             object.anims.len()
         );
+    }
+}
+
+/// THE TWO LINES OF A LEVEL'S OWN LAVA BAND: where the level hands its
+/// drive to the player, and where it takes it back. Both are read off the
+/// level's records, never authored here.
+///
+/// The west line is the west end of the ground the level's BURNING
+/// volcanoes stand on — RAN.01's first `dngani_lawa` column, x=13 290,
+/// some 1 160 px before the arena plate the same level holds the ride at
+/// (`lion::Lion::ride_drive` carries that law and the words that asked
+/// it). The east line is the first crown the level hangs EAST of its
+/// volcano band: RAN.01's last volcano machine stands at x=15 935 and its
+/// own `KORONA` at x=16 100 — the checkpoint past the volcanoes, which is
+/// where the drive comes back (`lion::Lion::ride_fly`). The user asked
+/// that at the picture of that band's last erupting volcano still on the
+/// screen (2026-12-08: "in that point camera sould stop moving
+/// automaticly"), then named the landmark itself a minute later
+/// ("precisly after first crown checkpoint after vulcans auto scroll
+/// should back"). CITED, NOT DROPPED: the word before those asked for the
+/// drive back "after end of vulcanos with lava", and this engine first
+/// read that as the band's own last `lawa` column, x=15 575 — the same
+/// ask, now answered at the level's own landmark past the volcanoes
+/// instead of at the middle of the band's last machine.
+///
+/// A level that throws no burning lava drives its whole sky, as it always
+/// did; a band with no crown east of it is handed back at the band's own
+/// east end; and if that is no farther east than the west line the sky is
+/// the player's to the level's edge, which is the same answer as a band
+/// that runs to that edge.
+fn the_lava_bands_two_lines(
+    machines: &[crate::level_build::Volcano],
+    burning: &[crate::level_build::Volcano],
+    crowns: &[crate::entities::Crown],
+    left: impl Fn(usize) -> f32,
+) -> (Option<f32>, Option<f32>) {
+    let west = burning.iter().map(|volcano| left(volcano.object)).min_by(f32::total_cmp);
+    let band_east = machines.iter().chain(burning.iter()).map(|volcano| left(volcano.object)).max_by(f32::total_cmp);
+    let crown_past_the_band =
+        crowns.iter().map(|crown| crown.centre).filter(|x| Some(*x) > band_east).min_by(f32::total_cmp);
+    let east = crown_past_the_band.or(band_east);
+    match (west, east) {
+        (Some(from), Some(until)) if until > from => (Some(from), Some(until)),
+        _ => (None, None),
     }
 }
 
@@ -928,5 +958,68 @@ pub(super) fn read_throw(world: &mut World, level: &LevelAssets) {
             air_rows,
             level.manifest.objects[record.src_index].kind,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::the_lava_bands_two_lines;
+    use crate::entities::level_crowns;
+    use crate::level_build::the_volcanoes;
+    use crate::tunables::Tunables;
+    use ll_cook::manifest::Manifest;
+    use std::path::Path;
+
+    /// A cooked level, read the way the game reads it: these two lines are
+    /// the level's records, so the test reads them off the shipped bundle.
+    fn cooked(slug: &str) -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked").join(slug);
+        let text = std::fs::read_to_string(dir.join("manifest.ron"))
+            .unwrap_or_else(|_| panic!("cooked {slug} manifest (test needs it)"));
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// THE BAND'S TWO LINES ARE THE LEVEL'S LANDMARKS, not this engine's
+    /// arithmetic (the words are quoted at `the_lava_bands_two_lines`).
+    /// RAN.01 burns in five `lawa` channels from x=13 290 and stands nine
+    /// volcano machines up to x=15 935, and the nearest crown it hangs east
+    /// of all of them is its `KORONA` at x=16 100 — 165 px past its last
+    /// volcano. CITED, NOT DROPPED: the first reading of the same ask took
+    /// the band's last column, x=15 575, which set the view running the
+    /// level's pace with one of its volcanoes still on the screen; and the
+    /// level's two other crowns, at 12 760 and 14 520, stand west of that
+    /// band's east end — the opening crown and the stage's — so the read
+    /// passes them by their own place, not by their kind.
+    #[test]
+    fn a_lava_band_runs_from_its_westmost_column_to_the_crown_past_it() {
+        let ran = cooked("ran-01");
+        let class = the_volcanoes(&ran);
+        let crowns = level_crowns(&ran.objects, &Tunables::default());
+        let left = |index: usize| ran.objects[index].pos.left as f32;
+        assert_eq!(class.burning.len(), 5, "RAN.01 burns in five lava channels");
+        assert_eq!(
+            crowns.iter().map(|crown| crown.centre as i32).collect::<Vec<_>>(),
+            [12_760, 14_520, 16_100],
+            "three crowns, where the level placed them"
+        );
+        let band_east = class.solid.iter().chain(class.burning.iter()).map(|volcano| left(volcano.object) as i32).max();
+        assert_eq!(band_east, Some(15_935), "its eastmost volcano machine stands at that x");
+        assert_eq!(
+            the_lava_bands_two_lines(&class.solid, &class.burning, &crowns, left),
+            (Some(13_290.0), Some(16_100.0)),
+            "the ride is the player's from the first lava column to the crown past the volcanoes"
+        );
+        // A level with no burning lava has no band: it drives its whole sky,
+        // as it did before any of this — the other eleven bundles this cook
+        // carries are all of that kind, the two accepted with them asked.
+        for slug in ["zaria-01", "zaria-02"] {
+            let level = cooked(slug);
+            let class = the_volcanoes(&level);
+            let crowns = level_crowns(&level.objects, &Tunables::default());
+            let left = |index: usize| level.objects[index].pos.left as f32;
+            assert!(class.burning.is_empty(), "{slug} throws no lava");
+            assert!(!crowns.is_empty(), "{slug} hangs crowns and still has no band — a crown alone is not a line");
+            assert_eq!(the_lava_bands_two_lines(&class.solid, &class.burning, &crowns, left), (None, None));
+        }
     }
 }

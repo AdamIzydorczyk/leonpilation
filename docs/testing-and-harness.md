@@ -767,15 +767,21 @@ of this line: a ride flown at the framed edge passes above it, and the
 checkpoint it marks is anchored by the route that stands the lion on the
 level's own plate instead. The LEVEL's own drive ends west of
 there, at the first column of the level's own burning element (x=13 290,
-read into `World::free_flight_from`), and takes the ride back past that
-band's LAST column (x=15 575, `World::driven_again_from` — the same read of
-the same placements): between the two nothing-held asks the ride nothing and
+read into `World::free_flight_from`), and takes the ride back at the crown
+it hangs past its volcano band (x=16 100, `World::driven_again_from` — both
+lines from `level_records::the_lava_bands_two_lines`, pinned off the shipped
+bundle by `a_lava_band_runs_from_its_westmost_column_to_the_crown_past_it`):
+between the two nothing-held asks the ride nothing and
 the picture has only the balloon to follow, and that picture is told to hold
 its ground (`follow::FollowCam::keep_his_ground`): its left edge may stand
 still or run east and never runs back west over ground the ride has crossed
 (the thirty-fifth word, 2026-12-08: "next auto camera move should back after
 end of vulcanos with lava (vulcanos after boss fight)", "camera that
-following character shouldnt allow move camera back"). It goes no further
+following character shouldnt allow move camera back"; and the same sitting's
+next two words moved the east line off the band's last column, x=15 575, to
+the level's own landmark past the volcanoes — "in that point camera sould
+stop moving automaticly", "precisly after first crown checkpoint after
+vulcans auto scroll should back"). It goes no further
 east under the player's own keys because the plate the level's own bird
 stands on runs from x=14 450 to x=14 950, and the ride is brought to the
 place the level stood its own crown on — `the level's own ground begins at

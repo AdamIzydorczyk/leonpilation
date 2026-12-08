@@ -883,12 +883,12 @@ impl Game {
         // out of the balloon"). Asked before the animals are stepped, so
         // his fight runs this tick.
         // …and where this level's own drive stops and where it starts again:
-        // the two ends of the ground its lava-throwing volcanoes stand on,
-        // read at the load (`world::level_records`). Said every tick beside
-        // the arena for the same reason — a level's placements are not a
-        // thing the body carries — and from the first of those lines the
-        // view has one thing to look at: the balloon the player is
-        // steering; past the second the level's own pace runs again.
+        // the west end of its lava volcanoes' ground and the first crown it
+        // hangs past that band (`the_lava_bands_two_lines`). Said every tick
+        // beside the arena for the same reason — a level's placements are not
+        // a thing the body carries — and from the first line the view has one
+        // thing to look at: this balloon; past the second the level's own
+        // pace runs again.
         lion.tell_of_his_free_flight(self.world.free_flight_from, self.world.driven_again_from);
         answer_the_ground_the_levels_bird_waits_on(
             lion,
@@ -1418,8 +1418,8 @@ impl Game {
         // law is `follow::RIDE_CARRY_VIEW`.)
         camera.set_levels_drive(lion.ride_drive());
         // …AND BETWEEN THOSE TWO LINES THE PICTURE IS THE PLAYER'S OWN. The
-        // level's lava spans a band of ground, and its ends are the two
-        // lines its ride changes hands at: from the west end the drive is
+        // level's lava spans a band; its ride changes hands at the band's
+        // west end and the first crown east of it: from the first the drive is
         // off and the view has one thing to look at — this balloon, or the
         // lion standing on the plate the level set him down by — and past
         // the east end the level drives again, above. Between them the view

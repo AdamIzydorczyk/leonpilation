@@ -10,6 +10,50 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — the word at the volcano's own picture: the level takes its balloon back at its own crown
+
+A screenshot of RAN.01 — the balloon left of centre, the level's crown in
+the middle of the view, two of its volcanoes throwing lava at the right
+edge — with one sentence: "in that point camera sould stop moving
+automaticly". Asked which of the two readings that carries, the answer was
+that the level's drive should come back, but at a landmark: "precisly after
+first crown checkpoint after vulcans auto scroll should back".
+
+THE HAND-BACK MOVED OFF THE BAND'S LAST COLUMN AND ONTO THE LEVEL'S OWN
+CROWN. Pass Z read "after end of vulcanos with lava" as the east end of the
+ground the level's burning volcanoes stand on — RAN.01's last `dngani_lawa`
+column, x=15 575 — and at that line the picture still carried a volcano:
+the class's last machine stands 360 px farther east, x=15 935. The line is
+now the nearest crown the level hangs east of that whole band, its `KORONA`
+at x=16 100, 165 px past that machine, so the level takes its sky back at a
+thing the level placed, not at the middle of its last eruption. One reader
+of both lines now, `world::level_records::the_lava_bands_two_lines`: the
+west end is unchanged (first `lawa` column, x=13 290), a band with no crown
+east of it falls back to its own east end, and an east end no farther east
+than the west end leaves the sky the player's to the level's edge. The
+numbers, the three crowns of the level and the no-band answer of both
+ZARIAs (they hang crowns and throw no lava — a crown alone is not a line)
+are pinned off the shipped bundle by
+`world::level_records::tests::a_lava_band_runs_from_its_westmost_column_to_the_crown_past_it`;
+`lion::tests::the_level_takes_its_drive_back_at_the_crown_past_its_own_lava`
+carries the ride's half, renamed for the new line. The law as shipped is
+docs/engine-conventions.md §the level's own lava spans the stretch its ride
+is the player's, with the camera's half in docs/rendering-and-camera.md and
+the route's in docs/testing-and-harness.md; roadmap Pass AA.
+
+ONE ANCHOR MOVED, AND ITS MOVEMENT IS THE ROUTE'S, NOT A LAW'S. Only
+`ran-01-ride-edge`: its hand-over pair is now `the crown at (16100,100)
+turns: a lost life comes back there` and `the crown past the level's own
+lava stands at x=16100: its drive takes this balloon again — the view runs
+at its pace`, and east of it five meets (85 of shell) instead of four (65),
+landing at the face with 2 183 instead of 2 203. Between the old line and
+the new one that route holds no key, so the balloon crosses 525 px on the
+drift its own `[A_FLY_WUL]` rows leave it (`G=0,0` — nothing drives it,
+nothing slows it) and reaches the crown later than the level's pace would
+have; the drawn stream it then meets is at its own places. `ran-01-sky` is
+byte-unchanged: that route ends at the set-down inside the band, west of
+any line moved here.
+
 ## 2026-12-08 — three words at the same flight: the part shown and put away, the hunt aimed once, the camera the lava hands back
 
 At the same RAN.01 balloon, three more words. At the level's own cooked

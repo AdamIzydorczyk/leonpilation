@@ -1735,23 +1735,32 @@ fn the_levels_own_lava_hands_its_ride_to_the_player() {
     );
 }
 
-/// THE LEVEL TAKES ITS OWN DRIVE BACK AT THE END OF ITS LAVA (the user,
-/// 2026-12-08: "next auto camera move should back after end of vulcanos
-/// with lava (vulcanos after boss fight)"). The two lines are the two ends
-/// of the ground RAN.01's `dngani_lawa` columns stand on — x=13 290 and
-/// x=15 575, both read off the level's own placements at the load
-/// (`world::level_records`) — and the ride is the player's only BETWEEN
-/// them. CITED, NOT DROPPED: the two words of the same day that ended the
-/// drive ("before volcanos with lava segment autoscroll level should stop",
-/// "since achive stage with volcanos throving lava auto camera move should
-/// be stopped and camera should follow controled baloon") both stand for
-/// that band and stand unchanged; this is its far end, and the test above
-/// its near one.
+/// THE LEVEL TAKES ITS DRIVE BACK AT THE CROWN IT HANGS PAST ITS LAVA
+/// (the user, 2026-12-08: "next auto camera move should back after end of
+/// vulcanos with lava (vulcanos after boss fight)", then at the picture of
+/// that band's last volcano still on the screen: "in that point camera
+/// sould stop moving automaticly", then its landmark: "precisly after
+/// first crown checkpoint after vulcans auto scroll should back"). The two
+/// lines are RAN.01's own records — the west end of the ground its
+/// `dngani_lawa` columns stand on, x=13 290, and its own `KORONA` east of
+/// that whole band, x=16 100 — and the ride is the player's only BETWEEN
+/// them (`world::level_records::the_lava_bands_two_lines` reads both;
+/// `level_build::the_lava_band_is_the_ground_its_lava_stands_on_and_its_
+/// crown_past_it` pins those two numbers off the shipped bundle). CITED,
+/// NOT DROPPED: this engine first read the FIRST of those three words as
+/// the band's own last column, x=15 575, which left the view running the
+/// level's pace with a volcano still on the screen — the same ask, now
+/// answered at the landmark the level itself placed past the volcanoes.
+/// The two words that ENDED the drive ("before volcanos with lava segment
+/// autoscroll level should stop", "since achive stage with volcanos
+/// throving lava auto camera move should be stopped and camera should
+/// follow controled baloon") both stand unchanged, and the test above is
+/// that band's near end.
 #[test]
-fn the_level_takes_its_drive_back_at_the_end_of_its_own_lava() {
+fn the_level_takes_its_drive_back_at_the_crown_past_its_own_lava() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(0, 399), pt(28_880, 399)]], 400.0);
-    let (from, until) = (13_290.0, 15_575.0);
+    let (from, until) = (13_290.0, 16_100.0);
     let mut lion = Lion::new(15_400.0, 156.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
     for _ in 0..10 {

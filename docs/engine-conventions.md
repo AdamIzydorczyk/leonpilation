@@ -1019,21 +1019,32 @@ ground"):
    volcano machines and the painted faces, asked elsewhere, and not one of
    these four rows;
  * **the level's own lava spans the stretch its ride is the player's**: the
-   drive ends where that ground begins and starts again past its end.
-   `world::level_records` reads the TWO ends of the ground the level's
-   burning-element volcanoes stand on (RAN.01's first `dngani_lawa` column,
-   x=13 290, and its last, x=15 575 — the level's own records, not numbers
-   of this engine's) and `lion::Lion::whose_hands_his_ride_is_in` puts the
-   ride in the player's hands between those two lines and back in the
-   level's outside them: inside, nothing-held asks no `[A_RIGHT_WUL]`,
+   drive ends where that ground begins and starts again at the crown the
+   level hangs past its volcanoes.
+   `world::level_records::the_lava_bands_two_lines` reads BOTH lines off the
+   level's records — the west end of the ground its burning-element
+   volcanoes stand on (RAN.01's first `dngani_lawa` column, x=13 290) and
+   the first crown it hangs east of that whole band (its last machine
+   stands at x=15 935, its `KORONA` at x=16 100) — numbers of the level,
+   not of this engine, pinned by
+   `a_lava_band_runs_from_its_westmost_column_to_the_crown_past_it`.
+   `lion::Lion::whose_hands_his_ride_is_in` puts the ride in the player's
+   hands between those two lines and back in the level's outside them:
+   inside, nothing-held asks no `[A_RIGHT_WUL]`,
    `Lion::ride_drive` answers `None`, and the picture has one thing to
-   follow; past the last column the record's pace runs again (the user,
-   2026-12-08, three times: "before volcanos with lava segment autoscroll
+   follow; past that crown the record's pace runs again (the user,
+   2026-12-08, in one sitting: "before volcanos with lava segment autoscroll
    level should stop", then, refusing a first reading that stopped only the
    view's pace while the balloon stayed driven, "camera still autoscroll on
-   vulcanos with lava segment", and for the far end "next auto camera move
-   should back after end of vulcanos with lava (vulcanos after boss
-   fight)"). One answer for every ride of such a level: the ride its own
+   vulcanos with lava segment", then "next auto camera move should back
+   after end of vulcanos with lava (vulcanos after boss fight)", then, at a
+   picture with that band's last volcano still on the screen, "in that
+   point camera sould stop moving automaticly", and the landmark itself:
+   "precisly after first crown checkpoint after vulcans auto scroll should
+   back"). That last pair is what moved the east line: it first read as the
+   band's own last column, x=15 575, which started the level's pace again
+   with one of its volcanoes in the picture. One answer for every ride of
+   such a level: the ride its own
    opening starts and the ride the lion's chain boards after his stage are
    placed by the same two lines, because the lines are about the level's
    ground, not about who boarded. CITED, NOT DROPPED: `[A_RIGHT_WUL]` and
@@ -1041,9 +1052,11 @@ ground"):
    forward key is worth the drive (`lion::RIDE_FORWARD_BOOST_PX`), so the
    band is crossed at the record's own pace by the player instead of at the
    level's pace for him. A level that throws no lava drives its whole sky,
-   as it always did; a level whose lava stands in one column hands its sky
-   to the player and never takes it back, which is the same sky as a band
-   that runs to the level's edge.
+   as it always did; a band with no crown east of it is handed back at its
+   own east end instead, and a band whose east end stands no farther east
+   than its own west end — one column — hands its sky to the player and
+   never takes it back, which is the same sky as a band that runs to the
+   level's edge.
  * **the view that follows him inside that stretch gives no ground back**:
    the frame loop asks the ride's own reading — `Lion::stands_in_his_levels_lava`,
    the same two lines once, so the picture and the balloon cannot disagree
