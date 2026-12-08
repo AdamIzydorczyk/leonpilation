@@ -1090,6 +1090,23 @@ pub const RIDE_GROUND_REACH_PX: f32 = 400.0;
 /// every case that meets it.
 pub const RIDE_FORWARD_BOOST_PX: f32 = 90.0;
 
+/// What the held UP or DOWN key is worth beyond its own state's cap,
+/// px/s. The ride's steer states `[A_UP_WUL]`/`[A_DOWN_WUL]` cap at
+/// `T=90` on that axis and the thrust (`F=1000`) reaches it in a tenth
+/// of a second, so the only thing the player's vertical keys own today
+/// is a 90 px/s wall — and the twenty-seventh word refused it (the
+/// user, 2026-12-08, at RAN.01: "should be possible to faster move up
+/// and down"). This engine's answer mirrors the forward boost above —
+/// the same named number, the same doubling: 90 makes a held vertical
+/// key worth twice its state's cap, 180 px/s. CITED, NOT DROPPED:
+/// `T=90` stays the cap of the states themselves and of everything the
+/// LEVEL asks them for — a driven climb, a dive, an eagle's pass
+/// crossing this same sky — and only a key the player holds in the
+/// vertical direction rises above it, exactly as the forward key does
+/// (`ride_fly`). Playability over the literal record (AGENTS.md
+/// invariants), at the word's own axis.
+pub const RIDE_VERTICAL_BOOST_PX: f32 = 90.0;
+
 /// The arena of a level whose own bird writes a fight of his own, as the
 /// caller said it for this tick (`Lion::arena`, set by
 /// `lib::answer_the_ground_the_levels_bird_waits_on`). One reading of one
@@ -1117,6 +1134,16 @@ pub(crate) struct Arena {
     /// plate, which no balloon crosses back over ("with no possibility of
     /// go back", 2026-12-08).
     pub(crate) west: f32,
+    /// The line the arena's ground ends at, x: the east end of that same
+    /// polyline. With `west` these are the two ends the arena's own law
+    /// already named its limits ("the arena's limits are its two ends",
+    /// the sixteenth word — and that word's own phrasing, "only limiting
+    /// moving area", is what the thirtieth word, 2026-12-08, asked the
+    /// lion's body to feel too: "movement area left and right should be
+    /// limited during boss fight"). While the stage runs and his feet are
+    /// on this plate, the walk answers these two lines as faces, a
+    /// standing body's half inside each.
+    pub(crate) east: f32,
     /// The lion's feet are on that ground this tick.
     pub(crate) under_him: bool,
 }
@@ -3906,17 +3933,7 @@ impl Lion {
             Some(RideSteer::Right) => (push, 0.0),
             None => (0.0, 0.0),
         };
-        let (mut cap_x, cap_y) = (cap[0].abs(), cap[1].abs());
-        // A HELD forward key is worth more than the drive. The record's
-        // own `T=90` caps the state — the drive's pace and the view's
-        // pace both stay that; only a key the PLAYER holds rises above
-        // it, because otherwise pressing the key that opens the state the
-        // engine already runs for free is worth 0 px on screen (the user,
-        // 2026-12-08: "when i trying press button to move forward ballon
-        // not run forward, it is only 'pushed' by moving edge of screen").
-        if matches!(which, Some(RideSteer::Right)) && input.push > 0 {
-            cap_x += self.props.ride_forward_boost_px;
-        }
+        let (mut cap_x, cap_y) = self.caps_his_own_keys_ask(which, input, cap);
         // The drive is kept for a ride the ARENA is still bringing to its
         // beginning; at the beginning there is no drive to keep — the
         // hold below pins the balloon there, and a body the level holds
@@ -3946,18 +3963,76 @@ impl Lion {
         self.speed_down = (-cap_y).max(self.speed_down + (push_y + gravity[1]) * PHYS_DT).min(cap_y);
         self.centre = (self.centre + self.speed_across * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
         self.foot_line += self.speed_down * PHYS_DT;
-        // The roof is the level's own (`ran.suf` = `20,100,28800`, the
-        // RAN.01 census answer 5): the ride's top edge asks the BODY
-        // BAND against the ceiling line, as `wall_ahead` asks the band
-        // against a side wall. The side faces are the world's own; the
-        // interior walls are not asked here — the answer's roof is the
-        // one the level wrote for the air, and the ground below is the
-        // one the landing asks for.
+        self.hold_his_ride_under_the_sky();
+    }
+
+    /// THE CAPS HIS OWN KEYS ASK FOR, on both axes. A HELD forward key is
+    /// worth more than the drive: the record's own `T=90` caps the state —
+    /// the drive's pace and the view's pace both stay that — and only a key
+    /// the PLAYER holds rises above it, because otherwise pressing the key
+    /// that opens the state the engine already runs for free is worth 0 px
+    /// on screen (the user, 2026-12-08: "when i trying press button to move
+    /// forward ballon not run forward, it is only 'pushed' by moving edge of
+    /// screen"). THE SAME ASK ON THE OTHER AXIS (the twenty-seventh word,
+    /// the same day: "should be possible to faster move up and down"): the
+    /// steer states run `F=(0,1000)` under `T=(·,90)`, which reaches its cap
+    /// in a tenth of a second, so the only thing a held Up or Down key owned
+    /// was that 90 px/s wall. This engine's answer is its own forward law,
+    /// mirrored — a key the PLAYER holds rises above its state's cap by the
+    /// named `RIDE_VERTICAL_BOOST_PX`. CITED, NOT DROPPED: `T=90` stays the
+    /// cap of the STATES themselves — a driven climb, a dive, anything the
+    /// level asks of them — and an unheld ride keeps it; only the held key
+    /// pays for more, and the pin
+    /// `the_rides_keys_answer_with_the_records_own_thrust_and_caps` asks
+    /// those numbers with both properties at 0.
+    fn caps_his_own_keys_ask(&self, which: Option<RideSteer>, input: &StepInput, cap: [f32; 2]) -> (f32, f32) {
+        let (mut cap_x, mut cap_y) = (cap[0].abs(), cap[1].abs());
+        if matches!(which, Some(RideSteer::Right)) && input.push > 0 {
+            cap_x += self.props.ride_forward_boost_px;
+        }
+        if matches!(which, Some(RideSteer::Up | RideSteer::Down)) {
+            cap_y += self.props.ride_vertical_boost_px;
+        }
+        (cap_x, cap_y)
+    }
+
+    /// THE ROOF IS THE LEVEL'S OWN (`ran.suf` = `20,100,28800`, the
+    /// RAN.01 census answer 5): the ride's top edge asks the BODY
+    /// BAND against the ceiling line, as `wall_ahead` asks the band
+    /// against a side wall. The side faces are the world's own; the
+    /// interior walls are not asked here — the answer's roof is the
+    /// one the level wrote for the air, and the ground below is the
+    /// one the landing asks for.
+    /// AND THE SKY HAS THIS ENGINE'S OWN CEILING (the twenty-eighth
+    /// word, 2026-12-08: "mayby it is possible to fly higher and
+    /// extend up spawn area of birds?"). The height is not invented:
+    /// it is the sky the level already frames for its own birds — the
+    /// whole picture less the bird-free edge band
+    /// (`self.props.flock_edge_buffer_px`,
+    /// the same band `Creature::band_for_line` clamps every drawn
+    /// flight line into since the twentieth word, and for the same
+    /// reason: the level frames a whole body). The flock's spawn area
+    /// always reached this sky; only the rider could not, because a
+    /// painted line held him below it. CITED, NOT DROPPED: RAN.01's
+    /// `ran.suf` writes `20,100,28800`, a ceiling at y=100 — 60 px
+    /// below that edge. It stays as paint, and it stays in the records
+    /// the ride is handed; what this word refuses is a level's line
+    /// holding the rider below the sky his own stream of birds flies,
+    /// so the line is asked at no lower than the edge. A line ABOVE
+    /// the edge is moot rather than respected — nothing this game
+    /// frames, no bird and no rider, flies outside the band.
+    fn hold_his_ride_under_the_sky(&mut self) {
+        let sky_top = self.props.flock_edge_buffer_px;
         for (left, right, top) in self.ride_roof.clone() {
+            let top = top.min(sky_top);
             if self.centre > left && self.centre < right && self.foot_line - BODY_TOP < top {
                 self.foot_line = top + BODY_TOP;
                 self.speed_down = self.speed_down.max(0.0);
             }
+        }
+        if self.foot_line - BODY_TOP < sky_top {
+            self.foot_line = sky_top + BODY_TOP;
+            self.speed_down = self.speed_down.max(0.0);
         }
     }
 
@@ -4017,6 +4092,32 @@ impl Lion {
         }
     }
 
+    /// THE ARENA HOLDS HIS WALK TO ITS TWO ENDS WHILE HIS STAGE RUNS
+    /// (the thirtieth word, 2026-12-08: "movement area left and right
+    /// should be limited during boss fight"). The arena's own law already
+    /// says its limits are the two ends of the plate the level drew —
+    /// the sixteenth word took the level's inner faces out and named
+    /// exactly these ends instead, in the same words ("only limiting
+    /// moving area"); the balloon has answered its claim since the
+    /// thirteenth. What was missing was the lion's body on foot: while
+    /// the stage waits or runs and his feet are on that plate, the ends
+    /// answer his walk as standing faces answer any other — a body's
+    /// half inside each end, speed to zero at the line, no pose asked
+    /// (these are not the level's wall records; no `AC_BLOK` stands
+    /// here). When the stage ends the arena is not told any more and
+    /// the level's ground runs its own life again. A walk that meets one
+    /// of these lines is at the line, exactly as a walk that meets a
+    /// standing wall is at its face — never a refusal of the move.
+    fn held_to_his_arena(&mut self) {
+        if let Some(arena) = self.arena.filter(|arena| arena.under_him) {
+            let (west, east) = (arena.west + BODY_HALF, arena.east - BODY_HALF);
+            if self.centre < west || self.centre > east {
+                self.centre = self.centre.clamp(west, east);
+                self.speed_across = 0.0;
+            }
+        }
+    }
+
     /// Horizontal move, then surface follow or fall.
     fn step_move(&mut self, terrain: &Terrain, world_width: f32) {
         let prev_foot_line = self.foot_line;
@@ -4051,6 +4152,7 @@ impl Lion {
                 self.walled_at = NO_WALL;
             }
         }
+        self.held_to_his_arena();
 
         if self.grounding.is_some() {
             match terrain.support(self.centre, prev_foot_line, self.props.step_tol) {

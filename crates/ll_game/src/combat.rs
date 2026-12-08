@@ -1313,7 +1313,6 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
     let crowns = &mut *state.crowns;
     let checkpoint = &mut *state.checkpoint;
     let creatures = &*state.creatures;
-    let hidden = &mut *state.hidden;
     let sound = state.sound;
     let object_anims = &mut *state.object_anims;
     let crown_parts = &mut *state.crown_parts;
@@ -1326,51 +1325,48 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
     // (see `Crown` for why that is a checkpoint here) — and since those
     // rows lead nowhere else, the marked crown goes on turning.
     for crown in crowns {
-        // THE ARENA'S CROWN WAITS FOR ITS STAGE. A crown that stands in
-        // the arena of a bird whose own record writes a fight is not in
-        // the level until that bird's attack has stopped: not drawn, not
-        // met, and nothing it calls is open (the user, 2026-12-07, at
-        // RAN.01: "after a while, it should stop, and a crown animation
-        // should appear", and 2026-12-08 on the restored part appearing
-        // while the flight goes on). The picture is taken away with the
-        // one mechanism this game already has for a placement that is not
-        // in it (`world.hidden_objects`, the same answer the balloon
-        // mount gets — `Lion::take_ride_boarded`); what the crown does
-        // when it stands is its own record's, unchanged.
-        if !crown.appeared {
-            // The stage is over when the bird has stopped FIGHTING: his
-            // own record's leaving states are what "it should stop" is,
-            // so once they run the crown comes out — the bird is still
-            // flying himself out of the picture, and the word of
-            // 2026-12-08 asks the crown to appear while the flight goes
-            // on, not after it.
-            let stages =
-                |creature: &Creature| creature.fight_waits() || (creature.fighting() && !creature.leaving_his_fight());
-            let his_stage_runs =
-                creatures.iter().any(|creature| Some(creature.src_index) == crown.waits_for && stages(creature));
-            if his_stage_runs {
-                if !hidden.contains(&crown.src_index) {
-                    hidden.push(crown.src_index);
-                }
-                continue;
-            }
-            crown.appeared = true;
-            hidden.retain(|index| *index != crown.src_index);
-            if !creatures.iter().any(|creature| Some(creature.src_index) == crown.waits_for) {
-                log::info!(
-                    "the level's own bird is not in this run, so nothing stages the crown at \
-                     ({:.0},{:.0}): it stands, turning as its own record's A_TWIST rows run",
-                    crown.centre,
-                    crown.foot_line
-                );
-            } else {
-                log::info!(
-                    "the arena's own fight is over: the crown at ({:.0},{:.0}) appears, turning as \
-                     its own record's A_TWIST rows run",
-                    crown.centre,
-                    crown.foot_line
-                );
-            }
+        // THE ARENA'S CROWN STANDS WHERE THE LEVEL STOOD IT, FROM THE
+        // FIRST FRAME (the thirty-first word, 2026-12-08, at RAN.01:
+        // "checkpoint crown shouldnt appears at the end of fight should
+        // be on beginig"). CITED, NOT DROPPED: the eleventh word ("after
+        // a while, it should stop, and a crown animation should appear")
+        // was read as hiding this placement until its stage ended —
+        // which made the level's own checkpoint unreachable for the
+        // whole fight it was the checkpoint FOR. What the stage's END
+        // answers instead is the other half of the thirty-first word, in
+        // the picture the seventeenth asked: the part of the level's
+        // crown, restored when the bird flies out — "when boss fly out
+        // should appears crown but hud element, it should appears after
+        // boss fight", the cooked `hud/korona.png` pasted — and
+        // `present::hud_sprites` already stands that belt part at the
+        // middle of the view, blinking the part just won.
+        let his_stage_runs = crown.waits_for.is_some_and(|bird| {
+            creatures.iter().any(|creature| {
+                creature.src_index == bird
+                    && (creature.fight_waits() || (creature.fighting() && !creature.leaving_his_fight()))
+            })
+        });
+        // THE STAGE'S END PAYS ITS PRIZE, ONCE. The bird is in his own
+        // leaving states or has finished them — the boss "flies out",
+        // his `A_ODLOT` rows ending the stage the record runs at
+        // `BOSS_FIGHT_SECONDS` (the mechanic as the player states it:
+        // "boss fight mehanic is simpy, lion must avoids bombs by some
+        // time and boss fly out"). No meet of any crown is asked for
+        // this. A bird that never entered the run never pays: no stage,
+        // no prize — the crown stands as the plain checkpoint it is.
+        if !crown.prize_paid
+            && let Some(bird) =
+                crown.waits_for.and_then(|bird| creatures.iter().find(|creature| creature.src_index == bird))
+            && (bird.leaving_his_fight() || bird.fight_stage_over())
+        {
+            crown.prize_paid = true;
+            *crown_parts += 1;
+            log::info!(
+                "the arena's own fight is over: its crown at ({:.0},{:.0}) restores a part of the level's \
+                 crown: the run has won {crown_parts}, which is what the interface stands at the middle of the view",
+                crown.centre,
+                crown.foot_line
+            );
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
         let Some(crown_box) = object_picture_box(&level.manifest, &objects[crown.src_index]) else {
@@ -1388,7 +1384,19 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
         // first tick a ground state can answer — walking away from a
         // turned crown he touched mid-hop is not a lost ride. ZARIA's
         // lions listen to nothing: no chain, no call.
+        // …and while the stage that owns this crown runs, the meet asks
+        // no ride: the fight holds the ground. The thirty-first word says
+        // "lion should go back to baloon and continue track" of the
+        // fight's END — and what answers it is the level's OWN ask, the
+        // meet of this crown, open again the moment the stage has ended:
+        // the walk to the balloon, the inflation, the flight on
+        // (`call_balloon`, the cycle the states write — land, walk, fly
+        // again, roadmap §ON FILM RAN.01 Q2). The part paid is not itself
+        // an ask: a chain that stood open from the stage's end would take
+        // him aboard from any ground in the level, at any time after it,
+        // and the walk to his crown is the walk the word describes.
         if met
+            && !his_stage_runs
             && let (Some(ride), Some(mount)) = (state.ride, state.mount)
             && let Some(mount_box) = object_picture_box(&level.manifest, &objects[mount])
         {
@@ -1404,33 +1412,14 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
         }
         crown.turned = true;
         *checkpoint = (crown.centre, crown.foot_line);
-        // THE STAGE'S CROWN IS THAT STAGE'S PRIZE. A crown that stands in
-        // the arena of a bird whose own record writes a fight — RAN.01's
-        // centre, and nothing else in this repository — marks more than a
-        // checkpoint: the stage it belongs to restores a part of the
-        // level's crown, and the part it restored is what the interface
-        // then flashes (the user, 2026-12-08, on the same scene:
-        // "meantime on center appears crown with blinking restored crown
-        // part", and at the picture of the crown itself, "animation with
-        // that crown should appears in center of screen, similar like
-        // after defeat crocodile"). The picture they name is the one this
-        // game already has for a won part — `present::hud_sprites` stands
-        // the belt's crown part at the middle of the view and blinks the
-        // part that was just won — and that picture asks for a part, so
-        // the stage has to give one. A crown of any OTHER level stays the
-        // checkpoint it always was: there the level's own word is what
-        // asks for a part, ZARIA.02's crocodile writing `AC_SHOW_CROWN`
-        // on the first row of its `[A_DEAD]`, and no touch of a crown
-        // anywhere else counts.
-        if crown.waits_for.is_some() {
-            *crown_parts += 1;
-            log::info!(
-                "the crown at ({:.0},{:.0}) restores a part of the level's crown: the run has won \
-                 {crown_parts}, which is what the interface stands at the middle of the view",
-                crown.centre,
-                crown.foot_line
-            );
-        }
+        // THE MEET MARKS THE CHECKPOINT, AND NOTHING MORE — not even for
+        // the stage's crown: that prize belongs to the stage's END now
+        // (the block above the meet — the thirty-first word superseded
+        // this meet as the moment a stage's part was paid, cited there
+        // and at `entities::Crown::waits_for`). What a LEVEL asks by its
+        // own record stands untouched: ZARIA.02's crocodile writes
+        // `AC_SHOW_CROWN` on the first row of its `[A_DEAD]`, and that
+        // is the level's own word for a part, never a touch of a crown.
         // And the sound its placement authored: this level's `KORONA`
         // line writes `sample=18`, whose row is `korona.wav` — the file
         // is named for the thing, exactly as the placement is.

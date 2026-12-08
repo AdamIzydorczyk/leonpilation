@@ -1321,13 +1321,23 @@ fn the_ride_runs_the_chain_his_own_states_author() {
     }
     assert!((lion.foot_line - 250.0).abs() < 0.01, "the ride holds what the record says it holds");
     // Up held: `A_UP_WUL` — the flight's OWN pairing, not the
-    // engine's — and the roof the level wrote is what stops him,
-    // asked of the body band.
+    // engine's. Its `T=(·,90)` is the cap of the STATE; a key the player
+    // holds rises above it by the named `RIDE_VERTICAL_BOOST_PX` (the
+    // twenty-seventh word, below), and the top he can reach is the sky
+    // the level frames for its own birds, not the painted roof: `ran.suf`
+    // y=100 sits BELOW that edge, so it no longer holds the rider, and he
+    // stops at the edge band's line — y=40 at his head, which is the
+    // same line every drawn flight line of this level is clamped inside
+    // (twenty-eighth word, 2026-12-08, and its own test below).
     let up = StepInput { up: true, ..StepInput::default() };
     for _ in 0..240 {
         lion.step(&up, &ground, 2000.0);
     }
-    assert!((lion.foot_line - 156.0).abs() < 0.01, "the `sufity=` line at y=100 is his top: {}", lion.foot_line);
+    assert!(
+        (lion.foot_line - (40.0 + BODY_TOP)).abs() < 0.01,
+        "the sky's own edge is his top now, not the `sufity=` line at y=100: {}",
+        lion.foot_line
+    );
     // And the two horizontal steerings: the record writes `F=1000,0`
     // with NO sign, so which way he goes is decided by which state the
     // flight's OWN transitions name — `[A_LEFT_WUL]` under `K_BKWD`,
@@ -1421,15 +1431,137 @@ fn the_level_opens_on_the_balloon_and_the_balloon_drives_itself() {
         lion.speed_across
     );
     // Up is all the player has, and it is the record's up: the climb
-    // runs `[A_UP_WUL]` and the level's own `sufity=` line is its top —
-    // while the drive keeps its line, one axis each.
+    // runs `[A_UP_WUL]`. Its top is the sky the level frames for its own
+    // birds, not the painted roof below it (twenty-eighth word,
+    // 2026-12-08, and its own test below) — while the drive keeps its
+    // line, one axis each.
     let up = StepInput { up: true, ..StepInput::default() };
     for _ in 0..240 {
         lion.step(&up, &ground, 29100.0);
     }
     assert!(lion.foot_line < 200.0, "held UP is `[A_UP_WUL]`: foot {}", lion.foot_line);
-    assert!((lion.foot_line - 156.0).abs() < 0.01, "the roof stays the level's: foot {}", lion.foot_line);
+    assert!(
+        (lion.foot_line - (40.0 + BODY_TOP)).abs() < 0.01,
+        "the edge band's line is his top now: foot {}",
+        lion.foot_line
+    );
     assert!((lion.speed_across - 90.0).abs() < 0.01, "and the drive does not stall on a climb: {}", lion.speed_across);
+}
+
+/// A HELD UP OR DOWN KEY IS WORTH MORE THAN THE STATE IT RE-RUNS (the
+/// user, 2026-12-08, at the same sky: "should be possible to faster move
+/// up and down"). The steer states read `F=(0,1000)` under `T=(·,90)`,
+/// which their own push reaches in a tenth of a second — so on that axis
+/// the key owned nothing but the 90 px/s wall, and the word refused it.
+/// The answer is this engine's own forward-boost law, mirrored, and asked
+/// the same way: the named `lion::RIDE_VERTICAL_BOOST_PX` is what a PLAYER-held
+/// key pays, and the state's `T` stays the cap of the state — which is
+/// what the first half of this test asks, with the property at 0.
+#[test]
+fn a_held_up_or_down_key_rises_above_the_cap_of_the_state_it_re_runs() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let up = StepInput { up: true, ..StepInput::default() };
+    let down = StepInput { down: true, ..StepInput::default() };
+
+    // The record's number, with the property turned off: `[A_UP_WUL]`'s
+    // own `T=(·,90)`, and the same state's other half downward.
+    let plain = Tunables { ride_vertical_boost_px: 0.0, ..Tunables::default() };
+    let mut lion = Lion::new(2_000.0, 200.0, plain);
+    lion.open_ride_in_air(&kit, None, &[]);
+    for _ in 0..60 {
+        lion.step(&up, &ground, 29_100.0);
+    }
+    assert!((lion.speed_down + 90.0).abs() < 0.01, "the state's own cap, unboosted: {}", lion.speed_down);
+    for _ in 0..120 {
+        lion.step(&down, &ground, 29_100.0);
+    }
+    assert!((lion.speed_down - 90.0).abs() < 0.01, "…and its other half: {}", lion.speed_down);
+
+    // The shipped number, the same key held: 90 plus the named boost on
+    // both halves, and nothing else about the ride moved.
+    let props = Tunables::default();
+    let mut lion = Lion::new(2_000.0, 200.0, props);
+    lion.open_ride_in_air(&kit, None, &[]);
+    for _ in 0..60 {
+        lion.step(&up, &ground, 29_100.0);
+    }
+    assert!(
+        (lion.speed_down + 90.0 + props.ride_vertical_boost_px).abs() < 0.01,
+        "a held UP is the state's cap and the boost it is given: {}",
+        lion.speed_down
+    );
+    for _ in 0..120 {
+        lion.step(&down, &ground, 29_100.0);
+    }
+    assert!(
+        (lion.speed_down - 90.0 - props.ride_vertical_boost_px).abs() < 0.01,
+        "…and a held DOWN: {}",
+        lion.speed_down
+    );
+    // Nothing held: the ride keeps the record's other laws — its drive at
+    // `[A_RIGHT_WUL]`'s own cap and no vertical word at all, boosted or
+    // not. (`A_FLY_WUL G=0,0`.)
+    let mut lion = Lion::new(2_000.0, 200.0, props);
+    lion.open_ride_in_air(&kit, None, &[]);
+    for _ in 0..120 {
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert!((lion.speed_down - 0.0).abs() < 0.01, "no key, no rise: {}", lion.speed_down);
+    assert!((lion.speed_across - 90.0).abs() < 0.01, "the drive is its own: {}", lion.speed_across);
+}
+
+/// THE RIDER IS HELD TO THE SKY THE LEVEL FRAMES FOR ITS OWN BIRDS (the
+/// same day, the twenty-eighth word: "mayby it is possible to fly higher
+/// and extend up spawn area of birds?"). The height the answer names is
+/// not invented: every drawn flight line of every level is already clamped
+/// inside the picture less `creatures::FLOCK_EDGE_BUFFER_PX` (`Creature::band_for_-
+/// line`), so the flock's spawn area always reached this sky and only the
+/// rider could not. CITED, NOT DROPPED: RAN.01's `ran.suf` writes
+/// `20,100,28800` — a ceiling at y=100, BELOW that edge. It stands as
+/// paint, and it stands as a ceiling wherever it is the HIGHER of the two
+/// lines, which the second half of this test asks with a roof the level
+/// wrote above the edge.
+#[test]
+fn the_ride_is_ceiled_by_the_sky_edge_when_the_levels_roof_sits_below_it() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let props = Tunables::default();
+    let sky = props.flock_edge_buffer_px;
+    let up = StepInput { up: true, ..StepInput::default() };
+
+    // The authored roof, exactly as the census reads it, and the rider
+    // climbs through it to the edge band: y=100 at the painted line, y=40
+    // at the sky's own, and his body's top is what either one holds.
+    let roof = [(20.0, 28_820.0, 100.0)];
+    let mut lion = Lion::new(2_000.0, 200.0, props);
+    lion.open_ride_in_air(&kit, None, &roof);
+    for _ in 0..240 {
+        lion.step(&up, &ground, 29_100.0);
+    }
+    assert!(
+        (lion.foot_line - (sky + BODY_TOP)).abs() < 0.01,
+        "the edge band's line, not the painted roof below it: {}",
+        lion.foot_line
+    );
+    assert!(lion.speed_down >= 0.0, "…and the ceiling ends the climb, it does not store it: {}", lion.speed_down);
+
+    // And a roof the level wrote ABOVE that edge is moot, not respected:
+    // nothing this game frames flies outside the edge band — every drawn
+    // flight line of the level is clamped inside it (`Creature::band_for_-
+    // line`), and the rider shares that sky. So the edge holds him here
+    // too, and the level's line is never asked.
+    let high_roof = [(20.0, 28_820.0, sky - 20.0)];
+    let mut lion = Lion::new(2_000.0, 200.0, props);
+    lion.open_ride_in_air(&kit, None, &high_roof);
+    for _ in 0..240 {
+        lion.step(&up, &ground, 29_100.0);
+    }
+    assert!(
+        (lion.foot_line - (sky + BODY_TOP)).abs() < 0.01,
+        "the edge band holds him against a line above it too: {}",
+        lion.foot_line
+    );
 }
 
 /// The hit surface of the ride is the whole balloon with the lion under
@@ -1607,7 +1739,12 @@ fn the_levels_own_lava_hands_its_ride_to_the_player() {
 fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
-    let arena = Arena { begin: 14_482.0, west: 14_450.0, under_him: false };
+    // RAN.01's arena as its records describe it: `ran.blk`'s plate at
+    // 14 450…14 950, and its beginning the place the level's OWN crown
+    // stands at, x=14 520 (`entities::stage_crown_across` — the
+    // twenty-ninth word's "land exacly in place where is crown check
+    // point", which supersedes the arithmetic of the plate's west end).
+    let arena = Arena { begin: 14_520.0, west: 14_450.0, east: 14_950.0, under_him: false };
 
     let mut lion = Lion::new(14_200.0, 156.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
@@ -1668,7 +1805,12 @@ fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
 fn his_own_keys_answer_the_set_down_the_bird_waits_for_his_feet_on() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
-    let arena = Arena { begin: 14_482.0, west: 14_450.0, under_him: false };
+    // RAN.01's arena as its records describe it: `ran.blk`'s plate at
+    // 14 450…14 950, and its beginning the place the level's OWN crown
+    // stands at, x=14 520 (`entities::stage_crown_across` — the
+    // twenty-ninth word's "land exacly in place where is crown check
+    // point", which supersedes the arithmetic of the plate's west end).
+    let arena = Arena { begin: 14_520.0, west: 14_450.0, east: 14_950.0, under_him: false };
     let mut lion = Lion::new(14_200.0, 156.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
     let mut stood_at = 0.0;
@@ -1717,7 +1859,7 @@ fn the_arena_of_the_levels_own_bird_refuses_him_a_hop() {
     // On the plate: the press is taken and nothing comes of it, tick after
     // tick — the coyote and buffer windows are not spent on a jump that is
     // not asked.
-    let arena = Arena { begin: 0.0, west: 0.0, under_him: true };
+    let arena = Arena { begin: 0.0, west: 0.0, east: 2_000.0, under_him: true };
     let mut on_the_plate = Lion::new(300.0, 600.0, Tunables::default());
     for _ in 0..10 {
         on_the_plate.tell_of_the_arena(Some(arena));
@@ -1733,6 +1875,58 @@ fn the_arena_of_the_levels_own_bird_refuses_him_a_hop() {
         off_the_plate.step(&press, &ground, 2_000.0);
     }
     assert!(off_the_plate.in_jump(), "…the plate is the one place it is closed");
+}
+
+/// THE ARENA HOLDS HIS WALK TO ITS TWO ENDS (the user, 2026-12-08, at
+/// the volcano stage: "movement area left and right should be limited
+/// during boss fight"). The sixteenth word of the same scene already took
+/// the level's inner faces out of the plate and named its ends as the
+/// limit — "problem is only during boss fight, bush blocking lion, mayby
+/// during fight disable solid foregraund, and only limiting moving area" —
+/// but what it reached was the level's ground, not the lion's body: the
+/// balloon has held itself to those ends since the thirteenth word, and a
+/// lion on foot still walked over the edge the picture had stopped at.
+/// One line answers both halves: while his feet are on a plate that is
+/// some bird's arena, the plate's two ends are faces to his body, a
+/// standing body's half inside each. Not the level's wall records: no
+/// `AC_BLOK` pose is asked, and the faces the level wrote there stay
+/// unbuilt.
+#[test]
+fn the_arena_holds_his_walk_to_the_two_ends_of_its_own_plate() {
+    let plate = vec![pt(14_450, 339), pt(14_950, 339)];
+    let ground = Terrain::from_polylines(std::slice::from_ref(&plate), 400.0);
+    let arena = Arena { begin: 14_520.0, west: 14_450.0, east: 14_950.0, under_him: true };
+    let east = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    let west = StepInput { dir: -1, push: -1, ..StepInput::default() };
+
+    // East, from where the ride sets him down: past the bird's own post
+    // at x=14 800 and no further than the plate's end, his whole body on
+    // the ground the level drew.
+    let mut lion = Lion::new(14_520.0, 339.0, Tunables::default());
+    for _ in 0..3_000 {
+        lion.tell_of_the_arena(Some(arena));
+        lion.step(&east, &ground, 28_900.0);
+    }
+    assert!((lion.centre - (14_950.0 - BODY_HALF)).abs() < 0.01, "held at the plate's east end: {}", lion.centre);
+    assert!(lion.grounded(), "…standing on it, not off it: {}", lion.foot_line);
+
+    // The same line asked from the other end.
+    let mut lion = Lion::new(14_900.0, 339.0, Tunables::default());
+    for _ in 0..3_000 {
+        lion.tell_of_the_arena(Some(arena));
+        lion.step(&west, &ground, 28_900.0);
+    }
+    assert!((lion.centre - (14_450.0 + BODY_HALF)).abs() < 0.01, "held at the plate's west end: {}", lion.centre);
+
+    // Not told an arena — the stage over, the bird gone from the run, the
+    // same ground and the same keys: the walk goes over the plate's end,
+    // which is the level's own ground doing what it does everywhere else.
+    let mut lion = Lion::new(14_900.0, 339.0, Tunables::default());
+    for _ in 0..120 {
+        lion.tell_of_the_arena(None);
+        lion.step(&east, &ground, 28_900.0);
+    }
+    assert!(lion.centre > 14_950.0 - BODY_HALF + 50.0, "no arena, no limit: {}", lion.centre);
 }
 
 /// A BLOW THE SHELL PAYS IS BLINKED LIKE ANY OTHER BLOW (the user,
@@ -4006,11 +4200,19 @@ fn a_machines_throw_leaves_his_air_his_own() {
 /// it back. Nothing here is an invented drag, and the whole stage-one
 /// flight plan (the accept recipe `ran-01-sky`, and the note in
 /// docs/engine-conventions.md) is built on these four numbers.
+///
+/// ASKED WITH THE BOOST AT 0 (2026-12-08, the twenty-seventh word: "should
+/// be possible to faster move up and down"). What that word added is a
+/// named property on top of a key the PLAYER holds — `ride_vertical_boost_-
+/// px` — and these are the records' numbers underneath it, cited at
+/// `Lion::ride_fly` and pinned with the property at its shipped value by
+/// `a_held_up_or_down_key_rises_above_the_cap_of_the_state_it_re_runs`.
 #[test]
 fn the_rides_keys_answer_with_the_records_own_thrust_and_caps() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
-    let mut lion = Lion::new(40.0, 225.0, Tunables::default());
+    let props = Tunables { ride_vertical_boost_px: 0.0, ..Tunables::default() };
+    let mut lion = Lion::new(40.0, 225.0, props);
     lion.open_ride_in_air(&kit, None, &[]);
     let up = StepInput { up: true, ..StepInput::default() };
     let down = StepInput { down: true, ..StepInput::default() };

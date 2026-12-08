@@ -708,10 +708,13 @@ its own balloon line to the first crown, which is the only witness of
 stage one and of the meet the balloon asks (`combat::answer_the_balloon_-
 meet`) — nothing on the ground reaches either (§The balloon ride runs as
 the chain of states the lion wrote in `docs/engine-conventions.md`). Its
-last key is one second of held UP, and what it reaches is the other half
-of the volcano law: the ride climbs to the columns' line and flies
-through them, paying each eruption's authored 33 exactly once — nine
-burns, one per placement, one machine paying twice because its own rows
+last key is half a second of held UP — half of what it was before the
+engine paid a held vertical key the named `lion::RIDE_VERTICAL_BOOST_PX`,
+and the same sky either way — and what it reaches is the other half
+of the volcano law: the ride climbs into the volcano band and flies
+through it, paying the eruptions their authored 33 at the moment each
+machine's own chain shows a column, and the anchor keeps four of those
+burns, one machine paying twice because its own rows
 came round again, the record's chain being the interval and not any
 timer of this engine's (§THE LEVEL'S VOLCANOES RUN THE STATE CHAINS
 THEIR OWN RECORDS WRITE). Re-measured the same day the level's stages
@@ -733,13 +736,18 @@ BOTTOM corner — the corner draw that had halved the entries over the
 years went, and with it one random per pass, and the meets sit where the
 climbing passes put them (Pass W, 2026-12-08) — and again at the
 twenty-sixth, when "birds are bit to fast" brought the stream's speed to
-120 px/s and every meet moved a little west (Pass X, 2026-12-08): the
-flight to
-that crown pays 51
-meets of the flock — 13 at the west members' authored 20 and 38 at the
-east members' authored 15, both tiers now flying this sky, 830 of the
+120 px/s and every meet moved a little west (Pass X, 2026-12-08), and
+again at the twenty-seventh and twenty-eighth, when a held vertical key
+became worth the named `lion::RIDE_VERTICAL_BOOST_PX` and the rider's top
+became the sky the level frames for its own birds (Pass Y, 2026-12-08) —
+the script was re-authored by that law, every vertical hold at or past the
+length where the state's own `F=1000` reaches its `T=90` cap halved, and
+the line it flies now runs the top of the band: the flight to
+that crown pays 42
+meets of the flock — 13 at the west members' authored 20 and 29 at the
+east members' authored 15, both tiers still flying this sky, 695 of the
 level's 2 400-point shell
-— while 72 of those birds are ENDED by the meet, and those two counts
+— while 51 of those birds are ENDED by the meet, and those two counts
 together are the eighteenth word's whole argument ("birds not die with
 animation after hit", 2026-12-08): the day before, the same route ended
 ten birds and paid 77 blows, because the meet's one id
@@ -750,20 +758,25 @@ on drawn waits through the view's right edge on drawn flight lines, five
 of a strip — every model of the flock over every strip of its flock,
 inside a 40 px bird-free band at the level's own top and bottom — rather
 than the five bodies the level listed, the last of the stage's met at
-x=12 005, nothing of the flock east of x=12 250, the line
-`ptaki.des` ends that member's strip at, the crown turns with 1 570 left,
-and the crossing of the band's WEST half after it spends 264 more — eight
-burns of the class's authored 33, machines paying twice because their own
-rows came round again. The LEVEL's own drive ends west of there, at the
+x=12 029, nothing of the flock east of x=12 250, the line
+`ptaki.des` ends that member's strip at, and the crossing of the band's
+WEST half after it spends 132 more — four burns of the class's authored
+33, one machine paying twice because its own rows came round again and
+five of the nine paying nothing because their chains were not showing a
+column as this ride crossed them. The west crown at (12 760,200) is out
+of this line: a ride flown at the framed edge passes above it, and the
+checkpoint it marks is anchored by the route that stands the lion on the
+level's own plate instead. The LEVEL's own drive ends west of there, at the
 first column of the level's own burning element (x=13 290, read into
 `World::free_flight_from`): from that line nothing-held asks the ride
 nothing and the picture has only the balloon to follow. It goes no further
 east under the player's own keys because the plate the level's own bird
-stands on runs from x=14 450 to x=14 950, and the ride is held at the
-beginning of that ground — `the level's own ground begins at (14450,339)
-and its own sep_ran waits on that plate at (14800,237): the ride is held
-at the beginning of that ground (14482) and its own word lands him
-there`. Held, not merely stopped:
+stands on runs from x=14 450 to x=14 950, and the ride is brought to the
+place the level stood its own crown on — `the level's own ground begins at
+(14450,339) and its own sep_ran waits on that plate at (14800,237): the
+ride is held at the beginning of that ground (14520) and its own word
+lands him there`, the `KORONA` at (14 520,300) turning at the place it
+stands as the balloon is brought down through it. Held, not merely stopped:
 `lion::hold_his_ride_at_the_arena` keeps the balloon over his plate while
 the level drives it and through its own landing chain (`A_START_LAD1` →
 `A_LADOW`), and `Lion::ride_drive` says `None` from the moment the plate
@@ -771,23 +784,23 @@ answers the ride over it (the plate's west end, 14 450 — ahead of the
 set-down line, so from there the picture has only the balloon to follow),
 so the picture stops its own pace and follows the balloon from there. The stage
 that opens is where the route ends: the lion's feet on that plate at
-(14532,339) raise the bird's rest state's own `K_GEN1`, and he lets go of
+(14520,339) raise the bird's rest state's own `K_GEN1`, and he lets go of
 his first body at the flight line the engine states (roadmap Pass K;
 `docs/engine-conventions.md` §THE ARENA IS THE PLATE THE LEVEL LAID UNDER
-HIS STONE). The band's east half, the crown that stage stops with and
+HIS STONE). The band's east half, the crown that stage stands on and
 the far face are `ran-01-ride-edge`'s to keep, and it keeps them after
-running that stage on foot: five of the band's columns for 165 of a new
+running that stage on foot: four of the band's columns for 132 of a new
 balloon's shell — the held forward key rides the drive plus the named
 `RIDE_FORWARD_BOOST_PX`, and at that pace the crossing slips between the
-eruptions — and twenty-five of the flock's birds for 400 more — five of the
-west members at their authored 20 and twenty of the east at their
-authored 15, every model flying every strip since the twentieth word,
+eruptions — and five of the flock's birds for 75 more — all five of the
+east members at their authored 15, every model flying every strip since the twentieth word,
 and met on flown passes since the twenty-second: the
 boosted flight outruns the drawn stream it once walked through, meeting
-its first 177 px east of the authored line and its last at x=28 447 —
+its first 177 px east of the authored line and its last at x=27 815 —
 near the strip's end, not at it, since at this pace the ride overtakes
-the last entered bird before its corner line — arriving at the
-face at (28 848,156) with 1 835 of shell and the end played. The opening two
+the last entered bird before its corner line, and at the top of the sky it
+now flies the lower of the stream's lines pass below it — arriving at the
+face at (28 848,96) with 2 193 of shell and the end played. The opening two
 seconds of the level's own route carry no bird — the shortest wait drawn
 is two seconds, and the first bird this seed draws meets the ride at
 x=665: a wait flown out, then an entry at the stream's speed, the ride

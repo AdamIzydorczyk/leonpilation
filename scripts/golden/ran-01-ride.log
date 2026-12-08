@@ -8,7 +8,7 @@ the level's balloon line: y=252 — a run that opens on the balloon opens there
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's fight: this level's lion has no attack states
 the level's question-mark boxes: 5 wearing 2,2,2,2,2 — exactly what the level authored
-the crown at (14520,300) stands in the arena of the level's own sep_ran at (14800,230): its own leaf writes a fight, and the crown waits for that fight to end
+the crown at (14520,300) stands in the arena of the level's own sep_ran at (14800,230): its own leaf writes a fight, so this crown is that stage's checkpoint and its end pays this level's part
 the level's volcanoes: 9 machines that stand while their own states show the vent and are flown through, burning, while they show the column; its 5 pictures of colourful lava are never a wall; its 119 other pictures of that class stay nothing
 184 of the level's animals ride its drifting planes: painted scenery, they take nothing
 the level's animals carry 1 thrown record(s): sep_ran at (14800,230)
@@ -22,6 +22,7 @@ sound: --mute — the level runs silent
 the game hears the gamepads
 the lion stands on the level's own platform at (14700,339) — the ground its own sep_ran waits on at (14800,237), from x=14450 to x=14950: its rest state's own K_GEN1 rises — his fight begins
 the sep_ran at (14697,112) lets go of the body its own record carries: a pocisk falls from it at (14686,66) under the force its own flight states, 20 off the lion
+the crown at (14520,300) turns: a lost life comes back there
 the dngani at (14459,281) burns the lion for 33: 67
 the sep_ran at (14517,112) lets go of the body its own record carries: a pocisk falls from it at (14506,66) under the force its own flight states, 20 off the lion
 the thrown pocisk comes down at (14686,338), 2.89 s into its flight
@@ -39,10 +40,8 @@ the sep_ran at (14572,112) lets go of the body its own record carries: a pocisk 
 the thrown pocisk reaches the lion at (14567,286): energy 47
 the sep_ran at (14450,112) lets go of the body its own record carries: a pocisk falls from it at (14439,66) under the force its own flight states, 20 off the lion
 the thrown pocisk comes down at (14561,338), 2.89 s into its flight
-the arena's own fight is over: the crown at (14520,300) appears, turning as its own record's A_TWIST rows run
+the arena's own fight is over: its crown at (14520,300) restores a part of the level's crown: the run has won 1, which is what the interface stands at the middle of the view
 the thrown pocisk comes down at (14439,335), 2.88 s into its flight
 the turned crown asks his own record: A_MA_KORONE puts it on and calls the balloon on his left
-the crown at (14520,300) restores a part of the level's crown: the run has won 1, which is what the interface stands at the middle of the view
-the crown at (14520,300) turns: a lost life comes back there
 the sep_ran has flown out of the picture at (14958,-58): its own leaving states carried it there, and its record's AC_TIME → A_DEAD is answered — its stage is over
 the inflation runs out and he is aboard: A_FLY_WUL

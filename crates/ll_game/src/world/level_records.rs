@@ -339,7 +339,7 @@ pub(super) fn read_the_levels_props(world: &mut World, args: &Args, level: &Leve
         let bird = crown.waits_for.unwrap();
         log::info!(
             "the crown at ({:.0},{:.0}) stands in the arena of the level's own {} at ({},{}): its own leaf \
-             writes a fight, and the crown waits for that fight to end",
+             writes a fight, so this crown is that stage's checkpoint and its end pays this level's part",
             crown.centre,
             crown.foot_line,
             kind_of(&level.manifest.objects, bird),

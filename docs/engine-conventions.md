@@ -346,11 +346,18 @@ chain's own rows are the interval, and on the states whose record names
 `K_GEN1` the eruption that reached him ENDS at that touch
 (`combat::end_the_eruption_the_lion_ends`), so the record itself says a
 throw that landed is a throw spent. The accept anchors keep the
-arithmetic: `ran-01-sky` pays nine burns of 33 to fly the band at the
-column line — one per placement, the `kamole` at (13 463,290) twice
-because its 11 s of rows came round again — and `ran-01-ride-edge` pays
-six on the roof line; the ride that flies UNDER the band, below every
-placement's post, pays nothing.
+arithmetic: `ran-01-sky` pays four burns of 33 to fly the band at the top
+of the sky the level frames — (13 290), (13 605) and (14 175) twice, the
+repeat that machine's own 11 s of rows coming round again — and five of
+the nine columns it crosses pay nothing because their chains were not
+showing a column as that ride passed them; `ran-01-ride-edge` pays four on
+the same line in the band's east half, and the one at (14 459,281) burns
+the lion ON FOOT while his stage is fought, before he boards. A ride flown
+UNDER the band, below every placement's post, pays nothing; a ride flown at
+the framed edge pays what the columns are showing where it crosses them,
+which is what moved these counts when the twenty-eighth word's line was
+re-authored (2026-12-08) — the record's rows are still the only interval,
+and the same rows answer twice in ten seconds.
 
 What this law still does NOT do: ask a blink. The hit-window keep-off in
 `push_lion_off_bodies` is about a body that is not there to hurt him; a
@@ -955,7 +962,21 @@ ground"):
    in the middle of the stage: the ride is brought there
    (`lion::ride_at_the_arena_beginning`) and its OWN landing word is
    asked there (`Lion::ask_to_be_set_down`, `A_START_LAD1` → `A_LADOW`,
-   under the ride's own `lion::RIDE_GROUND_REACH_PX`);
+   under the ride's own `lion::RIDE_GROUND_REACH_PX`). **AND WHEN THE
+    LEVEL STOOD A CROWN ON THAT PLATE, THAT CROWN'S OWN PLACE IS THE
+    SET-DOWN** (the twenty-ninth word, 2026-12-08: "before boss fight lion
+    should land exacly in place where is crown check point"): the level's
+    placement IS the checkpoint, so the ride is brought to it and not to an
+    arithmetic of the plate's end — `entities::stage_crown_across` pairs
+    the crown with this bird and keeps the same guard (never past the bird
+    the arena belongs to). CITED, NOT DROPPED: this reading's own first
+    form, the thirteenth word's "should at begining of platfrom" — the
+    crown the level placed stands 70 px inside that same beginning, at the
+    place that word was reaching for; the reading stands and the placement
+    now names it (RAN.01: the set-down moves from x=14 482 to the crown's
+    own x, 14 520 — the place its own balloon, `BAL_RAN`, is authored 90 px
+    above). Pinned by `entities::tests::the_ride_is_set_down_at_the_crown_-
+    the_level_stood_on_his_plate`.
  * **a wall record standing INSIDE that plate is not a wall of the
    arena.** RAN.01's `ran.blk` writes four barrier rows, and two of them
    stand ON the plate — `14500,280,100` and `14742,280,100`, each exactly
@@ -1024,7 +1045,22 @@ ground"):
    neither door raises a
    word of this engine's: both raise the rest state's OWN `K_GEN1`, the
    edge his record already writes;
- * **its two ends are the line his circle does not cross**, below.
+ * **its two ends are the line his circle does not cross**, below, and
+   the two ends his WALK is held to while his stage runs (the thirtieth
+   word, 2026-12-08: "movement area left and right should be limited
+   during boss fight"). The sixteenth word's reading already named those
+   ends as the arena's limits — "only limiting moving area" — but it
+   reached the level's ground, not the lion's body: the balloon has held
+   itself there since the thirteenth, and a lion on foot still walked off
+   the edge the picture had stopped at. `lion::Arena` now carries its east
+   end as well as its west, and `Lion::held_to_his_arena` holds his body to
+   `[west + BODY_HALF, east − BODY_HALF]` while the arena is under his
+   feet: the ends answer his walk as standing faces answer any other, with
+   the speed taken to zero at the line and no pose asked — these are not
+   the level's wall records, so no `AC_BLOK` stands here. When the stage
+   ends the arena is no longer told, and the level's ground runs its own
+   life again. (Pinned by `lion::tests::the_arena_holds_his_walk_to_the_-
+   two_ends_of_its_own_plate`.)
 
 CITED, NOT DROPPED: the twelfth word's law read the arena as a distance
 — a ride set down wherever its ground rose within `boss_stop_px` of a
@@ -1090,37 +1126,47 @@ is asked nothing else, and its stage being over is what
 `mark_fight_gone` records. A run that never had the bird at all
 (`--no-creatures`) says that on its own line instead.
 
-THE ARENA'S CROWN WAITS FOR ITS STAGE. A `KORONA` that stands inside
-`boss_arena_px` of a bird whose leaf writes a stage is not in the level
-while that stage runs: `entities::level_crowns` gives it a
-`Crown::waits_for`, the load's `stage_the_bird_waits_on` holds its picture
-out with the one mechanism this game has for a placement that is not in it
-(`world::hidden_objects`, the answer the balloon mount already gets), and
-`combat::answer_the_crowns` lets it out — drawn, met, and everything it
-calls open — the moment the bird has STOPPED fighting, not the moment he
-is gone: the word of 2026-12-08 is "a crown animation should appear" and
-"flying is continue", and his own leaving states are still carrying him
-out of the picture while it starts turning. Its own `A_TWIST` rows, its
-checkpoint mark and the lion's `A_MA_KORONE` answer are untouched by any
-of this — the chain that walks him back to his balloon and takes him up
-again is the same chain RAN.01 always wrote (pinned by
-`entities::tests::the_crown_in_the_arena_of_the_levels_own_bird_waits_for_his_stage`).
-THE STAGE'S CROWN IS THAT STAGE'S PRIZE (the same sitting's fourteenth
-word, at the picture of the crown itself: "animation with that crown
-should appears in center of screen, similar like after defeat crocodile").
-The part the interface stands at the middle of the view and flashes is
-counted by a level's own word — `AC_SHOW_CROWN` written on a dying
-animal's rows, which is what ZARIA.02's crocodile writes — and by this one
-other thing: reaching the `KORONA` that carries a `waits_for`, whose stage
-the player has just finished (`combat::answer_the_crowns`). On THIS level
-nothing else ever gives a part, and the picture the twelfth word asked for
-—"meantime on center appears crown with blinking restored crown part"—is
-the picture this game draws for a WON part, so the stage has to give one.
-A crown that waits on nobody keeps its old meaning exactly: it turns, it
-marks its checkpoint, and nothing is counted — there the level's word stays
-the only ask (pinned by
-`combat::tests::the_crown_a_stage_waits_on_restores_the_part_the_interface_shows`,
-which asks both halves at the level's own records).
+THE ARENA'S CROWN STANDS WHERE THE LEVEL STOOD IT, AND ITS STAGE'S END
+PAYS ITS PRIZE. A `KORONA` that stands inside `boss_arena_px` of a bird
+whose leaf writes a stage carries a `Crown::waits_for` (`entities::
+level_crowns`, `entities::stage_the_bird_waits_on`), and since the
+thirty-first word (2026-12-08) that pairing says TWO things and hides
+nothing: the place the ride is set down at is that crown's own place
+(`entities::stage_crown_across`, above), and the stage's END — the bird in
+his own leaving states, his `A_ODLOT` rows carrying him out of the picture
+after the player has taken his bodies for `boss_fight_seconds` — is what
+restores a part of the level's crown. CITED, NOT DROPPED: the eleventh
+word ("after a while, it should stop, and a crown animation should appear")
+was read as holding the placement out of the level until its stage ended,
+through `world::hidden_objects` — and that made the level's own checkpoint
+unreachable for the whole fight it is the checkpoint FOR. The same word's
+other half is what the stage's end answers, in the picture the fourteenth
+word asked: "when boss fly out should appears crown but hud element, it
+should appears after boss fight", the level's own cooked `hud/korona.png`
+pasted — `present::hud_sprites` already stands that belt part at the middle
+of the view and blinks the part just won, and asking it for one is what a
+stage's end now does (`combat::answer_the_crowns`, paid once per stage).
+While the stage waits or runs the meet asks no ride: the fight holds the
+ground, and a chain opened at the set-down would carry him off the plate
+before his bird ever rose; the moment the stage has ended the SAME meet is
+the level's own ask again — the walk to his crown, and from it the walk to
+his balloon, the inflation, the flight on (`Lion::call_balloon`, the cycle
+his states write, roadmap §ON FILM RAN.01 Q2). The part paid is not itself
+an ask: a chain standing open from the stage's end would take him aboard
+from any ground in the level at any later moment, and the walk to his
+crown is the walk the word describes. "boss fight mehanic is simpy, lion
+must avoids bombs by some time and boss fly out" (2026-12-08) is that
+machine as the player names it, and it is the authored one: nothing here
+asks a kill. Its `A_TWIST` rows, its checkpoint mark and the lion's
+`A_MA_KORONE` answer are untouched — the chain that walks him back to his
+balloon and takes him up again is the chain RAN.01 always wrote. A crown
+that waits on nobody is exactly what it always was: it turns, it marks its
+checkpoint, nothing is counted; there the level's word stays the only ask
+(ZARIA.02's crocodile writes `AC_SHOW_CROWN` on the first row of its
+`[A_DEAD]`). (Pinned by `entities::tests::the_crown_in_the_arena_of_the_-
+levels_own_bird_stages_his_prize`, `combat::tests::the_stage_of_the_levels_-
+own_bird_pays_the_part_the_interface_shows`, and
+`combat::tests::the_crown_a_stage_waits_on_marks_its_spot_and_pays_nothing`.)
 
 WHAT THE BOSS STILL DOES NOT DO. He is in the level, he runs his stage and
 his bodies cost what his record says; he still writes no `A_ATAK`, no
@@ -1690,6 +1736,42 @@ called it — one rule for every case that meets it. (Pinned by
 lags`, `follow::tests::a_ride_the_level_drives_keeps_the_room_its_back_-
 key_is_worth` and `lion::tests::the_balloon_takes_its_horizontal_keys_and_the_-
 level_keeps_the_pace`, which states the view's pace while the key is held.)
+
+THE SAME ASK ON THE OTHER AXIS, AND THE SKY IS THE SAME SKY HIS BIRDS
+FLY IN. "should be possible to faster move up and down" (2026-12-08, the
+twenty-seventh word, at the same ride). The steer states read `F=(0,1000)`
+under `T=(·,90)`, a cap their own thrust reaches in a tenth of a second,
+so on that axis a held key owned nothing but the 90 px/s wall — the same
+dead key the fifteenth word refused sideways. The answer is this engine's
+own forward-boost law, mirrored, with the same shape: a named property,
+`lion::RIDE_VERTICAL_BOOST_PX` (90), paid only to a key the PLAYER holds
+(`Lion::caps_his_own_keys_ask`, which raises both axes the same way), and
+the state's `T` left as the cap of the STATE — a driven climb, a dive, an
+unheld ride keep the records' numbers, which
+`lion::tests::the_rides_keys_answer_with_the_records_own_thrust_and_caps`
+still pins with the property at 0. (Pinned by
+`lion::tests::a_held_up_or_down_key_rises_above_the_cap_of_the_state_it_-
+re_runs`.) "mayby it is possible to fly higher and extend up spawn area of
+birds?" (the twenty-eighth word, the same sitting) asked the height, and
+the height it names is already in the level: every drawn flight line of
+every level is clamped inside the picture less the bird-free edge band
+(`creatures::FLOCK_EDGE_BUFFER_PX`, `Creature::band_for_line` — the
+twentieth word's "there should be some buffer on bottom and on top of
+level without birds 40px"), and RAN.01's flock lines are drawn across a
+300 px band around the authored post, which reaches that top edge; the
+flock's spawn area always had this sky. What had not was the rider: the
+ride's top was the level's painted ceiling, and `ran.suf`'s `20,100,28800`
+holds him 60 px BELOW the edge band. CITED, NOT DROPPED: that record stays
+in what the ride is handed and stays as paint; what the word refuses is a
+level's line holding the rider below the sky his own stream of birds
+flies, so `Lion::hold_his_ride_under_the_sky` asks no ceiling lower than
+the edge, and the
+rider's top is that edge — `foot_line` at the band's line plus his body's
+top, y=96 for a standing body's 56 px on RAN.01. A level line written
+ABOVE the edge is moot rather than respected: nothing this game frames, no
+bird and no rider, flies outside the band. (Pinned by
+`lion::tests::the_ride_is_ceiled_by_the_sky_edge_when_the_levels_roof_-
+sits_below_it`, and by the two ride chains' own tops.)
 **The hit surface of the ride is the whole balloon with the lion under
 it, and what a blow spends is the balloon's shell** — his own energy
 keeps what it had (the user, 2026-12-07): `Lion::shell_blow` keeps

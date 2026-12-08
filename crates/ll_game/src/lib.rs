@@ -1931,6 +1931,7 @@ fn the_plate_the_levels_bird_waits_on(
     lion: &Lion,
     creatures: &[Creature],
     terrain: &Terrain,
+    objects: &[PlacedObject],
     props: Tunables,
 ) -> Option<ThePlateTheLevelsBirdWaitsOn> {
     // Two ways a lion comes to his arena: carried, and on foot. Either one
@@ -1984,6 +1985,20 @@ fn the_plate_the_levels_bird_waits_on(
         && face + lion::BODY_HALF < bird_centre
     {
         begin = face + lion::BODY_HALF;
+    }
+    // …AND WHEN THE LEVEL STOOD A CROWN ON ITS OWN PLATE, THE PLACE THE
+    // RIDE IS SET DOWN AT IS THAT CROWN'S OWN PLACE, EXACTLY (the user,
+    // 2026-12-08, at RAN.01: "before boss fight lion should land exacly
+    // in place where is crown check point"). The level's placement IS the
+    // checkpoint, so the checkpoint's place is the set-down's place, and
+    // the pairing and the guard are `entities::stage_crown_across` — a
+    // crown in THIS bird's arena, never past the bird the arena belongs
+    // to. CITED, NOT DROPPED: the thirteenth word's "should at begining
+    // of platfrom" — the level's own crown stands 70 px inside that same
+    // beginning, at the place that word was reaching for; its reading
+    // stands, and the placement now names it.
+    if let Some(at_crown) = entities::stage_crown_across(objects, src_index, plate_west, bird_centre, &props) {
+        begin = at_crown;
     }
     // THE TWO QUESTIONS THE ARENA ASKS, both answered off the same
     // polyline, because a level's plate is itself and not another piece of
@@ -2063,7 +2078,7 @@ fn answer_the_ground_the_levels_bird_waits_on(
     objects: &[PlacedObject],
     props: Tunables,
 ) {
-    let Some(plate) = the_plate_the_levels_bird_waits_on(lion, creatures, terrain, props) else {
+    let Some(plate) = the_plate_the_levels_bird_waits_on(lion, creatures, terrain, objects, props) else {
         lion.tell_of_the_arena(None);
         return;
     };
@@ -2083,6 +2098,7 @@ fn answer_the_ground_the_levels_bird_waits_on(
     lion.tell_of_the_arena((ride_over_his_plate || stands_on_his_plate).then_some(lion::Arena {
         begin,
         west: plate_west,
+        east: plate_east,
         under_him: stands_on_his_plate,
     }));
     // THE RIDE IS BROUGHT TO THE BEGINNING OF HIS PLATFORM — the line

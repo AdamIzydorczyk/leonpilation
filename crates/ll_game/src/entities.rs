@@ -352,18 +352,33 @@ pub(crate) struct Crown {
     /// doing, and they run on: 31 frames of 200 at the row clock, over
     /// and over. A reached crown turns; an unreached one stands.
     pub(crate) turned: bool,
-    /// The animal whose stage this crown ends, by its placement index:
-    /// `Some` for a crown that stands in the arena of a bird whose own
-    /// record writes a fight (`level_crowns`, and the word it answers
-    /// below). Until that bird's attack stops the crown is not in the
-    /// picture at all and answers nothing — and when it is met, that
-    /// stage's crown restores a part of the level's crown, which is what
-    /// the interface then flashes (`answer_the_crowns`).
+    /// The animal whose stage this crown belongs to, by its placement
+    /// index: `Some` for a crown that stands in the arena of a bird
+    /// whose own record writes a fight (`level_crowns`, and the words
+    /// it answers). Since the thirty-first word (2026-12-08) this names
+    /// TWO things, and nothing hides the crown: the place the level's
+    /// ride is set down at is this crown's own place
+    /// (`lib::the_plate_the_levels_bird_waits_on` — "before boss fight
+    /// lion should land exacly in place where is crown check point"),
+    /// and the stage's END — the bird flown out of his own leaving
+    /// states — is what restores a part of the level's crown, which is
+    /// what the interface then stands at the middle of the view
+    /// ("when boss fly out should appears crown but hud element, it
+    /// should appears after boss fight", with the cooked `hud/korona.png`
+    /// pasted). CITED, NOT DROPPED: the eleventh word's reading —
+    /// "after a while, it should stop, and a crown animation should
+    /// appear" — hid this crown until its stage ended and paid the part
+    /// on the meet of the appeared crown; the thirty-first word settled
+    /// that the checkpoint stands where it stands from the first frame
+    /// and the reward is the interface's, asked by the stage's end.
+    /// Until that stage ends the meet marks the checkpoint and turns the
+    /// crown as any other crown's does, and asks nothing else: the
+    /// fight holds the ground.
     pub(crate) waits_for: Option<usize>,
-    /// Whether the arena's fight has ended and this crown may be seen.
-    /// `true` for every crown that waits on nobody — which is every
-    /// crown of every level in this repository except RAN.01's centre.
-    pub(crate) appeared: bool,
+    /// Whether this stage's end has already paid its part of the
+    /// level's crown. One stage, one part: the payment is edge-less as
+    /// a question but paid once, like every other won thing here.
+    pub(crate) prize_paid: bool,
 }
 
 impl Crown {
@@ -396,7 +411,7 @@ pub(crate) fn level_crowns(objects: &[PlacedObject], props: &Tunables) -> Vec<Cr
                 foot_line: object.pos.top as f32,
                 turned: false,
                 waits_for,
-                appeared: waits_for.is_none(),
+                prize_paid: false,
             }
         })
         .collect()
@@ -410,13 +425,46 @@ pub(crate) fn level_crowns(objects: &[PlacedObject], props: &Tunables) -> Vec<Cr
 /// measurement is `BOSS_ARENA_PX`'s). `None` says the crown stands as it
 /// always did: it is in no such arena, which is every crown of every
 /// other level this repository carries.
-fn stage_the_bird_waits_on(objects: &[PlacedObject], crown: &PlacedObject, props: &Tunables) -> Option<usize> {
+pub(crate) fn stage_the_bird_waits_on(
+    objects: &[PlacedObject],
+    crown: &PlacedObject,
+    props: &Tunables,
+) -> Option<usize> {
     objects
         .iter()
         .enumerate()
         .filter(|(_, object)| creatures::writes_its_own_fight(&object.anims, props.fallback_state_seconds))
         .find(|(_, bird)| (bird.pos.left as f32 - crown.pos.left as f32).abs() <= props.boss_arena_px)
         .map(|(index, _)| index)
+}
+
+/// THE PLACE THE RIDE IS SET DOWN AT IN A STAGE'S OWN ARENA: the x of the
+/// crown that stands on that plate, when the level stood one there. The
+/// user, 2026-12-08, at RAN.01: "before boss fight lion should land
+/// exacly in place where is crown check point". The level's own placement
+/// IS the checkpoint, so the set-down takes its place from it and not
+/// from an arithmetic of the plate's end. Asked between the plate's west
+/// end and the bird the arena belongs to, which is the same ground the
+/// set-down may stand on at all (`lib::the_plate_the_levels_bird_waits_on`
+/// keeps that guard for every reading of `begin`); `None` says the level
+/// wrote no crown there, and the plate's own beginning is the answer, as
+/// it is on every other level this repository carries.
+pub(crate) fn stage_crown_across(
+    objects: &[PlacedObject],
+    bird: usize,
+    plate_west: f32,
+    before: f32,
+    props: &Tunables,
+) -> Option<f32> {
+    objects
+        .iter()
+        .filter(|object| is_crown(object))
+        .find(|crown| {
+            stage_the_bird_waits_on(objects, crown, props) == Some(bird)
+                && (crown.pos.left as f32) > plate_west
+                && (crown.pos.left as f32) < before
+        })
+        .map(|crown| crown.pos.left as f32)
 }
 
 /// How long ONE turn of the crown's twist is, read from its own rows at
@@ -889,13 +937,16 @@ mod tests {
     /// part and flying is continue"). RAN.01 hangs three crowns — 12 760
     /// on the west sky, 14 520 on the arena's rock, 16 100 on the east
     /// sky — and exactly one of them stands within `BOSS_ARENA_PX` of a
-    /// bird whose OWN leaf writes a fight. That one is not in the level
-    /// until its bird's stage is over; the other two are as they have
-    /// always been, in the picture from the first frame and answering the
-    /// meet. Nothing here is a named kind or a numbered level: the gate
-    /// is the arena line and the bird's own record.
+    /// bird whose OWN leaf writes a fight. Since the thirty-first word
+    /// (2026-12-08) that pairing stages a PRIZE, it never hides the
+    /// crown: all three are in the picture from the first frame and
+    /// answer the meet as checkpoints; only the middle one's stage, when
+    /// it ends, restores a part of the level's crown
+    /// (`combat::tests::the_stage_of_the_levels_own_bird_pays_the_crown_
+    /// the_interface_shows`). Nothing here is a named kind or a numbered
+    /// level: the gate is the arena line and the bird's own record.
     #[test]
-    fn the_crown_in_the_arena_of_the_levels_own_bird_waits_for_his_stage() {
+    fn the_crown_in_the_arena_of_the_levels_own_bird_stages_his_prize() {
         let manifest = ran();
         let crowns = level_crowns(&manifest.objects, &Tunables::default());
         assert_eq!(crowns.len(), 3, "RAN.01 places three crowns");
@@ -914,20 +965,52 @@ mod tests {
             ),
             "…because that leaf is a whole machine: a rest state whose K_GEN1 rises, flight states, and ways of leaving"
         );
-        for crown in &crowns {
-            if crown.waits_for.is_some() {
-                assert!(!crown.appeared, "the arena's crown is out of the level at the load, and answers no meet");
-            } else {
-                assert!(crown.appeared, "a crown that waits on nobody is in its level from the first frame");
-            }
-        }
-        // The far side of the law: the line is what gates, not the kind.
+        // The thirty-first word, cited: the eleventh's reading hid the
+        // arena's crown until its stage ended ("after a while, it should
+        // stop, and a crown animation should appear", 2026-12-07); the
+        // word that settled the checkpoint's place settled the hiding too
+        // — "checkpoint crown shouldnt appears at the end of fight should
+        // be on beginig". There is no hiding left to ask for: no crown
+        // carries a seen-or-not flag any more, and the field that once
+        // held it is gone from the type.
+        // The far side of the law: the line is what pairs, not the kind.
         // Move the centre crown 1 300 px east — out of the arena — and it
-        // waits on nobody.
+        // stages no prize.
         let mut moved = ran();
         let crown_index = crowns[1].src_index;
         moved.objects[crown_index].pos.left += 1_300;
         assert_eq!(level_crowns(&moved.objects, &Tunables::default())[1].waits_for, None);
+    }
+
+    /// THE SET-DOWN TAKES ITS PLACE FROM THE CROWN THE LEVEL STOOD ON THE
+    /// PLATE (the user, 2026-12-08, at RAN.01: "before boss fight lion
+    /// should land exacly in place where is crown check point"). Asked of
+    /// the shipped records: in the arena of RAN.01's own bird the answer
+    /// is that crown's own x, 14 520 — not the plate's west end plus a
+    /// body's half, which is the arithmetic the thirteenth word had to
+    /// reach with. And the far side, so this is a law about a stage's
+    /// crown and not about one level: where no crown stands between the
+    /// plate's end and the bird there is no answer, and the plate's own
+    /// beginning is what the arena says; a bird whose leaf writes no
+    /// stage of his own is never asked at all.
+    #[test]
+    fn the_ride_is_set_down_at_the_crown_the_level_stood_on_his_plate() {
+        let manifest = ran();
+        let props = Tunables::default();
+        let bird = manifest.objects.iter().position(|object| object.kind == "SEP_RAN").expect("its own bird");
+        assert_eq!(
+            stage_crown_across(&manifest.objects, bird, 14_450.0, 14_800.0, &props),
+            Some(14_520.0),
+            "the crown stands 70 px inside the plate's west end and 280 px west of its bird"
+        );
+        // Nothing outside that ground answers: the sky crown 1 760 px west
+        // of this one is in nobody's arena, and east the bird himself is
+        // the limit the set-down may never cross.
+        assert_eq!(stage_crown_across(&manifest.objects, bird, 12_700.0, 14_400.0, &props), None);
+        assert_eq!(stage_crown_across(&manifest.objects, bird, 14_520.0, 14_800.0, &props), None);
+        // A bird that writes no stage of his own is never asked.
+        let flock = manifest.objects.iter().position(|object| object.kind == "GPTAK_RA").expect("its flocks");
+        assert_eq!(stage_crown_across(&manifest.objects, flock, 14_450.0, 14_800.0, &props), None);
     }
 
     /// A balloon of this level, popped: the burst is the placement's

@@ -16,19 +16,19 @@
 // shared rhythm and none of them east of its own strip line x=12 250;
 // past the first crown the volcano columns cost one authored 33 per
 // eruption. MEASURED on this level's own accepted route, at the shipped
-// density and the level's own drive (`ran-01-sky`, `--seed 0`): 51 blows
-// of the flock — 13 at the west members' authored 20 and 38 at the east
-// members' authored 15, 830 — then eight burns of that 33 across the
-// band to the arena — 264 more: 1 094 from the opening to the lion's
-// feet on the arena's plate, the shell standing at 1 306 there, with no
+// density and the level's own drive (`ran-01-sky`, `--seed 0`): 42 blows
+// of the flock — 13 at the west members' authored 20 and 29 at the east
+// members' authored 15, 695 — then four burns of that 33 across the
+// band to the arena — 132 more: 827 from the opening to the lion's
+// feet on the arena's plate, the shell standing at 1 573 there, with no
 // life spent. The global shell is 100
 // (`lion::RIDE_SHELL_ENERGY`), so a first stage flown at the level's own
 // pace costs many times its shell, and an empty shell before that crown
 // sends the ride back to the level's opening.
-// This level's ride therefore carries 2 400: the measured flight — 51 of
-// the flock's blows at their records' 20 and 15 and 8 eruptions at 33,
-// 1 094 — leaves the shell standing at 1 306 where the route is bounded,
-// and about 1 300 of room, some sixty of the record's own blows,
+// This level's ride therefore carries 2 400: the measured flight — 42 of
+// the flock's blows at their records' 20 and 15 and 4 eruptions at 33,
+// 827 — leaves the shell standing at 1 573 where the route is bounded,
+// and about 1 500 of room, some seventy of the record's own blows,
 // for a pilot who does not thread the flock and the eruption cycles as
 // finely as the machine's script does. It was raised to 2 400 by the
 // sixteenth word's fuller sky (2026-12-08: "density of birds still seems
