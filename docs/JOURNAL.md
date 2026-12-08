@@ -10,6 +10,28 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a twenty-fourth word at the same controls: the level-off releases the dive on its own tick
+
+"when eagle fly straight, not at angle, it still looks like it is
+tilted, like it is flying at an angle". The twenty-third word's rule
+was right and the picture still failed it, because the code deferred
+one half of it: the level-off at the balloon's line stopped the swoop
+but let the `A_ATAK` gesture die by its own cycle timer — so after
+every dive the bird flew up to one 0.3 s cycle (≈150 px of straight
+flight) still wearing the beak-down pose. Probed on the accepted sky
+keys: 182 such ticks across the route (10 episodes), all of them the
+drawn `A_ATAK` id on a bird with no slope. The release the
+tenth-word law already names — `AC_BREAK_NEXT` AT the line — is now
+the level-off tick itself: the walk lets the rows go the moment the
+pass is level, on the same tick it stops the drive. The probe re-run:
+0 tilted ticks. No trajectory, no meet, no number moves —
+`accept.sh check` and `golden.sh check` pass against the existing
+records untouched. Pinned by the levelled-tick assertion inside the
+dive test (never a straight-flying bird in the tilted art). The law
+sentence is added to docs/engine-conventions.md §THE DIVE ART FOLLOWS
+THE SLOPE…; roadmap Pass V. Whether the levelled exit now reads clean
+at the controls is the human half.
+
 ## 2026-12-08 — a twenty-third word at the same controls: the dive art follows the slope
 
 "movment are close to good, but still animations are wrong, for example

@@ -1694,6 +1694,14 @@ fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
                 "the descending bird wears the dive rows on every one of those ticks"
             );
             assert!(bird.foot_line > before, "down to the balloon's line");
+        } else {
+            // THE LEVEL-OFF LETS THE ROWS GO AT THE LINE, not a cycle
+            // later: a bird flying straight in the tilted art is the
+            // user's twenty-fourth word (2026-12-08: "when eagle fly
+            // straight, not at angle, it still looks like it is
+            // tilted"). From the first levelled tick: wings only.
+            assert!(!bird.attacking, "the levelled bird has let the dive rows go");
+            assert_eq!(bird.active_anim(), bird.run_anim, "and draws its level flight");
         }
     }
     assert!(

@@ -793,9 +793,20 @@ diagonal — and let go the moment the slope turns up; the climb is flown
 in the WING art (`A_RUN`'s flap frames: the record draws no beak-up
 state, and flapping while gaining height is the honest reading of it).
 “Both down and up” (the tenth word) stands as what it always was, a
-movement law — never a demand to dive upward. (Pinned by
+movement law — never a demand to dive upward. And the level-off lets
+the rows go AT the line, on that tick: its twenty-fourth word
+(2026-12-08: “when eagle fly straight, not at angle, it still looks
+like it is tilted, like it is flying at an angle”) watched what
+deferring it to the cycle timer cost — up to one 0.3 s cycle, some
+150 px of straight flight, wearing the tilted art after every dive.
+The `AC_BREAK_NEXT` release the tenth-word law names IS the level-off
+tick; a bird flying straight never wears the dive pose. (Pinned by
+the levelled-tick assertion inside
+`creatures::tests::the_orzel_holds_its_dive_rows_down_the_diagonal_and_
+asks_nothing_midair` — measured at 182 tilted ticks on the sky route
+before, 0 after — and
 `creatures::tests::the_orzel_climbing_to_the_balloon_wears_its_flap_-
-art_not_its_dive` and the dive test's walk-asks assertion.)
+art_not_its_dive`.)
 
 THE LEVEL'S OWN BIRD SITS ITS STONE IN THE MIDDLE OF ITS LEVEL'S
 VOLCANOES. A bird of the `SEP` class that no generator authored a strip

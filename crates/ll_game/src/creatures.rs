@@ -2498,6 +2498,19 @@ impl Creature {
             if !self.eagle_swooping || to_line.abs() <= EAGLE_LEVEL_AT {
                 self.eagle_swooping = false;
                 self.speed_down = 0.0;
+                if self.attacking {
+                    // THE LEVEL-OFF LETS THE ROWS GO AT THE LINE — that
+                    // is what the `AC_BREAK_NEXT` release means. Left
+                    // to its own timer the gesture ran up to one cycle
+                    // (0.3 s, ~150 px of straight flight) INTO the
+                    // levelled pass: the user's twenty-fourth word
+                    // (2026-12-08: "when eagle fly straight, not at
+                    // angle, it still looks like it is tilted, like it
+                    // is flying at an angle"). A bird flying straight
+                    // never wears the tilted art.
+                    self.attacking = false;
+                    self.attack_timer = 0.0;
+                }
             } else {
                 if to_line > 0.0 && self.attack_len > 0.0 && !self.attacking {
                     self.attacking = true;
