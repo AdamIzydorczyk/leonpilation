@@ -130,6 +130,9 @@ pub struct FollowCam {
     /// Said every frame by [`Self::set_levels_drive`]; `None` is a view
     /// that follows its target and nothing else.
     levels_drive: Option<(f32, bool)>,
+    /// Whether this view may give ground back — said every frame by
+    /// [`Self::keep_his_ground`] and false everywhere it is not named.
+    holds_his_ground: bool,
     /// The camera's feel as the run resolved it (`elapsed`); the
     /// module's constants are the defaults it was built with.
     tunables: Tunables,
@@ -154,6 +157,7 @@ impl FollowCam {
             focus: target_centre,
             lead_speed: 0.0,
             levels_drive: None,
+            holds_his_ground: false,
             tunables,
         };
         cam.snap(target_centre, target_line, world_width, world_height);
@@ -239,7 +243,19 @@ impl FollowCam {
                 self.left = frame_start + pace.max(0.0) * dt + gained * alpha;
             }
         } else {
-            self.left += (want_left - self.left) * alpha;
+            let wanted = self.left + (want_left - self.left) * alpha;
+            // A VIEW THAT IS TOLD TO HOLD ITS GROUND gives none back: the
+            // left edge never moves west, whatever its target does. The
+            // ride the player runs himself is the case that asks it —
+            // the level's drive is off there, this branch is the only one
+            // that runs, and the picture would otherwise slide back over
+            // ground the ride has already crossed (the user, 2026-12-08,
+            // of that same segment: "camera that following character
+            // shouldnt allow move camera back"). Named, not general: a
+            // view that is not told keeps following both ways, which is
+            // what every level's foot work and every cut-scene camera do,
+            // and what `standing_still_keeps_him_centred` asks.
+            self.left = if self.holds_his_ground { wanted.max(frame_start) } else { wanted };
         }
         self.top += (want_top - self.top) * alpha;
         self.clamp_view(world_width, world_height);
@@ -253,6 +269,16 @@ impl FollowCam {
     /// answers where its left edge stands ready to carry the ride.
     pub fn set_levels_drive(&mut self, drive: Option<(f32, bool)>) {
         self.levels_drive = drive;
+    }
+
+    /// SAY EVERY FRAME whether this view may give ground back. `true` is a
+    /// view that follows its target but keeps its left edge: it may stand
+    /// still and it may run east, and it never runs west (see the branch
+    /// in [`Self::update`] and the word that asked it). `false` — said by
+    /// every caller that has not named the law — is a view that follows
+    /// both ways.
+    pub fn keep_his_ground(&mut self, holds: bool) {
+        self.holds_his_ground = holds;
     }
 
     /// The line a ride the level drives is held at — the view's left
@@ -454,6 +480,41 @@ mod tests {
         }
         let share = (3000.0 - cam.left) / 640.0;
         assert!((share - 0.5).abs() < 0.02, "standing at {share} of the picture");
+    }
+
+    /// A CAMERA THAT IS TOLD TO HOLD ITS GROUND GIVES NONE BACK (the user,
+    /// 2026-12-08, of the segment where the ride is the player's own and the
+    /// view only follows: "control with camera following (without auto moving)
+    /// … camera that following character shouldnt allow move camera back").
+    /// Named per frame, never general: the view that is not told follows both
+    /// ways, which is what `standing_still_keeps_him_centred` and every
+    /// level's foot work ask.
+    #[test]
+    fn a_view_that_holds_its_ground_never_runs_west() {
+        let dt = 1.0 / 60.0;
+        // East for 2 s, then west for 2 s: the ride's own back key, at the
+        // pace a held key is worth.
+        let walk = |holds: bool| -> (f32, f32) {
+            let mut cam = FollowCam::new(1_000.0, 300.0, 640.0, 360.0, 20_000.0, 4_000.0, Tunables::default());
+            let (mut centre, mut at_the_turn) = (1_000.0f32, 0.0f32);
+            for tick in 0..240 {
+                cam.keep_his_ground(holds);
+                let speed = if tick < 120 { 100.0 } else { -100.0 };
+                centre += speed * dt;
+                cam.update(dt, centre, 300.0, speed, 0, 20_000.0, 4_000.0);
+                if tick == 119 {
+                    at_the_turn = cam.left;
+                }
+            }
+            (at_the_turn, cam.left)
+        };
+        let (furthest, retreated) = walk(false);
+        assert!(
+            retreated < furthest - 100.0,
+            "a view that is not told follows him back over ground he has crossed: {retreated} after {furthest}"
+        );
+        let (furthest, held) = walk(true);
+        assert!(held >= furthest, "a view that is told gives no ground back: {held} after {furthest}");
     }
 
     #[test]

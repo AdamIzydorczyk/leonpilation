@@ -472,16 +472,28 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     world.volcanoes = class.solid;
     world.lava = class.burning;
     world.volcano_smoke = class.smoke;
-    // THE LEVEL'S OWN LAVA IS WHERE ITS DRIVE STOPS. The west end of the
-    // ground its burning-element volcanoes stand on is a line the level
-    // itself drew — RAN.01's first `dngani_lawa` column is x=13 290, some
-    // 1 160 px before the arena plate the same level holds the ride at —
-    // and from that line the ride is the player's and the picture follows
-    // the balloon (`lion::Lion::ride_drive` carries the law and the words
-    // that asked it). A level that throws no lava drives its own sky end
-    // to end, as it always did.
-    world.free_flight_from =
-        world.lava.iter().map(|volcano| level.manifest.objects[volcano.object].pos.left as f32).min_by(f32::total_cmp);
+    // THE LEVEL'S OWN LAVA IS WHERE ITS DRIVE STOPS — and where it starts
+    // again. The two ends of the ground its burning-element volcanoes stand
+    // on are lines the level itself drew: RAN.01's first `dngani_lawa`
+    // column is x=13 290, some 1 160 px before the arena plate the same
+    // level holds the ride at, and its last is x=15 575, east of that
+    // plate and of the bird the level stands on it (`lion::Lion::ride_drive`
+    // carries the first law and the words that asked it;
+    // `lion::Lion::ride_fly` the second, 2026-12-08: "next auto camera move
+    // should back after end of vulcanos with lava"). Between them the ride
+    // is the player's and the picture follows the balloon and gives no
+    // ground back; past the last column the level drives its sky again. A
+    // level that throws no lava drives its whole sky; one that throws a
+    // single column hands the sky to the player and never takes it back,
+    // which is the same sky as a band that runs to the level's edge.
+    let lava_x: Vec<f32> =
+        world.lava.iter().map(|volcano| level.manifest.objects[volcano.object].pos.left as f32).collect();
+    let (west, east) = (lava_x.iter().copied().min_by(f32::total_cmp), lava_x.iter().copied().max_by(f32::total_cmp));
+    world.free_flight_from = west;
+    world.driven_again_from = match (west, east) {
+        (Some(from), Some(until)) if until > from => Some(until),
+        _ => None,
+    };
     // Their animation belongs to the physics from here: a volcano is a state
     // chain with hand-offs (`AC_TIME`, `K_GEN1`), not a strip to loop, and
     // one clock has to answer for the picture and the body. So the animator

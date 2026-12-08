@@ -853,6 +853,13 @@ pub struct Lion {
     /// `ride_drive` answers `None` with it. `None` says the level drives
     /// the whole of its sky.
     free_flight_from: Option<f32>,
+    /// The line at which that same level takes its drive back — the east
+    /// end of the ground its lava-throwing volcanoes stand on, said by the
+    /// caller beside the line above (`Lion::tell_of_his_free_flight`).
+    /// Past it `ride_fly` hands the ride back to the level's own
+    /// `[A_RIGHT_WUL]` and `ride_drive` asks its pace again. `None` says
+    /// the player keeps the ride to the level's edge.
+    driven_again_from: Option<f32>,
     /// The balloon shell: what a blow spends while a ride carries him,
     /// instead of his own energy (the user, 2026-12-07: the hit target
     /// is the balloon, and the whole balloon with the lion hanging under
@@ -2253,15 +2260,19 @@ impl Lion {
             return None;
         }
         // …AND THE DRIVE ENDS WHERE THE LEVEL'S OWN LAVA BEGINS, one stage
-        // earlier than its arena: `ride_fly` takes the ride out of the
-        // level's hands at that line, so `ride_auto` is false from there
-        // and this answers `None` with it. The user asked for exactly that
-        // picture (2026-12-08: "before volcanos with lava segment
-        // autoscroll level should stop", and after a first reading that
-        // stopped only at the arena: "camera still autoscroll on vulcanos
-        // with lava segment"), and the line is the level's own record —
-        // `world::level_records` reads the west end of its burning-element
-        // volcanoes, RAN.01's first `dngani_lawa` column at x=13 290.
+        // earlier than its arena, and starts again past that lava's east
+        // end: `whose_hands_his_ride_is_in` puts the ride in the player's
+        // hands between those two lines and back in the level's past them,
+        // so `ride_auto` — and this answer — follow the band. The user asked
+        // for exactly that picture (2026-12-08: "before volcanos with lava
+        // segment autoscroll level should stop", and after a first reading
+        // that stopped only at the arena: "camera still autoscroll on
+        // vulcanos with lava segment"; and the same day for the far end:
+        // "next auto camera move should back after end of vulcanos with
+        // lava"). The lines are the level's own record —
+        // `world::level_records` reads the two ends of the ground its
+        // burning-element volcanoes stand on, RAN.01's first `dngani_lawa`
+        // column at x=13 290 and its last at x=15 575.
         // CITED, NOT DROPPED: `[A_RIGHT_WUL]`'s rows run to the level's
         // own edge and are not touched here; what is taken is who ASKS
         // them. A held forward key is worth the drive again
@@ -2279,13 +2290,14 @@ impl Lion {
         self.arena = arena;
     }
 
-    /// Say where this level stops driving the ride: the west end of the
-    /// ground its own lava-throwing volcanoes stand on
-    /// (`world::level_records`, which reads the level's placements). Said
-    /// by the caller, like the arena, because a level's placements are not
-    /// a thing this body carries.
-    pub(crate) fn tell_of_his_free_flight(&mut self, from: Option<f32>) {
+    /// Say where this level stops driving the ride and where it starts
+    /// again: the two ends of the ground its own lava-throwing volcanoes
+    /// stand on (`world::level_records`, which reads the level's
+    /// placements). Said by the caller, like the arena, because a level's
+    /// placements are not a thing this body carries.
+    pub(crate) fn tell_of_his_free_flight(&mut self, from: Option<f32>, until: Option<f32>) {
         self.free_flight_from = from;
+        self.driven_again_from = until;
     }
 
     /// The arena's claim on the balloon's x while it holds one:
@@ -3059,6 +3071,7 @@ impl Lion {
             ride_of_the_level: false,
             arena: None,
             free_flight_from: None,
+            driven_again_from: None,
             ride_shell: 0.0,
             ride_owed: false,
             walk_sheet: None,
@@ -3821,6 +3834,82 @@ impl Lion {
         self.ride = Some(Ride::Flying);
     }
 
+    /// WHERE THIS LEVEL'S OWN LAVA IS, asked of his centre: `Some(true)`
+    /// between the two lines its burning-element volcanoes stand on,
+    /// `Some(false)` outside them, and `None` for a level that places no
+    /// such volcanoes at all — a sky the level drives end to end.
+    /// [`Lion::whose_hands_his_ride_is_in`] asks it for the ride and the
+    /// frame loop (`lib::follow_camera`) asks it for the view that follows
+    /// him: ONE reading, so the two can never disagree about where the
+    /// band is.
+    pub(crate) fn stands_in_his_levels_lava(&self) -> Option<bool> {
+        let from = self.free_flight_from?;
+        Some(match self.driven_again_from {
+            Some(until) => self.centre >= from && self.centre < until,
+            None => self.centre >= from,
+        })
+    }
+
+    /// WHOSE HANDS THIS RIDE IS IN, asked at the top of every flight tick,
+    /// and said back as the answer for the tick: `true` is the player's own
+    /// four keys, `false` the level's `[A_RIGHT_WUL]` driving it. THE TWO
+    /// LINES ARE THE LEVEL'S OWN PLACEMENTS: the west end of the ground its
+    /// burning-element volcanoes stand on, and their east end
+    /// (`world::level_records`; RAN.01's first `dngani_lawa` column is
+    /// x=13 290, some 1 160 px before the arena plate, and its last is
+    /// x=15 575, east of that plate and of the bird it stands on it). One
+    /// answer for every ride of such a level — a ride the level opened and a
+    /// ride the lion's own chain called are placed by the same lines, since
+    /// the lines are about the level's ground, not about who boarded.
+    ///
+    /// FROM THE WEST END THE RIDE IS THE PLAYER'S: the picture has one
+    /// thing to look at, this balloon (the user, 2026-12-08: "before
+    /// volcanos with lava segment autoscroll level should stop", and "camera
+    /// still autoscroll on vulcanos with lava segment", the second of those
+    /// refusing a first reading that ended only the VIEW's pace and left the
+    /// balloon driven). PAST THE EAST END THE LEVEL DRIVES AGAIN (the same
+    /// day's next word: "next auto camera move should back after end of
+    /// vulcanos with lava (vulcanos after boss fight)"). CITED, NOT DROPPED
+    /// in both directions: the word that ended the drive at the arena
+    /// ("since achive stage with volcanos throving lava auto camera move
+    /// should be stopped and camera should follow controled baloon") stands
+    /// for the band it describes, and `ride_drive` answers its arena half
+    /// whatever this says — while the level's bird waits on his plate the
+    /// view keeps the picture on the balloon. `[A_RIGHT_WUL]` and its
+    /// `T=90` are the level's record and run unchanged for every key the
+    /// player holds; what moves is who ASKS them.
+    fn whose_hands_his_ride_is_in(&mut self) -> bool {
+        // THE ASK BELONGS TO A LEVEL THAT STATES THE BAND at all: a level
+        // that places no lava-throwing volcano drives its whole sky, and
+        // then nothing here changes what is held. Inside the band the ride
+        // is the player's — whether the level opened it or his own chain
+        // did, which is the same answer the band has always given.
+        let Some(his_own_flight) = self.stands_in_his_levels_lava() else {
+            return !self.ride_auto;
+        };
+        // THE CHANGE, not the state, is what the level says about: the flag
+        // holds whose hands the ride is in, so a line is written once, at
+        // the crossing.
+        let driven_by_the_level = !his_own_flight;
+        if driven_by_the_level != self.ride_auto {
+            if his_own_flight {
+                log::info!(
+                    "the level's own lava begins at x={:.0}: its drive ends here — the picture stays on this \
+                     balloon and its four keys are the player's",
+                    self.free_flight_from.unwrap_or_default()
+                );
+            } else {
+                log::info!(
+                    "the level's own lava ends at x={:.0}: its drive takes this balloon again — the view runs \
+                     at its pace",
+                    self.driven_again_from.unwrap_or_default()
+                );
+            }
+        }
+        self.ride_auto = driven_by_the_level;
+        his_own_flight
+    }
+
     /// `[A_FLY_WUL]` steered: which state the flight's OWN transitions
     /// open for the held keys is read off the flight's record in its own
     /// row order, and the state that opens runs with its `F` (the
@@ -3836,29 +3925,13 @@ impl Lion {
         // over)`. It decides two things below — whether nothing-held is
         // `[A_RIGHT_WUL]`, and where the x ends up.
         let arena = self.arena_claims_his_ride();
-        // THE LEVEL HANDS ITS OWN RIDE TO THE PLAYER AT ITS OWN LAVA. The
-        // west end of the ground the level's burning-element volcanoes
-        // stand on is a line the level drew itself — RAN.01's first
-        // `dngani_lawa` column is x=13 290, some 1 160 px before the arena
-        // plate — and from that line nothing-held asks `[A_RIGHT_WUL]`:
-        // the picture has one thing to look at, this balloon, and its four
-        // keys are the player's (the user, 2026-12-08: "before volcanos
-        // with lava segment autoscroll level should stop" and "camera still
-        // autoscroll on vulcanos with lava segment", the second of those
-        // refusing a first reading that ended only the VIEW's pace and left
-        // the balloon driven). CITED, NOT DROPPED: `[A_RIGHT_WUL]` and its
-        // `T=90` are the level's record and run unchanged for every key the
-        // player holds; what ends is the level asking them on his behalf.
-        if self.ride_auto
-            && let Some(line) = self.free_flight_from
-            && self.centre >= line
-        {
-            self.ride_auto = false;
-            log::info!(
-                "the level's own lava begins at x={line:.0}: its drive ends here — the picture stays on this \
-                 balloon and its four keys are the player's"
-            );
-        }
+        // WHOSE HANDS THE RIDE IS IN, asked at the top of every flight
+        // tick: the level's `[A_RIGHT_WUL]` up to the west end of the
+        // ground its own lava stands on, this balloon's own player between
+        // those two ends, the level's again past its east end. The answer
+        // is kept on the ride itself (`ride_auto`), which is what the
+        // steering below and `ride_drive` both read.
+        self.whose_hands_his_ride_is_in();
         // Short of the place the arena set down at, the ride is still
         // driven there by its own record's forward state; at it, the drive
         // answers `K_FWD` with nothing.

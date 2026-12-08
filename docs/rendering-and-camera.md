@@ -375,6 +375,29 @@ line the ordinary follow rules again and
 the picture follows the balloon — the thirteenth word's "auto camera move
 should be stopped and camera should follow controled baloon (with no
 possibility of go back)".
+
+That last clause was asked again at the volcano band, and there it is the
+band's own ask, not the arena's. The frame loop asks the ride where it
+stands — `Lion::stands_in_his_levels_lava`, ONE reading of the two lines
+the level's own lava gives, `World::free_flight_from` and
+`World::driven_again_from`, so the view and the balloon cannot disagree
+about where the band is — and names `FollowCam::keep_his_ground` with the
+answer. The band's own law, and the two lines, are §THE ARENA IS THE PLATE
+THE LEVEL LAID UNDER HIS STONE in [Engine conventions](engine-conventions.md).
+While the ask holds, the follow branch clamps `left` to where the frame
+began: the view may stand still or run east and never runs west, so
+backing off does not slide the picture back over ground the ride has
+already crossed. It is named from those two lines and never general — a
+view that is not told follows both ways, which is what every level's foot
+work has always done — and inside the band it is asked the same way for the
+walk on the level's plate as for the ride over it, because that stretch is
+the one the word names. (The user, 2026-12-08: "control with camera
+following (without auto moving) should start on begining of vulcano with
+erupting lava (where is crown checkpoint) … camera that following character
+shouldnt allow move camera back". Pinned by
+`follow::a_view_that_holds_its_ground_never_runs_west`, which asks both
+sides: held, it gives nothing back; not held, it does.)
+
 The vertical axis keeps the followed path in every case: a balloon's
 climb and dive are the player's. Pinned by
 `follow::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_lags` and

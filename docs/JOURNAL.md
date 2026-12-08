@@ -10,6 +10,103 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — three words at the same flight: the part shown and put away, the hunt aimed once, the camera the lava hands back
+
+At the same RAN.01 balloon, three more words. At the level's own cooked
+`hud/korona.png`: "should dissapear after while, now not disapearing".
+"eagle/orzel should targeting lion when appears on screen and not following
+him whole time". And: "control with camera following (without auto moving)
+should start on begining of vulcano with erupting lava (where is crown
+checkpoint), next auto camera move should back after end of vulcanos with lava
+(vulcanos after boss fight), camera that following character shouldnt allow
+move camera back".
+
+THE MID-SCREEN CROWN WAS A BANNER AND IS NOW A SHOW. `present::hud_sprites`
+drew the crown whenever `World::crown_parts` was non-zero, so the picture of
+one part won at 14 520 stood at the middle of the view for the rest of the
+level. What the ask is — and the word's own words say it — is a part JUST won,
+so the picture is armed at the win and put away after
+`present::CROWN_SHOW_TICKS`: 144 steps of the fixed beat, 2.4 s, chosen as six
+whole cycles of the blink the same two frames already carry, so the part can
+be read set and seen flash twice. The step of the win is
+`World::crown_won_at`, raised beside the count by the only two places a part
+is won — a level's `AC_SHOW_CROWN` row and a stage's end — so nothing has to
+be told twice and no second pass over a stage re-arms the show. No record
+states a length: `crown.seq` is two pictures with no rows, so this one is the
+engine's, registered as an exception in `tunables::EXCEPTIONS` and one length
+for every ask. What stays is the count the run holds; the belt places no
+counter and this engine adds none.
+
+THE HUNT WAS CHASING AND IS AIMED. The orzel's level-off read the balloon's
+line every tick, so a hunt launched at the picture's corner tracked the lion
+for its whole pass — "not following him whole time".
+`Creature::eagle_target_line` is taken once, at the appearance, and the
+diagonal, the level-off and the release are flown at that line; it is cleared
+by the stream at the entry and by every pass draw, so no aim is carried into a
+later hunt. The order in the frame is why no signature moved: the flock is
+kept in the view before the creature walk, so by the first step of the pass
+the walk can ask where the balloon stands and answer it. CITED, NOT DROPPED:
+the tenth word's "attack at an angle and then fly horizontally to the left" is
+the pass's shape and stands; only WHEN the line is read moved.
+
+THE HANDOVER WAS ONE LINE AND THE LEVEL HAS TWO. The word's first half was
+already law — `World::free_flight_from`, the west edge of the ground RAN.01's
+burning-element volcanoes stand on, x=13 290. What the word asks for is the
+far end, and it is the same read of the same placements: the east edge of that
+ground, x=15 575, into `World::driven_again_from`.
+`Lion::whose_hands_his_ride_is_in` answers the flight from those two lines and
+nothing else — inside them the player's four keys, outside them the record's
+`[A_RIGHT_WUL]` again — and it asks no `ride_of_the_level`, which is what the
+word needs: the ride that must be handed back east of the volcanoes is the one
+the turned crown called at their middle, not the one the level's opening
+started. A level that throws no lava drives its whole sky as it always did; a
+level whose lava stands in one column hands its sky over and never takes it
+back, which is the same answer as a band that runs to the level's edge.
+
+THE THIRD CLAUSE IS THE VIEW'S, AND IT IS THE RIDE'S OWN READING. The frame
+loop asks `Lion::stands_in_his_levels_lava` — the same two lines once, so
+the picture and the balloon cannot disagree about where the band is — and
+names `FollowCam::keep_his_ground` with the answer: while it holds, the
+view's left edge may stand still or run east and
+never runs west, so the picture does not slide back over ground the ride has
+crossed. It is named, never general — a view that is not told follows both
+ways, which is what every level's foot work does — and inside the window it
+holds for the walk as well as the ride, which is where this word put the
+camera in the first place ("where is crown checkpoint"). The one place it
+moved an anchor on foot is the bird's exit: `sep_ran`'s leaving states carry
+it out of the view at (15 048,-88) instead of (14 958,-58), because the view
+that gives no ground back stands east of where it used to stand when he went.
+
+THE ANCHORS, and what each change is. Only RAN.01 moved, and within it only
+the three routes these laws touch: the opening, the guard walk at the east
+end, the exit and both shots are byte-unchanged, and no other level's anchor
+moved. The sky route's meets shift by a px of height and one bird less is met
+(41 paid, 675, 50 ended, the set-down at 1 593) — an aimed pass is flown at
+the line the balloon stood at when the bird appeared, and that route's balloon
+climbs and falls the whole way, so this is what aiming looks like on a
+re-record. East of 15 575 the ride-edge route is driven again and its whole
+leg follows: the hand-over line in the anchor, four meets (65) paid at x=16
+322 … 26 806, one of them a west member at its authored 20, and the ride at
+the face at (28 848,96) with 2 203.
+
+Pinned by
+`present::tests::the_crown_a_level_word_wins_stands_in_the_middle_and_blinks`
+(now asks the show's last step, its first gone step, and a later part standing
+from its own step for the same length), the arming half of
+`combat::tests::the_stage_of_the_levels_own_bird_pays_the_part_the_interface_shows`,
+`creatures::tests::the_orzel_aims_at_the_line_it_was_shown_not_at_the_one_beyond_it`,
+`lion::tests::the_level_takes_its_drive_back_at_the_end_of_its_own_lava`, and
+`follow::tests::a_view_that_holds_its_ground_never_runs_west`, which asks both
+halves — held, it gives nothing back; not held, it does. No property was
+added, so `config/game.ron` did not move. The laws are
+docs/engine-conventions.md §THE ARENA IS THE PLATE THE LEVEL LAID UNDER HIS
+STONE (the band's two lines and the view that holds its ground) and §THE HUNT
+IS AIMED AT THE BALLOON IT WAS SHOWN, and the crown-show paragraph of
+docs/gameplay-mechanics.md, with roadmap Pass Z carrying the measurements. The
+feel stays the human's half: `cargo run -q -p ll_game -- --level ran-01` —
+whether 2.4 s reads, whether an aimed hunt reads as aiming at the lion, and
+whether the no-back view is the right feel across the band.
+
 ## 2026-12-08 — six words at the same balloon: faster ride control, the sky his own birds fly in, and the crown that IS the checkpoint
 
 Four numbered items, then two that refine the third, all at the same

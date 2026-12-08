@@ -318,6 +318,14 @@ pub(crate) struct World {
     /// volcanoes stand on (`level_records`, reading the `lawa` placements).
     /// `None` where the level places no such band: it drives its whole sky.
     pub(crate) free_flight_from: Option<f32>,
+    /// The line at which that same level takes its drive back: the east end
+    /// of the ground its own lava-throwing volcanoes stand on — the last
+    /// `lawa` column, the one east of the arena it set its ride down in
+    /// front of (`level_records`, reading the same placements as above).
+    /// `None` where the level's band has no east end to hand back to — no
+    /// band at all, or one column, which is the same sky as a band that
+    /// runs to the level's edge.
+    pub(crate) driven_again_from: Option<f32>,
     /// What the level's painted first layer lets a ride meet, once its
     /// arenas have been read: `PaintedGround::for_a_ride` without the
     /// faces standing inside an arena's own ground
@@ -417,6 +425,19 @@ pub(crate) struct World {
     /// 2026-12-05: "after defeat crocodile should appears crown on the
     /// screen with first recovered part before start animation".
     pub(crate) crown_parts: u32,
+    /// The step the LAST of those parts was won at, or `None` while the
+    /// run has won none. The count is what the interface draws; this is
+    /// what ENDS its picture: the crown at the middle of the view is the
+    /// show of a part just won, and it stands for
+    /// `present::CROWN_SHOW_TICKS` from this step
+    /// (docs/gameplay-mechanics.md §THE CROWN THE LEVEL ASKS FOR STANDS
+    /// ON THE SCREEN; the user, 2026-12-08, at the cooked `hud/korona.png`
+    /// itself: "should dissapear after while, now not disapearing"). Both
+    /// halves are raised by the same act at the two places a part is won
+    /// (`combat::answer_the_animals_rows`, where a level's own
+    /// `AC_SHOW_CROWN` asks it, and `combat::answer_the_crowns`, where a
+    /// stage's end pays it).
+    pub(crate) crown_won_at: Option<u64>,
     /// The scepters (`BERLO`) the lion has picked up. Each one is an
     /// extra chance: when the last life the interface counts is spent
     /// and this is not nil, the game stands its own green continuation
@@ -534,6 +555,7 @@ impl World {
             creatures: Vec::new(),
             arena_plates: Vec::new(),
             free_flight_from: None,
+            driven_again_from: None,
             ride_faces: Vec::new(),
             volcanoes: Vec::new(),
             lava: Vec::new(),
@@ -553,6 +575,7 @@ impl World {
             level_change_asked: false,
             states_its_own_end: false,
             crown_parts: 0,
+            crown_won_at: None,
             berlo: 0,
             tunables: Tunables::default(),
         }

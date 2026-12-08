@@ -743,12 +743,11 @@ became the sky the level frames for its own birds (Pass Y, 2026-12-08) —
 the script was re-authored by that law, every vertical hold at or past the
 length where the state's own `F=1000` reaches its `T=90` cap halved, and
 the line it flies now runs the top of the band: the flight to
-that crown pays 42
-meets of the flock — 13 at the west members' authored 20 and 29 at the
-east members' authored 15, both tiers still flying this sky, 695 of the
-level's 2 400-point shell
-— while 51 of those birds are ENDED by the meet, and those two counts
-together are the eighteenth word's whole argument ("birds not die with
+that crown pays 41
+meets of the flock — 12 at the west members' authored 20 and 29 at the
+east members' authored 15, both tiers still flying this sky, 675 of the
+level's 2 400-point shell — while 50 of those birds are ENDED by the
+meet, and those two counts together are
 animation after hit", 2026-12-08): the day before, the same route ended
 ten birds and paid 77 blows, because the meet's one id
 (`combat::BALLOON_MEET`) was remembered by a bird the stream had sent
@@ -758,7 +757,7 @@ on drawn waits through the view's right edge on drawn flight lines, five
 of a strip — every model of the flock over every strip of its flock,
 inside a 40 px bird-free band at the level's own top and bottom — rather
 than the five bodies the level listed, the last of the stage's met at
-x=12 029, nothing of the flock east of x=12 250, the line
+x=12 063, nothing of the flock east of x=12 250, the line
 `ptaki.des` ends that member's strip at, and the crossing of the band's
 WEST half after it spends 132 more — four burns of the class's authored
 33, one machine paying twice because its own rows came round again and
@@ -766,10 +765,17 @@ five of the nine paying nothing because their chains were not showing a
 column as this ride crossed them. The west crown at (12 760,200) is out
 of this line: a ride flown at the framed edge passes above it, and the
 checkpoint it marks is anchored by the route that stands the lion on the
-level's own plate instead. The LEVEL's own drive ends west of there, at the
-first column of the level's own burning element (x=13 290, read into
-`World::free_flight_from`): from that line nothing-held asks the ride
-nothing and the picture has only the balloon to follow. It goes no further
+level's own plate instead. The LEVEL's own drive ends west of
+there, at the first column of the level's own burning element (x=13 290,
+read into `World::free_flight_from`), and takes the ride back past that
+band's LAST column (x=15 575, `World::driven_again_from` — the same read of
+the same placements): between the two nothing-held asks the ride nothing and
+the picture has only the balloon to follow, and that picture is told to hold
+its ground (`follow::FollowCam::keep_his_ground`): its left edge may stand
+still or run east and never runs back west over ground the ride has crossed
+(the thirty-fifth word, 2026-12-08: "next auto camera move should back after
+end of vulcanos with lava (vulcanos after boss fight)", "camera that
+following character shouldnt allow move camera back"). It goes no further
 east under the player's own keys because the plate the level's own bird
 stands on runs from x=14 450 to x=14 950, and the ride is brought to the
 place the level stood its own crown on — `the level's own ground begins at
@@ -792,15 +798,16 @@ the far face are `ran-01-ride-edge`'s to keep, and it keeps them after
 running that stage on foot: four of the band's columns for 132 of a new
 balloon's shell — the held forward key rides the drive plus the named
 `RIDE_FORWARD_BOOST_PX`, and at that pace the crossing slips between the
-eruptions — and five of the flock's birds for 75 more — all five of the
-east members at their authored 15, every model flying every strip since the twentieth word,
-and met on flown passes since the twenty-second: the
+eruptions — and four of the flock's birds for 65
+more — three of the east members at their authored 15 and one west member at
+its authored 20, every model flying every strip since the twentieth word, and
+met on flown passes since the twenty-second: the
 boosted flight outruns the drawn stream it once walked through, meeting
-its first 177 px east of the authored line and its last at x=27 815 —
+its first at x=16 322 and its last at x=26 806 —
 near the strip's end, not at it, since at this pace the ride overtakes
 the last entered bird before its corner line, and at the top of the sky it
 now flies the lower of the stream's lines pass below it — arriving at the
-face at (28 848,96) with 2 193 of shell and the end played. The opening two
+face at (28 848,96) with 2 203 of shell and the end played. The opening two
 seconds of the level's own route carry no bird — the shortest wait drawn
 is two seconds, and the first bird this seed draws meets the ride at
 x=665: a wait flown out, then an entry at the stream's speed, the ride

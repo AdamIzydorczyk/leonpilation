@@ -508,6 +508,15 @@ pub(crate) struct FightState<'a> {
     /// own word for the crown its belt draws (see
     /// `Creature::words_of_the_running_state`).
     pub(crate) crown_parts: &'a mut u32,
+    /// The same ledger's other half: the step the last part was won at.
+    /// Both halves move together at the two places a part is won — the
+    /// count is what the interface draws, this is what ENDS its picture
+    /// (`present::CROWN_SHOW_TICKS`, docs/gameplay-mechanics.md §THE CROWN
+    /// THE LEVEL ASKS FOR STANDS ON THE SCREEN).
+    pub(crate) crown_won_at: &'a mut Option<u64>,
+    /// The run's step at this pass. Asked only to date a won crown part,
+    /// above; nothing in a fight runs on it.
+    pub(crate) phys_steps: u64,
     pub(crate) lives: &'a mut u32,
     pub(crate) checkpoint: &'a mut (f32, f32),
     pub(crate) departure_ticks: i64,
@@ -682,6 +691,7 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
     let level = state.level;
     let objects = &level.manifest.objects;
     let crown_parts = &mut *state.crown_parts;
+    let (crown_won_at, step) = (&mut *state.crown_won_at, state.phys_steps);
     let level_change_asked = &mut *state.level_change_asked;
     // What an animal sounds like is written on its own state: `sample=`
     // names a row of the level's list and `smpauto` on one of the state's
@@ -716,6 +726,12 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
             match word.as_str() {
                 "AC_SHOW_CROWN" => {
                     *crown_parts += 1;
+                    // A part won ARMS its own picture: the count and the
+                    // step it was won at move together here, at the level's
+                    // word, and at the stage's end below — so the interface
+                    // knows when the show is over (`present::CROWN_SHOW_TICKS`)
+                    // without the run being asked again.
+                    *crown_won_at = Some(step);
                     log::info!(
                         "the {animal}'s own death rows write AC_SHOW_CROWN: the crown appears on the screen, part {} of the run's crown",
                         *crown_parts
@@ -1316,6 +1332,7 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
     let sound = state.sound;
     let object_anims = &mut *state.object_anims;
     let crown_parts = &mut *state.crown_parts;
+    let (crown_won_at, step) = (&mut *state.crown_won_at, state.phys_steps);
     let held = state.inventory.selected();
     let objects = &level.manifest.objects;
     // Crowns. Their own record says a crown answers `K_GEN1` — the
@@ -1361,6 +1378,9 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
         {
             crown.prize_paid = true;
             *crown_parts += 1;
+            // …and the part paid arms the show that draws it, on the same
+            // step, for the length `present::CROWN_SHOW_TICKS` states.
+            *crown_won_at = Some(step);
             log::info!(
                 "the arena's own fight is over: its crown at ({:.0},{:.0}) restores a part of the level's \
                  crown: the run has won {crown_parts}, which is what the interface stands at the middle of the view",

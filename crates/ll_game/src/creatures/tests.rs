@@ -1615,6 +1615,68 @@ fn the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_levels_at_the_ball
     assert!((levels as f32 * PHYS_DT) > 0.5, "the swoop is a leg of the pass, not a twitch: {levels} ticks");
 }
 
+/// THE ORZEL FLIES AT THE LINE IT WAS SHOWN, NOT AT THE ONE IT COULD CHASE
+/// (the user, 2026-12-08: "eagle/orzel should targeting lion when appears on
+/// screen and not following him whole time"). The aim is taken ONCE, at the
+/// first step of a pass whose swoop was armed at the picture's corner — the
+/// frame the bird appears — and held for the rest of the pass: a balloon that
+/// climbs away while the hunt is on is not followed up. CITED, NOT DROPPED:
+/// the tenth word's "should attack at an angle and then fly horizontally to
+/// the left" is the shape and stands unchanged — the test above asks it of a
+/// balloon that holds its line and still passes; what this word moves is
+/// WHEN the line is read, which is what `Creature::eagle_target_line` is for.
+#[test]
+fn the_orzel_aims_at_the_line_it_was_shown_not_at_the_one_beyond_it() {
+    let object = eagle_bird();
+    let terrain = flat();
+    let props = Tunables::default();
+    let (top, bottom) = (0.0_f32, 960.0_f32);
+    let mut bird = Creature::from_placed(0, &object, FRAME, Tunables::default(), None).expect("the eagle is an actor");
+    bird.authored_bounds = None;
+    // The pass as the flow draws it: at the picture's bottom corner.
+    let mut only = vec![bird];
+    let mut draw = creatures::FlockDraw::new(Some(7));
+    let mut armed = false;
+    for _ in 0..800 {
+        creatures::keep_the_flock_in_the_view(
+            &mut only,
+            (10_000.0, 11_700.0, top, bottom),
+            28_880.0,
+            PHYS_DT,
+            &props,
+            &mut draw,
+        );
+        if only[0].eagle_swooping {
+            armed = true;
+            break;
+        }
+    }
+    assert!(armed, "the flow draws the hunt and the bird stands at its corner");
+    let mut bird = only.remove(0);
+    // THE AIM IS THE BALLOON AS IT STANDS THE FRAME HE APPEARS. Then the
+    // player climbs away — 200 px of sky over the seconds the pass takes —
+    // and the pass does not follow him.
+    let (shown, away) = (500.0_f32, 300.0_f32);
+    bird.eagle_target_line = None;
+    let mut levels = None;
+    for tick in 0..600 {
+        let balloon = if tick < 100 { (10_900.0, shown) } else { (10_900.0, away) };
+        bird.step(PHYS_DT, &terrain, balloon, LionStance::Airborne, 1_000.0);
+        if !bird.eagle_swooping {
+            levels.get_or_insert(tick);
+        }
+    }
+    let levels = levels.expect("the pass levels out while the balloon is elsewhere");
+    assert_eq!(bird.eagle_target_line, Some(shown), "the aim was taken at the frame it appeared, once");
+    assert!((bird.foot_line - shown).abs() <= 12.0, "the pass closes at the line it was shown: {}", bird.foot_line);
+    assert!(levels > 100, "…and it closed AFTER the balloon had left that line, at tick {levels}");
+    assert!(
+        (bird.foot_line - away).abs() > 100.0,
+        "…and the balloon that climbed 200 px away is not chased: the bird stands at {}",
+        bird.foot_line
+    );
+}
+
 /// THE ORZEL'S ANIMATION IS THE TWO PHASES ITS OWN SHEETS NAME: the
 /// angled flight on the diagonal, the straight flight on the level
 /// (the twenty-fifth word, 2026-12-08, pasting `gptak_ra_orzel2` and

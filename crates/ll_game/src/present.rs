@@ -57,6 +57,31 @@ const BLINK_TICKS: u64 = (lion::ENGINE_ITERATION / PHYS_DT) as u64;
 /// second clock.
 const CROWN_BLINK_TICKS: u64 = 4 * BLINK_TICKS;
 
+/// THE WON CROWN PICTURES ITSELF AND THEN GOES. The crown at the middle of
+/// the view is the show of a part JUST won, not a banner the run carries:
+/// it stands for six whole cycles of the blink above — 144 steps of the
+/// engine's fixed beat, 2.4 s, long enough to read the part set and see
+/// it flash twice — and then it is gone, and nothing draws a crown until
+/// another part is won (`World::crown_won_at`, armed at the win itself).
+/// CITED, NOT DROPPED: this repository drew it for the rest of the level,
+/// from the first part won to the last frame (the user, 2026-12-08, at the
+/// cooked `hud/korona.png` itself: "should dissapear after while, now not
+/// disapearing"). No record states a length — `crown.seq` is two pictures
+/// and carries no rows — so this length is the engine's, stated here beside
+/// the blink clock it is built from, and it is one rule for every ask: the
+/// level's own `AC_SHOW_CROWN` word and a stage's end both arm it the same
+/// way and end the same way. The count itself is not kept on screen after
+/// that: the belt places no counter crown of its own and this adds none,
+/// which is what "disappear" asks for.
+const CROWN_SHOW_TICKS: u64 = 6 * 2 * CROWN_BLINK_TICKS;
+
+/// Whether the mid-screen crown stands at `phys_steps`: `won_at` is the
+/// step the run's count last rose at (`None` when it never did), and the
+/// show lasts `CROWN_SHOW_TICKS` from there.
+fn crown_show_stands(won_at: Option<u64>, phys_steps: u64) -> bool {
+    won_at.is_some_and(|won| phys_steps.saturating_sub(won) < CROWN_SHOW_TICKS)
+}
+
 /// The screen the belt and the level's screens were authored for: 320×200.
 /// Every belt part's position and every screen canvas is written in these
 /// pixels (`place` below keeps them at their authored distance from the
@@ -569,6 +594,10 @@ pub(crate) struct HudReading {
     pub(crate) full: f32,
     pub(crate) lives: u32,
     pub(crate) crown_parts: u32,
+    /// The step the last part was won at, or `None`. With `crown_parts`
+    /// this decides whether the crown's show still stands — see
+    /// `crown_show_stands`.
+    pub(crate) crown_won_at: Option<u64>,
     pub(crate) phys_steps: u64,
 }
 
@@ -638,6 +667,7 @@ pub(crate) fn hud_sprites(
 ) -> Vec<Sprite> {
     let (energy, full, lives, crown_parts, phys_steps) =
         (read.energy, read.full, read.lives, read.crown_parts, read.phys_steps);
+    let crown_shown = crown_show_stands(read.crown_won_at, phys_steps);
     // `hud_scale` is the belt's share of the 320-px screen it was
     // authored for — the default, and the user story behind it
     // ("hud is too big in current resolution, should be scaled down",
@@ -776,7 +806,11 @@ pub(crate) fn hud_sprites(
     // below. A count past the frames the art holds draws its last
     // picture: the art is the ceiling, and this engine adds no crown art
     // of its own. A level whose belt places no crown part draws none,
-    // whatever its records ask; ZARIA.01's belt names none.
+    // whatever its records ask; ZARIA.01's belt names none. AND THE SHOW
+    // ENDS: this picture stands only while `crown_show_stands` says it does
+    // — `CROWN_SHOW_TICKS` from the step that part was won at, the count
+    // and the step armed together at the win (`World::crown_won_at`), and
+    // the belt keeps no counter of its own for after it.
     // THE CROWN PICTURE IS THE GOLD CROWN, asked by the two names the
     // interface files spell it with. RAN.01's belt places BOTH: `hud_crown`
     // at (30,30) — a 292×91 picture whose own pixels are green (85,255,128
@@ -791,6 +825,7 @@ pub(crate) fn hud_sprites(
     // gold and olive crowns are their own art, not this one's mistake.
     if let Some(part) = belt_part(&["hud_korona", "hud_crown"])
         && crown_parts > 0
+        && crown_shown
         && let Some(sheet) = level.manifest.sheets.iter().find(|share| share.name == part.sheet)
         && !sheet.frames.is_empty()
         && let Some(&tex) = level.sheets.get(&part.sheet)
@@ -1695,6 +1730,7 @@ impl Game {
                 full,
                 lives: self.world.lives,
                 crown_parts: self.world.crown_parts,
+                crown_won_at: self.world.crown_won_at,
                 phys_steps: self.phys_steps,
             };
             sprites.extend(hud_sprites(&self.world.inventory, level, camera, &read, self.app.launch.hud_scale));
@@ -2546,6 +2582,14 @@ mod tests {
     /// cycle. And the launch's default share: authored px against
     /// HALF the authored screen (`config::DEFAULT_HUD_SCALE`),
     /// identical at any view size.
+    /// The reading a belt test asks with: the run's numbers in the shape
+    /// `hud_sprites` is handed. Nothing has been won — true of every belt
+    /// test that is not about the crown, which name the crown's own halves
+    /// (`crown_parts`, `crown_won_at`) themselves.
+    fn a_belt_reading(energy: f32, full: f32, lives: u32) -> HudReading {
+        HudReading { energy, full, lives, crown_parts: 0, crown_won_at: None, phys_steps: 0 }
+    }
+
     #[test]
     fn the_belt_draws_head_lives_then_the_slot_at_half_the_authored_share() {
         let Some((_device, level)) = belt_bundle() else {
@@ -2559,7 +2603,7 @@ mod tests {
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &a_belt_reading(ENERGY_AT_START, ENERGY_AT_START, 5),
             config::DEFAULT_HUD_SCALE,
         );
         assert!(!sprites.is_empty(), "the belt draws from the real bundle");
@@ -2588,13 +2632,7 @@ mod tests {
             [energia.frames[0].left, energia.frames[0].top, energia.frames[0].width, energia.frames[0].height],
             "full energy is the sheet's first frame"
         );
-        let drained = hud_sprites(
-            &inv,
-            &level,
-            &camera,
-            &HudReading { energy: 0.0, full: 0.0, lives: 5, crown_parts: 0, phys_steps: 0 },
-            config::DEFAULT_HUD_SCALE,
-        );
+        let drained = hud_sprites(&inv, &level, &camera, &a_belt_reading(0.0, 0.0, 5), config::DEFAULT_HUD_SCALE);
         let last = energia.frames.last().expect("the meter has frames");
         assert_eq!(
             drained[0].src,
@@ -2605,7 +2643,7 @@ mod tests {
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 12, crown_parts: 0, phys_steps: 0 },
+            &a_belt_reading(ENERGY_AT_START, ENERGY_AT_START, 12),
             config::DEFAULT_HUD_SCALE,
         );
         assert_eq!(
@@ -2630,7 +2668,7 @@ mod tests {
             &fruit,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &a_belt_reading(ENERGY_AT_START, ENERGY_AT_START, 5),
             config::DEFAULT_HUD_SCALE,
         );
         assert_eq!(
@@ -2667,7 +2705,7 @@ mod tests {
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &a_belt_reading(ENERGY_AT_START, ENERGY_AT_START, 5),
             config::DEFAULT_HUD_SCALE,
         );
         let head = placed("hud_energia").expect("this belt names its head");
@@ -2709,7 +2747,7 @@ mod tests {
             &fruit,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &a_belt_reading(ENERGY_AT_START, ENERGY_AT_START, 5),
             config::DEFAULT_HUD_SCALE,
         );
         let count = placed("hud_litm").expect("this belt names its fruit digits `litm`");
@@ -2754,7 +2792,14 @@ mod tests {
                 &Inventory::starting(),
                 &level,
                 &camera,
-                &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+                &HudReading {
+                    energy: ENERGY_AT_START,
+                    full: ENERGY_AT_START,
+                    lives: 5,
+                    crown_parts: 0,
+                    crown_won_at: None,
+                    phys_steps: 0,
+                },
                 config::DEFAULT_HUD_SCALE,
             );
             let (_, head_line) = at(head.left, head.top);
@@ -2799,7 +2844,7 @@ mod tests {
         let (bare, part) = (&crown.frames[0], &crown.frames[1]);
         let (bare_src, part_src) =
             ([bare.left, bare.top, bare.width, bare.height], [part.left, part.top, part.width, part.height]);
-        let reads = |parts: u32, steps: u64| {
+        let reads = |parts: u32, won_at: Option<u64>, steps: u64| {
             hud_sprites(
                 &inv,
                 &level,
@@ -2809,6 +2854,7 @@ mod tests {
                     full: ENERGY_AT_START,
                     lives: 5,
                     crown_parts: parts,
+                    crown_won_at: won_at,
                     phys_steps: steps,
                 },
                 config::DEFAULT_HUD_SCALE,
@@ -2816,7 +2862,7 @@ mod tests {
         };
         // NOTHING WON, NOTHING DRAWN: with no level word spent the crown
         // is not part of the belt at all.
-        let none = reads(0, 0);
+        let none = reads(0, None, 0);
         assert!(
             none.iter().all(|sprite| sprite.src != bare_src),
             "no part won: the crown draws under no name and at no place"
@@ -2825,7 +2871,7 @@ mod tests {
         // second frame of `crown.seq` is the crown with a jewel, the
         // first is the crown with nothing in it, and the first is what no
         // code draws on its own.
-        let won = reads(1, 0);
+        let won = reads(1, Some(0), 0);
         let drawn: Vec<&Sprite> = won.iter().filter(|sprite| sprite.src == part_src).collect();
         assert_eq!(drawn.len(), 1, "the crown draws exactly once, with its first part");
         // AND IT STANDS IN THE MIDDLE OF THE SCREEN: the centre of the
@@ -2851,11 +2897,40 @@ mod tests {
         // on, the same crown draws the frame without it — the two
         // pictures the art holds, alternating, never both at once.
         // ("restored crown part should blinking", same hour.)
-        let flashed = reads(1, CROWN_BLINK_TICKS);
+        let flashed = reads(1, Some(0), CROWN_BLINK_TICKS);
         let now: Vec<&Sprite> = flashed.iter().filter(|sprite| sprite.src == bare_src).collect();
         assert_eq!(now.len(), 1, "half a cycle on: the crown draws without the part");
         assert_eq!(now[0].dst, drawn[0].dst, "in the same place, the same size");
         assert!(flashed.iter().all(|sprite| sprite.src != part_src), "never both frames at once");
+        // AND THE SHOW ENDS. It is the picture of a part JUST won, not a
+        // banner the run carries: it stands for `CROWN_SHOW_TICKS` from the
+        // step that part was won at, and then nothing draws it — under
+        // either frame, at either place ("should dissapear after while, now
+        // not disapearing", at the cooked `hud/korona.png` itself,
+        // 2026-12-08). The step is the one the win itself records
+        // (`World::crown_won_at`), so no reader has to be told twice.
+        let last = reads(1, Some(0), CROWN_SHOW_TICKS - 1);
+        assert!(
+            last.iter().any(|sprite| sprite.src == part_src || sprite.src == bare_src),
+            "the show stands to its last step"
+        );
+        let gone = reads(1, Some(0), CROWN_SHOW_TICKS);
+        assert!(
+            gone.iter().all(|sprite| sprite.src != part_src && sprite.src != bare_src),
+            "a while later the crown is gone; the belt keeps no counter of its own and this adds none"
+        );
+        // A LATER PART WON ARMS THE SAME SHOW — one rule for every ask, a
+        // level's own `AC_SHOW_CROWN` word or a stage's end alike.
+        let again = reads(2, Some(CROWN_SHOW_TICKS + 40), CROWN_SHOW_TICKS + 40);
+        assert!(
+            again.iter().any(|sprite| sprite.src == part_src || sprite.src == bare_src),
+            "the second part stands, from its own step"
+        );
+        let over = reads(2, Some(CROWN_SHOW_TICKS + 40), CROWN_SHOW_TICKS + 40 + CROWN_SHOW_TICKS);
+        assert!(
+            over.iter().all(|sprite| sprite.src != part_src && sprite.src != bare_src),
+            "and ends the same length later"
+        );
     }
 
     /// The launch's `hud_scale` IS the belt's share of the screen:
@@ -2874,14 +2949,14 @@ mod tests {
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &a_belt_reading(ENERGY_AT_START, ENERGY_AT_START, 5),
             config::DEFAULT_HUD_SCALE,
         );
         let big = hud_sprites(
             &inv,
             &level,
             &camera,
-            &HudReading { energy: ENERGY_AT_START, full: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            &a_belt_reading(ENERGY_AT_START, ENERGY_AT_START, 5),
             config::DEFAULT_HUD_SCALE * 2.0,
         );
         assert_eq!(base.len(), big.len(), "the same belt, only bigger");

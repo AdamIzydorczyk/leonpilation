@@ -594,6 +594,18 @@ pub struct Creature {
     /// levelled remainder flies in `A_RUN1`. Set at the walk's
     /// level-off, cleared by every pass draw.
     eagle_levelled: bool,
+    /// The line THIS pass aims at: the balloon's line as it stood the
+    /// frame the bird appeared at its corner, held for the whole pass.
+    /// `None` while no pass is aimed — cleared by every pass draw and at
+    /// the appearance, taken by the walk on the first step after it (the
+    /// only party that knows where the balloon stands). The target is
+    /// TAKEN, not followed: the bird aims at the balloon it was shown,
+    /// not at the one running across its sky (the user, 2026-12-08:
+    /// "eagle/orzel should targeting lion when appears on screen and not
+    /// following him whole time"). CITED, NOT DROPPED: the tenth word's
+    /// "should attack at an angle and then fly horizontally to the left"
+    /// is the shape and stands; what moves is WHEN the line is read.
+    eagle_target_line: Option<f32>,
     /// The flock stream's wait, seconds: how long this generator's bird
     /// sits out of sight behind the view's right edge before it flies in
     /// again. `0.0` means the bird is flying — its own pass, in the
@@ -1129,6 +1141,7 @@ impl Creature {
             eagle_hunt,
             eagle_swooping: false,
             eagle_levelled: false,
+            eagle_target_line: None,
             flock_wait: 0.0,
             flock_line: spawn.1,
             unstreamed: oneway_west,
@@ -2505,7 +2518,17 @@ impl Creature {
             // superseded, and cited where the pass is drawn. The
             // level-off holds for the rest of the pass: one angle and
             // one exit per pass, not a chase of the balloon.
-            let to_line = lion.1 - self.foot_line;
+            if self.eagle_swooping && self.eagle_target_line.is_none() {
+                // THE AIM IS TAKEN AT THE APPEARANCE, ONCE. This is the
+                // first step of a pass whose bird has just shown at the
+                // picture's corner (`keep_the_flock_in_the_view` cleared
+                // the aim there), and the line it levels out at is the
+                // balloon's line AT THAT FRAME — the hunt is a line
+                // flown at what the player was shown, not a chase of the
+                // balloon across the rest of the pass.
+                self.eagle_target_line = Some(lion.1);
+            }
+            let to_line = self.eagle_target_line.unwrap_or(lion.1) - self.foot_line;
             if !self.eagle_swooping {
                 self.speed_down = 0.0;
             } else if to_line.abs() <= EAGLE_LEVEL_AT {
@@ -2762,10 +2785,14 @@ fn draw_the_next_pass(creature: &mut Creature, props: &Tunables, draw: &mut Floc
 /// bird APPEARS at its corner only when the wait runs out (the
 /// twenty-second word: "its appears for moment animation is executed
 /// in place" was the wait parked visibly AT the corner). The line it
-/// flies UP is settled by the walk: it levels out as its pass REACHES
-/// the balloon's line — "should attack at an angle and then fly
-/// horizontally to the left", the same tenth-word sentence, which
-/// stands as the shape itself.
+/// flies UP is aimed ONCE: at the balloon's line AS IT STOOD the frame the
+/// bird appeared at its corner — `Creature::eagle_target_line`, taken by the
+/// walk on that frame and held to it for the rest of the pass (the user,
+/// 2026-12-08: "eagle/orzel should targeting lion when appears on screen and
+/// not following him whole time"). CITED, NOT DROPPED: "should attack at an
+/// angle and then fly horizontally to the left", the same tenth-word
+/// sentence, stands unchanged as the shape itself; what moved is WHEN the
+/// line is read.
 ///
 /// AND THE PICTURE IS THE TWO PHASES THE RECORD'S OWN SHEETS NAME
 /// (the twenty-fifth word, with `gptak_ra_orzel2` and
@@ -2789,6 +2816,7 @@ fn draw_the_eagles_pass(creature: &mut Creature, view: (f32, f32, f32, f32), pro
     creature.flock_line = (bottom - EAGLE_CORNER_INSET).clamp(band_low, band_high);
     creature.foot_line = creature.flock_line;
     creature.eagle_levelled = false;
+    creature.eagle_target_line = None;
 }
 
 /// One bird of the flock, one frame of the stream: its sky re-pointed
@@ -2887,6 +2915,7 @@ fn stream_one_flock_bird(
                 creature.foot_line = creature.flock_line;
                 creature.eagle_swooping = true;
                 creature.eagle_levelled = false;
+                creature.eagle_target_line = None;
                 log::debug!(
                     "actor {} enters its hunt at the bottom corner; its walk \
                      flies the diagonal in its angled `A_RUN` and turns to \

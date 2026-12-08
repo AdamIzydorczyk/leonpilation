@@ -1701,7 +1701,7 @@ fn the_levels_own_lava_hands_its_ride_to_the_player() {
         // The caller's half of the law as the frame loop asks it: the line
         // is said every tick, and the level drives the ride up to it —
         // which is why this loop holds nothing at first.
-        lion.tell_of_his_free_flight(Some(line));
+        lion.tell_of_his_free_flight(Some(line), None);
         let was_driven = lion.ride_driven();
         lion.step(&StepInput::default(), &ground, 29_100.0);
         if was_driven && lion.centre >= line {
@@ -1714,7 +1714,7 @@ fn the_levels_own_lava_hands_its_ride_to_the_player() {
     }
     assert!(driven_past > 0, "the driven ride reaches the level's own lava line");
     for _ in 0..2 {
-        lion.tell_of_his_free_flight(Some(line));
+        lion.tell_of_his_free_flight(Some(line), None);
         lion.step(&StepInput::default(), &ground, 29_100.0);
     }
     assert!(
@@ -1732,6 +1732,57 @@ fn the_levels_own_lava_hands_its_ride_to_the_player() {
         lion.centre - before > 150.0,
         "a held forward key is still worth the drive across the band: {} px in 2 s",
         lion.centre - before
+    );
+}
+
+/// THE LEVEL TAKES ITS OWN DRIVE BACK AT THE END OF ITS LAVA (the user,
+/// 2026-12-08: "next auto camera move should back after end of vulcanos
+/// with lava (vulcanos after boss fight)"). The two lines are the two ends
+/// of the ground RAN.01's `dngani_lawa` columns stand on — x=13 290 and
+/// x=15 575, both read off the level's own placements at the load
+/// (`world::level_records`) — and the ride is the player's only BETWEEN
+/// them. CITED, NOT DROPPED: the two words of the same day that ended the
+/// drive ("before volcanos with lava segment autoscroll level should stop",
+/// "since achive stage with volcanos throving lava auto camera move should
+/// be stopped and camera should follow controled baloon") both stand for
+/// that band and stand unchanged; this is its far end, and the test above
+/// its near one.
+#[test]
+fn the_level_takes_its_drive_back_at_the_end_of_its_own_lava() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 399), pt(28_880, 399)]], 400.0);
+    let (from, until) = (13_290.0, 15_575.0);
+    let mut lion = Lion::new(15_400.0, 156.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    for _ in 0..10 {
+        // The caller's half, as the frame loop asks it: both ends, every tick.
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert!(lion.centre < until, "…and he is still inside the level's own band: {}", lion.centre);
+    assert!(
+        !lion.ride_driven() && lion.ride_drive().is_none(),
+        "between the two ends of its lava the level keeps no pace: the ride is the player's"
+    );
+    // Past the last column: the same ride, driven by its own record again.
+    let held = StepInput { push: 1, dir: 1, ..StepInput::default() };
+    for _ in 0..600 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&held, &ground, 29_100.0);
+        if lion.centre >= until {
+            break;
+        }
+    }
+    assert!(lion.centre >= until, "the player's own key carries him past the level's last lava column");
+    for _ in 0..2 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert!(lion.ride_driven(), "past its own lava the level drives this ride again");
+    assert_eq!(
+        lion.ride_drive().map(|(pace, _)| pace),
+        Some(90.0),
+        "…at `[A_RIGHT_WUL]`'s own cap, which is the pace the view runs at"
     );
 }
 

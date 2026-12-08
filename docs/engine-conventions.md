@@ -730,9 +730,10 @@ RAN.01's flock is named apart by its art — `orzel.mov`, arriving as the
 sheets `gptak_ra_orzel1` and `_orzel2` — and the two sheets draw the
 answer: the hunt is a diagonal CLIMB into the level — up from the
 bottom corner at `EAGLE_SWOOP_SLOPE`, the angle its own flight rows
-draw — until it crosses the balloon's foot line, where it levels off
-(`EAGLE_LEVEL_AT`, level AT the crossing) and flies horizontally WEST
-out of the picture. It is asked from the animal's art (`anim.sheet`
+draw — until it crosses the line it was AIMED at, where it levels off
+(`EAGLE_LEVEL_AT`, level AT the crossing; what that line IS, and when it
+is read, is §THE HUNT IS AIMED AT THE BALLOON IT WAS SHOWN, below) and
+flies horizontally WEST out of the picture. It is asked from the animal's art (`anim.sheet`
 contains `orzel`), never from a kind list,
 so no other bird's flight changes and a level that names no eagle has no
 eagle. Its strike is a FLY-THROUGH: the eagle does not stop for its
@@ -791,6 +792,22 @@ slope ask: which phase the pass is on IS the state. (Pinned by
 `creatures::tests::the_orzel_wears_its_angled_art_on_the_diagonal_and_-
 its_straight_art_on_the_level` and the corner test's bottom-corner
 assert.)
+
+THE HUNT IS AIMED AT THE BALLOON IT WAS SHOWN, NOT THE ONE IT COULD
+CHASE (the user, 2026-12-08: "eagle/orzel should targeting lion when
+appears on screen and not following him whole time"). The line a pass
+levels out at is taken ONCE, on the frame the bird appears at its corner
+— `Creature::eagle_target_line`, cleared by the stream at that entry and
+by every pass draw, and taken by the walk on its first step after, since
+the walk is the party that knows where the balloon stands. The rest of
+the pass is flown at that line: a balloon that climbs away over the
+seconds the diagonal takes is not followed up, and one that drops is not
+followed down. CITED, NOT DROPPED: the tenth word's "should attack at an
+angle and then fly horizontally to the left" is the SHAPE of the pass and
+stands unchanged; what moved is WHEN the line is read. (Pinned by
+`creatures::tests::the_orzel_aims_at_the_line_it_was_shown_not_at_the_-
+one_beyond_it`, and the corner test, which asks the same pass against a
+balloon that holds its line.)
 
 THE LEVEL'S OWN BIRD SITS ITS STONE IN THE MIDDLE OF ITS LEVEL'S
 VOLCANOES. A bird of the `SEP` class that no generator authored a strip
@@ -1001,22 +1018,45 @@ ground"):
    untouched (2026-12-07: "volcanos should be solid"): those are the
    volcano machines and the painted faces, asked elsewhere, and not one of
    these four rows;
- * **the drive ends where the level's own lava begins**, and in any case
-   before the arena's claim arms: `world::level_records` reads the west end
-   of the ground the level's burning-element volcanoes stand on (RAN.01's
-   first `dngani_lawa` column, x=13 290 — the level's own record, not a
-   number of this engine's) and `lion::ride_fly` leaves the ride to the
-   player's four keys from there: nothing-held no longer asks
-   `[A_RIGHT_WUL]`, `Lion::ride_drive` answers `None`, and the picture has
-   one thing to follow (the user, 2026-12-08, twice: "before volcanos with
-   lava segment autoscroll level should stop", and, refusing a first reading
-   that stopped only the view's pace while the balloon stayed driven,
-   "camera still autoscroll on vulcanos with lava segment"). CITED, NOT
-   DROPPED: `[A_RIGHT_WUL]` and its `T=90` run unchanged for every key the
-   player holds, and a held forward key is worth the drive
-   (`lion::RIDE_FORWARD_BOOST_PX`), so the band is crossed at the record's
-   own pace by the player instead of at the level's pace for him. A level
-   that throws no lava drives its whole sky, as it always did.
+ * **the level's own lava spans the stretch its ride is the player's**: the
+   drive ends where that ground begins and starts again past its end.
+   `world::level_records` reads the TWO ends of the ground the level's
+   burning-element volcanoes stand on (RAN.01's first `dngani_lawa` column,
+   x=13 290, and its last, x=15 575 — the level's own records, not numbers
+   of this engine's) and `lion::Lion::whose_hands_his_ride_is_in` puts the
+   ride in the player's hands between those two lines and back in the
+   level's outside them: inside, nothing-held asks no `[A_RIGHT_WUL]`,
+   `Lion::ride_drive` answers `None`, and the picture has one thing to
+   follow; past the last column the record's pace runs again (the user,
+   2026-12-08, three times: "before volcanos with lava segment autoscroll
+   level should stop", then, refusing a first reading that stopped only the
+   view's pace while the balloon stayed driven, "camera still autoscroll on
+   vulcanos with lava segment", and for the far end "next auto camera move
+   should back after end of vulcanos with lava (vulcanos after boss
+   fight)"). One answer for every ride of such a level: the ride its own
+   opening starts and the ride the lion's chain boards after his stage are
+   placed by the same two lines, because the lines are about the level's
+   ground, not about who boarded. CITED, NOT DROPPED: `[A_RIGHT_WUL]` and
+   its `T=90` run unchanged for every key the player holds, and a held
+   forward key is worth the drive (`lion::RIDE_FORWARD_BOOST_PX`), so the
+   band is crossed at the record's own pace by the player instead of at the
+   level's pace for him. A level that throws no lava drives its whole sky,
+   as it always did; a level whose lava stands in one column hands its sky
+   to the player and never takes it back, which is the same sky as a band
+   that runs to the level's edge.
+ * **the view that follows him inside that stretch gives no ground back**:
+   the frame loop asks the ride's own reading — `Lion::stands_in_his_levels_lava`,
+   the same two lines once, so the picture and the balloon cannot disagree
+   about where the band is — and names `follow::FollowCam::keep_his_ground`
+   with the answer; while it holds, the view's left edge may stand still or run
+   east and never runs west — the picture does not slide back over ground the
+   ride has already crossed (the user, 2026-12-08, of exactly that segment:
+   "control with camera following (without auto moving) should start on
+   begining of vulcano with erupting lava (where is crown checkpoint) …
+   camera that following character shouldnt allow move camera back"). Named,
+   never general: a view that is not told follows both ways, which is what
+   every level's foot work does, and both halves are pinned by
+   `follow::tests::a_view_that_holds_its_ground_never_runs_west`.
  * **the drive ends where the arena's claim arms**: `Lion::ride_drive`
    says `None` once the arena holds the ride — which is the moment the
    ride flies over his plate, i.e. at the plate's WEST END (RAN.01:
@@ -1675,7 +1715,10 @@ DROPPED: this stage's first word closed the ride's `K_FWD`/`K_BKWD` gates
 controlling up and down" — and the forward half of that word stands
 untouched: nothing held IS `[A_RIGHT_WUL]`, the engine asks it, and its
 numbers are the record's. What moved is WHO carries the forward pace.
-While a ride the LEVEL opened is flying, `Lion::ride_drive` says the pace
+While a level's ride flies outside the stretch its own lava spans — the
+band's two lines, and who is handed the ride between them, are §THE ARENA
+IS THE PLATE THE LEVEL LAID UNDER HIS STONE — `Lion::ride_drive` says the
+pace
 its own record caps the drive at (RAN's 90 px/s, `[A_RIGHT_WUL]`'s `T`)
 and whether the LEVEL is holding the ride — a drive asked and answered
 with no forward speed, which is a ride against a face of its own painted
@@ -1707,10 +1750,13 @@ balloon and the steered one. The one
 thing the view stops for is a ride the LEVEL holds, where it comes to him
 and goes no further and nobody is pushed through the rock — the accepted
 picture of the first tree (`ran-01-sky`: the drive stops at x≈1 745,
-"ride stops couse blocks on tree and that is ok"). A ride a CROWN called
-keeps the ordinary follow: the player's keys run it, so the view follows
-him as it does on foot, and `ride_drive` says `None` for it — and a ride
-the ARENA has taken says `None` too, at its beginning line, which is the
+"ride stops couse blocks on tree and that is ok"). Inside the volcano
+band a ride is the player's whoever called it, crown or chain, and then
+`ride_drive` says `None`: the view follows him as it does on foot — under
+the band's no-ground-back ask above — and nothing is pushed. Outside that
+band the same ride is the level's again, its record's pace running, and
+that is the case this paragraph's push law is about. A ride the ARENA has
+taken says `None` too, at its beginning line, which is the
 thirteenth word's "camera should follow controled baloon". Because the
 level's drive and the player's forward key raise the SAME record state,
 the arithmetic of the key was the level's too — and the fifteenth word

@@ -882,13 +882,14 @@ impl Game {
         // in the middle of the lava volcanoes, the character should get
         // out of the balloon"). Asked before the animals are stepped, so
         // his fight runs this tick.
-        // …and where this level's own drive stops: the west end of the
-        // ground its lava-throwing volcanoes stand on, read at the load
-        // (`world::level_records`). Said every tick beside the arena for
-        // the same reason — a level's placements are not a thing the body
-        // carries — and from that line the view has one thing to look at:
-        // the balloon the player is steering.
-        lion.tell_of_his_free_flight(self.world.free_flight_from);
+        // …and where this level's own drive stops and where it starts again:
+        // the two ends of the ground its lava-throwing volcanoes stand on,
+        // read at the load (`world::level_records`). Said every tick beside
+        // the arena for the same reason — a level's placements are not a
+        // thing the body carries — and from the first of those lines the
+        // view has one thing to look at: the balloon the player is
+        // steering; past the second the level's own pace runs again.
+        lion.tell_of_his_free_flight(self.world.free_flight_from, self.world.driven_again_from);
         answer_the_ground_the_levels_bird_waits_on(
             lion,
             &mut self.world.creatures,
@@ -1131,6 +1132,8 @@ impl Game {
                 left_behind: &mut self.world.left_behind,
                 level_change_asked: &mut self.world.level_change_asked,
                 crown_parts: &mut self.world.crown_parts,
+                crown_won_at: &mut self.world.crown_won_at,
+                phys_steps: self.phys_steps,
                 lives: &mut self.world.lives,
                 checkpoint: &mut self.world.checkpoint,
                 departure_ticks: self.world.departure_ticks,
@@ -1414,6 +1417,21 @@ impl Game {
         // ground is not carried anywhere. (The user, 2026-12-07, and the
         // law is `follow::RIDE_CARRY_VIEW`.)
         camera.set_levels_drive(lion.ride_drive());
+        // …AND BETWEEN THOSE TWO LINES THE PICTURE IS THE PLAYER'S OWN. The
+        // level's lava spans a band of ground, and its ends are the two
+        // lines its ride changes hands at: from the west end the drive is
+        // off and the view has one thing to look at — this balloon, or the
+        // lion standing on the plate the level set him down by — and past
+        // the east end the level drives again, above. Between them the view
+        // follows him and gives no ground back: it never runs west over
+        // ground he has already crossed (the user, 2026-12-08, of exactly
+        // that segment: "control with camera following (without auto moving)
+        // should start on begining of vulcano with erupting lava (where is
+        // crown checkpoint) … camera that following character shouldnt allow
+        // move camera back"). Named, not general: outside that band, and in
+        // every level that places no lava, this view follows both ways, as
+        // its own foot work has always done.
+        camera.keep_his_ground(lion.stands_in_his_levels_lava().unwrap_or(false));
         camera.update(sim_dt, lion.centre, lion.foot_line, lion.speed_across, look, world_width, world_height);
         // THE RIDE IS NOT LEFT BEHIND BY THE VIEW, AND IT IS NOT PINNED
         // TO IT EITHER (the user, 2026-12-07: "it shouldn't be possible to

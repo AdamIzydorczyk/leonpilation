@@ -439,6 +439,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "present.CROWN_BLINK_TICKS",
         "the won crown part's flash, counted in that same beat (4 of them): the belt's crown art carries no rows, so no record gives it a pace, and this engine keeps one blink clock",
     ),
+    (
+        "present.CROWN_SHOW_TICKS",
+        "how long that flash is SHOWN, counted from the same clock it is built on: the crown art carries no rows and no record gives the show a length, so this engine keeps one, and it is one length for every ask",
+    ),
     ("playback.HELD_MS", "a safety clamp on a stretched hold, not a pace"),
     // Units and derived scales: one number, one owner; a second
     // name would be a second source for one number.

@@ -674,6 +674,8 @@ fn asked_at_the_face(level: &LevelAssets, across: f32) -> (bool, f32) {
     let mut hidden = Vec::new();
     let mut left_behind = Vec::new();
     let mut crown_parts = 0;
+    // The same ledger's other half: where a won part's picture was armed.
+    let mut crown_won_at = None;
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
@@ -697,6 +699,8 @@ fn asked_at_the_face(level: &LevelAssets, across: f32) -> (bool, f32) {
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
         crown_parts: &mut crown_parts,
+        crown_won_at: &mut crown_won_at,
+        phys_steps: 0,
         lives: &mut lives,
         checkpoint: &mut checkpoint,
         departure_ticks: 0,
@@ -760,6 +764,8 @@ fn ask_this_class_of_ground(
     let mut left_behind = Vec::new();
     let mut asked = false;
     let mut crown_parts = 0;
+    // The same ledger's other half: where a won part's picture was armed.
+    let mut crown_won_at = None;
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
@@ -787,6 +793,8 @@ fn ask_this_class_of_ground(
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
         crown_parts: &mut crown_parts,
+        crown_won_at: &mut crown_won_at,
+        phys_steps: 0,
         lives: &mut lives,
         checkpoint: &mut checkpoint,
         departure_ticks: 0,
@@ -896,6 +904,8 @@ fn only_the_painted_faces(level: &LevelAssets, lion: &mut Lion, walls: &[crate::
     let mut left_behind = Vec::new();
     let mut asked = false;
     let mut crown_parts = 0;
+    // The same ledger's other half: where a won part's picture was armed.
+    let mut crown_won_at = None;
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
@@ -919,6 +929,8 @@ fn only_the_painted_faces(level: &LevelAssets, lion: &mut Lion, walls: &[crate::
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
         crown_parts: &mut crown_parts,
+        crown_won_at: &mut crown_won_at,
+        phys_steps: 0,
         lives: &mut lives,
         checkpoint: &mut checkpoint,
         departure_ticks: 0,
@@ -1339,6 +1351,8 @@ fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
     let mut hidden = Vec::new();
     let mut left_behind = Vec::new();
     let mut crown_parts = 0;
+    // The same ledger's other half: where a won part's picture was armed.
+    let mut crown_won_at = None;
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
@@ -1365,6 +1379,8 @@ fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
                 left_behind: &mut left_behind,
                 level_change_asked: &mut asked,
                 crown_parts: &mut crown_parts,
+                crown_won_at: &mut crown_won_at,
+                phys_steps: 0,
                 lives: &mut lives,
                 checkpoint: &mut checkpoint,
                 departure_ticks: 0,
@@ -1444,6 +1460,8 @@ fn asked_about_them(
     let mut left_behind = Vec::new();
     let mut asked = false;
     let mut crown_parts = 0;
+    // The same ledger's other half: where a won part's picture was armed.
+    let mut crown_won_at = None;
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
@@ -1467,6 +1485,8 @@ fn asked_about_them(
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
         crown_parts: &mut crown_parts,
+        crown_won_at: &mut crown_won_at,
+        phys_steps: 0,
         lives: &mut lives,
         checkpoint: &mut checkpoint,
         departure_ticks: 0,
@@ -1525,6 +1545,8 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
         let mut left_behind = Vec::new();
         let mut asked = false;
         let mut crown_parts = 0;
+        // The same ledger's other half: where a won part's picture was armed.
+        let mut crown_won_at = None;
         let mut lives = 5;
         let mut checkpoint = (0.0, 0.0);
         let quiet = sound::Sound::default();
@@ -1548,6 +1570,8 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
             left_behind: &mut left_behind,
             level_change_asked: &mut asked,
             crown_parts: &mut crown_parts,
+            crown_won_at: &mut crown_won_at,
+            phys_steps: 0,
             lives: &mut lives,
             checkpoint: &mut checkpoint,
             departure_ticks: 0,
@@ -1792,6 +1816,8 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
     let mut hidden = Vec::new();
     let mut left_behind = Vec::new();
     let mut crown_parts = 0;
+    // The same ledger's other half: where a won part's picture was armed.
+    let mut crown_won_at = None;
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
@@ -1817,6 +1843,8 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
                 left_behind: &mut left_behind,
                 level_change_asked: &mut asked,
                 crown_parts: &mut crown_parts,
+                crown_won_at: &mut crown_won_at,
+                phys_steps: 0,
                 lives: &mut lives,
                 checkpoint: &mut checkpoint,
                 departure_ticks: 0,
@@ -1871,6 +1899,8 @@ fn asked_at_the_crown(level: &LevelAssets, at_across: i32, at_line: i32) -> (u32
     let mut left_behind = Vec::new();
     let mut asked = false;
     let mut crown_parts = 0;
+    // The same ledger's other half: where a won part's picture was armed.
+    let mut crown_won_at = None;
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
@@ -1894,6 +1924,8 @@ fn asked_at_the_crown(level: &LevelAssets, at_across: i32, at_line: i32) -> (u32
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
         crown_parts: &mut crown_parts,
+        crown_won_at: &mut crown_won_at,
+        phys_steps: 0,
         lives: &mut lives,
         checkpoint: &mut checkpoint,
         departure_ticks: 0,
@@ -1953,9 +1985,10 @@ fn the_stage_of_the_levels_own_bird_pays_the_part_the_interface_shows() {
     // stage's end, and no meet is part of it.
     let mut lion = Lion::new(2_000.0, 156.0, props);
     let lion_position = (lion.centre, lion.foot_line);
-    let mut parts = 0;
-    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut parts, None, None);
-    assert_eq!(parts, 0, "while his stage runs nothing has been won");
+    let mut ledger = CrownLedger::asked_at(400);
+    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut ledger, None, None);
+    assert_eq!(ledger.parts, 0, "while his stage runs nothing has been won");
+    assert_eq!(ledger.won_at, None, "…and no crown picture is armed at the level's own bird while his stage runs");
     let mut ticks = 0;
     while !creatures[0].leaving_his_fight() {
         creatures[0].step(PHYS_DT, &terrain, lion_position, LionStance::Standing, world_height);
@@ -1967,14 +2000,38 @@ fn the_stage_of_the_levels_own_bird_pays_the_part_the_interface_shows() {
         "the authored machine flies him out after {} s of his own rows",
         f64::from(ticks) as f32 * PHYS_DT
     );
-    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut parts, None, None);
+    ledger.asked_at = 900;
+    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut ledger, None, None);
     assert_eq!(
-        parts, 1,
+        ledger.parts, 1,
         "the bird flying out restores one part of the level's crown — the picture the interface stands at the middle of the view"
     );
-    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut parts, None, None);
-    assert_eq!(parts, 1, "…and once: one stage, one part");
+    assert_eq!(ledger.won_at, Some(900), "…and the win arms that picture on its own step");
+    ledger.asked_at = 1_200;
+    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut ledger, None, None);
+    assert_eq!(ledger.parts, 1, "…and once: one stage, one part");
+    assert_eq!(ledger.won_at, Some(900), "…and one show: a later pass over the same stage re-arms nothing");
     assert_eq!((lion.centre, lion.foot_line), lion_position, "and none of it asked a thing of the lion");
+}
+
+/// THE LEDGER A TEST HOLDS while it asks the crown pass: the parts the run
+/// has won, the step the last of them was won at, and the step its next ask
+/// is made at. The engine keeps the first two as one ledger
+/// (`World::crown_parts`, `World::crown_won_at`: the count is what the
+/// interface draws, the step is what ends its picture), so a test holds them
+/// the same way, and the third is the clock it asks at.
+#[derive(Default)]
+struct CrownLedger {
+    parts: u32,
+    won_at: Option<u64>,
+    asked_at: u64,
+}
+
+impl CrownLedger {
+    /// A fresh ledger for an ask made at `step`: nothing won, nothing armed.
+    fn asked_at(step: u64) -> Self {
+        Self { parts: 0, won_at: None, asked_at: step }
+    }
 }
 
 /// Asks the crown pass with the crowns and animals the test holds; the
@@ -1986,10 +2043,11 @@ fn crown_pass_asked(
     crowns: &mut Vec<crate::entities::Crown>,
     creatures: &mut Vec<Creature>,
     lion: &mut Lion,
-    crown_parts: &mut u32,
+    ledger: &mut CrownLedger,
     ride: Option<&lion::BalloonRide>,
     mount: Option<usize>,
 ) {
+    let (crown_parts, crown_won_at, step) = (&mut ledger.parts, &mut ledger.won_at, ledger.asked_at);
     let mut balloons = Vec::new();
     let mut surprises = Vec::new();
     let mut draw = Draw::new(None, Some(0));
@@ -2023,6 +2081,8 @@ fn crown_pass_asked(
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
         crown_parts,
+        crown_won_at,
+        phys_steps: step,
         lives: &mut lives,
         checkpoint: &mut checkpoint,
         departure_ticks: 0,
@@ -2102,13 +2162,15 @@ fn the_end_of_his_stage_asks_him_back_to_his_own_balloon() {
         lion.step(&lion::StepInput::default(), &terrain, manifest.level.world_size.width as f32);
     }
     assert!(lion.grounded(), "stood on the level's own plate, the only ground his chain answers from");
-    let mut parts = 0;
-    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut parts, Some(&kit), Some(mount));
+    let mut ledger = CrownLedger::asked_at(40);
+    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut ledger, Some(&kit), Some(mount));
     assert!(
         !matches!(lion.action(), lion::Action::BalloonWear),
         "while his stage waits nothing has ended, and no ride is asked: {:?}",
         lion.action()
     );
+    assert_eq!(ledger.parts, 0, "…and no part is held, so nothing stands at the middle of the view");
+    assert_eq!(ledger.won_at, None, "…and no show is armed");
 
     // AT the crown itself, with the stage only waiting: the checkpoint is
     // met and marked, and still no balloon is asked.
@@ -2118,8 +2180,11 @@ fn the_end_of_his_stage_asks_him_back_to_his_own_balloon() {
         at_the_crown.step(&lion::StepInput::default(), &terrain, manifest.level.world_size.width as f32);
     }
     assert!(at_the_crown.grounded(), "at the crown the level placed on that plate");
-    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut at_the_crown, &mut parts, Some(&kit), Some(mount));
+    ledger.asked_at = 60;
+    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut at_the_crown, &mut ledger, Some(&kit), Some(mount));
     assert!(crowns.iter().any(|crown| crown.centre == 14_520.0 && crown.turned), "the crown stood there and was met");
+    assert_eq!(ledger.parts, 0, "…and the meet paid nothing: no part, no picture");
+    assert_eq!(ledger.won_at, None, "…and armed no show");
     assert!(
         !matches!(at_the_crown.action(), lion::Action::BalloonWear),
         "…and the fight held the ground: no balloon at the set-down: {:?}",
@@ -2135,8 +2200,10 @@ fn the_end_of_his_stage_asks_him_back_to_his_own_balloon() {
         ticks += 1;
         assert!(ticks < 3_000, "his own records must bring him to his leaving states");
     }
-    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut parts, Some(&kit), Some(mount));
-    assert_eq!(parts, 1, "the stage's END pays the part the interface stands at the middle of the view");
+    ledger.asked_at = 900;
+    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut lion, &mut ledger, Some(&kit), Some(mount));
+    assert_eq!(ledger.parts, 1, "the stage's END pays the part the interface stands at the middle of the view");
+    assert_eq!(ledger.won_at, Some(900), "…and that one payment arms the picture, on the step it was made");
     assert!(
         !matches!(lion.action(), lion::Action::BalloonWear),
         "…and the paid part is not itself an ask: he stands east of the crown, where nothing meets it, \
@@ -2151,13 +2218,15 @@ fn the_end_of_his_stage_asks_him_back_to_his_own_balloon() {
         at_the_crown.step(&lion::StepInput::default(), &terrain, manifest.level.world_size.width as f32);
     }
     assert!(at_the_crown.grounded(), "back at the crown the level placed on that plate");
-    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut at_the_crown, &mut parts, Some(&kit), Some(mount));
+    ledger.asked_at = 2_000;
+    crown_pass_asked(&level, &mut crowns, &mut creatures, &mut at_the_crown, &mut ledger, Some(&kit), Some(mount));
     assert!(
         matches!(at_the_crown.action(), lion::Action::BalloonWear),
         "the stage is over, so the meet asks his own record: the walk to his balloon and the track on: {:?}",
         at_the_crown.action()
     );
-    assert_eq!(parts, 1, "…and one part, still: one stage, one part");
+    assert_eq!(ledger.parts, 1, "…and one part, still: one stage, one part");
+    assert_eq!(ledger.won_at, Some(900), "…and one show, armed once: the meet that asks the balloon re-arms nothing");
 }
 
 /// THE MEET MARKS ITS CHECKPOINT AND PAYS NOTHING — not even the arena's
