@@ -1303,6 +1303,7 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
     let hidden = &mut *state.hidden;
     let sound = state.sound;
     let object_anims = &mut *state.object_anims;
+    let crown_parts = &mut *state.crown_parts;
     let held = state.inventory.selected();
     let objects = &level.manifest.objects;
     // Crowns. Their own record says a crown answers `K_GEN1` — the
@@ -1390,6 +1391,33 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
         }
         crown.turned = true;
         *checkpoint = (crown.centre, crown.foot_line);
+        // THE STAGE'S CROWN IS THAT STAGE'S PRIZE. A crown that stands in
+        // the arena of a bird whose own record writes a fight — RAN.01's
+        // centre, and nothing else in this repository — marks more than a
+        // checkpoint: the stage it belongs to restores a part of the
+        // level's crown, and the part it restored is what the interface
+        // then flashes (the user, 2026-12-08, on the same scene:
+        // "meantime on center appears crown with blinking restored crown
+        // part", and at the picture of the crown itself, "animation with
+        // that crown should appears in center of screen, similar like
+        // after defeat crocodile"). The picture they name is the one this
+        // game already has for a won part — `present::hud_sprites` stands
+        // the belt's crown part at the middle of the view and blinks the
+        // part that was just won — and that picture asks for a part, so
+        // the stage has to give one. A crown of any OTHER level stays the
+        // checkpoint it always was: there the level's own word is what
+        // asks for a part, ZARIA.02's crocodile writing `AC_SHOW_CROWN`
+        // on the first row of its `[A_DEAD]`, and no touch of a crown
+        // anywhere else counts.
+        if crown.waits_for.is_some() {
+            *crown_parts += 1;
+            log::info!(
+                "the crown at ({:.0},{:.0}) restores a part of the level's crown: the run has won \
+                 {crown_parts}, which is what the interface stands at the middle of the view",
+                crown.centre,
+                crown.foot_line
+            );
+        }
         // And the sound its placement authored: this level's `KORONA`
         // line writes `sample=18`, whose row is `korona.wav` — the file
         // is named for the thing, exactly as the placement is.

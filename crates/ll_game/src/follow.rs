@@ -94,6 +94,30 @@ pub const LEAD_FOLLOW_RATE: f32 = 1.2;
 /// so the carry is the same at any zoom.
 pub const RIDE_CARRY_VIEW: f32 = 120.0 / 640.0;
 
+/// How far inside the picture a ride the LEVEL drives may be STEERED
+/// back to — the share of the view's width the view's left edge will not
+/// let him pass (30 px of the 640-wide view it was framed on).
+///
+/// THE LAW, and the line the carry is measured against: the boundary
+/// above exists so the picture is never stopped by a balloon parking at
+/// its left edge, and it was read as a *place to keep him at* — which it
+/// still is when the level is the one holding the ride. It is not a place
+/// to PIN him at. The ride's own keys are the player's, forward and back
+/// both (the user, 2026-12-07 and again 2026-12-08: "control should give
+/// possibility move forward and back (still with auto move camera)") — so
+/// what the engine keeps is the picture's pace and the frame itself, not
+/// his x. Pressing back takes him to this line inside the frame and holds
+/// him no further; the view keeps running at the level's pace, exactly as
+/// the same word asks. The margin is a share, like every other framing
+/// number here — 30 px of the 640-wide picture the records' canvas is
+/// measured against — and it is chosen by measurement, not by a body's
+/// size: held at `ride_carry_line` (120/640) a back key gained 0 px in a
+/// held-back second, at this line the same key gains 90 px
+/// (`follow::tests::a_ride_the_level_drives_keeps_the_room_its_back_key_is_worth`).
+/// Near the edge is the point of it: the ride stays inside the frame, and
+/// the 30 px past this line are the player's own.
+pub const RIDE_BACK_EDGE_VIEW: f32 = 30.0 / 640.0;
+
 pub struct FollowCam {
     pub left: f32,
     pub top: f32,
@@ -240,6 +264,16 @@ impl FollowCam {
     /// stops at that, it does not push the ride through the rock.
     pub fn ride_carry_line(&self) -> f32 {
         self.left + self.view_width * self.tunables.ride_carry_view
+    }
+
+    /// The line a ride the level drives may be STEERED back to and no
+    /// further — the view's left edge plus its back margin (see
+    /// [`RIDE_BACK_EDGE_VIEW`], and [`Self::ride_carry_line`] for the
+    /// line it is carried at when the LEVEL is the one holding it). Asked
+    /// by the frame loop while a drive is running and the level is not
+    /// holding the ride.
+    pub fn ride_back_line(&self) -> f32 {
+        self.left + self.view_width * self.tunables.ride_back_edge_view
     }
 
     #[allow(clippy::unused_self)]
@@ -600,6 +634,48 @@ mod tests {
         assert!((stopped - 2_880.0).abs() <= 1.0, "the view comes to him and stops at him, never past: {stopped}");
         let settled_longer = run(0.0, 1.0, 5.0).0;
         assert!((stopped - settled_longer).abs() <= 1.0, "…and stays there: {stopped} against {settled_longer}");
+    }
+
+    /// THE BACK KEY IS WORTH THE ROOM ITS OWN LINE GIVES (the user,
+    /// 2026-12-08, on the balloon's controls: "control should give
+    /// possibility move forward and back (still with auto move camera)").
+    /// While the LEVEL drives the picture the ride may still be steered,
+    /// and the farthest back it may be steered is the view's left edge
+    /// plus the back margin — `ride_back_line`, 30 px of a 640 px view —
+    /// and NOT `ride_carry_line`, the line the level's own drive holds him
+    /// at, 120 px in. That second line is where the view is ready to
+    /// CARRY him, and a ride pinned to it answers no back key at all: it
+    /// is moved forward by the view as fast as its own drive can take it
+    /// back. That is what the word refused, and it is why the frame loop
+    /// asks `ride_back_line` while a drive runs. Held there the ride is
+    /// still whole inside the picture while the view keeps its pace.
+    #[test]
+    fn a_ride_the_level_drives_keeps_the_room_its_back_key_is_worth() {
+        let (dt, pace, world) = (1.0 / 60.0, 90.0, 28_880.0);
+        // The frame loop's own order: a drive is named, the ride moves at
+        // its cap under the back key, and then it is held at `line`.
+        let run = |line: fn(&FollowCam) -> f32, seconds: f32| -> (f32, f32) {
+            let mut cam = FollowCam::new(3_000.0, 300.0, 640.0, 360.0, world, 400.0, Tunables::default());
+            let mut centre = 3_400.0;
+            for _ in 0..(seconds / dt) as i64 {
+                centre -= pace * dt;
+                cam.set_levels_drive(Some((pace, false)));
+                cam.update(dt, centre, 300.0, -pace, 0, world, 400.0);
+                centre = centre.max(line(&cam));
+            }
+            (cam.left, centre)
+        };
+        let (view, at_back) = run(FollowCam::ride_back_line, 3.0);
+        let (_, at_carry) = run(FollowCam::ride_carry_line, 3.0);
+        let room = 640.0 * (RIDE_CARRY_VIEW - RIDE_BACK_EDGE_VIEW);
+        assert!(room > 80.0, "the two shares the engine states leave real room: {room} px");
+        assert!(
+            (at_carry - at_back - room).abs() < 1.0,
+            "the back key is worth {} px of world, not {}",
+            at_carry - at_back,
+            room
+        );
+        assert!(at_back >= view, "…and a ride at that line is still inside the picture: x={at_back} at view {view}");
     }
 
     #[test]

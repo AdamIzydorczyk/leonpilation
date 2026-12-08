@@ -351,20 +351,34 @@ and the picture slowed or stopped exactly when the ride did. (The user,
 be possible move baloon independly, and ballon moving shouldnt have
 influence on camera moving".)
 
-The rest of that word is the arithmetic of the two edges, both stated at
-[`RIDE_CARRY_VIEW`]: a ride that falls behind the picture is HELD at its
-left boundary — `world` sets his centre at `FollowCam::ride_carry_line`
-(a share of the picture, `ride_carry_view`, default 120/640), so parking
-a balloon at the left edge of the screen cannot stall the view, it is
-pushed — and the one thing the view DOES stop for is a ride the LEVEL is
-holding: a drive asked and answered with no forward speed is a ride
-against a face of its own painted ground, and there the view comes to him
-and goes no further and nobody is pushed through the rock. A ride that
+The rest of that word is the arithmetic of the two edges, both stated as a
+share of the picture. While the LEVEL drives a ride, the frame advances at
+the drive's own pace and the ride is kept from passing the picture's LEFT
+EDGE — `world` sets his centre at `FollowCam::ride_back_line` (the left
+edge plus `RIDE_BACK_EDGE_VIEW`, default 30/640), so parking a balloon at
+that edge cannot stall the view, it is carried, and the 30 px that are
+left are the player's own back key (the user, 2026-12-08: "control should
+give possibility move forward and back (still with auto move camera)";
+held at the other line below, the same key measured worth 0 px). The
+other line is `FollowCam::ride_carry_line` (the left edge plus
+`ride_carry_view`, default 120/640): the line the view comes to when the
+LEVEL is the one holding the ride — a drive asked and answered with no
+forward speed is a ride against a face of its own painted ground, and
+there the view comes to him, goes no further, and nobody is pushed through
+the rock. A ride that
 outruns the pace is followed, but only past the deadzone every other
 target is held inside, and the view is never pulled backwards for a ride.
+And a ride the ARENA has taken says it is not the level's drive at all
+(`Lion::ride_drive` → `None` from the moment the ride flies over that
+ground — its west end, the line the arena's claim arms at), so from that
+line the ordinary follow rules again and
+the picture follows the balloon — the thirteenth word's "auto camera move
+should be stopped and camera should follow controled baloon (with no
+possibility of go back)".
 The vertical axis keeps the followed path in every case: a balloon's
 climb and dive are the player's. Pinned by
-`follow::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_lags`;
+`follow::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_lags` and
+`follow::a_ride_the_level_drives_keeps_the_room_its_back_key_is_worth`;
 the ride's own side of the law — who raises which state, and what a key
 can do against the level's cap — is §THE RIDE STEERS FOUR WAYS AND THE
 VIEW KEEPS ITS OWN PACE in [Engine conventions](engine-conventions.md).

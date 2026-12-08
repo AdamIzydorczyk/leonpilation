@@ -74,6 +74,39 @@ pub const BOSS_BOMB_SECONDS: f32 = 2.0;
 pub const BOSS_STOP_PX: f32 = 350.0;
 
 /// How near the level's own bird an arena stands, px: inside this line a
+/// How far above the ground he was seated on the level's own bird holds
+/// his flight line, px: the thirteenth word's "boss should fly bit
+/// higher" (the user, 2026-12-08), stated because his own leaf does not
+/// state it and this engine will not pretend to read it there. CITED, NOT
+/// DROPPED: `SEP_RAN`'s take-off `[A_START_FLY]` writes `G=-50,-40` under
+/// a cap of `(40,10)` — an up force of 40 px/s² with his vertical speed
+/// capped at 10 px/s. The state is authored eight rows × 250 ms — 2 s of
+/// row time, which this engine feeds at `rows::TIME_FEED_SCALE` (4×), so it
+/// runs half a second of clock — and those numbers carry him 5 px off his
+/// rock. That is the whole of what his leaf says about height. His four
+/// circle states (`A_FLY_L/R`, cap `(90,10)`) write a force on x and NO
+/// force on y, which this engine reads as *hold here* (`run_his_state`), so
+/// what he holds is whatever line the rise reached — a line 5 px off his
+/// seat, in the middle of the picture. The line is therefore the engine's
+/// and not the record's: the 90 px is carried over that take-off state's
+/// own rows at the height divided by their length, and the number is this
+/// repository's own, asserted in the ±1 px block of
+/// `creatures::tests::the_levels_own_bird_fights_the_fight_his_own_leaf_writes`.
+/// The number is bounded by the picture, not by the level: at RAN.01 the arena's floor
+/// is y=339, the bird's rock tops at 237 and the level's own roof
+/// (`ran.suf`, `20,100,28800`) stands at y=100 — a body whose feet are at
+/// 147 with 100 px of picture above them is the highest line that stays
+/// whole in the view the arena gives (measured the day this was written).
+pub const BOSS_FLIGHT_LIFT_PX: f32 = 90.0;
+
+/// How near the level's own bird a lion stands, px: inside this line the
+/// level's centre `KORONA` belongs to that bird's stage and waits for the
+/// fight to end before it appears, and inside it a lion on foot is at his
+/// arena. RAN.01 is the whole case and it is what the number is measured
+/// against: the bird sits at x=14 800 and the level's centre crown stands
+/// 280 px west of him on the arena's own ground, while its other two
+/// crowns stand 2 040 px west (the sky checkpoint) and 1 300 px east, and
+/// both are plain checkpoints, untouched.
 pub const BOSS_ARENA_PX: f32 = 600.0;
 
 /// The fight one animal's OWN record writes — RAN.01's vulture, the
@@ -98,6 +131,11 @@ pub(super) struct FightScript {
     /// picture the animal draws and the state it runs are always the
     /// same rows.
     pub(super) stay: usize,
+    /// The rise itself — `[A_START_FLY]`, the state the rest state's
+    /// `K_GEN1` leads to. Named here because it is the one state of his
+    /// that CARRIES him: the line he ends his flight at is reached over
+    /// its rows and nothing else (`BOSS_FLIGHT_LIFT_PX`).
+    pub(super) rise: usize,
     /// The states the machine can run, each with what the record says
     /// of it: seconds its rows run, its signed forces and per-axis
     /// caps (the same reading of `F`/`T`/`G` a ride's states get), and
@@ -175,7 +213,7 @@ impl FightScript {
                 },
             );
         }
-        Some(Self { stay, states })
+        Some(Self { stay, rise, states })
     }
 }
 
@@ -191,6 +229,12 @@ pub(super) struct RunningFight {
     pub(super) left: f32,
     pub(super) fought: f32,
     pub(super) since_bomb: f32,
+    /// The line his feet end the rise at: where he was seated, less
+    /// `BOSS_FLIGHT_LIFT_PX`. Set once when his stage starts, and the
+    /// rise state's rows are the clock that carries him there
+    /// (`fly_his_body`); after that his circle states write no force on y
+    /// and hold it (`run_his_state`).
+    pub(super) lift_to: f32,
     gen1: bool,
     gen2: bool,
 }
@@ -259,8 +303,16 @@ impl Creature {
         };
         let rise = *rise;
         let seconds = script.states[&rise].seconds;
-        self.running_fight =
-            Some(RunningFight { state: rise, left: seconds, fought: 0.0, since_bomb: 0.0, gen1: false, gen2: false });
+        let lift_to = self.foot_line - self.props.boss_flight_lift_px;
+        self.running_fight = Some(RunningFight {
+            state: rise,
+            left: seconds,
+            fought: 0.0,
+            since_bomb: 0.0,
+            lift_to,
+            gen1: false,
+            gen2: false,
+        });
         true
     }
 
@@ -362,6 +414,17 @@ impl Creature {
         // state and the running machine are borrowed from that same
         // animal — and that borrow IS the law: the record's state moves
         // the body, never the body the state.
+        // THE RISE IS THE ONE STATE THAT CARRIES HIM. His circle states
+        // name no force on y and hold the line (`fly_his_body`'s law);
+        // the line they hold is the one the engine stated at his start
+        // (`RunningFight::lift_to`), and the climb to it is his own
+        // takeoff's rows — the height divided by their length, so he
+        // stands at it as their last row ends and his picture is rising
+        // all the way to it.
+        let lift_px = self.props.boss_flight_lift_px;
+        let carry = (fight.state == script.rise && self.foot_line > fight.lift_to)
+            .then(|| (fight.lift_to, lift_px / state.seconds.max(f32::EPSILON)));
+        let stage_ground = self.stage_ground;
         run_his_state(
             script,
             fight,
@@ -372,8 +435,10 @@ impl Creature {
                 centre: &mut self.centre,
                 foot_line: &mut self.foot_line,
                 facing: &mut self.facing,
+                stage_ground,
             },
             self.props.boss_fight_seconds,
+            carry,
             dt,
         );
         true
@@ -405,6 +470,12 @@ struct HisBody<'a> {
     centre: &'a mut f32,
     foot_line: &'a mut f32,
     facing: &'a mut Facing,
+    /// The two ends of the ground the level laid under this bird's stone,
+    /// or `None` when his level laid none: the line his stage does not
+    /// cross, said at the load by `level_build::seat_the_levels_own_bird`
+    /// and read back at `Creature::step_fight`. It belongs to the body
+    /// because it is a place, not a law of flight.
+    stage_ground: Option<(f32, f32)>,
 }
 
 /// One tick of a running stage: its clocks, the body under its state's own
@@ -415,12 +486,38 @@ fn run_his_state(
     state: &FightState,
     body: &mut HisBody<'_>,
     fight_seconds: f32,
+    carry: Option<(f32, f32)>,
     dt: f32,
 ) {
     fight.fought += dt;
     fight.since_bomb += dt;
     fight.left -= dt;
-    fly_his_body(state, body, dt);
+    fly_his_body(state, body, carry, dt);
+    // THE GROUND HIS LEVEL LAID UNDER HIM IS THE LINE HIS STAGE DOES NOT
+    // CROSS (the user, 2026-12-07, on where this stage belongs: "fight
+    // with sep should be in the middle of vulcans with lava"; and
+    // 2026-12-08, on what stops at that stage: "auto camera move should be
+    // stopped and camera should follow controled baloon"). His states' own
+    // legs — their `F`, their `T`, their row lengths, and the burst word
+    // that walks them — are what move him, and they are not changed here;
+    // what is bounded is the place, at the two ends of the polyline the
+    // level drew under his stone, because the circle's legs are not
+    // symmetric and a stage that is asked for 20 s of them walks the bird
+    // off his own arena (measured at the flight line's first day: 690 px
+    // west of the rock he was placed on, his bodies falling on ground that
+    // is no part of his stage). His LEAVING states are not held: the way
+    // off the arena is his record's own, and it ends out of the picture.
+    if !state.leaving
+        && let Some((west, east)) = body.stage_ground
+    {
+        if *body.centre < west {
+            *body.centre = west;
+            *body.speed_across = 0.0;
+        } else if *body.centre > east {
+            *body.centre = east;
+            *body.speed_across = 0.0;
+        }
+    }
     let Some(word) = his_word(fight, state, fight_seconds) else {
         return;
     };
@@ -436,7 +533,7 @@ fn run_his_state(
 
 /// The body under its state's own `F`/`T`/`G`, at the same row clock every
 /// other state in this game runs at.
-fn fly_his_body(state: &FightState, body: &mut HisBody<'_>, dt: f32) {
+fn fly_his_body(state: &FightState, body: &mut HisBody<'_>, carry: Option<(f32, f32)>, dt: f32) {
     // THE PHYSICS, AS THE RECORD'S STATES' OWN: a signed force per axis
     // under a per-axis cap — the same reading of `F`/`T`/`G` a balloon
     // ride's states get (`lion::ride_fly`), so one rule stands for both:
@@ -478,6 +575,16 @@ fn fly_his_body(state: &FightState, body: &mut HisBody<'_>, dt: f32) {
     // name.
     *body.centre += *body.speed_across * dt;
     *body.foot_line += *body.speed_down * dt;
+    // AND THE RISE CARRIES HIM TO THE LINE. The take-off state is the one
+    // state of his that moves him up, so the engine's stated lift
+    // (`BOSS_FLIGHT_LIFT_PX`) rides its rows — the height divided by their
+    // length, and no past the line. CITED there: what the record's own
+    // numbers carry him is 20 px, and the word of 2026-12-08 asked for
+    // higher; his circle states keep what this one reached, which is their
+    // no-force-on-y read as *hold here*, unchanged.
+    if let Some((line, px_per_s)) = carry {
+        *body.foot_line = (*body.foot_line - px_per_s * dt).max(line);
+    }
     if *body.speed_across > 1.0 {
         *body.facing = Facing::Right;
     } else if *body.speed_across < -1.0 {

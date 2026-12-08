@@ -20,70 +20,68 @@ creatures alive: 197, waiting in the water: 0, gadgets armed: 0, lake: none, wat
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
-the balloon ends the gptak_ra at (1075,215): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1075,215): shell 980
-the balloon ends the gptak_ra at (1763,214): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1763,214): shell 960
-the balloon ends the gptak_ra at (1924,197): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1924,197): shell 940
-the balloon ends the gptak_ra at (2462,161): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2462,161): shell 920
-the gptak_ra hits the balloon's shell for 20 at (2570,144): shell 900
-the gptak_ra hits the balloon's shell for 20 at (2561,186): shell 880
-the balloon ends the gptak_ra at (3508,168): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3508,168): shell 860
-the gptak_ra hits the balloon's shell for 20 at (3735,139): shell 840
-the gptak_ra hits the balloon's shell for 20 at (4128,173): shell 820
-the gptak_ra hits the balloon's shell for 20 at (4397,210): shell 800
+the balloon ends the gptak_ra at (1024,215): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (1024,215): shell 980
+the balloon ends the gptak_ra at (1710,214): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (1710,214): shell 960
+the balloon ends the gptak_ra at (1871,197): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (1871,197): shell 940
+the balloon ends the gptak_ra at (2410,161): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (2410,161): shell 920
+the gptak_ra hits the balloon's shell for 20 at (2554,144): shell 900
+the gptak_ra hits the balloon's shell for 20 at (2627,150): shell 880
+the balloon ends the gptak_ra at (3455,168): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (3455,168): shell 860
+the gptak_ra hits the balloon's shell for 20 at (3723,139): shell 840
+the gptak_ra hits the balloon's shell for 20 at (4106,173): shell 820
+the gptak_ra hits the balloon's shell for 20 at (4372,210): shell 800
 the question-mark box at (4680,220) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
-the gptak_ra hits the balloon's shell for 20 at (4849,199): shell 780
-the gptak_ra hits the balloon's shell for 20 at (5065,136): shell 760
-the gptak_ra hits the balloon's shell for 20 at (5263,129): shell 740
+the gptak_ra hits the balloon's shell for 20 at (4836,199): shell 780
+the gptak_ra hits the balloon's shell for 20 at (5033,136): shell 760
+the gptak_ra hits the balloon's shell for 20 at (5252,129): shell 740
 the lion is no longer under inverted controls
-the gptak_ra hits the balloon's shell for 20 at (5450,168): shell 720
-the gptak_ra hits the balloon's shell for 20 at (5762,129): shell 700
-the gptak_ra hits the balloon's shell for 20 at (5992,225): shell 680
-the gptak_ra hits the balloon's shell for 20 at (6279,187): shell 660
-the gptak_ra hits the balloon's shell for 20 at (6663,230): shell 640
-the gptak_ra hits the balloon's shell for 20 at (6939,194): shell 620
-the gptak_ra hits the balloon's shell for 20 at (7346,193): shell 600
+the gptak_ra hits the balloon's shell for 20 at (5427,168): shell 720
+the gptak_ra hits the balloon's shell for 20 at (5740,129): shell 700
+the gptak_ra hits the balloon's shell for 20 at (5980,225): shell 680
+the gptak_ra hits the balloon's shell for 20 at (6244,187): shell 660
+the balloon ends the gptak_ra at (6648,228): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (6648,228): shell 640
+the gptak_ra hits the balloon's shell for 20 at (6901,194): shell 620
+the gptak_ra hits the balloon's shell for 20 at (7300,193): shell 600
 the question-mark box at (7680,150) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the lion is no longer under inverted controls
-the gptak_ra hits the balloon's shell for 20 at (8387,151): shell 580
-the gptak_ra hits the balloon's shell for 20 at (8554,186): shell 560
-the balloon ends the gptak_ra at (8705,134): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (8705,134): shell 540
-the gptak_ra hits the balloon's shell for 20 at (9119,117): shell 520
-the gptak_ra hits the balloon's shell for 20 at (9325,195): shell 500
-the gptak_ra hits the balloon's shell for 20 at (9719,173): shell 480
-the gptak_ra hits the balloon's shell for 20 at (9882,114): shell 460
-the gptak_ra hits the balloon's shell for 20 at (10082,236): shell 440
-the gptak_ra hits the balloon's shell for 20 at (10396,198): shell 420
-the gptak_ra hits the balloon's shell for 20 at (10512,132): shell 400
+the gptak_ra hits the balloon's shell for 20 at (8378,151): shell 580
+the gptak_ra hits the balloon's shell for 20 at (8486,186): shell 560
+the gptak_ra hits the balloon's shell for 20 at (8522,154): shell 540
+the gptak_ra hits the balloon's shell for 20 at (8682,134): shell 520
+the gptak_ra hits the balloon's shell for 20 at (9097,115): shell 500
+the gptak_ra hits the balloon's shell for 20 at (9359,195): shell 480
+the gptak_ra hits the balloon's shell for 20 at (9711,173): shell 460
+the gptak_ra hits the balloon's shell for 20 at (9812,114): shell 440
+the gptak_ra hits the balloon's shell for 20 at (10030,238): shell 420
+the gptak_ra hits the balloon's shell for 20 at (10384,196): shell 400
+the gptak_ra hits the balloon's shell for 20 at (10472,130): shell 380
 the question-mark box at (10680,150) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
-the gptak_ra hits the balloon's shell for 20 at (10944,111): shell 380
-the gptak_ra hits the balloon's shell for 20 at (11063,183): shell 360
-the gptak_ra hits the balloon's shell for 20 at (11224,107): shell 340
+the gptak_ra hits the balloon's shell for 20 at (10923,113): shell 360
+the gptak_ra hits the balloon's shell for 20 at (10972,185): shell 340
+the gptak_ra hits the balloon's shell for 20 at (11082,222): shell 320
+the gptak_ra hits the balloon's shell for 20 at (11157,107): shell 300
 the lion is no longer under inverted controls
-the gptak_ra hits the balloon's shell for 20 at (11780,104): shell 320
+the gptak_ra hits the balloon's shell for 20 at (11747,106): shell 280
 the crown at (12760,200) turns: a lost life comes back there
-the dngani at (12930,230) burns the balloon's shell for 33: 287
-the dngani at (13105,221) burns the balloon's shell for 33: 254
-the dngani at (13290,238) burns the balloon's shell for 33: 221
-the dngani at (13463,290) burns the balloon's shell for 33: 188
-the dngani at (13463,290) burns the balloon's shell for 33: 155
-the dngani at (14175,238) burns the balloon's shell for 33: 122
-the dngani at (14459,281) burns the balloon's shell for 33: 89
-the level's own ground and its own bird are under the ride at (14450,156): the flight's own word K_GEN2 lands him
-the level's own ground stands at (14450,336) with the level's own sep_ran waiting on it at (14800,237): the ride's own word lands him there, and the ground state's own K_GEN1 rises — his fight begins
+the dngani at (12930,230) burns the balloon's shell for 33: 247
+the dngani at (13290,238) burns the balloon's shell for 33: 214
+the dngani at (13463,290) burns the balloon's shell for 33: 181
+the dngani at (13463,290) burns the balloon's shell for 33: 148
+the dngani at (13605,233) burns the balloon's shell for 33: 115
+the dngani at (14175,238) burns the balloon's shell for 33: 82
+the dngani at (14459,281) burns the balloon's shell for 33: 49
+the level's own ground and its own bird are under the ride at (14532,156): the flight's own word K_GEN2 lands him
+the level's own ground begins at (14450,339) and its own sep_ran waits on that plate at (14800,237): the ride is held at the line the level's own wall leaves free (14532) and its own word lands him there
 the popped balloon's word lands him: A_START_LAD1
-the sep_ran at (14697,233) lets go of the body its own record carries: a pocisk falls from it at (14686,187) under the force its own flight states, 20 off the lion
-the sep_ran hits the balloon's shell for 20 at (14691,233): shell 69
 the ground answers and he steps out: A_LADOW
-the thrown pocisk reaches the balloon's shell at (14686,239): shell 49
-the sep_ran at (14517,233) lets go of the body its own record carries: a pocisk falls from it at (14506,187) under the force its own flight states, 20 off the lion
-the sep_ran at (14336,233) lets go of the body its own record carries: a pocisk falls from it at (14325,187) under the force its own flight states, 20 off the lion
-the thrown pocisk comes down at (14506,338), 2.15 s into its flight
+the lion stands on the level's own platform at (14532,339) — the ground its own sep_ran waits on at (14800,237), from x=14450 to x=14950: its rest state's own K_GEN1 rises — his fight begins
+the sep_ran at (14697,147) lets go of the body its own record carries: a pocisk falls from it at (14686,101) under the force its own flight states, 20 off the lion

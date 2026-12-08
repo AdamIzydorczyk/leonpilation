@@ -716,30 +716,38 @@ when the flock became a drawn stream (roadmap Pass F), and again the
 same day that stream's ninth word set its numbers (Pass G), and again
 when its tenth word made the count of a strip the engine's number
 (Pass H), and again when its twelfth word stopped that ride in the boss's
-arena (Pass J, 2026-12-08): the flight to
-that crown pays 34
-meets of the flock's authored 20 — 680 of the level's 1 000-point shell —
+arena and its thirteenth moved that arena from a distance to the plate the
+level drew (Passes J and K, 2026-12-08): the flight to
+that crown pays 36
+meets of the flock's authored 20 — 720 of the level's 1 000-point shell —
 its birds arriving on drawn waits through the view's right edge on drawn
 flight lines, six of a strip rather than the five bodies the level
 listed, the
-last of the stage's met at x=11 005, nothing of the flock east of x=12 250,
+last of the stage's met at x=11 747, nothing of the flock east of x=12 250,
 the line `ptaki.des` ends that
-member's strip at, the crown turns with 320 left, and the crossing of the
+member's strip at, the crown turns with 280 left, and the crossing of the
 band's WEST half after it spends 231 more — seven burns of the class's
 authored 33, one machine paying twice because its own rows came round
-again. It goes no further east on that ride because at (14 450,156) the
-level's own ground rises under the
-ride inside `boss_stop_px` of a bird whose leaf writes a stage, and the
-ride is SET DOWN: `the level's own ground stands at (14 450,336) with the
-level's own sep_ran waiting on it at (14 800,237)`, its own landing chain
-`A_START_LAD1` → `A_LADOW`, and the stage that opens is where the route
-ends, the bird's own body and one of his dropped bodies taking 40 more and
-the run standing at 49, no life spent (roadmap Pass J;
-`docs/engine-conventions.md` §THE STAGE HAS TWO DOORS AND ONE RECORD WORD
-BEHIND BOTH). The band's east half, the crown that stage stops with and
+again. It goes no further east on that ride because the plate the level's
+own bird stands on runs from x=14 450 to x=14 950, and the ride is brought
+to the first place that plate's own walls leave free — `the level's own
+ground begins at (14450,339) and its own sep_ran waits on that plate at
+(14800,237): the ride is held at the line the level's own wall leaves
+free (14532) and its own word lands him there`. Held, not merely stopped:
+`lion::hold_his_ride_at_the_arena` keeps the balloon over his plate while
+the level drives it and through its own landing chain (`A_START_LAD1` →
+`A_LADOW`), and `Lion::ride_drive` says `None` from the moment the plate
+answers the ride over it (the plate's west end, 14 450 — ahead of the
+set-down line, so from there the picture has only the balloon to follow),
+so the picture stops its own pace and follows the balloon from there. The stage
+that opens is where the route ends: the lion's feet on that plate at
+(14532,339) raise the bird's rest state's own `K_GEN1`, and he lets go of
+his first body at the flight line the engine states (roadmap Pass K;
+`docs/engine-conventions.md` §THE ARENA IS THE PLATE THE LEVEL LAID UNDER
+HIS STONE). The band's east half, the crown that stage stops with and
 the far face are `ran-01-ride-edge`'s to keep, and it keeps them after
 running that stage on foot: six of the band's columns for 198 of a new
-balloon's shell, forty-seven of the east flock's birds for 705 more, the
+balloon's shell, fifty-one of the east flock's birds for 765 more, the
 face at (28 848,156) and the end played. The opening two
 seconds of the level's own route carry no bird — the shortest wait is
 four seconds, and the first bird this seed draws meets the ride at

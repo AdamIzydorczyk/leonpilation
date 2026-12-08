@@ -265,6 +265,42 @@ impl Terrain {
             .min_by(|left, right| left.1.total_cmp(&right.1))
     }
 
+    /// The surface a body lands on AND how far the level drew it: the same
+    /// swept question as [`Terrain::surface_below`], answered with the two
+    /// x-ends of the polyline that owns the segment. `None` when nothing is
+    /// in the band.
+    ///
+    /// Asked by the arena of the level's own bird
+    /// (`lib::answer_the_ground_the_levels_bird_waits_on`): the plate the
+    /// level authored IS the platform its fight is fought on, and the line
+    /// it begins at is in that record — a place to set a balloon down and a
+    /// line no balloon crosses again, taken from the level instead of
+    /// invented as a number here.
+    pub fn ground_extent_below(&self, across: f32, from_line: f32, to_line: f32) -> Option<(f32, f32, f32)> {
+        let (segment, line) = self
+            .segs
+            .iter()
+            .filter_map(|segment| {
+                segment.y_at(across).filter(|line| *line >= from_line && *line <= to_line).map(|line| (segment, line))
+            })
+            .min_by(|(_, left), (_, right)| left.total_cmp(right))?;
+        Some((segment.from_across.min(segment.to_across), segment.from_across.max(segment.to_across), line))
+    }
+
+    /// The first wall standing at or beyond `from` whose height covers the
+    /// band `head..feet`, however far it is: `wall_ahead` asks a body that
+    /// is moving a step; this asks a place — where the level's own ground
+    /// is free to stand a body on. Asked by the arena law
+    /// (`lib::answer_the_ground_the_levels_bird_waits_on`) for the line its
+    /// level's platform begins at.
+    pub fn first_wall_from(&self, from: f32, head_line: f32, feet_line: f32) -> Option<f32> {
+        self.walls
+            .iter()
+            .filter(|wall| wall.top < feet_line && wall.bottom > head_line && wall.face >= from)
+            .map(|wall| wall.face)
+            .min_by(|left, right| left.total_cmp(right))
+    }
+
     /// The ground ABOVE `foot_line` in the column at `across` that stands nearest
     /// to it, no higher above than `depth`: the mirror of
     /// [`Terrain::surface_below`], asked by a body the level's own
@@ -411,6 +447,49 @@ mod tests {
         assert_eq!(terrain.wall_ahead(140.0, 160.0, 16.0, 60.0, 100.0), None);
         assert_eq!(terrain.wall_ahead(100.0, 140.0, 16.0, 110.0, 140.0), None);
         assert_eq!(terrain.wall_ahead(100.0, 150.0, 16.0, -20.0, -2.0), None);
+    }
+
+    /// THE ARENA IS A PLACE THE LEVEL DREW, NOT A NUMBER THIS ENGINE
+    /// KEEPS (the user, 2026-12-08, at RAN.01: "since achive stage with
+    /// volcanos throving lava auto camera move should be stopped and
+    /// camera should follow controled baloon (with no possibility of go
+    /// back)" and "before boss fight when lion go out from baloon it doing
+    /// it in wrong place should at begining of platfrom"). The numbers are
+    /// the level's own: `ran.blk` lays the walking ground its bird waits on
+    /// as one polyline from x=14 450 to x=14 950 at y=339, and its own
+    /// walls stand on that plate at x=14 500 (the face of the `DNGANI`
+    /// volcano at (14 459,281)) and at x=14 742, both y 280…380. The bird
+    /// is painted at a seat of y=237 — a picture, not ground this engine
+    /// asks — so the plate is the ground under it. Read the way the arena
+    /// law reads it (`lib::answer_the_ground_the_levels_bird_waits_on`):
+    /// the ride is set down at x=14 532, the first place the plate's own
+    /// wall leaves free, and the line it may not cross back over is
+    /// x=14 450. What this engine adds is only the reading.
+    #[test]
+    fn the_plate_the_levels_own_bird_waits_on_names_where_the_ride_is_set_down() {
+        let mut arena = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
+        arena.add_walls(&[
+            Wall { face: 14_500.0, top: 280.0, bottom: 380.0 },
+            Wall { face: 14_742.0, top: 280.0, bottom: 380.0 },
+        ]);
+        // Under the bird, within the reach a ride asks its ground at: the
+        // plate, named by the two ends the level drew.
+        assert_eq!(arena.ground_extent_below(14_800.0, 237.0, 587.0), Some((14_450.0, 14_950.0, 339.0)));
+        // A plate is itself: another polyline at the same height is another
+        // answer, which is how the arena never claims a level's ordinary
+        // ground (the same line at the other end of RAN.01 would).
+        let level = Terrain::from_polylines(
+            &[vec![pt(14_450, 339), pt(14_950, 339)], vec![pt(20_000, 339), pt(20_500, 339)]],
+            400.0,
+        );
+        assert_eq!(level.ground_extent_below(20_100.0, 300.0, 700.0), Some((20_000.0, 20_500.0, 339.0)));
+        assert_eq!(level.ground_extent_below(15_000.0, 300.0, 700.0), None, "past its edge the level's plate is gone");
+        // Its beginning: the first place its own walls leave free, asked as
+        // a standing body's band — the same face `wall_ahead` stops a body
+        // at, so a body set down there is not set down inside the rock.
+        assert_eq!(arena.first_wall_from(14_450.0, 339.0 - 56.0, 339.0), Some(14_500.0));
+        assert_eq!(arena.first_wall_from(14_501.0, 339.0 - 56.0, 339.0), Some(14_742.0), "the next face on the plate");
+        assert_eq!(arena.first_wall_from(14_450.0, 200.0, 260.0), None, "a body above the walls passes over them");
     }
 
     #[test]

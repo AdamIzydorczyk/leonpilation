@@ -748,24 +748,111 @@ the picture inside a minute. His `[A_FLY_TR]` and `[A_FLY_TL]` write no
 force at all, which is the record saying *hold here*: with that read his
 circuit is the two legs his own caps and the engine's word interval give
 him, the west leg and the east leg the same length, and he stays over the
-middle of the volcanoes the level placed him and his crown at — measured
-x=14 503…14 697 at his own line y=233, above the ground `ran.blk` puts at
-14 450…14 950.
+middle of the volcanoes the level placed him and his crown at.
 
-THE STAGE HAS TWO DOORS AND ONE RECORD WORD BEHIND BOTH. The stage opens
-when the lion is AT it, in whichever way the level carries him there: a
-ride the level's own ground rises under within `boss_stop_px` of a waiting
-bird, or a lion standing on foot within `boss_arena_px` west of one
-(`lib::answer_the_ground_the_levels_bird_waits_on`, asked from the same
-place the ride's own landing words are asked; the arena is named at the
-load by `world::level_records`). Neither door raises a word of this
-engine's: both raise the rest state's OWN `K_GEN1`, which is the edge his
-record already writes, and the ride's answer is its own landing chain
-(`A_START_LAD1` → `A_LADOW`, `lion::ask_to_be_set_down` with the
-`lion::RIDE_GROUND_REACH_PX`, the reach the ride's own geometry states). The reach that
-STARTS his machine is not also the reach that ends it — the rise his
-record authored gets its rows — and a lion who wants to END it walks into
-him again, which is `Creature::reached_by` raising the same word.
+THE LINE HE HOLDS AND THE GROUND HE HOLDS IT OVER ARE STATED. The record
+names no height for the stage — `[A_START_FLY]`'s `G=-50,-40` under its
+own `T=(40,10)` cap carries ~5 px over its eight rows of 250 ms (2 s of
+row time, which this engine runs at `rows::TIME_FEED_SCALE`, a half second
+of clock), and his flight
+states then hold whatever line they were reached at — so the flight line
+is the engine's and a named property: `BOSS_FLIGHT_LIFT_PX` (90) above
+the seat the sitting above stood him on, which is the highest line that
+stays whole in the view this arena gives (the arena's floor is y=339, the
+rock tops at 237, and the level's own roof `ran.suf` stands at y=100:
+feet at 147 leaves 100 px of picture above the body). CITED, NOT DROPPED:
+the twelfth word left him at his seat's own y=237, which put his body
+between the camera's eye and the lion it was watching and was refused the
+next day ("boss should fly bit higher", 2026-12-08). The climb to that
+line is carried over his take-off state's OWN rows — the height divided
+by their length, his rising picture all the way up to it — and his circle
+states keep their no-force-on-y read of *hold here* and hold what the
+rise reached. And the circle is bounded at the two ends of the ground his
+level laid under his stone (`Creature::stage_ground`, said at the load by
+`level_build::seat_the_levels_own_bird`, asked of his rising and circle
+states and NOT of his leaving ones — the way off the arena is his record's
+own and ends out of the picture). His states' legs are not symmetric:
+`[A_FLY_L]` runs 400 ms under a 90 px/s cap while `[A_FLY_TR]` writes no
+force at all and holds 1.2 s, so a stage walked through 20 s of them does
+not return to where it started — measured the day the line was raised, the
+circle carried him 687 px west of the rock his own record placed him on,
+to x=14 113, and his bodies came down on ground that is no part of his
+stage. (Pinned by `creatures::tests::the_levels_own_bird_fights_the_-
+fight_his_own_leaf_writes` and
+`creatures::tests::the_birds_stage_is_fought_over_the_ground_his_level_-
+laid_under_him`.)
+
+THE ARENA IS THE PLATE THE LEVEL LAID UNDER HIS STONE, AND THE RIDE IS
+BROUGHT TO THE BEGINNING OF IT. The stage's ground is not a distance this
+engine draws around a bird: it is the polyline the level's own records put
+under that bird's post — `Terrain::ground_extent_below` asked at the post
+the sitting above stands him on, whose two ends ARE its name (RAN.01:
+`ran.blk`'s plate at x=14 450…14 950, y=339, the bird at its middle) —
+and ONE reading of that polyline answers every question the thirteenth
+word asked about this stage (`lib::answer_the_ground_the_levels_bird_-
+waits_on`; the user, 2026-12-08: "control should give possibility move
+forward and back (still with auto move camera)" … "camera should be
+stopped and camera should follow controled baloon (with no possibility of
+go back)" … "before boss fight when lion go out from baloon it doing it
+in wrong place should at begining of platfrom" … "boss should fly into
+air after lion will be on platform" … "lion shouldnt jump on the
+ground"):
+
+ * **the plate's west end** is the farthest back the level's ride may be
+   steered while it flies over it, and the line the ride is held at once
+   it is over his plate (`Lion::arena_claims_his_ride`, held by
+   `Lion::hold_his_ride_at_the_arena`, which `step_ride` asks every
+   frame — so the claim runs through the flight, the descent and the
+   set-down alike);
+ * **its beginning** — the west end, moved to the first place the level's
+   own walls leave free, asked as a standing body's band (`Terrain::
+   first_wall_from` plus `lion::BODY_HALF`; RAN.01: x=14 532, the face of
+   the `DNGANI` channel at (14 459,281)), and never past the bird the
+   arena belongs to — is where the ride is set down. A body is never set
+   down behind a wall it could not walk through, and it is not set down
+   in the middle of the stage: the ride is brought there
+   (`lion::ride_at_the_arena_beginning`) and its OWN landing word is
+   asked there (`Lion::ask_to_be_set_down`, `A_START_LAD1` → `A_LADOW`,
+   under the ride's own `lion::RIDE_GROUND_REACH_PX`);
+ * **the drive ends where the arena's claim arms**: `Lion::ride_drive`
+   says `None` once the arena holds the ride — which is the moment the
+   ride flies over his plate, i.e. at the plate's WEST END (RAN.01:
+   14 450), the same line the ride is held at from behind — so the
+   level's pace stops being the picture's and the picture follows the
+   balloon from there: the thirteenth word's camera. It is asked a few
+   body-widths before the set-down line below, and deliberately so:
+   between the two lines the balloon is the player's alone — its own
+   forward state carries it to the set-down line, and the picture never
+   runs ahead of it again;
+ * **his feet on the plate** is what raises the bird. The plate at his
+   feet, within a body's own settling band, with his feet on the ground
+   (`Lion::stands_on_his_plate`) — not the balloon over it, because the
+   set-down chain this level authored runs 46 × 400 ms of rows and a
+   stage that waited for those would wait 18.4 s. Neither door raises a
+   word of this engine's: both raise the rest state's OWN `K_GEN1`, the
+   edge his record already writes;
+ * **its two ends are the line his circle does not cross**, below.
+
+CITED, NOT DROPPED: the twelfth word's law read the arena as a distance
+— a ride set down wherever its ground rose within `boss_stop_px` of a
+waiting bird, a lion on foot within `boss_arena_px` west of one — and
+measured, that set the lion down at (14 700,339), 168 px east of the
+beginning of the plate, with the picture still running on the level's
+pace behind him. Both distances are still the *question* (they decide
+which bird a lion or a ride is at, and are the line the level's crown is
+staged by); what moved is that the ANSWER is the plate's own geometry.
+The reach that STARTS his machine is not also the reach that ends it —
+the rise his record authored gets its rows — and a lion who wants to END
+it walks into him again, which is `Creature::reached_by` raising the same
+word. On his plate the level's ground also refuses him a hop: the same
+arena says so to `step_jump`, because a stage fought on one flat plate
+with no gap on it is not a stage of stone-hops (the thirteenth word's
+"lion shouldnt jump on the ground"; ZARIA's hops and their goldens are
+untouched — the refusal is the arena's, not the ground's). (Pinned by
+`terrain::tests::the_plate_the_levels_own_bird_waits_on_names_where_the_-
+ride_is_set_down`, `lion::tests::the_arena_takes_the_ride_to_the_beginning_-
+of_its_own_ground` and `lion::tests::the_arena_of_the_levels_own_bird_-
+refuses_him_a_hop`.)
 
 THE GAPS HIS LEAF LEAVES ARE STATED BY NAME. `SEP_RAN`'s leaf states no
 length for the stage (his only `time=` is the 150 ms of the leaving states,
@@ -776,16 +863,24 @@ property, not a number in an `if`: `boss_fight_seconds` (the answer to
 own leaving word), `boss_bomb_seconds` (the burst of the body he last let
 go raises `K_GEN2`, `thrown::step_throws` cites it there; 4.0 s was
 measured carrying him 600 px west of his own arena, which is why it is
-2.0), `boss_stop_px` and `boss_arena_px` (600 px is the width `ran.blk`
-paints there and the crown stands 280 px west of him inside it; 350 is
-where the ride is set down, because 600 put him on the body of a volcano
-at 14 200). With the ride's own `lion::RIDE_GROUND_REACH_PX`, that is five
-properties in `config/game.ron` as the code's own defaults, regenerated and
+2.0), `boss_stop_px` and `boss_arena_px` (the *question* of which bird a
+ride or a foot-bird is at: 350 px is how far ahead of the balloon a bird
+may stand and still be the one asked, and 600 px — the width `ran.blk`
+paints there, the crown standing 280 px west of him inside it — is the
+line on foot and the line the level's crown is staged by; neither is the
+ARENA, which is the plate, above), and `BOSS_FLIGHT_LIFT_PX` (90 px above
+the seat the bird is stood on: the record states no height for the stage,
+and this is the highest line that stays whole in the view the arena gives
+— measured against `ran.suf`'s roof at y=100 the day it was raised).
+Those five are properties in `config/game.ron` as the code's own
+defaults, regenerated and
 pinned by `tunables::the_shipped_files_are_the_codes_own_numbers`. A body the bird
 lets go of is DROPPED, not thrown: `ThrowRecord::own_force` reads the
 force his flight state states (`G=0,65`, and his `POCISK` row carries no
 launch numbers at all), and `Thrown::dropped` flies it under THAT, not
-under world gravity — 2.15 s to the arena's floor, and its price is his
+under world gravity — 2.7 s from the flight line to the arena's floor
+(2.15 s was the same body falling from his seat's own line, before the
+flight line was raised), and its price is his
 authored `damage=20`. (Pinned by
 `thrown::tests::a_body_the_levels_own_bird_lets_go_of_falls_under_its_own_record`.)
 
@@ -817,6 +912,22 @@ checkpoint mark and the lion's `A_MA_KORONE` answer are untouched by any
 of this — the chain that walks him back to his balloon and takes him up
 again is the same chain RAN.01 always wrote (pinned by
 `entities::tests::the_crown_in_the_arena_of_the_levels_own_bird_waits_for_his_stage`).
+THE STAGE'S CROWN IS THAT STAGE'S PRIZE (the same sitting's fourteenth
+word, at the picture of the crown itself: "animation with that crown
+should appears in center of screen, similar like after defeat crocodile").
+The part the interface stands at the middle of the view and flashes is
+counted by a level's own word — `AC_SHOW_CROWN` written on a dying
+animal's rows, which is what ZARIA.02's crocodile writes — and by this one
+other thing: reaching the `KORONA` that carries a `waits_for`, whose stage
+the player has just finished (`combat::answer_the_crowns`). On THIS level
+nothing else ever gives a part, and the picture the twelfth word asked for
+—"meantime on center appears crown with blinking restored crown part"—is
+the picture this game draws for a WON part, so the stage has to give one.
+A crown that waits on nobody keeps its old meaning exactly: it turns, it
+marks its checkpoint, and nothing is counted — there the level's word stays
+the only ask (pinned by
+`combat::tests::the_crown_a_stage_waits_on_restores_the_part_the_interface_shows`,
+which asks both halves at the level's own records).
 
 WHAT THE BOSS STILL DOES NOT DO. He is in the level, he runs his stage and
 his bodies cost what his record says; he still writes no `A_ATAK`, no
@@ -1317,30 +1428,55 @@ record. Three
 consequences, one for each of the user's sentences: the frame advances at
 the pace whatever the ride does, its own speed forward or back moving the
 view no more than the pace asks; a ride that falls behind the picture is
-HELD at its left edge — `world` sets his centre at `FollowCam::ride_-
-carry_line`, `ride_carry_view` of the picture (120/640), so parking a
-balloon at the left edge cannot stall the view, it is pushed; and the one
+HELD at its left edge and not left behind by it, so parking a balloon at
+that edge cannot stall the view — it is carried. Which line it is held at
+is the second half of the same word: the thirteenth sitting added "control
+should give possibility move forward and back (still with auto move
+camera)" (2026-12-08), and a ride pinned at `FollowCam::ride_carry_line`
+— the view's left edge plus `ride_carry_view` (120/640) — answers no back
+key at all, because its own drive can take it back exactly as far as the
+view pushes it forward there. While the LEVEL drives and its own ground
+does not hold the ride, the frame loop therefore keeps him from passing
+`FollowCam::ride_back_line`: the left edge plus `RIDE_BACK_EDGE_VIEW`
+(30/640), 90 px of a 640 px view that are the player's. `ride_carry_line`
+is what it was — the line the view comes to a ride the LEVEL is holding,
+where it stops and nobody is pushed through the rock — and CITED here, not
+dropped, because the same word of 2026-12-07 asked for both: the pushed
+balloon and the steered one. The one
 thing the view stops for is a ride the LEVEL holds, where it comes to him
 and goes no further and nobody is pushed through the rock — the accepted
 picture of the first tree (`ran-01-sky`: the drive stops at x≈1 745,
 "ride stops couse blocks on tree and that is ok"). A ride a CROWN called
 keeps the ordinary follow: the player's keys run it, so the view follows
-him as it does on foot, and `ride_drive` says `None` for it. Because the
+him as it does on foot, and `ride_drive` says `None` for it — and a ride
+the ARENA has taken says `None` too, at its beginning line, which is the
+thirteenth word's "camera should follow controled baloon". Because the
 level's drive and the player's forward key raise the SAME record state,
 the arithmetic of what the key can do is the level's too: a ride can lose
 ground to the picture and be carried along, and it cannot outrun its own
 `T` cap; its rows and its states answer the key either way. (Pinned by
 `follow::tests::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_-
-lags` and `lion::tests::the_balloon_takes_its_horizontal_keys_and_the_-
+lags`, `follow::tests::a_ride_the_level_drives_keeps_the_room_its_back_-
+key_is_worth` and `lion::tests::the_balloon_takes_its_horizontal_keys_and_the_-
 level_keeps_the_pace`.)
 **The hit surface of the ride is the whole balloon with the lion under
 it, and what a blow spends is the balloon's shell** — his own energy
 keeps what it had (the user, 2026-12-07): `Lion::shell_blow` keeps
-`hit_from`'s window law (same grace floor, same blink, no hit pose, and
-no throw-back: the flight's own states ARE its physics) and writes to
+`hit_from`'s window law (the same grace floor, no hit pose, and no
+throw-back: the flight's own states ARE its physics) and writes to
 the shell ledger, capacity `ride_shell_energy` (100, the same scale as
 every authored `damage=`: a cloud's one touch is one shell, the birds'
-20s are five). An empty shell answers the life law — `answer_the_balloon_-
+20s are five). It writes NO BLINK, and that half is the thirteenth word:
+"lion in baloon blinking for some reason in intervals i should only when
+get demage" (2026-12-08). Measured, the blinking was the ride's own
+weather — the level's volcanoes cost 33 of shell every eruption they
+complete, the flock 15 a meet, and every one of those paid the grace
+window AND the blink while the lion's energy never moved. A blow the
+balloon pays spends the window so that a burst of them cannot all land in
+one instant, and says nothing about the lion's picture; the blink belongs
+to the damage ledger alone. A `damage` of 0 is not a blow at all and is
+asked of neither ledger (`lion::tests::a_blow_the_balloon_pays_leaves_no_-
+blink_on_the_lion`). An empty shell answers the life law — `answer_the_balloon_-
 meet` spends it, at the spot he marked — and the driven ride re-opens
 there: what the
 recordings show of this level (land, lose the balloon, be flying again

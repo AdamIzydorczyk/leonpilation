@@ -288,8 +288,8 @@ pub(crate) fn seat_the_levels_own_bird(
         // The rock first, asked as the ride is asked — what face of the
         // level's own picture stands at this world column — and only if
         // the picture carries nothing at that column, the level's walking
-        // ground under the post. Both are bounded by two of his own
-        // heights (`Creature::height_above_foot`): a surface further away
+        // ground under the post. Both are bounded by his own reach
+        // (`Creature::surface_search_reach`, two of his heights): a surface further away
         // than that is the level's floor, not his stone. Measured on the
         // shipped record: his post reads y=230 as his PICTURE'S TOP LINE
         // (`spawn_pos` adds the rest frame's 65 px, so the built feet
@@ -297,7 +297,7 @@ pub(crate) fn seat_the_levels_own_bird(
         // above his feet, well inside two bodies; the band's floor is at
         // 339, 44 px below them and inside the same reach, which is why
         // the picture is asked first and the ground only as a fallback.
-        let reach = animal.height_above_foot() * 2.0;
+        let reach = animal.surface_search_reach();
         let drawn = painted.the_highest_face_across(post.0, post.0 + 1.0);
         let (seat, stood_on) = match drawn {
             Some(line) if (line - post.1).abs() <= reach => (line, "the rock its own picture draws at that column"),
@@ -308,6 +308,25 @@ pub(crate) fn seat_the_levels_own_bird(
             _ => (post.1, "nothing its picture carries at his post"),
         };
         animal.sit_his_stone(post.0, seat);
+        // HIS STAGE IS FOUGHT OVER THE GROUND HIS LEVEL LAID UNDER HIM.
+        // The walking ground under his stone — asked at the same reach this
+        // function asks his stone at, and named by that polyline's own two
+        // ends — is the line his circle does not cross. It is the same
+        // record the arena law reads when it brings the level's ride down
+        // onto it (`lib::answer_the_ground_the_levels_bird_waits_on`):
+        // RAN.01's `ran.blk` plate at x=14 450…14 950, the ground its
+        // volcano band and its crown stand on. Without it the circle walks
+        // him off his own stage: measured the day the flight line was
+        // raised, the circle's own legs carried him 690 px west of the rock
+        // he was placed on and his bodies fell on ground no part of his
+        // arena is. His LEAVING states are not bounded by it — the way off
+        // the arena is his record's own and ends out of the picture — and a
+        // bird whose level lays no ground under his post keeps no bound.
+        if let Some((west, east, _)) =
+            terrain.ground_extent_below(animal.centre, animal.foot_line, animal.foot_line + reach)
+        {
+            animal.tell_of_his_stage_ground((west, east));
+        }
         // Said by name and post, because a level's boss has to say where
         // it is and what it waits for.
         if stood_on.starts_with("nothing") {

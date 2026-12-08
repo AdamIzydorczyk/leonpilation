@@ -338,7 +338,9 @@ pub(crate) struct Crown {
     /// `Some` for a crown that stands in the arena of a bird whose own
     /// record writes a fight (`level_crowns`, and the word it answers
     /// below). Until that bird's attack stops the crown is not in the
-    /// picture at all and answers nothing.
+    /// picture at all and answers nothing — and when it is met, that
+    /// stage's crown restores a part of the level's crown, which is what
+    /// the interface then flashes (`answer_the_crowns`).
     pub(crate) waits_for: Option<usize>,
     /// Whether the arena's fight has ended and this crown may be seen.
     /// `true` for every crown that waits on nobody — which is every

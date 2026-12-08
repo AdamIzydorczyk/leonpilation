@@ -2372,6 +2372,17 @@ fn a_levels_own_bird_sits_its_stone_in_the_middle_of_its_volcanoes() {
         "its feet on the rock at its post, not the floor of the band (it was built at {before:?})"
     );
     assert_eq!(animals[0].spawn, (14_800.0, 237.0), "and its post IS the stone: no return to the air it was placed in");
+    // AND THE LOAD SAYS WHAT GROUND HIS STAGE IS FOUGHT OVER: the walking
+    // ground under his stone, named by that polyline's own two ends — the
+    // same plate the arena law brings the level's ride down onto. Asked at
+    // his post, not at his rock: RAN.01 lays `ran.blk` at x=14 450…14 950
+    // and stands its volcanoes and its crown on it.
+    assert_eq!(
+        animals[0].stage_ground,
+        Some((14_450.0, 14_950.0)),
+        "his circle is bounded by the ground his level laid under him"
+    );
+    assert_eq!(animals[1].stage_ground, None, "a bird of a flock is told nothing: its strip is its own record");
     assert!(animals[0].in_the_picture(0.0), "it is in its level from the first frame — the end-stage law is gone");
     assert!(animals[1].in_the_picture(0.0), "as is every other animal");
 
@@ -2466,13 +2477,26 @@ fn the_levels_own_bird_fights_the_fight_his_own_leaf_writes() {
     // HIS OWN ROWS LEAD ON WHEN THEY END. `[A_START_FLY]` writes eight
     // rows of 250 ms and an `AC_BREAK_NEXT` to `[A_FLY_L]`: the take-off
     // runs its two seconds and the circle begins, with no word from
-    // anyone. The vertical is his own lift, and the first flight state
-    // names no force on that axis, which is this engine's word to hold
-    // the height he reached — no flight state of his climbs.
+    // anyone. The take-off is also the one state that CARRIES him: over
+    // its rows he rises to the line this engine states
+    // (`BOSS_FLIGHT_LIFT_PX`, the thirteenth word's "boss should fly bit
+    // higher", 2026-12-08 — his own `G=-50,-40` under a `(40,10)` cap
+    // would carry him 20 px, which is the number cited there). And the
+    // first flight state names no force on that axis, which is this
+    // engine's word to hold the height he reached — no flight state of
+    // his climbs.
+    let seated = bird.foot_line;
     for _ in 0..steps(2.0) + 4 {
         bird.step_fight(PHYS_DT, far);
     }
     assert_eq!(state(&bird), "A_FLY_L", "the take-off's rows run out and its own AC_BREAK_NEXT leads on");
+    assert!(
+        (bird.foot_line - (seated - props.boss_flight_lift_px)).abs() < 1.0,
+        "the take-off's rows carry him to the stated line and no past it: {} → {}, asked to reach {}",
+        seated,
+        bird.foot_line,
+        seated - props.boss_flight_lift_px
+    );
     let held = (bird.centre, bird.foot_line);
     for _ in 0..steps(3.0) {
         bird.step_fight(PHYS_DT, far);
@@ -2553,6 +2577,97 @@ fn the_levels_own_bird_fights_the_fight_his_own_leaf_writes() {
     }
     assert!(bird.leaving_his_fight(), "and at the length the engine states, his OWN leaving word is raised");
     assert!(!bird.fight_bomb_due(), "…and a bird that is going is not still dropping");
+}
+
+/// HIS STAGE IS FOUGHT OVER THE GROUND HIS LEVEL LAID UNDER HIM (the
+/// user, 2026-12-07, on where this stage belongs: "fight with sep should
+/// be in the middle of vulcans with lava"; and 2026-12-08, on what stops
+/// at that stage: "auto camera move should be stopped and camera should
+/// follow controled baloon"). His flight states' legs are not symmetric —
+/// `[A_FLY_L]` runs 0.4 s under a 90 px/s cap while `[A_FLY_TR]` writes
+/// no force at all and holds for 1.2 s — so a stage walked through 20 s of
+/// them does not return to its start: measured the day the flight line was
+/// raised, the circle carried this bird from the rock his own record
+/// placed him on at x=14 800 to x=14 113, 687 px west of his own post,
+/// and his bodies fell on ground no part of his stage is. What bounds him
+/// is not a number this engine keeps: it is the two ends of the polyline
+/// the level drew under his stone (`ran.blk`: x=14 450…14 950), put on him
+/// at the load by `level_build::seat_the_levels_own_bird`. His LEAVING
+/// states are not bounded — the way off the arena is his record's own and
+/// ends out of the picture.
+#[test]
+fn the_birds_stage_is_fought_over_the_ground_his_level_laid_under_him() {
+    let manifest = ran();
+    let object = manifest.objects.iter().find(|o| o.kind == "SEP_RAN").expect("RAN.01 places its own bird");
+    let index = manifest.objects.iter().position(|o| std::ptr::eq(o, object)).expect("the level placed it");
+    let run = object.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
+    let sheet = manifest.sheets.iter().find(|s| s.name == object.anims[run].sheet).expect("its art is baked");
+    let rest = &sheet.frames[rest_frame(object)];
+    let air = crate::level_build::the_air_the_level_authors(&manifest);
+    let props = Tunables::default();
+    let far = (18_000.0, 900.0);
+    let steps = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as u64;
+
+    // The whole stage, walked as the game walks it — one state of the
+    // circle per body he lets go, at `boss_bomb_seconds` — for the whole
+    // of `boss_fight_seconds`.
+    let mut bird = Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), props, air)
+        .expect("the bird is an actor");
+    let post = bird.centre;
+    bird.tell_of_his_stage_ground((14_450.0, 14_950.0));
+    assert!(bird.start_his_fight(), "the arena's reach is his rest state's own K_GEN1");
+    let mut walked = 0.0f32;
+    for tick in 0..steps(props.boss_fight_seconds) {
+        if tick % steps(props.boss_bomb_seconds) == 0 {
+            bird.fight_signal("K_GEN2");
+        }
+        let was = bird.centre;
+        bird.step_fight(PHYS_DT, far);
+        walked += (bird.centre - was).abs();
+        assert!(
+            (14_450.0..=14_950.0).contains(&bird.centre),
+            "his circle is bounded by the ground his level laid under him: x={:.0}",
+            bird.centre
+        );
+    }
+    assert!(walked > 500.0, "the circle is walked, not frozen: {walked:.0} px of legs");
+    assert!(
+        (bird.centre - post).abs() > 1.0,
+        "…so he has moved away from his post, and the hold is real work, not a pin: x={:.0}",
+        bird.centre
+    );
+
+    // HIS LEAVING STATES ARE NOT HELD. The way off the arena is his own
+    // record's (`A_ODLOT_*`, the word of 2026-12-07's "after a while, it
+    // should stop" and the user's "vulture fly out" of 2026-12-08), and a
+    // bird bounded to his own ground could never answer it. The walk runs
+    // a few seconds past the stage's end on purpose: the word that ends
+    // the stage is asked of whichever state is running at that moment, and
+    // a state whose own rows have just run out answers its `AC_BREAK_NEXT`
+    // first, so the leaving word waits at most one state for its turn.
+    let mut bird = Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), props, air)
+        .expect("the bird is an actor");
+    bird.tell_of_his_stage_ground((14_450.0, 14_950.0));
+    bird.start_his_fight();
+    for tick in 0..steps(props.boss_fight_seconds + 3.0) {
+        if tick % steps(props.boss_bomb_seconds) == 0 {
+            bird.fight_signal("K_GEN2");
+        }
+        bird.step_fight(PHYS_DT, far);
+    }
+    assert!(bird.leaving_his_fight(), "at the length the engine states, his OWN leaving word is raised");
+    // His leaving states' own `accel`/`cap` are his own — `A_ODLOT_R`
+    // drifts east at 30 px/s under its (30,10) cap — so the walk past the
+    // word runs long enough to cross one end of his ground, and the point
+    // of it is only that the hold is not asked of them.
+    for _ in 0..steps(20.0) {
+        bird.step_fight(PHYS_DT, far);
+    }
+    assert!(
+        bird.centre < 14_450.0 || bird.centre > 14_950.0,
+        "and his leaving states carry him past the line his circle was held at: x={:.0}",
+        bird.centre
+    );
 }
 
 /// Every animal ZARIA.02 names is placed as an animal, and the three

@@ -1436,6 +1436,136 @@ fn the_balloon_takes_its_horizontal_keys_and_the_level_keeps_the_pace() {
     assert_eq!(called.ride_drive(), None, "…and the view keeps no pace for it");
 }
 
+/// THE ARENA TAKES THE RIDE TO THE BEGINNING OF ITS OWN GROUND, AND THE
+/// SET-DOWN STAYS THERE (the user, 2026-12-08, at RAN.01: "before boss
+/// fight when lion go out from baloon it doing it in wrong place should
+/// at begining of platfrom", and "with no possibility of go back"). The
+/// numbers are the level's: `ran.blk` lays the walking ground its own
+/// bird waits on as one polyline from x=14 450 to x=14 950 at y=339, and
+/// its own wall stands at x=14 500 on that plate — so the beginning of
+/// the plate, read the way `step_move` stops a body at a face, is
+/// x=14 532. The arena's claim is asked of EVERY phase of the ride the
+/// level drove, and that is what this test is really about: `[A_RIGHT_WUL]`
+/// leaves `T=90` in the balloon's speed when `[A_START_LAD1]` begins, and
+/// a body let down at 90 px/s walks 178 px forward before the ground
+/// answers — the lion coming out in the middle of the platform, which is
+/// the thing the word refused.
+#[test]
+fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
+    let arena = Arena { begin: 14_532.0, west: 14_450.0, under_him: false };
+
+    let mut lion = Lion::new(14_200.0, 156.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    assert!(lion.ride_drive().is_some(), "the level drives this ride until an arena is told");
+    for _ in 0..900 {
+        // The caller's half of the law, asked as the frame loop asks it:
+        // the arena is said every tick, and the flight's landing word is
+        // raised at the line the arena begins at — nowhere earlier.
+        lion.tell_of_the_arena(Some(arena));
+        // And the same told arena ends the level's DRIVE (the thirteenth
+        // word's camera): from the tick the claim arms, the view has one
+        // thing to follow — this balloon.
+        assert!(lion.ride_drive().is_none(), "the arena's ride is not the level's drive any more");
+        if lion.ride_at_the_arena_beginning() {
+            lion.ask_to_be_set_down();
+        }
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+        assert!(lion.centre <= arena.begin + 0.001, "the ride never passes the line: {}", lion.centre);
+    }
+    assert!(lion.grounded(), "the level's own ground answered the flight's own word");
+    assert!(
+        (lion.centre - arena.begin).abs() < 0.001,
+        "…and he was set down at the beginning of the plate, not in its middle: {}",
+        lion.centre
+    );
+
+    // THE SAME CLAIM IS THE "NO GOING BACK". The ride's own backward state
+    // runs — its keys are the player's — and ends at the west end of the
+    // level's plate, because the arena's ground is the line the level's
+    // own bird was placed on and nothing is carried off the back of it.
+    let mut back = Lion::new(14_500.0, 156.0, Tunables::default());
+    back.open_ride_in_air(&kit, None, &[]);
+    let key = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    for _ in 0..600 {
+        back.tell_of_the_arena(Some(arena));
+        back.step(&key, &ground, 29_100.0);
+        assert!(back.centre >= arena.west - 0.001, "…and never past the plate's west end: {}", back.centre);
+    }
+    assert!(back.riding(), "being held at the level's own line does not end the ride — only its own words do");
+    assert!((back.centre - arena.west).abs() < 0.001, "…it is held there: {}", back.centre);
+}
+
+/// NO HOP ON THE LEVEL'S OWN PLATE (the user, 2026-12-08, at the volcano
+/// stage: "lion shouldnt jump on the ground"). Asked where it was said:
+/// the arena of the level's own bird is fought on foot — walk, strike,
+/// throw — and the jump window is not opened at all there. CITED, NOT
+/// DROPPED: his own script authors the jump out of the walk
+/// (`A_PRE_JUMP(1)=K_JUMP`) and every other place in every other level
+/// keeps it, which the second half of this test is for.
+#[test]
+fn the_arena_of_the_levels_own_bird_refuses_him_a_hop() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2_000, 600)]], 700.0);
+    let press = StepInput { jump_pressed: true, jump_held: true, ..StepInput::default() };
+
+    // On the plate: the press is taken and nothing comes of it, tick after
+    // tick — the coyote and buffer windows are not spent on a jump that is
+    // not asked.
+    let arena = Arena { begin: 0.0, west: 0.0, under_him: true };
+    let mut on_the_plate = Lion::new(300.0, 600.0, Tunables::default());
+    for _ in 0..10 {
+        on_the_plate.tell_of_the_arena(Some(arena));
+        on_the_plate.step(&press, &ground, 2_000.0);
+    }
+    assert!(on_the_plate.grounded(), "he stands on the level's plate");
+    assert!(!on_the_plate.in_jump(), "and no jump is asked there");
+
+    // Anywhere else the same press is the jump his own script writes.
+    let mut off_the_plate = Lion::new(300.0, 600.0, Tunables::default());
+    for _ in 0..10 {
+        off_the_plate.tell_of_the_arena(None);
+        off_the_plate.step(&press, &ground, 2_000.0);
+    }
+    assert!(off_the_plate.in_jump(), "…the plate is the one place it is closed");
+}
+
+/// THE SHELL PAYS, THE LION UNDER IT DOES NOT BLINK (the user,
+/// 2026-12-08, flying RAN.01: "lion in baloon blinking for some reason in
+/// intervals i should only when get demage" — measured on those runs the
+/// balloon was losing 20 and 33 at every meet and every eruption while his
+/// own energy never moved, and he was blinking through the whole flight).
+/// The blow still spends the grace window, because the window is what
+/// keeps one meet from being ten; what it does not write is the blink,
+/// which is the player's eye on what HIS body paid.
+#[test]
+fn a_blow_the_balloon_pays_leaves_no_blink_on_the_lion() {
+    let kit = ran_chain_running();
+    let mut lion = Lion::new(2_000.0, 200.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    assert!(lion.shell_blow(lion.centre + 30.0, 33.0, 24), "the volcano's authored 33 lands on the balloon");
+    assert!(lion.shell_energy() < lion.props.balloon_shell_energy, "the shell paid it");
+    assert_eq!(lion.energy(), lion.props.energy_at_start, "his own body paid nothing");
+    assert!(!lion.blinking(), "…and nothing of him blinks");
+
+    // A body that takes nothing is not a blow at all: the window is not
+    // spent either, so the next real meet lands.
+    let mut again = Lion::new(2_000.0, 200.0, Tunables::default());
+    again.open_ride_in_air(&kit, None, &[]);
+    assert!(!again.shell_blow(again.centre + 30.0, 0.0, 24), "nothing to pay is not a blow");
+    assert!(again.shell_blow(again.centre + 30.0, 33.0, 24), "…and the window was not spent on it");
+
+    // On foot, where he pays himself, the blink is still the same window
+    // as the immunity (§the one window, 2026-11-30).
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2_000, 600)]], 700.0);
+    let mut on_foot = Lion::new(300.0, 600.0, Tunables::default());
+    for _ in 0..5 {
+        on_foot.step(&StepInput::default(), &ground, 2_000.0);
+    }
+    assert!(on_foot.hit_from(340.0, 10.0, 24), "a blow he pays himself");
+    assert!(on_foot.blinking(), "…blinks");
+}
+
 /// THE BELT IS SHOWN THE HEALTH THE RUN IS ACTUALLY LOSING (the user,
 /// 2026-12-07, flying RAN.01: "taking damage seems not works or hud lion
 /// head to show health not works"). Measured on that level: the head

@@ -383,7 +383,12 @@ pub(crate) struct World {
     /// own word: a `GEN AC_SHOW_CROWN` written on the rows of a dying
     /// animal asks for one (`Creature::words_of_the_running_state`;
     /// ZARIA.02's crocodile writes it on the FIRST row of its
-    /// `[A_DEAD]`). It is drawn by the belt's crown part — the two-frame
+    /// `[A_DEAD]`) — and by the one crown that is a stage's prize: the
+    /// crown standing in the arena of a bird whose own record writes a
+    /// fight is reached when that stage ends and restores a part itself
+    /// (`answer_the_crowns`, RAN.01, the user 2026-12-08: "meantime on
+    /// center appears crown with blinking restored crown part"). It is
+    /// drawn by the belt's crown part — the two-frame
     /// `crown.seq` those same belts place, its second frame the crown
     /// with a jewel set in it (see `present::hud_sprites`). Asked
     /// 2026-12-05: "after defeat crocodile should appears crown on the

@@ -32,7 +32,9 @@
 //! this crate reads them by this path (`tunables`, `entities`, `lib`).
 mod fight;
 
-pub(crate) use fight::{BOSS_ARENA_PX, BOSS_BOMB_SECONDS, BOSS_FIGHT_SECONDS, BOSS_STOP_PX, writes_its_own_fight};
+pub(crate) use fight::{
+    BOSS_ARENA_PX, BOSS_BOMB_SECONDS, BOSS_FIGHT_SECONDS, BOSS_FLIGHT_LIFT_PX, BOSS_STOP_PX, writes_its_own_fight,
+};
 use fight::{FightScript, RunningFight};
 
 use ll_cook::manifest::{NO_ART_FRAME, ObjectAnim, PlacedObject, StateTimeline};
@@ -825,6 +827,17 @@ pub struct Creature {
     /// without ever playing his authored `A_DEAD` — cited in
     /// `step_fight`.
     fight_stage_over: bool,
+    /// The ground his level laid under his stone, x-west and x-east: the
+    /// line his STAGE is fought inside. Said by `level_build::
+    /// seat_the_levels_own_bird`, which is where the load already asks
+    /// what surface the level's own records stand at his post, and read
+    /// from the same polyline the arena law brings the ride to
+    /// (`lib::answer_the_ground_the_levels_bird_waits_on`) — RAN.01:
+    /// `ran.blk` at x=14 450…14 950. Nothing here is a distance this
+    /// engine keeps: it is the level's own ground, and it is asked of his
+    /// rising and circle states only, never of his leaving ones (the way
+    /// off the arena is his record's own and ends out of the picture).
+    stage_ground: Option<(f32, f32)>,
 }
 
 /// What one record's three owned states read as: how long each runs,
@@ -1142,6 +1155,7 @@ impl Creature {
             fight_script: FightScript::read(&object.anims, props.fallback_state_seconds),
             running_fight: None,
             fight_stage_over: false,
+            stage_ground: None,
             props,
         })
     }
@@ -1604,6 +1618,12 @@ impl Creature {
         self.speed_across = 0.0;
     }
 
+    /// Say what ground his level laid under his stone, and how far that
+    /// ground reaches. See the field's own words.
+    pub(crate) fn tell_of_his_stage_ground(&mut self, ground: (f32, f32)) {
+        self.stage_ground = Some(ground);
+    }
+
     /// Whether this animal is in the level at all, given how far the view
     /// has come: everything always is. This is where the sitting's sixth
     /// word held the level's own bird out before its end stage; the
@@ -1647,6 +1667,22 @@ impl Creature {
     /// stone by nearness alone.
     pub(crate) fn height_above_foot(&self) -> f32 {
         self.top_off
+    }
+
+    /// THE reach at which a surface may be read as HIS — the stone he is
+    /// seated on and the ground under it: two of his own heights. ONE
+    /// NUMBER because two readers ask the same question of the same
+    /// polyline: the load, which seats him and names the ground his stage
+    /// is fought over (`level_build::seat_the_levels_own_bird`), and the
+    /// running frame, which finds the arena that level's ride is brought
+    /// down onto (`lib::the_plate_the_levels_bird_waits_on`). If those
+    /// asks reached differently, a bird could hold stage bounds at the
+    /// load and no arena in play, or the other way round. For the
+    /// volcano bird that is 122 px — the rock 58 px above his feet and
+    /// the band's floor 102 px below are both inside it; a surface
+    /// further than that is the level's floor, not his ground.
+    pub(crate) fn surface_search_reach(&self) -> f32 {
+        self.height_above_foot() * 2.0
     }
 
     /// The flow's own re-entry: a sky bird whose `A_DEAD` rows have run

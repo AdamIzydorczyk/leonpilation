@@ -824,11 +824,20 @@ pub struct Lion {
     /// spent life — drives itself east on its own. The drive is not an
     /// invented push: it is the flight's own `[A_RIGHT_WUL]` record
     /// (`F=1000,0` under its own `T=90`) asked by the engine instead of
-    /// by `K_FWD`; what the override is, cited, is the key gate — the
-    /// forward and back keys reach nothing of this ride (only up and
-    /// down steer; `Ride::ride_fly`). A ride called from the crown
+    /// by `K_FWD`, and NOTHING held is that state (`ride_fly`). The four
+    /// keys are the player's the whole time: holding `K_FWD`/`K_BKWD`
+    /// takes the axis off the drive (the user, 2026-12-07, and again
+    /// 2026-12-08: "control should give possibility move forward and back
+    /// (still with auto move camera)"); what the engine keeps is the
+    /// picture's pace, not his axis. A ride called from the crown
     /// keeps the four keys the records write.
     ride_auto: bool,
+    /// What the level's own bird's arena asks of this tick, said by the
+    /// caller every tick (`lib::answer_the_ground_the_levels_bird_waits_on`)
+    /// because the arena is not a thing this body can know on its own: it
+    /// is WHICH animal of the level waits on WHICH ground. `None` says
+    /// none of that is near. See [`Arena`].
+    arena: Option<Arena>,
     /// The balloon shell: what a blow spends while a ride carries him,
     /// instead of his own energy (the user, 2026-12-07: the hit target
     /// is the balloon, and the whole balloon with the lion hanging under
@@ -1048,6 +1057,33 @@ pub enum RideSteer {
 /// force and cap).
 pub const RIDE_GROUND_REACH_PX: f32 = 400.0;
 
+/// The arena of a level whose own bird writes a fight of his own, as the
+/// caller said it for this tick (`Lion::arena`, set by
+/// `lib::answer_the_ground_the_levels_bird_waits_on`). One reading of one
+/// record — the ground the level authored under that bird — answers three
+/// of the thirteenth word's orders at once (the user, 2026-12-08):
+/// "since achive stage with volcanos throving lava auto camera move
+/// should be stopped and camera should follow controled baloon (with no
+/// possibility of go back)", "before boss fight when lion go out from
+/// baloon it doing it in wrong place should at begining of platfrom", and
+/// "lion shouldnt jump on the ground".
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Arena {
+    /// The place a ride is taken to and set down at, x: the beginning of
+    /// the level's own plate (the west end of the polyline its ground
+    /// record lays under its own bird — RAN.01: `ran.blk` at x=14 450…
+    /// 14 950, y=339), moved to the first place that plate's own walls
+    /// leave free, because a body is never set down behind a face it could
+    /// not walk through (`Terrain::first_wall_from`; the same face
+    /// `step_move` stops a body at, flush at `face + BODY_HALF`).
+    pub(crate) begin: f32,
+    /// The line the arena's ground begins at, x: the west end of that
+    /// plate, which no balloon crosses back over ("with no possibility of
+    /// go back", 2026-12-08).
+    pub(crate) west: f32,
+    /// The lion's feet are on that ground this tick.
+    pub(crate) under_him: bool,
+}
 /// The ride's phases, one per state of the chain, each counted in the
 /// caller's ticks exactly as every other authored one-shot here is
 /// (`docs/engine-conventions.md`'s feed-scale law keeps every row
@@ -2028,21 +2064,32 @@ impl Lion {
 
     /// A blow while a ride carries him spends the SHELL, not him (the
     /// user, 2026-12-07). What it keeps of `hit_from` is the window:
-    /// the same grace floor, the same blink — the ride's counters tick
-    /// and no hit pose interrupts it, as `step_ride` already states.
-    /// What it drops, cited: the throw-back `hit_from` takes from the
-    /// reaction record (`I -320,-250`) — the flight's own states ARE
-    /// its physics, and a balloon blown off its drive is a stage rule
-    /// the records do not write. The whole balloon with the lion under
-    /// it is the hit surface: the caller's box question is unchanged.
+    /// the same grace floor — the ride's counters tick and no hit pose
+    /// interrupts it, as `step_ride` already states. What it drops,
+    /// cited: the throw-back `hit_from` takes from the reaction record
+    /// (`I -320,-250`) — the flight's own states ARE its physics, and a
+    /// balloon blown off its drive is a stage rule the records do not
+    /// write — and the BLINK: the blink is the player's eye on what his
+    /// own body paid, and while the shell pays, his body paid nothing
+    /// (the user, 2026-12-08: "lion in baloon blinking for some reason in
+    /// intervals i should only when get demage" — measured on these runs,
+    /// the balloon's shell was losing 20 and 33 at every meet and every
+    /// eruption, its energy untouched, and the lion under it was blinking
+    /// through the whole flight). The balloon takes the blow; the picture
+    /// of the lion does not. The whole balloon with the lion under it is
+    /// still the hit surface: the caller's box question is unchanged.
     pub fn shell_blow(&mut self, from_centre: f32, damage: f32, for_ticks: i64) -> bool {
         let _ = from_centre; // no throw-back: the drive keeps its line
-        if self.hurt_cd > 0.0 {
+        if self.hurt_cd > 0.0 || damage <= 0.0 {
+            // A body that takes nothing is not a blow: no window spent and
+            // nothing to blink — the same order the volcano law already
+            // keeps for the lion on foot (`answer_the_volcanoes`: no cost,
+            // no blow).
             return false;
         }
         self.ride_shell = (self.ride_shell - damage).max(0.0);
         self.hurt_cd = for_ticks.max(self.props.hit_grace_ticks).max(1) as f32 * PHYS_DT;
-        self.blink_cd = self.hurt_cd;
+        self.blink_cd = 0.0;
         self.hit_ticks = for_ticks.max(1);
         true
     }
@@ -2107,15 +2154,6 @@ impl Lion {
         self.ride.is_some() && self.ride_auto
     }
 
-    /// Whether a ride of any kind is carrying him through the air. The
-    /// caller asks this to know whether the level's own ground can be
-    /// asked to set him down (`ask_to_be_set_down`), which is asked of
-    /// a called chain exactly as of a driven one: what stands at the
-    /// end of the flight is the level's ground either way.
-    pub(crate) fn ride_flying(&self) -> bool {
-        matches!(self.ride, Some(Ride::Flying))
-    }
-
     /// What the level's own drive asks the VIEW to run at, while a drive
     /// the level opened is flying: the pace the ride's OWN record caps
     /// its forward state at — `[A_RIGHT_WUL]`'s `F=1000,0` under its
@@ -2130,8 +2168,53 @@ impl Lion {
         if !self.ride_auto || !matches!(self.ride, Some(Ride::Flying)) {
             return None;
         }
+        // THE DRIVE ENDS WHERE THE LEVEL'S ARENA BEGINS. The level's own
+        // bird waits on authored ground; the line that ground begins at is
+        // the level's, and from there the picture has one thing to look at
+        // — the balloon the player is steering (the user, 2026-12-08:
+        // "since achive stage with volcanos throving lava auto camera move
+        // should be stopped and camera should follow controled baloon").
+        // CITED, NOT DROPPED: the drive is `[A_RIGHT_WUL]`'s own record,
+        // and its rows run for a ride the arena has not taken; the arena
+        // answers its `K_FWD` with nothing.
+        if self.arena.is_some() {
+            return None;
+        }
         let pace = self.ride_records.as_ref()?.steer_right.physics.as_ref()?.cap[0].abs();
         Some((pace, self.speed_across == 0.0))
+    }
+
+    /// What the level's own bird's arena asks of this tick — said by the
+    /// caller every tick, which is the only party that can know it: it is
+    /// which animal of the level waits on which ground. `None` takes the
+    /// ask back. See [`Arena`].
+    pub(crate) fn tell_of_the_arena(&mut self, arena: Option<Arena>) {
+        self.arena = arena;
+    }
+
+    /// The arena's claim on the balloon's x while it holds one:
+    /// `(the place it is taken to and set down at, the line it does not
+    /// cross back over)`. Asked by the ride itself — `hold_his_ride_at_the_arena`,
+    /// which is the only thing that speaks about the x the arena owns, and
+    /// `ride_fly`, which asks how far its own forward state may run.
+    pub(crate) fn arena_claims_his_ride(&self) -> Option<(f32, f32)> {
+        self.arena.map(|arena| (arena.begin, arena.west))
+    }
+
+    /// Whether the ride the level drove has reached the place the arena
+    /// set it down at — the only place the engine then asks its landing
+    /// word (`ask_to_be_set_down`, and the caller that raises it).
+    pub(crate) fn ride_at_the_arena_beginning(&self) -> bool {
+        self.arena.is_some_and(|arena| self.centre >= arena.begin)
+    }
+
+    /// Whether the lion's feet stand on the ground of the level's own
+    /// bird's arena. There the stage is fought on foot — walk, strike and
+    /// throw — and no jump (the user, 2026-12-08: "lion shouldnt jump on
+    /// the ground"; read where it was said, at the volcano stage, which is
+    /// what `step_jump` cites).
+    pub(crate) fn stands_on_the_levels_arena(&self) -> bool {
+        self.arena.is_some_and(|arena| arena.under_him)
     }
 
     /// The sheet the state RUNNING right now names as its art. The
@@ -2197,15 +2280,17 @@ impl Lion {
     /// `[A_RIGHT_WUL]` when nothing is held. Nothing here reads the
     /// ground: the caller asks this when the level's own ground and its
     /// own bird answer together, and `[A_START_LAD1]`'s own `G=0,200`
-    /// is what brings him down to it.
-    pub(crate) fn ask_to_be_set_down(&mut self) {
-        let Some(records) = &self.ride_records else { return };
+    /// is what brings him down to it. Answers `true` the once it raises
+    /// the word — the caller says its piece on that, not every tick it
+    /// asks again while the descent runs.
+    pub(crate) fn ask_to_be_set_down(&mut self) -> bool {
+        let Some(records) = &self.ride_records else { return false };
         if !matches!(self.ride, Some(Ride::Flying)) || self.landing_asked {
-            return;
+            return false;
         }
         let Some((_, _, word)) = records.fly.transitions.iter().find(|(target, _, _)| *target == records.land.state)
         else {
-            return;
+            return false;
         };
         log::info!(
             "the level's own ground and its own bird are under the ride at ({:.0},{:.0}): the flight's own \
@@ -2214,6 +2299,7 @@ impl Lion {
             self.foot_line
         );
         self.landing_asked = true;
+        true
     }
 
     /// Take the word that his balloon is now drawn by HIS art, not the
@@ -2874,6 +2960,7 @@ impl Lion {
             landing_asked: false,
             ride_steer: None,
             ride_auto: false,
+            arena: None,
             ride_shell: 0.0,
             ride_owed: false,
             walk_sheet: None,
@@ -3518,6 +3605,11 @@ impl Lion {
                 }
             }
         }
+        // The arena's claim is on the whole ride the level drove, not on
+        // its flying phase only — see `hold_his_ride_at_the_arena`.
+        if self.ride.is_some() {
+            self.hold_his_ride_at_the_arena();
+        }
         if self.ride.is_some() {
             self.ride_records = Some(records);
         } else {
@@ -3617,6 +3709,15 @@ impl Lion {
     /// its own; the landing word, latched from the popped balloon's own
     /// `A_DEAD` row 6, is the only way out of the sky.
     fn ride_fly(&mut self, records: &BalloonRide, input: &StepInput, world_width: f32) {
+        // The arena's claim on this balloon's x, read once: `(the place it
+        // is taken to and set down at, the line it does not cross back
+        // over)`. It decides two things below — whether nothing-held is
+        // `[A_RIGHT_WUL]`, and where the x ends up.
+        let arena = self.arena_claims_his_ride();
+        // Short of the place the arena set down at, the ride is still
+        // driven there by its own record's forward state; at it, the drive
+        // answers `K_FWD` with nothing.
+        let driven_to_the_arena = arena.is_some_and(|(begin, _)| self.centre < begin);
         if self.landing_asked {
             log::info!("the popped balloon's word lands him: {}", records.land.state);
             self.ride_steer = None;
@@ -3663,8 +3764,12 @@ impl Lion {
             // the art, the `F=1000,0` and the cap all stay the
             // record's — only the raiser of the word is the engine
             // (`open_ride_in_air`, the user 2026-12-07: "balloon should
-            // go forward without pressing button").
-            None if self.ride_auto => {
+            // go forward without pressing button"). The arena is the one
+            // place that word is bounded: the engine raises it only until
+            // the balloon has reached the beginning of the ground the
+            // level's own bird waits on, and not past it (see the hold
+            // below and `ride_drive`).
+            None if self.ride_auto && (!arena.is_some() || driven_to_the_arena) => {
                 self.ride_steer = Some(RideSteer::Right);
                 (Some(RideSteer::Right), &records.steer_right)
             }
@@ -3684,7 +3789,15 @@ impl Lion {
             None => (0.0, 0.0),
         };
         let (mut cap_x, cap_y) = (cap[0].abs(), cap[1].abs());
-        if self.ride_auto && !matches!(which, Some(RideSteer::Right) | Some(RideSteer::Left)) {
+        // The drive is kept for a ride the ARENA is still bringing to its
+        // beginning; at the beginning there is no drive to keep — the
+        // hold below pins the balloon there, and a body the level holds
+        // has no drive in it (the code above already answers `K_FWD` with
+        // nothing; this is the same answer, not a second one).
+        if self.ride_auto
+            && (arena.is_none() || driven_to_the_arena)
+            && !matches!(which, Some(RideSteer::Right) | Some(RideSteer::Left))
+        {
             // A driven climb or dive keeps its drive: the vertical
             // state's own `T` caps the rise, and the forward line stays
             // `[A_RIGHT_WUL]`'s `F` under its own `T` — the numbers are
@@ -3717,6 +3830,38 @@ impl Lion {
                 self.foot_line = top + BODY_TOP;
                 self.speed_down = self.speed_down.max(0.0);
             }
+        }
+    }
+
+    /// THE ARENA TAKES THE RIDE TO THE BEGINNING OF ITS OWN GROUND AND
+    /// KEEPS HIM THERE. Not a wall asked of his body: the arena's
+    /// beginning is a place the level authored, and what it asks is where
+    /// the lion is let out. A ride the LEVEL drove is carried there by its
+    /// own forward state (`A_RIGHT_WUL`, in `ride_fly`), held at it when
+    /// it arrives, and never let back past the ground the arena stands on
+    /// — one line for "with no possibility of go back" and "should at
+    /// begining of platfrom" (the user, 2026-12-08), because both name
+    /// the same place. Asked of EVERY phase of the ride, the descent and
+    /// the set-down included: `[A_RIGHT_WUL]`'s own `T=90` is still in
+    /// `speed_across` when `[A_START_LAD1]` begins, and a body carried
+    /// down at 90 px/s walks 178 px forward before it touches the ground —
+    /// which is the lion coming out in the middle of the platform, not at
+    /// its beginning. CITED, NOT DROPPED: his flight's states still move
+    /// him on every axis the keys open and with their own `F`/`T`; the
+    /// claim is on the x the arena owns, nothing else, and the descent
+    /// stays `[A_START_LAD1]`'s own force (`ask_to_be_set_down`, then
+    /// `ride_land`). A ride the lion called at a turned crown is not
+    /// claimed: the arena's claim is on the ride the level drove into it.
+    fn hold_his_ride_at_the_arena(&mut self) {
+        let (Some((begin, west)), true) = (self.arena_claims_his_ride(), self.ride_auto) else {
+            return;
+        };
+        if self.centre > begin {
+            self.centre = begin;
+            self.speed_across = 0.0;
+        } else if self.centre < west {
+            self.centre = west;
+            self.speed_across = 0.0;
         }
     }
 
@@ -4227,7 +4372,25 @@ impl Lion {
 
         // Buffered/coyote jump: a press inside BUFFER_TICKS is honoured on
         // any tick we are back on (or still on) ground inside COYOTE_TICKS.
-        if self.tick - self.last_press_tick <= self.props.buffer_ticks
+        // NOT ON THE ARENA'S GROUND (the user, 2026-12-08: "lion shouldnt
+        // jump on the ground", said at the volcano stage): there the stage
+        // is fought on foot — walk, strike, throw — and while his feet
+        // stand on that plate the jump window is closed. ONE TICK OF IT IS
+        // NOT: the arena is told after the figure is stepped
+        // (`step_bodies` asks the ground after `lion.step`), so on the very
+        // tick he lands on the plate the arena he is standing in is not
+        // known yet and a press made outside it still earns its hop — the
+        // coyote and buffer windows working as written, a key pressed before
+        // the arena not swallowed by arriving in it. From the next tick the
+        // plate refuses him, which is what
+        // `lion::tests::the_arena_of_the_levels_own_bird_refuses_him_a_hop`
+        // keeps.
+        // CITED, NOT DROPPED: his own script authors the jump out of the
+        // walk (`A_PRE_JUMP(1)=K_JUMP`, and `A_JUMP`'s rows), and every
+        // other level here keeps that; the arena of the level's own bird
+        // is the one place the player asked for it closed.
+        if !self.stands_on_the_levels_arena()
+            && self.tick - self.last_press_tick <= self.props.buffer_ticks
             && self.tick - self.last_ground_tick <= self.props.coyote_ticks
         {
             self.speed_down = -self.props.jump_velocity;

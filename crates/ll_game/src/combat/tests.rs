@@ -1840,3 +1840,108 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
     assert_eq!(lion.energy(), energy, "and nothing at all was taken out of the lion");
     assert!(lion.riding(), "and the ride goes on through the cloud wall it was flown into");
 }
+
+/// Stand a lion at one of the level's own crowns — the one the test
+/// names by its record position — with that crown in the state its
+/// stage leaves it in, and ask the crown pass once. Answers the part
+/// count, whether the crown turned, and the spot it marked.
+fn asked_at_the_crown(level: &LevelAssets, at: (i32, i32)) -> (u32, bool, (f32, f32)) {
+    let props = Tunables::default();
+    let mut crowns = crate::entities::level_crowns(&level.manifest.objects, &props);
+    let crown = crowns
+        .iter_mut()
+        .find(|crown| (crown.centre, crown.foot_line) == (at.0 as f32, at.1 as f32))
+        .expect("this level places a crown there");
+    // The stage this crown waits on is over: `appeared` is that fact,
+    // and its own law is pinned beside it in `entities`.
+    crown.appeared = true;
+    // Stood UNDER it, on the ground its level lays there — a crown's
+    // picture hangs above the floor its checkpoint belongs to, which is
+    // how the accepted routes reach one. His body is the frame his own
+    // ground states draw, exactly as the load resolves it.
+    let mut lion = Lion::new(crown.centre, crown.foot_line + 40.0, props);
+    let (walk, stand) = crate::playback::walked_and_standing(&level.manifest.animations)
+        .expect("this lion spells his own ground states");
+    lion.set_ground_picture(Some(&walk.sheet), Some(&stand.sheet));
+    let mut creatures = Vec::new();
+    let mut balloons = Vec::new();
+    let mut surprises = Vec::new();
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut inventory = Inventory::default();
+    let mut object_anims = Vec::new();
+    let mut hidden = Vec::new();
+    let mut left_behind = Vec::new();
+    let mut asked = false;
+    let mut crown_parts = 0;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let quiet = sound::Sound::default();
+    let mut state = FightState {
+        props: &props,
+        creatures: &mut creatures,
+        volcanoes: &mut [],
+        lava: &mut [],
+        view_left: 0.0,
+        painted_walls: &[],
+        fight: None,
+        active: &mut None,
+        balloons: &mut balloons,
+        surprises: &mut surprises,
+        draw: &mut draw,
+        powers: &mut powers,
+        crowns: &mut crowns,
+        inventory: &mut inventory,
+        object_anims: &mut object_anims,
+        hidden: &mut hidden,
+        left_behind: &mut left_behind,
+        level_change_asked: &mut asked,
+        crown_parts: &mut crown_parts,
+        lives: &mut lives,
+        checkpoint: &mut checkpoint,
+        departure_ticks: 0,
+        death_ticks: 0,
+        sound: &quiet,
+        level,
+        ride: None,
+        mount: None,
+        roof: &[],
+        states_its_own_end: crate::level_build::states_its_own_end(&level.manifest),
+    };
+    answer_the_crowns(&mut lion, &mut state);
+    let turned =
+        crowns.iter().any(|crown| (crown.centre, crown.foot_line) == (at.0 as f32, at.1 as f32) && crown.turned);
+    (crown_parts, turned, checkpoint)
+}
+
+/// THE CROWN A STAGE WAITS ON IS THAT STAGE'S PRIZE (RAN.01, the user,
+/// 2026-12-08, on the scene after the bird's stage: "meantime on center
+/// appears crown with blinking restored crown part", and at the picture of
+/// the crown itself "animation with that crown should appears in center of
+/// screen, similar like after defeat crocodile"). The interface draws the
+/// level's crown at the middle of the view when the run holds a part, and
+/// on THIS level nothing else ever gave one: the stage's own crown is what
+/// the player reaches, so reaching it restores the part. Asked at the
+/// level's own records — the crown that stands in `SEP_RAN`'s arena turns,
+/// marks its spot, and restores exactly one part. And the other half, so
+/// this is a law about staged crowns and not a rule invented for one level:
+/// sky checkpoint at (12 760,200), a crown that waits on nobody, turns,
+/// marks its spot and restores NOTHING — as does ZARIA.01's crown in the
+/// leaves at (1510,620), which is what every crown of every other level
+/// here is. There the level's own word stays the only thing that
+/// asks for a part — ZARIA.02's crocodile writing `AC_SHOW_CROWN` on the
+/// first row of its `[A_DEAD]` — and no touch of a crown of that kind
+/// counts.
+#[test]
+fn the_crown_a_stage_waits_on_restores_the_part_the_interface_shows() {
+    let ran = records_only("ran-01");
+    let (parts, turned, marked) = asked_at_the_crown(&ran, (14520, 300));
+    assert!(turned, "the arena's own crown answers the meet by turning");
+    assert_eq!(marked, (14520.0, 300.0), "and marks its spot as the checkpoint it is");
+    assert_eq!(parts, 1, "the stage's crown restores one part of the level's crown");
+
+    let (parts, turned, marked) = asked_at_the_crown(&ran, (12760, 200));
+    assert!(turned, "a crown that waits on nobody still answers the meet the same way");
+    assert_eq!(marked, (12760.0, 200.0), "and marks its spot the same way");
+    assert_eq!(parts, 0, "but it restores nothing: its level's word is what asks for a part");
+}

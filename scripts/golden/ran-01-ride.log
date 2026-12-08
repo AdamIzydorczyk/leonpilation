@@ -18,28 +18,28 @@ creatures alive: 197, waiting in the water: 0, gadgets armed: 0, lake: none, wat
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
-the lion stands on the level's own ground at (14700,339), inside the arena of the level's own sep_ran at (14800,237): its rest state's own K_GEN1 rises — his fight begins
-the dngani at (14459,281) burns the lion for 33: 67
-the sep_ran at (14697,233) lets go of the body its own record carries: a pocisk falls from it at (14686,187) under the force its own flight states, 20 off the lion
-the sep_ran at (14517,233) lets go of the body its own record carries: a pocisk falls from it at (14506,187) under the force its own flight states, 20 off the lion
-the thrown pocisk comes down at (14686,338), 2.15 s into its flight
-the sep_ran at (14503,233) lets go of the body its own record carries: a pocisk falls from it at (14492,187) under the force its own flight states, 20 off the lion
-the thrown pocisk comes down at (14506,338), 2.15 s into its flight
-the sep_ran at (14657,233) lets go of the body its own record carries: a pocisk falls from it at (14668,187) under the force its own flight states, 20 off the lion
-the thrown pocisk comes down at (14492,338), 2.15 s into its flight
-the sep_ran at (14539,233) lets go of the body its own record carries: a pocisk falls from it at (14528,187) under the force its own flight states, 20 off the lion
-the thrown pocisk comes down at (14668,338), 2.15 s into its flight
-the sep_ran at (14526,233) lets go of the body its own record carries: a pocisk falls from it at (14515,187) under the force its own flight states, 20 off the lion
-the thrown pocisk comes down at (14528,338), 2.15 s into its flight
-the sep_ran at (14679,233) lets go of the body its own record carries: a pocisk falls from it at (14690,187) under the force its own flight states, 20 off the lion
-the thrown pocisk comes down at (14515,338), 2.15 s into its flight
-the sep_ran at (14562,233) lets go of the body its own record carries: a pocisk falls from it at (14551,187) under the force its own flight states, 20 off the lion
-the thrown pocisk comes down at (14690,338), 2.15 s into its flight
-the thrown pocisk reaches the lion at (14551,286): energy 47
-the sep_ran at (14548,233) lets go of the body its own record carries: a pocisk falls from it at (14537,187) under the force its own flight states, 20 off the lion
+the lion stands on the level's own platform at (14700,339) — the ground its own sep_ran waits on at (14800,237), from x=14450 to x=14950: its rest state's own K_GEN1 rises — his fight begins
+the sep_ran at (14697,147) lets go of the body its own record carries: a pocisk falls from it at (14686,101) under the force its own flight states, 20 off the lion
+the sep_ran at (14517,147) lets go of the body its own record carries: a pocisk falls from it at (14506,101) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14686,339), 2.70 s into its flight
+the sep_ran at (14454,147) lets go of the body its own record carries: a pocisk falls from it at (14443,101) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14506,339), 2.70 s into its flight
+the sep_ran at (14558,147) lets go of the body its own record carries: a pocisk falls from it at (14569,101) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14443,336), 2.68 s into its flight
+the sep_ran at (14536,147) lets go of the body its own record carries: a pocisk falls from it at (14525,101) under the force its own flight states, 20 off the lion
+the thrown pocisk reaches the lion at (14569,286): energy 80
+the sep_ran at (14450,147) lets go of the body its own record carries: a pocisk falls from it at (14439,101) under the force its own flight states, 20 off the lion
+the thrown pocisk reaches the lion at (14525,286): energy 60
+the sep_ran at (14450,147) lets go of the body its own record carries: a pocisk falls from it at (14439,101) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14439,336), 2.68 s into its flight
+the sep_ran at (14450,147) lets go of the body its own record carries: a pocisk falls from it at (14439,101) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14439,336), 2.68 s into its flight
+the sep_ran at (14556,147) lets go of the body its own record carries: a pocisk falls from it at (14567,101) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14439,336), 2.68 s into its flight
 the arena's own fight is over: the crown at (14520,300) appears, turning as its own record's A_TWIST rows run
-the thrown pocisk comes down at (14537,338), 2.15 s into its flight
+the thrown pocisk comes down at (14567,339), 2.70 s into its flight
 the turned crown asks his own record: A_MA_KORONE puts it on and calls the balloon on his left
+the crown at (14520,300) restores a part of the level's crown: the run has won 1, which is what the interface stands at the middle of the view
 the crown at (14520,300) turns: a lost life comes back there
-the sep_ran has flown out of the picture at (14942,102): its own leaving states carried it there, and its record's AC_TIME → A_DEAD is answered — its stage is over
+the sep_ran has flown out of the picture at (14300,69): its own leaving states carried it there, and its record's AC_TIME → A_DEAD is answered — its stage is over
 the inflation runs out and he is aboard: A_FLY_WUL

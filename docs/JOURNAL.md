@@ -10,6 +10,76 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a thirteenth and a fourteenth word on the same arena: the plate is the arena, and its crown is the prize
+
+The thirteenth word came as seven parts, all of them about the scene the
+last entry had stood: "control should give possibility move forward and
+back (still with auto move camera)" · "since achive stage with volcanos
+throving lava auto camera move should be stopped and camera should follow
+controled baloon (with no possibility of go back)" · "lion in baloon
+blinking for some reason in intervals i should only when get demage" ·
+"before boss fight when lion go out from baloon it doing it in wrong place
+should at begining of platfrom" · "boss should fly into air after lion
+will be on platform" · "lion shouldnt jump on the ground" · "boss should
+fly bit higher". Asked which of two readings the sixth part had, the user
+chose the narrower both times: no hop on THIS arena only (ZARIA's
+stone-hops and their goldens stand), and the ride is set down "at
+begining of platfrom" — automatically, always at the beginning of the
+arena's own platform, and that is what starts the boss.
+
+What was decided is that the five questions about the arena get one answer
+instead of five distances: **the arena is the plate the level laid under
+its bird's stone** — `ran.blk`'s polyline at y=339 from x=14 450 to
+x=14 950, which `Terrain::ground_extent_below` reads out at the post the
+`SEP_RAN` record stands on. Its west end bounds how back the ride may be
+steered; its beginning — the first place its own `blokady` walls leave
+free for a standing body, x=14 532 — is where the ride is brought to, set
+down, and where the level's drive says `None` so the picture turns to
+follow the balloon; the plate at the lion's feet is what raises the bird's
+rest state's own `K_GEN1`; the same plate refuses him a hop and bounds the
+two ends of the line his circle holds. The line itself, which his leaf
+leaves open, is named: `boss_flight_lift_px = 90` above his seat, carried
+over his take-off state's own rows, because his circle states would
+otherwise hold his seat (y=237) — the middle of the picture, between the
+camera and the lion he is watching. The blink the word heard on the
+balloon was the ride paying for the level's weather; a blow the shell pays
+now spends the hit window and writes no picture (a `damage=0` is not a
+blow at all). The laws are
+docs/engine-conventions.md §THE ARENA IS THE PLATE THE LEVEL LAID UNDER
+HIS STONE and §THE LINE HE HOLDS AND THE GROUND HE HOLDS IT OVER ARE
+STATED, and docs/rendering-and-camera.md §the ride's two edges; the
+measured anchors, the two hold lines and what moved (the sky route's whole
+flock sequence, 34 meets → 36, the set-down 168 px west, the bird at
+y=147 and his bodies falling 2.7 s) are roadmap Pass K. Pinned by
+`terrain::tests::the_plate_the_levels_own_bird_waits_on_names_where_the_ride_is_set_down`,
+`lion::tests::the_arena_takes_the_ride_to_the_beginning_of_its_own_ground`,
+`lion::tests::the_arena_of_the_levels_own_bird_refuses_him_a_hop`,
+`lion::tests::a_blow_the_balloon_pays_leaves_no_blink_on_the_lion`,
+`follow::tests::a_ride_the_level_drives_keeps_the_room_its_back_key_is_worth`
+and `creatures::tests::the_birds_stage_is_fought_over_the_ground_his_level_laid_under_him`.
+
+An hour later the fourteenth word, at the picture of the arena's crown:
+"dont see [crown] that crown after end of fight with boss", then
+"animation with that crown should appears in center of screen, similar
+like after defeat crocodile". The picture asked for is the one this game
+already draws when a level asks for its crown — the belt's crown part at
+the middle of the view, its just-won part flashing — and RAN.01 never
+asked, because on that level nothing ever gave a part to flash: the count
+is raised by a dying animal's `AC_SHOW_CROWN` and this level writes none.
+So the stage's own crown became its prize: reaching the `KORONA` that
+waits on a bird's stage — and ONLY such a crown, which is one placement in
+this repository — restores a part. The sky checkpoint of the same level,
+1 760 px west, restores nothing, and no other level's ledger or picture
+moves. The law is docs/engine-conventions.md §THE ARENA'S CROWN WAITS FOR
+ITS STAGE (its last clause) and docs/gameplay-mechanics.md §THE ARENA'S
+CROWN WAITS FOR ITS STAGE; pinned by
+`combat::tests::the_crown_a_stage_waits_on_restores_the_part_the_interface_shows`,
+and seen on the accepted `ran-01-ride` route, where the part is restored
+at the moment the chain calls the balloon. What stays a window question is
+the same list as before: the ride's back key against the level's pace, the
+bird's height and his circle worked to the edges of his own ground, and now
+the size of that crown standing in the middle of the view.
+
 ## 2026-12-08 — a twelfth word on the same sky: the ride set down in the volcanoes, the bird's own stage, and the crown that waits for it
 
 The word, at the level the last sitting had only just stood its boss in:
