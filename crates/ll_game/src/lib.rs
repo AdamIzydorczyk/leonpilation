@@ -868,6 +868,27 @@ impl Game {
         // stage (`Creature::in_the_picture`), and one line answers that at
         // every ask — the flow, the step, the throws, the meets, the draw.
         let view_left = self.world.camera.as_ref().map_or(0.0, |camera| camera.left);
+        // …and where the picture ends. A run with no camera has no
+        // picture to stand in or leave, so the line is put past every
+        // body and the level's own laws, never an edge of the view, are
+        // what end a stage.
+        let view_right = self.world.camera.as_ref().map_or(f32::MAX, |camera| camera.left + camera.view_width);
+        // THE STAGE THE LEVEL'S OWN BIRD WRITES. A ride that reaches the
+        // level's own walking ground WITH that bird waiting on it is set
+        // down there — the ride's own landing word, its own landing state,
+        // and the animal's own first edge, all of them the records'; what
+        // is this engine's is asking them at that place (the user,
+        // 2026-12-07: "The camera should also stop before the boss fight;
+        // in the middle of the lava volcanoes, the character should get
+        // out of the balloon"). Asked before the animals are stepped, so
+        // his fight runs this tick.
+        answer_the_ground_the_levels_bird_waits_on(
+            lion,
+            &mut self.world.creatures,
+            terrain,
+            &level.manifest.objects,
+            self.world.tunables,
+        );
         if !lion.departing() && !lion.departed() {
             // The sky's birds are an obstacle stream, not a row of
             // placements: they come in behind the view's right edge after
@@ -903,6 +924,24 @@ impl Game {
                     continue;
                 }
                 creature.step(PHYS_DT, terrain, lion_pos, stance, world_height);
+                // THE LEAVING ENDS AT THE EDGE OF THE PICTURE. A bird
+                // whose own record writes a stage of its own leads its
+                // flight states to leaving states — RAN.01's vulture
+                // writes `[A_ODLOT_L]`/`[A_ODLOT_R]`, each one row, each
+                // one a body moving off under its own `G` of (±60,-20)
+                // capped at (30,10) — and leads those to `[A_DEAD]` with
+                // `AC_TIME`. The record gives that word no clock: the
+                // only `time=` on his leaf is 150 ms, shorter than his
+                // own 400 ms rows, and the flight states carry none (the
+                // gap is cited with `BOSS_FIGHT_SECONDS`). A leaving state
+                // is a body leaving, and the one end this level can point
+                // at without a number is the edge of what the player is
+                // shown, so that is where his `AC_TIME → A_DEAD` is
+                // answered and the caller takes him out — the user's
+                // "vulture fly out" (2026-12-08), read off the records.
+                if creature.leaving_his_fight() && !creature.stands_in_the_view(view_left, view_right) {
+                    say_a_bird_that_has_flown_out(&level.manifest.objects, creature);
+                }
             }
             // …and the animals that carry one let go of it at the
             // row their own reach opens on. An egg is the level's
@@ -1756,7 +1795,15 @@ fn step_animal_throws(
         if !creature.in_the_picture(view_left) {
             continue; // the level's own bird, before its end stage
         }
-        if !creature.throw_due() {
+        // Two ways a body leaves an animal: the gesture its own reach
+        // opens on, and — for the one animal whose leaf writes a fight
+        // of its own — letting go of it while a flight state runs, at
+        // the rhythm `BOSS_BOMB_SECONDS` states (RAN.01's vulture has
+        // no `A_ATAK` and no throw line at all: his record carries the
+        // body and states its fall, and the word of 2026-12-07 asks
+        // that he drop it on the lion below him).
+        let let_go = creature.fight_bomb_due();
+        if !let_go && !creature.throw_due() {
             continue;
         }
         let Some(record) = ammo.get(&creature.src_index) else {
@@ -1765,6 +1812,27 @@ fn step_animal_throws(
         let (hand_across, hand_line) = creature.throwing_hand();
         let id = *next_id;
         *next_id += 1;
+        if let_go {
+            thrown.push(Thrown::dropped(
+                record,
+                (hand_across, hand_line),
+                creature.facing,
+                id,
+                creature.src_index,
+                creature.attack_damage(),
+                props,
+            ));
+            log::info!(
+                "the {} at ({:.0},{:.0}) lets go of the body its own record carries: a {} falls from it at \
+                 ({hand_across:.0},{hand_line:.0}) under the force its own flight states, {} off the lion",
+                kind_of(objects, creature.src_index),
+                creature.centre,
+                creature.foot_line,
+                kind_of(objects, record.src_index),
+                creature.attack_damage(),
+            );
+            continue;
+        }
         thrown.push(Thrown::aimed_at(
             record,
             (hand_across, hand_line),
@@ -1784,6 +1852,114 @@ fn step_animal_throws(
             creature.foot_line,
             kind_of(objects, record.src_index),
             creature.attack_damage(),
+        );
+    }
+}
+
+/// HIS LEAVING ENDS AT THE EDGE OF THE PICTURE. A bird whose own record
+/// writes a stage of its own leads its flight states to leaving states —
+/// RAN.01's vulture writes `[A_ODLOT_L]`/`[A_ODLOT_R]`, each one row,
+/// each one a body moving off under its own `G` of (±60,-20) capped at
+/// (30,10) — and leads those to `[A_DEAD]` with `AC_TIME`. The record
+/// gives that word no clock of its own: the only `time=` on his leaf is
+/// 150 ms, shorter than his own 400 ms rows, and his flight states carry
+/// none (the gap is cited with `creatures::BOSS_FIGHT_SECONDS`). A
+/// leaving state IS a body leaving, and the one end this level can point
+/// at without inventing a number is the edge of what the player is shown,
+/// so that is where his `AC_TIME → A_DEAD` is answered and the caller
+/// takes him out — the user's "vulture fly out" (2026-12-08), read off
+/// the records and said here so the log carries which record was overruled
+/// and how.
+fn say_a_bird_that_has_flown_out(objects: &[PlacedObject], creature: &mut Creature) {
+    creature.mark_fight_gone();
+    log::info!(
+        "the {} has flown out of the picture at ({:.0},{:.0}): its own leaving states carried it there, and \
+         its record's AC_TIME → A_DEAD is answered — its stage is over",
+        kind_of(objects, creature.src_index),
+        creature.centre,
+        creature.foot_line,
+    );
+}
+
+/// The arena of the level's own bird: the ride is set down where the
+/// level's own walking ground rises under it AND that bird — the one
+/// whose leaf writes a fight of its own — is waiting ahead on it. Two
+/// records answer what happens there, and this engine only asks them at
+/// that place: the flight's own landing word (`Lion::ask_to_be_set_down`)
+/// and the bird's own rest state raising `K_GEN1 → A_START_FLY`
+/// (`Creature::start_his_fight`). Asked of the whole cast because only
+/// one animal in it can be the arena: the ones whose leaf writes no such
+/// machine are never asked (the user, 2026-12-07, at RAN.01: "The camera
+/// should also stop before the boss fight; in the middle of the lava
+/// volcanoes, the character should get out of the balloon").
+fn answer_the_ground_the_levels_bird_waits_on(
+    lion: &mut Lion,
+    creatures: &mut [Creature],
+    terrain: &Terrain,
+    objects: &[PlacedObject],
+    props: Tunables,
+) {
+    // Two ways a lion comes into his arena: carried, and on foot. Either
+    // one answers the same record word — the rest state's `K_GEN1`, which
+    // is the ONLY way his machine starts, and the engine raises nothing
+    // else — and only the carried one costs the flight its landing.
+    let carried = lion.ride_flying();
+    if !carried && !lion.grounded() {
+        return;
+    }
+    // How near is "in his arena": the carried balloon is set down at the
+    // line its own ground and the bird's arena are both under it
+    // (`BOSS_STOP_PX`, stated there); on foot the lion is inside the
+    // arena when he stands within `BOSS_ARENA_PX` of him, the same line
+    // the level's crown is staged by.
+    let near = if carried { props.boss_stop_px } else { props.boss_arena_px };
+    let Some(arena) = creatures.iter().find(|creature| {
+        creature.fight_waits() && creature.centre >= lion.centre && creature.centre - lion.centre <= near
+    }) else {
+        return;
+    };
+    let arena = arena.src_index;
+    if carried {
+        // The ground is the level's own, asked the same swept way every body
+        // here asks it (`Terrain::surface_below`); how far below the balloon
+        // the engine looks is `RIDE_GROUND_REACH_PX`'s, stated there.
+        let Some((_, ground_line)) =
+            terrain.surface_below(lion.centre, lion.foot_line, lion.foot_line + props.ride_ground_reach_px)
+        else {
+            return;
+        };
+        lion.ask_to_be_set_down();
+        for creature in creatures.iter_mut() {
+            if creature.src_index != arena || !creature.start_his_fight() {
+                continue;
+            }
+            log::info!(
+                "the level's own ground stands at ({:.0},{ground_line:.0}) with the level's own {} waiting on \
+                 it at ({:.0},{:.0}): the ride's own word lands him there, and the ground state's own K_GEN1 \
+                 rises — his fight begins",
+                lion.centre,
+                kind_of(objects, arena),
+                creature.centre,
+                creature.foot_line,
+            );
+        }
+        return;
+    }
+    // On foot: the ground is under him because he stands on it, and the
+    // arena is where the level's own bird waits. No flight is asked; the
+    // bird's stage begins as the lion walks into it.
+    for creature in creatures.iter_mut() {
+        if creature.src_index != arena || !creature.start_his_fight() {
+            continue;
+        }
+        log::info!(
+            "the lion stands on the level's own ground at ({:.0},{:.0}), inside the arena of the level's own \
+             {} at ({:.0},{:.0}): its rest state's own K_GEN1 rises — his fight begins",
+            lion.centre,
+            lion.foot_line,
+            kind_of(objects, arena),
+            creature.centre,
+            creature.foot_line,
         );
     }
 }

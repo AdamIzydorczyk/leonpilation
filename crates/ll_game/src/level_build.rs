@@ -911,7 +911,7 @@ mod tests {
     #[test]
     fn the_crown_belongs_to_its_own_body_and_never_to_the_machine() {
         let manifest = zaria();
-        let crown = &level_crowns(&manifest.objects)[0];
+        let crown = &level_crowns(&manifest.objects, &Tunables::default())[0];
         let object = &manifest.objects[crown.src_index];
         assert_eq!(
             object.anims[crown.showing(object)].gate.as_deref(),

@@ -334,7 +334,19 @@ pub(super) fn read_the_levels_props(world: &mut World, args: &Args, level: &Leve
             }
         );
     }
-    world.crowns = level_crowns(&level.manifest.objects);
+    world.crowns = level_crowns(&level.manifest.objects, &world.tunables);
+    for crown in world.crowns.iter().filter(|crown| crown.waits_for.is_some()) {
+        let bird = crown.waits_for.unwrap();
+        log::info!(
+            "the crown at ({:.0},{:.0}) stands in the arena of the level's own {} at ({},{}): its own leaf \
+             writes a fight, and the crown waits for that fight to end",
+            crown.centre,
+            crown.foot_line,
+            kind_of(&level.manifest.objects, bird),
+            level.manifest.objects[bird].pos.left,
+            level.manifest.objects[bird].pos.top,
+        );
+    }
     world.checkpoint = spawn_point(args, level);
     // A life lost in the sky comes back in the sky: the spot a driven
     // ride re-opens at is this marked spot, so it carries the same line
@@ -532,6 +544,24 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
                 ))
                 .collect::<Vec<_>>()
                 .join(", ")
+        );
+    }
+    // …and which of them writes a stage of its own. A leaf that carries
+    // the whole machine — a rest state whose `K_GEN1` rises, flight
+    // states that walk a circle on `K_GEN2`, and ways of leaving — is run
+    // by its OWN record, not by this engine's animal AI (`creatures::
+    // FightScript`, the RAN.01 vulture the user's word of 2026-12-07
+    // asks for). Nothing is invented here: the states, their physics and
+    // their edges are the records', read once at the build.
+    for creature in world.creatures.iter().filter(|creature| creature.has_own_fight()) {
+        let object = &level.manifest.objects[creature.src_index];
+        log::info!(
+            "the level's own {} at ({},{}) writes a fight of its own: {} states, the rise on K_GEN1, the \
+             circle on K_GEN2, its own leaving states",
+            kind_of(&level.manifest.objects, creature.src_index),
+            object.pos.left,
+            object.pos.top,
+            object.anims.len()
         );
     }
 }

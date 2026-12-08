@@ -691,7 +691,13 @@ the climb of the ladder at (180,245) up to the SEP's ledge, added
 2026-12-04 when the climb-out at the top of a climb became a law
 (§The climb in `docs/gameplay-mechanics.md`), and `ran-01-ride` is the
 crown, the balloon and the landing that same day — the first route in
-this repository that flies. `ran-01-sky` (2026-12-07) is the other half
+this repository that flies. When a stage's mechanic is in the MIDDLE of a
+level its routes already cross, no new route is written: the twelfth
+word's boss stage (Pass J, 2026-12-08) is carried by three of this
+level's existing routes — `ran-01-ride` on foot, end to end, `ran-01-sky`
+met by the ride the level opens, `ran-01-ride-edge` on foot and then the
+whole width in the air — and their anchors, re-recorded, are the record
+of it. `ran-01-sky` (2026-12-07) is the other half
 of that level's sky: the ride the LEVEL opens, flown on idle keys from
 its own balloon line to the first crown, which is the only witness of
 stage one and of the meet the balloon asks (`combat::answer_the_balloon_-
@@ -709,16 +715,32 @@ when the volcano cycle law replaced the standing-face one, again
 when the flock became a drawn stream (roadmap Pass F), and again the
 same day that stream's ninth word set its numbers (Pass G), and again
 when its tenth word made the count of a strip the engine's number
-(Pass H): the flight to
-that crown pays 33
-meets of the flock's authored 20 — 660 of the level's 1 000-point shell —
+(Pass H), and again when its twelfth word stopped that ride in the boss's
+arena (Pass J, 2026-12-08): the flight to
+that crown pays 34
+meets of the flock's authored 20 — 680 of the level's 1 000-point shell —
 its birds arriving on drawn waits through the view's right edge on drawn
 flight lines, six of a strip rather than the five bodies the level
 listed, the
 last of the stage's met at x=11 005, nothing of the flock east of x=12 250,
 the line `ptaki.des` ends that
-member's strip at, the crown turns with 340 left, and the crossing of the
-band after it spends 297 more and ends the run with 43, no life spent. The opening two
+member's strip at, the crown turns with 320 left, and the crossing of the
+band's WEST half after it spends 231 more — seven burns of the class's
+authored 33, one machine paying twice because its own rows came round
+again. It goes no further east on that ride because at (14 450,156) the
+level's own ground rises under the
+ride inside `boss_stop_px` of a bird whose leaf writes a stage, and the
+ride is SET DOWN: `the level's own ground stands at (14 450,336) with the
+level's own sep_ran waiting on it at (14 800,237)`, its own landing chain
+`A_START_LAD1` → `A_LADOW`, and the stage that opens is where the route
+ends, the bird's own body and one of his dropped bodies taking 40 more and
+the run standing at 49, no life spent (roadmap Pass J;
+`docs/engine-conventions.md` §THE STAGE HAS TWO DOORS AND ONE RECORD WORD
+BEHIND BOTH). The band's east half, the crown that stage stops with and
+the far face are `ran-01-ride-edge`'s to keep, and it keeps them after
+running that stage on foot: six of the band's columns for 198 of a new
+balloon's shell, forty-seven of the east flock's birds for 705 more, the
+face at (28 848,156) and the end played. The opening two
 seconds of the level's own route carry no bird — the shortest wait is
 four seconds, and the first bird this seed draws meets the ride at
 x=931: a wait flown out, then an entry at the stream's speed, the ride
@@ -736,10 +758,15 @@ where the meet ON FOOT is anchored: one bird of the east flock meets the
 walk at x=28 600, the line its own record authored, ends by its own
 `AC_ENEMY → A_DEAD` with its authored 15 off the lion's energy
 (`combat::answer_the_meets_on_foot`); the level's own bird is not there
-— the tenth word sat him on the stone his own ground lays at
-(14 800,339), in the middle of his level's volcano band, and every
-RAN.01 anchor carries the load line that says so (roadmap Pass H, and
-the windowed photograph the sixth word's staging had is history); and
+— he sits the rock his own picture draws at (14 800,237), in the middle
+of his level's volcano band, and nothing at x=28 400 asks his stage to
+open, which is why that route also carries the line saying its centre
+crown has nothing to wait on (`--no-creatures` says so on its own line,
+roadmap Pass J). Every RAN.01 anchor that arms the cast carries the load
+lines that say where he sits, that his leaf writes ten states with a
+rise on `K_GEN1` and a circle on `K_GEN2`, and that the crown at
+(14 520,300) waits for that stage (roadmap Passes H, I and J; the
+windowed photograph the sixth word's staging had is history); and
 `ran-01-exit` keeps `--no-creatures`, for the reason its anchor says,
 which is no longer that the level's birds make a gauntlet of its east end
 (their authored strips end at x=28 600, the stream keeps them inside

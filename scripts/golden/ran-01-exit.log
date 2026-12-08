@@ -8,6 +8,7 @@ the level's balloon line: y=252 — a run that opens on the balloon opens there
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's fight: this level's lion has no attack states
 the level's question-mark boxes: 5 wearing 2,2,2,2,2 — exactly what the level authored
+the crown at (14520,300) stands in the arena of the level's own sep_ran at (14800,230): its own leaf writes a fight, and the crown waits for that fight to end
 the level's volcanoes: 9 machines that stand while their own states show the vent and are flown through, burning, while they show the column; its 5 pictures of colourful lava are never a wall; its 119 other pictures of that class stay nothing
 184 of the level's animals ride its drifting planes: painted scenery, they take nothing
 --no-creatures: 197 animals the level placed are out of this run
@@ -15,5 +16,6 @@ creatures alive: 0, waiting in the water: 0, gadgets armed: 0, lake: none, water
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
+the level's own bird is not in this run, so nothing stages the crown at (14520,300): it stands, turning as its own record's A_TWIST rows run
 the lion stands at the level's far face at (28848,810): its own edge ends it
 the level's end has played: the game lets go of the window

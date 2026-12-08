@@ -1299,6 +1299,8 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
     let level = state.level;
     let crowns = &mut *state.crowns;
     let checkpoint = &mut *state.checkpoint;
+    let creatures = &*state.creatures;
+    let hidden = &mut *state.hidden;
     let sound = state.sound;
     let object_anims = &mut *state.object_anims;
     let held = state.inventory.selected();
@@ -1310,6 +1312,52 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
     // (see `Crown` for why that is a checkpoint here) — and since those
     // rows lead nowhere else, the marked crown goes on turning.
     for crown in crowns {
+        // THE ARENA'S CROWN WAITS FOR ITS STAGE. A crown that stands in
+        // the arena of a bird whose own record writes a fight is not in
+        // the level until that bird's attack has stopped: not drawn, not
+        // met, and nothing it calls is open (the user, 2026-12-07, at
+        // RAN.01: "after a while, it should stop, and a crown animation
+        // should appear", and 2026-12-08 on the restored part appearing
+        // while the flight goes on). The picture is taken away with the
+        // one mechanism this game already has for a placement that is not
+        // in it (`world.hidden_objects`, the same answer the balloon
+        // mount gets — `Lion::take_ride_boarded`); what the crown does
+        // when it stands is its own record's, unchanged.
+        if !crown.appeared {
+            // The stage is over when the bird has stopped FIGHTING: his
+            // own record's leaving states are what "it should stop" is,
+            // so once they run the crown comes out — the bird is still
+            // flying himself out of the picture, and the word of
+            // 2026-12-08 asks the crown to appear while the flight goes
+            // on, not after it.
+            let stages =
+                |creature: &Creature| creature.fight_waits() || (creature.fighting() && !creature.leaving_his_fight());
+            let his_stage_runs =
+                creatures.iter().any(|creature| Some(creature.src_index) == crown.waits_for && stages(creature));
+            if his_stage_runs {
+                if !hidden.contains(&crown.src_index) {
+                    hidden.push(crown.src_index);
+                }
+                continue;
+            }
+            crown.appeared = true;
+            hidden.retain(|index| *index != crown.src_index);
+            if !creatures.iter().any(|creature| Some(creature.src_index) == crown.waits_for) {
+                log::info!(
+                    "the level's own bird is not in this run, so nothing stages the crown at \
+                     ({:.0},{:.0}): it stands, turning as its own record's A_TWIST rows run",
+                    crown.centre,
+                    crown.foot_line
+                );
+            } else {
+                log::info!(
+                    "the arena's own fight is over: the crown at ({:.0},{:.0}) appears, turning as \
+                     its own record's A_TWIST rows run",
+                    crown.centre,
+                    crown.foot_line
+                );
+            }
+        }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
         let Some(crown_box) = object_picture_box(&level.manifest, &objects[crown.src_index]) else {
             continue;
@@ -1409,7 +1457,8 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
     // What a generator `GEN_RAN` words is a flow of birds, not five
     // individuals; the level's other animals keep both endings below.
     let taken_out = |creature: &Creature| {
-        !creature.flies_the_screen() && (creature.dying_finished() || creature.left_the_level(world_height))
+        !creature.flies_the_screen()
+            && (creature.dying_finished() || creature.left_the_level(world_height) || creature.fight_stage_over())
     };
     for creature in creatures.iter().filter(|creature| creature.left_the_level(world_height)) {
         log::info!(

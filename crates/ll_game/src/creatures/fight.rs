@@ -1,0 +1,508 @@
+//! THE STAGE ANIMAL'S OWN RECORD WRITES — the machine a leaf can carry
+//! when its states are not the walking class'. `SEP_RAN` of RAN.01 is the
+//! one record of this set that does: `[A_STAY]` answers `K_GEN1` by
+//! rising, four flight states walk a circle on `K_GEN2`, and `A_ODLOT_*`
+//! are its ways of leaving (`Creature::has_own_fight`,
+//! `FightScript::read`). The state names, their physics, their row
+//! lengths and their edges are the record's, read once at the build; what
+//! the record does not state is stated by name at the top of this file —
+//! `BOSS_FIGHT_SECONDS`, `BOSS_BOMB_SECONDS`, `BOSS_STOP_PX`,
+//! `BOSS_ARENA_PX` — and each says which gap it answers.
+//!
+//! This lives beside [`Creature`] as a child module because it is a part
+//! of what an animal is, not a separate body in the level: the states it
+//! runs are the same rows the animal's picture draws, and the animal's
+//! own fields are what it runs them from.
+
+use super::{Creature, Facing, anim_seconds};
+use crate::combat::boxes_hit;
+use crate::lion::{BODY_HALF, BODY_TOP};
+use ll_cook::manifest::ObjectAnim;
+use std::collections::BTreeMap;
+
+/// How long a scripted boss fight runs before the engine raises the
+/// bird's OWN leaving word (the eleventh word on RAN.01, 2026-12-07:
+/// "after a while, it should stop"). ENGINE LAW and an answered gap, not
+/// a read value: his leaf writes no length for his stage at all. A state's
+/// `time=` IS a length and this engine reads it as ms — that is how a
+/// question-mark box's pop is timed (`entities::box_pop_seconds`) — but
+/// the only `time=` words his leaf carries are the two leaving states'
+/// 150 ms, shorter than their own 400 ms rows, and his rest and flight
+/// states carry none. A length is what the word asks for, so a length is
+/// what this engine states, and the record whose gap it answers is cited
+/// here and in docs/roadmap/v0.3-0.9.md §Pass J.
+pub const BOSS_FIGHT_SECONDS: f32 = 20.0;
+
+/// The interval at which a fighting bird lets go of the body its own
+/// record carries, while a flight state is running. ENGINE LAW again —
+/// his leaf writes the body (`POCISK…jajo…`) and its falling rows, but
+/// no row and no word of his says when he releases one. Two things set
+/// it, and both are this stage's: it is a rhythm the lion can step out
+/// of — the body his record states falls at `G=0,65`, which is ~2.4 s
+/// from the bird's line to the arena's floor, so two seconds apart is
+/// never more than one or two in the air at a time — and it is what
+/// walks his circle, since the burst of a body he dropped is what raises
+/// `K_GEN2`. His circle is `[A_FLY_L]` (90 px/s left) → `[A_FLY_TR]`
+/// (held, ≤30) → `[A_FLY_R]` (90 px/s right) → `[A_FLY_TL]` (held, ≤30);
+/// at 2 s per word the left and right legs are the same length and he
+/// stays over his own arena, where at 4 s he drifts a kilometre west
+/// (measured the day this law was written: 14 800 → 14 255 inside the
+/// first two drops). The gap it answers is cited with it.
+pub const BOSS_BOMB_SECONDS: f32 = 2.0;
+
+/// How near the level's own bird an arena stands, px: inside this line a
+/// `KORONA` belongs to that bird's stage and waits for the fight to end
+/// before it appears, and inside it a ride is set down when the level's
+/// own ground rises under it (the eleventh word, 2026-12-07: "The camera
+/// should also stop before the boss fight; in the middle of the lava
+/// volcanoes, the character should get out of the balloon"; and 2026-12-08
+/// on the crown). RAN.01 is the whole case and it is what the number is
+/// measured against: the bird sits at x=14 800 on the arena's own ground,
+/// which `ran.blk` paints 500 px wide, and the level's centre crown
+/// stands 280 px west of him at the middle of that ground — while its
+/// other two crowns stand 2 040 px west (the sky checkpoint) and 1 300 px
+/// east, and both are plain checkpoints, untouched.
+/// How near the level's own bird a ride must be before the engine asks
+/// it to set him down — nearer than the arena line above, and for a
+/// measured reason: the arena's own floor is the 500 px strip `ran.blk`
+/// paints from x=14 450 to x=14 950 at y=339, with the bird at its
+/// middle, so 350 px is the line at which the balloon is over THAT
+/// ground. Asked at the arena line instead, the ride was set down at
+/// (14 200,314) — the top of a volcano's own body 250 px west of the
+/// arena, measured on the sky route the day this law was written — which
+/// is the band's art, not its floor.
+pub const BOSS_STOP_PX: f32 = 350.0;
+
+/// How near the level's own bird an arena stands, px: inside this line a
+pub const BOSS_ARENA_PX: f32 = 600.0;
+
+/// The fight one animal's OWN record writes — RAN.01's vulture, the
+/// eleventh word's boss stage (2026-12-07: "the vulture should take
+/// flight and drop bombs on the lion walking on the ground; after a
+/// while, it should stop"; clarified 2026-12-08: he flies OUT, and the
+/// level's centre crown appears when the attack stops). `FightScript::
+/// read` answers only an animal whose leaf writes that whole shape by
+/// itself: a rest state whose `K_GEN1` edge rises, `A_FLY_*` states that
+/// walk a circle on `K_GEN2`, and `A_ODLOT_*` ways of leaving — the
+/// state names are the record's own words, the same way this engine
+/// reads the lion's chain (`A_MA_KORONE`, `A_GO_BALON`, `A_LADOW`).
+/// Every edge, physics and row length below is the record's, read at
+/// the same row clock every other state runs at; the only two things
+/// the record does not state — who raises `K_GEN2`, and what ends the
+/// fight after a while — are the caller's, stated as `BOSS_BOMB_SECONDS`
+/// and `BOSS_FIGHT_SECONDS`, and neither is invented quietly here.
+pub(super) struct FightScript {
+    /// The rest state that answers the reach: `SEP_RAN`'s `A_STAY`
+    /// writes `K_GEN1 → A_START_FLY` — when something reaches him, he
+    /// rises. The index is into the placement's own `anims`, so the
+    /// picture the animal draws and the state it runs are always the
+    /// same rows.
+    pub(super) stay: usize,
+    /// The states the machine can run, each with what the record says
+    /// of it: seconds its rows run, its signed forces and per-axis
+    /// caps (the same reading of `F`/`T`/`G` a ride's states get), and
+    /// its transitions by word — `K_GEN1`, `K_GEN2`, `AC_BREAK_NEXT`.
+    pub(super) states: BTreeMap<usize, FightState>,
+}
+
+pub(super) struct FightState {
+    pub(super) seconds: f32,
+    pub(super) accel: [f32; 2],
+    pub(super) cap: [f32; 2],
+    pub(super) gravity: [f32; 2],
+    /// Which state each word leads to, in the record's own row order.
+    /// `AC_BREAK_NEXT` is the state's own rows running out — raised by
+    /// this runtime when its clock ends.
+    pub(super) edges: Vec<(String, usize)>,
+    /// True for the `A_ODLOT_*` states: the animal is leaving.
+    pub(super) leaving: bool,
+    /// True for the `A_FLY_*` states and the rise: the states from
+    /// which the bird carries the body its record wrote him.
+    pub(super) armed: bool,
+}
+
+/// Whether one placement's leaf writes the whole fight machine — asked of
+/// a class, not of a `Creature`, so the load can say which crowns belong
+/// to which animal (`entities::stage_the_bird_waits_on`). It reads the
+/// same rows `Creature::from_placed` reads, the same one time.
+pub fn writes_its_own_fight(anims: &[ObjectAnim], fallback: f32) -> bool {
+    FightScript::read(anims, fallback).is_some()
+}
+
+impl FightScript {
+    /// Read the machine off the leaf, or answer `None` for an animal
+    /// whose record does not write one. The shape asked for is the
+    /// whole one — rise, circle, leaving — because a run that started
+    /// half of it could never end.
+    pub(super) fn read(anims: &[ObjectAnim], fallback: f32) -> Option<Self> {
+        let index_of = |name: &str| anims.iter().position(|anim| anim.state == name);
+        let rise = anims.iter().position(|anim| anim.state == "A_START_FLY")?;
+        let fly: Vec<usize> =
+            anims.iter().enumerate().filter(|(_, anim)| anim.state.starts_with("A_FLY_")).map(|(at, _)| at).collect();
+        let leaving: Vec<usize> =
+            anims.iter().enumerate().filter(|(_, anim)| anim.state.starts_with("A_ODLOT")).map(|(at, _)| at).collect();
+        if fly.is_empty() || leaving.is_empty() {
+            return None;
+        }
+        let stay = anims.iter().position(|anim| {
+            anim.transitions.iter().any(|(to, word)| word == "K_GEN1" && index_of(to) == Some(rise))
+        })?;
+        let mut states = BTreeMap::new();
+        for at in
+            std::iter::once(stay).chain(std::iter::once(rise)).chain(fly.iter().copied()).chain(leaving.iter().copied())
+        {
+            let anim = &anims[at];
+            let (accel, cap, gravity) =
+                anim.physics.map_or(([0.0; 2], [0.0; 2], [0.0; 2]), |ph| (ph.accel, ph.cap, ph.gravity));
+            states.insert(
+                at,
+                FightState {
+                    seconds: anim_seconds(anim, fallback),
+                    accel,
+                    cap,
+                    gravity,
+                    // The record's edges, turned word-first — the word
+                    // is what arrives at runtime, and the target is
+                    // resolved to its index in this same table now, at
+                    // the build, while the names are in front of us.
+                    edges: anim
+                        .transitions
+                        .iter()
+                        .filter_map(|(to, word)| index_of(to).map(|target| (word.clone(), target)))
+                        .collect(),
+                    leaving: leaving.contains(&at),
+                    armed: at == rise || fly.contains(&at),
+                },
+            );
+        }
+        Some(Self { stay, states })
+    }
+}
+
+/// A running fight: which of his states the bird is in, the clocks this
+/// engine owns for it, and the words raised at it that it has not
+/// answered yet.
+pub(super) struct RunningFight {
+    pub(super) state: usize,
+    /// Seconds left of the state's rows. Past zero the state HOLDS its
+    /// last row and keeps its physics, exactly as a held ride state
+    /// does, until a word leads elsewhere — a record that ends a state
+    /// with a word means the state to go on, not to stop.
+    pub(super) left: f32,
+    pub(super) fought: f32,
+    pub(super) since_bomb: f32,
+    gen1: bool,
+    gen2: bool,
+}
+
+impl Creature {
+    // —— THE FIGHT THE ANIMAL'S OWN RECORD WRITES (RAN.01's boss, the
+    // eleventh word's stage). State names are the record's own words;
+    // physics, row lengths and edges were read at the build. What the
+    // record does not state is stated by name: `BOSS_BOMB_SECONDS`
+    // answers when he lets a body go, `BOSS_FIGHT_SECONDS` answers
+    // "after a while", and the word that walks his circle (`K_GEN2`)
+    // is raised by the burst of the body he last let go — see
+    // `thrown::step_throws`, which cites it there.
+
+    /// Whether this animal's leaf writes the whole machine. Asked at
+    /// the load to say so in the log, and at the ride's stop to know
+    /// whose arena that stop is in.
+    pub fn has_own_fight(&self) -> bool {
+        self.fight_script.is_some()
+    }
+
+    /// Whether his machine is armed and waiting: the state in which the
+    /// engine's ride-stop or the lion's reach is his record's `K_GEN1`
+    /// — the rest state that answers a reach by rising.
+    pub fn fight_waits(&self) -> bool {
+        self.fight_script.is_some() && self.running_fight.is_none() && !self.fight_stage_over
+    }
+
+    /// Whether his machine is running — rising, circling, or leaving.
+    pub fn fighting(&self) -> bool {
+        self.running_fight.is_some()
+    }
+
+    /// Whether his stage is over: his leaving states' rows have run, and
+    /// his record's `AC_TIME → A_DEAD` is answered. The word's "vulture
+    /// fly out" (2026-12-08), asked of his own leaf — the rows are the
+    /// leaving and their end is the end. What the record does NOT say is
+    /// read here and in docs/roadmap/v0.3-0.9.md §Pass J, and his
+    /// `[A_DEAD]` state itself is never entered: a state with no rows is
+    /// nothing to run, so the caller takes the bird out of the level.
+    pub fn fight_stage_over(&self) -> bool {
+        self.fight_stage_over
+    }
+
+    /// Say that his leaving has run its rows: his machine holds, answers
+    /// no more, and the caller takes him out.
+    pub fn mark_fight_gone(&mut self) {
+        self.fight_stage_over = true;
+        self.running_fight = None;
+    }
+
+    /// Start his fight by raising its own first edge: the rest state's
+    /// `K_GEN1 → A_START_FLY`. The raiser says which word reached him
+    /// — the ride set down in his arena, or the lion's own body — and
+    /// the record decides what rising costs him. False if his record
+    /// writes no such edge or the fight already runs.
+    pub fn start_his_fight(&mut self) -> bool {
+        let Some(script) = &self.fight_script else {
+            return false;
+        };
+        if self.running_fight.is_some() {
+            return false;
+        };
+        let Some((_, rise)) = script.states[&script.stay].edges.iter().find(|(word, _)| word == "K_GEN1") else {
+            return false;
+        };
+        let rise = *rise;
+        let seconds = script.states[&rise].seconds;
+        self.running_fight =
+            Some(RunningFight { state: rise, left: seconds, fought: 0.0, since_bomb: 0.0, gen1: false, gen2: false });
+        true
+    }
+
+    /// Raise a word at his running fight. `K_GEN1` is his record's word
+    /// for something having reached him — every flight state of his table
+    /// answers it with a way off the arena — and `K_GEN2` is the word
+    /// that walks his circle. Who raises each is the engine's stated
+    /// answer, cited at the top of this block: the ride set down in his
+    /// arena and the fight's own length raise the first, the burst of a
+    /// body he let go raises the second.
+    pub fn fight_signal(&mut self, word: &str) {
+        if let Some(fight) = &mut self.running_fight {
+            match word {
+                "K_GEN1" => fight.gen1 = true,
+                "K_GEN2" => fight.gen2 = true,
+                _ => {}
+            }
+        }
+    }
+
+    /// Whether the state his machine is running now is one of his
+    /// `A_ODLOT_*` ways of leaving: the caller asks this to know when a
+    /// bird who is out of the picture has flown out (the word's
+    /// "vulture fly out") rather than merely drifted past the edge.
+    pub fn leaving_his_fight(&self) -> bool {
+        let (Some(script), Some(fight)) = (&self.fight_script, &self.running_fight) else {
+            return false;
+        };
+        script.states.get(&fight.state).is_some_and(|state| state.leaving)
+    }
+
+    /// The body he carries is out: at most once per `BOSS_BOMB_SECONDS`
+    /// while a flight state runs, never once he is out of the picture.
+    /// The caller flies it under the body's own record (`Thrown::
+    /// dropped`), not under an arm — his record writes no throw line.
+    pub fn fight_bomb_due(&mut self) -> bool {
+        let (Some(script), Some(fight)) = (&self.fight_script, &mut self.running_fight) else {
+            return false;
+        };
+        if self.fight_stage_over || !script.states.get(&fight.state).is_some_and(|state| state.armed) {
+            return false;
+        }
+        if fight.since_bomb < self.props.boss_bomb_seconds {
+            return false;
+        }
+        fight.since_bomb = 0.0;
+        true
+    }
+
+    /// Whether the lion's body meets his: the animal's own box and the
+    /// lion's, asked the way every body in this game is asked
+    /// (`crate::combat::boxes_hit`). Taken field by field because
+    /// `body_box` would borrow the whole `self` while his machine is
+    /// borrowed. `lion` is the lion's own point — his centre and the line
+    /// he stands on — the same pair `Creature::step` is handed.
+    pub(super) fn reached_by(&self, lion: (f32, f32)) -> bool {
+        boxes_hit(
+            (
+                self.centre - self.half_width,
+                self.foot_line - self.top_off,
+                self.centre + self.half_width,
+                self.foot_line,
+            ),
+            (lion.0 - BODY_HALF, lion.1 - BODY_TOP, lion.0 + BODY_HALF, lion.1),
+        )
+    }
+
+    /// One physics tick of his own machine: the state's signed forces
+    /// under its per-axis caps (the same reading of `F`/`T`/`G` a balloon
+    /// ride's states ride — for these states the state's own name and the
+    /// signs are the direction words, there is no key), its clocks, and
+    /// the edges by word. True when the machine carries the body: no
+    /// patrol, no notice, no gesture of the walking class runs beside it.
+    pub(super) fn step_fight(&mut self, dt: f32, lion: (f32, f32)) -> bool {
+        // THE REACH IS THE RECORD'S OWN WORD, at either end of the
+        // machine. His rest state answers `K_GEN1` by rising, and every
+        // one of his flight states answers the same word with a way off
+        // the arena; so a lion whose body meets his — which takes a jump
+        // at a bird that holds the air, and is the player choosing to
+        // start or to end this stage — raises that word and nothing else.
+        let reached = self.reached_by(lion);
+        if reached && self.fight_waits() {
+            // The reach that STARTED his machine this tick is not also
+            // the reach that ends it: the rise his record authored gets
+            // its rows.
+            self.begin_his_fight();
+            return true;
+        }
+        let (Some(script), Some(fight)) = (&self.fight_script, &mut self.running_fight) else {
+            return false;
+        };
+        let Some(state) = script.states.get(&fight.state) else {
+            return false;
+        };
+        if reached {
+            fight.gen1 = true;
+        }
+        // The animal's own fields are handed one at a time, because the
+        // state and the running machine are borrowed from that same
+        // animal — and that borrow IS the law: the record's state moves
+        // the body, never the body the state.
+        run_his_state(
+            script,
+            fight,
+            state,
+            &mut HisBody {
+                speed_across: &mut self.speed_across,
+                speed_down: &mut self.speed_down,
+                centre: &mut self.centre,
+                foot_line: &mut self.foot_line,
+                facing: &mut self.facing,
+            },
+            self.props.boss_fight_seconds,
+            dt,
+        );
+        true
+    }
+
+    /// Start his stage by raising his rest state's own edge — the caller
+    /// asked whether the reach reached him, and this is what his record
+    /// makes of that: `K_GEN1 → A_START_FLY`.
+    fn begin_his_fight(&mut self) {
+        if !self.start_his_fight() {
+            return;
+        }
+        log::info!(
+            "the lion's body reaches the level's own bird at ({:.0},{:.0}): its rest state's own K_GEN1 rises, \
+             and his fight begins",
+            self.centre,
+            self.foot_line
+        );
+    }
+}
+
+/// The animal's own fields a running state moves. They are handed over
+/// together, one borrow each, because the state and its running machine are
+/// borrowed from that same animal — and that borrow IS the law: the
+/// record's state moves the body, never the body the state.
+struct HisBody<'a> {
+    speed_across: &'a mut f32,
+    speed_down: &'a mut f32,
+    centre: &'a mut f32,
+    foot_line: &'a mut f32,
+    facing: &'a mut Facing,
+}
+
+/// One tick of a running stage: its clocks, the body under its state's own
+/// `F`/`T`/`G`, and the word its edges are asked by.
+fn run_his_state(
+    script: &FightScript,
+    fight: &mut RunningFight,
+    state: &FightState,
+    body: &mut HisBody<'_>,
+    fight_seconds: f32,
+    dt: f32,
+) {
+    fight.fought += dt;
+    fight.since_bomb += dt;
+    fight.left -= dt;
+    fly_his_body(state, body, dt);
+    let Some(word) = his_word(fight, state, fight_seconds) else {
+        return;
+    };
+    if let Some((_, target)) = state.edges.iter().find(|(edge, _)| edge == word).cloned() {
+        fight.state = target;
+        // The new state's own rows are its own length; a state the record
+        // gives no rows of its own holds until the next word.
+        fight.left = script.states.get(&target).map_or(0.0, |next| next.seconds);
+    }
+    fight.gen1 = false;
+    fight.gen2 = false;
+}
+
+/// The body under its state's own `F`/`T`/`G`, at the same row clock every
+/// other state in this game runs at.
+fn fly_his_body(state: &FightState, body: &mut HisBody<'_>, dt: f32) {
+    // THE PHYSICS, AS THE RECORD'S STATES' OWN: a signed force per axis
+    // under a per-axis cap — the same reading of `F`/`T`/`G` a balloon
+    // ride's states get (`lion::ride_fly`), so one rule stands for both:
+    // the speed is held inside `T` on each axis, and a `T` of 0 pins that
+    // axis. None of this bird's flight states writes a 0 cap; his
+    // `[A_STAY]` sits under (40,10) and every flying state under (90,10)
+    // or (30,10).
+    //
+    // A STATE THAT WRITES NO FORCE WRITES A PLACE TO HOLD. The same
+    // reading one step further: a state with no force and no gravity on
+    // an axis says nothing about moving on it, and an engine that carried
+    // the old speed through it had this bird climbing out of his own
+    // level — `[A_START_FLY]` lifts him at up to 40 px/s and his four
+    // flight states cap the vertical at 10 px/s but name no force to
+    // bring him back, so he rose 40 px every interval and was out of the
+    // picture inside a minute (measured the day this law was written). His
+    // `[A_FLY_TR]` and `[A_FLY_TL]` write no force at all, which is the
+    // record saying *hold here*: with that read his circle is the two legs
+    // his cap and the engine's own word interval give him, and at
+    // `BOSS_BOMB_SECONDS` the west leg and the east leg are the same
+    // length — he stays over the middle of his volcanoes, where the level
+    // placed him and the crown he owns stands.
+    for (speed, force, limit) in [
+        (&mut *body.speed_across, state.accel[0] + state.gravity[0], state.cap[0]),
+        (&mut *body.speed_down, state.accel[1] + state.gravity[1], state.cap[1]),
+    ] {
+        if force == 0.0 {
+            *speed = 0.0;
+        } else {
+            *speed = (-limit).max(*speed + force * dt).min(limit);
+        }
+    }
+    // Nothing is added to his legs: his circle is the four states' own
+    // lengths (0.4 s, 1.2 s, 0.4 s, 1.0 s) and their own caps. Measured
+    // the day this law was written, one circuit carries him ~100 px west
+    // and back: `[A_FLY_L]` reaches its cap of 90 px/s in 0.31 s of its
+    // 0.4 s, `[A_FLY_TR]` then holds him at 30 px/s for its 1.2 s, and
+    // the two legs back are the same numbers with the sign of the state's
+    // name.
+    *body.centre += *body.speed_across * dt;
+    *body.foot_line += *body.speed_down * dt;
+    if *body.speed_across > 1.0 {
+        *body.facing = Facing::Right;
+    } else if *body.speed_across < -1.0 {
+        *body.facing = Facing::Left;
+    }
+}
+
+/// WHICH WORD ASKS AN EDGE THIS TICK: the two the engine has raised —
+/// `K_GEN1`, which the lion's body reaching him raises and the fight's own
+/// length raises at `BOSS_FIGHT_SECONDS` (the stated answer to "after a
+/// while, it should stop", and the gap his leaf leaves by stating no
+/// length: see `BOSS_FIGHT_SECONDS`) — `K_GEN2`, which the burst of the
+/// body he last let go raises (`thrown::step_throws` cites it there), and
+/// the record's own `AC_BREAK_NEXT`, which its rows running out raises
+/// where the record writes it.
+fn his_word<'a>(fight: &RunningFight, state: &'a FightState, fight_seconds: f32) -> Option<&'a str> {
+    if fight.gen1 {
+        Some("K_GEN1")
+    } else if fight.gen2 {
+        Some("K_GEN2")
+    } else if fight.left <= 0.0 && state.edges.iter().any(|(word, _)| word == "AC_BREAK_NEXT") {
+        Some("AC_BREAK_NEXT")
+    } else if !state.leaving && fight.fought >= fight_seconds {
+        Some("K_GEN1")
+    } else {
+        None
+    }
+}

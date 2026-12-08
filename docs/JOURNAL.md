@@ -10,6 +10,110 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a twelfth word on the same sky: the ride set down in the volcanoes, the bird's own stage, and the crown that waits for it
+
+The word, at the level the last sitting had only just stood its boss in:
+"The camera should also stop before the boss fight; in the middle of the
+lava volcanoes, the character should get out of the balloon, after which
+the vulture should take flight and drop bombs on the lion walking on the
+ground; after a while, it should stop, and a crown animation should
+appear" — and an hour later, the end of the same scene: "vulture fly
+out, lion back to baloon, meantime on center appears crown with blinking
+restored crown part and flying is continue". The stage the eleventh
+sitting read out of `SEP_RAN`'s leaf is what this one ran, and it is the
+level's own boss stage: the ride set down, the lion out on foot, the
+vulture up and dropping, then leaving, the crown turning in the middle of
+the level, and the flight going on. The laws are in
+docs/engine-conventions.md §THE LEVEL'S OWN BIRD RUNS THE STAGE HIS OWN
+LEAF WRITES and docs/gameplay-mechanics.md §THE LEVEL'S OWN BIRD FLYS
+THE STAGE HIS OWN LEAF WRITES; what follows is what was measured and
+what was chosen.
+
+THE MACHINE IS THE LEAF'S, AND IT IS READ ONCE. `SEP_RAN`'s states are not
+the walking class', so `creatures/fight.rs` reads them at the build — his
+`[A_STAY]` answering `K_GEN1` by rising, four flight states walking a
+circle on `K_GEN2`, `[A_ODLOT_L/R]` ways off the arena, their `F`/`T`/`G`
+and their row lengths — and `Creature::step_fight` runs that off the
+animal's own fields at the row clock every other state rides. Of the
+twelve bundles staged here his is the only leaf that writes such states,
+and the load says which trees speak and which do not. What the leaf does
+NOT state is five named properties, each saying which gap it answers:
+`boss_fight_seconds` (20 s, the answer to "after a while, it should
+stop", raised as the bird's own leaving word), `boss_bomb_seconds` (2 s
+between his bodies — 4.0 s was measured carrying him 600 px west of his
+own arena), `boss_stop_px` (350, where the ride is set down: 600 put him
+on the body of a volcano at x=14 200), `boss_arena_px` (600, the width
+`ran.blk` paints there, and the line inside which a crown belongs to the
+stage) and the ride's own `lion::RIDE_GROUND_REACH_PX`. Settled on the
+way: a state's `time=` IS milliseconds — his only `time=` is the leaving
+states' 150 ms, shorter than their own rows — which closes the unit
+question the eleventh sitting left open.
+
+A STATE THAT WRITES NO FORCE WRITES A PLACE TO HOLD. The first reading
+carried a state's speed into the next state, and the bird climbed out of
+his own level: `[A_START_FLY]` lifts him at up to 40 px/s, his four
+flight states cap the vertical at 10 px/s and name no force to bring him
+back, so he gained 40 px every bomb interval and was out of the picture
+inside a minute (measured). His `[A_FLY_TR]`/`[A_FLY_TL]` write no force
+at all — the record saying *hold here* — and holding is what keeps him
+over the middle of his volcanoes: measured after, x=14 503…14 697 at his
+own line y=233. One physics rule now stands for his flight states and a
+balloon ride's, which is the same reading of `F`/`T`/`G` under a per-axis
+cap; the record it cites is its own, and the engine's part is only the
+holding.
+
+BOTH DOORS RAISE HIS OWN WORD. The ride stopped by the level's own ground
+inside `boss_stop_px` of a waiting bird answers its own landing chain
+(`A_START_LAD1` → `A_LADOW`), and a lion standing on foot inside
+`boss_arena_px` opens the same stage; neither invents a signal — both
+raise the `K_GEN1` his `[A_STAY]` already answers, and the reach that
+started his machine is not the reach that ends it. His bodies are DROPPED,
+not thrown: his `POCISK` row states no launch numbers and his flight
+states state a force instead, so the body falls under `(0,65)` — 2.15 s
+to the arena's floor — and costs his authored `damage=20` on either
+ledger. Who raises `K_GEN2` is the burst of the body he last let go.
+
+THE CROWN THAT WAITS IS THE CENTRE ONE, AND IT WAITS FOR THE ATTACK, NOT
+FOR THE BODY TO BE GONE. The `KORONA` at (14 520,300), 280 px west of him
+at the middle of the arena ground, is held out of the level with the one
+mechanism this game has for a placement that is not in it
+(`world::hidden_objects`) and comes out the moment his leaving states
+run — the word asks for the crown WHILE the flying continues, so waiting
+for him to be gone is refused; the chain that walks the lion back to
+`BAL_RAN`, inflates and takes him up is the chain this level always
+wrote. CITED, NOT DROPPED: this pass' first reading staged the third
+crown at (16 100,100) and the eleventh sitting's roadmap paragraph guessed
+the same; the word says "on center", and (16 100,100) stays an ordinary
+checkpoint, met east of the arena by the route that ends the stage.
+Because every animal of a level is in its picture (the eleventh sitting's
+law, `Creature::in_the_picture` answering true), the leaving states'
+`AC_TIME → A_DEAD` is answered at the picture's own border — measured out
+at (14 942,102) while the lion's chain was still walking him to his
+balloon — and a run that never loaded the bird says so on its own line
+instead of claiming a fight ended.
+
+WHAT STANDS AND WHAT IS STILL ASKED. Accepted by the level's own routes:
+`ran-01-ride` keeps the whole pass in its order (nine bodies at the
+stated interval, one of them reaching him at energy 47, the crown
+appearing while the bird is still leaving, the crown met, the balloon
+called, the lion aboard); `ran-01-sky` is the same stage met by the ride
+the level opens, set down at (14 450,336); `ran-01-ride-edge` runs the
+stage on foot and then the level's whole width in the air to its far face
+at (28 848,156) — six of the band's columns for 198 of the shell and
+forty-seven of the east flock's birds for 705 more, arriving with 97;
+`ran-01-exit` carries the no-bird line. `cargo test --workspace` (497
+lib tests), `cargo clippy --workspace --all-targets` clean,
+`./scripts/golden.sh check`, `./scripts/accept.sh check` over every
+recipe, `./scripts/refs-check.sh` and `./scripts/size.sh check` all pass;
+the size budget moved for this pass and its diff is in the commit that
+asked for it, with the boss machine split out of `creatures.rs` into
+`creatures/fight.rs` rather than growing that file. Not built: nothing
+asks the bird himself to throw his egg; his authored `time=50` and the
+platform the level says falls when the lion leaves are unread; and the
+stage's feel — the interval, the height he holds, the ride standing down
+in front of it — is a window question, which the recipe's feel line asks
+by hand (roadmap Pass E stays open).
+
 ## 2026-12-07 — an eleventh word on the same sky: the ride's four keys, the picture's own pace, and the health a run actually spends
 
 The sitting's word, six things at once, at the level Pass H had just

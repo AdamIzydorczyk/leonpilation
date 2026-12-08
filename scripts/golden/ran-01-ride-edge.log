@@ -8,78 +8,100 @@ the level's balloon line: y=252 — a run that opens on the balloon opens there
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's fight: this level's lion has no attack states
 the level's question-mark boxes: 5 wearing 2,2,2,2,2 — exactly what the level authored
+the crown at (14520,300) stands in the arena of the level's own sep_ran at (14800,230): its own leaf writes a fight, and the crown waits for that fight to end
 the level's volcanoes: 9 machines that stand while their own states show the vent and are flown through, burning, while they show the column; its 5 pictures of colourful lava are never a wall; its 119 other pictures of that class stay nothing
 184 of the level's animals ride its drifting planes: painted scenery, they take nothing
+the level's animals carry 1 thrown record(s): sep_ran at (14800,230)
+the level's own sep_ran at (14800,230) writes a fight of its own: 10 states, the rise on K_GEN1, the circle on K_GEN2, its own leaving states
 the level's own sep_ran sits his stone at (14800,237): the rock its own picture draws at that column, in the middle of its level's volcanoes
 creatures alive: 197, waiting in the water: 0, gadgets armed: 0, lake: none, waterfalls: 0, boulders on the cliff: 0
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
+the lion stands on the level's own ground at (14700,339), inside the arena of the level's own sep_ran at (14800,237): its rest state's own K_GEN1 rises — his fight begins
 the dngani at (14459,281) burns the lion for 33: 67
+the sep_ran at (14697,233) lets go of the body its own record carries: a pocisk falls from it at (14686,187) under the force its own flight states, 20 off the lion
+the sep_ran at (14517,233) lets go of the body its own record carries: a pocisk falls from it at (14506,187) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14686,338), 2.15 s into its flight
+the sep_ran at (14503,233) lets go of the body its own record carries: a pocisk falls from it at (14492,187) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14506,338), 2.15 s into its flight
+the sep_ran at (14657,233) lets go of the body its own record carries: a pocisk falls from it at (14668,187) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14492,338), 2.15 s into its flight
+the sep_ran at (14539,233) lets go of the body its own record carries: a pocisk falls from it at (14528,187) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14668,338), 2.15 s into its flight
+the sep_ran at (14526,233) lets go of the body its own record carries: a pocisk falls from it at (14515,187) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14528,338), 2.15 s into its flight
+the sep_ran at (14679,233) lets go of the body its own record carries: a pocisk falls from it at (14690,187) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14515,338), 2.15 s into its flight
+the sep_ran at (14562,233) lets go of the body its own record carries: a pocisk falls from it at (14551,187) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14690,338), 2.15 s into its flight
+the thrown pocisk reaches the lion at (14551,286): energy 47
+the sep_ran at (14548,233) lets go of the body its own record carries: a pocisk falls from it at (14537,187) under the force its own flight states, 20 off the lion
+the arena's own fight is over: the crown at (14520,300) appears, turning as its own record's A_TWIST rows run
+the thrown pocisk comes down at (14537,338), 2.15 s into its flight
 the turned crown asks his own record: A_MA_KORONE puts it on and calls the balloon on his left
 the crown at (14520,300) turns: a lost life comes back there
+the sep_ran has flown out of the picture at (14942,102): its own leaving states carried it there, and its record's AC_TIME → A_DEAD is answered — its stage is over
 the inflation runs out and he is aboard: A_FLY_WUL
 the dngani at (14963,296) burns the balloon's shell for 33: 967
-the dngani at (15235,285) burns the balloon's shell for 33: 934
-the dngani at (15458,228) burns the balloon's shell for 33: 901
-the dngani at (15575,248) burns the balloon's shell for 33: 868
-the dngani at (15768,233) burns the balloon's shell for 33: 835
+the dngani at (15115,228) burns the balloon's shell for 33: 934
+the dngani at (15235,285) burns the balloon's shell for 33: 901
+the dngani at (15458,228) burns the balloon's shell for 33: 868
+the dngani at (15575,248) burns the balloon's shell for 33: 835
 the dngani at (15768,233) burns the balloon's shell for 33: 802
 the crown at (16100,100) turns: a lost life comes back there
-the balloon ends the gptak_ra at (16272,220): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 15 at (16272,220): shell 787
-the balloon ends the gptak_ra at (16374,164): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 15 at (16374,164): shell 772
-the balloon ends the gptak_ra at (16642,149): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 15 at (16642,149): shell 757
-the gptak_ra hits the balloon's shell for 15 at (18026,149): shell 742
-the balloon ends the gptak_ra at (18174,281): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 15 at (18065,149): shell 727
-the balloon ends the gptak_ra at (18485,272): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 15 at (18485,272): shell 712
-the gptak_ra hits the balloon's shell for 15 at (18671,164): shell 697
-the gptak_ra hits the balloon's shell for 15 at (19175,149): shell 682
-the gptak_ra hits the balloon's shell for 15 at (19256,288): shell 667
-the gptak_ra hits the balloon's shell for 15 at (19146,288): shell 652
-the balloon ends the gptak_ra at (19585,219): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 15 at (19585,219): shell 637
-the gptak_ra hits the balloon's shell for 15 at (19813,149): shell 622
-the gptak_ra hits the balloon's shell for 15 at (19946,164): shell 607
-the gptak_ra hits the balloon's shell for 15 at (20754,249): shell 592
-the gptak_ra hits the balloon's shell for 15 at (20648,249): shell 577
-the gptak_ra hits the balloon's shell for 15 at (21036,256): shell 562
-the gptak_ra hits the balloon's shell for 15 at (20927,256): shell 547
-the gptak_ra hits the balloon's shell for 15 at (21116,149): shell 532
-the gptak_ra hits the balloon's shell for 15 at (21702,251): shell 517
-the gptak_ra hits the balloon's shell for 15 at (21596,251): shell 502
-the gptak_ra hits the balloon's shell for 15 at (22302,165): shell 487
-the gptak_ra hits the balloon's shell for 15 at (22369,149): shell 472
-the gptak_ra hits the balloon's shell for 15 at (22982,253): shell 457
-the gptak_ra hits the balloon's shell for 15 at (22873,253): shell 442
-the gptak_ra hits the balloon's shell for 15 at (23032,149): shell 427
-the gptak_ra hits the balloon's shell for 15 at (23381,164): shell 412
-the gptak_ra hits the balloon's shell for 15 at (23832,164): shell 397
-the gptak_ra hits the balloon's shell for 15 at (24232,149): shell 382
-the gptak_ra hits the balloon's shell for 15 at (24485,273): shell 367
-the gptak_ra hits the balloon's shell for 15 at (24380,273): shell 352
-the gptak_ra hits the balloon's shell for 15 at (24813,214): shell 337
-the gptak_ra hits the balloon's shell for 15 at (24704,214): shell 322
-the gptak_ra hits the balloon's shell for 15 at (25170,149): shell 307
-the gptak_ra hits the balloon's shell for 15 at (25404,149): shell 292
-the gptak_ra hits the balloon's shell for 15 at (25805,295): shell 277
-the gptak_ra hits the balloon's shell for 15 at (25696,295): shell 262
-the gptak_ra hits the balloon's shell for 15 at (25929,234): shell 247
-the gptak_ra hits the balloon's shell for 15 at (25823,234): shell 232
-the gptak_ra hits the balloon's shell for 15 at (26427,149): shell 217
-the gptak_ra hits the balloon's shell for 15 at (26421,149): shell 202
-the gptak_ra hits the balloon's shell for 15 at (26799,252): shell 187
-the gptak_ra hits the balloon's shell for 15 at (26693,252): shell 172
-the gptak_ra hits the balloon's shell for 15 at (27179,233): shell 157
-the gptak_ra hits the balloon's shell for 15 at (27070,233): shell 142
-the gptak_ra hits the balloon's shell for 15 at (27409,227): shell 127
-the gptak_ra hits the balloon's shell for 15 at (27303,227): shell 112
-the gptak_ra hits the balloon's shell for 15 at (27594,164): shell 97
-the gptak_ra hits the balloon's shell for 15 at (27904,149): shell 82
-the gptak_ra hits the balloon's shell for 15 at (28372,149): shell 67
+the balloon ends the gptak_ra at (16269,220): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (16269,220): shell 787
+the balloon ends the gptak_ra at (16370,164): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (16370,164): shell 772
+the balloon ends the gptak_ra at (16638,149): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (16638,149): shell 757
+the gptak_ra hits the balloon's shell for 15 at (18022,149): shell 742
+the balloon ends the gptak_ra at (18170,281): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (18064,149): shell 727
+the balloon ends the gptak_ra at (18481,272): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (18481,272): shell 712
+the gptak_ra hits the balloon's shell for 15 at (18668,164): shell 697
+the gptak_ra hits the balloon's shell for 15 at (19177,149): shell 682
+the gptak_ra hits the balloon's shell for 15 at (19242,288): shell 667
+the gptak_ra hits the balloon's shell for 15 at (19132,288): shell 652
+the balloon ends the gptak_ra at (19581,219): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (19581,219): shell 637
+the gptak_ra hits the balloon's shell for 15 at (19821,149): shell 622
+the gptak_ra hits the balloon's shell for 15 at (19942,164): shell 607
+the gptak_ra hits the balloon's shell for 15 at (20751,249): shell 592
+the gptak_ra hits the balloon's shell for 15 at (20645,249): shell 577
+the gptak_ra hits the balloon's shell for 15 at (21026,256): shell 562
+the gptak_ra hits the balloon's shell for 15 at (20917,256): shell 547
+the gptak_ra hits the balloon's shell for 15 at (21126,149): shell 532
+the gptak_ra hits the balloon's shell for 15 at (21699,251): shell 517
+the gptak_ra hits the balloon's shell for 15 at (21593,251): shell 502
+the gptak_ra hits the balloon's shell for 15 at (22314,165): shell 487
+the gptak_ra hits the balloon's shell for 15 at (22979,253): shell 472
+the gptak_ra hits the balloon's shell for 15 at (22870,253): shell 457
+the gptak_ra hits the balloon's shell for 15 at (23392,164): shell 442
+the gptak_ra hits the balloon's shell for 15 at (24078,164): shell 427
+the gptak_ra hits the balloon's shell for 15 at (24243,149): shell 412
+the gptak_ra hits the balloon's shell for 15 at (24484,273): shell 397
+the gptak_ra hits the balloon's shell for 15 at (24375,273): shell 382
+the gptak_ra hits the balloon's shell for 15 at (24853,149): shell 367
+the gptak_ra hits the balloon's shell for 15 at (24872,256): shell 352
+the gptak_ra hits the balloon's shell for 15 at (25286,237): shell 337
+the gptak_ra hits the balloon's shell for 15 at (25180,237): shell 322
+the gptak_ra hits the balloon's shell for 15 at (25503,149): shell 307
+the gptak_ra hits the balloon's shell for 15 at (25504,149): shell 292
+the gptak_ra hits the balloon's shell for 15 at (25964,234): shell 277
+the gptak_ra hits the balloon's shell for 15 at (25855,234): shell 262
+the gptak_ra hits the balloon's shell for 15 at (26567,149): shell 247
+the gptak_ra hits the balloon's shell for 15 at (26742,149): shell 232
+the gptak_ra hits the balloon's shell for 15 at (26720,252): shell 217
+the gptak_ra hits the balloon's shell for 15 at (27238,149): shell 202
+the gptak_ra hits the balloon's shell for 15 at (27469,227): shell 187
+the gptak_ra hits the balloon's shell for 15 at (27360,227): shell 172
+the gptak_ra hits the balloon's shell for 15 at (27645,164): shell 157
+the gptak_ra hits the balloon's shell for 15 at (27727,226): shell 142
+the gptak_ra hits the balloon's shell for 15 at (27623,226): shell 127
+the gptak_ra hits the balloon's shell for 15 at (27987,164): shell 112
+the gptak_ra hits the balloon's shell for 15 at (28425,149): shell 97
 the lion stands at the level's far face at (28848,156): its own edge ends it
 the level's end has played: the game lets go of the window

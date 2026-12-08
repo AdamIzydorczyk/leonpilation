@@ -1033,6 +1033,21 @@ pub enum RideSteer {
     Right,
 }
 
+/// How far below a flying balloon the engine is willing to look for the
+/// level's own walking ground when it asks whether the ride should be set
+/// down (`Lion::ask_to_be_set_down`, and the stage law in
+/// `lib::answer_the_ground_the_levels_bird_waits_on`). ENGINE LAW, and a
+/// measured one: RAN.01's balloon line is y=252 and the arena's floor is
+/// y=339 — 87 px — while `[A_START_LAD1]`'s own `G=0,200` under its cap
+/// brings him down over seconds, not one tick. 400 px is that distance
+/// with four times the room, so a ride that is climbing or high in its
+/// own wave at the arena's face is still set down AT the face instead of
+/// flown past it; and no ground of this level sits between the ride's
+/// line and that far below it anywhere the arena's own bird is not
+/// waiting (`Ride::Landing` is what reads the ground next, at its own
+/// force and cap).
+pub const RIDE_GROUND_REACH_PX: f32 = 400.0;
+
 /// The ride's phases, one per state of the chain, each counted in the
 /// caller's ticks exactly as every other authored one-shot here is
 /// (`docs/engine-conventions.md`'s feed-scale law keeps every row
@@ -2092,6 +2107,15 @@ impl Lion {
         self.ride.is_some() && self.ride_auto
     }
 
+    /// Whether a ride of any kind is carrying him through the air. The
+    /// caller asks this to know whether the level's own ground can be
+    /// asked to set him down (`ask_to_be_set_down`), which is asked of
+    /// a called chain exactly as of a driven one: what stands at the
+    /// end of the flight is the level's ground either way.
+    pub(crate) fn ride_flying(&self) -> bool {
+        matches!(self.ride, Some(Ride::Flying))
+    }
+
     /// What the level's own drive asks the VIEW to run at, while a drive
     /// the level opened is flying: the pace the ride's OWN record caps
     /// its forward state at — `[A_RIGHT_WUL]`'s `F=1000,0` under its
@@ -2154,6 +2178,42 @@ impl Lion {
         {
             self.landing_asked = true;
         }
+    }
+
+    /// The level's own walking ground rises under a ride that is carrying
+    /// him, and the level's own bird — the one whose leaf writes a fight
+    /// of its own — waits ahead on it: the engine asks the flight's OWN
+    /// landing word, and the chain lands him and lets him out. RAN.01's
+    /// stage is what this is for (the user, 2026-12-07: "The camera
+    /// should also stop before the boss fight; in the middle of the lava
+    /// volcanoes, the character should get out of the balloon").
+    ///
+    /// CITED, NOT DROPPED: that flight's record leads `[A_FLY_WUL]` to
+    /// `[A_START_LAD1]` on `K_GEN2`, and the only raiser of that word
+    /// this repository had read is the popped balloon's `A_DEAD` row 6
+    /// (`answer_the_balloons`). The word, the landing state and the
+    /// set-down stay the record's to the row; what is this engine's is
+    /// raising it, exactly as `ride_fly` already raises the flight's own
+    /// `[A_RIGHT_WUL]` when nothing is held. Nothing here reads the
+    /// ground: the caller asks this when the level's own ground and its
+    /// own bird answer together, and `[A_START_LAD1]`'s own `G=0,200`
+    /// is what brings him down to it.
+    pub(crate) fn ask_to_be_set_down(&mut self) {
+        let Some(records) = &self.ride_records else { return };
+        if !matches!(self.ride, Some(Ride::Flying)) || self.landing_asked {
+            return;
+        }
+        let Some((_, _, word)) = records.fly.transitions.iter().find(|(target, _, _)| *target == records.land.state)
+        else {
+            return;
+        };
+        log::info!(
+            "the level's own ground and its own bird are under the ride at ({:.0},{:.0}): the flight's own \
+             word {word} lands him",
+            self.centre,
+            self.foot_line
+        );
+        self.landing_asked = true;
     }
 
     /// Take the word that his balloon is now drawn by HIS art, not the

@@ -24,6 +24,16 @@
 //! of three and is never closed, and the last row holds forever, so the
 //! flight IS the window.
 //!
+//! RAN.01's vulture carries a fourth shape of the same class, and it is
+//! the one this module reads as a DROP rather than a throw: his body's
+//! `[A_RZUT]` writes no `F` impulse and no `WAIT`, only `T=0,0 G=0,65`
+//! over thirteen rows of 20 ms, and ends its own flight with
+//! `(1)=AC_DUP → [A_DEAD]` — the record's word for the body having
+//! touched something, and its seven rows of 200 ms the burst that follows
+//! (`pocisk_wybuch`). [`Thrown::dropped`] and [`ThrowRecord::of`] carry
+//! that reading; everything below is about the records that DO state a
+//! launch.
+//!
 //! Three things the record does not say, which this engine answers:
 //!
 //! - **how hard the throw is**. The `F` pair is a CLASS word — the same
@@ -122,8 +132,17 @@ pub struct ThrowRecord {
     flight: usize,
     smoke: Option<usize>,
     /// The launch the record's own rows write, px/s, before the
-    /// thrower's facing is applied to the x side.
+    /// thrower's facing is applied to the x side. `(0,0)` when its rows
+    /// write no impulse at all — RAN.01's `POCISK…jajo…` is that record,
+    /// and `own_force` is what its flight states instead.
     pub launch: (f32, f32),
+    /// The force the flight state's own `G` word states, px/s². `None`
+    /// for the fruit and the egg of every other bird of this set, whose
+    /// `G=0,80` this engine drops in favour of the world's gravity (the
+    /// module header says why). It is asked of one record only: the bird
+    /// that lets a body go without an impulse has stated one force and
+    /// no other, so THAT is the fall its body has — see [`Thrown::dropped`].
+    own_force: Option<(f32, f32)>,
     /// Wall-clock length of the record's `A_DEAD` rows: 0 when it writes
     /// none, and then the body simply stops being there. ZARIA.01's
     /// `JAJO.MOV` does write its seven rows; a level of the same set
@@ -163,9 +182,17 @@ impl ThrowRecord {
     /// Read a flight out of one placement: its state list, its launch
     /// word, the smoke its `A_DEAD` rows write (none is a real answer:
     /// a level's `JAJO.MOV` exists with every smoke row commented out).
+    /// A flight needs a force to move it: either the impulse its rows
+    /// write (`F …`) or the force its own state states (`G …`). Neither
+    /// is a flight this engine can fly.
     fn of(index: usize, object: &PlacedObject, props: &Tunables) -> Option<Self> {
         let flight = object.anims.iter().position(flight_state)?;
-        let launch = object.anims[flight].launch.first().map(|&(_, dx, dy)| (dx, dy))?;
+        let anim = &object.anims[flight];
+        let launch = anim.launch.first().map_or((0.0, 0.0), |&(_, dx, dy)| (dx, dy));
+        let own_force = anim.physics.filter(|ph| ph.gravity != [0.0, 0.0]).map(|ph| (ph.gravity[0], ph.gravity[1]));
+        if launch == (0.0, 0.0) && own_force.is_none() {
+            return None;
+        }
         let smoke =
             object.anims.iter().position(|anim| anim.state.eq_ignore_ascii_case("A_DEAD") && !anim.timeline.is_empty());
         Some(Self {
@@ -173,16 +200,18 @@ impl ThrowRecord {
             flight,
             smoke,
             launch,
+            own_force,
             smoke_seconds: smoke
                 .map_or(0.0, |at_index| anim_seconds(&object.anims[at_index], props.fallback_state_seconds)),
         })
     }
 }
 
-/// An `A_RZUT` this engine can fly: the state exists and its own rows
-/// gave the body a velocity.
+/// An `A_RZUT` this engine can fly: the state exists, and either its own
+/// rows gave the body a velocity or its own state gave it a force.
 fn flight_state(anim: &ObjectAnim) -> bool {
-    anim.state.eq_ignore_ascii_case("A_RZUT") && !anim.launch.is_empty()
+    anim.state.eq_ignore_ascii_case("A_RZUT")
+        && (!anim.launch.is_empty() || anim.physics.is_some_and(|ph| ph.gravity != [0.0, 0.0]))
 }
 
 /// One body in the air (or in its smoke).
@@ -201,6 +230,12 @@ pub struct Thrown {
     flight: usize,
     smoke: Option<usize>,
     smoke_seconds: f32,
+    /// The flight state's own `G` force, when the body is let go of with
+    /// no impulse at all and that force is all its record states. `None`
+    /// for every thrown body of every other record of this set: those
+    /// fall under the world's gravity (the module header, and
+    /// [`Thrown::dropped`] for the one record this is asked of).
+    own_force: Option<(f32, f32)>,
     /// The body's own strike id. `Creature::hit_by_lion` takes one hit
     /// per id, so one thrown body reaches an animal once however long it
     /// crosses it — and a second animal on the same line is still there
@@ -310,6 +345,37 @@ impl Thrown {
         Self::launch(record, start, (across, -up), facing, id, damage, Some(thrower), props)
     }
 
+    /// Let go of it and nothing more: the body starts still and falls
+    /// under the force its OWN flight state states. RAN.01's vulture is
+    /// the only record this is asked of, and its record is why the world's
+    /// gravity is not used here: his `POCISK,jajo…,0,0` body writes no
+    /// `F` impulse at all — `[A_RZUT] T=0,0 G=0,65` over thirteen rows of
+    /// 20 ms is a DROP, and the `G` pair is the one and only statement in
+    /// it of how the body moves. The module header's law (a thrown body
+    /// falls under the world's gravity, not the state's `G=0,80`) was
+    /// reasoned about records that DO state a launch and an afterthought
+    /// gravity, where the gravity only has to keep the arc honest; here
+    /// there is no arc to keep honest, and dropping the one force the
+    /// record gives would be inventing a different one. CITED, NOT DROPPED:
+    /// the world's gravity is what every other body of this class falls
+    /// under, and `A_RZUT`'s `(1)=AC_DUP → [A_DEAD]` is the record's own
+    /// word for the flight ending — the burst is its `A_DEAD`, which
+    /// [`Thrown::spend`] already draws.
+    #[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
+    pub fn dropped(
+        record: &ThrowRecord,
+        start: (f32, f32),
+        facing: Facing,
+        id: u32,
+        thrower: usize,
+        damage: f32,
+        props: Tunables,
+    ) -> Self {
+        let mut body = Self::launch(record, start, (0.0, 0.0), facing, id, damage, Some(thrower), props);
+        body.own_force = record.own_force;
+        body
+    }
+
     #[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
     fn launch(
         record: &ThrowRecord,
@@ -332,6 +398,7 @@ impl Thrown {
             flight: record.flight,
             smoke: record.smoke,
             smoke_seconds: record.smoke_seconds,
+            own_force: None,
             id,
             damage,
             thrower,
@@ -440,7 +507,14 @@ impl Thrown {
             return false;
         }
         let gravity = if self.speed_down < 0.0 { self.props.gravity_rise } else { self.props.gravity_fall };
-        self.speed_down += gravity * dt;
+        if let Some((force_across, force_down)) = self.own_force {
+            // A body let go of with no impulse: its flight state's own
+            // force, and nothing else (`Thrown::dropped`).
+            self.speed_across += force_across * dt;
+            self.speed_down += force_down * dt;
+        } else {
+            self.speed_down += gravity * dt;
+        }
         let from = self.foot_line;
         self.centre += self.speed_across * dt;
         self.foot_line += self.speed_down * dt;
@@ -672,6 +746,20 @@ pub(crate) fn step_throws(
                     "the thrown {what} comes down at ({centre:.0},{foot_line:.0}), {flown:.2} s into its flight"
                 );
             }
+            // THE BURST IS WHAT ANSWERS HIS CIRCLE. The bird whose leaf
+            // writes a fight walks it on `K_GEN2` — `[A_FLY_L] →
+            // [A_FLY_TR] → [A_FLY_R] → [A_FLY_TL]` — and nothing in his
+            // record or the level says who raises that word. The body he
+            // let go coming to its end is the one event of this stage
+            // that IS his, so it raises it: each bomb he drops moves him
+            // one state of his own circle, and a bird that drops none
+            // holds the state its rows left him in. Cited as the engine's
+            // answer in `creatures::BOSS_BOMB_SECONDS`'s block.
+            if let Some(who) = item.thrower()
+                && let Some(bird) = creatures.iter_mut().find(|bird| bird.src_index == who)
+            {
+                bird.fight_signal("K_GEN2");
+            }
         }
     }
     thrown.retain(|item| item.alive());
@@ -694,9 +782,9 @@ pub(crate) fn thrown_box(level: &LevelAssets, item: &Thrown) -> (f32, f32, f32, 
 mod tests {
     use super::*;
     use crate::level_build::throw_state_ticks;
-    use crate::lion::PHYS_DT;
     use crate::playback::find_timeline;
     use crate::tunables::Tunables;
+    use PHYS_DT;
     use ll_cook::manifest::Manifest;
     use ll_cook::manifest::PointI32;
     use std::path::Path;
@@ -712,7 +800,14 @@ mod tests {
     /// The class record as ZARIA.01 writes it: the fruit's own flight,
     /// its 0.35 s of smoke, and the one launch word its rows wrote.
     fn fruit() -> ThrowRecord {
-        ThrowRecord { src_index: 0, flight: 0, smoke: Some(1), launch: (1200.0, -300.0), smoke_seconds: 0.35 }
+        ThrowRecord {
+            src_index: 0,
+            flight: 0,
+            smoke: Some(1),
+            launch: (1200.0, -300.0),
+            own_force: None,
+            smoke_seconds: 0.35,
+        }
     }
 
     /// The record's flight never ends (`WAIT K_NEVER`), so the ground is
@@ -770,7 +865,14 @@ mod tests {
     /// gone — no smoke to wait out.
     #[test]
     fn a_record_that_writes_no_smoke_ends_at_the_ground() {
-        let egg = ThrowRecord { src_index: 0, flight: 0, smoke: None, launch: (1200.0, -300.0), smoke_seconds: 0.0 };
+        let egg = ThrowRecord {
+            src_index: 0,
+            flight: 0,
+            smoke: None,
+            launch: (1200.0, -300.0),
+            own_force: None,
+            smoke_seconds: 0.0,
+        };
         let terrain = ground();
         let mut thrown_item = Thrown::new(&egg, (400.0, 650.0), Facing::Right, 2, Tunables::default());
         let mut steps = 0;
@@ -1043,6 +1145,47 @@ mod tests {
             }
         }
         assert_eq!(first_empty_hand, Some(release), "the picture opens the hand at the tick the physics lets go");
+    }
+
+    /// THE BODY THE LEVEL'S OWN BIRD CARRIES IS LET GO OF, NOT THROWN
+    /// (the user's eleventh word on RAN.01, 2026-12-07: "the vulture
+    /// should take flight and drop bombs on the lion walking on the
+    /// ground"). RAN.01 attaches a `POCISK` to its own `SEP_RAN`, and that
+    /// body's `A_RZUT` row writes no `m` word — no impulse for a throwing
+    /// arm — while its state states a force of its own, `G=0,65`. A row
+    /// with a force and no impulse is the record saying *let go of it*,
+    /// not *throw it*, so the body is flown under what its own state
+    /// states and not under the world's gravity: two seconds of its own
+    /// `G` is ~130 px down, where the world's 1 800 px/s² would have put
+    /// it on the arena's floor in a third of a second and the lion would
+    /// never have seen it come.
+    #[test]
+    fn a_body_the_levels_own_bird_lets_go_of_falls_under_its_own_record() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+        let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        let (index, egg) = manifest
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, object)| object.kind.eq_ignore_ascii_case("POCISK") && object.attached_to.is_some())
+            .expect("RAN.01 attaches a body to its own bird");
+        let props = Tunables::default();
+        let record = ThrowRecord::of(index, egg, &props).expect("the attached body's flight state is readable");
+        assert_eq!(record.launch, (0.0, 0.0), "its own row states no impulse for any arm");
+        assert_eq!(record.own_force, Some((0.0, 65.0)), "…and states its force instead: the record's own `G`");
+        // No ground: this is the fall alone, measured against the force.
+        let empty = Terrain::from_polylines(&[], 1_000.0);
+        let mut body = Thrown::dropped(&record, (14_800.0, 189.0), Facing::Right, 1, index, 20.0, props);
+        for _ in 0..(2.0 / PHYS_DT) as u32 {
+            body.step(PHYS_DT, &empty, (28_880.0, 4_000.0));
+        }
+        assert!(body.flying(), "what ends this flight is the ground or the map's edge, never the guard");
+        let fallen = body.foot_line - 189.0;
+        assert!(
+            (fallen - 130.0).abs() < 5.0,
+            "two seconds under its own 65 px/s² is ~130 px of fall, not {fallen:.0} — the world's gravity has no say here"
+        );
     }
 
     /// The cooked level, read the way the game reads it: a crown's

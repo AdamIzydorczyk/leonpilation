@@ -164,6 +164,15 @@ pub struct Tunables {
     pub flock_return_seconds: f32,
     pub flock_return_rand_seconds: f32,
     pub flock_stream_size: f32,
+    // The boss fight the level's own bird writes (creatures.rs, the
+    // eleventh word on RAN.01 — two stated answers to gaps his record
+    // leaves, the arena line his crown stands inside, and how far below
+    // the balloon the ride asks for the ground of that arena).
+    pub boss_fight_seconds: f32,
+    pub boss_bomb_seconds: f32,
+    pub boss_arena_px: f32,
+    pub boss_stop_px: f32,
+    pub ride_ground_reach_px: f32,
     // What the lion throws (thrown.rs).
     pub flight_guard: f32,
     pub throw_arm: f32,
@@ -251,6 +260,11 @@ impl Default for Tunables {
             flock_return_seconds: creatures::FLOCK_RETURN_SECONDS,
             flock_stream_size: creatures::FLOCK_STREAM_SIZE,
             flock_return_rand_seconds: creatures::FLOCK_RETURN_RAND_SECONDS,
+            boss_fight_seconds: creatures::BOSS_FIGHT_SECONDS,
+            boss_bomb_seconds: creatures::BOSS_BOMB_SECONDS,
+            boss_arena_px: creatures::BOSS_ARENA_PX,
+            boss_stop_px: creatures::BOSS_STOP_PX,
+            ride_ground_reach_px: lion::RIDE_GROUND_REACH_PX,
             flight_guard: thrown::FLIGHT_GUARD,
             throw_arm: thrown::THROW_ARM,
             throw_seconds: thrown::THROW_SECONDS,
@@ -276,7 +290,12 @@ static TABLE: &[(&str, char)] = &[
     ("apex_threshold", 'f'),
     ("attack_cooldown", 'f'),
     ("balloon_energy", 'f'),
+    ("boss_arena_px", 'f'),
+    ("boss_stop_px", 'f'),
+    ("boss_bomb_seconds", 'f'),
+    ("boss_fight_seconds", 'f'),
     ("ride_carry_view", 'f'),
+    ("ride_ground_reach_px", 'f'),
     ("ride_shell_energy", 'f'),
     ("branch_hold_ticks", 'i'),
     ("buffer_ticks", 'i'),
@@ -638,6 +657,11 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "apex_threshold") => props.apex_threshold = value.as_f32(),
         ('f', "attack_cooldown") => props.attack_cooldown = value.as_f32(),
         ('f', "balloon_energy") => props.balloon_energy = value.as_f32(),
+        ('f', "boss_arena_px") => props.boss_arena_px = value.as_f32(),
+        ('f', "boss_stop_px") => props.boss_stop_px = value.as_f32(),
+        ('f', "ride_ground_reach_px") => props.ride_ground_reach_px = value.as_f32(),
+        ('f', "boss_bomb_seconds") => props.boss_bomb_seconds = value.as_f32(),
+        ('f', "boss_fight_seconds") => props.boss_fight_seconds = value.as_f32(),
         ('f', "ride_carry_view") => props.ride_carry_view = value.as_f32(),
         ('f', "ride_shell_energy") => props.balloon_shell_energy = value.as_f32(),
         ('i', "branch_hold_ticks") => props.branch_hold_ticks = value.as_i64()?,
@@ -906,6 +930,10 @@ mod tests {
     /// Re-baseline utility: prints the shipped `config/game.ron` body from the
     /// code's own defaults (shortest round-trip literals), run once
     /// with `--nocapture` when the file is re-baselined.
+    // One arm per property name, because the file is one line per property
+    // name: this function's length IS the table's, and shortening it would
+    // mean the dump no longer covers every name.
+    #[allow(clippy::too_many_lines)]
     #[test]
     fn dump_game_file() {
         let props = Tunables::default();
@@ -933,6 +961,11 @@ mod tests {
                         "apex_threshold" => props.apex_threshold,
                         "attack_cooldown" => props.attack_cooldown,
                         "balloon_energy" => props.balloon_energy,
+                        "boss_arena_px" => props.boss_arena_px,
+                        "boss_stop_px" => props.boss_stop_px,
+                        "ride_ground_reach_px" => props.ride_ground_reach_px,
+                        "boss_bomb_seconds" => props.boss_bomb_seconds,
+                        "boss_fight_seconds" => props.boss_fight_seconds,
                         "ride_carry_view" => props.ride_carry_view,
                         "ride_shell_energy" => props.balloon_shell_energy,
                         "climb_mount_clear" => props.climb_mount_clear,

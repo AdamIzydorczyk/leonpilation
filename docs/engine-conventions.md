@@ -712,15 +712,124 @@ volcanoes` and by `layer_art::tests::the_rock_under_the_levels_own_bird_-
 is_its_own_post`, and said at the load: every RAN.01 accept anchor carries
 the line naming where he sits.)
 
-WHAT THE BOSS DOES WITH THAT STANDING IS STILL OPEN. Seated, he is in the
-level and answers what reaches him: the balloon's meet pays his authored
-`damage=20` like any other meet. He writes no `A_ATAK` rows, no `scope=`
-and no `attack_dist=`, and the meet on foot pays only animals whose own
-states answer being met with death (`Creature::dies_when_met`) — so today
-a lion walking into him pays nothing and he does not die. His egg
-(`POCISK,jajo.ani,jajo.mov`), his authored `time=50` and the platform the
-level says falls when the lion leaves are the boss fight this engine has
-not built: roadmap Pass E.
+THE LEVEL'S OWN BIRD RUNS THE STAGE HIS OWN LEAF WRITES. The sitting above
+is where he waits, not what he does: a placed animal whose leaf carries
+states that are not the walking class' — `SEP_RAN`'s `[A_STAY]` answering
+`K_GEN1` with `[A_START_FLY]`, four flight states walking a circle on
+`K_GEN2`, `[A_ODLOT_L]`/`[A_ODLOT_R]` ways of leaving — is read once at
+the build into `creatures::fight::FightScript` and run off it
+(`Creature::has_own_fight`, `Creature::step_fight`). The state names,
+their `F`/`T`/`G`, their row lengths and their edges are the record's, at
+the same row clock every other state in this game runs at; where a record
+ends a state with a word and answers some of its own endings with
+`AC_BREAK_NEXT` at the rows running out, the state holds and keeps its
+physics until a word leads on. No behaviour of the walking class — patrol,
+notice, gesture — runs beside his machine, and nothing else in the level
+moves him: the borrow in `step_fight` hands the animal's own fields to the
+state, one at a time, because the record's state moves the body and never
+the body the state. (Pinned by
+`creatures::tests::the_levels_own_bird_fights_the_fight_his_own_leaf_writes`
+against the `ran-01` bundle, and said at the load: every RAN.01 anchor
+that arms the cast carries the line naming his ten states, the rise on
+`K_GEN1` and the circle on `K_GEN2`.) His physics is ONE RULE with a
+balloon ride's: the same signed force per axis under the state's own
+per-axis cap that `lion::ride_fly` reads (§THE RIDE STEERS FOUR WAYS AND
+THE VIEW KEEPS ITS OWN PACE).
+
+A STATE THAT WRITES NO FORCE WRITES A PLACE TO HOLD. The same reading one
+step further, and the engine's own words about it: a state that names no
+force and no gravity on an axis says nothing about moving on that axis, so
+its speed is HELD AT ZERO rather than carried in from the state before.
+Measured the day this law was written, an engine that carried it had this
+bird climbing out of his own level — `[A_START_FLY]` lifts him at up to
+40 px/s, his four flight states cap the vertical at 10 px/s and name no
+force to bring him back, and he gained 40 px every interval and was out of
+the picture inside a minute. His `[A_FLY_TR]` and `[A_FLY_TL]` write no
+force at all, which is the record saying *hold here*: with that read his
+circuit is the two legs his own caps and the engine's word interval give
+him, the west leg and the east leg the same length, and he stays over the
+middle of the volcanoes the level placed him and his crown at — measured
+x=14 503…14 697 at his own line y=233, above the ground `ran.blk` puts at
+14 450…14 950.
+
+THE STAGE HAS TWO DOORS AND ONE RECORD WORD BEHIND BOTH. The stage opens
+when the lion is AT it, in whichever way the level carries him there: a
+ride the level's own ground rises under within `boss_stop_px` of a waiting
+bird, or a lion standing on foot within `boss_arena_px` west of one
+(`lib::answer_the_ground_the_levels_bird_waits_on`, asked from the same
+place the ride's own landing words are asked; the arena is named at the
+load by `world::level_records`). Neither door raises a word of this
+engine's: both raise the rest state's OWN `K_GEN1`, which is the edge his
+record already writes, and the ride's answer is its own landing chain
+(`A_START_LAD1` → `A_LADOW`, `lion::ask_to_be_set_down` with the
+`lion::RIDE_GROUND_REACH_PX`, the reach the ride's own geometry states). The reach that
+STARTS his machine is not also the reach that ends it — the rise his
+record authored gets its rows — and a lion who wants to END it walks into
+him again, which is `Creature::reached_by` raising the same word.
+
+THE GAPS HIS LEAF LEAVES ARE STATED BY NAME. `SEP_RAN`'s leaf states no
+length for the stage (his only `time=` is the 150 ms of the leaving states,
+shorter than their own rows), no interval for his bodies, and no word for
+who raises `K_GEN2`. Those three are the engine's and each is a named
+property, not a number in an `if`: `boss_fight_seconds` (the answer to
+"after a while, it should stop" — at its end the engine raises the bird's
+own leaving word), `boss_bomb_seconds` (the burst of the body he last let
+go raises `K_GEN2`, `thrown::step_throws` cites it there; 4.0 s was
+measured carrying him 600 px west of his own arena, which is why it is
+2.0), `boss_stop_px` and `boss_arena_px` (600 px is the width `ran.blk`
+paints there and the crown stands 280 px west of him inside it; 350 is
+where the ride is set down, because 600 put him on the body of a volcano
+at 14 200). With the ride's own `lion::RIDE_GROUND_REACH_PX`, that is five
+properties in `config/game.ron` as the code's own defaults, regenerated and
+pinned by `tunables::the_shipped_files_are_the_codes_own_numbers`. A body the bird
+lets go of is DROPPED, not thrown: `ThrowRecord::own_force` reads the
+force his flight state states (`G=0,65`, and his `POCISK` row carries no
+launch numbers at all), and `Thrown::dropped` flies it under THAT, not
+under world gravity — 2.15 s to the arena's floor, and its price is his
+authored `damage=20`. (Pinned by
+`thrown::tests::a_body_the_levels_own_bird_lets_go_of_falls_under_its_own_record`.)
+
+A BIRD THAT HAS FLOWN OUT OF THE PICTURE HAS ENDED ITS STAGE. His leaving
+states end with `AC_TIME → A_DEAD` at 150 ms, a time shorter than their
+own rows, and the tenth word's law is that every animal of a level is in
+its picture (`Creature::in_the_picture` answers `true` — no animal is held
+out of the level it was placed in). So the record's edge is answered where
+the level has an edge that can answer it: at the picture's own borders,
+`Creature::stands_in_the_view(view_left, view_right)` with `view_right =
+camera.left + camera.view_width` (`f32::MAX` where no camera runs), asked
+from the creature loop (`lib::say_a_bird_that_has_flown_out`) — the body
+is asked nothing else, and its stage being over is what
+`mark_fight_gone` records. A run that never had the bird at all
+(`--no-creatures`) says that on its own line instead.
+
+THE ARENA'S CROWN WAITS FOR ITS STAGE. A `KORONA` that stands inside
+`boss_arena_px` of a bird whose leaf writes a stage is not in the level
+while that stage runs: `entities::level_crowns` gives it a
+`Crown::waits_for`, the load's `stage_the_bird_waits_on` holds its picture
+out with the one mechanism this game has for a placement that is not in it
+(`world::hidden_objects`, the answer the balloon mount already gets), and
+`combat::answer_the_crowns` lets it out — drawn, met, and everything it
+calls open — the moment the bird has STOPPED fighting, not the moment he
+is gone: the word of 2026-12-08 is "a crown animation should appear" and
+"flying is continue", and his own leaving states are still carrying him
+out of the picture while it starts turning. Its own `A_TWIST` rows, its
+checkpoint mark and the lion's `A_MA_KORONE` answer are untouched by any
+of this — the chain that walks him back to his balloon and takes him up
+again is the same chain RAN.01 always wrote (pinned by
+`entities::tests::the_crown_in_the_arena_of_the_levels_own_bird_waits_for_his_stage`).
+
+WHAT THE BOSS STILL DOES NOT DO. He is in the level, he runs his stage and
+his bodies cost what his record says; he still writes no `A_ATAK`, no
+`scope=` and no `attack_dist=`, and the meet on foot pays only animals
+whose own states answer being met with death (`Creature::dies_when_met`),
+so walking into a seated bird still costs nothing and he does not die when
+walked into. His egg (`POCISK,jajo.ani,jajo.mov` — his own art resolves
+now and the bundle draws its two pictures) is dropped as his flight states
+state, but nothing asks HIM to throw it; his authored `time=50` and the
+platform the level says falls when the lion leaves are open work, roadmap
+Pass E. The stage's length, its bomb interval and where the ride is set
+down are the engine's five named numbers above and stay window-questions
+of feel: `scripts/recipes/ran-01.sh` says so in its feel line.
 
 THE END STAGE'S GROUND IS THE LEVEL'S OWN, AND THE PAINTED LAYER LAYS NO
 GROUND ANYWHERE. An earlier reading of the same words laid the picture's

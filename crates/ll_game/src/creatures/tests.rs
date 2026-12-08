@@ -2419,6 +2419,142 @@ fn a_levels_own_bird_sits_its_stone_in_the_middle_of_its_volcanoes() {
     );
 }
 
+/// THE STAGE THE LEVEL'S OWN BIRD WRITES IS RUN OFF HIS OWN LEAF (the
+/// user's eleventh word on RAN.01, 2026-12-07: "in the middle of the lava
+/// volcanoes, the character should get out of the balloon, after which the
+/// vulture should take flight and drop bombs on the lion walking on the
+/// ground; after a while, it should stop", and 2026-12-08 on how it ends:
+/// "vulture fly out"). Nothing here is the engine's invention except the
+/// two intervals the records do not state (`BOSS_FIGHT_SECONDS`,
+/// `BOSS_BOMB_SECONDS`) and the word that walks his circle: the states,
+/// their physics and their edges are `SEP_RAN`'s own rows.
+#[test]
+fn the_levels_own_bird_fights_the_fight_his_own_leaf_writes() {
+    let manifest = ran();
+    let object = manifest.objects.iter().find(|o| o.kind == "SEP_RAN").expect("RAN.01 places its own bird");
+    let build = || {
+        let index = manifest.objects.iter().position(|o| std::ptr::eq(o, object)).expect("the level placed it");
+        let run = object.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
+        let sheet = manifest.sheets.iter().find(|s| s.name == object.anims[run].sheet).expect("its art is baked");
+        let rest = &sheet.frames[rest_frame(object)];
+        let air = crate::level_build::the_air_the_level_authors(&manifest);
+        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air)
+            .expect("the bird is an actor")
+    };
+    let props = Tunables::default();
+    // The lion, far away: nothing in this test is about his body reaching
+    // the bird, only about what the bird's own record does once it runs.
+    let far = (18_000.0, 900.0);
+    let steps = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as u64;
+    // His machine's states are indexes into his own `anims` — the picture
+    // it draws and the state it runs are the same rows — so the name of
+    // the state he is in is read back out of the record.
+    let state =
+        |bird: &Creature| object.anims[bird.running_fight.as_ref().expect("his machine runs").state].state.clone();
+
+    // THE READ. His leaf is a whole machine — a rest state whose `K_GEN1`
+    // rises, flight states that walk a circle on `K_GEN2`, and leaving
+    // states — so it is run by its own record and not by this engine's
+    // animal AI. At the build he waits: the machine has not been asked.
+    let mut bird = build();
+    assert!(bird.has_own_fight(), "SEP_RAN's leaf writes the whole machine, so this engine runs it and not its walk");
+    assert!(bird.fight_waits(), "…and at the load it waits, on the one word its rest state answers");
+    assert!(!bird.fighting(), "nothing of it runs before that word");
+    assert!(bird.start_his_fight(), "the rise IS the rest state's edge, `K_GEN1 → A_START_FLY`");
+    assert_eq!(state(&bird), "A_START_FLY", "and the machine begins where its record says");
+
+    // HIS OWN ROWS LEAD ON WHEN THEY END. `[A_START_FLY]` writes eight
+    // rows of 250 ms and an `AC_BREAK_NEXT` to `[A_FLY_L]`: the take-off
+    // runs its two seconds and the circle begins, with no word from
+    // anyone. The vertical is his own lift, and the first flight state
+    // names no force on that axis, which is this engine's word to hold
+    // the height he reached — no flight state of his climbs.
+    for _ in 0..steps(2.0) + 4 {
+        bird.step_fight(PHYS_DT, far);
+    }
+    assert_eq!(state(&bird), "A_FLY_L", "the take-off's rows run out and its own AC_BREAK_NEXT leads on");
+    let held = (bird.centre, bird.foot_line);
+    for _ in 0..steps(3.0) {
+        bird.step_fight(PHYS_DT, far);
+    }
+    assert_eq!(state(&bird), "A_FLY_L", "…and the leg holds until a word leads on, because no word else is written");
+    assert!(
+        (bird.foot_line - held.1).abs() < 1.0,
+        "a flight state that writes no vertical force holds its height: {} → {}",
+        held.1,
+        bird.foot_line
+    );
+
+    // THE CIRCLE IS HIS OWN STATES' ORDER. Each `K_GEN2` walks him one
+    // state of `[A_FLY_L] → [A_FLY_TR] → [A_FLY_R] → [A_FLY_TL]`, and
+    // `[A_FLY_TL]`'s rows answer their own end with `AC_BREAK_NEXT` back
+    // to `[A_FLY_L]` — the record closes the circle itself.
+    for next in ["A_FLY_TR", "A_FLY_R", "A_FLY_TL"] {
+        bird.fight_signal("K_GEN2");
+        bird.step_fight(PHYS_DT, far);
+        assert_eq!(state(&bird), next, "K_GEN2 is the word his states answer to walk the circle");
+    }
+    for _ in 0..steps(1.0) + 3 {
+        bird.step_fight(PHYS_DT, far);
+    }
+    assert_eq!(state(&bird), "A_FLY_L", "and his held state's own rows close the circle, on AC_BREAK_NEXT");
+
+    // A STATE THAT WRITES NO FORCE WRITES A PLACE TO HOLD. `[A_FLY_TR]`
+    // names no force and no gravity at all; carrying the speed the state
+    // before it left behind had this bird out of his own level (measured
+    // the day this law was written: 40 px higher and 300 px further west
+    // every interval). Asked again from a fresh bird: the held state
+    // stands still.
+    let mut bird = build();
+    bird.start_his_fight();
+    for _ in 0..steps(2.2) {
+        bird.step_fight(PHYS_DT, far);
+    }
+    bird.fight_signal("K_GEN2");
+    bird.step_fight(PHYS_DT, far);
+    assert_eq!(state(&bird), "A_FLY_TR", "the leg his K_GEN2 leads into is the held one");
+    let held = (bird.centre, bird.foot_line);
+    for _ in 0..steps(2.0) {
+        bird.step_fight(PHYS_DT, far);
+    }
+    assert!(
+        (bird.centre - held.0).abs() < 1.0 && (bird.foot_line - held.1).abs() < 1.0,
+        "the state that writes no force holds its place: ({:.0},{:.0}) → ({:.0},{:.0})",
+        held.0,
+        held.1,
+        bird.centre,
+        bird.foot_line
+    );
+
+    // THE RHYTHM AND ITS END. While a flight state runs he lets go of the
+    // body his leaf attaches to him once per `BOSS_BOMB_SECONDS`, and the
+    // engine raises his own leaving word at `BOSS_FIGHT_SECONDS` — the
+    // word of 2026-12-07's "after a while, it should stop", his leaf
+    // stating no length. What is pinned is the rhythm: bodies at the
+    // stated interval, one per interval, and none once he is going.
+    let mut bird = build();
+    bird.start_his_fight();
+    let mut when = Vec::new();
+    for tick in 0..steps(props.boss_fight_seconds + 1.0) {
+        bird.step_fight(PHYS_DT, far);
+        if bird.fight_bomb_due() {
+            when.push(tick);
+        }
+    }
+    assert!(when.len() >= 3, "he drops at the interval the engine states, not once and never again");
+    for pair in when.windows(2) {
+        let gap = pair[1] - pair[0];
+        assert!(
+            gap.abs_diff(steps(props.boss_bomb_seconds)) <= 1,
+            "two bodies came {} ticks apart, not the stated {}",
+            gap,
+            steps(props.boss_bomb_seconds)
+        );
+    }
+    assert!(bird.leaving_his_fight(), "and at the length the engine states, his OWN leaving word is raised");
+    assert!(!bird.fight_bomb_due(), "…and a bird that is going is not still dropping");
+}
+
 /// Every animal ZARIA.02 names is placed as an animal, and the three
 /// shapes its records describe are its own: the PARROT `BY_X F=120
 /// T=40 G=0,0` keeps the height it was placed at; the SNAKE

@@ -10,8 +10,11 @@ the level opens on his own balloon: A_FLY_WUL runs driven, A_UP_WUL up and down 
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's fight: this level's lion has no attack states
 the level's question-mark boxes: 5 wearing 2,2,2,2,2 — exactly what the level authored
+the crown at (14520,300) stands in the arena of the level's own sep_ran at (14800,230): its own leaf writes a fight, and the crown waits for that fight to end
 the level's volcanoes: 9 machines that stand while their own states show the vent and are flown through, burning, while they show the column; its 5 pictures of colourful lava are never a wall; its 119 other pictures of that class stay nothing
 184 of the level's animals ride its drifting planes: painted scenery, they take nothing
+the level's animals carry 1 thrown record(s): sep_ran at (14800,230)
+the level's own sep_ran at (14800,230) writes a fight of its own: 10 states, the rise on K_GEN1, the circle on K_GEN2, its own leaving states
 the level's own sep_ran sits his stone at (14800,237): the rock its own picture draws at that column, in the middle of its level's volcanoes
 creatures alive: 197, waiting in the water: 0, gadgets armed: 0, lake: none, waterfalls: 0, boulders on the cliff: 0
 pickables on the map: 0 (all authored); interface belt items: 6
@@ -74,5 +77,13 @@ the dngani at (13463,290) burns the balloon's shell for 33: 188
 the dngani at (13463,290) burns the balloon's shell for 33: 155
 the dngani at (14175,238) burns the balloon's shell for 33: 122
 the dngani at (14459,281) burns the balloon's shell for 33: 89
-the dngani at (14963,296) burns the balloon's shell for 33: 56
-the dngani at (15115,228) burns the balloon's shell for 33: 23
+the level's own ground and its own bird are under the ride at (14450,156): the flight's own word K_GEN2 lands him
+the level's own ground stands at (14450,336) with the level's own sep_ran waiting on it at (14800,237): the ride's own word lands him there, and the ground state's own K_GEN1 rises — his fight begins
+the popped balloon's word lands him: A_START_LAD1
+the sep_ran at (14697,233) lets go of the body its own record carries: a pocisk falls from it at (14686,187) under the force its own flight states, 20 off the lion
+the sep_ran hits the balloon's shell for 20 at (14691,233): shell 69
+the ground answers and he steps out: A_LADOW
+the thrown pocisk reaches the balloon's shell at (14686,239): shell 49
+the sep_ran at (14517,233) lets go of the body its own record carries: a pocisk falls from it at (14506,187) under the force its own flight states, 20 off the lion
+the sep_ran at (14336,233) lets go of the body its own record carries: a pocisk falls from it at (14325,187) under the force its own flight states, 20 off the lion
+the thrown pocisk comes down at (14506,338), 2.15 s into its flight

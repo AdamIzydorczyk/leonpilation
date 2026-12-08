@@ -334,6 +334,16 @@ pub(crate) struct Crown {
     /// doing, and they run on: 31 frames of 200 at the row clock, over
     /// and over. A reached crown turns; an unreached one stands.
     pub(crate) turned: bool,
+    /// The animal whose stage this crown ends, by its placement index:
+    /// `Some` for a crown that stands in the arena of a bird whose own
+    /// record writes a fight (`level_crowns`, and the word it answers
+    /// below). Until that bird's attack stops the crown is not in the
+    /// picture at all and answers nothing.
+    pub(crate) waits_for: Option<usize>,
+    /// Whether the arena's fight has ended and this crown may be seen.
+    /// `true` for every crown that waits on nobody — which is every
+    /// crown of every level in this repository except RAN.01's centre.
+    pub(crate) appeared: bool,
 }
 
 impl Crown {
@@ -353,18 +363,40 @@ impl Crown {
 /// The crowns, read off the level's `KORONA` placements. ZARIA.01
 /// places one, at (1510,620), hanging in the leaves above the path at
 /// the foot of the rock.
-pub(crate) fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
+pub(crate) fn level_crowns(objects: &[PlacedObject], props: &Tunables) -> Vec<Crown> {
     objects
         .iter()
         .enumerate()
         .filter(|(_, object)| is_crown(object))
-        .map(|(object_index, object)| Crown {
-            src_index: object_index,
-            centre: object.pos.left as f32,
-            foot_line: object.pos.top as f32,
-            turned: false,
+        .map(|(object_index, object)| {
+            let waits_for = stage_the_bird_waits_on(objects, object, props);
+            Crown {
+                src_index: object_index,
+                centre: object.pos.left as f32,
+                foot_line: object.pos.top as f32,
+                turned: false,
+                waits_for,
+                appeared: waits_for.is_none(),
+            }
         })
         .collect()
+}
+
+/// The animal whose stage this crown ends, by its placement index: the
+/// one animal of this level whose OWN leaf writes a fight (RAN.01's
+/// `SEP_RAN`) AND stands within the arena line of this crown — which is
+/// how the centre crown of that level belongs to its bird while the sky
+/// checkpoint 2 040 px west and the east crown 1 300 px east do not (the
+/// measurement is `BOSS_ARENA_PX`'s). `None` says the crown stands as it
+/// always did: it is in no such arena, which is every crown of every
+/// other level this repository carries.
+fn stage_the_bird_waits_on(objects: &[PlacedObject], crown: &PlacedObject, props: &Tunables) -> Option<usize> {
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(_, object)| creatures::writes_its_own_fight(&object.anims, props.fallback_state_seconds))
+        .find(|(_, bird)| (bird.pos.left as f32 - crown.pos.left as f32).abs() <= props.boss_arena_px)
+        .map(|(index, _)| index)
 }
 
 /// How long ONE turn of the crown's twist is, read from its own rows at
@@ -727,7 +759,7 @@ mod tests {
     #[test]
     fn the_crown_answers_the_meet_with_its_own_twist() {
         let manifest = zaria();
-        let crowns = level_crowns(&manifest.objects);
+        let crowns = level_crowns(&manifest.objects, &Tunables::default());
         assert_eq!(crowns.len(), 1, "ZARIA.01 places one crown");
         let crown = &crowns[0];
         let object = &manifest.objects[crown.src_index];
@@ -822,6 +854,62 @@ mod tests {
         // put it hanging above the path, and reaching it is a hop.
         assert_eq!(object_picture_box(&manifest, object), Some((1498.0, 600.0, 1524.0, 622.0)));
     }
+    /// RAN.01 the way the game reads it: its sky, its volcanoes and the
+    /// three crowns it hangs in them.
+    fn ran() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// THE CROWN IN THE ARENA WAITS FOR THE ARENA (the user's eleventh
+    /// word on RAN.01, 2026-12-07: "after a while, it should stop, and a
+    /// crown animation should appear", and 2026-12-08 on how it reads:
+    /// "meantime on center appears crown with blinking restored crown
+    /// part and flying is continue"). RAN.01 hangs three crowns — 12 760
+    /// on the west sky, 14 520 on the arena's rock, 16 100 on the east
+    /// sky — and exactly one of them stands within `BOSS_ARENA_PX` of a
+    /// bird whose OWN leaf writes a fight. That one is not in the level
+    /// until its bird's stage is over; the other two are as they have
+    /// always been, in the picture from the first frame and answering the
+    /// meet. Nothing here is a named kind or a numbered level: the gate
+    /// is the arena line and the bird's own record.
+    #[test]
+    fn the_crown_in_the_arena_of_the_levels_own_bird_waits_for_his_stage() {
+        let manifest = ran();
+        let crowns = level_crowns(&manifest.objects, &Tunables::default());
+        assert_eq!(crowns.len(), 3, "RAN.01 places three crowns");
+        let bird = manifest.objects.iter().position(|object| object.kind == "SEP_RAN").expect("its own bird");
+        let gated: Vec<(i32, Option<usize>)> =
+            crowns.iter().map(|crown| (manifest.objects[crown.src_index].pos.left, crown.waits_for)).collect();
+        assert_eq!(
+            gated,
+            vec![(12_760, None), (14_520, Some(bird)), (16_100, None)],
+            "only the middle crown stands in the arena of the bird that writes his own fight"
+        );
+        assert!(
+            crate::creatures::writes_its_own_fight(
+                &manifest.objects[bird].anims,
+                Tunables::default().fallback_state_seconds
+            ),
+            "…because that leaf is a whole machine: a rest state whose K_GEN1 rises, flight states, and ways of leaving"
+        );
+        for crown in &crowns {
+            if crown.waits_for.is_some() {
+                assert!(!crown.appeared, "the arena's crown is out of the level at the load, and answers no meet");
+            } else {
+                assert!(crown.appeared, "a crown that waits on nobody is in its level from the first frame");
+            }
+        }
+        // The far side of the law: the line is what gates, not the kind.
+        // Move the centre crown 1 300 px east — out of the arena — and it
+        // waits on nobody.
+        let mut moved = ran();
+        let crown_index = crowns[1].src_index;
+        moved.objects[crown_index].pos.left += 1_300;
+        assert_eq!(level_crowns(&moved.objects, &Tunables::default())[1].waits_for, None);
+    }
+
     /// A balloon of this level, popped: the burst is the placement's
     /// own `A_DEAD` (`bal_dym`, seven rows of 200 at the row clock),
     /// and it is a different sheet from the balloon that hangs. Drawn

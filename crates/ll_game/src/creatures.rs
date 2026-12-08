@@ -26,6 +26,15 @@
 //! flip request for right). The draw flag is the authored sign XOR-ed
 //! with "facing right": `-n` art shows unflipped facing left.
 
+//! The stage an animal's own record writes — its states, its physics and
+//! its edges, run off the leaf — lives in [`fight`] beside the body that
+//! runs them. Its four named gaps are re-stated here because the rest of
+//! this crate reads them by this path (`tunables`, `entities`, `lib`).
+mod fight;
+
+pub(crate) use fight::{BOSS_ARENA_PX, BOSS_BOMB_SECONDS, BOSS_FIGHT_SECONDS, BOSS_STOP_PX, writes_its_own_fight};
+use fight::{FightScript, RunningFight};
+
 use ll_cook::manifest::{NO_ART_FRAME, ObjectAnim, PlacedObject, StateTimeline};
 
 use crate::combat::{BlowBudget, blow_is_out};
@@ -801,6 +810,21 @@ pub struct Creature {
     /// the level that placed it, handed down at `from_placed`. The
     /// module's constants are its defaults, as everywhere.
     props: Tunables,
+    /// The fight this animal's own record writes, read once at the
+    /// build (`FightScript::read`) — `None` for every animal whose
+    /// record does not write that whole machine, which is every animal
+    /// in this repository except RAN.01's `SEP_RAN`.
+    fight_script: Option<FightScript>,
+    /// The running fight, once his machine has been started. Nothing
+    /// starts it quietly: the engine raises it when its level's ride
+    /// is set down in his arena, or when the lion reaches him (the
+    /// record's own `K_GEN1` edge), and says so in the log.
+    running_fight: Option<RunningFight>,
+    /// True when his leaving states carried him out of the picture:
+    /// the word's "vulture fly out", and the reason he is taken out
+    /// without ever playing his authored `A_DEAD` — cited in
+    /// `step_fight`.
+    fight_stage_over: bool,
 }
 
 /// What one record's three owned states read as: how long each runs,
@@ -1115,6 +1139,9 @@ impl Creature {
             animator: Animator::new(),
             moved: 0.0,
             entry: 0,
+            fight_script: FightScript::read(&object.anims, props.fallback_state_seconds),
+            running_fight: None,
+            fight_stage_over: false,
             props,
         })
     }
@@ -1588,6 +1615,19 @@ impl Creature {
         true
     }
 
+    /// Whether his body still stands inside what the player is shown:
+    /// asked of the camera's own span, with his body's width, because a
+    /// body whose centre has passed the line is off the screen. This is
+    /// NOT `in_the_picture` — that one is the level's law of which
+    /// animals exist in it at all, and since the tenth word on RAN.01 it
+    /// holds nothing out. This is the picture's edge, asked once: when a
+    /// bird's OWN record says it is leaving (`FightState`'s leaving
+    /// states), that edge is where its `AC_TIME → A_DEAD` is answered
+    /// (`lib`'s creature loop, the user's "vulture fly out", 2026-12-08).
+    pub(crate) fn stands_in_the_view(&self, view_left: f32, view_right: f32) -> bool {
+        self.centre + self.half_width >= view_left && self.centre - self.half_width <= view_right
+    }
+
     /// Whether this animal is the level's own bird, sitting its stone in
     /// the middle of the level's volcanoes. Asked by the flock's stream
     /// (a bird on its stone is no obstacle of it) and named by the load's
@@ -1836,6 +1876,14 @@ impl Creature {
     pub fn step(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), stance: LionStance, world_height: f32) {
         self.return_to_post(world_height);
         self.run_clocks(dt);
+
+        // The bird whose own record writes a fight runs that machine
+        // and nothing else — the record's states carry his body, his
+        // physics and his endings, so there is no patrol, no notice and
+        // no gesture of the walking class to run beside him.
+        if self.step_fight(dt, lion) {
+            return;
+        }
 
         // Notice: the authored `scope=` box — and, for an animal the
         // level gave a thrown body to, the lion on the far side of a
@@ -2319,6 +2367,9 @@ impl Creature {
         match self.phase {
             Phase::Dying => self.dead_anim.unwrap_or(self.run_anim),
             Phase::Hit => self.hit_anim.unwrap_or(self.run_anim),
+            // His own machine's state draws while the fight runs — the
+            // picture and the physics are always the same rows.
+            Phase::Alive if self.running_fight.is_some() => self.running_fight.as_ref().unwrap().state,
             Phase::Alive if self.attacking => self.atk_anim.unwrap_or(self.run_anim),
             Phase::Alive => self.run_anim,
         }
