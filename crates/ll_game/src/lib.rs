@@ -1897,11 +1897,11 @@ fn say_a_bird_that_has_flown_out(objects: &[PlacedObject], creature: &mut Creatu
 /// ratchet's CCN of 17 is what this split keeps, and it is the only reason
 /// for it — the two halves are the same law in the same order).
 struct ThePlateTheLevelsBirdWaitsOn {
-    /// The animal whose plate this is, by his placement index — the one
-    /// the stage word is raised on and the one the logs name.
-    his_index: usize,
+    /// The animal whose plate this is, by his placement record's index —
+    /// the one the stage word is raised on and the one the logs name.
+    src_index: usize,
     bird_centre: f32,
-    bird_feet: f32,
+    bird_foot_line: f32,
     /// The plate's own two ends and its line: its name, as the level drew
     /// it, and never a piece of other ground at the same height.
     plate_west: f32,
@@ -1943,7 +1943,7 @@ fn the_plate_the_levels_bird_waits_on(
     // is asked inside `BOSS_ARENA_PX`, the same line the level's crown is
     // staged by. Both are only the *question*: what is answered below is
     // asked of the plate itself.
-    let near = if carried { props.boss_stop_px } else { props.boss_arena_px };
+    let near_px = if carried { props.boss_stop_px } else { props.boss_arena_px };
     let bird = creatures.iter().position(|creature| {
         // His arena is his while his stage has not ended: waiting for the
         // lion, or running. The one question that asks his WAITING state
@@ -1951,17 +1951,20 @@ fn the_plate_the_levels_bird_waits_on(
         // machine runs, so nothing else has to).
         (creature.fight_waits() || creature.fighting())
             && (!carried || creature.centre >= lion.centre)
-            && (creature.centre - lion.centre).abs() <= near
+            && (creature.centre - lion.centre).abs() <= near_px
     })?;
     // His plate: the level's own ground under the bird himself, asked at
     // the SAME reach the load seated him and named his stage ground at
     // (`Creature::surface_search_reach`) — the two readers of his post
     // must find the same polyline or agree to find none.
     let stage_waits = creatures[bird].fight_waits();
-    let (bird_centre, bird_feet, his_index) =
+    let (bird_centre, bird_foot_line, src_index) =
         (creatures[bird].centre, creatures[bird].foot_line, creatures[bird].src_index);
-    let (plate_west, plate_east, plate_line) =
-        terrain.ground_extent_below(bird_centre, bird_feet, bird_feet + creatures[bird].surface_search_reach())?;
+    let (plate_west, plate_east, plate_line) = terrain.ground_extent_below(
+        bird_centre,
+        bird_foot_line,
+        bird_foot_line + creatures[bird].surface_search_reach(),
+    )?;
     // The beginning of that plate, moved clear of the level's own walls —
     // but never past the bird the arena belongs to.
     let mut begin = plate_west;
@@ -1993,9 +1996,9 @@ fn the_plate_the_levels_bird_waits_on(
         .ground_extent_below(lion.centre, lion.foot_line, lion.foot_line + props.ride_ground_reach_px)
         .is_some_and(|(west, east, _)| (west, east) == (plate_west, plate_east));
     Some(ThePlateTheLevelsBirdWaitsOn {
-        his_index,
+        src_index,
         bird_centre,
-        bird_feet,
+        bird_foot_line,
         plate_west,
         plate_east,
         plate_line,
@@ -2049,9 +2052,9 @@ fn answer_the_ground_the_levels_bird_waits_on(
         return;
     };
     let ThePlateTheLevelsBirdWaitsOn {
-        his_index,
+        src_index,
         bird_centre,
-        bird_feet,
+        bird_foot_line,
         plate_west,
         plate_east,
         plate_line,
@@ -2082,8 +2085,9 @@ fn answer_the_ground_the_levels_bird_waits_on(
             "the level's own ground begins at ({plate_west:.0},{plate_line:.0}) and its own {kind} waits on \
              that plate at ({bird_at:.0},{bird_feet:.0}): the ride is held at the line the level's own wall \
              leaves free ({begin:.0}) and its own word lands him there",
-            kind = kind_of(objects, his_index),
+            kind = kind_of(objects, src_index),
             bird_at = bird_centre,
+            bird_feet = bird_foot_line,
         );
     }
     // ON HIS PLATFORM: the bird's stage begins. Asked whether a ride still
@@ -2093,7 +2097,7 @@ fn answer_the_ground_the_levels_bird_waits_on(
         return;
     }
     for creature in creatures.iter_mut() {
-        if creature.src_index != his_index || !creature.start_his_fight() {
+        if creature.src_index != src_index || !creature.start_his_fight() {
             continue;
         }
         log::info!(
@@ -2102,7 +2106,7 @@ fn answer_the_ground_the_levels_bird_waits_on(
              rest state's own K_GEN1 rises — his fight begins",
             lion_centre = lion.centre,
             lion_feet = lion.foot_line,
-            kind = kind_of(objects, his_index),
+            kind = kind_of(objects, src_index),
             bird_now = creature.centre,
             bird_line = creature.foot_line,
         );
