@@ -711,19 +711,20 @@ distance_its_record_states`.)
 
 THE EAGLE OF THE FLOCK FLIES THE SHAPE ITS OWN SHEETS DRAW ("this orzel
 should attack from right corner both down and up, should attack at an
-angle and then fly horizontally to the left", same word). One member of
+angle and then fly horizontally to the left", same word — the corner is
+the picture's BOTTOM one, always: the twenty-fifth word's "eagle always
+starts from the bottom of screen", followed by its own clarification
+"it can start from corner", settles the entry; the tenth word's "both
+down and up" stands as the SHAPE — an angle and a level — never as a
+top-corner draw). One member of
 RAN.01's flock is named apart by its art — `orzel.mov`, arriving as the
 sheets `gptak_ra_orzel1` and `_orzel2` — and the two sheets draw the
-answer: `_orzel1` runs its `A_ATAK` frames down a 45° diagonal,
-`_orzel2` along the level. So that bird's pass is drawn as a CORNER, not
-a line: it waits off the picture's right edge at the top or the bottom
-corner (`flock_notice_px`-independent; `EAGLE_CORNER_INSET` inside the
-edge), and its pass comes in AT AN ANGLE — `EAGLE_SWOOP_SLOPE`, the
-diagonal its own rows draw — until it crosses the balloon's foot line,
-where it levels off (`EAGLE_LEVEL_AT`, level AT the crossing, so the
-strike lands on the diagonal and the level flight is the exit the art
-draws) and flies horizontally WEST out of the picture. It is asked from
-the animal's art (`anim.sheet` contains `orzel`), never from a kind list,
+answer: the hunt is a diagonal CLIMB into the level — up from the
+bottom corner at `EAGLE_SWOOP_SLOPE`, the angle its own flight rows
+draw — until it crosses the balloon's foot line, where it levels off
+(`EAGLE_LEVEL_AT`, level AT the crossing) and flies horizontally WEST
+out of the picture. It is asked from the animal's art (`anim.sheet`
+contains `orzel`), never from a kind list,
 so no other bird's flight changes and a level that names no eagle has no
 eagle. Its strike is a FLY-THROUGH: the eagle does not stop for its
 wind-up the way the other flock birds do, because the shape the word and
@@ -731,47 +732,21 @@ the sheets give is a pass, not a hover. (Pinned by
 `creatures::tests::the_orzel_of_the_flock_swoops_in_from_a_picture_corner_-
 and_levels_at_the_balloon`.)
 
-THE DIVE IS THE `A_ATAK` — ONE GESTURE, MOTION AND ANIMATION TOGETHER
-("that bird behaves strange, try to adapt movement to animation",
-2026-12-08, the twenty-first word). The shape above was right and the
-bird still read wrong, because its picture and its body were decoupled:
-the diagonal was flown in level-flight art, and the tilted frames —
-`gptak_ra_orzel1` cells 4…9, the bird's ONLY dive art — played later as
-a mid-air stand. Dive art without motion, slope without dive art. The
-record chains its states the way the picture wants them:
-`A_RUN →K_GEN1→ A_ATAK →AC_BREAK_NEXT→ A_RUN1 →K_GEN1→ A_ATAK` — a dive
-PHASE, cycled. So the walk asks the gesture at the descending slope
-(the one place that knows which way the line runs); the diagonal holds
-the `A_ATAK` rows — asked again each cycle while the pass is still
-descending (`run_attack_gesture`'s cycle clause), and the bird's
-westward flight never stands for them — and the level-off at the
-balloon's line (`EAGLE_LEVEL_AT`) is the `AC_BREAK_NEXT` release: from
-there the bird draws its flap frames to the strike. CITED, NOT DROPPED, twice: the
-`attack_dist=150` ask every member of `ptaki.des` writes does not open a
-mid-air pose in the middle of a pass — a generator eagle's gesture IS its
-pass, opened at the corner and released at the line — and the rows' own
-length (1.2 s of row-ms, 0.3 s at the 4× feed) is kept as the pose's
-cycle, not as the dive's length, because the drawn diagonal to the
-balloon's line outlasts one cycle at any slope the art reads. (Pinned by
-`creatures::tests::the_orzel_holds_its_dive_rows_down_the_diagonal_and_-
-asks_nothing_midair`.)
-
 THE HUNT WAITS OUT OF THE PICTURE AND ENTERS AT ITS CORNER (the user,
 2026-12-08, the twenty-second word: "orzel not came out of screen, its
 appears for moment animation is executed in place and after that
 animation is not synced with direction of moving"). Two decouplings of
 the stream's, both real, both seen: the drawn WAIT parked the eagle at
 `right − EAGLE_CORNER_INSET` — 40 px inside the frame — for its whole
-2–6 s, where the player watched it cycle its dive pose standing still;
-and a beaten eagle's re-arm drew it an ordinary flock LINE — no corner,
-no swoop, no gesture — so it crossed level at the balloon's height in
-its walk, which is the animation and the motion of the word's second
-half. So: the eagle waits `right + body`, wholly clear of the edge,
+2–6 s, where the player watched it cycling a pose standing still; and a
+beaten eagle's re-arm drew it an ordinary flock LINE — no corner, no
+swoop — so it crossed level at the balloon's height in its walk, which
+is the animation and the motion of the word's second half. So: the
+eagle waits `right + body`, wholly clear of the edge,
 like every other bird of the stream (the eighth word's "never a bird
 standing visibly" law, which this had quietly broken); when the wait
 runs out the stream PLACES it at its corner and opens the swoop there —
-entry, not draw, because the draw can be seconds away (the `A_ATAK`
-ask itself moved to the walk with the twenty-third word, below); the
+entry, not draw, because the draw can be seconds away; the
 re-arm branch asks the same question the
 draw branch asks — `eagle_hunt` answers `draw_the_eagles_pass`. The
 tenth word's "seen from its first frame" now means exactly that: the
@@ -779,34 +754,34 @@ first frame is the corner, and nothing before it is on screen. (Pinned
 by the corner test's pumped wait and
 `creatures::tests::a_beaten_eagle_comes_back_to_its_hunt`.)
 
-THE DIVE ART FOLLOWS THE SLOPE — DOWN WEARS `A_ATAK`, UP WINGS
-("movment are close to good, but still animations are wrong, for
-example eagle fly up with beak down", 2026-12-08, the twenty-third
-word). The twenty-second word armed the swoop at the entry and the
-twenty-first's cycle clause kept asking the dive along it — for BOTH
-corners. But the `A_ATAK` rows are the orzel's beak-DOWN art: on the
-bottom-corner pass the bird gained height to the balloon's line wearing
-a beak-down pose, the same picture/body mismatch in the other direction.
-So the ask belongs to the walk, which is the one that knows the slope:
-the dive rows are asked where `lion.1 > foot_line` — the descending
-diagonal — and let go the moment the slope turns up; the climb is flown
-in the WING art (`A_RUN`'s flap frames: the record draws no beak-up
-state, and flapping while gaining height is the honest reading of it).
-“Both down and up” (the tenth word) stands as what it always was, a
-movement law — never a demand to dive upward. And the level-off lets
-the rows go AT the line, on that tick: its twenty-fourth word
-(2026-12-08: “when eagle fly straight, not at angle, it still looks
-like it is tilted, like it is flying at an angle”) watched what
-deferring it to the cycle timer cost — up to one 0.3 s cycle, some
-150 px of straight flight, wearing the tilted art after every dive.
-The `AC_BREAK_NEXT` release the tenth-word law names IS the level-off
-tick; a bird flying straight never wears the dive pose. (Pinned by
-the levelled-tick assertion inside
-`creatures::tests::the_orzel_holds_its_dive_rows_down_the_diagonal_and_
-asks_nothing_midair` — measured at 182 tilted ticks on the sky route
-before, 0 after — and
-`creatures::tests::the_orzel_climbing_to_the_balloon_wears_its_flap_-
-art_not_its_dive`.)
+THE HUNT'S PICTURE IS THE TWO PHASES ITS OWN SHEETS NAME (the user,
+2026-12-08, the twenty-fifth word, its two sheets pasted: "The
+animation should have two phases: first, a flight at an angle
+[`gptak_ra_orzel2`], then a straight flight [`gptak_ra_orzel1`], eagle
+always starts from the bottom of screen"). The cooked orzel's record
+says which art wears which phase: its `A_RUN` is baked onto
+`gptak_ra_orzel2` — the ANGLED-flight sheet — and its `A_RUN1` onto
+`gptak_ra_orzel1` cells 0..3, the straight flight. So the diagonal is
+flown in `A_RUN` — angled art for the angled flight — and the walk
+turns the bird to its `A_RUN1` at the level-off, the same tick the
+vertical drive stops. CITED, NOT DROPPED, the whole
+twenty-first-through-twenty-fourth sitting that read `gptak_ra_orzel1`
+cells 4..9 — the beak-DOWN `A_ATAK` rows — as the orzel's ONLY tilted
+art and made the descent a cycled dive gesture: the user's sheets show
+the angled flight is a sheet of its own, the record's `A_RUN`, so the
+chain `A_RUN →K_GEN1→ A_ATAK →AC_BREAK_NEXT→ A_RUN1` is not the pass,
+and `A_ATAK` draws on no part of a hunt that starts below the balloon's
+line and only climbs. What those words learned stays where it was
+true: a gesture asked at a draw seconds away is a pose cycling out of
+sight (the twenty-second word's entry clause stands), and a bird
+flying straight must never wear an angled pose — which is now
+structural, the level phase's art IS the straight one. The dive-cycle
+clause in `run_attack_gesture` and the walking stand-exemption for a
+diving orzel are removed with it, and the picture needs no per-tick
+slope ask: which phase the pass is on IS the state. (Pinned by
+`creatures::tests::the_orzel_wears_its_angled_art_on_the_diagonal_and_-
+its_straight_art_on_the_level` and the corner test's bottom-corner
+assert.)
 
 THE LEVEL'S OWN BIRD SITS ITS STONE IN THE MIDDLE OF ITS LEVEL'S
 VOLCANOES. A bird of the `SEP` class that no generator authored a strip

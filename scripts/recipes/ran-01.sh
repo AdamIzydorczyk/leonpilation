@@ -74,12 +74,16 @@
 #    other side of that line is flown by `ran-01-ride-edge`, which crosses
 #    the whole of the level in the air after its own boss stage (next
 #    bullet); `ran-01-guard` walks the level's east end where its east
-#    flock ends (x=28 600) and pays nothing there: since the twentieth
-#    word's stream no bird stands at a strip's end for a walker to bump
-#    into — the bird that stood at (28 600,359) in the eighteenth word's
-#    record was the "all birds stay in place" picture the eighth word
+#    flock ends (x=28 600) and pays for FIVE meets on foot there: every
+#    copy of that flock wears the orzel's model (the twentieth word) and
+#    every orzel enters at the picture's bottom corner (the twenty-fifth,
+#    2026-12-08), so the birds cross exactly at a walker's height at that
+#    line — met on passing, none of them standing: the bird that stood at
+#    (28 600,359) in the eighteenth word's record was the "all birds stay
+#    in place" picture the eighth word
 #    refused (2026-12-07) — its birds cross at bird heights, and the air
-#    route pays their meets. What the walk still proves is the edge and
+#    route pays their meets, and the walk on that ground pays five of them
+#    on foot (below). What the walk still proves is the edge and
 #    the quiet around it: the level's own bird sits the stone he was
 #    placed at, 14 km west, and nothing there asks his stage to open.
 #  * the boss stage the bird's OWN leaf writes, and the ground it is fought
@@ -183,11 +187,11 @@ log_routes=(
     # plate carries this ride and the lion's feet stand on that plate —
     # then his own record raises him, and this route ends with that stage
     # running (see below).
-    # anchor's arithmetic: the balloon ends 73 of the flock on this route
-    # and 53 of those meets are paid — 17 at the west members' authored 20
-    # and 36 at the east members' authored 15, both tiers now flying this
+    # anchor's arithmetic: the balloon ends 72 of the flock on this route
+    # and 53 of those meets are paid — 14 at the west members' authored 20
+    # and 39 at the east members' authored 15, both tiers now flying this
     # sky since the twentieth word re-shared the flock's models over all
-    # its strips — 880 of this level's 2 400-point shell. The two counts
+    # its strips — 865 of this level's 2 400-point shell. The two counts
     # belong together and are the
     # eighteenth word's argument ("birds not die with animation after hit",
     # 2026-12-08): the meet ends the bird through `Creature::hit_by_lion`,
@@ -196,18 +200,18 @@ log_routes=(
     # over and never died again — 10 ends against 77 pays on the record of
     # the day before. Now every meet asks its `AC_ENEMY → A_DEAD`, the
     # feather-burst rows of `gptak_ra_uj03`/`_uj014`/`_drugi04` are drawn,
-    # and its price is paid once. The 20 meets that end a bird and pay
+    # and its price is paid once. The 19 meets that end a bird and pay
     # nothing are met by a balloon whose grace window a nearer blow is still
     # holding — one window, one payment, the same law as a blow on foot. The
     # count moved again at the twenty-second word — 62 ended/43 paid before,
-    # 73/53 now — and the cause is the eagle's own: a hunt that waited
-    # visibly AT its corner met the balloon while standing, and a re-armed
-    # one crossed level; both met early, off a pass. Asked at the entry, out
-    # of the picture, every orzel meet is now a bird flown in on its
-    # diagonal. The
+    # 73/53 then — and again at the twenty-fifth: the corner draw consumed a
+    # random per pass and drew half the hunts from above, and with every
+    # hunt entering at the bottom corner and climbing, the meets sit
+    # differently on the line — 72/53 now (14 west members at their
+    # authored 20, 39 east at their 15). The
     # density the tenth word asked for — 3+- on a picture — is what stands,
     # measured again at the twentieth word's numbers; `config/levels.ron`
-    # states the shell. The `KORONA` at (12 760,200) turns with 1 520 left
+    # states the shell. The `KORONA` at (12 760,200) turns with 1 535 left
     # and no life spent. `u1` at the end
     # climbs the ride to foot line 156 and into the volcano band's column
     # line — and that is the user's second order of the same day read on
@@ -381,7 +385,7 @@ log_routes=(
     # word) at the tenth word's count, the level's east end is NOT empty of
     # birds: the east `GEN_RAN` strip ends at x=28 600, that line lies
     # INSIDE the clamped arena view, and `ran-01-guard`, below, is the same
-    # keys with the cast armed and is met by one of them there. What this route is
+    # keys with the cast armed and is met by five of them there. What this route is
     # for is the level's EDGE, which is a word about `ran.blk` and not about
     # a fight; the same keys with the cast armed — `ran-01-guard`, below —
     # is where the meets are anchored.
@@ -390,12 +394,21 @@ log_routes=(
     # `ran-01-exit`, nothing left out. What it keeps now, measured, is the
     # meet ON FOOT — the bird-on-touch word in this engine's own words
     # ("bird on touch should die and give demage to lion", the user,
-    # 2026-12-07): the walk is met by one bird of the east flock AT
-    # x=28 600, the line its own record authored, its body is ended by its
-    # own `AC_ENEMY → A_DEAD` and its authored `damage=15` comes off the
-    # lion's energy (`combat::answer_the_meets_on_foot` — the same meet the
-    # balloon asks, paid on foot), and the walk still reaches the far face
-    # with the rest of the cast armed and 85 of energy. What it keeps
+    # 2026-12-07): the walk is met by FIVE birds of the east flock AT
+    # x=28 600, the line their own record authored, at the picture's bottom
+    # line (y=360 in that clamped arena view) — every copy of this flock
+    # wears the orzel's model (the twentieth word's sharing) and so enters
+    # at the bottom corner (the twenty-fifth word), arriving at a walker's
+    # own height; each body
+    # is ended by its own `AC_ENEMY → A_DEAD` and each authored
+    # `damage=15` comes off the lion's energy (`combat::answer_the_meets_
+    # on_foot` — the same meet the balloon asks, paid on foot), 75 of
+    # energy, down to 25, and the walk does not reach the far face inside
+    # the recipe's 900 steps — it is fighting the flock the level put at
+    # its own edge. The one-bird/85-energy count of the twenty-second
+    # word's record was the half-top-corner draw the twenty-fifth word
+    # retired; this is what the bottom-corner entry measures at that edge.
+    # What it keeps
     # about the level's own bird is now a silence and one load line: he
     # sits the rock his own picture draws at (14 800,237), 14 km west,
     # and the arena holds
@@ -489,20 +502,24 @@ log_routes=(
     # Pass G) draws every pass's flight line within 300 px of the post
     # its record placed the bird at, so the east flock reaches every line
     # the level has, the roof included — and this flight carries it, at
-    # twenty-eight meets — nine of the west members at their authored 20
-    # and nineteen of the east members at their authored 15 (the census,
-    # Pass E; both tiers fly every strip now, the twentieth word), 465
+    # twenty-five meets — nine of the west members at their authored 20
+    # and sixteen of the east members at their authored 15 (the census,
+    # Pass E; both tiers fly every strip now, the twentieth word), 420
     # of shell, plus the five eruption prices, arriving at the face with
-    # 1 770 of the 2 400
+    # 1 815 of the 2 400
     # this level's balloon carries. Twice the drive's pace outruns the drawn stream, and
     # that is what the numbers moved by: the density law (the tenth word)
     # is unchanged and still measured on the highest line the level has —
     # the east strip's birds, the first met at
     # x=16 352 — farther EAST of the line its record authored than before, so the stage
-    # break the level wrote holds the more — the last at x=28 600, at the
-    # strip's own end. An obstacle stream that costs the way and
+    # break the level wrote holds the more — the last at x=28 432, near
+    # but no longer AT the strip's own end: at the boosted pace the ride
+    # overtakes the last entered bird before its corner line, and the
+    # stream's remainder pays at the strip edge only to a walker who stands
+    # there (the `ran-01-guard` paragraph above). An obstacle stream that
+    # costs the way and
     # still ends at its own edge, not one that blocks it. (The count moved
-    # five times, and each cause is this route's own law or its own keys:
+    # six times, and each cause is this route's own law or its own keys:
     # from forty-seven when this script dropped its `j` — the arena refuses
     # a hop, so the key was a tick of nothing and the whole flight after it
     # shifted by that tick — from forty-four when the meet was made to end

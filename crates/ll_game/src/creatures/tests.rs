@@ -1114,6 +1114,13 @@ fn eagle_bird() -> PlacedObject {
     let mut bird = generator_bird();
     bird.anims[0].sheet = "gptak_ra_orzel2".into();
     bird.anims[1].sheet = "gptak_ra_orzel1".into();
+    // Mirrors the baked record exactly (ran-01's manifest): `A_RUN1`
+    // sits between the two, on `gptak_ra_orzel1` — the straight
+    // flight of the hunt's second phase (the twenty-fifth word).
+    let mut run1 = bird.anims[0].clone();
+    run1.state = "A_RUN1".into();
+    run1.sheet = "gptak_ra_orzel1".into();
+    bird.anims.insert(1, run1);
     bird
 }
 
@@ -1524,19 +1531,17 @@ fn the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_levels_at_the_ball
     let mate = Creature::from_placed(1, &generator_bird(), FRAME, Tunables::default(), None).expect("…");
     assert!(!mate.eagle_hunt, "the other members keep the straight pass");
 
-    // THE CORNER, drawn with the wait, and the ENTRY at its end. Asked
-    // at a view of the picture's width: the entry line is a corner of
-    // THAT screen — 40 px inside its top or its bottom — and its x is
-    // 40 px inside its right edge, so the first frame of the hunt is
-    // inside the picture the player is looking at. The WAIT itself is
-    // parked out of the picture's right edge — never the bird standing
-    // visibly at its corner (the twenty-second word, 2026-12-08: "its
-    // appears for moment animation is executed in place") — and the
-    // hunt, its swoop and its dive rows are all asked at the entry;
-    // the dive is now the walk's, by slope (the twenty-third word).
+    // THE CORNER, drawn with the wait, and the ENTRY at its end — the
+    // BOTTOM one, always (the twenty-fifth word, 2026-12-08: "eagle
+    // always starts from the bottom of screen"). Asked at a view of the
+    // picture's width: the entry line is 40 px inside its BOTTOM edge
+    // and its x is 40 px inside its right edge, so the first frame of
+    // the hunt is inside the picture the player is looking at. The
+    // WAIT itself is parked out of the picture's right edge — never
+    // the bird standing visibly at its corner (the twenty-second word:
+    // "its appears for moment animation is executed in place").
     let (top, bottom) = (0.0_f32, 960.0_f32);
     let mut draw = creatures::FlockDraw::new(Some(7));
-    let mut from_top = 0;
     for rank in 0..6 {
         let mut bird = Creature::from_placed(rank, &object, FRAME, Tunables::default(), None).expect("…");
         bird.authored_bounds = None;
@@ -1563,38 +1568,31 @@ fn the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_levels_at_the_ball
         assert!(entered, "every drawn wait ends");
         assert!(bird.eagle_swooping, "the entry at the corner arms the swoop");
         assert!(
-            !bird.attacking,
-            "and the dive is the walk's to ask, by slope — not the entry's \
-             (the twenty-third word: beak-down rows belong to the descent \
-             alone), got attacking={}",
+            !bird.attacking && !bird.eagle_levelled,
+            "and asks nothing else — the two art phases are the walk's \
+             (the twenty-fifth word): atk={} levelled={}",
             bird.attacking,
+            bird.eagle_levelled,
         );
         assert!(
-            bird.foot_line == top + 40.0 || bird.foot_line == bottom - 40.0,
-            "a corner of the picture, not a line of its own: {}",
+            bird.foot_line == bottom - 40.0,
+            "the picture's BOTTOM edge, every pass — the top corner is \
+             superseded, cited, never drawn again: {}",
             bird.foot_line
         );
         assert_eq!(bird.centre, 11_700.0 - 40.0, "40 px inside the view's right edge");
-        from_top += usize::from(bird.eagle_from_top);
     }
-    assert!(from_top > 0 && from_top < 6, "both corners are drawn — \"both down and up\": {from_top}");
 
-    // THE SLOPE, then the level-off. Dropped from the top corner at a
-    // balloon below, the pass closes on both axes at its own capped
-    // drive, and the moment it REACHES the balloon's line it is level —
-    // one angle and one exit per pass, never a chase.
+    // THE SLOPE UP, then the level-off. Entered at the bottom corner
+    // below a balloon above it, the pass closes on both axes at its own
+    // capped drive, and the moment it REACHES the balloon's line it is
+    // level — one angle and one exit per pass, never a chase.
     let mut bird = Creature::from_placed(0, &object, FRAME, Tunables::default(), None).expect("…");
     let props = Tunables::default();
     bird.authored_bounds = None;
     bird.centre = 11_660.0;
-    bird.foot_line = 40.0;
+    bird.foot_line = bottom - 40.0;
     bird.eagle_swooping = true;
-    // …and with its hunt gesture, exactly as the flow opens it at the
-    // corner above — this drops one in by hand, so it must open the
-    // same gesture (the twenty-first word: the descent runs on the
-    // `A_ATAK` rows, not beside them).
-    bird.attacking = true;
-    bird.attack_timer = bird.attack_len;
     // …flying, as every bird of this sky is: the flow puts a bird in at
     // the stream's speed, so a test that drops one in by hand must.
     bird.speed_across = -props.flock_bird_speed;
@@ -1605,45 +1603,43 @@ fn the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_levels_at_the_ball
         bird.step(PHYS_DT, &terrain, balloon, LionStance::Airborne, 1_000.0);
         assert!(bird.centre < before.0, "the orzel comes west, at the oncoming balloon");
         if bird.eagle_swooping {
-            assert!(bird.attacking, "the slope is the gesture: dive art, and the motion that goes with it");
-            assert!(bird.foot_line > before.1, "and down, at an angle");
+            assert!(bird.foot_line < before.1, "up, at an angle — the hunt starts below the balloon's line");
         } else {
             assert_eq!(bird.foot_line, before.1, "level from there: it flies horizontally to the left");
             levels.get_or_insert(tick);
         }
     }
     let levels = levels.expect("the pass levels out");
-    assert!(
-        (bird.foot_line - balloon.1).abs() <= 12.0,
-        "it levels AT the balloon's line, where its strike is: {}",
-        bird.foot_line
-    );
-    assert!(!bird.attacking, "the level-off is the `AC_BREAK_NEXT` release: from there, flap art");
-    assert_eq!(bird.active_anim(), bird.run_anim, "and the picture it draws is its level flight again");
+    assert!((bird.foot_line - balloon.1).abs() <= 12.0, "it levels AT the balloon's line: {}", bird.foot_line);
     assert!(bird.centre < balloon.0, "and its pass carries it past him, west: {}", bird.centre);
     assert!((levels as f32 * PHYS_DT) > 0.5, "the swoop is a leg of the pass, not a twitch: {levels} ticks");
 }
 
-/// THE ORZEL HOLDS ITS DIVE ROWS DOWN THE DIAGONAL AND POSES IN THE
-/// AIR NEVER. The twenty-first word (2026-12-08: "that bird behaves
-/// strange, try to adapt movement to animation"): its record chains
-/// `A_RUN →K_GEN1→ A_ATAK →AC_BREAK_NEXT→ A_RUN1` — a dive PHASE,
-/// cycled, and the picture only reads honestly while the bird wearing
-/// the dive art is actually descending. The walk asks the rows when the
-/// slope runs down; the diagonal holds them; the level-off at the
-/// balloon's line is the `AC_BREAK_NEXT` release.
+/// THE ORZEL'S ANIMATION IS THE TWO PHASES ITS OWN SHEETS NAME: the
+/// angled flight on the diagonal, the straight flight on the level
+/// (the twenty-fifth word, 2026-12-08, pasting `gptak_ra_orzel2` and
+/// `gptak_ra_orzel1`: "The animation should have two phases: first, a
+/// flight at an angle, then a straight flight, eagle always starts
+/// from the bottom of screen"). The cook bakes the orzel's `A_RUN`
+/// onto `gptak_ra_orzel2` — the angled sheet — and its `A_RUN1` onto
+/// `gptak_ra_orzel1` frames 0..3; the walk turns the bird from the
+/// first to the second at the level-off, and no `A_ATAK` is asked
+/// anywhere on a pass that starts at the picture's bottom. CITED, NOT
+/// DROPPED: the twenty-first/twenty-third/twenty-fourth words'
+/// `A_ATAK` dive cycle — its reading of `orzel1` cells 4…9 as the
+/// orzel's ONLY tilted art was answered by the user's own sheets,
+/// which show the angled flight is a sheet of its own, the record's
+/// `A_RUN`.
 #[test]
-fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
+fn the_orzel_wears_its_angled_art_on_the_diagonal_and_its_straight_art_on_the_level() {
     let object = eagle_bird();
     let terrain = flat();
     let props = Tunables::default();
     let mut draw = creatures::FlockDraw::new(Some(11));
     let mut only = vec![Creature::from_placed(0, &object, FRAME, props, None).expect("…")];
     only[0].authored_bounds = None;
-    // The pass is drawn THROUGH the flow — this test never opens the
-    // gesture by hand, and a test that never asks it must still see it.
-    // The wait is parked out of the picture; the test ends it and asks
-    // the flow once more, which is the entry: the corner and the swoop.
+    // The pass is drawn THROUGH the flow — the wait parked out of the
+    // picture, ended, then the flow asked once more: the entry.
     creatures::keep_the_flock_in_the_view(
         &mut only,
         (10_000.0, 11_700.0, 0.0, 960.0),
@@ -1664,101 +1660,44 @@ fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
     );
     let mut bird = only.pop().expect("…");
     assert!(
-        bird.eagle_swooping && !bird.attacking,
-        "the entry at the corner arms the swoop and asks nothing else — the \
-         dive is the walk's to ask, by slope (the twenty-third word): \
-         wait={:.3} centre={:.0} atk={} len={:.3}",
-        bird.flock_wait,
-        bird.centre,
+        bird.eagle_swooping && !bird.attacking && !bird.eagle_levelled,
+        "the entry arms the swoop and asks nothing else: levelled={} atk={}",
+        bird.eagle_levelled,
         bird.attacking,
-        bird.attack_len,
     );
-    // Force the descending line — what this test pins is the walk's
-    // rule, and the walk reads the SLOPE, not the corner the draw
-    // chose. (Both corners being drawn is the corner test's business.)
-    bird.centre = 11_660.0;
-    bird.flock_line = 40.0;
-    bird.foot_line = 40.0;
+    assert!(bird.foot_line == 920.0, "entered at the BOTTOM of the picture: {}", bird.foot_line);
     let balloon = (10_900.0, 500.0);
-    let mut descending = 0;
+    let mut climbing = 0;
     for _ in 0..2_000 {
         let before = bird.foot_line;
         bird.step(PHYS_DT, &terrain, balloon, LionStance::Airborne, 1_000.0);
         if bird.eagle_swooping {
-            descending += 1;
-            assert!(bird.attacking, "the descending slope asks the dive rows, and the walk asks them");
-            assert!(bird.attack_timer > 0.0, "the cycle never stands down mid-diagonal");
+            climbing += 1;
+            assert!(!bird.attacking, "the hunt asks no `A_ATAK` at all — its picture is its two locomotion states");
             assert_eq!(
                 bird.active_anim(),
-                bird.atk_anim.expect("the record's `A_ATAK`"),
-                "the descending bird wears the dive rows on every one of those ticks"
+                bird.run_anim,
+                "the diagonal wears `A_RUN`, the angled flight of `gptak_ra_orzel2` (its art is that sheet by the record's own baking)"
             );
-            assert!(bird.foot_line > before, "down to the balloon's line");
+            assert!(bird.foot_line < before, "up to the balloon's line — the hunt starts BELOW it, always");
         } else {
-            // THE LEVEL-OFF LETS THE ROWS GO AT THE LINE, not a cycle
-            // later: a bird flying straight in the tilted art is the
-            // user's twenty-fourth word (2026-12-08: "when eagle fly
-            // straight, not at angle, it still looks like it is
-            // tilted"). From the first levelled tick: wings only.
-            assert!(!bird.attacking, "the levelled bird has let the dive rows go");
-            assert_eq!(bird.active_anim(), bird.run_anim, "and draws its level flight");
-        }
-    }
-    assert!(
-        descending as f32 * PHYS_DT > 2.0 * bird.attack_len,
-        "the drawn diagonal outlasts one cycle of the rows ({:.2} s), which is exactly why \
-         the rows are asked again along it rather than played once: {descending} descending ticks",
-        bird.attack_len
-    );
-    assert!(!bird.attacking, "and the level-off at the balloon's line lets the gesture go");
-    // The record's `attack_dist=150` must not stand it in the air
-    // again mid-pass: walk the levelled bird at a lion right on it.
-    for _ in 0..60 {
-        bird.step(PHYS_DT, &terrain, (bird.centre + 20.0, bird.foot_line), LionStance::Airborne, 1_000.0);
-        assert!(!bird.attacking, "a level-flying orzel does not pose in the air at a body it passes");
-        assert_eq!(bird.active_anim(), bird.run_anim, "and keeps drawing its level flight");
-    }
-}
-
-/// THE ORZEL CLIMBING TO THE BALLOON'S LINE WEARS ITS WING ART, NEVER
-/// THE DIVE (the twenty-third word, 2026-12-08: "still animations are
-/// wrong, for example eagle fly up with beak down"). The `A_ATAK` rows
-/// are beak-DOWN art — `gptak_ra_orzel1` cells 4…9 — so they belong to
-/// the descending slope and not to every slope. The record writes no
-/// beak-up state, and a bird gaining height in its flap art is the
-/// honest reading of it; the tenth word's “both down and up” stays a
-/// movement law, never a demand to dive upward.
-#[test]
-fn the_orzel_climbing_to_the_balloon_wears_its_flap_art_not_its_dive() {
-    let object = eagle_bird();
-    let terrain = flat();
-    let props = Tunables::default();
-    let mut bird = Creature::from_placed(0, &object, FRAME, props, None).expect("the eagle is an actor");
-    bird.authored_bounds = None;
-    // The climbing line: below the balloon. As in the dive test, what is
-    // pinned here is the walk's rule — the draw's corner is the corner
-    // test's business.
-    bird.centre = 11_660.0;
-    bird.flock_line = 920.0;
-    bird.foot_line = 920.0;
-    bird.eagle_swooping = true;
-    bird.speed_across = -props.flock_bird_speed;
-    let balloon = (10_900.0, 500.0);
-    let mut climbing = 0;
-    for _ in 0..1_000 {
-        let before = bird.foot_line;
-        bird.step(PHYS_DT, &terrain, balloon, LionStance::Airborne, 1_000.0);
-        if bird.eagle_swooping {
-            climbing += 1;
-            assert!(!bird.attacking, "the climb never asks the beak-down dive rows");
-            assert_eq!(bird.active_anim(), bird.run_anim, "the climbing bird wears its wing art");
-            assert!(bird.foot_line < before, "and it really gains height to the balloon's line");
-        } else {
-            assert!(!bird.attacking, "and level from there, still in its wing art");
+            assert_eq!(
+                bird.active_anim(),
+                bird.run1_anim.expect("the baked orzel writes `A_RUN1`"),
+                "and the level wears `A_RUN1`, the straight flight of `gptak_ra_orzel1` — from the first levelled tick"
+            );
         }
     }
     assert!(climbing as f32 * PHYS_DT > 2.0, "the climb is a leg of the pass, not a twitch: {climbing} ticks");
     assert!((bird.foot_line - balloon.1).abs() <= 12.0, "the climb reaches the balloon's line: {}", bird.foot_line);
+    assert!(!bird.attacking, "and never once wore the beak-down rows");
+    // The record's `attack_dist=150` must not open a gesture mid-pass:
+    // walk the levelled bird at a lion right on it.
+    for _ in 0..60 {
+        bird.step(PHYS_DT, &terrain, (bird.centre + 20.0, bird.foot_line), LionStance::Airborne, 1_000.0);
+        assert!(!bird.attacking, "a level-flying orzel does not pose in the air at a body it passes");
+        assert_eq!(bird.active_anim(), bird.run1_anim.unwrap(), "and keeps drawing its straight flight");
+    }
 }
 /// 2026-12-07: "after crown before stage with colorfoul lava birds
 /// should stop appears"). The level had already written this and did not
@@ -1955,7 +1894,7 @@ fn a_bird_that_comes_back_is_ended_by_the_next_meet_and_plays_its_death_again() 
 /// balloon's height, “animation is not synced with direction of moving”:
 /// the stream's re-arm drew it an ordinary flock line, no corner and no
 /// swoop, while a fresh pass drew the hunt). Same death, same stream —
-/// what it draws next is a corner, and the entry opens the dive on it.
+/// what it draws next is a corner, and the entry arms the swoop on it.
 #[test]
 fn a_beaten_eagle_comes_back_to_its_hunt() {
     let object = eagle_bird();
@@ -1992,7 +1931,7 @@ fn a_beaten_eagle_comes_back_to_its_hunt() {
         bird.eagle_swooping && !bird.attacking,
         "what the stream re-arms it to is its hunt, armed at the corner — not a level pass"
     );
-    assert!(bird.foot_line == 40.0 || bird.foot_line == 920.0, "at a corner of the picture: {}", bird.foot_line);
+    assert!(bird.foot_line == 920.0, "at the picture's bottom corner, always: {}", bird.foot_line);
 }
 
 /// The air is the level's record, once: the span its ceilings cover.

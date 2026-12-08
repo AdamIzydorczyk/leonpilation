@@ -10,6 +10,48 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a twenty-fifth word at the same controls: the hunt is the two phases its own sheets name
+
+"the animation should have two phases: first, a flight at an angle
+[gptak_ra_orzel2 pasted], then a straight flight [gptak_ra_orzel1
+pasted], eagle always starts from the bottom of screen" — and its
+immediate clarification, "it can start from corner": the corner entry
+stands, it is the BOTTOM one.
+
+The sheets settled a line of my own reading. The pasted `gptak_ra_
+orzel2` is the ANGLED-flight sheet — and the cooked record bakes the
+orzel's `A_RUN` onto exactly it; `gptak_ra_orzel1` begins with four
+straight-flight cells — the record's `A_RUN1` — and only its cells
+4…9 are beak-down. So the twenty-first word's "`A_ATAK` is the dive"
+and the twenty-third's slope rule read a corner of the art as the
+whole of it, and the twenty-fourth's release tightened a pose that
+should not have been asked at all. What stands now is what the record
+names: the diagonal is flown in `A_RUN`, angled art for the angled
+flight; the walk turns the bird to its `A_RUN1` at the level-off, the
+same tick the vertical drive stops; `A_ATAK` draws on no part of a
+hunt that starts below the balloon's line and only climbs. The draw
+stops choosing corners — every pass enters at the bottom one, the
+tenth word's "both down and up" superseded as a corner draw and cited
+as the shape it was: an angle, then a level. The dive-cycle clause in
+`run_attack_gesture`, the walk's stand-exemption for a diving orzel,
+and the per-tick slope ask all go with it — which phase the pass is
+on IS the state now.
+
+THE ARITHMETIC MOVES AND IS RESTATED: the corner draw consumed a
+random per pass and drew half the hunts from above; with every hunt
+climbing from below, meet positions and counts move across the sky
+routes (restated in the recipe headers, `config/levels.ron`, and
+docs/testing-and-harness.md with the recorded logs). Pinned by the
+rewritten corner test (bottom entry, every pass) and
+`creatures::tests::the_orzel_wears_its_angled_art_on_the_diagonal_and_-
+its_straight_art_on_the_level`; the dive and climb tests of the
+superseded reading are replaced by it. The laws are
+docs/engine-conventions.md §THE HUNT'S PICTURE IS THE TWO PHASES… and
+the re-pointed §THE EAGLE OF THE FLOCK…; roadmap Pass W. Whether the
+two phases now read as the bird the sheets draw — angled up, then
+flat, never beak-down in between — is the human half:
+`cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-08 — a twenty-fourth word at the same controls: the level-off releases the dive on its own tick
 
 "when eagle fly straight, not at angle, it still looks like it is
