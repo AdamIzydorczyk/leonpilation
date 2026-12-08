@@ -75,7 +75,12 @@
 #    on — the eleventh word's stage, the twelfth word's ending and the
 #    thirteenth word's arena (roadmap Passes J and K). The arena is the
 #    plate the level laid under that bird's stone: `ran.blk`'s polyline at
-#    x=14 450…14 950, y=339, whose own walls leave x=14 532 free. `ran-01-sky`
+#    x=14 450…14 950, y=339, whose two ENDS are its limits: the two barrier
+#    records standing inside it (x=14 500, x=14 742 — the pictures of the low
+#    bushes on that plate) are not built at all
+#    (`Terrain::take_walls_inside_arenas`), and the ride is held at the
+#    beginning of that ground, x=14 482: the plate's west end with a standing
+#    body's half (`lion::BODY_HALF`). `ran-01-sky`
 #    flies the ride the LEVEL opens onto that plate and keeps the whole of
 #    what the plate decides: it is held at its west end while it flies over
 #    it, brought to its beginning, set down there by its own landing chain,
@@ -163,39 +168,51 @@ log_routes=(
     # plate carries this ride and the lion's feet stand on that plate —
     # then his own record raises him, and this route ends with that stage
     # running (see below).
-    # anchor's arithmetic: 36 meets of 20 spends 720 of this level's
-    # 1 000-point shell — the density asked for, paid at the authored 20 a
-    # meet, and the reason this level's shell is 1 000 — and the `KORONA` at
-    # (12 760,200) turns with 280 left and no life spent. `u1` at the end
+    # anchor's arithmetic: 77 meets of 20 spends 1 540 of this level's
+    # 2 400-point shell — the density the sixteenth word asked for, paid at
+    # the authored 20 a meet, and the reason this level's shell is what
+    # `config/levels.ron` states — and the `KORONA` at (12 760,200) turns
+    # with 860 left and no life spent. `u1` at the end
     # climbs the ride to foot line 156 and into the volcano band's column
     # line — and that is the user's second order of the same day read on
     # film: "now its blocking at the end on lava from volcanno, but
     # shouldn't, lava should be penetrable, but eruptions should be with
     # some interval to not give demage every time and give oportunity to
     # move without hurt". The anchor keeps the passage through the band's
-    # WEST half: seven burns of the class's authored 33, one per placement —
-    # the `kamole` at (13 463,290) pays twice, which is its own chain coming
-    # round again (its 11 s of rows IS the interval, not a timer of this
-    # engine's) — 231 of the 280 the crown left, and no wall of the band
+    # WEST half: eight burns of the class's authored 33 — (12 930), (13 290),
+    # (13 463) twice, (13 605), (14 175) and (14 459) twice; the repeats are
+    # those machines' own chains coming round again (their rows ARE the
+    # interval, not a timer of this engine's) — 264 of the 860 the crown
+    # left, and no wall of the band
     # stops the drive: every price in it is paid by a picture. Nothing on
     # that day's law blocks this ride, and the eleventh word's stop is a
     # different thing, now read off the level's own ground: the plate
     # `ran.blk` lays under the level's own bird runs from x=14 450 to
-    # x=14 950, its first wall is the face of the `DNGANI` channel at
-    # (14 459,281), and the ride is held at the first place that wall
-    # leaves free for a standing body — x=14 532, the BEGINNING of the
-    # platform, not wherever a stop distance happened to fall (the user,
-    # 2026-12-08: "before boss fight when lion go out from baloon it doing
-    # it in wrong place should at begining of platfrom"). The anchor keeps
-    # that as three of its own lines: `the level's own ground and its own
-    # bird are under the ride at (14532,156): the flight's own word K_GEN2
-    # lands him`, `the level's own ground begins at (14450,339) and its
-    # own sep_ran waits on that plate at (14800,237): the ride is held at
-    # the line the level's own wall leaves free (14532) and its own word
-    # lands him there`, `the ground answers and he steps out: A_LADOW` —
-    # and the lion's feet are on that plate at (14532,339) in the next
-    # line, which is what raises the bird: `the lion stands on the level's
-    # own platform at (14532,339) — the ground its own sep_ran waits on at
+    # x=14 950, and the ride is held at the BEGINNING of that ground —
+    # x=14 482, the plate's west end with a standing body's half, not
+    # wherever a stop distance happened to fall (the user, 2026-12-08:
+    # "before boss fight when lion go out from baloon it doing it in wrong
+    # place should at begining of platfrom"). What used to answer for that
+    # line, the face of the `DNGANI` channel at (14 459,281), is a wall of
+    # the level's band and not a wall of the arena: the sixteenth word
+    # refused the two barrier records standing ON the plate (x=14 500,
+    # x=14 742 — "bushes should be penetrable", "mayby during fight disable
+    # solid foregraund, and only limiting moving area"), so the plate's own
+    # ends are the arena's limits and the picture at such a face is scenery
+    # (`Terrain::take_walls_inside_arenas`,
+    # `layer_art::PaintedGround::faces_outside_arenas`). The anchor keeps
+    # that as its own lines: `the level's arena keeps its own ground free:
+    # 2 of its wall records stand inside that ground…`, `…and the picture on
+    # that ground is scenery, not a wall: 64 of the level's first-layer
+    # faces stand on it…`, `the level's own ground and its own bird are
+    # under the ride at (14482,156): the flight's own word K_GEN2 lands
+    # him`, `the level's own ground begins at (14450,339) and its own
+    # sep_ran waits on that plate at (14800,237): the ride is held at the
+    # beginning of that ground (14482) and its own word lands him there`,
+    # `the ground answers and he steps out: A_LADOW` — and the lion's feet
+    # are on that plate at (14482,339) in the next line, which is what
+    # raises the bird: `the lion stands on the level's own platform at
+    # (14482,339) — the ground its own sep_ran waits on at
     # (14800,237), from x=14450 to x=14950: its rest state's own K_GEN1
     # rises — his fight begins`. That IS the twelfth word ("The camera
     # should also stop before the boss fight; in the middle of the lava
@@ -205,14 +222,20 @@ log_routes=(
     # `Lion::ride_drive` says `None` from that line, so from here the
     # picture follows the balloon and the balloon may be steered, and the
     # stage it opens is this route's last act: the bird rises on his own
-    # `K_GEN1` and lets go of his first body at `boss_bomb_seconds`, at
-    # the flight line this engine states for him (y=147). The route is
-    # bounded there, 49 of shell left and no life spent; the band's east
+    # `K_GEN1` and lets go of his first body at `boss_bomb_seconds`, at the
+    # flight line this engine states for him (y=112: `BOSS_FLIGHT_LIFT_PX`
+    # measured from the ground his stage is fought over, which is the line
+    # the sixteenth word's picture drew, and `fly_his_body`'s hold keeps him
+    # at it through his circle states). The route is bounded there, 596 of
+    # shell left and no life spent; the band's east
     # half, the crown that stage stops with and the level's far face are
     # `ran-01-ride-edge`'s to keep. (The 184 clouds are paint on the level's
     # second plane and take nothing, so this anchor carries no cloud blow;
     # the question-mark boxes are the level's own five and the harness pins
-    # their draw with `--seed 0` — and each of them opens ONCE on this
+    # their draw with `--seed 0`; each one is OPENED ONCE — the sixteenth
+    # word's "question marks/suprise boxes should disappeard after collect"
+    # is `SurpriseBox::spend`, and the anchor keeps the three it meets
+    # saying `the question-mark box at (x,y) is spent and goes` — and each of them opens ONCE on this
     # route, one reward per crossing, the eleventh word's "suprise boxes
     # seems give rewards twice" (docs/gameplay-mechanics.md §Boxes and
     # powers, "THE PICK ANSWERS THE CROSSING, NOT THE TIME SPENT INSIDE
@@ -238,11 +261,13 @@ log_routes=(
     # its beginning, its west end and the ground under the bird's stone are
     # one polyline (docs/engine-conventions.md §THE ARENA IS THE PLATE THE
     # LEVEL LAID UNDER HIS STONE; `ran-01-sky` above is that ride brought to
-    # the beginning and set down there, x=14 532).
+    # the beginning and set down there, x=14 482).
     #
     # Two steps LEFT walk him to the first place the level's own walls leave
-    # free and no further: the face of the `DNGANI` channel at (14 459,281)
-    # is the same wall the ride is held at, x=14 532. The hop that used to
+    # free and no further: the plate's own west end is the limit, x=14 450,
+    # and the ride is held a body's half inside it, x=14 482 — the level's
+    # `ran.blk` face at (14 459,281) belongs to its band, not to the arena,
+    # and is asked of nothing that stands on the plate. The hop that used to
     # carry a lion over it is refused on this ground — "lion shouldnt jump on
     # the ground", 2026-12-08 — because `step_jump` asks the arena and says
     # no (`lion::tests::the_arena_of_the_levels_own_bird_refuses_him_a_hop`;
@@ -407,15 +432,19 @@ log_routes=(
     # read, the cast-armed flight runs. Measured on these keys (the harness's
     # own `--seed 0`, which is what the golden is) it crosses the eruption
     # band on today's volcano law, and the anchor keeps that passage: the
-    # eastward flight at the roof line pays four of the
-    # band's columns — (14 963), (15 235), (15 458) and (15 768); at the
-    # boosted pace the crossing slips between two of their eruptions. One
-    # price per eruption (132 of the 1 000-point shell the new
-    # balloon carries), and no face of the band stops the drive. The stage
+    # eastward flight at the roof line pays five of the
+    # band's columns — (14 963), (15 115), (15 235), (15 458) and (15 768);
+    # at the boosted pace the crossing slips between their eruptions. One
+    # price per eruption (165 of the 2 400-point shell this level's balloon
+    # carries), and no face of the band stops the drive — the drive the LEVEL
+    # gave it ended at the level's own lava, west of here, and the anchor
+    # carries that line: `the level's own lava begins at x=13290: its drive
+    # ends here — the picture stays on this balloon and its four keys are the
+    # player's`. The stage
     # is the only other thing the level takes on the way: two of the bird's
-    # nine bodies reach him on foot, at the bird's authored `damage=20` each
-    # (the anchor keeps `the thrown pocisk reaches the lion at (14569,286):
-    # energy 80` and `…at (14525,286): energy 60`), and the crown that stage
+    # nine bodies reaches him on foot, at the bird's authored `damage=20`
+    # (the anchor keeps `the thrown pocisk reaches the lion at (14567,286):
+    # energy 47`), and the crown that stage
     # stops with gives a life back. What the roof line is for, now, is the level's own
     # geometry: the level lets a climb reach foot 156, the band's columns
     # reach the roof line and are paid for, and its vent pictures stand

@@ -723,6 +723,80 @@ fn the_level_walls_stop_the_walk_at_their_faces_and_are_crossed_above() {
     assert!(lion.centre > 1299.0, "walked over it, on the head's rock: {}", lion.centre);
     assert!(lion.grounded(), "and still standing on it");
 }
+
+#[test]
+fn the_arena_plate_is_walked_end_to_end_and_its_pictures_are_not_walls() {
+    use crate::terrain::Wall;
+    // RAN.01's arena, at the same records' numbers. `ran.blk` lays the
+    // plate its own bird waits on at x=14 450…14 950, y=339, and writes
+    // two more barrier records STANDING ON it — `14500,280,100` and
+    // `14742,280,100`, each exactly a standing body's height — at the two
+    // columns where the level's own first layer paints a low branching
+    // bush. That is the sixteenth word, at the lion stopped against the
+    // bush in the boss's arena: "bushes should be penetrable", and the
+    // shape of the answer in the same words: "problem is only during boss
+    // fight, bush blocking lion, mayby during fight disable solid
+    // foregraund, and only limiting moving area" (2026-12-08). Built as
+    // written, the 500 px of ground the level drew is three walks of 50,
+    // 212 and 208 px and the lion set down between the two faces never
+    // reaches the bird he is fighting. `Terrain::take_walls_inside_arenas`
+    // is what leaves those two out and keeps the world's own faces.
+    let plate = vec![pt(14_450, 339), pt(14_950, 339)];
+    let records = vec![
+        Wall { face: -1.0, top: 0.0, bottom: 450.0 },
+        Wall { face: 14_500.0, top: 280.0, bottom: 380.0 },
+        Wall { face: 14_742.0, top: 280.0, bottom: 380.0 },
+        Wall { face: 28_880.0, top: 0.0, bottom: 400.0 },
+    ];
+    let arena_plate = [(14_450.0, 14_950.0)];
+    let mut built = Terrain::from_polylines(std::slice::from_ref(&plate), 400.0);
+    built.add_walls(&records);
+    let inside_his_arena = built.take_walls_inside_arenas(&arena_plate);
+    assert_eq!(
+        inside_his_arena.iter().map(|wall| wall.face).collect::<Vec<_>>(),
+        vec![14_500.0, 14_742.0],
+        "the two faces standing on the arena's own ground"
+    );
+    assert_eq!(built.wall_faces().collect::<Vec<_>>(), vec![-1.0, 28_880.0], "every other face stands as it did");
+    let mut nowhere = Terrain::from_polylines(std::slice::from_ref(&plate), 400.0);
+    nowhere.add_walls(&records);
+    assert!(nowhere.take_walls_inside_arenas(&[]).is_empty(), "a level with no arena keeps every wall it wrote");
+    assert_eq!(nowhere.wall_faces().collect::<Vec<_>>(), vec![-1.0, 14_500.0, 14_742.0, 28_880.0]);
+
+    // The walk, on the ground the load now builds: the plate's own
+    // beginning to past the bird's post, one walk, still on the level's
+    // ground. `arena.begin` is where the ride sets him down
+    // (`lib::the_plate_the_levels_bird_waits_on`) — the plate's west end
+    // with a standing body's half.
+    let walk = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    let mut lion = Lion::new(14_450.0 + BODY_HALF, 339.0, Tunables::default());
+    // Asked to the bird's own post, x=14 800, and no further: past the
+    // plate's east end the level's ground is simply gone, and the walk
+    // this word is about is the ground the level drew.
+    let mut asked = 0;
+    while lion.centre < 14_800.0 && asked < 3_000 {
+        lion.step(&walk, &built, 28_900.0);
+        asked += 1;
+    }
+    assert!(lion.centre > 14_742.0 + BODY_HALF, "walked through where the bush stands: {}", lion.centre);
+    assert!(lion.grounded(), "and still on the level's plate: {}", lion.foot_line);
+
+    // The same walk against the records as written: stopped at the face,
+    // which is what the word is about. CITED, NOT DROPPED — these two
+    // rows are the level's, and what the arena keeps instead is the
+    // plate's own two ends.
+    let mut as_written = Terrain::from_polylines(&[plate], 400.0);
+    as_written.add_walls(&records);
+    let mut lion = Lion::new(14_532.0, 339.0, Tunables::default());
+    for _ in 0..3_000 {
+        lion.step(&walk, &as_written, 28_900.0);
+    }
+    assert!(
+        (lion.centre - (14_742.0 - BODY_HALF)).abs() < 0.01,
+        "the face the records write stopped him: {}",
+        lion.centre
+    );
+}
 use super::*;
 use crate::combat::load_fight;
 use crate::level_build;
@@ -1458,19 +1532,82 @@ fn the_balloon_takes_its_horizontal_keys_and_the_level_keeps_the_pace() {
 /// at begining of platfrom", and "with no possibility of go back"). The
 /// numbers are the level's: `ran.blk` lays the walking ground its own
 /// bird waits on as one polyline from x=14 450 to x=14 950 at y=339, and
-/// its own wall stands at x=14 500 on that plate — so the beginning of
-/// the plate, read the way `step_move` stops a body at a face, is
-/// x=14 532. The arena's claim is asked of EVERY phase of the ride the
+/// its two barrier records stand ON that plate at x=14 500 and x=14 742 —
+/// which is what the sixteenth word refused ("bushes should be
+/// penetrable"), and those two faces are therefore not built at all
+/// (`Terrain::take_walls_inside_arenas`). So the beginning of the plate is
+/// the plate: its west end with a standing body's half, x=14 482, which
+/// is the same reading `step_move` uses when it stops a body at a face.
+/// The arena's claim is asked of EVERY phase of the ride the
 /// level drove, and that is what this test is really about: `[A_RIGHT_WUL]`
 /// leaves `T=90` in the balloon's speed when `[A_START_LAD1]` begins, and
 /// a body let down at 90 px/s walks 178 px forward before the ground
 /// answers — the lion coming out in the middle of the platform, which is
 /// the thing the word refused.
+/// THE LEVEL HANDS ITS OWN RIDE TO THE PLAYER AT ITS OWN LAVA (the user,
+/// 2026-12-08: "before volcanos with lava segment autoscroll level should
+/// stop", and after a first reading that stopped only the VIEW's pace and
+/// left the balloon driven: "camera still autoscroll on vulcanos with lava
+/// segment"). RAN.01's first `dngani_lawa` column stands at x=13 290 — the
+/// west end of the band its burning element paints, some 1 160 px before
+/// the arena plate this same level holds the ride at — and from that line
+/// nothing-held no longer asks the record's forward state: the picture has
+/// one thing to follow, the balloon the player is steering. CITED, NOT
+/// DROPPED: `[A_RIGHT_WUL]` and its `T=90` are the level's record and run
+/// unchanged under a held key, which is worth the drive again
+/// (`RIDE_FORWARD_BOOST_PX`), so the band is still crossed at the record's
+/// own pace — by the player.
+#[test]
+fn the_levels_own_lava_hands_its_ride_to_the_player() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 399), pt(28_880, 399)]], 400.0);
+    let line = 13_290.0;
+    let mut lion = Lion::new(13_000.0, 156.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    let mut driven_past = 0;
+    for tick in 0..900 {
+        // The caller's half of the law as the frame loop asks it: the line
+        // is said every tick, and the level drives the ride up to it —
+        // which is why this loop holds nothing at first.
+        lion.tell_of_his_free_flight(Some(line));
+        let was_driven = lion.ride_driven();
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+        if was_driven && lion.centre >= line {
+            // The hand-off is asked at the top of the ride's own state, so
+            // it is complete by the NEXT tick: the state's rows carry him
+            // the last few px of the level's drive.
+            driven_past = tick;
+            break;
+        }
+    }
+    assert!(driven_past > 0, "the driven ride reaches the level's own lava line");
+    for _ in 0..2 {
+        lion.tell_of_his_free_flight(Some(line));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert!(
+        !lion.ride_driven() && lion.ride_drive().is_none(),
+        "past the level's own lava the ride is the player's and the view keeps no pace of the level's"
+    );
+    // The record's own key still flies it, at the record's own pace: 2 s of
+    // `T=90` is ~180 px.
+    let held = StepInput { push: 1, dir: 1, ..StepInput::default() };
+    let before = lion.centre;
+    for _ in 0..240 {
+        lion.step(&held, &ground, 29_100.0);
+    }
+    assert!(
+        lion.centre - before > 150.0,
+        "a held forward key is still worth the drive across the band: {} px in 2 s",
+        lion.centre - before
+    );
+}
+
 #[test]
 fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
-    let arena = Arena { begin: 14_532.0, west: 14_450.0, under_him: false };
+    let arena = Arena { begin: 14_482.0, west: 14_450.0, under_him: false };
 
     let mut lion = Lion::new(14_200.0, 156.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
@@ -1511,6 +1648,58 @@ fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
     }
     assert!(back.riding(), "being held at the level's own line does not end the ride — only its own words do");
     assert!((back.centre - arena.west).abs() < 0.001, "…it is held there: {}", back.centre);
+}
+
+/// HIS KEYS OUTRANK THE SETTLING ART (the user, 2026-12-08: "lion before
+/// boss to slow going out of balloon so boss start to throw pocisk before
+/// lion is on ground"). RAN.01's `[A_LADOW]` writes 46 rows of 400 ms —
+/// 18.4 s, the same passage its own films measure (roadmap §Q4) — and the
+/// bird's stage is raised by the lion's FEET on his plate, not by the end
+/// of those rows (the thirteenth word,
+/// `lib::answer_the_ground_the_levels_bird_waits_on`). Measured on the
+/// accepted route: the first body left the bird about a second after the
+/// ground answered and reached the lion two seconds later, while the
+/// getting-off art still had some 15 s to run and his keys asked nothing.
+/// The stage law is untouched; what answers now is the player — the first
+/// verb he asks ends the set-down, the same end state the rows reach,
+/// only sooner. CITED, NOT DROPPED: those rows still run their length for
+/// a player who lets them, which is the first half of this test.
+#[test]
+fn his_own_keys_answer_the_set_down_the_bird_waits_for_his_feet_on() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
+    let arena = Arena { begin: 14_482.0, west: 14_450.0, under_him: false };
+    let mut lion = Lion::new(14_200.0, 156.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    let mut stood_at = 0.0;
+    while stood_at == 0.0 {
+        lion.tell_of_the_arena(Some(arena));
+        if lion.ride_at_the_arena_beginning() {
+            lion.ask_to_be_set_down();
+        }
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+        if matches!(lion.action(), Action::BalloonSetDown) {
+            stood_at = lion.centre;
+        }
+    }
+    // The rows are still running and he is held where the ground
+    // answered: the record's own art, for a player who waits.
+    for _ in 0..10 {
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert!(lion.riding(), "the set-down's rows still run while nothing is asked");
+    assert_eq!(lion.centre, stood_at, "…and they hold him on the plate, not drift him");
+
+    // The first verb he asks ends it, and he is walking on the tick after.
+    let walk = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    lion.step(&walk, &ground, 29_100.0);
+    assert!(!lion.riding(), "his key ends the set-down at once");
+    let before = lion.centre;
+    for _ in 0..60 {
+        lion.step(&walk, &ground, 29_100.0);
+    }
+    assert!(lion.centre > before, "…and he answers his keys, which is what the word asked: {}", lion.centre);
+    assert!(lion.grounded(), "on the level's own plate: {}", lion.foot_line);
 }
 
 /// NO HOP ON THE LEVEL'S OWN PLATE (the user, 2026-12-08, at the volcano

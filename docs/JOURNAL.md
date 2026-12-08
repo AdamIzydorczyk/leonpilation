@@ -10,6 +10,47 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a sixteenth word at the same arena: the bushes are not walls, the sky is flown fuller, a spent box goes, and his own keys answer the set-down
+
+Four parts, one of them two sentences long. **(1) "density of birds still
+seems be too low."** The tenth word's number was measured on a picture
+that WAITS; this sky is flown, and a picture carried at the level's own
+drive held 2.68 birds and was empty for 6.8% of the flight.
+`FLOCK_STREAM_SIZE` 6 → 9, `FLOCK_RETURN_SECONDS` 4 → 2,
+`FLOCK_RETURN_RAND_SECONDS` 8 → 4, measured both ways at
+`creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`
+(6.3 waiting / 5.5 carried, empty 2.4% / 2.3%). On `ran-01-sky` the flight
+now meets 77 of them where it met 36. The birds' price is the record's
+(`damage=20`), so what moved is this engine's own number:
+`config/levels.ron` states `ran-01.ride_shell_energy = 2400` — that
+route's measured 1 804 plus ~600 of room — pinned at
+`tunables::tests::the_shipped_files_are_the_codes_own_numbers`. **(2)
+"question marks/suprise boxes should disappeard after collect."** Every
+placement authors `count=2`, which is why a box kept turning after one
+pick; `entities::SurpriseBox::spend` empties it and its pop's rows take it
+out. **(3) "bushes should be penetrable"**, with the shape of the answer
+in the same breath: "mayby during fight disable solid foregraund, and only
+limiting moving area." `ran.blk` writes two barrier records ON the arena's
+own plate (x=14 500, x=14 742) at the two columns where the first layer
+paints a low bush, cutting the 500 px plate into walks of 50/212/208 px.
+The law: a wall record standing inside an arena's ground is not a wall of
+that arena, and neither is the picture at such a face —
+`Terrain::take_walls_inside_arenas` and
+`layer_art::PaintedGround::faces_outside_arenas`, read together at
+`world::level_records::free_the_ground_of_his_arena` once the level's own
+bird is seated. The plate's two ends are the arena's limits, and the ride
+is held at the beginning of that ground (x=14 482) where an earlier
+reading held it at 14 532 because the `DNGANI` channel's face happened to
+be the first wall. **(4) "lion before boss to slow going out of balloon so
+boss start to throw pocisk before lion is on ground."** `[A_LADOW]` writes
+46 rows of 400 ms; his own first verb answers that chain early, to the
+same end state, and the bird's stage still opens at feet-on-plate
+(`lion::tests::his_own_keys_answer_the_set_down_the_bird_waits_for_his_feet_on`).
+
+Window-verified feel is still the human's half: the feel of the fuller
+sky at the controls, and where the set-down lands now that the player may
+be flying the last part of the approach himself.
+
 ## 2026-12-08 — a fifteenth word at the ride's controls: the forward key is worth more than the drive
 
 The word, live at the controls: "when i trying press button to move

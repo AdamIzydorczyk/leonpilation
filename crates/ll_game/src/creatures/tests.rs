@@ -1360,59 +1360,99 @@ fn the_flock_draws_each_pass_a_line_over_a_larger_area() {
     assert!(spread > 100.0, "the placement crosses more than a line: {spread} px of sky");
 }
 
-/// THREE OF THEM ON THE PICTURE AT ONCE — the tenth word's number,
-/// measured (2026-12-07: "density still is to low, avarage should be
-/// visible 3+- birds on screen at once"). The count of birds a strip
-/// runs is the level build's (`level_build::actors` copies each member
-/// to `flock_stream_size` a strip, citing the five-entry list it
-/// supersedes); what that count has to reach is what the player SEES,
-/// and that is the stream's arithmetic: each bird sits out a drawn wait
-/// out of sight and then crosses the picture at `FLOCK_BIRD_SPEED`. So
-/// the ask here is the average number of birds of one strip inside one
-/// picture over two minutes of it — the word's own question, answered by
-/// counting, at the shipped numbers and a fixed seed.
+/// THE PICTURE IS NEVER EMPTY — NEITHER ONE STANDING NOR CARRIED. The
+/// tenth word asked the density by a number (2026-12-07: "density still is
+/// to low, avarage should be visible 3+- birds on screen at once") and the
+/// sixteenth says the number that law settled at is still not the sky the
+/// player sees (2026-12-08: "density of birds still seems be too low"). So
+/// the count is measured here both ways, on RAN.01's own west strip
+/// (x=0..12 250, the sky its first stage is flown across) and a 1 700 px
+/// picture:
+///
+///  * **the picture that waits** is the tenth word's own question. At its
+///    numbers it held 3.4 of them on average and was empty for 5.1% of the
+///    two minutes; at the numbers this engine now ships it holds 6.3 and
+///    is empty for 2.4%.
+///  * **the picture that is carried** is the one the player is looking
+///    through, at the pace the level's own ride record states
+///    (`T=(90,1)`, `lion::ride_drive`). This is the half that was low: the
+///    picture outruns a bird flying the screen at `FLOCK_BIRD_SPEED`, so
+///    at the tenth word's numbers it held only 2.7 and was EMPTY for 6.8%
+///    of the ride — a sky with nothing in it, which is what the sixteenth
+///    word named. At these numbers it holds 5.5 and is empty for 2.3%.
+///    (The same arithmetic on the level's own accepted routes: the sky
+///    flight meets 77 of them where it met 36, and the flight east of the
+///    arena 44 where it met 19 — `ran-01-sky` and `ran-01-ride-edge`.)
+///
+/// The count of birds a strip runs is the level build's
+/// (`level_build::actors` copies a strip's members to
+/// `FLOCK_STREAM_SIZE`, citing the five-entry list it supersedes); what
+/// that count has to reach is what the player SEES, and that is the
+/// stream's arithmetic: each bird sits out a drawn wait out of sight and
+/// then crosses the picture. A fixed seed, so the numbers above are the
+/// ones this test re-pays.
 #[test]
-fn a_strip_of_the_flock_keeps_about_three_birds_on_the_picture() {
+fn a_strip_of_the_flock_keeps_the_picture_it_crosses_busy() {
     let object = generator_bird();
-    // RAN.01's west strip and the picture that plays inside it.
-    let birds_of_a_strip = Tunables::default().flock_stream_size as usize;
-    let mut flock = (0..birds_of_a_strip)
-        .map(|rank| {
-            Creature::from_placed(rank, &object, FRAME, Tunables::default(), None)
-                .expect("the generator bird is an actor")
-        })
-        .collect::<Vec<_>>();
-    let terrain = flat();
-    let view = (10_000.0f32, 11_700.0f32);
-    let mut draw = creatures::FlockDraw::new(Some(7));
-    let mut seen = 0.0f32;
-    let mut worst = 0usize;
-    let mut never_alone = 0.0f32;
-    let ticks = 14_400u64; // two minutes of the picture
-    for _tick in 0..ticks {
-        flow(&mut flock, view, &mut draw);
-        for bird in &mut flock {
-            bird.step(PHYS_DT, &terrain, (10_300.0, 200.0), LionStance::Standing, 700.0);
+    let props = Tunables::default();
+    let measure = |props: Tunables, carried: bool| -> (f32, usize, f32) {
+        // The strip's own members and their copies, as the load seats them.
+        let mut flock = (0..props.flock_stream_size as usize)
+            .map(|rank| {
+                Creature::from_placed(rank, &object, FRAME, props, None).expect("the generator bird is an actor")
+            })
+            .collect::<Vec<_>>();
+        let terrain = flat();
+        let mut draw = creatures::FlockDraw::new(Some(7));
+        let mut view = if carried { (0.0f32, 1_700.0) } else { (10_000.0, 11_700.0) };
+        // The level's drive, px per second, asked of the picture the way
+        // `follow::FollowCam::set_levels_drive` asks it of the view.
+        let drive = if carried { 90.0 } else { 0.0 };
+        let mut seen = 0.0f32;
+        let mut worst = 0usize;
+        let mut empty = 0.0f32;
+        let mut ticks = 0u64;
+        while ticks < 14_400 && (!carried || view.1 < 12_250.0) {
+            view = (view.0 + drive * PHYS_DT, view.1 + drive * PHYS_DT);
+            let (left, right) = view;
+            creatures::keep_the_flock_in_the_view(
+                &mut flock,
+                (left, right, 0.0, 960.0),
+                28_880.0,
+                PHYS_DT,
+                &props,
+                &mut draw,
+            );
+            for bird in &mut flock {
+                // No lion anywhere near: this counts the STREAM, and a
+                // bird wound up to strike is not the question here.
+                bird.step(PHYS_DT, &terrain, (29_000.0, 680.0), LionStance::Standing, 40_000.0);
+            }
+            let on_picture = flock.iter().filter(|bird| bird.centre > view.0 && bird.centre < view.1).count();
+            seen += on_picture as f32;
+            worst = worst.max(on_picture);
+            if on_picture == 0 {
+                empty += 1.0;
+            }
+            ticks += 1;
         }
-        let on_picture = flock.iter().filter(|bird| bird.centre > view.0 && bird.centre < view.1).count();
-        seen += on_picture as f32;
-        worst = worst.max(on_picture);
-        if on_picture == 0 {
-            never_alone += 1.0;
-        }
+        (seen / ticks as f32, worst, empty / ticks as f32 * 100.0)
+    };
+
+    for (which, (average, worst, empty)) in
+        [("standing", measure(props, false)), ("carried at the level's drive", measure(props, true))]
+    {
+        assert!(
+            average >= 4.0,
+            "the sixteenth word asks the sky fuller than three; the {which} picture averaged {average:.2}"
+        );
+        assert!(average <= 8.0, "fuller, not a wall of birds: the {which} picture averaged {average:.2}");
+        assert!(worst >= 2, "the {which} picture does hold more than one at a time: {worst}");
+        // And it is a STREAM, not a parade: the birds are not all in or
+        // all out together — the picture is empty for only a small part of
+        // the ride.
+        assert!(empty < 10.0, "the {which} picture was empty for {empty:.1}% of the run");
     }
-    let average = seen / ticks as f32;
-    assert!(average >= 2.5, "the word asks for three on the picture at once; this strip averaged {average:.2}");
-    assert!(average <= 4.5, "three plus, not a wall of birds: {average:.2}");
-    assert!(worst >= 2, "the picture does hold more than one at a time: {worst}");
-    // And it is a STREAM, not a parade: the birds are not all in or all
-    // out together — the picture is empty for only a small part of the
-    // two minutes.
-    assert!(
-        never_alone / (ticks as f32) < 0.25,
-        "an empty picture for {:.0}% of the run",
-        (never_alone / (ticks as f32)) * 100.0
-    );
 }
 
 /// THE FLOCK BIRD ACTS AT THE DISTANCE ITS OWN RECORD STATES, and its
@@ -2374,14 +2414,17 @@ fn a_levels_own_bird_sits_its_stone_in_the_middle_of_its_volcanoes() {
     );
     assert_eq!(animals[0].spawn, (14_800.0, 237.0), "and its post IS the stone: no return to the air it was placed in");
     // AND THE LOAD SAYS WHAT GROUND HIS STAGE IS FOUGHT OVER: the walking
-    // ground under his stone, named by that polyline's own two ends — the
-    // same plate the arena law brings the level's ride down onto. Asked at
-    // his post, not at his rock: RAN.01 lays `ran.blk` at x=14 450…14 950
-    // and stands its volcanoes and its crown on it.
+    // ground under his stone, named by that polyline's own two ends AND its
+    // own line — the same plate the arena law brings the level's ride down
+    // onto. Asked at his post, not at his rock: RAN.01 lays `ran.blk` at
+    // x=14 450…14 950 on y=339 and stands its volcanoes and its crown on
+    // it. The line is part of what he is told because the height he holds
+    // in the air is measured from that ground, not from his rock
+    // (`creatures::fight::BOSS_FLIGHT_LIFT_PX`).
     assert_eq!(
         animals[0].stage_ground,
-        Some((14_450.0, 14_950.0)),
-        "his circle is bounded by the ground his level laid under him"
+        Some((14_450.0, 339.0, 14_950.0)),
+        "his circle is bounded by the ground his level laid under him, and its line is what his flight is measured from"
     );
     assert_eq!(animals[1].stage_ground, None, "a bird of a flock is told nothing: its strip is its own record");
     assert!(animals[0].in_the_picture(0.0), "it is in its level from the first frame — the end-stage law is gone");
@@ -2617,7 +2660,7 @@ fn the_birds_stage_is_fought_over_the_ground_his_level_laid_under_him() {
     let mut bird = Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), props, air)
         .expect("the bird is an actor");
     let post = bird.centre;
-    bird.tell_of_his_stage_ground((14_450.0, 14_950.0));
+    bird.tell_of_his_stage_ground((14_450.0, 339.0, 14_950.0));
     assert!(bird.start_his_fight(), "the arena's reach is his rest state's own K_GEN1");
     let mut walked = 0.0f32;
     for tick in 0..steps(props.boss_fight_seconds) {
@@ -2650,7 +2693,7 @@ fn the_birds_stage_is_fought_over_the_ground_his_level_laid_under_him() {
     // first, so the leaving word waits at most one state for its turn.
     let mut bird = Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), props, air)
         .expect("the bird is an actor");
-    bird.tell_of_his_stage_ground((14_450.0, 14_950.0));
+    bird.tell_of_his_stage_ground((14_450.0, 339.0, 14_950.0));
     bird.start_his_fight();
     for tick in 0..steps(props.boss_fight_seconds + 3.0) {
         if tick % steps(props.boss_bomb_seconds) == 0 {

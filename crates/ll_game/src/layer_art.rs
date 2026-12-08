@@ -150,6 +150,30 @@ impl Default for PaintedGround {
 }
 
 impl PaintedGround {
+    /// THE ARENA'S OWN GROUND IS NOT FENCED BY THE PICTURE ON IT, asked of
+    /// what a ride may meet: splits this layer's faces into the ones that
+    /// stand on the level's own and the ones that stand INSIDE the ground
+    /// of one of its stage arenas, which the arena does not fence its
+    /// lion with. The same law as `Terrain::take_walls_inside_arenas`,
+    /// read of the other record kind — the user's sixteenth word named
+    /// both in one sentence (2026-12-08: "mayby during fight disable solid
+    /// foregraund, and only limiting moving area"), and the picture is the
+    /// foreground. CITED, NOT DROPPED: the level's first layer does stand
+    /// up to a ride everywhere else, and its cones are what
+    /// `combat::answer_the_painted_faces` was read for (2026-12-07:
+    /// "baloon shoudnt can land, in first phase should be can to block");
+    /// the arena's plate is where that reading stops, and what bounds the
+    /// fight there is the plate's two ends. A face belongs to the plate
+    /// its own column stands on — the middle of its span, not its edge, so
+    /// a face drawn across the plate's end keeps its claim on the world
+    /// outside it.
+    pub(crate) fn faces_outside_arenas(&self, plates: &[(f32, f32)]) -> (Vec<Wall>, Vec<Wall>) {
+        self.for_a_ride.iter().cloned().partition(|face| {
+            let across = (face[0] + face[2]) * 0.5;
+            !plates.iter().any(|(west, east)| across >= *west && across <= *east)
+        })
+    }
+
     /// The highest face the layer stands across a world span: the smallest
     /// `top` among the walls that overlap `[left, right]`. It answers the
     /// question `combat::answer_the_painted_faces` asks a ride every tick —

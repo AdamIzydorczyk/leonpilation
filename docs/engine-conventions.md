@@ -613,10 +613,24 @@ each member's own record, its art, states, `damage=` and strip. The wait
 's random span narrowed to 8 s at the same sitting, the other half of the
 number. Measured on the shipped records at a fixed seed over two minutes
 of one picture: 3.36 birds on it on average, six at the most, empty for
-5% of the time — the word's own question, counted
-(`creatures::tests::a_strip_of_the_flock_keeps_about_three_birds_on_the_-
-picture`, and the count itself by `level_build::tests::the_flock_streams_-
-more_birds_of_a_strip_than_the_level_placed`).
+5% of the time — the word's own question, counted.
+
+THE SIXTEENTH WORD SAYS THAT NUMBER IS STILL NOT THE SKY ("density of
+birds still seems be too low", 2026-12-08), and the measurement shows
+why: the count above is of a picture that WAITS. The sky this level is
+flown through is a picture that is CARRIED, at the pace the ride record
+states (`T=(90,1)`, `lion::ride_drive`), and a carried picture outruns a
+bird crossing it: at those numbers it held 2.68 of them on average and was
+EMPTY for 6.8% of the flight. So the three numbers moved together —
+`FLOCK_STREAM_SIZE` 6 → 9 a strip, `FLOCK_RETURN_SECONDS` 4 → 2,
+`FLOCK_RETURN_RAND_SECONDS` 8 → 4 — and the measurement is now asked BOTH
+ways, waiting and carried, at
+(`creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`
+— 6.3 waiting / 5.5 carried, empty for 2.4% / 2.3% — and the count itself
+by `level_build::tests::the_flock_streams_more_birds_of_a_strip_than_the_
+level_placed`). On the level's own accepted routes the same flight meets
+77 of them where it met 36; the price is the record's `damage=20` a meet,
+which is why this level's ride shell is what `config/levels.ron` states.
 
 THE FLOCK BIRD'S OWN MECHANIC IS ITS ATTACK ANIMATION, AT THE DISTANCE
 ITS RECORD ALREADY NAMED ("that bird should have separated mechanic
@@ -756,14 +770,27 @@ own `T=(40,10)` cap carries ~5 px over its eight rows of 250 ms (2 s of
 row time, which this engine runs at `rows::TIME_FEED_SCALE`, a half second
 of clock), and his flight
 states then hold whatever line they were reached at — so the flight line
-is the engine's and a named property: `BOSS_FLIGHT_LIFT_PX` (90) above
-the seat the sitting above stood him on, which is the highest line that
-stays whole in the view this arena gives (the arena's floor is y=339, the
-rock tops at 237, and the level's own roof `ran.suf` stands at y=100:
-feet at 147 leaves 100 px of picture above the body). CITED, NOT DROPPED:
-the twelfth word left him at his seat's own y=237, which put his body
-between the camera's eye and the lion it was watching and was refused the
-next day ("boss should fly bit higher", 2026-12-08). The climb to that
+is the engine's and a named property: `BOSS_FLIGHT_LIFT_PX`, and the
+sixteenth word's picture says where that line is: a line drawn across the
+arena at its very top (2026-12-08: the arena screenshot, the red line the
+arena's width and the blue line where the boss should fly — measured off
+that picture at y≈47 of a 400 px air). The number is therefore **225 px
+above the ground his stage is fought over**, not above the rock he sits
+on: RAN.01's arena floor is y=339, so his feet stand at 114 and his 67 px
+body sits just under the line the player drew, inside the level's own air.
+CITED, NOT DROPPED: this repository held him 90 px off his rock (feet 147)
+because the level's own roof record `ran.suf` (`20,100,28800`) stands at
+y=100 and a bird higher than that shows above it; that line is a CEILING
+FOR A RIDE (`lion::ride_fly`), not a lid on the boss's picture, and the
+word asked the bird at the top of the sky, so the roof is what is
+overridden here. The earlier word's refusal stands unchanged: the twelfth
+word left him at his seat's own y=237, which put his body between the
+camera's eye and the lion it was watching ("boss should fly bit higher",
+2026-12-08). And the line is HELD, not remembered: several of his circle
+states write a force on y and walked him back down to 233, so
+`creatures::fight::fly_his_body` corrects him back to it at his own `T`
+cap — no new number, and no correction faster than the state that drifted
+him says he may move. The climb to that
 line is carried over his take-off state's OWN rows — the height divided
 by their length, his rising picture all the way up to it — and his circle
 states keep their no-force-on-y read of *hold here* and hold what the
@@ -804,16 +831,59 @@ ground"):
    `Lion::hold_his_ride_at_the_arena`, which `step_ride` asks every
    frame — so the claim runs through the flight, the descent and the
    set-down alike);
- * **its beginning** — the west end, moved to the first place the level's
-   own walls leave free, asked as a standing body's band (`Terrain::
-   first_wall_from` plus `lion::BODY_HALF`; RAN.01: x=14 532, the face of
-   the `DNGANI` channel at (14 459,281)), and never past the bird the
+ * **its beginning** — the west end with a standing body's half, so no
+   body is set down hanging off the ground the level drew, moved to the
+   first place any of the level's own walls still leaves free, asked as a
+   standing body's band (`Terrain::first_wall_from` plus
+   `lion::BODY_HALF`; RAN.01: x=14 482 — the two barrier records its
+   `ran.blk` writes ON that plate, x=14 500 and x=14 742, are not built
+   at all, below), and never past the bird the
    arena belongs to — is where the ride is set down. A body is never set
    down behind a wall it could not walk through, and it is not set down
    in the middle of the stage: the ride is brought there
    (`lion::ride_at_the_arena_beginning`) and its OWN landing word is
    asked there (`Lion::ask_to_be_set_down`, `A_START_LAD1` → `A_LADOW`,
    under the ride's own `lion::RIDE_GROUND_REACH_PX`);
+ * **a wall record standing INSIDE that plate is not a wall of the
+   arena.** RAN.01's `ran.blk` writes four barrier rows, and two of them
+   stand ON the plate — `14500,280,100` and `14742,280,100`, each exactly
+   a standing body's height — at the two columns where the level's first
+   layer paints a low branching bush in front of blue rock. Read as walls
+   they cut the 500 px of ground the level drew into three walks of 50,
+   212 and 208 px, and the lion set down between them never reaches the
+   bird the fight is against: "bushes should be penetrable", and the shape
+   of the answer in the same words — "problem is only during boss fight,
+   bush blocking lion, mayby during fight disable solid foregraund, and
+   only limiting moving area" (2026-12-08). What bounds such a fight is
+   the plate's two ends, which the level itself drew and the reading above
+   already knows. CITED, NOT DROPPED: those two rows —
+   `Terrain::take_walls_inside_arenas` is what leaves them out of what the
+   physics asks, keeps every other face the same file wrote (the world's
+   faces at x=-1 and x=28 880, and any face outside an arena's ground),
+   and says so at the load. The plate is read once at the load beside the
+   bird it belongs to (`World::arena_plates`), so `--no-creatures` cannot
+   change which ground is an arena's, and the walk across it is pinned by
+   `the_arena_plate_is_walked_end_to_end_and_its_pictures_are_not_walls`.
+   What the same level's earlier word asked of its volcanoes stands
+   untouched (2026-12-07: "volcanos should be solid"): those are the
+   volcano machines and the painted faces, asked elsewhere, and not one of
+   these four rows;
+ * **the drive ends where the level's own lava begins**, and in any case
+   before the arena's claim arms: `world::level_records` reads the west end
+   of the ground the level's burning-element volcanoes stand on (RAN.01's
+   first `dngani_lawa` column, x=13 290 — the level's own record, not a
+   number of this engine's) and `lion::ride_fly` leaves the ride to the
+   player's four keys from there: nothing-held no longer asks
+   `[A_RIGHT_WUL]`, `Lion::ride_drive` answers `None`, and the picture has
+   one thing to follow (the user, 2026-12-08, twice: "before volcanos with
+   lava segment autoscroll level should stop", and, refusing a first reading
+   that stopped only the view's pace while the balloon stayed driven,
+   "camera still autoscroll on vulcanos with lava segment"). CITED, NOT
+   DROPPED: `[A_RIGHT_WUL]` and its `T=90` run unchanged for every key the
+   player holds, and a held forward key is worth the drive
+   (`lion::RIDE_FORWARD_BOOST_PX`), so the band is crossed at the record's
+   own pace by the player instead of at the level's pace for him. A level
+   that throws no lava drives its whole sky, as it always did.
  * **the drive ends where the arena's claim arms**: `Lion::ride_drive`
    says `None` once the arena holds the ride — which is the moment the
    ride flies over his plate, i.e. at the plate's WEST END (RAN.01:
@@ -828,7 +898,18 @@ ground"):
    feet, within a body's own settling band, with his feet on the ground
    (`Lion::stands_on_his_plate`) — not the balloon over it, because the
    set-down chain this level authored runs 46 × 400 ms of rows and a
-   stage that waited for those would wait 18.4 s. Neither door raises a
+   stage that waited for those would wait 18.4 s. And that chain does not
+   hold him: the first verb the player asks ends it
+   (`step_ride`'s `Ride::GettingOff` → the stand, the same end state the
+   rows reach). The two belong together and the sixteenth word said why —
+   "lion before boss to slow going out of balloon so boss start to throw
+   pocisk before lion is on ground" (2026-12-08): with the stage raised
+   at his feet and 15 s of getting-off art still to run, the bird's first
+   body reached a lion who had no way to answer it. CITED, NOT DROPPED:
+   those rows still run their length for a player who lets them, and the
+   stage still waits for his feet and not for his balloon. Pinned by
+   `his_own_keys_answer_the_set_down_the_bird_waits_for_his_feet_on`;
+   neither door raises a
    word of this engine's: both raise the rest state's OWN `K_GEN1`, the
    edge his record already writes;
  * **its two ends are the line his circle does not cross**, below.
@@ -868,10 +949,10 @@ ride or a foot-bird is at: 350 px is how far ahead of the balloon a bird
 may stand and still be the one asked, and 600 px — the width `ran.blk`
 paints there, the crown standing 280 px west of him inside it — is the
 line on foot and the line the level's crown is staged by; neither is the
-ARENA, which is the plate, above), and `BOSS_FLIGHT_LIFT_PX` (90 px above
-the seat the bird is stood on: the record states no height for the stage,
-and this is the highest line that stays whole in the view the arena gives
-— measured against `ran.suf`'s roof at y=100 the day it was raised).
+ARENA, which is the plate, above), and `BOSS_FLIGHT_LIFT_PX` (225 px above
+the ground his stage is fought over: the record states no height for the
+stage, and the line is the one the player drew at the top of this arena —
+§THE LINE HE HOLDS AND THE GROUND HE HOLDS IT OVER ARE STATED above).
 Those five are properties in `config/game.ron` as the code's own
 defaults, regenerated and
 pinned by `tunables::the_shipped_files_are_the_codes_own_numbers`. A body the bird

@@ -10,25 +10,31 @@
 // stage — authored `damage=20`, kept coming back by the flock's own flow
 // (`creatures::keep_the_flock_in_the_view`). Its 184 cloud pictures of
 // `chmury.des` are painted on a drifting plane and take nothing at all,
-// and its volcanoes belong to the stage after the first crown. Measured
-// over the shipped records with the level's own flight path — the line
-// held under the cloud row, the cone stretches the painted first layer
-// stands above it climbed one at a time, no face touched — the flight to
-// the first crown meets 8 of those 20-point blows: 160. The flock is a
-// drawn stream (docs/engine-conventions.md §THE FLOCK IS AN OBSTACLE
-// STREAM, NOT A ROW OF PLACEMENTS), so its birds arrive at no shared
-// rhythm and the last of that stage's meets at x=11 819, the flock
-// nothing east of its own strip line x=12 250; past the crown, the
-// volcano columns cost one authored 33 per
-// eruption, nine of them across the band: 297 more. The
-// global shell is 100 (`lion::RIDE_SHELL_ENERGY`), so a first stage
-// flown at the level's own pace costs well over half its shell, and an
-// empty shell before that crown sends the ride back to the level's
-// opening. This
-// level's ride therefore carries 1000: the measured flight, with room
-// for a pilot who does not thread the flock and the eruption cycles as
-// finely as the machine's script does.
-// record for the balloon's own life is cited, not dropped: `BAL_RAN.des`
+// and its volcanoes belong to the stage after the first crown.
+// The flock is a drawn stream (docs/engine-conventions.md §THE FLOCK IS
+// AN OBSTACLE STREAM, NOT A ROW OF PLACEMENTS), so its birds arrive at no
+// shared rhythm and none of them east of its own strip line x=12 250;
+// past the first crown the volcano columns cost one authored 33 per
+// eruption. MEASURED on this level's own accepted route, at the shipped
+// density and the level's own drive (`ran-01-sky`, `--seed 0`): 77 blows
+// of the authored 20 — 1 540 — then eight burns of that 33 across the
+// band to the arena — 264 more: 1 804 from the opening to the lion's
+// feet on the arena's plate, with no life spent. The global shell is 100
+// (`lion::RIDE_SHELL_ENERGY`), so a first stage flown at the level's own
+// pace costs many times its shell, and an empty shell before that crown
+// sends the ride back to the level's opening.
+// This level's ride therefore carries 2 400: the measured flight plus
+// ~600 — about twenty of the record's own blows — of room for a pilot
+// who does not thread the flock and the eruption cycles as finely as the
+// machine's script does. It was 1 000 before the sixteenth word asked the
+// flock's density higher (2026-12-08: "density of birds still seems be
+// too low"); the birds' price is the record's and did not move, so what
+// the fuller sky costs had to be said here, at the one place this engine
+// owns the number. `creatures::tests::a_strip_of_the_flock_keeps_the_-
+// picture_it_crosses_busy` is where that density is measured, and
+// `tunables::the_shipped_files_are_the_codes_own_numbers` pins this
+// section to one property.
+// The record for the balloon's own life is cited, not dropped: `BAL_RAN.des`
 // writes `energy=100` and `lion::ENERGY_AT_START` keeps that as the
 // lion's number; what is raised here is only this level's balloon shell,
 // by the user's order of the same day — "on first stage only birds
@@ -36,6 +42,6 @@
 // invariants).
 {
     "ran-01": {
-        "ride_shell_energy": 1000,
+        "ride_shell_energy": 2400,
     },
 }

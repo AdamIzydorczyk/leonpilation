@@ -92,12 +92,23 @@ pub const BOSS_STOP_PX: f32 = 350.0;
 /// own rows at the height divided by their length, and the number is this
 /// repository's own, asserted in the ±1 px block of
 /// `creatures::tests::the_levels_own_bird_fights_the_fight_his_own_leaf_writes`.
-/// The number is bounded by the picture, not by the level: at RAN.01 the arena's floor
-/// is y=339, the bird's rock tops at 237 and the level's own roof
-/// (`ran.suf`, `20,100,28800`) stands at y=100 — a body whose feet are at
-/// 147 with 100 px of picture above them is the highest line that stays
-/// whole in the view the arena gives (measured the day this was written).
-pub const BOSS_FLIGHT_LIFT_PX: f32 = 90.0;
+/// The number is bounded by the arena, not by his seat. The sixteenth
+/// word's picture says where the player wants him: a line drawn across the
+/// arena at its very top (2026-12-08, the arena screenshot: the red line
+/// is the arena's width, the blue line where the boss should fly), measured
+/// off that picture at y≈47 in a 400 px air. RAN.01's arena floor is
+/// y=339, so his LINE (his feet) stands 225 px above the ground his stage
+/// is fought over: 339 − 225 = 114, and his 67 px body sits just under the
+/// line the player drew and wholly inside the level's own air. CITED, NOT
+/// DROPPED: the earlier reading of the same geometry held him 90 px off his
+/// rock — feet 147 — because the level's own roof record (`ran.suf`,
+/// `20,100,28800`) stands at y=100 and a bird higher than that shows
+/// above it; that line is a CEILING FOR A RIDE (the balloon's,
+/// `lion::ride_fly`), not a lid on the boss's picture, and the word asked
+/// the bird at the top of the sky, so the roof is what this now overrides.
+/// Where his level laid no ground under his post the same number is
+/// measured from the line he stands on, which is what it always was.
+pub const BOSS_FLIGHT_LIFT_PX: f32 = 225.0;
 
 /// How near the level's own bird a lion stands, px: inside this line the
 /// level's centre `KORONA` belongs to that bird's stage and waits for the
@@ -303,7 +314,14 @@ impl Creature {
         };
         let rise = *rise;
         let seconds = script.states[&rise].seconds;
-        let lift_to = self.foot_line - self.props.boss_flight_lift_px;
+        let lift_to = match self.stage_ground {
+            // THE LINE HE HOLDS IS THE ARENA'S GROUND, NOT THE STONE HE
+            // SAT ON: the height is measured from the ground his stage is
+            // fought over, so the bird the level's own ride brought him
+            // the lion's feet onto is at the height the player drew.
+            Some((_, line, _)) => line - self.props.boss_flight_lift_px,
+            None => self.foot_line - self.props.boss_flight_lift_px,
+        };
         self.running_fight = Some(RunningFight {
             state: rise,
             left: seconds,
@@ -414,16 +432,31 @@ impl Creature {
         // state and the running machine are borrowed from that same
         // animal — and that borrow IS the law: the record's state moves
         // the body, never the body the state.
-        // THE RISE IS THE ONE STATE THAT CARRIES HIM. His circle states
-        // name no force on y and hold the line (`fly_his_body`'s law);
-        // the line they hold is the one the engine stated at his start
-        // (`RunningFight::lift_to`), and the climb to it is his own
-        // takeoff's rows — the height divided by their length, so he
-        // stands at it as their last row ends and his picture is rising
-        // all the way to it.
+        // THE RISE CARRIES HIM AND HIS CIRCLE HOLDS THE LINE HE CAME TO.
+        // His circle states name no force on y and hold the line (`fly_his_
+        // body`'s law); the line they hold is the one the engine stated at
+        // his start (`RunningFight::lift_to` — the ground his stage is
+        // fought over, less `BOSS_FLIGHT_LIFT_PX`), and the climb to it is
+        // his own takeoff's rows — the height divided by their length, so
+        // he stands at it as their last row ends and his picture is rising
+        // all the way to it. Held, not remembered: several of his circle
+        // states DO write a force on y, and left to themselves they walk
+        // him back down to his rock (measured 2026-12-08 against the
+        // sixteenth word's picture of where he should fly: raised to his
+        // line and found again at y=233, four px off the stone). What
+        // brings him back is his own vertical cap, `T`'s second word — no
+        // new number, and a correction no faster than the state that
+        // drifted him says he may move. His LEAVING states hold nothing:
+        // the way off the arena is his record's own.
         let lift_px = self.props.boss_flight_lift_px;
-        let carry = (fight.state == script.rise && self.foot_line > fight.lift_to)
-            .then(|| (fight.lift_to, lift_px / state.seconds.max(f32::EPSILON)));
+        let hold_rate = if state.leaving {
+            0.0
+        } else if fight.state == script.rise {
+            lift_px / state.seconds.max(f32::EPSILON)
+        } else {
+            state.cap[1]
+        };
+        let carry = (hold_rate > 0.0 && self.foot_line > fight.lift_to).then_some((fight.lift_to, hold_rate));
         let stage_ground = self.stage_ground;
         run_his_state(
             script,
@@ -475,7 +508,7 @@ struct HisBody<'a> {
     /// cross, said at the load by `level_build::seat_the_levels_own_bird`
     /// and read back at `Creature::step_fight`. It belongs to the body
     /// because it is a place, not a law of flight.
-    stage_ground: Option<(f32, f32)>,
+    stage_ground: Option<(f32, f32, f32)>,
 }
 
 /// One tick of a running stage: its clocks, the body under its state's own
@@ -508,7 +541,7 @@ fn run_his_state(
     // is no part of his stage). His LEAVING states are not held: the way
     // off the arena is his record's own, and it ends out of the picture.
     if !state.leaving
-        && let Some((west, east)) = body.stage_ground
+        && let Some((west, _, east)) = body.stage_ground
     {
         if *body.centre < west {
             *body.centre = west;

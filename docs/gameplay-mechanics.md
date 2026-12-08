@@ -576,7 +576,24 @@ A BOX SPENDS WHAT IT WAS AUTHORED, AND POPS BEFORE IT PICKS AGAIN. The box carri
 and `A_WAIT` ends at the level's `time=350` and returns to `A_IDLE` — a box with a pick left is ready again 350 ms later, and one meet can never spend two. What the pop DRAWS is nothing of its own:
 that state's single row is the pacing hold `0,100`, so the box holds its last picture. When the last charge is spent the box goes — what the original's `-1` in any object's energy field does.
 
-THE PICK ANSWERS THE CROSSING, NOT THE TIME SPENT INSIDE IT (the user, 2026-12-07: "suprise boxes seems give rewards twice"). One meet is one ask: `SurpriseBox::arrives` raises the class's `K_GEN1` on the EDGE — his body coming INTO the picture's box — and asks nothing again while he stays in it. A balloon hanging over a box, or a lion pressed against one, takes ONE reward, not one per turn of the box's own cycle. The cycle above stands untouched — `A_IDLE → A_WAIT → A_IDLE` and its `time=350` still decide when a box with a pick left is ready again; what moved is only WHO raises the word, and the answer is the crossing. MEASURED at RAN.01: the sky flight crosses three of that level's five boxes and opens every one of them exactly once, where the same keys opened two of them twice, and no box on that route goes out of picks because none is crossed twice (`scripts/golden/ran-01-sky.log`). Pinned by `entities::tests::a_box_picks_once_per_meet_and_not_once_per_pop`.
+THE PICK ANSWERS THE CROSSING, NOT THE TIME SPENT INSIDE IT (the user, 2026-12-07: "suprise boxes seems give rewards twice"). One meet is one ask: `SurpriseBox::arrives` raises the class's `K_GEN1` on the EDGE — his body coming INTO the picture's box — and asks nothing again while he stays in it. A balloon hanging over a box, or a lion pressed against one, takes ONE reward, not one per turn of the box's own cycle. The cycle above stands untouched — `A_IDLE → A_WAIT → A_IDLE` and its `time=350` still decide when a box with a pick left is ready again; what moved is only WHO raises the word, and the answer is the crossing. MEASURED at RAN.01: the sky flight crosses three of that level's five boxes and opens every one of them exactly once, where the same keys opened two of them twice (`scripts/golden/ran-01-sky.log`). Pinned by `entities::tests::a_box_picks_once_per_meet_and_not_once_per_pop`.
+
+THE BOX THAT HAS GIVEN IS SPENT AND GOES (the user, 2026-12-08:
+"question marks/suprise boxes should disappeard after collect"). The
+exhaustion path above is the whole of it — a box at no picks ends its turn
+and is taken out when its pop's rows have run, saying `the question-mark
+box at (x,y) is spent and goes` — and what moved is that the SIXTEENTH
+word's boxes were never at no picks: every `SURPRISE` placement in RAN.01
+authors `count=2`, so a box crossed once still had a pick left and turned
+again forever. `entities::SurpriseBox::spend` empties the box on the pick
+that was asked of it. CITED, NOT DROPPED: that `count=2` — it is still
+read, still said in the load log as that box's capacity, and the class's
+leaf in `LEO.EXE` writes no state for a second or third meet (the word
+`0x3e742: movl $-1,[obj+0xad]` is the record saying a box stops being in
+use when it has answered); playability's standing order decides that a
+crossed box is not scenery the player has already paid for, and the record
+is named in the code. MEASURED on the same route: the three boxes it
+crosses are gone by the time the ride reaches the arena.
 
 THE BOX TURNS AT THE CROWN'S CLOCK: `SURPRISE`'s `A_IDLE` is 31 rows of 200 — row for row, count for count and duration for duration, the same turn the level's crown writes for `A_TWIST` — and both
 ride ONE turn clock: 31 rows of 50 ms, one turn per 1.55 s (`Tempo::Cycle(anim_seconds)`); both numbers are sums of the rows the level wrote, not a speed someone chose. A prop's rest loop used to be

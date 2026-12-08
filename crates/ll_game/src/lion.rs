@@ -832,12 +832,27 @@ pub struct Lion {
     /// picture's pace, not his axis. A ride called from the crown
     /// keeps the four keys the records write.
     ride_auto: bool,
+    /// Whether the ride carrying him is the one the LEVEL opened in its own
+    /// sky (`open_ride_in_air`) — as opposed to a balloon he called at a
+    /// turned crown. Asked by the arena's claim, which is on that ride and
+    /// not on any other: the level's own ground is where its own ride ends,
+    /// whoever is holding its keys when it gets there
+    /// (`hold_his_ride_at_the_arena`).
+    ride_of_the_level: bool,
     /// What the level's own bird's arena asks of this tick, said by the
     /// caller every tick (`lib::answer_the_ground_the_levels_bird_waits_on`)
     /// because the arena is not a thing this body can know on its own: it
     /// is WHICH animal of the level waits on WHICH ground. `None` says
     /// none of that is near. See [`Arena`].
     arena: Option<Arena>,
+    /// The line at which this level stops driving its ride, said by the
+    /// caller every tick beside the arena (`Lion::tell_of_his_free_flight`)
+    /// because it is not a thing this body can know on its own: it is
+    /// WHERE the level's own lava-throwing volcanoes stand. From that line
+    /// `ride_fly` leaves the ride to the player's four keys and
+    /// `ride_drive` answers `None` with it. `None` says the level drives
+    /// the whole of its sky.
+    free_flight_from: Option<f32>,
     /// The balloon shell: what a blow spends while a ride carries him,
     /// instead of his own energy (the user, 2026-12-07: the hit target
     /// is the balloon, and the whole balloon with the lion hanging under
@@ -1090,10 +1105,13 @@ pub(crate) struct Arena {
     /// The place a ride is taken to and set down at, x: the beginning of
     /// the level's own plate (the west end of the polyline its ground
     /// record lays under its own bird — RAN.01: `ran.blk` at x=14 450…
-    /// 14 950, y=339), moved to the first place that plate's own walls
-    /// leave free, because a body is never set down behind a face it could
-    /// not walk through (`Terrain::first_wall_from`; the same face
-    /// `step_move` stops a body at, flush at `face + BODY_HALF`).
+    /// 14 950, y=339), a standing body's half inside it. Where a wall of
+    /// the level's own still stands on such a plate the place moves to the
+    /// first place it leaves free, flush at the face (`Terrain::first_-
+    /// wall_from`; the same face `step_move` stops a body at): a body is
+    /// never set down behind a face it could not walk through. The faces
+    /// the level wrote INSIDE the plate are not built at all — the
+    /// arena's limits are its two ends (`Terrain::take_walls_inside_arenas`).
     pub(crate) begin: f32,
     /// The line the arena's ground begins at, x: the west end of that
     /// plate, which no balloon crosses back over ("with no possibility of
@@ -2021,6 +2039,7 @@ impl Lion {
         self.ride_steer = None;
         self.ride_boarded = false;
         self.ride_auto = false;
+        self.ride_of_the_level = false;
         self.ride_shell = self.props.balloon_shell_energy;
         self.ride_owed = false;
         self.ride = Some(Ride::Wearing { left: rows::row_clock_ticks(&kit.wear).max(1), toward_left });
@@ -2063,6 +2082,7 @@ impl Lion {
         self.landing_asked = false;
         self.ride_steer = None;
         self.ride_auto = true;
+        self.ride_of_the_level = true;
         self.ride_shell = self.props.balloon_shell_energy;
         self.ride_owed = false;
         // His balloon is drawn by HIS art from the first tick, exactly
@@ -2198,6 +2218,21 @@ impl Lion {
         if self.arena.is_some() {
             return None;
         }
+        // …AND THE DRIVE ENDS WHERE THE LEVEL'S OWN LAVA BEGINS, one stage
+        // earlier than its arena: `ride_fly` takes the ride out of the
+        // level's hands at that line, so `ride_auto` is false from there
+        // and this answers `None` with it. The user asked for exactly that
+        // picture (2026-12-08: "before volcanos with lava segment
+        // autoscroll level should stop", and after a first reading that
+        // stopped only at the arena: "camera still autoscroll on vulcanos
+        // with lava segment"), and the line is the level's own record —
+        // `world::level_records` reads the west end of its burning-element
+        // volcanoes, RAN.01's first `dngani_lawa` column at x=13 290.
+        // CITED, NOT DROPPED: `[A_RIGHT_WUL]`'s rows run to the level's
+        // own edge and are not touched here; what is taken is who ASKS
+        // them. A held forward key is worth the drive again
+        // (`RIDE_FORWARD_BOOST_PX`, this repository's fifteenth word), so
+        // the band is crossed at the same pace — by the player.
         let pace = self.ride_records.as_ref()?.steer_right.physics.as_ref()?.cap[0].abs();
         Some((pace, self.speed_across == 0.0))
     }
@@ -2208,6 +2243,15 @@ impl Lion {
     /// ask back. See [`Arena`].
     pub(crate) fn tell_of_the_arena(&mut self, arena: Option<Arena>) {
         self.arena = arena;
+    }
+
+    /// Say where this level stops driving the ride: the west end of the
+    /// ground its own lava-throwing volcanoes stand on
+    /// (`world::level_records`, which reads the level's placements). Said
+    /// by the caller, like the arena, because a level's placements are not
+    /// a thing this body carries.
+    pub(crate) fn tell_of_his_free_flight(&mut self, from: Option<f32>) {
+        self.free_flight_from = from;
     }
 
     /// The arena's claim on the balloon's x while it holds one:
@@ -2978,7 +3022,9 @@ impl Lion {
             landing_asked: false,
             ride_steer: None,
             ride_auto: false,
+            ride_of_the_level: false,
             arena: None,
+            free_flight_from: None,
             ride_shell: 0.0,
             ride_owed: false,
             walk_sheet: None,
@@ -3604,9 +3650,33 @@ impl Lion {
             Ride::Landing => self.ride_land(&records, terrain, world_width),
             Ride::GettingOff { left } => {
                 self.speed_across = 0.0;
-                if left > 1 {
+                // HIS KEYS OUTRANK THE SETTLING ART (the user, 2026-12-08:
+                // "lion before boss to slow going out of balloon so boss
+                // start to throw pocisk before lion is on ground").
+                // `[A_LADOW]` writes 46 rows of 400 ms — 18.4 s, which is
+                // also what this level's own films measure for the same
+                // passage (roadmap §Q4) — and RAN.01's bird is raised by
+                // his FEET on the plate, not by the end of those rows
+                // (`lib::answer_the_ground_the_levels_bird_waits_on`, the
+                // thirteenth word), so the fight was already throwing at
+                // him while he could still do nothing. CITED, NOT DROPPED:
+                // those rows still run, at their own clock, for anyone who
+                // lets them; what answers here is the player. The first
+                // verb he asks ends the set-down and the stand runs him
+                // from that tick — the same end the rows reach on their
+                // own, one law, one end state.
+                let asked = input.push != 0 || input.jump_held || input.up || input.down;
+                if left > 1 && !asked {
                     self.ride = Some(Ride::GettingOff { left: left - 1 });
                 } else {
+                    if asked && left > 1 {
+                        log::info!(
+                            "his own keys answer before {} has run its rows: he stands at ({:.0},{:.0})",
+                            records.set_down.state,
+                            self.centre,
+                            self.foot_line
+                        );
+                    }
                     // The chain closes on the state that opened it: the
                     // stand runs him from here, his balloon goes back to
                     // the world's picture, and nothing of the ride stays
@@ -3732,6 +3802,29 @@ impl Lion {
         // over)`. It decides two things below — whether nothing-held is
         // `[A_RIGHT_WUL]`, and where the x ends up.
         let arena = self.arena_claims_his_ride();
+        // THE LEVEL HANDS ITS OWN RIDE TO THE PLAYER AT ITS OWN LAVA. The
+        // west end of the ground the level's burning-element volcanoes
+        // stand on is a line the level drew itself — RAN.01's first
+        // `dngani_lawa` column is x=13 290, some 1 160 px before the arena
+        // plate — and from that line nothing-held asks `[A_RIGHT_WUL]`:
+        // the picture has one thing to look at, this balloon, and its four
+        // keys are the player's (the user, 2026-12-08: "before volcanos
+        // with lava segment autoscroll level should stop" and "camera still
+        // autoscroll on vulcanos with lava segment", the second of those
+        // refusing a first reading that ended only the VIEW's pace and left
+        // the balloon driven). CITED, NOT DROPPED: `[A_RIGHT_WUL]` and its
+        // `T=90` are the level's record and run unchanged for every key the
+        // player holds; what ends is the level asking them on his behalf.
+        if self.ride_auto
+            && let Some(line) = self.free_flight_from
+            && self.centre >= line
+        {
+            self.ride_auto = false;
+            log::info!(
+                "the level's own lava begins at x={line:.0}: its drive ends here — the picture stays on this \
+                 balloon and its four keys are the player's"
+            );
+        }
         // Short of the place the arena set down at, the ride is still
         // driven there by its own record's forward state; at it, the drive
         // answers `K_FWD` with nothing.
@@ -3879,9 +3972,12 @@ impl Lion {
     /// claim is on the x the arena owns, nothing else, and the descent
     /// stays `[A_START_LAD1]`'s own force (`ask_to_be_set_down`, then
     /// `ride_land`). A ride the lion called at a turned crown is not
-    /// claimed: the arena's claim is on the ride the level drove into it.
+    /// claimed: the arena's claim is on the ride the LEVEL opened into it —
+    /// asked of that, not of who is driving it, because the level may have
+    /// handed its own ride to the player on the way (`free_flight_from`,
+    /// `ride_fly`) and the ground it belongs to does not change.
     fn hold_his_ride_at_the_arena(&mut self) {
-        let (Some((begin, west)), true) = (self.arena_claims_his_ride(), self.ride_auto) else {
+        let (Some((begin, west)), true) = (self.arena_claims_his_ride(), self.ride_of_the_level) else {
             return;
         };
         if self.centre > begin {

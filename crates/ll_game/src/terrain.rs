@@ -302,6 +302,48 @@ impl Terrain {
             .min_by(|left, right| left.total_cmp(right))
     }
 
+    /// THE ARENA'S OWN GROUND IS NOT FENCED BY THE PICTURE ON IT. Takes
+    /// out of this terrain every wall that stands INSIDE the ground of one
+    /// of the level's own stage arenas — the plates its fight-writing bird
+    /// was seated on, the same polylines his circle and his ride are
+    /// bounded by — and returns what it took, in the order the level wrote
+    /// them. The user's sixteenth word asked it twice over (2026-12-08):
+    /// "bushes should be penetrable", at the lion stopped against a low
+    /// bush in the boss's arena, and then the shape of the answer in their
+    /// own words: "problem is only during boss fight, bush blocking lion,
+    /// mayby during fight disable solid foregraund, and only limiting
+    /// moving area".
+    ///
+    /// CITED, NOT DROPPED: RAN.01's `ran.blk` does write two barrier
+    /// records standing ON its arena plate — `14500,280,100` and
+    /// `14742,280,100`, each a standing body's height, at the two columns
+    /// where the level's first layer paints a low branching bush in front
+    /// of blue rock. As walls they cut the 500 px the level drew into
+    /// three walks of 50, 212 and 208 px, and the lion set down between
+    /// them never reaches the bird the fight is against. What bounds such a
+    /// fight instead is the plate's two ends, which the level itself drew
+    /// and the arena law already reads (`World::arena_plates`,
+    /// `lib::the_plate_the_levels_bird_waits_on`): the limits stay the
+    /// level's, and only the picture's faces go. Every other wall stands as
+    /// it did — the world's faces at x=-1 and x=28 880, and any face
+    /// outside an arena's ground.
+    pub fn take_walls_inside_arenas(&mut self, arena_plates: &[(f32, f32)]) -> Vec<Wall> {
+        let (kept, inside_his_arena) = self
+            .walls
+            .iter()
+            .cloned()
+            .partition(|wall| !arena_plates.iter().any(|(west, east)| wall.face >= *west && wall.face <= *east));
+        self.walls = kept;
+        inside_his_arena
+    }
+
+    /// The faces this terrain asks, in the order the level wrote them.
+    /// Said for the pins and the test view: a wall's face is what a body
+    /// is stopped at, so this is the question "what did the load build".
+    pub fn wall_faces(&self) -> impl Iterator<Item = f32> + '_ {
+        self.walls.iter().map(|wall| wall.face)
+    }
+
     /// The ground ABOVE `foot_line` in the column at `across` that stands nearest
     /// to it, no higher above than `depth`: the mirror of
     /// [`Terrain::surface_below`], asked by a body the level's own
@@ -463,9 +505,13 @@ mod tests {
     /// is painted at a seat of y=237 — a picture, not ground this engine
     /// asks — so the plate is the ground under it. Read the way the arena
     /// law reads it (`lib::answer_the_ground_the_levels_bird_waits_on`):
-    /// the ride is set down at x=14 532, the first place the plate's own
-    /// wall leaves free, and the line it may not cross back over is
-    /// x=14 450. What this engine adds is only the reading.
+    /// the ride is set down at the plate's own beginning, and the line it
+    /// may not cross back over is x=14 450. The two walls this file puts
+    /// ON the plate are read here because this is the terrain as the
+    /// records write it; what the load builds is one step less — those
+    /// two faces stand inside an arena's own ground and are left out
+    /// (`Terrain::take_walls_inside_arenas`), so the plate's ends are its
+    /// limits. What this engine adds is only the reading.
     #[test]
     fn the_plate_the_levels_own_bird_waits_on_names_where_the_ride_is_set_down() {
         let mut arena = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);

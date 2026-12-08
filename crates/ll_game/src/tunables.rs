@@ -932,9 +932,20 @@ mod tests {
         let sky = &layers["ran-01"];
         let names: Vec<&str> = sky.keys().map(String::as_str).collect();
         assert_eq!(names, ["ride_shell_energy"], "the `{}` section reaches one property", "ran-01");
+        // MEASURED on this level's own accepted route at the density the
+        // sixteenth word asked for (2026-12-08: "density of birds still
+        // seems be too low"), `ran-01-sky --seed 0` with its keys run out:
+        // 77 blows of the flock's authored 20 = 1 540, then 8 burns of the
+        // volcano's authored 33 = 264 — 1 804 from the opening to the
+        // lion's feet on the arena's plate, no life spent. The section
+        // states 2 400: that flight plus ~600, about twenty of the
+        // record's own blows, of room for a pilot who does not thread the
+        // flock and the eruption cycles as finely as the machine's script
+        // does. The birds' price is the record's and did not move; what
+        // the fuller sky costs is what had to be said here.
         assert_eq!(
             sky.get("ride_shell_energy"),
-            Some(&PropValue::F(1000.0)),
+            Some(&PropValue::F(2400.0)),
             "the sky's shell is the measured flight, with room"
         );
     }

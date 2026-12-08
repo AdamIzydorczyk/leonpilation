@@ -172,8 +172,12 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
     // carry is the member's own record — its art, states and `damage=`,
     // and its strip. Measured: with a 1 700 px picture, a
     // 150 px/s bird and waits drawn 4…12 s, six passes per strip put an
-    // on-screen average at ~3, the word's number, where five members
-    // could not.
+    // on-screen average at ~3 for a picture that WAITS — but the sky the
+    // words were written against is flown, and a picture carried at the
+    // level's own drive held 2.7 of them and was empty for 6.8% of the
+    // flight. Nine passes per strip hold it at 5.5 with 2.3% empty; the
+    // measurement and both readings are at
+    // `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`.
     let strip_size = |object: &ll_cook::manifest::PlacedObject| {
         level.manifest.objects.iter().filter(|other| other.kind == object.kind && other.bounds == object.bounds).count()
     };
@@ -227,10 +231,13 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
 
 /// How many birds of ITS OWN a generator's strip runs: the stream's size
 /// shared out over the members the level placed on that strip, rounded up
-/// to whole birds. RAN.01 writes two members on its west strip and three
-/// on its east, so each west member flies three times and each east
-/// member twice — six birds a strip either way, the tenth word's number,
-/// over a placement list that could not reach it (cited at `actors`).
+/// to whole birds — so the strip runs at least the stream's number and no
+/// member carries more than one bird more than an even split. RAN.01
+/// writes two members on its west strip and three on its east, so at
+/// `FLOCK_STREAM_SIZE` 9 each west member flies five times and each east
+/// member three: ten birds over the west strip, nine over the east, where
+/// the level placed five (cited at `actors`; the numbers are measured at
+/// `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`).
 pub(crate) fn birds_of_a_strip(members: usize, stream_size: f32) -> usize {
     (stream_size as usize).div_ceil(members.max(1))
 }
@@ -311,7 +318,10 @@ pub(crate) fn seat_the_levels_own_bird(
         // HIS STAGE IS FOUGHT OVER THE GROUND HIS LEVEL LAID UNDER HIM.
         // The walking ground under his stone — asked at the same reach this
         // function asks his stone at, and named by that polyline's own two
-        // ends — is the line his circle does not cross. It is the same
+        // ends — is the line his circle does not cross. What he holds in
+        // the air is measured from that ground's own line, which is the
+        // third thing this says him (`creatures::fight::BOSS_FLIGHT_LIFT_
+        // PX`). It is the same
         // record the arena law reads when it brings the level's ride down
         // onto it (`lib::answer_the_ground_the_levels_bird_waits_on`):
         // RAN.01's `ran.blk` plate at x=14 450…14 950, the ground its
@@ -322,10 +332,10 @@ pub(crate) fn seat_the_levels_own_bird(
         // arena is. His LEAVING states are not bounded by it — the way off
         // the arena is his record's own and ends out of the picture — and a
         // bird whose level lays no ground under his post keeps no bound.
-        if let Some((west, east, _)) =
+        if let Some((west, east, line)) =
             terrain.ground_extent_below(animal.centre, animal.foot_line, animal.foot_line + reach)
         {
-            animal.tell_of_his_stage_ground((west, east));
+            animal.tell_of_his_stage_ground((west, line, east));
         }
         // Said by name and post, because a level's boss has to say where
         // it is and what it waits for.
@@ -1137,13 +1147,23 @@ mod tests {
         for &strip in &strips {
             let members = birds_on(strip);
             let each = birds_of_a_strip(members, props.flock_stream_size);
-            assert_eq!(each * members, props.flock_stream_size as usize, "the strip runs its stream size");
+            // The stream size is the strip's, not the member's: a strip
+            // runs AT LEAST that many birds, and no member carries more
+            // than one bird more than an even split gives it. RAN.01's
+            // west strip (2 members) runs 10 and its east one (3) runs 9
+            // at a stream size of 9 — the odd member of the west pair
+            // flies the extra bird.
+            assert!(
+                (props.flock_stream_size as usize..props.flock_stream_size as usize + members)
+                    .contains(&(each * members)),
+                "the strip runs its stream size, with at most one bird to spare per member: {each} × {members}"
+            );
             assert!(each >= 2, "no bird of a thin strip is asked to fly alone twice over: {each}");
         }
         let total: usize = strips
             .iter()
             .map(|strip| birds_on(*strip) * birds_of_a_strip(birds_on(*strip), props.flock_stream_size))
             .sum();
-        assert_eq!(total, 12, "six per strip over the level's two strips, where it placed five");
+        assert_eq!(total, 19, "nine per strip over the level's two strips, where it placed five");
     }
 }

@@ -183,8 +183,14 @@ pub const FLOCK_BIRD_SPEED: f32 = 150.0;
 /// ~11.3 s of flight each and waits drawn 4…16 s, the stream carries
 /// roughly two to three birds in its sky at a time and enters one every
 /// ~3 s — an obstacle FIELD, not the sparse crossing the first reading
-/// measured (one every 4…6 s, mostly an empty sky between).
-pub const FLOCK_RETURN_SECONDS: f32 = 4.0;
+/// measured (one every 4…6 s, mostly an empty sky between). The floor
+/// came down to 2 s by the sixteenth word (2026-12-08: "density of birds
+/// still seems be too low"), with `FLOCK_STREAM_SIZE` and the span both
+/// moved: what those two numbers reach is measured at
+/// `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`,
+/// and the cost of the fuller sky is paid at the bird's own `damage=20`,
+/// which is why RAN.01's ride shell moved with it (`config/levels.ron`).
+pub const FLOCK_RETURN_SECONDS: f32 = 2.0;
 
 /// How much wider than `FLOCK_RETURN_SECONDS` that wait may be drawn:
 /// the random the user asked for ("randomly appears"). The draw is
@@ -195,8 +201,13 @@ pub const FLOCK_RETURN_SECONDS: f32 = 4.0;
 /// screen at once"): with `FLOCK_STREAM_SIZE` birds per generator strip
 /// and a 1 700 px picture closing on the ride at 240 px/s (~7.8 s in
 /// frame each pass), waits drawn 4…12 s put SIX passes in a cycle of
-/// ~15.8 s — an on-screen average of ~3, the number the word asked.
-pub const FLOCK_RETURN_RAND_SECONDS: f32 = 8.0;
+/// ~15.8 s — an on-screen average of ~3, the number the word asked. That
+/// band is still what a picture the level CARRIES sees, not what the word
+/// asked for: at those numbers a picture running at the ride's own drive
+/// was empty for 6.8% of the flight and held 2.7 of them on average; at
+/// 2…6 s it is empty for 2.3% and holds 5.5 (the measurement named on
+/// `FLOCK_RETURN_SECONDS`).
+pub const FLOCK_RETURN_RAND_SECONDS: f32 = 4.0;
 
 /// How many birds of its own the stream keeps running for each
 /// generator's strip. The tenth word asked for it by a number, not a
@@ -212,8 +223,14 @@ pub const FLOCK_RETURN_RAND_SECONDS: f32 = 8.0;
 /// saying WHERE birds appear and HOW OFTEN, not how many exist — so a
 /// count over it is this engine's to write, and the members' records
 /// (their art, states, `damage=` and strip) are what it
-/// duplicates.
-pub const FLOCK_STREAM_SIZE: f32 = 6.0;
+/// duplicates. Raised from six to nine by the sixteenth word: six birds
+/// a strip left a picture carried at the level's own drive holding 2.7 of
+/// them and empty for 6.8% of the flight, which is the sky the word
+/// called too thin; nine hold it at 5.5 with 2.3% empty, and the same
+/// flight meets 77 of them on the level's own opening route where it met
+/// 36 (`ran-01-sky`, and its number is the reason that level's shell is
+/// what `config/levels.ron` states).
+pub const FLOCK_STREAM_SIZE: f32 = 9.0;
 
 /// How far inside the picture's corners the eagle opens its hunt: the
 /// corner it is drawn at, inset in both directions (the user's picture
@@ -837,7 +854,7 @@ pub struct Creature {
     /// engine keeps: it is the level's own ground, and it is asked of his
     /// rising and circle states only, never of his leaving ones (the way
     /// off the arena is his record's own and ends out of the picture).
-    stage_ground: Option<(f32, f32)>,
+    stage_ground: Option<(f32, f32, f32)>,
 }
 
 /// What one record's three owned states read as: how long each runs,
@@ -1620,8 +1637,22 @@ impl Creature {
 
     /// Say what ground his level laid under his stone, and how far that
     /// ground reaches. See the field's own words.
-    pub(crate) fn tell_of_his_stage_ground(&mut self, ground: (f32, f32)) {
+    /// Says him the ground his stage is fought over: the two ends of that
+    /// polyline and its own line, `(west, line, east)`. The ends bound
+    /// where he may go; the line is what the height he holds in the air is
+    /// measured from.
+    pub(crate) fn tell_of_his_stage_ground(&mut self, ground: (f32, f32, f32)) {
         self.stage_ground = Some(ground);
+    }
+
+    /// The ground his level laid under his stone, as `tell_of_his_stage_-
+    /// ground` was told it: the two ends of that polyline. Asked at the
+    /// load by the wall reading that keeps such a plate free
+    /// (`Terrain::take_walls_inside_arenas`) — the same record the arena
+    /// law brings his ride down onto (`lib::the_plate_the_levels_bird_-
+    /// waits_on`).
+    pub(crate) fn his_stage_ground(&self) -> Option<(f32, f32, f32)> {
+        self.stage_ground
     }
 
     /// Whether this animal is in the level at all, given how far the view

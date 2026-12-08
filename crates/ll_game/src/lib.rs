@@ -882,6 +882,13 @@ impl Game {
         // in the middle of the lava volcanoes, the character should get
         // out of the balloon"). Asked before the animals are stepped, so
         // his fight runs this tick.
+        // …and where this level's own drive stops: the west end of the
+        // ground its lava-throwing volcanoes stand on, read at the load
+        // (`world::level_records`). Said every tick beside the arena for
+        // the same reason — a level's placements are not a thing the body
+        // carries — and from that line the view has one thing to look at:
+        // the balloon the player is steering.
+        lion.tell_of_his_free_flight(self.world.free_flight_from);
         answer_the_ground_the_levels_bird_waits_on(
             lion,
             &mut self.world.creatures,
@@ -1110,7 +1117,7 @@ impl Game {
                 // level's own end-guard bird asks before it is in its
                 // picture at all (`Creature::in_the_picture`).
                 view_left: self.world.camera.as_ref().map_or(0.0, |camera| camera.left),
-                painted_walls: &level.painted_ground.for_a_ride,
+                painted_walls: &self.world.ride_faces,
                 fight: self.world.fight.as_ref(),
                 active: &mut self.world.active_fight,
                 balloons: &mut self.world.balloons,
@@ -1965,9 +1972,14 @@ fn the_plate_the_levels_bird_waits_on(
         bird_foot_line,
         bird_foot_line + creatures[bird].surface_search_reach(),
     )?;
-    // The beginning of that plate, moved clear of the level's own walls —
-    // but never past the bird the arena belongs to.
-    let mut begin = plate_west;
+    // The beginning of that plate — its own west end, with a standing
+    // body's half so no body is set down hanging off the ground the level
+    // drew — moved clear of any of the level's own walls that still
+    // stands on it, and never past the bird the arena belongs to. The
+    // faces that stood INSIDE such a plate are not built at all
+    // (`Terrain::take_walls_inside_arenas`), so on RAN.01 this is the
+    // plate's own beginning, which is what the thirteenth word asked for.
+    let mut begin = plate_west + lion::BODY_HALF;
     if let Some(face) = terrain.first_wall_from(plate_west, plate_line - lion::BODY_TOP, plate_line)
         && face + lion::BODY_HALF < bird_centre
     {
@@ -2025,11 +2037,15 @@ fn the_plate_the_levels_bird_waits_on(
 /// platform", "lion shouldnt jump on the ground". Every one of those is
 /// answered off the same record — RAN.01's `ran.blk` puts the plate at
 /// x=14 450…14 950 at y=339, 500 px wide, its own bird at its middle —
-/// and none of them is a number this engine had to invent. Where the
-/// level's own walls stand on that plate, the place he is let out at
-/// moves to the first place they leave free, flush at the face
+/// and none of them is a number this engine had to invent. Where a wall
+/// of the level's own still stands on such a plate, the place he is let
+/// out at moves to the first place it leaves free, flush at the face
 /// (`Terrain::first_wall_from`, the same face `step_move` stops a body
 /// at): a body is never set down behind a wall it could not walk through.
+/// The wall records the level wrote INSIDE such a plate are not built at
+/// all — the arena's limits are its two ends, which is what the
+/// sixteenth word asked of the bushes in it (`Terrain::take_walls_inside_-
+/// arenas`, docs/engine-conventions.md).
 ///
 /// What happens at that place is two records' own words, and this engine
 /// only asks them there: the flight's own landing word
@@ -2083,8 +2099,8 @@ fn answer_the_ground_the_levels_bird_waits_on(
     {
         log::info!(
             "the level's own ground begins at ({plate_west:.0},{plate_line:.0}) and its own {kind} waits on \
-             that plate at ({bird_at:.0},{bird_feet:.0}): the ride is held at the line the level's own wall \
-             leaves free ({begin:.0}) and its own word lands him there",
+             that plate at ({bird_at:.0},{bird_feet:.0}): the ride is held at the beginning of that ground \
+             ({begin:.0}) and its own word lands him there",
             kind = kind_of(objects, src_index),
             bird_at = bird_centre,
             bird_feet = bird_foot_line,

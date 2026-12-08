@@ -220,10 +220,28 @@ impl SurpriseBox {
         arrived
     }
 
-    /// Use one pick up: the box spends a charge and starts its own
-    /// `A_WAIT`, which is the level's `time=` long.
+    /// Use a pick up: the box spends what it has and starts its own
+    /// `A_WAIT`, which is the level's `time=` long; when that pop has
+    /// played out, [`Self::tick`] ends the box.
+    ///
+    /// THE COLLECTED BOX IS A SPENT BOX. RAN.01 writes `count=2` on all
+    /// five of its boxes, so read literally each one stands ready for a
+    /// second meet 350 ms after the first — and the sixteenth word was
+    /// at exactly what that looks like on screen: "question marks/suprise
+    /// boxes should disappeard after collect" (2026-12-08). CITED, NOT
+    /// DROPPED: that `count=`, and the original's
+    /// `0x3e742: movl $-1,[obj+0xad]` — the box writing its own end when
+    /// its picks are out. What this engine moves is which pick is the
+    /// last one: the one the lion actually took. The second pick was
+    /// never reachable in play — one meet, one pick is already the law
+    /// ([`Self::arrives`], and the same word's earlier half) and a
+    /// level's route passes a box once — while the standing, still
+    /// turning box was reachable, and the player reads it as a box that
+    /// was never collected. The authored count is still read, still
+    /// logged at the load, and still what the difficulty word doubles: it
+    /// is the box's capacity, not a debt the level holds the player to.
     pub(crate) fn spend(&mut self, pop_seconds: f32) {
-        self.charges -= 1;
+        self.charges = 0;
         self.waiting = Some(pop_seconds);
     }
 
@@ -1022,21 +1040,26 @@ mod tests {
             box_turns.row()
         );
     }
-    /// The cycle the box's own record describes: `A_IDLE` answers the
-    /// meet signal `K_GEN1` with `A_WAIT`, `A_WAIT` ends at `time=350`
-    /// and goes back, and the pick verb spends one `count=` per meet and
-    /// kills the box (`-1` in its energy) when the last one goes.
+    /// The cycle the box's own record describes — `A_IDLE` answers the
+    /// meet signal `K_GEN1` with `A_WAIT`, and `A_WAIT` runs for the
+    /// level's own `time=350` — with the one part the sixteenth word
+    /// moved: the pick the lion took is the box's last, and when its pop
+    /// has played out the box is gone (`SurpriseBox::spend`; the user,
+    /// 2026-12-08: "question marks/suprise boxes should disappeard after
+    /// collect"). The record it cites is the same one the class writes:
+    /// `-1` in the box's own energy at the end of its picks.
     #[test]
-    fn a_box_uses_one_pick_at_a_time_and_ends_after_its_last() {
+    fn a_collected_box_pops_for_its_authored_time_and_then_ends() {
         let pop = 0.35;
         let mut box_ =
             SurpriseBox { src_index: 0, centre: 680.0, foot_line: 450.0, charges: 2, in_contact: false, waiting: None };
         box_.spend(pop);
         assert!(box_.popping(), "the meet starts its `A_WAIT`");
-        assert_eq!(box_.charges, 1, "…and one pick is spent, not both");
+        assert_eq!(box_.charges, 0, "…and the box is spent: what it hands over is one thing, not a queue");
         let mut steps = 0;
+        let mut ended = false;
         while box_.popping() {
-            assert!(!box_.tick(PHYS_DT), "a box with a charge left never ends mid-pop");
+            ended |= box_.tick(PHYS_DT);
             steps += 1;
         }
         assert_eq!(
@@ -1044,15 +1067,9 @@ mod tests {
             (pop / PHYS_DT).round() as u64,
             "…and the pop runs for the level's own 350 ms on the world's step"
         );
-        assert_eq!(box_.charges, 1, "so it is ready again with one pick in it");
-        box_.spend(pop);
-        let mut ended = false;
-        for _ in 0..(pop / PHYS_DT).round() as u64 + 1 {
-            ended |= box_.tick(PHYS_DT);
-        }
-        assert!(ended, "the last pick's pop ends with the box gone");
-        assert_eq!(box_.charges, 0, "and nothing is left in it to give");
-        assert!(!box_.tick(PHYS_DT), "an empty, finished box does nothing at all, however often he reaches it");
+        assert!(ended, "and the pop's last tick is the one the box ends on");
+        assert_eq!(box_.charges, 0, "with nothing left in it to give");
+        assert!(!box_.tick(PHYS_DT), "the end is said once, and an ended box does nothing at all");
     }
 
     /// ONE MEET, ONE PICK (the user, 2026-12-07: "surprise boxes seems
@@ -1061,8 +1078,9 @@ mod tests {
     /// pass — x=4 680, 7 680, 10 680 — because the class re-arms the box
     /// at its own `time=350 ms` and the balloon sits inside a 40 px box
     /// for longer than that. Here: a body that comes in, stays through
-    /// several pops, and leaves, is met once; and the box's second pick is
-    /// still there for the next pass.
+    /// several pops, and leaves, is met once — and after that meet the box
+    /// is gone, which is the other half of the same word's ask
+    /// (`SurpriseBox::spend`).
     #[test]
     fn a_box_picks_once_per_meet_and_not_once_per_pop() {
         let mut box_ =
@@ -1070,29 +1088,31 @@ mod tests {
         let pop = 0.35;
         let steps_of_a_second = (1.0 / PHYS_DT).round() as u64;
         let mut picks = 0;
-        fn spend_a_meet(touching: bool, box_: &mut SurpriseBox, pop: f32, picks: &mut u32) {
-            if box_.arrives(touching) {
+        let mut gone = false;
+        fn spend_a_meet(touching: bool, box_: &mut SurpriseBox, pop: f32, picks: &mut u32, gone: &mut bool) {
+            if box_.arrives(touching) && box_.charges > 0 {
                 box_.spend(pop);
                 *picks += 1;
             }
             while box_.popping() {
-                box_.tick(PHYS_DT);
+                *gone |= box_.tick(PHYS_DT);
             }
         }
         // In the box for two full seconds — longer than two of its own
         // 350 ms pops.
         for _ in 0..2 * steps_of_a_second {
-            spend_a_meet(true, &mut box_, pop, &mut picks);
+            spend_a_meet(true, &mut box_, pop, &mut picks, &mut gone);
         }
         assert_eq!(picks, 1, "one crossing of the box is one pick, however long it lasts");
-        assert_eq!(box_.charges, 1, "and the second pick is still in the box for the next pass");
-        // Out of it, and back in: that is a second meet, and it is paid.
+        assert!(gone, "…and that pick's pop is the box's last: it goes");
+        assert_eq!(box_.charges, 0, "and nothing stands there to be collected again");
+        // Out of it, and back in: a second meet would be a new crossing,
+        // and it finds a spent box.
         for _ in 0..steps_of_a_second {
-            spend_a_meet(false, &mut box_, pop, &mut picks);
+            spend_a_meet(false, &mut box_, pop, &mut picks, &mut gone);
         }
         assert_eq!(picks, 1, "leaving the box asks nothing of it");
-        spend_a_meet(true, &mut box_, pop, &mut picks);
-        assert_eq!(picks, 2, "coming back in after leaving IS a new meet, and the box still had a pick for it");
-        assert_eq!(box_.charges, 0, "…and that was the last one the level authored");
+        spend_a_meet(true, &mut box_, pop, &mut picks, &mut gone);
+        assert_eq!(picks, 1, "and a box that was collected gives nothing again, whatever `count=` it carried");
     }
 }

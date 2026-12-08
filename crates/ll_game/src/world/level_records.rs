@@ -472,6 +472,16 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     world.volcanoes = class.solid;
     world.lava = class.burning;
     world.volcano_smoke = class.smoke;
+    // THE LEVEL'S OWN LAVA IS WHERE ITS DRIVE STOPS. The west end of the
+    // ground its burning-element volcanoes stand on is a line the level
+    // itself drew — RAN.01's first `dngani_lawa` column is x=13 290, some
+    // 1 160 px before the arena plate the same level holds the ride at —
+    // and from that line the ride is the player's and the picture follows
+    // the balloon (`lion::Lion::ride_drive` carries the law and the words
+    // that asked it). A level that throws no lava drives its own sky end
+    // to end, as it always did.
+    world.free_flight_from =
+        world.lava.iter().map(|volcano| level.manifest.objects[volcano.object].pos.left as f32).min_by(f32::total_cmp);
     // Their animation belongs to the physics from here: a volcano is a state
     // chain with hand-offs (`AC_TIME`, `K_GEN1`), not a strip to loop, and
     // one clock has to answer for the picture and the body. So the animator
@@ -622,6 +632,9 @@ pub(super) fn build_the_ground_and_walls(world: &mut World, level: &LevelAssets)
     // lion answers by walking against the face (`A_ZABLOK(x)=
     // AC_BLOK`); they are the only walls this engine has.
     let walls = level_walls(level);
+    // The faces of this file that stand inside a stage arena's own ground
+    // are taken back out a little later, once that arena is known — see
+    // `free_the_ground_of_his_arena`.
     if log::log_enabled!(log::Level::Debug) && !walls.is_empty() {
         log::debug!(
             "the level's walls: {} records: {}",
@@ -650,6 +663,67 @@ pub(super) fn build_the_ground_and_walls(world: &mut World, level: &LevelAssets)
     // The same lines the physics uses, for the test view.
     world.ground_lines = ground;
     terrain
+}
+
+/// WHAT GROUND THIS LEVEL'S ARENAS ARE, and what stops fencing them in.
+/// Asked once the level's own bird is seated — `seat_the_levels_own_bird`
+/// is the one reader of the polyline he was placed over, and its two ends
+/// are the arena, so this step only repeats what that one read said
+/// (`Creature::his_stage_ground`) and holds it for the rest of the run
+/// (`World::arena_plates`: the ride's beginning and its back line, the
+/// line his circle does not cross, the walls that are not his arena's).
+/// Then BOTH kinds of the level's own records that stand INSIDE such a
+/// plate are taken out of what the run is asked against: its wall file's
+/// faces (`Terrain::take_walls_inside_arenas`) and the faces its painted
+/// first layer draws there, which are the foreground a ride is stopped by
+/// (`layer_art::PaintedGround::faces_outside_arenas`, kept in
+/// `World::ride_faces` for `combat::answer_the_painted_faces`). The user
+/// asked both in one sitting (2026-12-08: "bushes should be penetrable"
+/// and the shape of the answer in their own words — "mayby during fight
+/// disable solid foregraund, and only limiting moving area"); the plate's
+/// two ends are the arena's limits, and they are the level's ground
+/// records, which stay.
+///
+/// A run with `--no-creatures` has no bird seated and so no arena: the
+/// level's walls and its pictures then stand exactly as its records wrote
+/// them, which is what that flag says — the animals are out of this run —
+/// and is said here rather than by keeping a phantom arena alive.
+pub(super) fn free_the_ground_of_his_arena(
+    world: &mut World,
+    terrain: &mut Terrain,
+    painted: &crate::layer_art::PaintedGround,
+) {
+    world.arena_plates = world
+        .creatures
+        .iter()
+        .filter(|creature| creature.has_own_fight())
+        .filter_map(|creature| creature.his_stage_ground().map(|(west, _, east)| (west, east)))
+        .collect();
+    let (outside_his_arena, inside_his_pictures) = painted.faces_outside_arenas(&world.arena_plates);
+    world.ride_faces = outside_his_arena;
+    let inside_his_arena = terrain.take_walls_inside_arenas(&world.arena_plates);
+    if !inside_his_arena.is_empty() {
+        log::info!(
+            "the level's arena keeps its own ground free: {} of its wall records stand inside that ground and are \
+             not part of the arena: {}",
+            inside_his_arena.len(),
+            inside_his_arena
+                .iter()
+                .map(|wall| format!("x={} y={}..{}", wall.face, wall.top, wall.bottom))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
+    if !inside_his_pictures.is_empty() {
+        let (west, east) = inside_his_pictures
+            .iter()
+            .fold((f32::MAX, f32::MIN), |(west, east), face| (west.min(face[0]), east.max(face[2])));
+        log::info!(
+            "…and the picture on that ground is scenery, not a wall: {} of the level's first-layer faces stand on \
+             it (x={west:.0}..{east:.0}) and a ride is never stopped by them there",
+            inside_his_pictures.len()
+        );
+    }
 }
 
 /// The level's machinery, built from the placements' boxes so the physics

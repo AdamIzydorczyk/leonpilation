@@ -1214,9 +1214,11 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
     let objects = &level.manifest.objects;
     // Question-mark boxes: the level placed the box, authored what it
     // holds (`count=`, `effects=`) and authored the pop that follows a
-    // pick (`A_WAIT`, `time=350`) — see `SurpriseBox`. A pick spends one
-    // charge, and a box that still has one is ready again when its own
-    // `A_WAIT` has run out. What it hands over is drawn from the effects
+    // pick (`A_WAIT`, `time=350`) — see `SurpriseBox`. A collect spends
+    // the box: its own `A_WAIT` plays out and the box goes, which is the
+    // half the sixteenth word asked for ("question marks/suprise boxes
+    // should disappeard after collect", 2026-12-08). What it hands over
+    // is drawn from the effects
     // THIS level can honour — the game's instruction book calls it a
     // random effect — and a box that finds nothing the lion can take now
     // spends itself anyway and says so. The meet is the one every other
@@ -1224,14 +1226,10 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
     // the level placed (see the balloons above).
     for surprise in surprises {
         if surprise.tick(PHYS_DT) && !hidden.contains(&surprise.src_index) {
-            // The last pick's pop has played out: the original wrote
-            // `-1` into the box's own energy when it spent that charge,
+            // The pick's pop has played out: the original wrote
+            // `-1` into the box's own energy when its last pick went,
             // and an object with no energy is gone.
-            log::info!(
-                "the question-mark box at ({:.0},{:.0}) is out of picks and goes",
-                surprise.centre,
-                surprise.foot_line
-            );
+            log::info!("the question-mark box at ({:.0},{:.0}) is spent and goes", surprise.centre, surprise.foot_line);
             hidden.push(surprise.src_index);
         }
         // ONE MEET, ONE PICK: the pick answers the CROSSING, not the

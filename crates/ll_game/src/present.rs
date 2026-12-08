@@ -777,7 +777,19 @@ pub(crate) fn hud_sprites(
     // picture: the art is the ceiling, and this engine adds no crown art
     // of its own. A level whose belt places no crown part draws none,
     // whatever its records ask; ZARIA.01's belt names none.
-    if let Some(part) = belt_part(&["hud_crown"])
+    // THE CROWN PICTURE IS THE GOLD CROWN, asked by the two names the
+    // interface files spell it with. RAN.01's belt places BOTH: `hud_crown`
+    // at (30,30) — a 292×91 picture whose own pixels are green (85,255,128
+    // dominant) — and `hud_korona` at (80,30), the 296×93 gold crown with
+    // its two frames of jewels set and unset (254,212,0 dominant). This
+    // asked the first and the player was shown a green crown (the user,
+    // 2026-12-08: "crown is green not yellow", then, naming the art this
+    // repository already cooks: "it have cooked crown", at the cooked
+    // picture beside this level's own belt). The gold one is what the
+    // mid-screen crown is; a level that places no `hud_korona` — ZARIA.02,
+    // ENA2, KARA.07 — keeps the picture its own belt does place, and their
+    // gold and olive crowns are their own art, not this one's mistake.
+    if let Some(part) = belt_part(&["hud_korona", "hud_crown"])
         && crown_parts > 0
         && let Some(sheet) = level.manifest.sheets.iter().find(|share| share.name == part.sheet)
         && !sheet.frames.is_empty()

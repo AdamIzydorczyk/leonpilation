@@ -302,6 +302,29 @@ pub(crate) struct World {
     /// Living creatures (bounds + BY_X physics placements), in manifest
     /// order of `src_index`.
     pub(crate) creatures: Vec<Creature>,
+    /// The ground of every arena this level owns: the two ends of the
+    /// polyline its own fight-writing bird was seated on, read once at
+    /// the load beside him (`level_build::actors` asks the same
+    /// polyline for his circle). They are what bounds such a fight —
+    /// the level's own wall records standing INSIDE one are not built
+    /// (`Terrain::take_walls_inside_arenas`) and the faces its painted
+    /// first layer draws there never stand up to a ride
+    /// (`layer_art::PaintedGround::faces_outside_arenas`), because the
+    /// picture at such a place is the level's scenery, not the arena's
+    /// limit.
+    pub(crate) arena_plates: Vec<(f32, f32)>,
+    /// The line at which this level's own drive stops and the ride is the
+    /// player's: the west end of the ground the level's lava-throwing
+    /// volcanoes stand on (`level_records`, reading the `lawa` placements).
+    /// `None` where the level places no such band: it drives its whole sky.
+    pub(crate) free_flight_from: Option<f32>,
+    /// What the level's painted first layer lets a ride meet, once its
+    /// arenas have been read: `PaintedGround::for_a_ride` without the
+    /// faces standing inside an arena's own ground
+    /// (`level_records::free_the_ground_of_his_arena`). The fight state
+    /// asks THIS, not the layer's own list (`combat::
+    /// answer_the_painted_faces`).
+    pub(crate) ride_faces: Vec<crate::layer_art::Wall>,
     /// The volcano placements whose machine STANDS while it is quiet — the
     /// geysers and the rock of `level_build::the_volcanoes` — with what
     /// each rests at and whether its current eruption has burned anybody
@@ -509,6 +532,9 @@ impl World {
             object_anims: Vec::new(),
             object_owners: Vec::new(),
             creatures: Vec::new(),
+            arena_plates: Vec::new(),
+            free_flight_from: None,
+            ride_faces: Vec::new(),
             volcanoes: Vec::new(),
             lava: Vec::new(),
             volcano_smoke: Vec::new(),
@@ -667,13 +693,18 @@ impl World {
         level_records::read_the_lions_water_and_leaving(&mut wd, &level);
         level_records::read_the_levels_animals(&mut wd, args, &level);
         level_records::arm_the_levels_machines(&mut wd, args, &level);
-        let terrain = level_records::build_the_ground_and_walls(&mut wd, &level);
+        let mut terrain = level_records::build_the_ground_and_walls(&mut wd, &level);
         // THE LEVEL'S OWN BIRD, on his stone: asked with the ground built,
         // because the rock he sits is the level's own picture's to answer
         // (`level_build::seat_the_levels_own_bird`, the user, 2026-12-07:
         // "that model should sit on stone", "siting sep model is to low
         // should sit on rock not below").
         seat_the_levels_own_bird(&mut wd.creatures, &level.manifest, &level.painted_ground, &terrain);
+        // …and the ground he waits on keeps its own free walk: the wall
+        // records standing inside it are taken back out of the terrain
+        // (`level_records::free_the_ground_of_his_arena`, the user,
+        // 2026-12-08, at the lion stopped against a bush in that arena).
+        level_records::free_the_ground_of_his_arena(&mut wd, &mut terrain, &level.painted_ground);
         every_level::catch_the_buried_bodies(&mut wd, &terrain);
         level_records::build_the_levels_machinery(&mut wd, args, &level, &terrain);
         level_records::split_what_the_water_holds(&mut wd, &level);
