@@ -2340,9 +2340,10 @@ fn a_levels_own_bird_sits_its_stone_in_the_middle_of_its_volcanoes() {
     let air = crate::level_build::the_air_the_level_authors(&manifest);
     let build = |kind: &str| {
         let object = record(kind);
-        let index = manifest.objects.iter().position(|o| std::ptr::eq(o, object)).expect("the level placed it");
-        let run = object.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
-        let sheet = manifest.sheets.iter().find(|s| s.name == object.anims[run].sheet).expect("its art is baked");
+        let index = manifest.objects.iter().position(|other| std::ptr::eq(other, object)).expect("the level placed it");
+        let run_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run_index].sheet).expect("its art is baked");
         let rest = &sheet.frames[rest_frame(object)];
         Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air)
             .expect("the animal is an actor")
@@ -2442,11 +2443,12 @@ fn a_levels_own_bird_sits_its_stone_in_the_middle_of_its_volcanoes() {
 #[test]
 fn the_levels_own_bird_fights_the_fight_his_own_leaf_writes() {
     let manifest = ran();
-    let object = manifest.objects.iter().find(|o| o.kind == "SEP_RAN").expect("RAN.01 places its own bird");
+    let object = manifest.objects.iter().find(|object| object.kind == "SEP_RAN").expect("RAN.01 places its own bird");
     let build = || {
-        let index = manifest.objects.iter().position(|o| std::ptr::eq(o, object)).expect("the level placed it");
-        let run = object.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
-        let sheet = manifest.sheets.iter().find(|s| s.name == object.anims[run].sheet).expect("its art is baked");
+        let index = manifest.objects.iter().position(|other| std::ptr::eq(other, object)).expect("the level placed it");
+        let run_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run_index].sheet).expect("its art is baked");
         let rest = &sheet.frames[rest_frame(object)];
         let air = crate::level_build::the_air_the_level_authors(&manifest);
         Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air)
@@ -2598,10 +2600,11 @@ fn the_levels_own_bird_fights_the_fight_his_own_leaf_writes() {
 #[test]
 fn the_birds_stage_is_fought_over_the_ground_his_level_laid_under_him() {
     let manifest = ran();
-    let object = manifest.objects.iter().find(|o| o.kind == "SEP_RAN").expect("RAN.01 places its own bird");
-    let index = manifest.objects.iter().position(|o| std::ptr::eq(o, object)).expect("the level placed it");
-    let run = object.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
-    let sheet = manifest.sheets.iter().find(|s| s.name == object.anims[run].sheet).expect("its art is baked");
+    let object = manifest.objects.iter().find(|object| object.kind == "SEP_RAN").expect("RAN.01 places its own bird");
+    let index = manifest.objects.iter().position(|other| std::ptr::eq(other, object)).expect("the level placed it");
+    let run_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
+    let sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run_index].sheet).expect("its art is baked");
     let rest = &sheet.frames[rest_frame(object)];
     let air = crate::level_build::the_air_the_level_authors(&manifest);
     let props = Tunables::default();
