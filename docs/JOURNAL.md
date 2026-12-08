@@ -10,6 +10,40 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a twenty-third word at the same controls: the dive art follows the slope
+
+"movment are close to good, but still animations are wrong, for example
+eagle fly up with beak down". The movement laws of the last two words
+read right at the controls — and they exposed the ask's own mistake: the
+twenty-second word asked the swoop at the entry and the twenty-first's
+cycle clause kept the dive running along it, for BOTH corners. The
+`A_ATAK` rows are the orzel's beak-DOWN art (`gptak_ra_orzel1` cells
+4…9); on a bottom-corner pass the bird gained height to the balloon's
+line wearing a beak-down pose. Same decoupling, other direction.
+
+THE ASK MOVES TO THE WALK — the one place that knows which way the
+line runs from this bird. The dive rows are asked where the slope runs
+down (`lion.1 > foot_line`) and let go the moment it turns up; the
+climb is flown in the wing art — the record draws no beak-up state, and
+flapping while gaining height is the honest reading of it. The entry
+now only places the bird at its corner and arms the swoop. "Both down
+and up" (the tenth word) was and stays a movement law, never a demand
+to dive upward.
+
+Verified on the real sky keys before landing (temporary EAGLEDIVE/
+EAGLECLIMB probe): top-corner passes open their dive at the corner and
+run the rows down the diagonal; bottom-corner passes climb at
+y≈320→218 in wing art with no gesture asked. NO ARITHMETIC MOVED —
+the trajectories are bit-for-bit what the twenty-second word recorded;
+`./scripts/accept.sh check` and `./scripts/golden.sh check` pass
+against those existing records. Pinned by
+`creatures::tests::the_orzel_climbing_to_the_balloon_wears_its_flap_
+art_not_its_dive` and the dive test's walk-asks assertion; the entry
+tests now assert the entry asks NOTHING but the swoop. The laws are
+docs/engine-conventions.md §THE DIVE ART FOLLOWS THE SLOPE… and
+roadmap Pass U. Whether the up-pass now reads as a climb at the
+controls is the human half.
+
 ## 2026-12-08 — a twenty-second word at the same controls: the hunt waits off-screen and enters at its corner
 
 "orzel not came out of screen, its appears for moment animation is

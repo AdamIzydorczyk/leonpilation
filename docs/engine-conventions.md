@@ -740,13 +740,13 @@ the diagonal was flown in level-flight art, and the tilted frames —
 a mid-air stand. Dive art without motion, slope without dive art. The
 record chains its states the way the picture wants them:
 `A_RUN →K_GEN1→ A_ATAK →AC_BREAK_NEXT→ A_RUN1 →K_GEN1→ A_ATAK` — a dive
-PHASE, cycled. So the entry opens the gesture AT its corner (the
-stream's entry clause); the diagonal runs the `A_ATAK` rows — asked
-again each cycle while the pass is still descending
-(`run_attack_gesture`'s cycle clause), and the bird's westward flight
-never stands for them — and the level-off at the balloon's line
-(`EAGLE_LEVEL_AT`) is the `AC_BREAK_NEXT` release: from there the bird
-draws its flap frames to the strike. CITED, NOT DROPPED, twice: the
+PHASE, cycled. So the walk asks the gesture at the descending slope
+(the one place that knows which way the line runs); the diagonal holds
+the `A_ATAK` rows — asked again each cycle while the pass is still
+descending (`run_attack_gesture`'s cycle clause), and the bird's
+westward flight never stands for them — and the level-off at the
+balloon's line (`EAGLE_LEVEL_AT`) is the `AC_BREAK_NEXT` release: from
+there the bird draws its flap frames to the strike. CITED, NOT DROPPED, twice: the
 `attack_dist=150` ask every member of `ptaki.des` writes does not open a
 mid-air pose in the middle of a pass — a generator eagle's gesture IS its
 pass, opened at the corner and released at the line — and the rows' own
@@ -769,14 +769,33 @@ its walk, which is the animation and the motion of the word's second
 half. So: the eagle waits `right + body`, wholly clear of the edge,
 like every other bird of the stream (the eighth word's "never a bird
 standing visibly" law, which this had quietly broken); when the wait
-runs out the stream PLACES it at its corner, opens the swoop and the
-`A_ATAK` there — entry, not draw, asks the gesture, because the draw
-can be seconds away; and the re-arm branch asks the same question the
+runs out the stream PLACES it at its corner and opens the swoop there —
+entry, not draw, because the draw can be seconds away (the `A_ATAK`
+ask itself moved to the walk with the twenty-third word, below); the
+re-arm branch asks the same question the
 draw branch asks — `eagle_hunt` answers `draw_the_eagles_pass`. The
 tenth word's "seen from its first frame" now means exactly that: the
 first frame is the corner, and nothing before it is on screen. (Pinned
 by the corner test's pumped wait and
 `creatures::tests::a_beaten_eagle_comes_back_to_its_hunt`.)
+
+THE DIVE ART FOLLOWS THE SLOPE — DOWN WEARS `A_ATAK`, UP WINGS
+("movment are close to good, but still animations are wrong, for
+example eagle fly up with beak down", 2026-12-08, the twenty-third
+word). The twenty-second word armed the swoop at the entry and the
+twenty-first's cycle clause kept asking the dive along it — for BOTH
+corners. But the `A_ATAK` rows are the orzel's beak-DOWN art: on the
+bottom-corner pass the bird gained height to the balloon's line wearing
+a beak-down pose, the same picture/body mismatch in the other direction.
+So the ask belongs to the walk, which is the one that knows the slope:
+the dive rows are asked where `lion.1 > foot_line` — the descending
+diagonal — and let go the moment the slope turns up; the climb is flown
+in the WING art (`A_RUN`'s flap frames: the record draws no beak-up
+state, and flapping while gaining height is the honest reading of it).
+“Both down and up” (the tenth word) stands as what it always was, a
+movement law — never a demand to dive upward. (Pinned by
+`creatures::tests::the_orzel_climbing_to_the_balloon_wears_its_flap_-
+art_not_its_dive` and the dive test's walk-asks assertion.)
 
 THE LEVEL'S OWN BIRD SITS ITS STONE IN THE MIDDLE OF ITS LEVEL'S
 VOLCANOES. A bird of the `SEP` class that no generator authored a strip

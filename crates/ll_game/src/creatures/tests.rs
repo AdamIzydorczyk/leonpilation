@@ -1532,7 +1532,8 @@ fn the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_levels_at_the_ball
     // parked out of the picture's right edge — never the bird standing
     // visibly at its corner (the twenty-second word, 2026-12-08: "its
     // appears for moment animation is executed in place") — and the
-    // hunt, its swoop and its dive rows are all asked at the entry.
+    // hunt, its swoop and its dive rows are all asked at the entry;
+    // the dive is now the walk's, by slope (the twenty-third word).
     let (top, bottom) = (0.0_f32, 960.0_f32);
     let mut draw = creatures::FlockDraw::new(Some(7));
     let mut from_top = 0;
@@ -1560,15 +1561,13 @@ fn the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_levels_at_the_ball
         }
         let bird = &only[0];
         assert!(entered, "every drawn wait ends");
-        assert!(bird.eagle_swooping, "the entry opens the swoop");
+        assert!(bird.eagle_swooping, "the entry at the corner arms the swoop");
         assert!(
-            bird.attacking && bird.attack_timer == bird.attack_len,
-            "and opens it AS its `A_ATAK` gesture, at the corner — the \
-             dive art and the descent are one thing (the twenty-first \
-             word): attacking={} timer={:.3} len={:.3}",
+            !bird.attacking,
+            "and the dive is the walk's to ask, by slope — not the entry's \
+             (the twenty-third word: beak-down rows belong to the descent \
+             alone), got attacking={}",
             bird.attacking,
-            bird.attack_timer,
-            bird.attack_len,
         );
         assert!(
             bird.foot_line == top + 40.0 || bird.foot_line == bottom - 40.0,
@@ -1630,8 +1629,8 @@ fn the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_levels_at_the_ball
 /// strange, try to adapt movement to animation"): its record chains
 /// `A_RUN →K_GEN1→ A_ATAK →AC_BREAK_NEXT→ A_RUN1` — a dive PHASE,
 /// cycled, and the picture only reads honestly while the bird wearing
-/// the dive art is actually descending. The pass opens the gesture at
-/// its corner; the diagonal runs the rows; the level-off at the
+/// the dive art is actually descending. The walk asks the rows when the
+/// slope runs down; the diagonal holds them; the level-off at the
 /// balloon's line is the `AC_BREAK_NEXT` release.
 #[test]
 fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
@@ -1644,7 +1643,7 @@ fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
     // The pass is drawn THROUGH the flow — this test never opens the
     // gesture by hand, and a test that never asks it must still see it.
     // The wait is parked out of the picture; the test ends it and asks
-    // the flow once more, which is the entry: corner, swoop, dive rows.
+    // the flow once more, which is the entry: the corner and the swoop.
     creatures::keep_the_flock_in_the_view(
         &mut only,
         (10_000.0, 11_700.0, 0.0, 960.0),
@@ -1665,11 +1664,21 @@ fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
     );
     let mut bird = only.pop().expect("…");
     assert!(
+        bird.eagle_swooping && !bird.attacking,
+        "the entry at the corner arms the swoop and asks nothing else — the \
+         dive is the walk's to ask, by slope (the twenty-third word): \
+         wait={:.3} centre={:.0} atk={} len={:.3}",
+        bird.flock_wait,
+        bird.centre,
         bird.attacking,
-        "the entry at the corner opens its dive with it: wait={:.3} centre={:.0} swoop={} len={:.3} at={:.3}",
-        bird.flock_wait, bird.centre, bird.eagle_swooping, bird.attack_len, bird.attack_timer,
+        bird.attack_len,
     );
-    let from_top = bird.eagle_from_top;
+    // Force the descending line — what this test pins is the walk's
+    // rule, and the walk reads the SLOPE, not the corner the draw
+    // chose. (Both corners being drawn is the corner test's business.)
+    bird.centre = 11_660.0;
+    bird.flock_line = 40.0;
+    bird.foot_line = 40.0;
     let balloon = (10_900.0, 500.0);
     let mut descending = 0;
     for _ in 0..2_000 {
@@ -1677,17 +1686,14 @@ fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
         bird.step(PHYS_DT, &terrain, balloon, LionStance::Airborne, 1_000.0);
         if bird.eagle_swooping {
             descending += 1;
+            assert!(bird.attacking, "the descending slope asks the dive rows, and the walk asks them");
             assert!(bird.attack_timer > 0.0, "the cycle never stands down mid-diagonal");
             assert_eq!(
                 bird.active_anim(),
                 bird.atk_anim.expect("the record's `A_ATAK`"),
                 "the descending bird wears the dive rows on every one of those ticks"
             );
-            if from_top {
-                assert!(bird.foot_line > before, "down to the balloon's line");
-            } else {
-                assert!(bird.foot_line < before, "or up to it — the corner is drawn both ways, the tenth word");
-            }
+            assert!(bird.foot_line > before, "down to the balloon's line");
         }
     }
     assert!(
@@ -1704,6 +1710,47 @@ fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
         assert!(!bird.attacking, "a level-flying orzel does not pose in the air at a body it passes");
         assert_eq!(bird.active_anim(), bird.run_anim, "and keeps drawing its level flight");
     }
+}
+
+/// THE ORZEL CLIMBING TO THE BALLOON'S LINE WEARS ITS WING ART, NEVER
+/// THE DIVE (the twenty-third word, 2026-12-08: "still animations are
+/// wrong, for example eagle fly up with beak down"). The `A_ATAK` rows
+/// are beak-DOWN art — `gptak_ra_orzel1` cells 4…9 — so they belong to
+/// the descending slope and not to every slope. The record writes no
+/// beak-up state, and a bird gaining height in its flap art is the
+/// honest reading of it; the tenth word's “both down and up” stays a
+/// movement law, never a demand to dive upward.
+#[test]
+fn the_orzel_climbing_to_the_balloon_wears_its_flap_art_not_its_dive() {
+    let object = eagle_bird();
+    let terrain = flat();
+    let props = Tunables::default();
+    let mut bird = Creature::from_placed(0, &object, FRAME, props, None).expect("the eagle is an actor");
+    bird.authored_bounds = None;
+    // The climbing line: below the balloon. As in the dive test, what is
+    // pinned here is the walk's rule — the draw's corner is the corner
+    // test's business.
+    bird.centre = 11_660.0;
+    bird.flock_line = 920.0;
+    bird.foot_line = 920.0;
+    bird.eagle_swooping = true;
+    bird.speed_across = -props.flock_bird_speed;
+    let balloon = (10_900.0, 500.0);
+    let mut climbing = 0;
+    for _ in 0..1_000 {
+        let before = bird.foot_line;
+        bird.step(PHYS_DT, &terrain, balloon, LionStance::Airborne, 1_000.0);
+        if bird.eagle_swooping {
+            climbing += 1;
+            assert!(!bird.attacking, "the climb never asks the beak-down dive rows");
+            assert_eq!(bird.active_anim(), bird.run_anim, "the climbing bird wears its wing art");
+            assert!(bird.foot_line < before, "and it really gains height to the balloon's line");
+        } else {
+            assert!(!bird.attacking, "and level from there, still in its wing art");
+        }
+    }
+    assert!(climbing as f32 * PHYS_DT > 2.0, "the climb is a leg of the pass, not a twitch: {climbing} ticks");
+    assert!((bird.foot_line - balloon.1).abs() <= 12.0, "the climb reaches the balloon's line: {}", bird.foot_line);
 }
 /// 2026-12-07: "after crown before stage with colorfoul lava birds
 /// should stop appears"). The level had already written this and did not
@@ -1934,8 +1981,8 @@ fn a_beaten_eagle_comes_back_to_its_hunt() {
     assert!(entered, "the stream wound it back in and its wait ran out");
     let bird = &flock[0];
     assert!(
-        bird.eagle_swooping && bird.attacking,
-        "what the stream re-arms it to is its hunt, opened at the corner — not a level pass"
+        bird.eagle_swooping && !bird.attacking,
+        "what the stream re-arms it to is its hunt, armed at the corner — not a level pass"
     );
     assert!(bird.foot_line == 40.0 || bird.foot_line == 920.0, "at a corner of the picture: {}", bird.foot_line);
 }
