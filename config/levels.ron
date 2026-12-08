@@ -16,22 +16,27 @@
 // shared rhythm and none of them east of its own strip line x=12 250;
 // past the first crown the volcano columns cost one authored 33 per
 // eruption. MEASURED on this level's own accepted route, at the shipped
-// density and the level's own drive (`ran-01-sky`, `--seed 0`): 77 blows
-// of the authored 20 — 1 540 — then eight burns of that 33 across the
-// band to the arena — 264 more: 1 804 from the opening to the lion's
-// feet on the arena's plate, with no life spent. The global shell is 100
+// density and the level's own drive (`ran-01-sky`, `--seed 0`): 43 blows
+// of the flock — 16 at the west members' authored 20 and 27 at the east
+// members' authored 15, 725 — then eight burns of that 33 across the
+// band to the arena — 264 more: 989 from the opening to the lion's
+// feet on the arena's plate, the shell standing at 1 411 there, with no
+// life spent. The global shell is 100
 // (`lion::RIDE_SHELL_ENERGY`), so a first stage flown at the level's own
 // pace costs many times its shell, and an empty shell before that crown
 // sends the ride back to the level's opening.
-// This level's ride therefore carries 2 400: the measured flight — 66 of
-// the flock's blows at 20 and 8 eruptions at 33, 1 584, the shell
-// standing at 816 where the route is bounded — plus ~800 of room, forty
-// of the record's own blows, for a pilot who does not thread the flock
-// and the eruption cycles as finely as the machine's script does. It was 1 000 before the sixteenth word asked the
-// flock's density higher (2026-12-08: "density of birds still seems be
-// too low"); the birds' price is the record's and did not move, so what
-// the fuller sky costs had to be said here, at the one place this engine
-// owns the number. `creatures::tests::a_strip_of_the_flock_keeps_the_-
+// This level's ride therefore carries 2 400: the measured flight — 43 of
+// the flock's blows at their records' 20 and 15 and 8 eruptions at 33,
+// 989 — leaves the shell standing at 1 411 where the route is bounded,
+// and about 1 400 of room, near a thousand of the record's own blows,
+// for a pilot who does not thread the flock and the eruption cycles as
+// finely as the machine's script does. It was raised to 2 400 by the
+// sixteenth word's fuller sky (2026-12-08: "density of birds still seems
+// be too low") and the twentieth word's thinner one (2026-12-08: "now
+// there is to many birds after fix") did not bring it back down: the
+// birds' prices are the records' and the room is the pilot's; a number
+// that only ever moves with the machine's own routes is not a decision.
+// `creatures::tests::a_strip_of_the_flock_keeps_the_-
 // picture_it_crosses_busy` is where that density is measured, and
 // `tunables::the_shipped_files_are_the_codes_own_numbers` pins this
 // section to one property.

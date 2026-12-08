@@ -165,6 +165,7 @@ pub struct Tunables {
     pub flock_return_seconds: f32,
     pub flock_return_rand_seconds: f32,
     pub flock_stream_size: f32,
+    pub flock_edge_buffer_px: f32,
     // The boss fight the level's own bird writes (creatures.rs, the
     // eleventh word on RAN.01 — two stated answers to gaps his record
     // leaves, the arena line his crown stands inside, and how far below
@@ -264,6 +265,7 @@ impl Default for Tunables {
             flock_return_seconds: creatures::FLOCK_RETURN_SECONDS,
             flock_stream_size: creatures::FLOCK_STREAM_SIZE,
             flock_return_rand_seconds: creatures::FLOCK_RETURN_RAND_SECONDS,
+            flock_edge_buffer_px: creatures::FLOCK_EDGE_BUFFER_PX,
             boss_fight_seconds: creatures::BOSS_FIGHT_SECONDS,
             boss_bomb_seconds: creatures::BOSS_BOMB_SECONDS,
             boss_arena_px: creatures::BOSS_ARENA_PX,
@@ -324,6 +326,7 @@ static TABLE: &[(&str, char)] = &[
     ("flock_line_spread", 'f'),
     ("flock_notice_px", 'f'),
     ("flock_return_rand_seconds", 'f'),
+    ("flock_edge_buffer_px", 'f'),
     ("flock_return_seconds", 'f'),
     ("flock_stream_size", 'f'),
     ("fling_drift_across", 'f'),
@@ -387,6 +390,11 @@ static TABLE: &[(&str, char)] = &[
 #[cfg(test)] // the register is read by the coverage test; the code
 // itself tunes nothing it lists.
 static EXCEPTIONS: &[(&str, &str)] = &[
+    // The air two birds of one strip keep at the entry: arithmetic on
+    // the bodies the game already states (their half-widths) and the
+    // shared speed that holds the gap; the user asked the shape ("birds
+    // shouldnt overlap", 2026-12-08), not a number (creatures.rs).
+    ("creatures.FLOCK_ENTRY_CLEAR_PX", "entry air beyond the two bodies — the no-overlap shape, not a pace"),
     // The clock and what hangs off it: the physics tick is the only
     // clock and it is law, not a knob (docs/engine-conventions.md).
     ("lion.PHYS_DT", "the fixed physics step — the determinism law itself"),
@@ -694,6 +702,7 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "flock_line_spread") => props.flock_line_spread = value.as_f32(),
         ('f', "flock_notice_px") => props.flock_notice_px = value.as_f32(),
         ('f', "flock_return_rand_seconds") => props.flock_return_rand_seconds = value.as_f32(),
+        ('f', "flock_edge_buffer_px") => props.flock_edge_buffer_px = value.as_f32(),
         ('f', "flock_return_seconds") => props.flock_return_seconds = value.as_f32(),
         ('f', "flock_stream_size") => props.flock_stream_size = value.as_f32(),
         ('f', "fling_drift_across") => props.fling_drift_across = value.as_f32(),
@@ -1013,6 +1022,7 @@ mod tests {
                         "flock_line_spread" => props.flock_line_spread,
                         "flock_notice_px" => props.flock_notice_px,
                         "flock_return_rand_seconds" => props.flock_return_rand_seconds,
+                        "flock_edge_buffer_px" => props.flock_edge_buffer_px,
                         "flock_return_seconds" => props.flock_return_seconds,
                         "flock_stream_size" => props.flock_stream_size,
                         "fling_drift_across" => props.fling_drift_across,

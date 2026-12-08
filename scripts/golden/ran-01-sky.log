@@ -18,200 +18,140 @@ the level's own sep_ran at (14800,230) writes a fight of its own: 10 states, the
 the level's own sep_ran sits his stone at (14800,237): the rock its own picture draws at that column, in the middle of its level's volcanoes
 the level's arena keeps its own ground free: 2 of its wall records stand inside that ground and are not part of the arena: x=14500 y=280..380, x=14742 y=280..380
 …and the picture on that ground is scenery, not a wall: 64 of the level's first-layer faces stand on it (x=14438..14942) and a ride is never stopped by them there
-creatures alive: 204, waiting in the water: 0, gadgets armed: 0, lake: none, waterfalls: 0, boulders on the cliff: 0
+creatures alive: 195, waiting in the water: 0, gadgets armed: 0, lake: none, waterfalls: 0, boulders on the cliff: 0
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
-the balloon ends the gptak_ra at (511,212): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (511,212): shell 2380
-the balloon ends the gptak_ra at (656,217): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (656,217): shell 2360
-the balloon ends the gptak_ra at (1004,197): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1004,197): shell 2340
-the balloon ends the gptak_ra at (1106,142): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1106,142): shell 2320
-the balloon ends the gptak_ra at (1180,186): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1180,186): shell 2300
-the balloon ends the gptak_ra at (1188,152): its own record answers being met with its death
-the balloon ends the gptak_ra at (1273,161): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1273,161): shell 2280
-the balloon ends the gptak_ra at (1390,141): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1390,141): shell 2260
-the balloon ends the gptak_ra at (1617,166): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1617,166): shell 2240
-the balloon ends the gptak_ra at (1728,173): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1728,173): shell 2220
-the balloon ends the gptak_ra at (1813,208): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1813,208): shell 2200
-the balloon ends the gptak_ra at (2028,201): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2028,201): shell 2180
-the balloon ends the gptak_ra at (2073,134): its own record answers being met with its death
-the balloon ends the gptak_ra at (2147,129): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2147,129): shell 2160
-the balloon ends the gptak_ra at (2124,220): its own record answers being met with its death
-the balloon ends the gptak_ra at (2223,166): its own record answers being met with its death
-the balloon ends the gptak_ra at (2370,131): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2370,131): shell 2140
-the balloon ends the gptak_ra at (2443,225): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2443,225): shell 2120
-the balloon ends the gptak_ra at (2542,185): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2542,185): shell 2100
-the balloon ends the gptak_ra at (2673,192): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2673,192): shell 2080
-the balloon ends the gptak_ra at (2779,131): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2779,131): shell 2060
-the balloon ends the gptak_ra at (2836,193): its own record answers being met with its death
-the balloon ends the gptak_ra at (3012,243): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3012,243): shell 2040
-the balloon ends the gptak_ra at (3292,186): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3292,186): shell 2020
-the balloon ends the gptak_ra at (3334,152): its own record answers being met with its death
-the balloon ends the gptak_ra at (3433,136): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3433,136): shell 2000
-the balloon ends the gptak_ra at (3468,151): its own record answers being met with its death
-the balloon ends the gptak_ra at (3582,117): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3582,117): shell 1980
-the balloon ends the gptak_ra at (3756,197): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3756,197): shell 1960
-the balloon ends the gptak_ra at (3801,175): its own record answers being met with its death
-the balloon ends the gptak_ra at (3964,130): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3964,130): shell 1940
-the balloon ends the gptak_ra at (4001,236): its own record answers being met with its death
-the balloon ends the gptak_ra at (4096,196): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4096,196): shell 1920
-the balloon ends the gptak_ra at (4272,224): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4272,224): shell 1900
-the balloon ends the gptak_ra at (4360,185): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4360,185): shell 1880
-the balloon ends the gptak_ra at (4520,233): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4520,233): shell 1860
+the balloon ends the gptak_ra at (639,215): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (639,215): shell 2385
+the balloon ends the gptak_ra at (775,360): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (775,360): shell 2370
+the balloon ends the gptak_ra at (846,360): its own record answers being met with its death
+the balloon ends the gptak_ra at (1336,334): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (1336,334): shell 2355
+the balloon ends the gptak_ra at (1638,204): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (1638,204): shell 2340
+the balloon ends the gptak_ra at (1782,142): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (1782,142): shell 2320
+the balloon ends the gptak_ra at (1855,161): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (1855,161): shell 2300
+the balloon ends the gptak_ra at (2120,308): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (2120,308): shell 2285
+the balloon ends the gptak_ra at (2292,150): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (2292,150): shell 2265
+the balloon ends the gptak_ra at (2593,360): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (2593,360): shell 2250
+the balloon ends the gptak_ra at (2569,244): its own record answers being met with its death
+the balloon ends the gptak_ra at (2820,210): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (2820,210): shell 2235
+the balloon ends the gptak_ra at (2917,261): its own record answers being met with its death
+the balloon ends the gptak_ra at (3256,171): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (3256,171): shell 2215
+the balloon ends the gptak_ra at (3382,360): its own record answers being met with its death
+the balloon ends the gptak_ra at (3471,330): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (3471,330): shell 2200
+the balloon ends the gptak_ra at (3878,201): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (3878,201): shell 2180
+the balloon ends the gptak_ra at (3972,213): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (3972,213): shell 2165
+the balloon ends the gptak_ra at (4004,127): its own record answers being met with its death
+the balloon ends the gptak_ra at (4159,342): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (4159,342): shell 2150
+the balloon ends the gptak_ra at (4187,288): its own record answers being met with its death
+the balloon ends the gptak_ra at (4547,131): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (4547,131): shell 2130
+the balloon ends the gptak_ra at (4673,345): its own record answers being met with its death
 the question-mark box at (4680,220) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
-the balloon ends the gptak_ra at (4698,199): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4698,199): shell 1840
 the question-mark box at (4680,220) is spent and goes
-the balloon ends the gptak_ra at (4778,169): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4778,169): shell 1820
-the balloon ends the gptak_ra at (4808,125): its own record answers being met with its death
-the balloon ends the gptak_ra at (4871,223): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4871,223): shell 1800
-the balloon ends the gptak_ra at (5055,193): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5055,193): shell 1780
-the balloon ends the gptak_ra at (5204,122): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5204,122): shell 1760
+the balloon ends the gptak_ra at (4734,185): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (4734,185): shell 2110
+the balloon ends the gptak_ra at (5263,133): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (5263,133): shell 2090
 the lion is no longer under inverted controls
-the balloon ends the gptak_ra at (5334,143): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5334,143): shell 1740
-the balloon ends the gptak_ra at (5397,199): its own record answers being met with its death
-the balloon ends the gptak_ra at (5538,225): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5538,225): shell 1720
-the balloon ends the gptak_ra at (5589,152): its own record answers being met with its death
-the balloon ends the gptak_ra at (5846,118): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5846,118): shell 1700
-the balloon ends the gptak_ra at (5880,133): its own record answers being met with its death
-the balloon ends the gptak_ra at (5919,226): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5919,226): shell 1680
-the balloon ends the gptak_ra at (6028,202): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6028,202): shell 1660
-the balloon ends the gptak_ra at (6055,172): its own record answers being met with its death
-the balloon ends the gptak_ra at (6062,201): its own record answers being met with its death
-the balloon ends the gptak_ra at (6126,203): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6126,203): shell 1640
-the balloon ends the gptak_ra at (6189,221): its own record answers being met with its death
-the balloon ends the gptak_ra at (6492,165): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6492,165): shell 1620
-the balloon ends the gptak_ra at (6523,238): its own record answers being met with its death
-the balloon ends the gptak_ra at (6696,168): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6696,168): shell 1600
-the balloon ends the gptak_ra at (6744,202): its own record answers being met with its death
-the balloon ends the gptak_ra at (6753,148): its own record answers being met with its death
-the balloon ends the gptak_ra at (6960,243): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6960,243): shell 1580
-the balloon ends the gptak_ra at (7045,234): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (7045,234): shell 1560
-the balloon ends the gptak_ra at (7428,158): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (7428,158): shell 1540
-the balloon ends the gptak_ra at (7498,168): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (7498,168): shell 1520
-the balloon ends the gptak_ra at (7534,164): its own record answers being met with its death
+the balloon ends the gptak_ra at (5259,360): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (5259,360): shell 2075
+the balloon ends the gptak_ra at (5683,210): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (5683,210): shell 2060
+the balloon ends the gptak_ra at (5836,313): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (5836,313): shell 2045
+the balloon ends the gptak_ra at (6061,360): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (6061,360): shell 2030
+the balloon ends the gptak_ra at (5893,243): its own record answers being met with its death
+the balloon ends the gptak_ra at (6645,274): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (6645,274): shell 2015
+the balloon ends the gptak_ra at (6564,136): its own record answers being met with its death
+the balloon ends the gptak_ra at (6657,273): its own record answers being met with its death
+the balloon ends the gptak_ra at (6887,203): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (6887,203): shell 2000
+the balloon ends the gptak_ra at (7291,204): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (7291,204): shell 1985
+the balloon ends the gptak_ra at (7387,360): its own record answers being met with its death
+the balloon ends the gptak_ra at (7454,295): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (7454,295): shell 1970
+the balloon ends the gptak_ra at (7354,114): its own record answers being met with its death
 the question-mark box at (7680,150) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (7680,150) is spent and goes
-the balloon ends the gptak_ra at (7880,208): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (7880,208): shell 1500
-the balloon ends the gptak_ra at (7937,143): its own record answers being met with its death
-the balloon ends the gptak_ra at (8083,207): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (8083,207): shell 1480
-the balloon ends the gptak_ra at (8113,130): its own record answers being met with its death
+the balloon ends the gptak_ra at (7856,132): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (7856,132): shell 1950
+the balloon ends the gptak_ra at (8000,205): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (8000,205): shell 1935
+the balloon ends the gptak_ra at (8074,209): its own record answers being met with its death
+the balloon ends the gptak_ra at (8212,233): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (8212,233): shell 1920
 the lion is no longer under inverted controls
-the balloon ends the gptak_ra at (8790,221): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (8790,221): shell 1460
-the balloon ends the gptak_ra at (8841,158): its own record answers being met with its death
-the balloon ends the gptak_ra at (8860,146): its own record answers being met with its death
-the balloon ends the gptak_ra at (8878,206): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (8878,206): shell 1440
-the balloon ends the gptak_ra at (9012,164): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9012,164): shell 1420
-the balloon ends the gptak_ra at (9038,120): its own record answers being met with its death
-the balloon ends the gptak_ra at (9198,217): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9198,217): shell 1400
-the balloon ends the gptak_ra at (9224,190): its own record answers being met with its death
-the balloon ends the gptak_ra at (9327,236): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9327,236): shell 1380
-the balloon ends the gptak_ra at (9521,134): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9521,134): shell 1360
-the balloon ends the gptak_ra at (9581,137): its own record answers being met with its death
-the balloon ends the gptak_ra at (9744,235): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9744,235): shell 1340
-the balloon ends the gptak_ra at (9827,224): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9827,224): shell 1320
-the balloon ends the gptak_ra at (9838,217): its own record answers being met with its death
-the balloon ends the gptak_ra at (9956,207): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9956,207): shell 1300
-the balloon ends the gptak_ra at (10341,212): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (10341,212): shell 1280
-the balloon ends the gptak_ra at (10370,185): its own record answers being met with its death
-the balloon ends the gptak_ra at (10436,221): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (10436,221): shell 1260
-the balloon ends the gptak_ra at (10670,236): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (10670,236): shell 1240
+the balloon ends the gptak_ra at (8555,183): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (8555,183): shell 1900
+the balloon ends the gptak_ra at (8816,360): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (8816,360): shell 1885
+the balloon ends the gptak_ra at (8791,360): its own record answers being met with its death
+the balloon ends the gptak_ra at (9035,226): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (9035,226): shell 1870
+the balloon ends the gptak_ra at (9333,319): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (9333,319): shell 1855
+the balloon ends the gptak_ra at (9447,225): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (9447,225): shell 1835
+the balloon ends the gptak_ra at (9558,245): its own record answers being met with its death
+the balloon ends the gptak_ra at (9477,176): its own record answers being met with its death
+the balloon ends the gptak_ra at (9923,202): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (9923,202): shell 1820
+the balloon ends the gptak_ra at (10309,360): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (10309,360): shell 1805
+the balloon ends the gptak_ra at (10351,231): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (10351,231): shell 1785
+the balloon ends the gptak_ra at (10474,242): its own record answers being met with its death
+the balloon ends the gptak_ra at (10420,150): its own record answers being met with its death
 the question-mark box at (10680,150) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
-the balloon ends the gptak_ra at (10704,233): its own record answers being met with its death
 the question-mark box at (10680,150) is spent and goes
-the balloon ends the gptak_ra at (10940,210): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (10940,210): shell 1220
-the balloon ends the gptak_ra at (11031,149): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (11031,149): shell 1200
-the balloon ends the gptak_ra at (11054,163): its own record answers being met with its death
-the balloon ends the gptak_ra at (11226,169): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (11226,169): shell 1180
-the balloon ends the gptak_ra at (11318,155): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (11318,155): shell 1160
+the balloon ends the gptak_ra at (10749,201): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (10749,201): shell 1765
+the balloon ends the gptak_ra at (10995,223): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (10995,223): shell 1745
+the balloon ends the gptak_ra at (11063,159): its own record answers being met with its death
 the lion is no longer under inverted controls
-the balloon ends the gptak_ra at (11375,198): its own record answers being met with its death
-the balloon ends the gptak_ra at (11432,209): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (11432,209): shell 1140
-the balloon ends the gptak_ra at (11496,196): its own record answers being met with its death
-the balloon ends the gptak_ra at (11533,192): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (11533,192): shell 1120
-the balloon ends the gptak_ra at (11738,142): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (11738,142): shell 1100
-the balloon ends the gptak_ra at (11844,218): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (11844,218): shell 1080
+the balloon ends the gptak_ra at (11390,118): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (11390,118): shell 1725
+the balloon ends the gptak_ra at (11607,133): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (11607,133): shell 1705
+the balloon ends the gptak_ra at (11854,323): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (11854,323): shell 1690
+the balloon ends the gptak_ra at (12021,208): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (12021,208): shell 1675
 the crown at (12760,200) turns: a lost life comes back there
-the dngani at (12930,230) burns the balloon's shell for 33: 1047
-the dngani at (13290,238) burns the balloon's shell for 33: 1014
+the dngani at (12930,230) burns the balloon's shell for 33: 1642
+the dngani at (13290,238) burns the balloon's shell for 33: 1609
 the level's own lava begins at x=13290: its drive ends here — the picture stays on this balloon and its four keys are the player's
-the dngani at (13463,290) burns the balloon's shell for 33: 981
-the dngani at (13463,290) burns the balloon's shell for 33: 948
-the dngani at (13605,233) burns the balloon's shell for 33: 915
-the dngani at (14175,238) burns the balloon's shell for 33: 882
-the dngani at (14459,281) burns the balloon's shell for 33: 849
+the dngani at (13463,290) burns the balloon's shell for 33: 1576
+the dngani at (13463,290) burns the balloon's shell for 33: 1543
+the dngani at (13605,233) burns the balloon's shell for 33: 1510
+the dngani at (14175,238) burns the balloon's shell for 33: 1477
+the dngani at (14459,281) burns the balloon's shell for 33: 1444
 the level's own ground and its own bird are under the ride at (14482,156): the flight's own word K_GEN2 lands him
 the level's own ground begins at (14450,339) and its own sep_ran waits on that plate at (14800,237): the ride is held at the beginning of that ground (14482) and its own word lands him there
 the popped balloon's word lands him: A_START_LAD1
-the dngani at (14459,281) burns the balloon's shell for 33: 816
+the dngani at (14459,281) burns the balloon's shell for 33: 1411
 the ground answers and he steps out: A_LADOW
 the lion stands on the level's own platform at (14482,339) — the ground its own sep_ran waits on at (14800,237), from x=14450 to x=14950: its rest state's own K_GEN1 rises — his fight begins
 the sep_ran at (14697,112) lets go of the body its own record carries: a pocisk falls from it at (14686,66) under the force its own flight states, 20 off the lion

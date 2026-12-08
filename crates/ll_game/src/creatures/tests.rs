@@ -1360,37 +1360,32 @@ fn the_flock_draws_each_pass_a_line_over_a_larger_area() {
     assert!(spread > 100.0, "the placement crosses more than a line: {spread} px of sky");
 }
 
-/// THE PICTURE IS NEVER EMPTY — NEITHER ONE STANDING NOR CARRIED. The
-/// tenth word asked the density by a number (2026-12-07: "density still is
-/// to low, avarage should be visible 3+- birds on screen at once") and the
-/// sixteenth says the number that law settled at is still not the sky the
-/// player sees (2026-12-08: "density of birds still seems be too low"). So
-/// the count is measured here both ways, on RAN.01's own west strip
-/// (x=0..12 250, the sky its first stage is flown across) and a 1 700 px
-/// picture:
+/// THE PICTURE IS NEITHER EMPTY NOR A SWARM — NEITHER ONE STANDING NOR
+/// CARRIED. The tenth word asked the density by a number (2026-12-07:
+/// "density still is to low, avarage should be visible 3+- birds on
+/// screen at once"); the sixteenth said a sky that read as empty was too
+/// thin (2026-12-08: "density of birds still seems be too low"); and the
+/// twentieth said the number that answered it is now too MANY, once the
+/// birds are actually drawn (2026-12-08: "now there is to many birds
+/// after fix"). The number settles back on the tenth word's own target:
+/// three on a picture, plus or minus one, both ways, and never empty
+/// for long. Measured on RAN.01's own west strip (x=0..12 250, the sky
+/// its first stage is flown across) and a 1 700 px picture:
 ///
-///  * **the picture that waits** is the tenth word's own question. At its
-///    numbers it held 3.4 of them on average and was empty for 5.1% of the
-///    two minutes; at the numbers this engine now ships it holds 6.3 and
-///    is empty for 2.4%.
+///  * **the picture that waits** is the tenth word's own question;
 ///  * **the picture that is carried** is the one the player is looking
 ///    through, at the pace the level's own ride record states
-///    (`T=(90,1)`, `lion::ride_drive`). This is the half that was low: the
-///    picture outruns a bird flying the screen at `FLOCK_BIRD_SPEED`, so
-///    at the tenth word's numbers it held only 2.7 and was EMPTY for 6.8%
-///    of the ride — a sky with nothing in it, which is what the sixteenth
-///    word named. At these numbers it holds 5.5 and is empty for 2.3%.
-///    (The same arithmetic on the level's own accepted routes: the sky
-///    flight meets 77 of them where it met 36, and the flight east of the
-///    arena 44 where it met 19 — `ran-01-sky` and `ran-01-ride-edge`.)
+///    (`T=(90,1)`, `lion::ride_drive`) — the half the sixteenth word
+///    named, and the reason the count is asked both ways.
 ///
 /// The count of birds a strip runs is the level build's
-/// (`level_build::actors` copies a strip's members to
-/// `FLOCK_STREAM_SIZE`, citing the five-entry list it supersedes); what
+/// (`level_build::actors` shares `FLOCK_STREAM_SIZE` birds a strip over
+/// the flock's members, citing the five-entry list it supersedes); what
 /// that count has to reach is what the player SEES, and that is the
 /// stream's arithmetic: each bird sits out a drawn wait out of sight and
-/// then crosses the picture. A fixed seed, so the numbers above are the
-/// ones this test re-pays.
+/// then crosses the picture, entering only when the entry is clear
+/// (`FLOCK_ENTRY_CLEAR_PX`). A fixed seed, so the numbers this test
+/// prints are the ones it re-pays.
 #[test]
 fn a_strip_of_the_flock_keeps_the_picture_it_crosses_busy() {
     let object = generator_bird();
@@ -1442,11 +1437,14 @@ fn a_strip_of_the_flock_keeps_the_picture_it_crosses_busy() {
     for (which, (average, worst, empty)) in
         [("standing", measure(props, false)), ("carried at the level's drive", measure(props, true))]
     {
+        // The tenth word's own number is the target: three on a picture,
+        // plus or minus one. The twentieth word's swarm (nine a strip,
+        // drawn at a tenth) sat at 5.5 carried; the sixteenth word's
+        // empty sky sat at 2.7.
         assert!(
-            average >= 4.0,
-            "the sixteenth word asks the sky fuller than three; the {which} picture averaged {average:.2}"
+            (2.0..=4.0).contains(&average),
+            "3+- birds on a picture, standing or carried — the {which} picture averaged {average:.2}"
         );
-        assert!(average <= 8.0, "fuller, not a wall of birds: the {which} picture averaged {average:.2}");
         assert!(worst >= 2, "the {which} picture does hold more than one at a time: {worst}");
         // And it is a STREAM, not a parade: the birds are not all in or
         // all out together — the picture is empty for only a small part of

@@ -18,7 +18,7 @@ the level's own sep_ran at (14800,230) writes a fight of its own: 10 states, the
 the level's own sep_ran sits his stone at (14800,237): the rock its own picture draws at that column, in the middle of its level's volcanoes
 the level's arena keeps its own ground free: 2 of its wall records stand inside that ground and are not part of the arena: x=14500 y=280..380, x=14742 y=280..380
 …and the picture on that ground is scenery, not a wall: 64 of the level's first-layer faces stand on it (x=14438..14942) and a ride is never stopped by them there
-creatures alive: 204, waiting in the water: 0, gadgets armed: 0, lake: none, waterfalls: 0, boulders on the cliff: 0
+creatures alive: 195, waiting in the water: 0, gadgets armed: 0, lake: none, waterfalls: 0, boulders on the cliff: 0
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads

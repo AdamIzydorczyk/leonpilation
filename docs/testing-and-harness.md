@@ -682,12 +682,13 @@ world, and `ran-01-exit` (2026-12-07) stands on that level's last
 ground strip and walks onto it, the anchor keeping the far-face word and
 "the level's end has played" — with `--no-creatures` on it as a word
 about this route, not about the level: the level's east end DOES carry
-birds at ground height (the east strip its own records authored ends at
-x=28 600, inside the clamped arena view, and at the tenth word's density
-one of them meets the walk there), so the same walk with its cast armed
-reaches the face too and `ran-01-guard` anchors that meet — its body
-ended by its own `AC_ENEMY → A_DEAD` and its authored 15 off the lion's
-energy. The `...` in
+its flock (the east strip its own records authored ends at
+x=28 600, inside the clamped arena view), but since the twentieth word's
+stream none of it stands at ground height waiting for a walker — the
+bird that stood at (28 600,359) in the eighteenth word's record was the
+"all birds stay in place" picture the eighth word refused (Pass R) — and
+the walk reaches the face unopposed. The flock's meets at that end are
+anchored in the air, by `ran-01-ride-edge`. The `...` in
 the script is elision for this page only — the shipped file spells
 every step. A mechanic the level's other routes never reach is not
 accepted, so a route is added when one appears: `zaria-02-climb` is
@@ -721,20 +722,27 @@ same day that stream's ninth word set its numbers (Pass G), and again
 when its tenth word made the count of a strip the engine's number
 (Pass H), and again when its twelfth word stopped that ride in the boss's
 arena and its thirteenth moved that arena from a distance to the plate the
-level drew (Passes J and K, 2026-12-08): the flight to
-that crown pays 66
-meets of the flock's authored 20 — 1 320 of the level's 2 400-point shell
-— while 99 of those birds are ENDED by the meet, and those two counts
+level drew (Passes J and K, 2026-12-08), and again when its twentieth
+word re-shared the flock's models over all its strips, bounded its lines
+inside the level's sky and thinned the stream back toward the tenth
+word's own number (Pass R, 2026-12-08): the flight to
+that crown pays 43
+meets of the flock — 16 at the west members' authored 20 and 27 at the
+east members' authored 15, both tiers now flying this sky, 725 of the
+level's 2 400-point shell
+— while 62 of those birds are ENDED by the meet, and those two counts
 together are the eighteenth word's whole argument ("birds not die with
 animation after hit", 2026-12-08): the day before, the same route ended
 ten birds and paid 77 blows, because the meet's one id
 (`combat::BALLOON_MEET`) was remembered by a bird the stream had sent
 back in, and a bird that had died once paid for the rest of the level and
 never died again (`Creature::come_back_into_the_flock`). Its birds arrive
-on drawn waits through the view's right edge on drawn flight lines, nine
-of a strip rather than the five bodies the level listed, the last of the
-stage's met at x=11 844, nothing of the flock east of x=12 250, the line
-`ptaki.des` ends that member's strip at, the crown turns with 1 080 left,
+on drawn waits through the view's right edge on drawn flight lines, five
+of a strip — every model of the flock over every strip of its flock,
+inside a 40 px bird-free band at the level's own top and bottom — rather
+than the five bodies the level listed, the last of the stage's met at
+x=12 021, nothing of the flock east of x=12 250, the line
+`ptaki.des` ends that member's strip at, the crown turns with 1 675 left,
 and the crossing of the band's WEST half after it spends 264 more — eight
 burns of the class's authored 33, machines paying twice because their own
 rows came round again. The LEVEL's own drive ends west of there, at the
@@ -762,11 +770,13 @@ the far face are `ran-01-ride-edge`'s to keep, and it keeps them after
 running that stage on foot: five of the band's columns for 165 of a new
 balloon's shell — the held forward key rides the drive plus the named
 `RIDE_FORWARD_BOOST_PX`, and at that pace the crossing slips between the
-eruptions — and thirty-one of the east flock's birds for 465 more: the
+eruptions — and twenty of the flock's birds for 325 more — five of the
+west members at their authored 20 and fifteen of the east at their
+authored 15, every model flying every strip since the twentieth word: the
 boosted flight outruns the drawn stream it once walked through, meeting
-its first 498 px east of the authored line and its last well inside the
-strip's end, arriving at the
-face at (28 848,156) with 1 770 of shell and the end played. The opening two
+its first 152 px east of the authored line and its last at the strip's
+end itself, arriving at the
+face at (28 848,156) with 1 910 of shell and the end played. The opening two
 seconds of the level's own route carry no bird — the shortest wait is
 four seconds, and the first bird this seed draws meets the ride at
 x=931: a wait flown out, then an entry at the stream's speed, the ride
@@ -779,12 +789,15 @@ used to end a life there takes nothing: those 184 pictures ride the
 level's second plane, and the load says they are paint (§PAINTED SCENERY
 TAKES NOTHING). Two routes came out of that same day, and they are why
 this file says a recipe is data and not a fixed shape: `ran-01-guard`
-walks the level's east end with its cast armed — since Pass H it is
-where the meet ON FOOT is anchored: four birds of the east flock meet the
-walk at x=28 600, the line their own records authored, every one of them
-ended by its own `AC_ENEMY → A_DEAD`, two of them paying their authored 15
-off the lion's energy and the other two met while the window a nearer blow
-armed is still running (`combat::answer_the_meets_on_foot`); the level's own bird is not there
+walks the level's east end with its cast armed — until Pass R it was
+where a flock meet ON FOOT was anchored (four birds stood the walk at
+x=28 600, the line their records authored); since the twentieth word it
+anchors the opposite, and the load lines and the walk are unchanged: no
+bird of the east flock stands the end for a walker to meet — a stream's
+bird is parked out of picture or crossing at a drawn line, never a body
+at a strip's end (the eighth word's "all birds stay in place", the
+twentieth word's overlapping sky) — and the walk reaches the far face
+with nothing spent. The level's own bird is not there
 — he sits the rock his own picture draws at (14 800,237), in the middle
 of his level's volcano band, and nothing at x=28 400 asks his stage to
 open, which is why that route also carries the line saying its centre

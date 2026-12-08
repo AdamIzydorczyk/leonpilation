@@ -159,28 +159,35 @@ pub(crate) fn ownership(objects: &[PlacedObject], air: Option<[i32; 2]>) -> Vec<
 /// from the same table as everything else here.
 pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunables) -> Vec<Creature> {
     let air = the_air_the_level_authors(&level.manifest);
-    // HOW MANY BIRDS A GENERATOR'S STRIP RUNS. `ptaki.des` places five
-    // members under five `GEN_RAN` blocks — two on the strip that ends at
-    // x=12 250, three on the one that begins at 16 200 — and the tenth
-    // word asked a number the placement list cannot give (2026-12-07:
-    // "density still is to low, avarage should be visible 3+- birds on
-    // screen at once"). CITED, NOT DROPPED: that five-entry list,
-    // superseded by `FLOCK_STREAM_SIZE` birds per strip on playability's
-    // standing order; the strip is a generator's word (§C2 read it as
-    // saying WHERE birds appear and HOW OFTEN, not how many exist), so
-    // the count over it is this engine's to write, and what the copies
-    // carry is the member's own record — its art, states and `damage=`,
-    // and its strip. Measured: with a 1 700 px picture, a
-    // 150 px/s bird and waits drawn 4…12 s, six passes per strip put an
-    // on-screen average at ~3 for a picture that WAITS — but the sky the
-    // words were written against is flown, and a picture carried at the
-    // level's own drive held 2.7 of them and was empty for 6.8% of the
-    // flight. Nine passes per strip hold it at 5.5 with 2.3% empty; the
-    // measurement and both readings are at
-    // `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`.
-    let strip_size = |object: &ll_cook::manifest::PlacedObject| {
-        level.manifest.objects.iter().filter(|other| other.kind == object.kind && other.bounds == object.bounds).count()
-    };
+    // HOW MANY BIRDS A GENERATOR'S STRIP RUNS, AND WHICH MODELS. `ptaki.des`
+    // places five members under five `GEN_RAN` blocks — two on the strip
+    // that ends at x=12 250, three on the one that begins at 16 200 — and
+    // the tenth word asked a number the placement list cannot give
+    // (2026-12-07: "density still is to low, avarage should be visible
+    // 3+- birds on screen at once"). CITED, NOT DROPPED: that five-entry
+    // list, superseded by `FLOCK_STREAM_SIZE` birds per strip on
+    // playability's standing order; the strip is a generator's word (§C2
+    // read it as saying WHERE birds appear and HOW OFTEN, not how many
+    // exist), so the count over it is this engine's to write, and what
+    // the copies carry is the member's own record — its art, states and
+    // `damage=`. The twentieth word adds the other half of the same
+    // share (2026-12-08: "that model of bird not appears" — read with
+    // the nineteenth word's fix, the player finally SEES the flock and
+    // found it one-model: each strip only ever ran the models its record
+    // listed on it, and the three eastern models belong to a sky the
+    // level's ride never reaches). Which models a strip carries is now
+    // the engine's share too: every strip of a flock runs `FLOCK_STREAM_-
+    // SIZE` birds shared out over ALL the flock's members, round-robin by
+    // placement order. The strip laws of 2026-12-07 are untouched — no
+    // west bird crosses the crown line, no east bird comes before the
+    // lava — only the skies are re-shared, never widened.
+    let flock_of_kind = flock_membership(&level.manifest.objects);
+    // The framed sky: a level's world, top to bottom. A drawn line never
+    // puts a whole body outside it less the bird-free edge band
+    // (`creatures::FLOCK_EDGE_BUFFER_PX`, the twentieth word: "there
+    // should be some buffer on bottom and on top of level without birds
+    // 40px").
+    let world = (0.0, level.manifest.level.world_size.height.max(1) as f32);
     level
         .manifest
         .objects
@@ -209,18 +216,44 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
             }
             let mut animals = vec![animal];
             if animals[0].is_a_generated_flock_bird() {
-                let members = strip_size(object).max(1);
-                let each = birds_of_a_strip(members, props.flock_stream_size);
-                for _ in 1..each {
-                    let copy = Creature::from_placed(
-                        object_index,
-                        object,
-                        (frame.width as i32, frame.height as i32),
-                        props,
-                        air,
-                    );
-                    if let Some(copy) = copy {
-                        animals.push(copy);
+                animals[0].fly_within_the_levels_sky(world.0, world.1);
+                let (members, index) = flock_of_kind.get(&object.kind).map_or((1, 0), |(list, _)| {
+                    (list.len().max(1), list.iter().position(|m| *m == object_index).unwrap_or(0))
+                });
+                let strips = flock_of_kind.get(&object.kind).map(|(_, strips)| strips.clone()).unwrap_or_default();
+                let own = object.bounds.map(|[from, to]| (from as f32, to as f32));
+                let want = slots_of_a_strip(index, members, props.flock_stream_size);
+                let fly = |object_index, object: &_, frame: (u32, u32), props, air, strip: (f32, f32)| {
+                    let mut copy =
+                        Creature::from_placed(object_index, object, (frame.0 as i32, frame.1 as i32), props, air)?;
+                    copy.fly_within_the_levels_sky(world.0, world.1);
+                    if Some(strip) != own {
+                        // This copy carries its member over ANOTHER of the
+                        // flock's strips — a different sky, never a wider one.
+                        copy.fly_this_strip(strip);
+                    }
+                    Some(copy)
+                };
+                if strips.is_empty() {
+                    for _ in 1..want.max(1) {
+                        if let Some(copy) =
+                            fly(object_index, object, (frame.width, frame.height), props, air, (0.0, 0.0))
+                        {
+                            animals.push(copy);
+                        }
+                    }
+                } else {
+                    for &strip in &strips {
+                        // The original stands for one of its own strip's
+                        // slots; the strip is filled out from there.
+                        let copies = if Some(strip) == own { want.saturating_sub(1) } else { want };
+                        for _ in 0..copies {
+                            if let Some(copy) =
+                                fly(object_index, object, (frame.width, frame.height), props, air, strip)
+                            {
+                                animals.push(copy);
+                            }
+                        }
                     }
                 }
             }
@@ -229,17 +262,48 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
         .collect()
 }
 
-/// How many birds of ITS OWN a generator's strip runs: the stream's size
-/// shared out over the members the level placed on that strip, rounded up
-/// to whole birds — so the strip runs at least the stream's number and no
-/// member carries more than one bird more than an even split. RAN.01
-/// writes two members on its west strip and three on its east, so at
-/// `FLOCK_STREAM_SIZE` 9 each west member flies five times and each east
-/// member three: ten birds over the west strip, nine over the east, where
-/// the level placed five (cited at `actors`; the numbers are measured at
-/// `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`).
-pub(crate) fn birds_of_a_strip(members: usize, stream_size: f32) -> usize {
-    (stream_size as usize).div_ceil(members.max(1))
+/// The flock, read off the placements: every member of a `GPTAK…` kind
+/// in manifest order, and the distinct strips the level authored those
+/// members over (their `bounds=`, which the cook carries from the
+/// `GEN_…` blocks that generated them). This is what re-shares the
+/// models across the skies of one flock at `actors`.
+type FlockMembership = std::collections::BTreeMap<String, (Vec<usize>, Vec<(f32, f32)>)>;
+
+fn flock_membership(objects: &[PlacedObject]) -> FlockMembership {
+    let mut flock = FlockMembership::new();
+    for (object_index, object) in objects.iter().enumerate() {
+        if !object.kind.to_ascii_uppercase().starts_with("GPTAK") {
+            continue;
+        }
+        let entry = flock.entry(object.kind.clone()).or_default();
+        entry.0.push(object_index);
+        if let Some([from, to]) = object.bounds {
+            let strip = (from as f32, to as f32);
+            if !entry.1.contains(&strip) {
+                entry.1.push(strip);
+            }
+        }
+    }
+    flock
+}
+
+/// How many birds of ONE MODEL a strip runs: the stream's size shared
+/// out over the flock's members, exactly — `total/members` for each and
+/// the remainder carried by the lowest-placed members, so the strip runs
+/// the stream's number to the bird and no member carries more than one
+/// more than an even split. RAN.01 writes five members across two
+/// strips, so at `FLOCK_STREAM_SIZE` 6 every strip runs all five models
+/// with one model twice — six birds where the level placed five (cited
+/// at `actors`; the sky those six keep is measured at
+/// `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_-
+/// busy`). This replaces birds_of_a_strip, which shared the stream only
+/// over the members a record listed on that one strip — the split the
+/// twentieth word re-shared so no model is invisible to the sky the
+/// player actually flies.
+pub(crate) fn slots_of_a_strip(member_index: usize, members: usize, stream_size: f32) -> usize {
+    let members = members.max(1);
+    let total = stream_size.max(0.0) as usize;
+    total / members + usize::from(member_index < total % members)
 }
 
 /// THE LEVEL'S OWN BIRD, as distinct from its flocks: a bird of the
@@ -1117,19 +1181,22 @@ mod tests {
         assert!(palm_crowns(std::slice::from_ref(&bare)).is_empty(), "no crown line, no platform");
     }
 
-    /// HOW MANY BIRDS A GENERATOR'S STRIP RUNS (the user's tenth word on
-    /// RAN.01's sky, 2026-12-07: "density still is to low, avarage should
-    /// be visible 3+- birds on screen at once"). Asked on the shipped
-    /// records, because the number is measured against what they place:
-    /// `PTAKI.DES` writes five `GPTAK_RA` members — two under blocks whose
-    /// strip ends at x=12 250, three under blocks whose strip begins at
-    /// 16 200 — and five birds over two disjoint strips cannot show three
-    /// on one picture. CITED, NOT DROPPED: that five-entry list,
-    /// superseded by `flock_stream_size` birds per strip; the members'
-    /// records (art, states, `damage=` and strip) are what
-    /// the copies carry.
+    /// WHICH MODELS AND HOW MANY BIRDS A GENERATOR'S STRIP RUNS (the
+    /// user's tenth word, 2026-12-07: "density still is to low, avarage
+    /// should be visible 3+- birds on screen at once", and the twentieth,
+    /// 2026-12-08: "that model of bird not appears, and now there to
+    /// many birds after fix"). Asked on the shipped records, because the
+    /// numbers are measured against what they place: `PTAKI.DES` writes
+    /// five `GPTAK_RA` members — two under blocks whose strip ends at
+    /// x=12 250, three under blocks whose strip begins at 16 200. CITED,
+    /// NOT DROPPED: that five-entry list — the count over a strip is the
+    /// engine's (`flock_stream_size`) and which of the flock's models
+    /// carry it is now the engine's too, so every model flies every
+    /// strip of its flock; the strips themselves stay the record's, and
+    /// no bird of one crosses into the other's sky (the 2026-12-07
+    /// strip law, untouched).
     #[test]
-    fn the_flock_streams_more_birds_of_a_strip_than_the_level_placed() {
+    fn the_flock_streams_every_model_over_every_strip_of_its_level() {
         let ran = {
             let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
             let text =
@@ -1143,27 +1210,18 @@ mod tests {
         strips.dedup();
         assert_eq!(strips, [[0, 12_250], [16_200, 28_600]], "two strips, disjoint");
         let props = Tunables::default();
-        let birds_on = |strip: [i32; 2]| birds.iter().filter(|bird| bird.bounds == Some(strip)).count();
-        for &strip in &strips {
-            let members = birds_on(strip);
-            let each = birds_of_a_strip(members, props.flock_stream_size);
-            // The stream size is the strip's, not the member's: a strip
-            // runs AT LEAST that many birds, and no member carries more
-            // than one bird more than an even split gives it. RAN.01's
-            // west strip (2 members) runs 10 and its east one (3) runs 9
-            // at a stream size of 9 — the odd member of the west pair
-            // flies the extra bird.
-            assert!(
-                (props.flock_stream_size as usize..props.flock_stream_size as usize + members)
-                    .contains(&(each * members)),
-                "the strip runs its stream size, with at most one bird to spare per member: {each} × {members}"
-            );
-            assert!(each >= 2, "no bird of a thin strip is asked to fly alone twice over: {each}");
-        }
-        let total: usize = strips
-            .iter()
-            .map(|strip| birds_on(*strip) * birds_of_a_strip(birds_on(*strip), props.flock_stream_size))
-            .sum();
-        assert_eq!(total, 19, "nine per strip over the level's two strips, where it placed five");
+        // Every model flies every strip — no model is invisible to a sky
+        // the player flies — and the strip runs its stream size to the
+        // bird, the remainder carried by the lowest-placed members.
+        let slots: Vec<usize> =
+            (0..birds.len()).map(|index| slots_of_a_strip(index, birds.len(), props.flock_stream_size)).collect();
+        assert!(slots.iter().all(|each| *each >= 1), "every model of the flock flies every strip: {slots:?}");
+        let per_strip: usize = slots.iter().sum();
+        assert_eq!(per_strip, props.flock_stream_size as usize, "the strip runs its stream size exactly");
+        assert!(
+            slots.windows(2).all(|pair| pair[1] <= pair[0] && pair[0] - pair[1] <= 1),
+            "no member carries more than one more than an even split: {slots:?}"
+        );
+        assert_eq!(per_strip * strips.len(), 10, "five per strip over the level's two strips, where it placed five");
     }
 }

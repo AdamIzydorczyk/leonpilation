@@ -601,19 +601,17 @@ at once", 2026-12-07, the tenth word). The ninth word's answer — shorter
 waits over the five birds the level placed — was measured and is not
 enough: five bodies over two disjoint strips (x≤12 250 and x≥16 200)
 cannot put three on one 1 700 px picture. What a strip RUNS is therefore
-this engine's number, `flock_stream_size` = 6 birds, shared out over the
-members the level placed on it by `level_build::birds_of_a_strip`: RAN.01
-writes two members on its west strip and three on its east, so each
-member flies two or three times over and each strip streams six. CITED,
-NOT DROPPED: the five-entry placement list, superseded on the standing
-order (playability before the literal record), and the reading of the
-`GEN_…` block at §C2 — it says WHERE birds appear and HOW OFTEN, which is
-a stream over a range, not a census of bodies; what the copies carry is
-each member's own record, its art, states, `damage=` and strip. The wait
-'s random span narrowed to 8 s at the same sitting, the other half of the
-number. Measured on the shipped records at a fixed seed over two minutes
-of one picture: 3.36 birds on it on average, six at the most, empty for
-5% of the time — the word's own question, counted.
+this engine's number, `flock_stream_size`, shared out over the flock's
+members by `level_build::slots_of_a_strip`. CITED, NOT DROPPED: the
+five-entry placement list, superseded on the standing order (playability
+before the literal record), and the reading of the `GEN_…` block at §C2 —
+it says WHERE birds appear and HOW OFTEN, which is a stream over a range,
+not a census of bodies; what the copies carry is each member's own
+record, its art, states and `damage=`. The wait's random span narrowed
+to 8 s at the same sitting, the other half of the number. Measured on
+the shipped records at a fixed seed over two minutes of one picture:
+3.36 birds on it on average, six at the most, empty for 5% of the time —
+the word's own question, counted.
 
 THE SIXTEENTH WORD SAYS THAT NUMBER IS STILL NOT THE SKY ("density of
 birds still seems be too low", 2026-12-08), and the measurement shows
@@ -625,12 +623,51 @@ EMPTY for 6.8% of the flight. So the three numbers moved together —
 `FLOCK_STREAM_SIZE` 6 → 9 a strip, `FLOCK_RETURN_SECONDS` 4 → 2,
 `FLOCK_RETURN_RAND_SECONDS` 8 → 4 — and the measurement is now asked BOTH
 ways, waiting and carried, at
-(`creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`
-— 6.3 waiting / 5.5 carried, empty for 2.4% / 2.3% — and the count itself
-by `level_build::tests::the_flock_streams_more_birds_of_a_strip_than_the_
-level_placed`). On the level's own accepted routes the same flight meets
-77 of them where it met 36; the price is the record's `damage=20` a meet,
-which is why this level's ride shell is what `config/levels.ron` states.
+`creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`.
+On the level's own accepted routes the same flight meets 77 of them where
+it met 36; the price is the records' `damage=`, which is why this level's
+ride shell is what `config/levels.ron` states.
+
+THE TWENTIETH WORD WATCHES THE PICTURE THE NINETEENTH FIXED, AND SETTLES
+ALL FOUR OF ITS ASKS ("that model of bird not appears, and now there to
+many birds after fix, there should be some buffor on bottom and on top of
+level without birds 40px, also birds shouldnt overlap", 2026-12-08). The
+nineteenth word's fix is why these asks could be seen at all: until it,
+one bird in ten had a picture. (a) EVERY MODEL OF A FLYS EVERY SKY OF A:
+`ptaki.des` lists its five members two-on-west, three-on-east, and a
+player who never crosses the arena never met the eastern three — the
+missing model of the word. What a strip runs was already this engine's
+share; WHICH of the flock's models carry it joins that share:
+`level_build::actors` reads the flock's whole membership
+(`flock_membership`) and streams `flock_stream_size` birds per strip
+shared over ALL its members, round-robin by placement order —
+`slots_of_a_strip` replaces birds_of_a_strip, which shared only within
+one strip's listed members. The strip laws of 2026-12-07 are untouched:
+no west bird crosses the crown line, no east bird comes before the lava —
+only the skies are re-shared, never widened (pinned by
+`level_build::tests::the_flock_streams_every_model_over_every_strip_of_
+its_level`). (b) THE LEVEL'S SKY KEEPS A BIRD-FREE BAND AT ITS EDGES:
+flock_edge_buffer_px = 40, in `config/game.ron` like every named
+property — a drawn pass line, the flock's or the eagle's corner, is
+clamped so no whole body enters the top or bottom 40 px of the framed
+world. This was no imaginary overflow: the east `nowy` member's authored
+post foots at y=314 and the ninth word's ±150 spread put feet at 464,
+below the world's own 400. (c) BIRDS OF ONE STRIP DO NOT OVERLAP: a
+pass is not drawn while its entry edge stands within the two bodies plus
+24 px of air (`FLOCK_ENTRY_CLEAR_PX`, the shape asked, not a number the
+word gave) of a bird of that strip already on the wing; one shared speed
+holds the gap for the whole passage, so the blocked pass simply waits out
+sight and asks again. (d) THE NUMBER GOES BACK TOWARD THE TENTH WORD'S
+OWN: nine a strip was measured against a picture that drew one bird in
+ten; drawn whole it is a swarm ("now there is to many birds"). At
+`flock_stream_size` 5 — every model once over every strip — the picture
+measures 3.54 birds waiting / 3.10 carried, at most five, empty 6.4%/6.3%
+of the time: the tenth word's "3+-", both ways again. The same thinning
+moved the accepted routes' arithmetic — 62 meets end and 43 pay on
+`ran-01-sky` (16 at the west members' authored 20, 27 at the east
+members' authored 15, both tiers now flying the west sky), and
+`ran-01-ride-edge` arrives at the face with 1 910 of the 2 400 — which
+is why `config/levels.ron` says the shell it states.
 
 THE STREAM'S BODIES ARE IN THE PICTURE OR THE COUNT IS A LIE ("baloon not
 touching flying bird but demage was counted", 2026-12-08, the nineteenth

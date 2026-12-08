@@ -222,15 +222,40 @@ pub const FLOCK_RETURN_RAND_SECONDS: f32 = 4.0;
 /// this many of them. `GEN_RAN` is a generator's word — §C2 read it as
 /// saying WHERE birds appear and HOW OFTEN, not how many exist — so a
 /// count over it is this engine's to write, and the members' records
-/// (their art, states, `damage=` and strip) are what it
-/// duplicates. Raised from six to nine by the sixteenth word: six birds
-/// a strip left a picture carried at the level's own drive holding 2.7 of
-/// them and empty for 6.8% of the flight, which is the sky the word
-/// called too thin; nine hold it at 5.5 with 2.3% empty, and the same
-/// flight meets 77 of them on the level's own opening route where it met
-/// 36 (`ran-01-sky`, and its number is the reason that level's shell is
-/// what `config/levels.ron` states).
-pub const FLOCK_STREAM_SIZE: f32 = 9.0;
+/// (their art, states and `damage=`) are what it duplicates; which of
+/// the flock's models a strip carries is now the engine's share too
+/// (`level_build::actors`, the nineteenth word's view and this word).
+/// Raised from six to nine by the sixteenth word; back down to five by
+/// the twentieth (2026-12-08: "now there is to many birds after fix" —
+/// that nine was measured against a picture that DREW one bird in ten;
+/// the fix that drew them all made nine a swarm). At five, every model
+/// flies every strip exactly once, and the picture — entry clear of
+/// neighbours, lines inside the level's sky — is re-measured at
+/// `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_-
+/// busy`: the 3± the tenth word named is the target again, both for a
+/// picture that waits and one the level carries.
+pub const FLOCK_STREAM_SIZE: f32 = 5.0;
+
+/// The bird-free band a level's sky keeps clear at its top and bottom,
+/// px (2026-12-08, the twentieth word: "there should be some buffer on
+/// bottom and on top of level without birds 40px"). A pass may draw its
+/// line anywhere the level's framed world allows a whole body: its feet
+/// no higher than `world_height − this` and its head no lower than
+/// `this`. The authored spread alone can break it — RAN.01's third east
+/// member's post foot line is y=314, and `FLOCK_LINE_SPREAD` ± 150
+/// from it puts feet at 464, below the world's own 400 — and the top
+/// edge of a 31 px bird at feet y=50 sits 19 px into the sky. This
+/// clamps the drawn line; it never moves one the record could fly.
+pub const FLOCK_EDGE_BUFFER_PX: f32 = 40.0;
+
+/// The air two birds of one strip keep between them as one flies in
+/// behind the view (2026-12-08, the twentieth word: "also birds should-
+/// nt overlap"). Every bird of a stream crosses at one speed
+/// (`FLOCK_BIRD_SPEED`), so a gap held at the entry is held across the
+/// whole passage — and the pass that would open inside it is simply
+/// not drawn yet. The clear is measured between bodies: this is the
+/// air beyond the two half-widths.
+const FLOCK_ENTRY_CLEAR_PX: f32 = 24.0;
 
 /// How far inside the picture's corners the eagle opens its hunt: the
 /// corner it is drawn at, inset in both directions (the user's picture
@@ -582,6 +607,14 @@ pub struct Creature {
     /// screen", not sits at its authored post). `false` for every animal
     /// that is not a generator's bird.
     unstreamed: bool,
+    /// The framed world this animal lives in — `(top, bottom)` from the
+    /// manifest's `world_size.h`. Set at the read for the flock's birds
+    /// (`level_build::actors`); `(0.0, f32::MAX)` is no frame.
+    /// `draw_the_next_pass` keeps a drawn line inside it, less the
+    /// level's bird-free edge band (`FLOCK_EDGE_BUFFER_PX`, the user,
+    /// 2026-12-08: "there should be some buffer on bottom and on top of
+    /// level without birds 40px").
+    flock_band: (f32, f32),
     scope: (f32, f32),
     /// Spot-loop water life: no patrol, no facing flips (see
     /// `is_swimmer`).
@@ -1078,6 +1111,7 @@ impl Creature {
             flock_wait: 0.0,
             flock_line: spawn.1,
             unstreamed: oneway_west,
+            flock_band: (0.0, f32::MAX),
             scope: (scope_across, scope_down),
             accel: if oneway_west { walk_force } else { phys.accel[0] },
             // A generator's bird flies at the stream's speed, not its
@@ -1578,6 +1612,42 @@ impl Creature {
     /// keeps the strip its record drew, and the flock's stream has no bird
     /// to place. Only a bird with no strip of its own — a level's end
     /// guard — ever flies a sky the view alone drew.
+    /// The framed world this bird lives in, so a drawn pass stays inside
+    /// the level's own sky (`level_build::actors` asks it once, at the
+    /// read, with the manifest's `world_size`).
+    pub(crate) fn fly_within_the_levels_sky(&mut self, top: f32, bottom: f32) {
+        self.flock_band = (top, bottom);
+    }
+
+    /// Send this bird's stream over ANOTHER of its flock's strips: the
+    /// copies a strip runs carry the flock's models over every sky the
+    /// level generated a flock for (2026-12-08, the twentieth word:
+    /// "that model of bird not appears" — the record lists its models
+    /// two-on-west, three-on-east, so a player who never crosses the
+    /// arena never sees the eastern models at all). WHAT a strip runs is
+    /// already this engine's share (`FLOCK_STREAM_SIZE`); which models
+    /// carry it joins that share, cited against the per-member strip
+    /// list it re-shuffles. The strip laws of 2026-12-07 stand untouched:
+    /// no bird of a west stream crosses the crown line, and no east
+    /// bird comes before the lava — only the sky is re-shared, never
+    /// widened.
+    pub(crate) fn fly_this_strip(&mut self, strip: (f32, f32)) {
+        self.authored_bounds = Some(strip);
+        self.bounds = strip;
+    }
+
+    /// The framed sky a drawn line must stay inside, whole-body: feet no
+    /// lower than the buffer, head no higher than it (`flock_edge_buffer_-
+    /// px`, the user, 2026-12-08: "there should be some buffer on bottom
+    /// and on top of level without birds 40px"). A world of no frame is
+    /// no bound.
+    fn band_for_line(&self, buffer: f32) -> (f32, f32) {
+        if self.flock_band.1 == f32::MAX {
+            return (f32::MIN, f32::MAX);
+        }
+        (self.flock_band.0 + buffer + self.top_off, (self.flock_band.1 - buffer).max(self.flock_band.0))
+    }
+
     pub(crate) fn fly_between(&mut self, mut west_end: f32, mut east_end: f32) -> bool {
         if let Some((from, to)) = self.authored_bounds.filter(|s| s.1 > s.0) {
             west_end = west_end.max(from);
@@ -2605,7 +2675,13 @@ pub(crate) fn words_at(anim: Option<&ObjectAnim>) -> Vec<(f32, String)> {
 /// sideways), so a drawn line is flown and never jumped mid-pass.
 fn draw_the_next_pass(creature: &mut Creature, props: &Tunables, draw: &mut FlockDraw) {
     creature.flock_wait = props.flock_return_seconds + draw.unit() * props.flock_return_rand_seconds;
-    creature.flock_line = creature.spawn.1 - props.flock_line_spread * 0.5 + draw.unit() * props.flock_line_spread;
+    let line = creature.spawn.1 - props.flock_line_spread * 0.5 + draw.unit() * props.flock_line_spread;
+    // …and only where the LEVEL frames a whole body: a line the level's
+    // sky cannot hold is clamped back into it, less the bird-free edge
+    // band (`FLOCK_EDGE_BUFFER_PX`, 2026-12-08: "there should be some
+    // buffer on bottom and on top of level without birds 40px").
+    let (band_low, band_high) = creature.band_for_line(props.flock_edge_buffer_px);
+    creature.flock_line = line.clamp(band_low, band_high);
     creature.foot_line = creature.flock_line;
 }
 
@@ -2623,7 +2699,9 @@ fn draw_the_eagles_pass(creature: &mut Creature, view: (f32, f32, f32, f32), pro
     creature.flock_wait = props.flock_return_seconds + draw.unit() * props.flock_return_rand_seconds;
     creature.eagle_from_top = draw.unit() < 0.5;
     creature.eagle_swooping = true;
+    let (band_low, band_high) = creature.band_for_line(props.flock_edge_buffer_px);
     creature.flock_line = if creature.eagle_from_top { top + EAGLE_CORNER_INSET } else { bottom - EAGLE_CORNER_INSET };
+    creature.flock_line = creature.flock_line.clamp(band_low, band_high);
     creature.foot_line = creature.flock_line;
 }
 
@@ -2639,6 +2717,7 @@ fn stream_one_flock_bird(
     dt: f32,
     props: &Tunables,
     draw: &mut FlockDraw,
+    entry_clear: bool,
 ) {
     if creature.is_perched_on_stone() || !creature.flies_the_screen() || !creature.in_the_picture(view.0) {
         return;
@@ -2677,7 +2756,15 @@ fn stream_one_flock_bird(
         // The eagle draws a different pass: a corner and a diagonal
         // instead of a level line (the tenth word, same day).
         if creature.flock_wait <= 0.0 {
-            if creature.eagle_hunt {
+            if !entry_clear {
+                // The entry is not clear — a bird of this strip is within
+                // their bodies and a clear of air of this edge (`FLOCK_ENTRY_-
+                // CLEAR_PX`, the twentieth word: "also birds shouldnt over-
+                // lap"). The pass is not drawn YET. The bird already stands
+                // off the picture at its own edge (that is what put it here),
+                // and one shared speed (`FLOCK_BIRD_SPEED`) then holds the
+                // gap for the whole passage once it does draw.
+            } else if creature.eagle_hunt {
                 draw_the_eagles_pass(creature, view, props, draw);
             } else {
                 draw_the_next_pass(creature, props, draw);
@@ -2751,12 +2838,13 @@ fn stream_one_flock_bird(
 /// HOW MANY BIRDS THE STREAM RUNS is the tenth word's number, not the
 /// placement list's (`FLOCK_STREAM_SIZE`, 2026-12-07: "density still is
 /// to low, avarage should be visible 3+- birds on screen at once"):
-/// `level_build::actors` reads each generator strip's members and builds
-/// that many birds from them, so a strip of two members streams three
-/// birds each and a strip of three streams two each. The members' records
-/// — their art, states, `damage=` and strip — are what the
-/// copies carry; the count over `GEN_RAN` is this engine's to write, and
-/// the five-entry list it supersedes is named there.
+/// `level_build::actors` reads the flock's membership and shares that
+/// many birds a strip over ALL the flock's models (the twentieth word —
+/// every model over every sky, citing the five-entry list it
+/// supersedes). The members' records
+/// — their art, states and `damage=` — are what the copies carry; the
+/// count and the model-sharing over `GEN_RAN` are this engine's to
+/// write.
 ///
 /// ONE OF THEM IS THE EAGLE, and its pass is not a straight line. The
 /// member `ptaki.des` gave `orzel.mov` enters at a drawn corner of the
@@ -2806,9 +2894,56 @@ pub(crate) fn keep_the_flock_in_the_view(
     if right - left <= 0.0 {
         return;
     }
-    for creature in creatures.iter_mut() {
-        stream_one_flock_bird(creature, (left, right, top, bottom), world_width, dt, props, draw);
+    // Which entries are clear, asked BEFORE anyone moves: a bird may not
+    // fly in closer to one already on the wing than their bodies plus a
+    // clear of air (`FLOCK_ENTRY_CLEAR_PX`, 2026-12-08: "also birds
+    // shouldnt overlap"). Reading the positions first, then placing, is
+    // also what keeps the ask order-free — every bird answers the same
+    // picture regardless of where it sits in the list.
+    let entries: Vec<Option<(f32, bool)>> =
+        creatures.iter().map(|bird| strip_and_entry(bird, left, right, world_width)).collect();
+    let clear: Vec<bool> = entries
+        .iter()
+        .enumerate()
+        .map(|(me, entry)| match entry {
+            None => true,
+            Some((at, _)) => creatures.iter().enumerate().all(|(i, other)| {
+                i == me
+                    || !other.oneway_west
+                    || other.unstreamed
+                    || other.flock_wait > 0.0
+                    || other.phase() != Phase::Alive
+                    || other.authored_bounds != creatures[me].authored_bounds
+                    || (*at - other.centre).abs() >= other.half_width + creatures[me].half_width + FLOCK_ENTRY_CLEAR_PX
+            }),
+        })
+        .collect();
+    for (index, creature) in creatures.iter_mut().enumerate() {
+        stream_one_flock_bird(creature, (left, right, top, bottom), world_width, dt, props, draw, clear[index]);
     }
+}
+
+/// The sky THIS bird's stream covers at THIS view and the edge it would
+/// enter at — `Creature::fly_between` and the stream's own `enters_east`
+/// ask, answered without touching the animal, so the entry-clear law can
+/// read every bird's position before any of them moves. `None` is the
+/// view owning no part of this bird's strip, or an animal that is not
+/// one of the stream's birds.
+fn strip_and_entry(bird: &Creature, left: f32, right: f32, world_width: f32) -> Option<(f32, bool)> {
+    if bird.is_perched_on_stone() || !bird.flies_the_screen() || !bird.in_the_picture(left) {
+        return None;
+    }
+    let body = 2.0 * bird.half_width + 8.0;
+    let (mut west_end, mut east_end) = (left - body, (right + body).min(world_width));
+    if let Some((from, to)) = bird.authored_bounds.filter(|s| s.1 > s.0) {
+        west_end = west_end.max(from);
+        east_end = east_end.min(to);
+        if east_end <= west_end {
+            return None;
+        }
+    }
+    let enters_east = east_end - bird.half_width >= right;
+    Some((if enters_east { east_end } else { west_end }, enters_east))
 }
 
 /// THE FLOCK'S OWN CHANCE — the same xorshift64 stream as

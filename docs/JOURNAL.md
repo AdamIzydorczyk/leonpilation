@@ -10,6 +10,70 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a twentieth word at the same controls: the flock shown whole, and what showing it asked to settle
+
+"that model of bird not appears, and now there to many birds after fix,
+there should be some buffor on bottom and on top of level without birds
+40px, also birds shouldnt overlap", with `gptak_ra_drugi02.png` attached
+as the never-seen model and a picture of a crowded sky. The nineteenth
+word's fix is why all four of these could be seen at all: until it, one
+bird in ten had a picture.
+
+THE MODEL THAT NEVER APPEARED IS A RECORD FACT, CITED AND SUPERSEDED.
+`PTAKI.DES` writes its five `GPTAK_RA` members two under blocks whose
+strip ends at x=12 250 and three under blocks whose strip begins at
+x=16 200 — east of the boss arena — and every pass stays inside its
+strip (the 2026-12-07 strip law). A measured pass-draw over the whole
+sky route said why: the two west members crossed 76 and 74 times, the
+three east members zero; the missing models belong to a sky this level's
+ride never opens. What a strip RUNS was already this engine's number
+(the tenth word); WHICH of the flock's models carry a strip joins that
+share now — every strip streams `flock_stream_size` birds shared over the
+flock's whole membership, round-robin (`level_build::flock_membership`,
+`slots_of_a_strip`), the per-strip member list cited at the call. The
+strips and their end-laws stand untouched: the sky is re-shared, never
+widened. Measured on the accepted keys: `drugi02`, `nowy01` and the
+`orzel` models draw in the west stage, and the west models draw over the
+east strip.
+
+THE 40 px BAND AND THE OVERLAP WERE REAL, AND ARE NAMED. A drawn pass
+line plus the ninth word's ±150 spread could put a bird's feet at 464 in
+a framed world of 400 — the east members' authored post foots at 314 —
+so the band is a property, `flock_edge_buffer_px = 40`, in
+`config/game.ron` like every named number; a whole body never enters the
+top or bottom 40 px of the level's sky, the eagle's corner lines
+included. And no pass opens while its entry edge stands within the two
+bodies plus 24 px of air (`FLOCK_ENTRY_CLEAR_PX`) of a bird of that
+strip already on the wing — one shared speed holds the gap for the whole
+passage, so a blocked pass waits out sight and asks again.
+
+THE NUMBER THE NINETEENTH MADE VISIBLE GOES BACK TOWARD THE TENTH WORD'S
+OWN: nine birds a strip were measured against a picture that drew one in
+ten; drawn whole they are 5.5 on a carried picture — "to many". At
+`FLOCK_STREAM_SIZE` 5 (every model once over every strip) the density pin
+measures 3.54 waiting / 3.10 carried, at most five, empty 6.4%/6.3% —
+the tenth word's "3+-", both ways again. The accepted routes' arithmetic
+moved with it and was re-recorded and restated — `ran-01-sky` ends 62
+and pays 43, 16 at the west members' authored 20 and 27 at the east
+members' authored 15 (the records differ by tier, and both tiers fly
+both skies now), the crown turning with 1 675; `ran-01-ride-edge`
+reaches the face with 1 910; and `ran-01-guard` pays nothing on foot —
+the bird it used to meet at (28 600,359) was a stream parked visibly at
+its strip's end, the exact picture the eighth word refused, produced here
+by the eagle's wait-hold against the walk's clamp.
+
+The strip-membership split is pinned by
+`level_build::tests::the_flock_streams_every_model_over_every_strip_of_
+its_level`, the density by the re-banded
+`creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_-
+busy`. The laws are docs/engine-conventions.md §THE FLOCK'S DENSITY… and
+its twentieth-word paragraph, docs/testing-and-harness.md's re-measured
+RAN.01 route paragraphs, `config/levels.ron`'s restated shell arithmetic
+(2 400 kept: the room is the pilot's, not the machine's) and roadmap
+Pass R. Whether the sky now reads as three-and-a-change at the controls,
+the band as sky rather than constraint and the birds as never overlapping
+in play is the human half: `cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-08 — a nineteenth word at the same controls: the meet was real, the bird was invisible
 
 "there is something wrong with collision counting … baloon not touching
