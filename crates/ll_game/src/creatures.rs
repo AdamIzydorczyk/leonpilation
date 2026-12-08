@@ -2189,19 +2189,42 @@ impl Creature {
             // law turns this animal either.
             self.attack_timer -= dt;
             if self.attack_timer <= 0.0 {
-                self.attacking = false;
-                self.cooldown = self.props.attack_cooldown;
-                // A blow that landed DURING this gesture was paid for when
-                // it landed and left its reaction waiting (`hit_by_lion`,
-                // 2026-12-05). The gesture is done: now the animal plays
-                // the reaction its record named, at the rows it wrote.
-                if let Some(blow) = self.pending_hit.take() {
-                    self.begin_reel(blow);
+                if self.eagle_hunt && self.eagle_swooping {
+                    // THE DIVE CYCLE (the twenty-first word, above).
+                    // The orzel's record does not play `A_ATAK` once and
+                    // stand: `A_ATAK →AC_BREAK_NEXT→ A_RUN1` and
+                    // `A_RUN1 →K_GEN1→ A_ATAK` cycle the dive phase.
+                    // This engine holds the pose for the whole drawn
+                    // diagonal to the balloon's line — the picture the
+                    // tenth and twenty-first words both ask — so when
+                    // one cycle's rows are spent and the diagonal is
+                    // still running, the rows are simply asked again.
+                    // The release belongs to the walk, at the line.
+                    self.attack_timer = self.attack_len;
+                } else {
+                    self.attacking = false;
+                    self.cooldown = self.props.attack_cooldown;
+                    // A blow that landed DURING this gesture was paid for when
+                    // it landed and left its reaction waiting (`hit_by_lion`,
+                    // 2026-12-05). The gesture is done: now the animal plays
+                    // the reaction its record named, at the rows it wrote.
+                    if let Some(blow) = self.pending_hit.take() {
+                        self.begin_reel(blow);
+                    }
                 }
             }
         } else if self.phase == Phase::Alive
             && self.atk_anim.is_some()
             && self.cooldown <= 0.0
+            // THE EAGLE'S GESTURE IS ITS PASS, not a body ask: it opens
+            // with the pass at the corner (`draw_the_eagles_pass`) and
+            // is let go at the balloon's line (the walk's hunt branch).
+            // The notice ask below would re-open it mid-air — the 150 px
+            // `attack_dist=` every member of `ptaki.des` writes reaches
+            // the balloon long before the levelled pass crosses it — and
+            // that mid-air stand WAS the strange behaviour the
+            // twenty-first word reported: dive art while flying level.
+            && !self.eagle_hunt
             && self.gesture_is_asked(terrain, lion, stance, noticed)
         {
             // An attack is aimed at the creature it attacks. ENGINE LAW:
@@ -2405,7 +2428,12 @@ impl Creature {
         } else if !self.swimmer && !still && self.centre >= self.bounds.1 {
             dir = -1.0;
         }
-        if self.attacking || self.phase != Phase::Alive {
+        if (self.attacking && !self.eagle_hunt) || self.phase != Phase::Alive {
+            // Every animal stands through its own attack rows — but not
+            // the orzel diving: its `A_ATAK` IS its descent, and a bird
+            // that stands while descending is the mismatch the
+            // twenty-first word reported ("adapt movement to
+            // animation"). Its rows move it; see the hunt branch below.
             dir = 0.0;
         } else if noticed && !self.oneway_west {
             // Notice turns a patrol toward the lion. It does NOT turn a
@@ -2445,12 +2473,17 @@ impl Creature {
             // up, until the pass is level at the balloon's line. A flying
             // script states no vertical drive at all (`G=20,0`), so
             // nothing else in the engine would move this bird up or down —
-            // the hunt's slope is asked here and nowhere else. While the
-            // strike's rows run the animal stands, as every animal stands
-            // through its own `A_ATAK` (the pose is the ask the player
-            // reads), and the level-off holds for the rest of the pass:
-            // one angle and one exit per pass, not a chase of the balloon.
-            if !self.eagle_swooping || (lion.1 - self.foot_line).abs() <= EAGLE_LEVEL_AT {
+            // the hunt's slope is asked here and nowhere else. And the
+            // slope belongs to the GESTURE: the descent runs while the
+            // `A_ATAK` rows run, opened with the pass at the corner
+            // (`draw_the_eagles_pass`) and let go here, at the line —
+            // the picture and the physics are the same rows, as they are
+            // for every other animal's strike (the twenty-first word,
+            // 2026-12-08: "that bird behaves strange, try to adapt
+            // movement to animation"). The level-off holds for the rest
+            // of the pass: one angle and one exit per pass, not a chase
+            // of the balloon.
+            if !self.eagle_swooping || !self.attacking || (lion.1 - self.foot_line).abs() <= EAGLE_LEVEL_AT {
                 self.eagle_swooping = false;
                 self.speed_down = 0.0;
             } else {
@@ -2694,6 +2727,24 @@ fn draw_the_next_pass(creature: &mut Creature, props: &Tunables, draw: &mut Floc
 /// from there. The line it flies down (or up) is settled by the walk: it
 /// levels out as its pass REACHES the balloon's line, which is the
 /// strike point the orzel's own art draws.
+///
+/// AND THE PASS OPENS THE DIVE AS ITS `A_ATAK` GESTURE (the user,
+/// 2026-12-08, the twenty-first word: "that bird behaves strange, try
+/// to adapt movement to animation"). Until now the descent was pure
+/// motion — the bird came down its diagonal in its level flight art —
+/// and the `A_ATAK` rows, the orzel's ONLY tilted art (`gptak_ra_orzel1`
+/// cells 4…9), played later as a mid-air stand: dive art without motion,
+/// slope without dive art. The record chains its states the way the
+/// picture wants them — `A_RUN →K_GEN1→ A_ATAK →AC_BREAK_NEXT→ A_RUN1
+/// →K_GEN1→ A_ATAK` — a DIVE PHASE, not a one-shot pose — so the
+/// gesture opens with the pass, AT the corner the word named, and the
+/// walk lets it run down the diagonal to the balloon's line, where the
+/// `AC_BREAK_NEXT` release returns the bird to its flap art. CITED,
+/// NOT DROPPED: the rows' own 1.2 s of row-ms (÷4 feed: a 0.3 s cycle);
+/// superseded on the standing order, because the drawn descent to the
+/// balloon's line is longer than one cycle at any slope the art reads —
+/// the rows are re-asked along the diagonal instead
+/// (`run_attack_gesture`'s cycle clause).
 fn draw_the_eagles_pass(creature: &mut Creature, view: (f32, f32, f32, f32), props: &Tunables, draw: &mut FlockDraw) {
     let (_, _, top, bottom) = view;
     creature.flock_wait = props.flock_return_seconds + draw.unit() * props.flock_return_rand_seconds;
@@ -2703,6 +2754,21 @@ fn draw_the_eagles_pass(creature: &mut Creature, view: (f32, f32, f32, f32), pro
     creature.flock_line = if creature.eagle_from_top { top + EAGLE_CORNER_INSET } else { bottom - EAGLE_CORNER_INSET };
     creature.flock_line = creature.flock_line.clamp(band_low, band_high);
     creature.foot_line = creature.flock_line;
+    if creature.attack_len > 0.0 {
+        creature.attacking = true;
+        creature.attack_timer = creature.attack_len;
+        // A new attack is a new blow asked — the same budget word
+        // `run_attack_gesture` speaks for a gesture opened there.
+        creature.gesture += 1;
+        log::debug!(
+            "actor {} opens its hunt with its A_ATAK at the {} corner: \
+             {:.2} s of dive rows, asked again along the diagonal until \
+             the pass is level at the balloon's line",
+            creature.src_index,
+            if creature.eagle_from_top { "top" } else { "bottom" },
+            creature.attack_len,
+        );
+    }
 }
 
 /// One bird of the flock, one frame of the stream: its sky re-pointed

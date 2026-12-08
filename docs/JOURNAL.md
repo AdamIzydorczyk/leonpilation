@@ -10,6 +10,52 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a twenty-first word at the same controls: the orzel's dive is its `A_ATAK`
+
+"that bird behaves strange, try to adapt movement to animation", with the
+two `gptak_ra_orzel` sheets attached again. Reading the member's own
+record said the strange part exactly: `GPTAK_RA` #392 chains
+`A_RUN(orzel2 flap) →K_GEN1→ A_ATAK(orzel1 cells 4…9, its ONLY tilted
+art) →AC_BREAK_NEXT→ A_RUN1(flap) →K_GEN1→ A_ATAK` — a dive phase,
+cycled. The engine had it backwards: the tenth word's diagonal was flown
+in level-flight art, and the tilted frames then played as a mid-air stand
+at the record's `attack_dist=150` — dive art without motion, slope
+without dive art.
+
+THE FIX COUPLES THEM. The pass opens the gesture WITH its corner
+(`draw_the_eagles_pass`): the bird enters its picture already wearing
+its dive rows, and the descent runs while the gesture runs —
+`A_ATAK` re-asked each cycle along the diagonal (`run_attack_gesture`'s
+cycle clause), the westward flight never standing for the rows (the
+stand-while-attacking law now exempts the hunt, since its rows ARE the
+motion). The level-off at the balloon's line is the record's own
+`AC_BREAK_NEXT` release: from there the orzel draws its flap frames to
+the strike, and the 150 px ask may not open a mid-air pose again
+mid-pass. CITED, NOT DROPPED, twice: the `attack_dist=` ask, superseded
+for the generator eagle because its gesture is its pass; and the rows'
+1.2 s of row-ms (0.3 s at the 4× feed), kept as the pose's cycle rather
+than the dive's length — the drawn diagonal outlasts one cycle at any
+slope the art reads.
+
+NOTHING ELSE MOVED, and that was checked, not hoped: the accepted
+routes' arithmetic is byte-for-byte what the twentieth word recorded —
+`ran-01-sky` still ends 62 birds and pays 43 (725 of shell, the crown
+turning at 1 675), `ran-01-ride-edge` still arrives at the face with
+1 910, the first east meet still at x=16 352 — the balloon's meets are
+body contacts and do not care which state the bird is in. The sky logs
+did move in their middle lines: the eagle's passes run a different,
+correct line now. On the real keys the debug line reads verbatim:
+"actor 392 opens its hunt with its A_ATAK at the top corner: 0.30 s of
+dive rows, asked again along the diagonal".
+
+The coupling is pinned by
+`creatures::tests::the_orzel_holds_its_dive_rows_down_the_diagonal_and_-
+asks_nothing_midair` and the corner test's new gesture assert. The law
+is docs/engine-conventions.md §THE DIVE IS THE `A_ATAK`…, and roadmap
+Pass S. Whether the bird now reads as a bird at the controls — the dive
+held through the diagonal, the flap through the level flight — is the
+human half: `cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-08 — a twentieth word at the same controls: the flock shown whole, and what showing it asked to settle
 
 "that model of bird not appears, and now there to many birds after fix,

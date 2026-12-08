@@ -731,6 +731,31 @@ the sheets give is a pass, not a hover. (Pinned by
 `creatures::tests::the_orzel_of_the_flock_swoops_in_from_a_picture_corner_-
 and_levels_at_the_balloon`.)
 
+THE DIVE IS THE `A_ATAK` — ONE GESTURE, MOTION AND ANIMATION TOGETHER
+("that bird behaves strange, try to adapt movement to animation",
+2026-12-08, the twenty-first word). The shape above was right and the
+bird still read wrong, because its picture and its body were decoupled:
+the diagonal was flown in level-flight art, and the tilted frames —
+`gptak_ra_orzel1` cells 4…9, the bird's ONLY dive art — played later as
+a mid-air stand. Dive art without motion, slope without dive art. The
+record chains its states the way the picture wants them:
+`A_RUN →K_GEN1→ A_ATAK →AC_BREAK_NEXT→ A_RUN1 →K_GEN1→ A_ATAK` — a dive
+PHASE, cycled. So the pass now opens the gesture WITH its corner
+(`draw_the_eagles_pass`); the diagonal runs the `A_ATAK` rows — asked
+again each cycle while the pass is still descending
+(`run_attack_gesture`'s cycle clause), and the bird's westward flight
+never stands for them — and the level-off at the balloon's line
+(`EAGLE_LEVEL_AT`) is the `AC_BREAK_NEXT` release: from there the bird
+draws its flap frames to the strike. CITED, NOT DROPPED, twice: the
+`attack_dist=150` ask every member of `ptaki.des` writes does not open a
+mid-air pose in the middle of a pass — a generator eagle's gesture IS its
+pass, opened at the corner and released at the line — and the rows' own
+length (1.2 s of row-ms, 0.3 s at the 4× feed) is kept as the pose's
+cycle, not as the dive's length, because the drawn diagonal to the
+balloon's line outlasts one cycle at any slope the art reads. (Pinned by
+`creatures::tests::the_orzel_holds_its_dive_rows_down_the_diagonal_and_-
+asks_nothing_midair`.)
+
 THE LEVEL'S OWN BIRD SITS ITS STONE IN THE MIDDLE OF ITS LEVEL'S
 VOLCANOES. A bird of the `SEP` class that no generator authored a strip
 for — the level placed it itself, once — is set down, at load, on the
