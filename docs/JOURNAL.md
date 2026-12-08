@@ -10,6 +10,54 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a twenty-second word at the same controls: the hunt waits off-screen and enters at its corner
+
+"orzel not came out of screen, its appears for moment animation is
+executed in place and after that animation is not synced with direction
+of moving". The twenty-first word's coupling held — a frame-by-frame
+probe on the accepted sky keys shows the entered bird flying its
+diagonal with the `A_ATAK` cycle counting down along it — but it exposed
+two standing things the stream itself was doing.
+
+THE WAIT STOOD IN THE PICTURE. The drawn wait parked the eagle at
+`right − 40` — inside the frame — for its whole 2–6 s, and since the
+twenty-first word it also cycled its dive pose there: the bird that
+"appears for a moment" with "animation executed in place". That quietly
+broke the eighth word's own law ("never a bird standing visibly at the
+end of its strip"); the other birds park out of picture, and now the
+eagle does too (`right + body`). Its corner is where its PASS starts,
+and when the wait runs out the stream places it there and asks the
+swoop and the `A_ATAK` at that moment — entry, not draw: a gesture
+asked at the draw is a pose cycling at the edge for seconds before
+anything flies.
+
+A BEATEN EAGLE RE-ARMED TO AN ORDINARY LINE. The stream's
+`dying_finished` branch called `draw_the_next_pass` for every bird —
+so every re-armed orzel crossed LEVEL at the balloon's height, no
+corner, no swoop, no gesture: the second half of the word, an animation
+and a motion that do not belong together. The re-arm now asks the same
+question the draw branch asks, and a beaten eagle comes back to its
+hunt.
+
+THE ARITHMETIC MOVED AND IS RESTATED, honestly: with no birds met
+standing at corners and no level re-arms, the sky route ends 73 birds
+and pays 53 (17 at the west members' 20, 36 at the east members' 15,
+880), the crown turning at 1 520, the first stage's feet at 1 256;
+`ran-01-ride-edge` meets 28 for 465 and arrives at the face with 1 770
+— the last meet at x=28 600, at the strip's own end, now a bird entered
+at the top corner mid-dive. Nothing else moved: the strip law holds
+(nothing east of x=12 250 on `ran-01-sky`), the guard route still pays
+nothing, the census is still 195.
+
+Pinned by the pumped corner test and
+`creatures::tests::a_beaten_eagle_comes_back_to_its_hunt`. The laws are
+docs/engine-conventions.md §THE HUNT WAITS OUT OF THE PICTURE…, the
+restated route paragraphs in docs/testing-and-harness.md, `config/levels.ron`
+(2 400 kept; the room is the pilot's), and roadmap Pass T. Whether the
+entered hunt now reads as a hunt at the controls — nothing standing, the
+first frame a corner, the dive on the diagonal — is the human half:
+`cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-08 — a twenty-first word at the same controls: the orzel's dive is its `A_ATAK`
 
 "that bird behaves strange, try to adapt movement to animation", with the

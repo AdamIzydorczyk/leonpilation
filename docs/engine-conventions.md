@@ -740,8 +740,8 @@ the diagonal was flown in level-flight art, and the tilted frames —
 a mid-air stand. Dive art without motion, slope without dive art. The
 record chains its states the way the picture wants them:
 `A_RUN →K_GEN1→ A_ATAK →AC_BREAK_NEXT→ A_RUN1 →K_GEN1→ A_ATAK` — a dive
-PHASE, cycled. So the pass now opens the gesture WITH its corner
-(`draw_the_eagles_pass`); the diagonal runs the `A_ATAK` rows — asked
+PHASE, cycled. So the entry opens the gesture AT its corner (the
+stream's entry clause); the diagonal runs the `A_ATAK` rows — asked
 again each cycle while the pass is still descending
 (`run_attack_gesture`'s cycle clause), and the bird's westward flight
 never stands for them — and the level-off at the balloon's line
@@ -755,6 +755,28 @@ cycle, not as the dive's length, because the drawn diagonal to the
 balloon's line outlasts one cycle at any slope the art reads. (Pinned by
 `creatures::tests::the_orzel_holds_its_dive_rows_down_the_diagonal_and_-
 asks_nothing_midair`.)
+
+THE HUNT WAITS OUT OF THE PICTURE AND ENTERS AT ITS CORNER (the user,
+2026-12-08, the twenty-second word: "orzel not came out of screen, its
+appears for moment animation is executed in place and after that
+animation is not synced with direction of moving"). Two decouplings of
+the stream's, both real, both seen: the drawn WAIT parked the eagle at
+`right − EAGLE_CORNER_INSET` — 40 px inside the frame — for its whole
+2–6 s, where the player watched it cycle its dive pose standing still;
+and a beaten eagle's re-arm drew it an ordinary flock LINE — no corner,
+no swoop, no gesture — so it crossed level at the balloon's height in
+its walk, which is the animation and the motion of the word's second
+half. So: the eagle waits `right + body`, wholly clear of the edge,
+like every other bird of the stream (the eighth word's "never a bird
+standing visibly" law, which this had quietly broken); when the wait
+runs out the stream PLACES it at its corner, opens the swoop and the
+`A_ATAK` there — entry, not draw, asks the gesture, because the draw
+can be seconds away; and the re-arm branch asks the same question the
+draw branch asks — `eagle_hunt` answers `draw_the_eagles_pass`. The
+tenth word's "seen from its first frame" now means exactly that: the
+first frame is the corner, and nothing before it is on screen. (Pinned
+by the corner test's pumped wait and
+`creatures::tests::a_beaten_eagle_comes_back_to_its_hunt`.)
 
 THE LEVEL'S OWN BIRD SITS ITS STONE IN THE MIDDLE OF ITS LEVEL'S
 VOLCANOES. A bird of the `SEP` class that no generator authored a strip

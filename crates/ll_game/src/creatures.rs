@@ -2406,8 +2406,10 @@ impl Creature {
             // picture, down (or up) a diagonal to the balloon's line, and
             // level from there ("attack from right corner both down and
             // up, should attack at an angle and then fly horizontally to
-            // the left", the user, 2026-12-07). The corner was drawn by
-            // the flow with the wait; the diagonal is walked here, on the
+            // the left", the user, 2026-12-07). The stream places the
+            // bird at its corner when its wait runs out (the twenty-second
+            // word — never a bird standing at the edge while it waits);
+            // the diagonal is walked here, on the
             // bird's own capped drive split across both axes; the level-
             // off opens as the pass CROSSSES the balloon's line, so the
             // strike lands on the diagonal — which is where the orzel's
@@ -2718,27 +2720,30 @@ fn draw_the_next_pass(creature: &mut Creature, props: &Tunables, draw: &mut Floc
     creature.foot_line = creature.flock_line;
 }
 
-/// What the eagle's pass is drawn at: the corner of THIS picture it
-/// comes in from — top-right or bottom-right, a per-pass draw. The
-/// corner is inside the frame on purpose: the word asked the hunt to be
+/// What the eagle's pass is DRAWN at: the wait it sits out, the corner
+/// of THIS picture it comes in from — top-right or bottom-right, a
+/// per-pass draw — and nothing else. The corner is where the pass will
+/// START, inside the frame on purpose: the word asked the hunt to be
 /// seen from its first frame ("this orzel should attack from right
-/// corner both down and up", 2026-12-07), so a waiting eagle waits AT
-/// its corner, off the picture's right edge in x, and its pass starts
-/// from there. The line it flies down (or up) is settled by the walk: it
-/// levels out as its pass REACHES the balloon's line, which is the
-/// strike point the orzel's own art draws.
+/// corner both down and up", 2026-12-07) — but the wait is parked OUT
+/// of the picture's right edge, and the bird APPEARS at its corner only
+/// when the wait runs out (the twenty-second word, 2026-12-08: "its
+/// appears for moment animation is executed in place" was the wait
+/// parked visibly AT the corner). The line it flies down (or up) is
+/// settled by the walk: it levels out as its pass REACHES the balloon's
+/// line, which is the strike point the orzel's own art draws.
 ///
-/// AND THE PASS OPENS THE DIVE AS ITS `A_ATAK` GESTURE (the user,
-/// 2026-12-08, the twenty-first word: "that bird behaves strange, try
-/// to adapt movement to animation"). Until now the descent was pure
+/// AND THE ENTRY OPENS THE DIVE AS ITS `A_ATAK` GESTURE (the
+/// twenty-first word, 2026-12-08: "that bird behaves strange, try to
+/// adapt movement to animation"). Until then the descent was pure
 /// motion — the bird came down its diagonal in its level flight art —
 /// and the `A_ATAK` rows, the orzel's ONLY tilted art (`gptak_ra_orzel1`
 /// cells 4…9), played later as a mid-air stand: dive art without motion,
 /// slope without dive art. The record chains its states the way the
 /// picture wants them — `A_RUN →K_GEN1→ A_ATAK →AC_BREAK_NEXT→ A_RUN1
-/// →K_GEN1→ A_ATAK` — a DIVE PHASE, not a one-shot pose — so the
-/// gesture opens with the pass, AT the corner the word named, and the
-/// walk lets it run down the diagonal to the balloon's line, where the
+/// →K_GEN1→ A_ATAK` — a DIVE PHASE, not a one-shot pose — so the entry
+/// opens the gesture AT the corner the word named, and the walk lets it
+/// run down the diagonal to the balloon's line, where the
 /// `AC_BREAK_NEXT` release returns the bird to its flap art. CITED,
 /// NOT DROPPED: the rows' own 1.2 s of row-ms (÷4 feed: a 0.3 s cycle);
 /// superseded on the standing order, because the drawn descent to the
@@ -2749,26 +2754,10 @@ fn draw_the_eagles_pass(creature: &mut Creature, view: (f32, f32, f32, f32), pro
     let (_, _, top, bottom) = view;
     creature.flock_wait = props.flock_return_seconds + draw.unit() * props.flock_return_rand_seconds;
     creature.eagle_from_top = draw.unit() < 0.5;
-    creature.eagle_swooping = true;
     let (band_low, band_high) = creature.band_for_line(props.flock_edge_buffer_px);
     creature.flock_line = if creature.eagle_from_top { top + EAGLE_CORNER_INSET } else { bottom - EAGLE_CORNER_INSET };
     creature.flock_line = creature.flock_line.clamp(band_low, band_high);
     creature.foot_line = creature.flock_line;
-    if creature.attack_len > 0.0 {
-        creature.attacking = true;
-        creature.attack_timer = creature.attack_len;
-        // A new attack is a new blow asked — the same budget word
-        // `run_attack_gesture` speaks for a gesture opened there.
-        creature.gesture += 1;
-        log::debug!(
-            "actor {} opens its hunt with its A_ATAK at the {} corner: \
-             {:.2} s of dive rows, asked again along the diagonal until \
-             the pass is level at the balloon's line",
-            creature.src_index,
-            if creature.eagle_from_top { "top" } else { "bottom" },
-            creature.attack_len,
-        );
-    }
 }
 
 /// One bird of the flock, one frame of the stream: its sky re-pointed
@@ -2844,11 +2833,42 @@ fn stream_one_flock_bird(
         creature.centre = park;
         creature.foot_line = creature.flock_line;
         if creature.eagle_hunt {
-            // The eagle holds its drawn corner while it waits: it is off
-            // the picture's right edge and nothing of it is seen, and
-            // when the wait runs out its pass starts FROM the corner the
-            // draw chose, not from an edge.
-            creature.centre = right - EAGLE_CORNER_INSET;
+            // The eagle waits OUT of the picture's right edge, wholly
+            // clear of it, like every other bird of the stream (the
+            // eighth word's law: never a bird standing visibly in its
+            // sky). Its corner is where its PASS starts, not where it
+            // waits — a bird standing AT the corner while it waits, and
+            // cycling its dive pose there, is the “appears for a moment,
+            // animation is executed in place” the user's twenty-second
+            // word reported (2026-12-08).
+            creature.centre = right + body;
+            if creature.flock_wait <= 0.0 {
+                // The wait is spent: the hunt APPEARS AT its corner —
+                // its first frame inside the picture, which is what the
+                // tenth word asked to be seen — and there, not at the
+                // draw, the dive is asked. The draw can be seconds
+                // away; a bird asked at the draw would cycle its pose
+                // out of sight or at the edge for all of them.
+                creature.centre = right - EAGLE_CORNER_INSET;
+                creature.foot_line = creature.flock_line;
+                creature.eagle_swooping = true;
+                if creature.attack_len > 0.0 {
+                    creature.attacking = true;
+                    creature.attack_timer = creature.attack_len;
+                    // A new attack is a new blow asked — the same
+                    // budget word `run_attack_gesture` speaks for a
+                    // gesture opened there.
+                    creature.gesture += 1;
+                }
+                log::debug!(
+                    "actor {} enters its hunt at the {} corner: {:.2} s of \
+                     dive rows, asked again along the diagonal until the \
+                     pass is level at the balloon's line",
+                    creature.src_index,
+                    if creature.eagle_from_top { "top" } else { "bottom" },
+                    creature.attack_len,
+                );
+            }
         }
         // A bird flying in is already flying: it enters at the
         // stream's speed rather than accelerating from its rest. (The
@@ -2861,7 +2881,17 @@ fn stream_one_flock_bird(
     if creature.dying_finished() {
         let park = if enters_east { east_end } else { west_end };
         creature.come_back_into_the_flock(park);
-        draw_the_next_pass(creature, props, draw);
+        // A beaten EAGLE comes back to its HUNT, not to an ordinary
+        // line: the draw branch above picks the eagle's pass by kind,
+        // and the re-arm must ask the same question — the twenty-second
+        // word watched the difference (a re-armed orzel crossing level
+        // at the balloon's height with no corner and no swoop is an
+        // animation and a motion that do not belong together).
+        if creature.eagle_hunt {
+            draw_the_eagles_pass(creature, view, props, draw);
+        } else {
+            draw_the_next_pass(creature, props, draw);
+        }
     }
 }
 

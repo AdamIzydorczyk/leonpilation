@@ -1524,11 +1524,15 @@ fn the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_levels_at_the_ball
     let mate = Creature::from_placed(1, &generator_bird(), FRAME, Tunables::default(), None).expect("…");
     assert!(!mate.eagle_hunt, "the other members keep the straight pass");
 
-    // THE CORNER, drawn with the wait. Asked at a view of the picture's
-    // width: the entry line is a corner of THAT screen — 40 px inside
-    // its top or its bottom — and its x is 40 px inside its right edge,
-    // so the first frame of the hunt is inside the picture the player
-    // is looking at.
+    // THE CORNER, drawn with the wait, and the ENTRY at its end. Asked
+    // at a view of the picture's width: the entry line is a corner of
+    // THAT screen — 40 px inside its top or its bottom — and its x is
+    // 40 px inside its right edge, so the first frame of the hunt is
+    // inside the picture the player is looking at. The WAIT itself is
+    // parked out of the picture's right edge — never the bird standing
+    // visibly at its corner (the twenty-second word, 2026-12-08: "its
+    // appears for moment animation is executed in place") — and the
+    // hunt, its swoop and its dive rows are all asked at the entry.
     let (top, bottom) = (0.0_f32, 960.0_f32);
     let mut draw = creatures::FlockDraw::new(Some(7));
     let mut from_top = 0;
@@ -1536,16 +1540,27 @@ fn the_orzel_of_the_flock_swoops_in_from_a_picture_corner_and_levels_at_the_ball
         let mut bird = Creature::from_placed(rank, &object, FRAME, Tunables::default(), None).expect("…");
         bird.authored_bounds = None;
         let mut only = vec![bird];
-        creatures::keep_the_flock_in_the_view(
-            &mut only,
-            (10_000.0, 11_700.0, top, bottom),
-            28_880.0,
-            PHYS_DT,
-            &Tunables::default(),
-            &mut draw,
-        );
+        let mut entered = false;
+        for _ in 0..800 {
+            creatures::keep_the_flock_in_the_view(
+                &mut only,
+                (10_000.0, 11_700.0, top, bottom),
+                28_880.0,
+                PHYS_DT,
+                &Tunables::default(),
+                &mut draw,
+            );
+            if only[0].flock_wait <= 0.0 {
+                entered = true;
+                break;
+            }
+            if only[0].centre <= 11_700.0 {
+                panic!("a waiting eagle stands in the picture: {}", only[0].centre);
+            }
+        }
         let bird = &only[0];
-        assert!(bird.eagle_swooping, "its pass opens on the swoop");
+        assert!(entered, "every drawn wait ends");
+        assert!(bird.eagle_swooping, "the entry opens the swoop");
         assert!(
             bird.attacking && bird.attack_timer == bird.attack_len,
             "and opens it AS its `A_ATAK` gesture, at the corner — the \
@@ -1628,6 +1643,18 @@ fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
     only[0].authored_bounds = None;
     // The pass is drawn THROUGH the flow — this test never opens the
     // gesture by hand, and a test that never asks it must still see it.
+    // The wait is parked out of the picture; the test ends it and asks
+    // the flow once more, which is the entry: corner, swoop, dive rows.
+    creatures::keep_the_flock_in_the_view(
+        &mut only,
+        (10_000.0, 11_700.0, 0.0, 960.0),
+        28_880.0,
+        PHYS_DT,
+        &props,
+        &mut draw,
+    );
+    assert!(only[0].centre > 11_700.0, "the drawn wait is parked out of the picture");
+    only[0].flock_wait = 0.0001;
     creatures::keep_the_flock_in_the_view(
         &mut only,
         (10_000.0, 11_700.0, 0.0, 960.0),
@@ -1637,10 +1664,12 @@ fn the_orzel_holds_its_dive_rows_down_the_diagonal_and_asks_nothing_midair() {
         &mut draw,
     );
     let mut bird = only.pop().expect("…");
-    assert!(bird.attacking, "the pass draws its dive with it");
+    assert!(
+        bird.attacking,
+        "the entry at the corner opens its dive with it: wait={:.3} centre={:.0} swoop={} len={:.3} at={:.3}",
+        bird.flock_wait, bird.centre, bird.eagle_swooping, bird.attack_len, bird.attack_timer,
+    );
     let from_top = bird.eagle_from_top;
-    // The wait is the stream's business; this test is about the pass.
-    bird.flock_wait = 0.0;
     let balloon = (10_900.0, 500.0);
     let mut descending = 0;
     for _ in 0..2_000 {
@@ -1864,6 +1893,51 @@ fn a_bird_that_comes_back_is_ended_by_the_next_meet_and_plays_its_death_again() 
         }
         assert!(back, "round {round}: its death rows ran and the stream sent it in again");
     }
+}
+
+/// A BEATEN EAGLE COMES BACK TO ITS HUNT (the twenty-second word,
+/// 2026-12-08 — the user watched a re-armed orzel crossing LEVEL at the
+/// balloon's height, “animation is not synced with direction of moving”:
+/// the stream's re-arm drew it an ordinary flock line, no corner and no
+/// swoop, while a fresh pass drew the hunt). Same death, same stream —
+/// what it draws next is a corner, and the entry opens the dive on it.
+#[test]
+fn a_beaten_eagle_comes_back_to_its_hunt() {
+    let object = eagle_bird();
+    let mut flock =
+        vec![Creature::from_placed(0, &object, FRAME, Tunables::default(), None).expect("the eagle is an actor")];
+    let terrain = flat();
+    let mut draw = creatures::FlockDraw::new(Some(5));
+    let life = flock[0].hp();
+    assert!(
+        flock[0].hit_by_lion(crate::combat::BALLOON_MEET, life, LionBlow::Blade),
+        "the meet ends the eagle like any bird of this sky"
+    );
+    let mut entered = false;
+    for _ in 0..8_000 {
+        creatures::keep_the_flock_in_the_view(
+            &mut flock,
+            (10_000.0, 11_700.0, 0.0, 960.0),
+            28_880.0,
+            PHYS_DT,
+            &Tunables::default(),
+            &mut draw,
+        );
+        if flock[0].phase() == Phase::Alive && flock[0].flock_wait <= 0.0 {
+            entered = true;
+            break;
+        }
+        for creature in &mut flock {
+            creature.step(PHYS_DT, &terrain, (10_500.0, 200.0), LionStance::Standing, 700.0);
+        }
+    }
+    assert!(entered, "the stream wound it back in and its wait ran out");
+    let bird = &flock[0];
+    assert!(
+        bird.eagle_swooping && bird.attacking,
+        "what the stream re-arms it to is its hunt, opened at the corner — not a level pass"
+    );
+    assert!(bird.foot_line == 40.0 || bird.foot_line == 920.0, "at a corner of the picture: {}", bird.foot_line);
 }
 
 /// The air is the level's record, once: the span its ceilings cover.
