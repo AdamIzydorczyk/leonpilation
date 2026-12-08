@@ -1257,8 +1257,10 @@ fn the_ride_runs_the_chain_his_own_states_author() {
     // And the two horizontal steerings: the record writes `F=1000,0`
     // with NO sign, so which way he goes is decided by which state the
     // flight's OWN transitions name — `[A_LEFT_WUL]` under `K_BKWD`,
-    // `[A_RIGHT_WUL]` under `K_FWD` — and the `T=90,1` that state
-    // writes is the only speed the ride has sideways.
+    // `[A_RIGHT_WUL]` under `K_FWD`. The `T=90,1` that state writes is
+    // the ride's sideways pace — plus the named `RIDE_FORWARD_BOOST_PX`
+    // when the forward key is the PLAYER's held key (2026-12-08: a key
+    // that only re-runs the automatic state is worth 0 on screen).
     let left = StepInput { dir: -1, push: -1, ..StepInput::default() };
     let before = lion.centre;
     for _ in 0..60 {
@@ -1271,7 +1273,11 @@ fn the_ride_runs_the_chain_his_own_states_author() {
     for _ in 0..120 {
         lion.step(&right, &ground, 2000.0);
     }
-    assert!(lion.speed_across > 0.0 && lion.speed_across <= 90.0, "K_FWD is `[A_RIGHT_WUL]`: {}", lion.speed_across);
+    assert!(
+        lion.speed_across > 0.0 && lion.speed_across <= 180.0,
+        "K_FWD is `[A_RIGHT_WUL]` under its `T` plus the named forward boost: {}",
+        lion.speed_across
+    );
     assert!(lion.centre > leftmost, "and it walks him forward: {} then {}", leftmost, lion.centre);
     // The way out is the popped balloon's word alone. A word the
     // flight names nothing for answers nothing; the word its
@@ -1394,30 +1400,40 @@ fn a_blow_on_the_ride_spends_the_shell_not_the_lion() {
 fn the_balloon_takes_its_horizontal_keys_and_the_level_keeps_the_pace() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
-    let run = |back: bool| -> (f32, f32) {
+    let run = |back: i32| -> (f32, f32) {
         let mut lion = Lion::new(2_000.0, 200.0, Tunables::default());
         lion.open_ride_in_air(&kit, None, &[]);
-        let input =
-            StepInput { dir: if back { -1 } else { 0 }, push: if back { -1 } else { 0 }, ..StepInput::default() };
+        let input = StepInput { dir: back, push: back, ..StepInput::default() };
         for _ in 0..60 {
             lion.step(&input, &ground, 29100.0);
         }
         (lion.centre, lion.speed_across)
     };
-    let (flew_on, on_pace) = run(false);
-    let (came_back, back_pace) = run(true);
+    let (flew_on, on_pace) = run(0);
+    let (came_back, back_pace) = run(-1);
+    let (went_on, forward_pace) = run(1);
     assert!(on_pace > 80.0, "nothing held is still the record's own drive: {on_pace}");
     assert!(back_pace < -80.0, "a backward key is the record's own `[A_LEFT_WUL]`: {back_pace}");
     assert!(came_back < flew_on - 40.0, "and the key moves him for real: {came_back} against {flew_on}");
+    // A HELD FORWARD KEY IS WORTH MORE THAN THE DRIVE. The record caps
+    // its forward state at the same pace the view runs at, so the key
+    // alone would gain 0 px — the balloon only "pushed by the moving edge
+    // of screen" (the user, 2026-12-08). The named `RIDE_FORWARD_BOOST_PX`
+    // is what answers the key: capped at the record's 90 plus its 90.
+    assert!((forward_pace - 180.0).abs() < 1.0, "the forward key rides the drive plus the named boost: {forward_pace}");
+    assert!(went_on > flew_on + 30.0, "and it moves him for real: {went_on} against {flew_on}");
 
     // The pace the level's view runs at, and who is holding the ride.
     let mut lion = Lion::new(2_000.0, 200.0, Tunables::default());
     assert_eq!(lion.ride_drive(), None, "on foot the view has no pace of its own");
     lion.open_ride_in_air(&kit, None, &[]);
     assert_eq!(lion.ride_drive(), Some((90.0, true)), "the record's own `T=90`, and the drive has not moved him yet");
+    let forward = StepInput { dir: 1, push: 1, ..StepInput::default() };
     for _ in 0..60 {
-        lion.step(&StepInput::default(), &ground, 29100.0);
+        lion.step(&forward, &ground, 29100.0);
     }
+    // A forward key is the player moving against the view, not the view
+    // changing pace: the drive stays the record's own `T=90`.
     assert_eq!(lion.ride_drive(), Some((90.0, false)), "the drive runs: the view keeps that pace whatever he does");
     // A ride a CROWN called is the player's, start to finish: the view
     // follows him and has no pace of its own.

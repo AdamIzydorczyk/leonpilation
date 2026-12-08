@@ -746,9 +746,14 @@ his first body at the flight line the engine states (roadmap Pass K;
 `docs/engine-conventions.md` §THE ARENA IS THE PLATE THE LEVEL LAID UNDER
 HIS STONE). The band's east half, the crown that stage stops with and
 the far face are `ran-01-ride-edge`'s to keep, and it keeps them after
-running that stage on foot: six of the band's columns for 198 of a new
-balloon's shell, fifty-one of the east flock's birds for 765 more, the
-face at (28 848,156) and the end played. The opening two
+running that stage on foot: four of the band's columns for 132 of a new
+balloon's shell — the held forward key rides the drive plus the named
+`RIDE_FORWARD_BOOST_PX`, and at that pace the crossing slips between two
+eruptions — and nineteen of the east flock's birds for 285 more: the
+boosted flight outruns the drawn stream it once walked through, meeting
+its first 498 px east of the authored line and its last well inside the
+strip's end, arriving at the
+face at (28 848,156) with 583 of shell and the end played. The opening two
 seconds of the level's own route carry no bird — the shortest wait is
 four seconds, and the first bird this seed draws meets the ride at
 x=931: a wait flown out, then an entry at the stream's speed, the ride

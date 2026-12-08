@@ -357,9 +357,14 @@ log_routes=(
     # the arena's own fight, the crown it stops with, the turned crown at
     # (14 520,300), the walk to `BAL_RAN`, the 18.4 s of inflation — and then
     # nothing but held RIGHT, for as long as the level is wide:
-    # `[A_RIGHT_WUL]` is `F=1000,0` under `T=90`, so the ride's own cap is
-    # 90 px/s and the distance from its mount to `ran.blk`'s last face is
-    # 14 297 px, which at that cap is ~159 s of flight. The script gives 165
+    # `[A_RIGHT_WUL]` is `F=1000,0` under `T=90`, and a held RIGHT key is
+    # worth that drive plus the engine's named `RIDE_FORWARD_BOOST_PX`
+    # (90) — 180 px/s (the user, 2026-12-08: "when i trying press button
+    # to move forward ballon not run forward, it is only 'pushed' by
+    # moving edge of screen"; docs/engine-conventions.md §THE RIDE STEERS
+    # FOUR WAYS). The distance from the mount to `ran.blk`'s last face is
+    # 14 297 px, which at that speed is ~80 s of flight — it was ~159 s
+    # while the key only re-ran the drive. The script gives 165
     # s of held RIGHT; the anchor's line says the edge answered at x=28 848,
     # which is `step_ride`'s own clamp to the face (lion.rs `ride_fly`), so
     # reaching it is one comparison, exactly as on foot. The stage and the
@@ -386,7 +391,8 @@ log_routes=(
     # `[A_UP_WUL]` — `F=0,1000` under its own caps — and it takes him to the
     # level's OWN roof, `ran.suf` = `20,100,28800`, where the body band stops
     # the climb at foot line 156; above everything, along the roof, the
-    # crossing is 159 s of one held key to the level's edge — what the
+    # crossing is ~80 s of one held key at the boosted pace to the level's
+    # edge — what the
     # armed cast puts into it now is the flock, below.
     #
     # WHY THE CAST IS ON NOW, MEASURED, AND WHAT IT OVERRIDES. This route
@@ -401,9 +407,10 @@ log_routes=(
     # read, the cast-armed flight runs. Measured on these keys (the harness's
     # own `--seed 0`, which is what the golden is) it crosses the eruption
     # band on today's volcano law, and the anchor keeps that passage: the
-    # eastward flight at the roof line pays six of the
-    # band's columns — (14 963), (15 115), (15 235), (15 458), (15 575) and
-    # (15 768). One price per eruption (198 of the 1 000-point shell the new
+    # eastward flight at the roof line pays four of the
+    # band's columns — (14 963), (15 235), (15 458) and (15 768); at the
+    # boosted pace the crossing slips between two of their eruptions. One
+    # price per eruption (132 of the 1 000-point shell the new
     # balloon carries), and no face of the band stops the drive. The stage
     # is the only other thing the level takes on the way: two of the bird's
     # nine bodies reach him on foot, at the bird's authored `damage=20` each
@@ -416,19 +423,24 @@ log_routes=(
     # are drawn now, not fixed: the same sitting's ninth word (roadmap
     # Pass G) draws every pass's flight line within 300 px of the post
     # its record placed the bird at, so the east flock reaches every line
-    # the level has, the roof included — and this flight carries it:
-    # fifty-one meets, at that trio's own authored `damage=15` (the census,
-    # Pass E), 765 of shell from the 802 the band left, arriving at the
-    # face with 37. That is the tenth word's density, measured on the
-    # highest line the level has: the east strip's birds, the first met at
-    # x=16 275 — 75 px EAST of the line its record authored, so the stage
-    # break the level wrote still holds — the last at x=28 515, inside the
+    # the level has, the roof included — and this flight carries it, at
+    # nineteen meets, at that trio's own authored `damage=15` (the census,
+    # Pass E), 285 of shell from the 868 the band left, arriving at the
+    # face with 583. Twice the drive's pace outruns the drawn stream, and
+    # that is what the numbers moved by: the density law (the tenth word)
+    # is unchanged and still measured on the highest line the level has —
+    # the east strip's birds, the first met at
+    # x=16 698 — farther EAST of the line its record authored than before, so the stage
+    # break the level wrote holds the more — the last at x=27 925, inside the
     # strip's own end at x=28 600. An obstacle stream that costs the way and
     # still ends at its own edge, not one that blocks it. (The count moved
-    # from forty-seven when this script dropped its `j`: the arena refuses a
+    # twice, and both times the cause is this route's own keys: from
+    # forty-seven when this script dropped its `j` — the arena refuses a
     # hop, so the key was a tick of nothing and the whole flight after it
-    # shifted by that tick. The number is the route's arithmetic; the law
-    # it anchors is the stream's.)
+    # shifted by that tick — and from fifty-one when the held forward key
+    # became worth the named boost and the flight began outrunning the
+    # stream instead of walking through it. The numbers are the route's
+    # arithmetic; the law they anchor is the stream's.)
         'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 30000 --script a1.4,i2,a0.5,w0.2,i20,a16,u1,i4,u1.9,w55,w55,w55'
 )
 shot_routes=(
@@ -446,4 +458,4 @@ shot_routes=(
     # `dymy.des` are placements and placements are what that word drops.
     'ran-01-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the ride is brought to the beginning of the level's own plate in the middle of the volcanoes and set down there, the camera stops with it and follows the balloon from there, the level's own bird rises off his rock only once the lion stands on that plate, flies his circle over it, drops his bodies, and leaves with the crown turning in the middle of the level; the level ends at its own far face. NOT yet window-verified for feel: the ride's own keys in that flight — the back key's 30 px of room against the level's pace, and nothing past the plate's west end (roadmap Pass K); the ride standing down at the platform's beginning, in front of its ladder, with the lion at it; the lion not hopping on that ground, and no blink on him when the balloon's shell pays a blow; the bird's height at the flight line, his circle held over his own plate, the bodies landing on the arena's floor, and the crown coming out while he is still flying himself out (roadmap Passes J and K); the level's own crown standing at the middle of the screen with its restored part flashing once the stage ends — the same picture the crocodile's ending draws at the same size, 292×182 of a 640×360 view, and whether that is too big a thing to stand in this sky is the open half (roadmap Pass L); three of his kind and the flock on one picture, which is a number to be watched by eye. What to DO with him beyond the stage stays open work: his authored time=50, the platform that falls when the lion leaves, and the egg his record carries (the bundle draws its two pictures, 45 sheets at load, and nothing asks him to throw it), roadmap Pass E"
+feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the ride is brought to the beginning of the level's own plate in the middle of the volcanoes and set down there, the camera stops with it and follows the balloon from there, the level's own bird rises off his rock only once the lion stands on that plate, flies his circle over it, drops his bodies, and leaves with the crown turning in the middle of the level; the level ends at its own far face. NOT yet window-verified for feel: the ride's own keys in that flight — the back key's 30 px of room against the level's pace, the forward key's named 90 px/s of boost above the drive and whether that is the right speed for this sky (roadmap Passes K and M), and nothing past the plate's west end (roadmap Pass K); the ride standing down at the platform's beginning, in front of its ladder, with the lion at it; the lion not hopping on that ground, and no blink on him when the balloon's shell pays a blow; the bird's height at the flight line, his circle held over his own plate, the bodies landing on the arena's floor, and the crown coming out while he is still flying himself out (roadmap Passes J and K); the level's own crown standing at the middle of the screen with its restored part flashing once the stage ends — the same picture the crocodile's ending draws at the same size, 292×182 of a 640×360 view, and whether that is too big a thing to stand in this sky is the open half (roadmap Pass L); three of his kind and the flock on one picture, which is a number to be watched by eye. What to DO with him beyond the stage stays open work: his authored time=50, the platform that falls when the lion leaves, and the egg his record carries (the bundle draws its two pictures, 45 sheets at load, and nothing asks him to throw it), roadmap Pass E"

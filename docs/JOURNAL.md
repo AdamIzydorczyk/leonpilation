@@ -10,6 +10,41 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a fifteenth word at the ride's controls: the forward key is worth more than the drive
+
+The word, live at the controls: "when i trying press button to move
+forward ballon not run forward, it is only 'pushed' by moving edge of
+screen". Measured, exact: the flight `[A_FLY_WUL]` opens `[A_RIGHT_WUL]`
+on `K_FWD`, and the engine already asks that same state for nothing-held,
+under its authored `T=90` — which is exactly the pace the view runs at
+(`Lion::ride_drive` reads that same cap). Pressing forward was worth 0 px
+of the screen; the thirteenth word's "possibility move forward and back"
+had only ever been kept on the back half. Playability over the literal
+reading, record cited: `T=90` stays the drive, the view's pace, and the
+back state's cap, and a forward key the player holds rides the drive
+plus a named property, `ride_forward_boost_px` (90) — 180 px/s against a
+view at 90, worth 90 px/s of the 640 px view, the mirror of the back
+edge's 90 px. Chosen by measurement: `ran-01-ride-edge`'s east leg goes
+from ~159 s of held key to ~80 s; slowing the camera instead was refused
+(it is the 2026-12-07 word's own pace, and the flock's whole arithmetic
+rides on it). Asked the same way in every ride that meets it, the level's
+driven and a turned crown's alike.
+
+Pinned by the forward arm now in
+`lion::tests::the_balloon_takes_its_horizontal_keys_and_the_level_keeps_the_pace`
+(the key moves the balloon for real while the view still says the
+record's 90) and by the chain pin's boosted cap. One accept anchor moved,
+the route that holds the key: `ran-01-ride-edge` pays four of the band's
+columns (132) and nineteen of the flock (285) and reaches the same face
+at (28 848,156) with 583 of shell — at the doubled pace the ride outruns
+the drawn stream instead of walking through it, and the stream still
+keeps its edges. `config/game.ron` regenerated, the new property beside
+the rest, pinned by `tunables::the_shipped_files_are_the_codes_own_numbers`.
+The law is docs/engine-conventions.md §THE RIDE STEERS FOUR WAYS (the
+boost paragraph); the measured choice is roadmap Pass M; whether 180 px/s
+is the right speed for this sky is the first line of the level's feel
+list — `cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-08 — a thirteenth and a fourteenth word on the same arena: the plate is the arena, and its crown is the prize
 
 The thirteenth word came as seven parts, all of them about the scene the

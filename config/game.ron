@@ -74,6 +74,7 @@
     "rhino_notice_px": 150,
     "ride_back_edge_view": 0.046875,
     "ride_carry_view": 0.1875,
+    "ride_forward_boost_px": 90,
     "ride_ground_reach_px": 400,
     "ride_shell_energy": 100,
     "roll_speed": 130,

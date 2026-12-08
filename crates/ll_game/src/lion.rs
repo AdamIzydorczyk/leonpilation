@@ -1057,6 +1057,24 @@ pub enum RideSteer {
 /// force and cap).
 pub const RIDE_GROUND_REACH_PX: f32 = 400.0;
 
+/// What a HELD forward key is worth beyond the drive the level gives for
+/// free, px/s. The record caps its forward state `[A_RIGHT_WUL]` at
+/// `T=(90,1)` and the view runs at that same pace, so a player pressing
+/// the state the record already runs automatically gains 0 px on screen —
+/// the balloon only ever "pushed by the moving edge of screen" (the user,
+/// 2026-12-08, at RAN.01 — the forward half of the 2026-12-08 "possibility
+/// move forward and back", which the back key's edge had answered and this
+/// had not). CITED, NOT DROPPED: `T=90` stays the DRIVE — the level's pace,
+/// `Lion::ride_drive`, and the auto-forward state, unchanged. What the
+/// player's held key adds is this engine's named number, and it is chosen
+/// by measurement: 90 makes the key worth exactly the drive again (world
+/// speed 180 against a view at 90), which takes `ran-01-ride-edge`'s east
+/// leg — 14 297 px of flight — from ~159 s to ~80 s and moves the balloon
+/// across the 640 px view in ~7 s. A held key is worth the same whether
+/// the level drives the ride or a turned crown called it: one rule for
+/// every case that meets it.
+pub const RIDE_FORWARD_BOOST_PX: f32 = 90.0;
+
 /// The arena of a level whose own bird writes a fight of his own, as the
 /// caller said it for this tick (`Lion::arena`, set by
 /// `lib::answer_the_ground_the_levels_bird_waits_on`). One reading of one
@@ -3789,6 +3807,16 @@ impl Lion {
             None => (0.0, 0.0),
         };
         let (mut cap_x, cap_y) = (cap[0].abs(), cap[1].abs());
+        // A HELD forward key is worth more than the drive. The record's
+        // own `T=90` caps the state — the drive's pace and the view's
+        // pace both stay that; only a key the PLAYER holds rises above
+        // it, because otherwise pressing the key that opens the state the
+        // engine already runs for free is worth 0 px on screen (the user,
+        // 2026-12-08: "when i trying press button to move forward ballon
+        // not run forward, it is only 'pushed' by moving edge of screen").
+        if matches!(which, Some(RideSteer::Right)) && input.push > 0 {
+            cap_x += self.props.ride_forward_boost_px;
+        }
         // The drive is kept for a ride the ARENA is still bringing to its
         // beginning; at the beginning there is no drive to keep — the
         // hold below pins the balloon there, and a body the level holds

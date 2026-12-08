@@ -1452,13 +1452,29 @@ him as it does on foot, and `ride_drive` says `None` for it — and a ride
 the ARENA has taken says `None` too, at its beginning line, which is the
 thirteenth word's "camera should follow controled baloon". Because the
 level's drive and the player's forward key raise the SAME record state,
-the arithmetic of what the key can do is the level's too: a ride can lose
-ground to the picture and be carried along, and it cannot outrun its own
-`T` cap; its rows and its states answer the key either way. (Pinned by
+the arithmetic of the key was the level's too — and the fifteenth word
+refused what that arithmetic leaves the key worth: "when i trying press
+button to move forward ballon not run forward, it is only 'pushed' by
+moving edge of screen" (2026-12-08). The forward half of the thirteenth
+word's "possibility move forward and back" had never been worth anything:
+pressing the key that opens the state the engine already runs for free
+capped at the record's own `T`, which is exactly the pace the view runs
+at, so the balloon sat at its place on the screen and only the scrolling
+moved it. CITED, NOT DROPPED: `[A_RIGHT_WUL]`'s `T=90` stays the DRIVE —
+nothing-held is that state at that cap, the view keeps that pace
+(`ride_drive` says it whatever the keys do), and the backward state keeps
+its own `T` unchanged. What the engine adds is a named property,
+`RIDE_FORWARD_BOOST_PX` (90): a forward key the PLAYER holds rides the
+drive plus the same again — world speed 180 against a view at 90 — worth
+90 px/s of the 640 px view, the mirror of the 90 px the back key's edge
+won. Chosen by measurement: `ran-01-ride-edge`'s east leg, 14 297 px of
+held key, goes from ~159 s to ~80 s of flight. The boost is a held key's,
+asked the same way whether the LEVEL drove the ride or a turned crown
+called it — one rule for every case that meets it. (Pinned by
 `follow::tests::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_-
 lags`, `follow::tests::a_ride_the_level_drives_keeps_the_room_its_back_-
 key_is_worth` and `lion::tests::the_balloon_takes_its_horizontal_keys_and_the_-
-level_keeps_the_pace`.)
+level_keeps_the_pace`, which states the view's pace while the key is held.)
 **The hit surface of the ride is the whole balloon with the lion under
 it, and what a blow spends is the balloon's shell** — his own energy
 keeps what it had (the user, 2026-12-07): `Lion::shell_blow` keeps
