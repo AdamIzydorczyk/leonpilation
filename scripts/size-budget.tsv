@@ -54,7 +54,7 @@ crates/ll_format/tests/is.rs	116	12	2
 crates/ll_format/tests/zaria.rs	519	45	8
 crates/ll_game/src/answers.rs	808	61	18
 crates/ll_game/src/assets.rs	302	48	8
-crates/ll_game/src/combat.rs	1985	79	21
+crates/ll_game/src/combat.rs	2000	81	21
 crates/ll_game/src/combat/tests.rs	1948	135	8
 crates/ll_game/src/config.rs	734	29	7
 crates/ll_game/src/creatures/fight.rs	648	43	9
@@ -91,7 +91,7 @@ crates/ll_game/src/plant_art.rs	284	44	15
 crates/ll_game/src/plant_throw.rs	379	45	18
 crates/ll_game/src/playback.rs	728	38	9
 crates/ll_game/src/powerups.rs	789	61	6
-crates/ll_game/src/present.rs	2944	136	35
+crates/ll_game/src/present.rs	2995	138	36
 crates/ll_game/src/rope_art.rs	256	46	14
 crates/ll_game/src/rows.rs	262	11	5
 crates/ll_game/src/screens.rs	1819	91	19

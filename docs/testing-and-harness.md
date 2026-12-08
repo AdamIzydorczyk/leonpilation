@@ -58,7 +58,11 @@ launch flag of `ll-game`, mirroring `Args` in `crates/ll_game/src/config.rs`.
 The engine keeps quiet unless asked: set `RUST_LOG=info` to hear what a
 run says (every harness script does). `RUST_LOG=ll_game=debug` adds the
 once-a-second state line `frame N: lion x=… y=… vy=… action=…` — that is
-where a scenario's end position is read.
+where a scenario's end position is read. At
+`RUST_LOG=ll_game::combat=debug` a combat meet says its own why: the
+meets that took nothing name the window that held them off, and every
+balloon meet that counts names both boxes and the px they share —
+which is how a "damage out of nowhere" is checked, box against picture.
 
 ### Windowed test conventions
 

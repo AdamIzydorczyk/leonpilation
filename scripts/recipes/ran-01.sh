@@ -64,7 +64,11 @@
 #    the same day's second word its left and right states too; the drive is
 #    stopped by
 #    a tree of `plan1` at x≈1 745, and the user's word on that is "ride stops
-#    couse blocks on tree and that is ok"); the empty kilometre on the
+#    couse blocks on tree and that is ok"). The meets these routes count are
+#    all SEEEN meets now: the stream's copies draw as the bodies they are
+#    (2026-12-08, the nineteenth word — "baloon not touching flying bird but
+#    demage was counted" was one of nine invisible birds; the logs did not
+#    move, only the picture); the empty kilometre on the
 #    other side of that line is flown by `ran-01-ride-edge`, which crosses
 #    the whole of the level in the air after its own boss stage (next
 #    bullet); `ran-01-guard` walks the level's east end where its east

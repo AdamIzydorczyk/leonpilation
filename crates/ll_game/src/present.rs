@@ -1512,9 +1512,27 @@ impl Game {
                 if self.world.no_creatures {
                     continue;
                 }
-                let creature =
-                    self.world.creatures.binary_search_by_key(&object_index, |candidate| candidate.src_index).ok();
-                if let Some(animal) = creature.map(|slot| &self.world.creatures[slot]) {
+                // EVERY body this placement stands for, drawn. A
+                // generator's strip runs more birds than the level placed
+                // (`level_build::birds_of_a_strip`), and each copy carries
+                // its member's own record and the SAME `src_index` — so one
+                // placement can own ten bodies, and `World::step_bodies`
+                // asks every one of them. Reading only one of them (a
+                // `binary_search` for the index) drew one bird while ten
+                // flew: the body the balloon met had no picture at all,
+                // which is what the player saw as damage out of nowhere
+                // (2026-12-08: "baloon not touching flying bird but demage
+                // was counted" — and the same reason the density words of
+                // 2026-12-07 and -08 kept reading as too few birds: the
+                // stream's extra birds were real bodies and invisible). The
+                // list is built placement by placement in manifest order
+                // (`level_build::animals`) and the one later append re-sorts
+                // it (`lake_answers_what_it_held`), so a placement's bodies
+                // are contiguous here and a pair of partition points finds
+                // the whole run.
+                let bodies =
+                    &self.world.creatures[body_slots(&self.world.creatures, object_index, |body| body.src_index)];
+                for animal in bodies {
                     if !animal.in_the_picture(self.world.camera.as_ref().map_or(0.0, |camera| camera.left)) {
                         // The level's own bird, before its end stage: no
                         // picture at all, not a hidden body
@@ -1553,6 +1571,8 @@ impl Game {
                     ) {
                         sprites.push(sprite);
                     }
+                }
+                if !bodies.is_empty() {
                     continue;
                 }
                 // An animal this engine never armed (the one case
@@ -1917,6 +1937,18 @@ pub(crate) fn lion_sheet<'a>(
 /// shape boxes and never writes their numbers (its law is only "the
 /// enemy's shape box against the player's" — reference PR-139); the
 /// drawn frame is the only box the level actually states.
+/// The range of bodies one placement stands for. The animals list is
+/// built placement by placement in manifest order and a generator's
+/// copies are appended right behind their member, so one `src_index`
+/// owns a contiguous run and a pair of partition points finds all of
+/// them — every bird the flock streams over that strip, not one of
+/// them. The draw asks it at `placement_sprites`; the meets already
+/// ask every body.
+pub(crate) fn body_slots<T>(bodies: &[T], object_index: usize, src_of: impl Fn(&T) -> usize) -> std::ops::Range<usize> {
+    bodies.partition_point(|body| src_of(body) < object_index)
+        ..bodies.partition_point(|body| src_of(body) <= object_index)
+}
+
 pub(crate) fn lion_body(level: &LevelAssets, lion: &Lion, held: Option<ItemKind>) -> Option<(f32, f32, f32, f32)> {
     let frame = lion_sheet(level, lion, held)?.frames.first()?;
     let (left, top) = (lion.centre - frame.anchor.left as f32, lion.foot_line - frame.anchor.top as f32);
@@ -2940,5 +2972,24 @@ mod tests {
             [rest.left, rest.top, rest.width, rest.height],
             "the rest picture comes from the placement's own state sheet"
         );
+    }
+
+    /// A generator's strip runs MORE bodies than the level placed, and
+    /// every copy carries the member's `src_index` (`level_build::
+    /// birds_of_a_strip`). The draw must find the whole run: reading one
+    /// body per placement (the `binary_search` this replaced) left the
+    /// stream's other birds invisible, and a meet with one of them read
+    /// to the player as damage out of nowhere (2026-12-08: "baloon not
+    /// touching flying bird but demage was counted"). The animals list
+    /// is built in manifest order, so the run is contiguous and two
+    /// partition points hold.
+    #[test]
+    fn one_placement_finds_every_body_it_stands_for() {
+        let flock = [3usize, 3, 3, 3, 3, 9, 12, 12];
+        assert_eq!(body_slots(&flock, 3, |body| *body), 0..5, "the strip's five copies, all of them");
+        assert_eq!(body_slots(&flock, 9, |body| *body), 5..6, "a placed body alone is its own run");
+        assert_eq!(body_slots(&flock, 12, |body| *body), 6..8, "the run at the end of the list");
+        assert_eq!(body_slots(&flock, 7, |body| *body), 5..5, "a placement with no body draws its own picture");
+        assert_eq!(body_slots(&[] as &[usize], 7, |body| *body), 0..0, "and an empty list is no run at all");
     }
 }

@@ -10,6 +10,32 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-08 — a nineteenth word at the same controls: the meet was real, the bird was invisible
+
+"there is something wrong with collision counting … baloon not touching
+flying bird but demage was counted". It was not the counting. The flock's
+stream copies — the bodies the tenth and sixteenth words' density law
+put over a strip — are full bodies everywhere the simulation asks a body,
+and every one of them carries its member's `src_index`; but the view
+looked one body up per placement (`present::placement_sprites`, a
+`binary_search` for that index). A strip's birds all shared one picture
+at one place: at the accepted `ran-01-sky` keys one picture held 8 of
+them and drew 1, and the meet the log told the truth about landed on a
+body the player could not see. Measured at a deterministic meet — the
+bird at (656,217), ended at step 1202 — the same step drew empty sky
+before and the ended bird, its death rows and its neighbours after
+(9.3k px back into one sky band; at frame 418 of a played run the bird
+window gained 142 px). This is also why the two density words kept
+reading as too few birds: their count was true and the picture showed a
+tenth of it. A placement now draws every body it stands for
+(`present::body_slots` over the contiguous run of its `src_index`);
+pin `present::tests::one_placement_finds_every_body_it_stands_for`. The
+simulation was not touched — every accept and golden log stands as it
+was — and the why of one meet can now be read at
+`RUST_LOG=ll_game::combat=debug`, which names both boxes and the px they
+share. The law is in `docs/engine-conventions.md` (THE STREAM'S BODIES
+ARE IN THE PICTURE OR THE COUNT IS A LIE).
+
 ## 2026-12-08 — an eighteenth word at the same controls: a paid blow is blinked, and a met bird dies again
 
 Two parts, both at the balloon. **(1) "blinking on hit not works."** The

@@ -788,9 +788,24 @@ fn answer_the_balloon_meet(lion: &mut Lion, state: &mut FightState<'_>) {
         // The whole balloon against the body as it stands: no rows are
         // asked of the animal, and its own reach is not what decides
         // this meet.
-        if !boxes_hit(creature.body_box(), balloon) {
+        let body = creature.body_box();
+        if !boxes_hit(body, balloon) {
             continue;
         }
+        log::debug!(
+            "the balloon's box ({:.0},{:.0})-({:.0},{:.0}) and the {}'s ({:.0},{:.0})-({:.0},{:.0}) share {:.0}x{:.0} px",
+            balloon.0,
+            balloon.1,
+            balloon.2,
+            balloon.3,
+            kind_of(objects, creature.src_index),
+            body.0,
+            body.1,
+            body.2,
+            body.3,
+            (balloon.2.min(body.2) - balloon.0.max(body.0)).max(0.0),
+            (balloon.3.min(body.3) - balloon.1.max(body.1)).max(0.0),
+        );
         // What being met does to the animal is asked FIRST, and it is not
         // the blow's question. The shell's grace window is there so one
         // continuous touch does not spend the shell on every tick; it is

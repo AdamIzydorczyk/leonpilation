@@ -632,6 +632,27 @@ level_placed`). On the level's own accepted routes the same flight meets
 77 of them where it met 36; the price is the record's `damage=20` a meet,
 which is why this level's ride shell is what `config/levels.ron` states.
 
+THE STREAM'S BODIES ARE IN THE PICTURE OR THE COUNT IS A LIE ("baloon not
+touching flying bird but demage was counted", 2026-12-08, the nineteenth
+word). The copies are full bodies at every pass that asks a body — the
+meets, the throws, the guards all asked them — except the VIEW:
+`present::placement_sprites` looked one body up per placement (a
+`binary_search` for its `src_index`), and every copy carries that same
+index. One bird in ten had a picture, and the meet that counted read as
+damage out of nowhere; it is also why the density words of 2026-12-07 and
+-08 kept reading as too few birds in play while their count was true.
+The law: a placement draws EVERY body it stands for — the animals list is
+built in manifest order, so a placement's bodies are one contiguous run
+and `present::body_slots` finds the whole of it. Measured at the accepted
+`ran-01-sky` keys: one picture carried 8 bodies and drew 1; with the law
+held, the same frame carries the met bird, its death state and the birds
+around it — 9.3k px of birds came back into one sky band — and a
+deterministic meet (step 1202, the bird at (656,217)) shows the bird
+being ended, where the same step with the lookup drew empty sky. (Pinned
+by `present::tests::one_placement_finds_every_body_it_stands_for`; the
+why of any single meet is now readable at `RUST_LOG=ll_game::combat=debug`,
+which names both boxes and the px they share.)
+
 THE FLOCK BIRD'S OWN MECHANIC IS ITS ATTACK ANIMATION, AT THE DISTANCE
 ITS RECORD ALREADY NAMED ("that bird should have separated mechanic
 adjusted to animation of attacking", same word). `ptaki.des` writes
