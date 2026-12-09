@@ -2259,9 +2259,10 @@ impl Lion {
         if self.arena.is_some() {
             return None;
         }
-        // …AND THE DRIVE ENDS WHERE THE LEVEL'S OWN LAVA BEGINS, one stage
-        // earlier than its arena, and starts again past that lava's east
-        // end: `whose_hands_his_ride_is_in` puts the ride in the player's
+        // …AND THE DRIVE ENDS AT THE CROWN THE LEVEL HANGS BEFORE ITS
+        // VOLCANOES, one stage earlier than its arena, and starts again at
+        // the crown it hangs past them: `whose_hands_his_ride_is_in` puts the
+        // ride in the player's
         // hands between those two lines and back in the level's past them,
         // so `ride_auto` — and this answer — follow the band. The user asked
         // for exactly that picture (2026-12-08: "before volcanos with lava
@@ -2270,13 +2271,15 @@ impl Lion {
         // vulcanos with lava segment"; and the same day for the far end:
         // "next auto camera move should back after end of vulcanos with
         // lava"). The lines are the level's own record —
-        // `world::level_records::the_lava_bands_two_lines` reads them: the
-        // west end of the ground its burning-element volcanoes stand on,
-        // RAN.01's first `dngani_lawa` column at x=13 290, and the first
-        // crown it hangs east of that band, its `KORONA` at x=16 100 (the
-        // user's next word of the same day named that landmark: "precisly
-        // after first crown checkpoint after vulcans auto scroll should
-        // back").
+        // `world::level_records::the_lava_bands_two_lines` reads them as the
+        // crowns it hangs at the ends of that ground: RAN.01's `KORONA` at
+        // x=12 760, 170 px before its first volcano machine, and its
+        // `KORONA` at x=16 100, 165 px past its last (the user's next words
+        // of the same sitting named those landmarks: "precisly after first
+        // crown checkpoint after vulcans auto scroll should back", and "it
+        // works in wrong place, to late, camera scroling now stop near to
+        // baloon during vulcano eruption, should earlier, before checkpoint
+        // crown").
         // CITED, NOT DROPPED: `[A_RIGHT_WUL]`'s rows run to the level's
         // own edge and are not touched here; what is taken is who ASKS
         // them. A held forward key is worth the drive again
@@ -2295,10 +2298,10 @@ impl Lion {
     }
 
     /// Say where this level stops driving the ride and where it starts
-    /// again: the two ends of the ground its own lava-throwing volcanoes
-    /// stand on (`world::level_records`, which reads the level's
-    /// placements). Said by the caller, like the arena, because a level's
-    /// placements are not a thing this body carries.
+    /// again: the two crowns it hangs at the ends of the ground its own
+    /// volcano class stands on (`world::level_records`, which reads the
+    /// level's placements). Said by the caller, like the arena, because a
+    /// level's placements are not a thing this body carries.
     pub(crate) fn tell_of_his_free_flight(&mut self, from: Option<f32>, until: Option<f32>) {
         self.free_flight_from = from;
         self.driven_again_from = until;
@@ -3838,12 +3841,12 @@ impl Lion {
         self.ride = Some(Ride::Flying);
     }
 
-    /// WHERE THIS LEVEL'S OWN LAVA BAND IS, asked of his centre:
-    /// `Some(true)` between its two lines — the west end of the ground its
-    /// burning-element volcanoes stand on and the first crown the level
-    /// hangs east of that band — `Some(false)` outside them, and `None` for
-    /// a level that places no such volcanoes at all, a sky the level drives
-    /// end to end (`World::free_flight_from`, `World::driven_again_from`,
+    /// WHERE THIS LEVEL'S OWN VOLCANO BAND IS, asked of his centre:
+    /// `Some(true)` between its two lines — the last crown the level hangs
+    /// before its volcanoes and the first one past them — `Some(false)`
+    /// outside them, and `None` for a level that throws no burning lava at
+    /// all, a sky the level drives end to
+    /// end (`World::free_flight_from`, `World::driven_again_from`,
     /// both read by `level_records::the_lava_bands_two_lines`).
     /// [`Lion::whose_hands_his_ride_is_in`] asks it for the ride and the
     /// frame loop (`lib::follow_camera`) asks it for the view that follows
@@ -3860,12 +3863,12 @@ impl Lion {
     /// WHOSE HANDS THIS RIDE IS IN, asked at the top of every flight tick,
     /// and said back as the answer for the tick: `true` is the player's own
     /// four keys, `false` the level's `[A_RIGHT_WUL]` driving it. THE TWO
-    /// LINES ARE THE LEVEL'S OWN PLACEMENTS: the west end of the ground its
-    /// burning-element volcanoes stand on, and the first crown it hangs east
-    /// of that band (`world::level_records::the_lava_bands_two_lines`;
-    /// RAN.01's first `dngani_lawa` column is x=13 290, some 1 160 px
-    /// before the arena plate, and the `KORONA` past its volcano band is
-    /// x=16 100, east of that plate and of the bird it stands on it). One
+    /// LINES ARE THE LEVEL'S OWN CROWNS, one at each end of the ground its
+    /// volcano class stands on (`world::level_records::the_lava_bands_two_lines`;
+    /// RAN.01 hangs a `KORONA` at x=12 760, 170 px before its first volcano
+    /// machine, and another at x=16 100, 165 px past its last — the first is
+    /// some 1 690 px west of the arena plate, the second east of that plate
+    /// and of the bird it stands on). One
     /// answer for every ride of such a level — a ride the level opened and a
     /// ride the lion's own chain called are placed by the same lines, since
     /// the lines are about the level's ground, not about who boarded.
@@ -3902,8 +3905,8 @@ impl Lion {
         if driven_by_the_level != self.ride_auto {
             if his_own_flight {
                 log::info!(
-                    "the level's own lava begins at x={:.0}: its drive ends here — the picture stays on this \
-                     balloon and its four keys are the player's",
+                    "the crown before the level's own volcanoes stands at x={:.0}: its drive ends here — the \
+                     picture stays on this balloon and its four keys are the player's",
                     self.free_flight_from.unwrap_or_default()
                 );
             } else {

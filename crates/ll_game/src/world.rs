@@ -314,10 +314,10 @@ pub(crate) struct World {
     /// limit.
     pub(crate) arena_plates: Vec<(f32, f32)>,
     /// The line at which this level's own drive stops and the ride is the
-    /// player's: the west end of the ground the level's lava-throwing
-    /// volcanoes stand on (`level_records::the_lava_bands_two_lines`,
-    /// reading the `lawa` placements). `None` where the level places no
-    /// such band: it drives its whole sky.
+    /// player's: the last crown the level hangs before the ground its
+    /// volcano class stands on, or that ground's own west end where it hangs
+    /// none there (`level_records::the_lava_bands_two_lines`). `None` where
+    /// the level throws no burning lava: it drives its whole sky.
     pub(crate) free_flight_from: Option<f32>,
     /// The line at which that same level takes its drive back: the first
     /// crown it hangs east of its volcano band — the checkpoint past the

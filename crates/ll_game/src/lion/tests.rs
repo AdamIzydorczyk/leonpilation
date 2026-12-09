@@ -1680,9 +1680,11 @@ fn the_balloon_takes_its_horizontal_keys_and_the_level_keeps_the_pace() {
 /// 2026-12-08: "before volcanos with lava segment autoscroll level should
 /// stop", and after a first reading that stopped only the VIEW's pace and
 /// left the balloon driven: "camera still autoscroll on vulcanos with lava
-/// segment"). RAN.01's first `dngani_lawa` column stands at x=13 290 — the
-/// west end of the band its burning element paints, some 1 160 px before
-/// the arena plate this same level holds the ride at — and from that line
+/// segment", and of the same sitting's next words, "should earlier, before
+/// checkpoint crown"). RAN.01 hangs its own `KORONA` at x=12 760, 170 px
+/// before its first volcano machine and 1 690 px before the arena plate this
+/// same level holds the ride at — the west line of the band its burning
+/// element fills — and from that crown
 /// nothing-held no longer asks the record's forward state: the picture has
 /// one thing to follow, the balloon the player is steering. CITED, NOT
 /// DROPPED: `[A_RIGHT_WUL]` and its `T=90` are the level's record and run
@@ -1693,8 +1695,8 @@ fn the_balloon_takes_its_horizontal_keys_and_the_level_keeps_the_pace() {
 fn the_levels_own_lava_hands_its_ride_to_the_player() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(0, 399), pt(28_880, 399)]], 400.0);
-    let line = 13_290.0;
-    let mut lion = Lion::new(13_000.0, 156.0, Tunables::default());
+    let line = 12_760.0;
+    let mut lion = Lion::new(12_500.0, 156.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
     let mut driven_past = 0;
     for tick in 0..900 {
@@ -1712,14 +1714,14 @@ fn the_levels_own_lava_hands_its_ride_to_the_player() {
             break;
         }
     }
-    assert!(driven_past > 0, "the driven ride reaches the level's own lava line");
+    assert!(driven_past > 0, "the driven ride reaches the crown the level hung at its band");
     for _ in 0..2 {
         lion.tell_of_his_free_flight(Some(line), None);
         lion.step(&StepInput::default(), &ground, 29_100.0);
     }
     assert!(
         !lion.ride_driven() && lion.ride_drive().is_none(),
-        "past the level's own lava the ride is the player's and the view keeps no pace of the level's"
+        "past that crown the ride is the player's and the view keeps no pace of the level's"
     );
     // The record's own key still flies it, at the record's own pace: 2 s of
     // `T=90` is ~180 px.
@@ -1741,12 +1743,12 @@ fn the_levels_own_lava_hands_its_ride_to_the_player() {
 /// that band's last volcano still on the screen: "in that point camera
 /// sould stop moving automaticly", then its landmark: "precisly after
 /// first crown checkpoint after vulcans auto scroll should back"). The two
-/// lines are RAN.01's own records — the west end of the ground its
-/// `dngani_lawa` columns stand on, x=13 290, and its own `KORONA` east of
-/// that whole band, x=16 100 — and the ride is the player's only BETWEEN
-/// them (`world::level_records::the_lava_bands_two_lines` reads both;
-/// `level_build::the_lava_band_is_the_ground_its_lava_stands_on_and_its_
-/// crown_past_it` pins those two numbers off the shipped bundle). CITED,
+/// lines are RAN.01's own crowns, one at each end of the ground its volcano
+/// class stands on — x=12 760, 170 px before its first machine, and
+/// x=16 100, 165 px past its last — and the ride is the player's only BETWEEN
+/// them (`world::level_records::the_lava_bands_two_lines` reads both, and
+/// `world::level_records::tests::the_volcano_band_is_fenced_by_the_crowns_at_its_ends`
+/// pins those two numbers off the shipped bundle). CITED,
 /// NOT DROPPED: this engine first read the FIRST of those three words as
 /// the band's own last column, x=15 575, which left the view running the
 /// level's pace with a volcano still on the screen — the same ask, now
@@ -1760,7 +1762,7 @@ fn the_levels_own_lava_hands_its_ride_to_the_player() {
 fn the_level_takes_its_drive_back_at_the_crown_past_its_own_lava() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(0, 399), pt(28_880, 399)]], 400.0);
-    let (from, until) = (13_290.0, 16_100.0);
+    let (from, until) = (12_760.0, 16_100.0);
     let mut lion = Lion::new(15_400.0, 156.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
     for _ in 0..10 {
@@ -1814,8 +1816,8 @@ fn the_level_takes_its_drive_back_at_the_crown_past_its_own_lava() {
 fn the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(0, 399), pt(28_880, 399)]], 400.0);
-    let (from, until) = (13_290.0, 16_100.0);
-    let mut lion = Lion::new(13_000.0, 156.0, Tunables::default());
+    let (from, until) = (12_760.0, 16_100.0);
+    let mut lion = Lion::new(12_400.0, 156.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
     // West of the band the level drives, and the balloon carries its pace.
     for _ in 0..120 {
@@ -1884,7 +1886,7 @@ fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
         // _the_sky`). Said every tick, because the frame loop says it that
         // way and the two asks must never disagree about whose hands a ride
         // is in.
-        lion.tell_of_his_free_flight(Some(13_290.0), Some(16_100.0));
+        lion.tell_of_his_free_flight(Some(12_760.0), Some(16_100.0));
         // And the same told arena ends the level's DRIVE (the thirteenth
         // word's camera): from the tick the claim arms, the view has one
         // thing to follow — this balloon.

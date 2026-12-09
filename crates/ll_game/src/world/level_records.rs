@@ -574,44 +574,54 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     }
 }
 
-/// THE TWO LINES OF A LEVEL'S OWN LAVA BAND: where the level hands its
-/// drive to the player, and where it takes it back. Both are read off the
-/// level's records, never authored here.
+/// THE TWO LINES OF A LEVEL'S OWN VOLCANO BAND: where it hands its drive
+/// to the player, and where it takes it back. Both lines are the level's
+/// OWN CHECKPOINT CROWNS, one on each side of the volcanoes it places —
+/// this engine adds no number of its own to the span.
 ///
-/// The west line is the west end of the ground the level's BURNING
-/// volcanoes stand on — RAN.01's first `dngani_lawa` column, x=13 290,
-/// some 1 160 px before the arena plate the same level holds the ride at
-/// (`lion::Lion::ride_drive` carries that law and the words that asked
-/// it). The east line is the first crown the level hangs EAST of its
-/// volcano band: RAN.01's last volcano machine stands at x=15 935 and its
-/// own `KORONA` at x=16 100 — the checkpoint past the volcanoes, which is
-/// where the drive comes back (`lion::Lion::ride_fly`). The user asked
-/// that at the picture of that band's last erupting volcano still on the
-/// screen (2026-12-08: "in that point camera sould stop moving
-/// automaticly"), then named the landmark itself a minute later
-/// ("precisly after first crown checkpoint after vulcans auto scroll
-/// should back"). CITED, NOT DROPPED: the word before those asked for the
-/// drive back "after end of vulcanos with lava", and this engine first
-/// read that as the band's own last `lawa` column, x=15 575 — the same
-/// ask, now answered at the level's own landmark past the volcanoes
-/// instead of at the middle of the band's last machine.
+/// The band's ground is the span of its volcano class, machines and burning
+/// columns alike: RAN.01's first machine stands at x=12 930 and its last at
+/// x=15 935. The WEST line is the last crown the level hangs BEFORE that
+/// ground — its `KORONA` at x=12 760, 170 px west of the first volcano —
+/// and its EAST line the first crown east of it, the `KORONA` at x=16 100,
+/// 165 px past the last machine (`lion::Lion::ride_drive` carries the west
+/// law, `lion::Lion::ride_fly` the east one). The same sitting asked both
+/// ends: "control with camera following (without auto moving) should start
+/// on begining of vulcano with erupting lava (where is crown checkpoint)";
+/// "next auto camera move should back after end of vulcanos with lava";
+/// then, at a picture of the band's last erupting volcano still on the
+/// screen, "in that point camera sould stop moving automaticly" and
+/// "precisly after first crown checkpoint after vulcans auto scroll should
+/// back" — which moved the east line off the band's own last `lawa` column,
+/// x=15 575. And the next word moved this one, which had been read as that
+/// first `lawa` column, x=13 290: "it works in wrong place, to late, camera
+/// scroling now stop near to baloon during vulcano eruption, should earlier,
+/// before checkpoint crown" (2026-12-09). CITED, NOT DROPPED: the word's
+/// "begining of vulcano with erupting lava (where is crown checkpoint)" is
+/// the ask both ends answer — the level hung a crown at that beginning, and
+/// this engine first looked at its columns instead of at its landmark.
 ///
-/// A level that throws no burning lava drives its whole sky, as it always
-/// did; a band with no crown east of it is handed back at the band's own
-/// east end; and if that is no farther east than the west line the sky is
-/// the player's to the level's edge, which is the same answer as a band
-/// that runs to that edge.
+/// A level that throws no burning lava has no band and drives its whole sky,
+/// as it always did; a band with no crown on one side is bounded at its own
+/// edge there; and a band whose east line stands no farther east than its
+/// west line leaves the sky the player's to the level's edge — the same
+/// answer as a band that runs to that edge.
 fn the_lava_bands_two_lines(
     machines: &[crate::level_build::Volcano],
     burning: &[crate::level_build::Volcano],
     crowns: &[crate::entities::Crown],
     left: impl Fn(usize) -> f32,
 ) -> (Option<f32>, Option<f32>) {
-    let west = burning.iter().map(|volcano| left(volcano.object)).min_by(f32::total_cmp);
-    let band_east = machines.iter().chain(burning.iter()).map(|volcano| left(volcano.object)).max_by(f32::total_cmp);
-    let crown_past_the_band =
-        crowns.iter().map(|crown| crown.centre).filter(|x| Some(*x) > band_east).min_by(f32::total_cmp);
-    let east = crown_past_the_band.or(band_east);
+    if burning.is_empty() {
+        return (None, None);
+    }
+    let placed = machines.iter().chain(burning.iter()).map(|volcano| left(volcano.object));
+    let (band_west, band_east) = (placed.clone().min_by(f32::total_cmp), placed.max_by(f32::total_cmp));
+    let hung = crowns.iter().map(|crown| crown.centre);
+    let (west, east) = (
+        hung.clone().filter(|x| Some(*x) < band_west).max_by(f32::total_cmp).or(band_west),
+        hung.filter(|x| Some(*x) > band_east).min_by(f32::total_cmp).or(band_east),
+    );
     match (west, east) {
         (Some(from), Some(until)) if until > from => (Some(from), Some(until)),
         _ => (None, None),
@@ -979,19 +989,23 @@ mod tests {
         ron::from_str(&text).expect("parse manifest.ron")
     }
 
-    /// THE BAND'S TWO LINES ARE THE LEVEL'S LANDMARKS, not this engine's
-    /// arithmetic (the words are quoted at `the_lava_bands_two_lines`).
-    /// RAN.01 burns in five `lawa` channels from x=13 290 and stands nine
-    /// volcano machines up to x=15 935, and the nearest crown it hangs east
-    /// of all of them is its `KORONA` at x=16 100 — 165 px past its last
-    /// volcano. CITED, NOT DROPPED: the first reading of the same ask took
-    /// the band's last column, x=15 575, which set the view running the
-    /// level's pace with one of its volcanoes still on the screen; and the
-    /// level's two other crowns, at 12 760 and 14 520, stand west of that
-    /// band's east end — the opening crown and the stage's — so the read
-    /// passes them by their own place, not by their kind.
+    /// THE VOLCANO BAND IS FENCED BY THE CROWNS THE LEVEL HANGS AT ITS ENDS
+    /// — not by this engine's arithmetic (the words are quoted at
+    /// `the_lava_bands_two_lines`). RAN.01 stands fourteen volcano machines
+    /// from x=12 930 to x=15 935 — nine solid, five burning their `lawa`
+    /// channels —
+    /// and the crowns it hangs on either side of that ground are its own
+    /// checkpoints: x=12 760, 170 px west of the first volcano, and
+    /// x=16 100, 165 px past the last. CITED, NOT DROPPED: the first two
+    /// readings of the same ask took the band's own columns — its last
+    /// `lawa` at x=15 575 for the east end and its first at x=13 290 for
+    /// the west — which started the level's pace again with one of its
+    /// volcanoes on the screen and only stopped it 530 px into the band,
+    /// past the crown the level hung at its beginning. And the level's
+    /// middle crown, at 14 520, stands INSIDE the band, on its stage's
+    /// plate: neither line, chosen out by its own place and not by its kind.
     #[test]
-    fn a_lava_band_runs_from_its_westmost_column_to_the_crown_past_it() {
+    fn the_volcano_band_is_fenced_by_the_crowns_at_its_ends() {
         let ran = cooked("ran-01");
         let class = the_volcanoes(&ran);
         let crowns = level_crowns(&ran.objects, &Tunables::default());
@@ -1002,12 +1016,15 @@ mod tests {
             [12_760, 14_520, 16_100],
             "three crowns, where the level placed them"
         );
-        let band_east = class.solid.iter().chain(class.burning.iter()).map(|volcano| left(volcano.object) as i32).max();
-        assert_eq!(band_east, Some(15_935), "its eastmost volcano machine stands at that x");
+        let placed: Vec<i32> =
+            class.solid.iter().chain(class.burning.iter()).map(|volcano| left(volcano.object) as i32).collect();
+        assert_eq!(placed.len(), 14, "fourteen volcano machines stand on that ground — nine solid, five burning");
+        let (band_west, band_east) = (*placed.iter().min().unwrap(), *placed.iter().max().unwrap());
+        assert_eq!((band_west, band_east), (12_930, 15_935), "the ground its volcano class stands on");
         assert_eq!(
             the_lava_bands_two_lines(&class.solid, &class.burning, &crowns, left),
-            (Some(13_290.0), Some(16_100.0)),
-            "the ride is the player's from the first lava column to the crown past the volcanoes"
+            (Some(12_760.0), Some(16_100.0)),
+            "the ride is the player's from the crown before its volcanoes to the crown past them"
         );
         // A level with no burning lava has no band: it drives its whole sky,
         // as it did before any of this — the other eleven bundles this cook

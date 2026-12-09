@@ -346,10 +346,11 @@ chain's own rows are the interval, and on the states whose record names
 `K_GEN1` the eruption that reached him ENDS at that touch
 (`combat::end_the_eruption_the_lion_ends`), so the record itself says a
 throw that landed is a throw spent. The accept anchors keep the
-arithmetic: `ran-01-sky` pays four burns of 33 to fly the band at the top
-of the sky the level frames — (13 290), (13 605) and (14 175) twice, the
-repeat that machine's own 11 s of rows coming round again — and five of
-the nine columns it crosses pay nothing because their chains were not
+arithmetic: `ran-01-sky` pays five burns of 33 to fly the band at the top
+of the sky the level frames — (12 930), (13 105), (13 290), (13 605) and
+(14 175), two of them machines standing west of the line where the level's
+drive ends, crossed there on the player's own forward key — and the columns
+that pay nothing are ones whose chains were not
 showing a column as that ride passed them; `ran-01-ride-edge` pays four on
 the same line in the band's east half, and the one at (14 459,281) burns
 the lion ON FOOT while his stage is fought, before he boards. A ride flown
@@ -1019,15 +1020,16 @@ ground"):
    volcano machines and the painted faces, asked elsewhere, and not one of
    these four rows;
  * **the level's own lava spans the stretch its ride is the player's**: the
-   drive ends where that ground begins and starts again at the crown the
-   level hangs past its volcanoes.
+   drive ends at the crown the level hangs BEFORE its volcanoes and starts
+   again at the crown it hangs past them.
    `world::level_records::the_lava_bands_two_lines` reads BOTH lines off the
-   level's records — the west end of the ground its burning-element
-   volcanoes stand on (RAN.01's first `dngani_lawa` column, x=13 290) and
-   the first crown it hangs east of that whole band (its last machine
-   stands at x=15 935, its `KORONA` at x=16 100) — numbers of the level,
-   not of this engine, pinned by
-   `a_lava_band_runs_from_its_westmost_column_to_the_crown_past_it`.
+   level's records, and both are its OWN CHECKPOINT CROWNS, one on each side
+   of the ground its volcano class stands on: RAN.01 stands fourteen of those
+   machines from x=12 930 to x=15 935 — nine solid, five burning their
+   `lawa` channels — and hangs a `KORONA` at x=12 760, 170 px west of the
+   first, and its next at x=16 100, 165 px past the last. The level's own
+   landmarks, no number of this engine between them, pinned by
+   `world::level_records::tests::the_volcano_band_is_fenced_by_the_crowns_at_its_ends`.
    `lion::Lion::whose_hands_his_ride_is_in` puts the ride in the player's
    hands between those two lines and back in the level's outside them:
    inside, nothing-held asks no `[A_RIGHT_WUL]`,
@@ -1041,10 +1043,18 @@ ground"):
    picture with that band's last volcano still on the screen, "in that
    point camera sould stop moving automaticly", and the landmark itself:
    "precisly after first crown checkpoint after vulcans auto scroll should
-   back"). That last pair is what moved the east line: it first read as the
-   band's own last column, x=15 575, which started the level's pace again
-   with one of its volcanoes in the picture. One answer for every ride of
-   such a level: the ride its own
+   back"). That pair moved the east line — it had first read as the band's
+   own last column, x=15 575, which started the level's pace again with one
+   of its volcanoes in the picture — and the word after it moved the WEST
+   line, which had read as that band's first column, x=13 290: the picture
+   only stopped 530 px inside the band, under the volcano the ride was
+   already passing (2026-12-09: "it works in wrong place, to late, camera
+   scroling now stop near to baloon during vulcano eruption, should earlier,
+   before checkpoint crown"). That ask had named the landmark in its first
+   sitting — "control with camera following (without auto moving) should
+   start on begining of vulcano with erupting lava (where is crown
+   checkpoint)" — and this engine had read the level's columns instead of the
+   crown it hung there. One answer for every ride of such a level: the ride its own
    opening starts and the ride the lion's chain boards after his stage are
    placed by the same two lines, because the lines are about the level's
    ground, not about who boarded. CITED, NOT DROPPED: `[A_RIGHT_WUL]` and
@@ -1071,12 +1081,11 @@ ground"):
    the drive plus the boost. Pinned by
    `lion::tests::the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky`
    and, at the picture, `follow::tests::the_view_of_a_body_that_stands_in_a_sky_with_no_pace_stands_too`.
-   A level that throws no lava drives its whole sky,
-   as it always did; a band with no crown east of it is handed back at its
-   own east end instead, and a band whose east end stands no farther east
-   than its own west end — one column — hands its sky to the player and
-   never takes it back, which is the same sky as a band that runs to the
-   level's edge.
+   A level that throws no lava drives its whole sky, as it always did; a band
+   with no crown on one side is bounded at that ground's own edge there; and
+   a band whose east line stands no farther east than its own west line —
+   one machine — hands its sky to the player and never takes it back, which
+   is the same sky as a band that runs to the level's edge.
  * **the view that follows him inside that stretch gives no ground back**:
    the frame loop asks the ride's own reading — `Lion::stands_in_his_levels_lava`,
    the same two lines once, so the picture and the balloon cannot disagree

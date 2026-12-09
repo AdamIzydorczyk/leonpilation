@@ -77,8 +77,8 @@ crates/ll_game/src/level_build.rs	1227	68	14
 crates/ll_game/src/level_screens.rs	1755	51	16
 crates/ll_game/src/levels.rs	506	46	9
 crates/ll_game/src/lib.rs	3201	100	17
-crates/ll_game/src/lion.rs	5173	91	29
-crates/ll_game/src/lion/tests.rs	4375	88	18
+crates/ll_game/src/lion.rs	5176	91	29
+crates/ll_game/src/lion/tests.rs	4377	88	18
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	190	41	3
 crates/ll_game/src/mechanics.rs	1468	43	8
@@ -102,7 +102,7 @@ crates/ll_game/src/thrown.rs	1199	111	25
 crates/ll_game/src/tunables.rs	1182	108	100
 crates/ll_game/src/view.rs	289	36	18
 crates/ll_game/src/world/every_level.rs	65	12	2
-crates/ll_game/src/world/level_records.rs	1025	87	11
+crates/ll_game/src/world/level_records.rs	1042	87	11
 crates/ll_game/src/world.rs	797	108	8
 crates/ll_game/tests/animals_off.rs	83	17	4
 crates/ll_game/tests/boot_sound.rs	38	24	3

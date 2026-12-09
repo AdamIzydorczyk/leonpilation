@@ -10,6 +10,53 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-09 — the word after that: the stop belongs at the crown before the volcanoes, not inside them
+
+The next word at the same sky, and the fourth about the same two lines:
+"it works in wrong place, to late, camera scroling now stop near to baloon
+during vulcano eruption, should earlier, before checkpoint crown".
+
+THE WEST LINE MOVED TO THE LANDMARK THE ASK HAD NAMED FROM THE FIRST DAY.
+`level_records::the_lava_bands_two_lines` read the band's west end as its
+first `lawa` column, x=13 290 — 530 px inside the band, so the picture only
+stopped while the ride was already passing a volcano. It now reads BOTH of
+the band's lines as the level's OWN CHECKPOINT CROWNS, one at each end of the
+ground its volcano class stands on: RAN.01 stands fourteen of those machines
+from x=12 930 to x=15 935 — nine solid, five burning their `lawa` channels —
+and hangs a `KORONA` at x=12 760, 170 px west of the first, and its next at
+x=16 100, 165 px past the last. The east line has been that crown since Pass
+AA; what changed is that the reading is now one rule for both ends, and it
+adds no number of this engine — no margin, no lead-in distance, nothing in
+`config/game.ron`. CITED, NOT DROPPED: the ask had named this landmark in the
+first sitting ("control with camera following (without auto moving) should
+start on begining of vulcano with erupting lava (where is crown checkpoint)",
+2026-12-08) and this engine read the level's columns instead of its crown;
+the columns still decide the band's existence and its ground — a level that
+throws no burning lava has no band and drives its whole sky, and a band with
+no crown on one side is bounded at that ground's own edge there. Pinned by
+`world::level_records::tests::the_volcano_band_is_fenced_by_the_crowns_at_its_ends`
+(renamed from `a_lava_band_runs_from_its_westmost_column_to_the_crown_past_it`:
+it now pins the class's fourteen machines, the span 12 930…15 935, and all
+three crowns, whose middle one at 14 520 sits INSIDE the band and is neither
+line — chosen by place, not by kind), and the lion's band tests are re-told
+at 12 760. The hand-over line of the log says what stands there now: `the
+crown before the level's own volcanoes stands at x=12760: its drive ends
+here`. The law is docs/engine-conventions.md §the level's own lava spans the
+stretch its ride is the player's, with docs/rendering-and-camera.md and
+docs/testing-and-harness.md; roadmap Pass CC.
+
+THE ANCHORS SAY HOW LITTLE THIS MOVES AND WHY. Only `ran-01-sky`'s log
+changed, by one line: the drive-end line now appears at x=12 760, 530 px
+earlier, and its five volcano burns, its 1 540 of shell at the set-down and
+its stage are unchanged. The other seven RAN.01 anchors and every other
+level's are byte-identical, because a route that crosses that ground holding
+the forward key keeps the same speed on both sides of the line — the key caps
+at `[A_FLY_WUL]`'s own 90 plus the named 90 of `lion::RIDE_FORWARD_BOOST_PX`
+whether or not the level is also driving — and the routes that run east of
+the arena's plate never cross the west line at all. That is the fifteenth
+word's arithmetic holding: the same key, worth the same, with the level's
+hand off the ride.
+
 ## 2026-12-09 — the word after that crown: ending the drive had to end the drift too
 
 The next word at the same sky: "still camera auto scrolling after reach
