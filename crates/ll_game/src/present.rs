@@ -237,6 +237,53 @@ pub(crate) fn picture_at(
     ))
 }
 
+/// A moored balloon stands at its mooring WITHOUT its ladder: the frame
+/// is drawn down to its OWN join line — `source_anchor.y`, the row the
+/// level's art hangs the ladder from — and not to the foot of the ladder
+/// below it (the forty-second word, 2026-12-09, at this same balloon:
+/// "baloon not parked in air during animation"). The level's picture
+/// says the same in two places: `bal_ran_uj11a` frame 0 is 62 × 206 with
+/// `source_anchor.y = 102`, one row below the envelope and 104 rows of
+/// ladder above nothing; and the lion's own `uj07` rows run 64 × 108 —
+/// no ladder — for the states where the balloon is simply standing, then
+/// grow to 173 when it lets one down. The ladder is not part of a parked
+/// balloon: it is the thing that goes DOWN when he leaves and comes back
+/// up when he boards, and both of those are HIS states — `[A_LADOW]` and
+/// `[A_GO_BALON]`, 46 rows each of the same drawing run backwards
+/// (`lion::ride_playback`). CITED, NOT DROPPED: the placement's full
+/// frame, ladder and all, is still the record's picture and still what
+/// its box answers (`placed_picture_box` reads the whole frame); nothing
+/// is drawn here that the sheet does not carry, and no number is asked
+/// that the frame does not write.
+pub(crate) fn parked_balloon_sprite(
+    level: &LevelAssets,
+    object: &PlacedObject,
+    anim_index: usize,
+    frame_index: usize,
+    mirrored: bool,
+) -> Option<Sprite> {
+    let sheet = level.manifest.sheets.iter().find(|sheet| sheet.name == object.anims[anim_index].sheet)?;
+    let tex = level.sheets.get(&sheet.name)?;
+    let frame = sheet.frames.get(frame_index.min(sheet.frames.len().checked_sub(1)?))?;
+    let rows = parked_picture_rows(frame);
+    Some(Sprite::anchored(
+        *tex,
+        [frame.left, frame.top, frame.width, rows],
+        [frame.source_anchor.left, frame.source_anchor.top],
+        object.pos.left as f32,
+        object.pos.top as f32,
+        mirrored,
+    ))
+}
+
+/// How many rows of a frame a parked balloon draws: its own join line,
+/// `source_anchor.y`, and never past the frame. Pure geometry — the same
+/// reading `parked_balloon_sprite` draws with, readable off a manifest
+/// with no device behind it.
+pub(crate) fn parked_picture_rows(frame: &ll_cook::manifest::SpriteFrame) -> u32 {
+    frame.source_anchor.top.max(1).min(frame.height as i32) as u32
+}
+
 /// Where the picture a defeated animal left lies. The animal's own
 /// art answers where: `A_DEAD` ends by throwing the body off and
 /// leaving the armour on the ground — the picture's art fits into
@@ -1418,6 +1465,20 @@ impl Game {
                 continue; // the level's gas is drawn over the figure (`gas_sprites`)
             }
             let object = &level.manifest.objects[object_index];
+            // THE LEVEL'S OWN BALLOON, PARKED: drawn at its mooring line
+            // with its ladder NOT let down — the ladder belongs to the
+            // states that let it down (`parked_balloon_sprite`). This asks
+            // only which placement the level moors its lion's balloon at,
+            // never whether he is riding it: the word is about the balloon
+            // standing there while he walks to it.
+            if self.world.balloon_mount == Some(object_index) {
+                if let Some(rows) = object.anims.first()
+                    && let Some(sprite) = parked_balloon_sprite(level, object, 0, rows.frame as usize, rows.mirrored)
+                {
+                    sprites.push(sprite);
+                }
+                continue;
+            }
             // A volcano is drawn at the state ITS OWN RECORDS' CHAIN has
             // reached, which the physics is what runs: the column that is on
             // screen is the column that is standing, and the vent that is on
@@ -3066,5 +3127,70 @@ mod tests {
         assert_eq!(body_slots(&flock, 12, |body| *body), 6..8, "the run at the end of the list");
         assert_eq!(body_slots(&flock, 7, |body| *body), 5..5, "a placement with no body draws its own picture");
         assert_eq!(body_slots(&[] as &[usize], 7, |body| *body), 0..0, "and an empty list is no run at all");
+    }
+
+    /// THE LEVEL'S OWN BALLOON, PARKED, STANDS IN THE AIR (the user,
+    /// 2026-12-09, at the same boss, of the walk back to his balloon after
+    /// the fight: "baloon not parked in air during animation", and asked
+    /// which picture he means, "assets_cooked/ran-01/sheets/uj07.png as in
+    /// that animation, first no ladder on air"). RAN.01's `BAL_RAN` frame
+    /// is 62 × 206 with `source_anchor.y = 102` — 104 rows of ladder under
+    /// the body — and drawn to its foot it reaches y=314, five px above the
+    /// plate at y=339: a balloon standing ON the bushes. Drawn to its own
+    /// join it is 102 rows, its body's foot at the mooring line y=210, the
+    /// air the level placed it in. `uj07`, the lion's own sheet for the
+    /// states where the balloon simply stands, is the same reading: rows
+    /// 0…6 are 64 × 108 with no ladder and rows 7 onward grow to 173 as one
+    /// is let down. CITED, NOT DROPPED: the full 206-row frame is still the
+    /// record's picture and still what the placement's box answers
+    /// (`placed_picture_box`) — this is the drawing of a PARKED balloon, and
+    /// the ladder is drawn by the states that let it down, `[A_LADOW]` and
+    /// `[A_GO_BALON]`.
+    #[test]
+    fn the_levels_own_balloon_is_parked_in_the_air_without_its_ladder() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+        let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        let mount = crate::level_build::the_mount_he_owns(&manifest).expect("RAN.01 places its lion's balloon");
+        let object = &manifest.objects[mount];
+        assert_eq!(
+            object.pos,
+            ll_cook::manifest::PointI32 { left: 14_520, top: 210 },
+            "…over its bird's plate, at its own line"
+        );
+        let frame = object.anims.first().expect("the placement's own picture");
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == frame.sheet).expect("the sheet its own line names");
+        let drawn = &sheet.frames[frame.frame as usize];
+        assert_eq!((drawn.width, drawn.height), (62, 206), "the frame as the level drew it: body AND ladder");
+        assert_eq!(drawn.source_anchor, ll_cook::manifest::PointI32 { left: 13, top: 102 }, "and its own join line");
+        let parked = parked_picture_rows(drawn);
+        assert_eq!(parked, 102, "parked, it draws down to that join and no further");
+        assert_eq!(
+            (object.pos.top as f32 - drawn.source_anchor.top as f32 + i32::try_from(parked).unwrap_or(0) as f32),
+            210.0,
+            "…so its body's foot is the mooring line the ride is set down AT, in the air"
+        );
+        assert_eq!(
+            crate::placed_picture_box(&manifest, object, 0, frame.frame as usize)
+                .map(|(_left, top, _right, bottom)| (top, bottom)),
+            Some((108.0, 314.0)),
+            "and its box is still the whole picture: the ladder is drawn elsewhere, never hidden from the level's records"
+        );
+        // The same reading the lion's own sheet writes for the states
+        // where the balloon is simply standing: `uj07` rows 0…6 carry no
+        // ladder at all — 108 rows of balloon — and only from row 7 does
+        // one grow down to 173. A parked balloon is never taller than
+        // those, whatever sheet it is drawn from.
+        let no_ladder = manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name == "uj07")
+            .map(|sheet| sheet.frames.iter().map(|candidate| candidate.height).min().unwrap_or(0))
+            .expect("the level carries the lion's own standing sheet");
+        assert!(
+            no_ladder >= 100 && parked <= no_ladder,
+            "a parked balloon ({parked} rows) is no taller than the level's own no-ladder rows ({no_ladder})"
+        );
     }
 }

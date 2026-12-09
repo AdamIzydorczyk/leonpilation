@@ -43,23 +43,33 @@ the thrown pocisk comes down at (14561,338), 2.89 s into its flight
 the arena's own fight is over: its crown at (14520,300) restores a part of the level's crown: the run has won 1, which is what the interface stands at the middle of the view
 the thrown pocisk comes down at (14439,335), 2.88 s into its flight
 the turned crown asks his own record: A_MA_KORONE puts it on and calls the balloon on his left
-the sep_ran has flown out of the picture at (15048,-88): its own leaving states carried it there, and its record's AC_TIME → A_DEAD is answered — its stage is over
 the inflation runs out and he is aboard: A_FLY_WUL
-the dngani at (15115,228) burns the balloon's shell for 33: 2367
-the dngani at (15235,285) burns the balloon's shell for 33: 2334
-the dngani at (15458,228) burns the balloon's shell for 33: 2301
-the dngani at (15768,233) burns the balloon's shell for 33: 2268
+the dngani at (14459,281) burns the balloon's shell for 33: 2367
+the dngani at (14459,281) burns the balloon's shell for 33: 2334
+the dngani at (14459,281) burns the balloon's shell for 33: 2301
+the dngani at (14459,281) burns the balloon's shell for 33: 2268
+the sep_ran has flown out of the picture at (15048,-88): its own leaving states carried it there, and its record's AC_TIME → A_DEAD is answered — its stage is over
+the dngani at (15115,228) burns the balloon's shell for 33: 2235
+the dngani at (15235,285) burns the balloon's shell for 33: 2202
+the dngani at (15458,228) burns the balloon's shell for 33: 2169
+the dngani at (15768,233) burns the balloon's shell for 33: 2136
 the crown at (16100,100) turns: a lost life comes back there
 the crown past the level's own lava stands at x=16100: its drive takes this balloon again — the view runs at its pace
-the balloon ends the gptak_ra at (16377,220): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 15 at (16377,220): shell 2253
-the balloon ends the gptak_ra at (17294,235): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 15 at (17294,235): shell 2238
-the balloon ends the gptak_ra at (24460,215): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 15 at (24460,215): shell 2223
-the balloon ends the gptak_ra at (26513,97): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (26513,97): shell 2203
-the balloon ends the gptak_ra at (27202,89): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (27202,89): shell 2183
+the balloon ends the gptak_ra at (16387,220): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (16387,220): shell 2121
+the balloon ends the gptak_ra at (17301,235): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (17301,235): shell 2106
+the balloon ends the gptak_ra at (18289,111): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (18289,111): shell 2086
+the balloon ends the gptak_ra at (22647,90): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (22647,90): shell 2066
+the balloon ends the gptak_ra at (24557,215): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (24557,215): shell 2051
+the balloon ends the gptak_ra at (26754,217): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (26754,217): shell 2036
+the balloon ends the gptak_ra at (27593,99): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 20 at (27593,99): shell 2016
+the balloon ends the gptak_ra at (27884,211): its own record answers being met with its death
+the gptak_ra hits the balloon's shell for 15 at (27884,211): shell 2001
 the lion stands at the level's far face at (28848,96): its own edge ends it
 the level's end has played: the game lets go of the window

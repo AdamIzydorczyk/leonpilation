@@ -2519,8 +2519,11 @@ impl Lion {
             }
             Ride::Boarding { from_left, index, .. } => {
                 let chain = if from_left { &records.board_from_left } else { &records.board_from_right };
-                let board = chain.get(index)?;
-                (board, Tempo::Cycle(rows::row_clock_seconds(board)))
+                // The boarding rows play at the clock `ride_board` counts
+                // the state at — the state feed, `rows::feed_clock_ticks` —
+                // so the balloon going up and the lion being aboard end on
+                // one tick, as the set-down's half does.
+                (chain.get(index)?, rows::Tempo::StateFeedFrom(0))
             }
             Ride::Flying => match self.ride_steer {
                 Some(which) => {
@@ -3894,13 +3897,47 @@ impl Lion {
             // times as the stand is asked.
             self.ride_boarded = true;
             self.speed_across = 0.0;
+            // AND HE STEPS INTO IT AT ITS MOORING, from the first row of
+            // the boarding chain — not at the end. His inflation states
+            // draw the balloon WITH his body (`uj11`'s rows are the same
+            // 62 × 107…206 balloon, ladder included, hung below him), so a
+            // body left on the plate for 46 rows brings his level's balloon
+            // DOWN to the bushes and then hands it back 129 px higher when
+            // the state ends — the forty-second word's "anchor back still
+            // seems bring baloon down", seen from the other side of the
+            // same picture. The mooring is one line for the whole cycle:
+            // the set-down holds the ride at it, the parked balloon is
+            // drawn to it (`present::parked_balloon_sprite`) and the
+            // boarding stands him at it. Where no mooring is told nothing
+            // moves here, and the chain ends at the picture's foot as it
+            // always did.
+            self.stay_in_his_balloon_at_its_mooring();
             let chain = if toward_left { &records.board_from_left } else { &records.board_from_right };
+            // The boarding chain is stated at the state-feed clock, the
+            // same one its other half runs at — `ride_board` carries the
+            // forty-second word.
             self.ride = Some(Ride::Boarding {
                 from_left: toward_left,
                 index: 0,
-                left: chain.first().map_or(1, rows::row_clock_ticks).max(1),
+                left: chain.first().map_or(1, rows::feed_clock_ticks).max(1),
             });
         }
+    }
+
+    /// THE LINE HIS FEET STAND AT WHILE HE IS IN HIS BALLOON: the line his
+    /// level moors that balloon at, when it moors one over its bird's
+    /// plate (`Arena::moor_line` — the placement's own `y`, the feet point
+    /// of its own art). Asked at the boarding's first row and at its last,
+    /// so the body, its own art and the level's picture are the same
+    /// balloon at the same place for the whole state. Answers `None` where
+    /// no mooring is told — there the picture's foot answers, at the
+    /// chain's end only, exactly as before.
+    fn stay_in_his_balloon_at_its_mooring(&mut self) -> Option<f32> {
+        let line = self.balloon_mooring_line()?;
+        self.foot_line = line;
+        self.speed_down = 0.0;
+        self.grounding = None;
+        Some(line)
     }
 
     /// The boarding states, one after the other, each for its own rows
@@ -3910,6 +3947,20 @@ impl Lion {
     /// the picture his own record placed there. The inflation writes no
     /// motion — its `M` rows are not carried, its ART is the balloon
     /// going up — so the state's end is where he is aboard.
+    ///
+    /// BOTH HALVES OF THE CYCLE ON ONE CLOCK, the forty-second word,
+    /// 2026-12-09: "[…]animation of back to ballon after fight is too
+    /// slow". `[A_GO_BALON]` writes 46 rows of 400 ms — the same row list
+    /// `[A_LADOW]` writes, run backwards, and 2 208 ticks of the lion
+    /// standing at his balloon at their face value. The set-down half was
+    /// stated at `rows::TIME_FEED_SCALE` forty-first word ago; this is the
+    /// same cycle's other half, so it is stated at that same one and its
+    /// picture plays at it too (`ride_playback`). CITED, NOT DROPPED: the
+    /// 46 rows still run, in order, once, and the level's own sky is not
+    /// waiting on either half — a run that opens on the balloon is opened
+    /// ABOARD it (`open_ride_in_air`), so no ride's own inflation was ever
+    /// the pace its accepted routes carried, and nothing queues behind this
+    /// state but the lion.
     fn ride_board(&mut self, records: &BalloonRide, from_left: bool, index: usize, left: i64, world_width: f32) {
         let chain = if from_left { &records.board_from_left } else { &records.board_from_right };
         if left > 1 {
@@ -3920,13 +3971,24 @@ impl Lion {
             self.ride = Some(Ride::Boarding {
                 from_left,
                 index: index + 1,
-                left: rows::row_clock_ticks(&chain[index + 1]).max(1),
+                left: rows::state_ticks(&chain[index + 1], rows::TIME_FEED_SCALE).max(1),
             });
             return;
         }
         if let Some((left, _top, right, bottom)) = self.ride_mount {
             self.centre = ((left + right) * 0.5).clamp(BODY_HALF, world_width - BODY_HALF);
-            self.foot_line = bottom;
+            // …AND HE IS ABOARD AT THE LINE HIS LEVEL MOORS THAT BALLOON
+            // AT, not at the foot of the picture: the placement's `y` IS
+            // that line, and since the forty-second word the parked
+            // balloon is DRAWN down to its own join (`present::parked_-
+            // balloon_sprite`), so its body's foot and the ride's feet are
+            // one line — the same line the set-down holds the balloon at
+            // and the same line the boarding stood him at a state ago.
+            // With no mooring told the picture's foot answers, as it did.
+            self.stay_in_his_balloon_at_its_mooring();
+            if self.balloon_mooring_line().is_none() {
+                self.foot_line = bottom;
+            }
         }
         self.grounding = None;
         self.speed_across = 0.0;
@@ -4318,6 +4380,21 @@ impl Lion {
     /// ground it was called at.
     fn levels_moor_line(&self) -> Option<f32> {
         self.ride_of_the_level.then(|| self.arena.and_then(|arena| arena.moor_line)).flatten()
+    }
+
+    /// THE LINE THE LEVEL'S OWN BALLOON STANDS AT, whichever chain brought
+    /// him to it. Where `levels_moor_line` asks which ride the level
+    /// opened into its sky — the set-down's question, the fortieth word's
+    /// flag — this asks only whether this level moors a balloon over the
+    /// plate it fights its bird on, because a moored balloon is moored:
+    /// the forty-second word (2026-12-09) asks him to BOARD the balloon
+    /// that stands in the air, after his stage is over
+    /// ("…baloon not parked in air during animation"), and the level states
+    /// that air by the same `BAL` placement — `Arena::moor_line`, its own
+    /// `y`. A level that moors nothing over its plate answers nothing, and
+    /// the boarding keeps the picture box's foot exactly as it always did.
+    fn balloon_mooring_line(&self) -> Option<f32> {
+        self.arena.and_then(|arena| arena.moor_line)
     }
 
     /// THE SAME CLAIM, ON THE LINE: when this arena moors its own balloon

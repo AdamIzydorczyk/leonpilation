@@ -10,6 +10,92 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-09 — the forty-second word: the walk back to his balloon boards it at its mooring, and a parked balloon has no ladder
+
+Three asks, the same threshold seen on the way back: "now animation of leaving
+baloon is at the top on bushes not on ground, but animation is ok", "still
+animaion of back to ballon after fight is too slow", "have issue with baloon
+not parked in air during animation" — and, on the second probe, "anchor back
+still seems bring baloon down". The first sentence is an observation about the
+picture, accepted as it stands; it is also the honest description of what the
+level's own art does, and the second half of the word is the same complaint
+about the mirror image of the chain the last pass fixed.
+
+MEASURED FIRST. The chain after the bird's stage ends is `[A_MA_KORONE]` →
+`[A_GO_TO_BALON_L/R]` → `[A_GO_BALON1]` → `[A_GO_BALON]`, and the walk is the
+only fast part of it: the walks are `G=400,0` under `T=90`, ~1.5 s of real
+walking. `[A_GO_BALON]` writes **46 rows of 400 ms** — the same row list as
+`[A_LADOW]`, the same 62 × 107…206 balloon sheet run backwards — counted at
+their face value: 2 208 ticks, 18.4 s of a lion standing at his balloon. The
+`--shot` frames said what that looks like: at 44 s the balloon is at its
+mooring, at 55 s the lion is drawn climbing with the balloon hung BELOW him at
+the ground, and only at the state's end is he aboard 129 px higher. So the
+word's two halves are one clock and one line.
+
+ONE CLOCK FOR ONE CYCLE. The boarding states and their picture are now stated
+at `rows::TIME_FEED_SCALE` (`rows::feed_clock_ticks`,
+`rows::Tempo::StateFeedFrom`), exactly as the leaving half was forty-first
+word ago: 552 ticks, 4.6 s. CITED, NOT DROPPED: the same 46 rows, in order,
+once; the last pass's note that "the ride's own inflation keeps its face
+value" is withdrawn, and the measurement that supported it is that a run which
+opens on this balloon is opened ABOARD it (`open_ride_in_air`) — no accepted
+route of this sky ever ran at an inflation's face value, so nothing of that
+sky's pacing moves. `row_clock_ticks` and the new `feed_clock_ticks` now sit
+next to each other in `rows` because the pair is the question every caller of
+the two asks.
+
+A PARKED BALLOON IS IN THE AIR. The level draws its balloon with a ladder
+down to its own plate: `bal_ran_uj11a` frame 0 is 62 × 206 with
+`source_anchor.y = 102`, and drawn to its foot it reaches y=314 against a
+plate at y=339 — standing ON the bushes, which is what the word refuses.
+`present::parked_balloon_sprite` draws the placement to its own join line,
+102 rows, its body's foot at the mooring y=210. The distinction is the
+level's own, in two sheets: the rest of `bal_ran_uj11a` is a dozen 24…42-px
+fragments with no ladder in them, and the lion's `uj07` — the sheet the user
+named, "as in that animation, first no ladder on air" — runs 64 × 108 with no
+ladder for the states where the balloon stands and grows to 173 from row 7
+where one is let down. The ladder belongs to `[A_LADOW]` and `[A_GO_BALON]`,
+his states, drawn from his body. And since his inflation rows carry the
+balloon hung below him, standing him at the plate for 46 of them is what
+"brings the balloon down": the boarding stands him at the mooring from its
+first row (`Lion::stay_in_his_balloon_at_its_mooring`), asked again at its
+end. One line for the whole cycle — set-down, parked picture, boarding,
+flight. CITED, NOT DROPPED: the placement's whole frame is still what its box
+answers (`placed_picture_box`), so the walk's arrival and the boarding's place
+stay the level's geometry; and a level that moors nothing over its bird's
+plate keeps its placements drawn entire.
+
+ONE CONSEQUENCE, SAID RATHER THAN HIDDEN: a balloon standing at that mooring
+overlaps the level's own lava channel at (14 459,281), so a ride held there
+pays that eruption — four burns of the authored 33 on each of the two routes
+that walk the chain, visible in their anchors. That arithmetic is not new — a
+ride at the mooring has always been met there — what changed is that the
+walk-back now LEAVES him at the mooring instead of walking him along the plate
+for 18.4 s. Whether a parked balloon should be paid at all by the ground it is
+moored over is a window question and stays open.
+
+RE-RECORDED: `ran-01-ride` (47 → 57 lines) and `ran-01-ride-edge` (65 → 75) —
+the boarding closes 13.8 s sooner, so both routes fly farther inside their step
+budget and meet what the level puts east of the arena. `ran-01-sky`, `open`,
+`exit`, `guard`, `rest` and `animals-off` did not move: the set-down chain and
+everything before it are untouched. Pinned by
+`lion::tests::the_walk_back_to_his_balloon_boards_it_at_its_mooring_at_its_-
+levels_feed_clock` (46 rows, 2 208 vs 552, the mooring held at every row, he
+ends aboard at y=210 and not on the plate) and
+`present::tests::the_levels_own_balloon_is_parked_in_the_air_without_its_-
+ladder` (the record's own 206/102 and the 210 it draws to, with its box still
+108…314).
+
+The law is the mooring bullet in docs/engine-conventions.md §THE ARENA IS THE
+PLATE THE LEVEL LAID UNDER HIS STONE and the clock paragraph in §The balloon
+ride runs as the chain of states the lion wrote; the volcano paragraph's
+arithmetic is corrected in the same page; docs/gameplay-mechanics.md §the
+arena of the level's own bird carries the player's-side reading. Roadmap Pass
+GG. Whether 4.6 s of boarding reads as a lion climbing aboard, whether the
+parked balloon without its ladder reads as moored rather than as missing its
+ladder, and whether those four burns at the mooring read as a fair price or as
+a bug, stay the window's half — the recipe's feel line carries the asks.
+
 ## 2026-12-09 — the forty-first word: his balloon stands at the line its level moors it at, and its ladder goes down to the plate
 
 Two asks in one sentence, at the beginning of this level's boss fight: "at

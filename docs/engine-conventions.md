@@ -351,9 +351,13 @@ of the sky the level frames — (12 930), (13 105), (13 290), (13 605) and
 (14 175), two of them machines standing west of the line where the level's
 drive ends, crossed there on the player's own forward key — and the columns
 that pay nothing are ones whose chains were not
-showing a column as that ride passed them; `ran-01-ride-edge` pays four on
-the same line in the band's east half, and the one at (14 459,281) burns
-the lion ON FOOT while his stage is fought, before he boards. A ride flown
+showing a column as that ride passed them; `ran-01-ride-edge` pays four at
+the arena's own mooring — the balloon standing where its level moors it
+reaches the channel at (14 459,281), which since the forty-second word the
+walk-back leaves him in instead of running him along the plate for 18.4 s —
+and four more on the same line in the band's east half; `ran-01-ride`
+pays only those four at the mooring, and (14 459,281) also burns the lion
+ON FOOT while his stage is fought, before he boards. A ride flown
 UNDER the band, below every placement's post, pays nothing; a ride flown at
 the framed edge pays what the columns are showing where it crosses them,
 which is what moved these counts when the twenty-eighth word's line was
@@ -1039,7 +1043,39 @@ ground"):
    below the ladder's foot. That gap is the level's drawing and stands:
    the level's LINE for the balloon, the level's GROUND for the body,
    which is the reading that leaves neither of them in the wrong place.
-   Pinned by
+   **AND A PARKED BALLOON IS DRAWN WITHOUT ITS LADDER** (the same word,
+   2026-12-09: "baloon not parked in air during animation", and asked
+   which picture he means, the lion's own `uj07` sheet — "as in that
+   animation, first no ladder on air"). Drawn to its foot, `BAL_RAN`'s
+   frame reaches y=314, five px above the plate: a balloon STANDING ON the
+   bushes, which is what the word refuses. `present::parked_balloon_sprite`
+   draws the placement down to the frame's OWN join line instead —
+   `source_anchor.y = 102`, the row its art hangs the ladder from — so its
+   body's foot is the mooring line, y=210, the air the level placed it in.
+   The level writes that distinction in two of its own sheets: those 13
+   rows of `bal_ran_uj11a` are a 206-px balloon-with-ladder and then a
+   dozen 24…42-px fragments, no ladder anywhere, and `uj07` runs 64 × 108
+   — no ladder — for the states where the balloon simply stands, growing to
+   173 from row 7 where one is let down. The ladder is not part of a
+   parked balloon: it is the thing that goes DOWN when he leaves and comes
+   back up when he boards, and both of those are HIS states, drawn from
+   his own body (`lion::ride_playback`), which is why the same word saw the
+   balloon "brought down" at the boarding too — his inflation rows carry
+   the balloon hung below him, so a body left on the plate for 46 of them
+   puts his level's balloon in its bushes and hands it back 129 px higher
+   when the state ends. So the boarding stands him AT the mooring from its
+   first row (`Lion::stay_in_his_balloon_at_its_mooring`, asked again at
+   its end), and the line is one line for the whole cycle: set-down, parked
+   picture, boarding, flight. CITED, NOT DROPPED: the whole 206-row frame
+   is still the record's picture and still what the placement's BOX answers
+   (`placed_picture_box` reads the whole frame — the walk's arrival and the
+   boarding's place are the level's geometry, not the shortened drawing);
+   nothing is drawn that the sheet does not carry; and a level that moors
+   nothing keeps its placements drawn entire, exactly as every other
+   placement in every level is drawn. Pinned by
+   `lion::tests::the_walk_back_to_his_balloon_boards_it_at_its_mooring_at_its_levels_feed_clock`
+   and `present::tests::the_levels_own_balloon_is_parked_in_the_air_without_its_ladder`,
+   and the mooring half by
    `lion::tests::the_set_down_at_his_arena_holds_the_balloon_at_its_levels_own_mooring`.
  * **a wall record standing INSIDE that plate is not a wall of the
    arena.** RAN.01's `ran.blk` writes four barrier rows, and two of them
@@ -1753,21 +1789,32 @@ transitions name — the records write `F` UNSIGNED (`F=1000,0` on both
 `A_LEFT_WUL` and `A_RIGHT_WUL`), so the sign is which state the key
 opens, `[A_LEFT_WUL]` under `K_BKWD`, never a direction this engine
 guesses; the thrust is `|F|` under that state's `T`. Row counts are the
-caller's ticks, `rows::row_clock_ticks`, the same clock as the Walkman
-sit — RAN's inflation is 46 rows of 400 ms and the ride is 18.4 s of
-it; that is the authored state, not a tuned one, and nothing in the level
-queues behind it. THE SET-DOWN IS NOT: `[A_LADOW]`'s 46 rows are stated
-at `rows::TIME_FEED_SCALE`, the ÷4 every authored `.MOV` duration is
-written at (§Row grammar: `.MOV` numbers, mirroring, and the row clock),
-and its picture plays at that same one clock — because the rest of the
-level DOES queue behind that state: the bird's stage is raised at his
-feet at its end, and the forty-first word, 2026-12-09, named the wait
-("at begining of boss fight animation of lion that leaving baloon jest to
-slow"). CITED, NOT DROPPED: the same row list, in the same order, still
-runs once, and the state and its art still end on the same tick; the
-ride's own inflation keeps its face value, which is the pacing that sky's
-accepted routes carry. The roof is the level's own `sufity=` line asked
-of the body band (the ride's top is
+caller's ticks, and BOTH halves of the balloon cycle are stated at the
+same clock: `rows::feed_clock_ticks` for the walk's arrival and the
+boarding chain, `rows::state_ticks(·, TIME_FEED_SCALE)` for the set-down —
+the ÷4 every authored `.MOV` duration is written at (§Row grammar: `.MOV`
+numbers, mirroring, and the row clock), and each half's picture plays at
+that same one call (`rows::Tempo::StateFeedFrom`), so the state and its
+art end on one tick. RAN writes 46 rows of 400 ms on BOTH — `[A_GO_BALON]`
+up and `[A_LADOW]` down, the same 62 × 107…206 balloon sheet run backwards,
+2 208 ticks of standing at a balloon each at their face value and 552, 4.6
+s, at the state feed. THE WALK-BACK HALF IS NOT THE AUTHORED PAUSE IT LOOKED
+LIKE (the forty-second word, 2026-12-09, at the same boss: "animation of
+back to ballon after fight is too slow"): the cycle is one picture — walk
+to the balloon, board, inflate — and a 18.4 s pause in the middle of a walk
+reads as a wait and not as a lion climbing aboard. Forty-first word ago the
+same reading was taken of the leaving half, because the bird's stage queues
+behind THAT state; the walk-back queues behind nothing in the level, and it
+was asked by the player's own word, which is what outranks it here. CITED,
+NOT DROPPED: the same 46 rows, in the same order, once, on both halves, and
+one clock for one cycle is the rule the row grammar already keeps — a level
+whose ride OPENS on the balloon is opened ABOARD it (`open_ride_in_air`),
+so no accepted route of this sky ever ran at an inflation's face value.
+`rows::row_clock_ticks` — the face value, the clock the Walkman sit is
+counted at — stays what the states whose picture IS their length use, and
+`rows::feed_clock_seconds` sits beside it precisely because the pair is the
+question every caller of the two asks. The roof is the level's own `sufity=`
+line asked of the body band (the ride's top is
 the one the level wrote for the air; the interior `blokady=` are not
 asked mid-ride). The way out is a popped balloon's word alone, raised
 at the clock of the pop's own row (`entities::pop_signal_delays`); the

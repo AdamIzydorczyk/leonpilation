@@ -2182,6 +2182,82 @@ fn the_set_down_at_his_arena_holds_the_balloon_at_its_levels_own_mooring() {
     assert!((lion.foot_line - 339.0).abs() < 0.5, "…on its own line: {}", lion.foot_line);
 }
 
+/// THE OTHER HALF OF THE CYCLE, AT HIS OWN BALLOON: the walk back after
+/// his stage is fought, and the boarding, run at the level's numbers (the
+/// forty-second word, 2026-12-09: "animation of back to ballon after fight
+/// is too slow" and "baloon not parked in air during animation"). Two
+/// claims, both the level's own. ONE: `[A_GO_BALON]` writes the SAME row
+/// list as `[A_LADOW]` — 46 rows of 400 ms, 2 208 ticks of the lion
+/// standing at his balloon at their face value — and a balloon cycle
+/// cannot run one half at the state feed and the other at face value: both
+/// are stated at `rows::TIME_FEED_SCALE`, 552 ticks, and its picture plays
+/// at the same one. TWO: he is taken aboard AT THE LINE THE LEVEL MOORS
+/// THAT BALLOON AT — the placement's own `y`, y=210, the same line the
+/// set-down holds the balloon at — and not at the foot of its 206-row
+/// picture at y=314. With no mooring told the picture's foot still answers,
+/// which is what `the_ride_runs_the_chain_his_own_states_author` holds.
+#[test]
+fn the_walk_back_to_his_balloon_boards_it_at_its_mooring_at_its_levels_feed_clock() {
+    let kit = ran_chain_as_the_bundle_writes_it();
+    let ground = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
+    let arena = Arena {
+        begin: 14_520.0,
+        west: 14_450.0,
+        east: 14_950.0,
+        ground_line: 339.0,
+        under_him: true,
+        moor_line: Some(210.0),
+    };
+    let mut lion = Lion::new(14_570.0, 339.0, Tunables::default());
+    for _ in 0..3 {
+        lion.tell_of_the_arena(Some(arena));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert!(lion.grounded(), "his stage is fought on foot, on the level's own plate");
+    // The balloon's own picture box, as the load hands it (`object_picture_-
+    // box`): the whole frame, ladder and all — the parked DRAWING is
+    // present's, not a re-reading of the record.
+    let balloon = (14_489.0, 108.0, 14_551.0, 314.0);
+    assert!(lion.call_balloon(&kit, balloon, &[]), "the stand answers the crown the stage paid");
+    let mut boarding = 0;
+    let mut aboard_at = -1.0;
+    let mut held_at_the_mooring = true;
+    for _ in 0..4_000 {
+        lion.tell_of_the_arena(Some(arena));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+        if matches!(lion.action(), Action::BalloonBoard) {
+            boarding += 1;
+            // HIS OWN ART DRAWS THE BALLOON WITH HIS BODY (`uj11`'s rows
+            // are the same 62 × 107…206 balloon hung below him), so a body
+            // left on the plate for those rows brings the level's balloon
+            // down to its bushes and hands it back 129 px higher when the
+            // state ends. The mooring is one line for the whole cycle.
+            held_at_the_mooring &= (lion.foot_line - 210.0).abs() < 0.01;
+        }
+        if matches!(lion.action(), Action::BalloonFly) {
+            aboard_at = lion.foot_line;
+            break;
+        }
+    }
+    // CITED, NOT DROPPED: the row list is the shipped bundle's own, and the
+    // two clocks it could be counted at are named, not assumed.
+    let inflation = kit.board_from_left.last().expect("the left walk's inflation state");
+    assert_eq!(inflation.state, "A_GO_BALON", "the boarding chain ends at the inflation, as the record writes it");
+    assert_eq!(inflation.timeline.len(), 46);
+    let face = crate::rows::row_clock_ticks(inflation);
+    let feed = crate::rows::feed_clock_ticks(inflation);
+    assert_eq!(face, 2_208, "46 rows of 400 ms are {} ticks of standing at a balloon", face);
+    assert_eq!(face, 4 * feed, "…and the state feed this engine states a row list at is {feed} ticks");
+    assert!(
+        (feed..=feed + 12).contains(&boarding),
+        "the boarding closes in {boarding} ticks, of the {face} their face value would take"
+    );
+    assert!(held_at_the_mooring, "and he stands at that line for EVERY row of it, not only at its end");
+    assert!(aboard_at > 0.0, "the chain ends with him aboard");
+    assert!((aboard_at - 210.0).abs() < 0.5, "…at the line his level moors that balloon at: {aboard_at}");
+    assert!(!lion.grounded(), "and in the air, not on the plate");
+}
+
 /// RAN.01's chain exactly as the shipped bundle writes it, for the test
 /// that needs the record's own row counts and not this file's shape
 /// fixture. The same reading the picture test above makes of the same file.

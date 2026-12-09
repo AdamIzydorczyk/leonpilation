@@ -149,6 +149,24 @@ pub(crate) fn row_clock_ticks(tl: &StateTimeline) -> i64 {
     (row_clock_seconds(tl) / PHYS_DT).round() as i64
 }
 
+/// A state's whole row list at the STATE-FEED clock — the ÷4 every
+/// authored state whose length its own physics decide is counted at
+/// (`TIME_FEED_SCALE`, §Row grammar: `.MOV` numbers, mirroring, and the
+/// row clock). Named next to `row_clock_ticks` because the pair IS the
+/// question every caller of the two asks: at which of the two clocks this
+/// state runs. A balloon's own chain — `[A_LADOW]` down, `[A_GO_BALON]`
+/// up — is stated at this one (the forty-first and forty-second words,
+/// 2026-12-09), and its picture plays at it with the same call
+/// (`Tempo::StateFeedFrom`).
+pub(crate) fn feed_clock_seconds(tl: &StateTimeline) -> f32 {
+    tl.timeline.iter().map(|(_, hold)| *hold as f32).sum::<f32>() / 1_000.0 / TIME_FEED_SCALE
+}
+
+/// The same in fixed-step ticks.
+pub(crate) fn feed_clock_ticks(tl: &StateTimeline) -> i64 {
+    (feed_clock_seconds(tl) / PHYS_DT).round() as i64
+}
+
 /// The tick one of a state's rows BEGINS at, at that same art clock —
 /// where a `smpauto` row asks.
 pub(crate) fn row_start_clock_ticks(tl: &StateTimeline, row: usize) -> i64 {
