@@ -1810,8 +1810,15 @@ fn the_level_takes_its_drive_back_at_the_crown_past_its_own_lava() {
 /// `G=0,0` still carries every ride the LEVEL drives — west of the band
 /// below, and an arena bringing its ride to the ground its own bird waits
 /// on, `the_arena_takes_the_ride_to_the_beginning_of_its_own_ground` — and
-/// it stands on this balloon's vertical axis, where no key asked means no
-/// fall and no sink.
+/// it stands in the sense the record writes it, on every sky: nothing in this
+/// engine makes an unheld balloon fall or sink. What is taken is the SPEED a
+/// released key left behind, which is the next word of the same ask (the
+/// user, 2026-12-09: "i meaning when i stop pressing key baloon moves up and
+/// down after press") — that too is the flight state's `cap=(90,90)` under
+/// `F=(0,0)` `G=0,0` keeping what a state was once given, and the answer is
+/// asked AXIS BY AXIS, of that axis's own keys, because a held forward key
+/// that leaves a vertical speed behind is the same hole as a held UP that
+/// leaves a forward one.
 #[test]
 fn the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky() {
     let kit = ran_chain_running();
@@ -1857,6 +1864,95 @@ fn the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky() {
     }
     assert!(lion.centre > stood + 150.0, "the player's own forward key runs this ride: {}", lion.centre);
     assert!(lion.centre < until, "…still inside the band, at x={}", lion.centre);
+    // THE SAME LAW ON THE OTHER AXIS, AND AXIS BY AXIS (the word quoted
+    // above). A press of his UP key is worth its state's cap plus the named
+    // `RIDE_VERTICAL_BOOST_PX` while it is held; letting go stands the
+    // balloon vertically while the forward key he never released keeps
+    // running him east.
+    let at_his_height = lion.foot_line;
+    let rising = StepInput { up: true, push: 1, dir: 1, ..StepInput::default() };
+    for _ in 0..30 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&rising, &ground, 29_100.0);
+    }
+    assert!(lion.speed_down < -10.0, "a held UP key rises at its own cap: {}", lion.speed_down);
+    let rose = lion.foot_line;
+    for _ in 0..30 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&held, &ground, 29_100.0);
+    }
+    assert_eq!(lion.speed_down, 0.0, "the axis he let go of stands; the axis he holds does not");
+    assert!(lion.speed_across > 100.0, "…and his forward key is still worth its pace: {}", lion.speed_across);
+    let stood_at = lion.foot_line;
+    assert!(rose < at_his_height, "…and the held key did raise him, {at_his_height} to {rose}");
+    assert_eq!(stood_at, rose, "…and what he rose with, he keeps: the height, not the climb");
+    for _ in 0..120 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&held, &ground, 29_100.0);
+    }
+    assert_eq!(lion.foot_line, stood_at, "…standing at that height while the other axis runs");
+}
+
+/// BACKING WEST OF THAT CROWN HANDS HIS SKY BACK TO NO ONE (the user,
+/// 2026-12-09, at the same balloon inside RAN.01's band: "when baloon touch
+/// left edge of screen autoscrolling seems be enabled as long as long it
+/// touching it"). The view that band arms never gives ground back
+/// (`follow::FollowCam::keep_his_ground`), so a player CAN back up to the
+/// picture's left edge — and the west line stands EAST of where that edge is
+/// when the drive ends, so backing there crosses it. Read as a plain x
+/// window, that handed the ride back to the level: its `[A_RIGHT_WUL]`
+/// started running the picture at 90 px/s with the balloon pinned at the
+/// edge, an auto-scroll that came back the moment he let go of the forward
+/// key. THE LINES ARE THEREFORE ONE-WAY: the west crown puts the ride in his
+/// hands and only the east crown takes it back
+/// (`Lion::stands_in_his_levels_lava`). CITED, NOT DROPPED: the west line
+/// still ends the drive where the level hangs it, and a sky west of it that
+/// was never crossed is the level's own — the test above is exactly that;
+/// what is one-way is the handing BACK, because the picture of that stretch
+/// is one-way ("camera that following character shouldnt allow move camera
+/// back", 2026-12-08).
+#[test]
+fn backing_west_of_the_crown_hands_his_sky_back_to_no_one() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 399), pt(28_880, 399)]], 400.0);
+    let (from, until) = (12_760.0, 16_100.0);
+    let mut lion = Lion::new(13_000.0, 156.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    for _ in 0..10 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert_eq!(lion.stands_in_his_levels_lava(), Some(true), "a ride opened inside the band is the player's");
+    // Back west, over the very line where the level let go of this ride.
+    let back = StepInput { push: -1, dir: -1, ..StepInput::default() };
+    for _ in 0..600 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&back, &ground, 29_100.0);
+    }
+    assert!(lion.centre < from, "he has backed west of the crown the drive ends at: {}", lion.centre);
+    assert_eq!(lion.stands_in_his_levels_lava(), Some(true), "and that sky is still his");
+    assert!(lion.ride_drive().is_none(), "the level keeps no pace of its own there — no auto-scroll at the edge");
+    // His own key carries him east again, and the east crown is the one line
+    // that hands the ride back.
+    let held = StepInput { push: 1, dir: 1, ..StepInput::default() };
+    for _ in 0..3_000 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&held, &ground, 29_100.0);
+        if lion.centre >= until {
+            break;
+        }
+    }
+    assert!(lion.centre >= until, "…to the crown the level hangs past its volcanoes: {}", lion.centre);
+    for _ in 0..2 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert_eq!(lion.stands_in_his_levels_lava(), Some(false), "that crown, and only that one, takes the sky back");
+    assert_eq!(
+        lion.ride_drive().map(|(pace, _)| pace),
+        Some(90.0),
+        "…and the level drives this ride again, at its record's own cap"
+    );
 }
 
 #[test]

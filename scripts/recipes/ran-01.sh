@@ -213,8 +213,8 @@ log_routes=(
     # and 29 at the east members' authored 15, both tiers now flying this
     # sky since the twentieth word re-shared the flock's models over all
     # its strips — 675 of this level's 2 400-point shell, and the volcano
-    # band's five burns below bring it to 840; the one body this stage pays
-    # with the shell, below, is the last 20 of the 860 this route spends. The
+    # band's eight burns below bring it to 939; the one body this stage pays
+    # with the shell, below, is the last 20 of the 959 this route spends. The
     # two counts
     # belong together and are the
     # eighteenth word's argument ("birds not die with animation after hit",
@@ -254,16 +254,22 @@ log_routes=(
     # shouldn't, lava should be penetrable, but eruptions should be with
     # some interval to not give demage every time and give oportunity to
     # move without hurt". The anchor keeps the passage through the band's
-    # WEST half: five burns of the class's authored 33 — (12 930), (13 105),
-    # (13 290), (13 605) and (14 175); the first two of them stand in FRONT
-    # of the crown the level's drive ends at, and they are
+    # WEST half TWICE over: eight burns of the class's authored 33 — (12 930),
+    # (13 105), (13 290), (13 605), then that same ground again at (13 605),
+    # (13 290) twice and (13 605), and (14 175); the first two machines stand
+    # in FRONT of the crown the level's drive ends at, and they are
     # paid because this ride crosses that ground on its own player's
     # forward key, at that key's pace, since the thirty-seventh word
     # ("still camera auto scrolling after reach vulcanos with lava") took the
     # drift a ride no key holds used to keep (see the paragraph at this
-    # route's script); and the columns that are NOT paid are ones whose chain
-    # was not showing its column as this ride crossed them, which is the same
-    # law the other way — 165 more, the shell standing at 1 540 where the ride
+    # route's script). The repeats are that route's `a5` leg — backing west
+    # over columns it had already crossed — and they are the ONE ERUPTION
+    # BURNS ONCE law, not a double charge: a column that already burned this
+    # balloon pays nothing more until its own chain shows the column again
+    # (docs/engine-conventions.md §AND ONE ERUPTION BURNS ONCE), and the
+    # columns that pay nothing are ones whose chains were not showing their
+    # columns as this ride crossed them, which is the same
+    # law the other way — 264 more, the shell standing at 1 441 where the ride
     # is held at
     # the level's own ground, and no wall of the band
     # stops the drive: every price in it is paid by a picture. Nothing on
@@ -316,7 +322,7 @@ log_routes=(
     # flight line this engine states for him (y=112: `BOSS_FLIGHT_LIFT_PX`
     # measured from the ground his stage is fought over, which is the line
     # the sixteenth word's picture drew, and `fly_his_body`'s hold keeps him
-    # at it through his circle states). The route is bounded there, 1 540 of
+    # at it through his circle states). The route is bounded there, 1 441 of
     # shell left and no life spent; the band's east
     # half, the crown that stage stands on and the level's far face are
     # `ran-01-ride-edge`'s to keep. (The 184 clouds are paint on the level's
@@ -329,22 +335,44 @@ log_routes=(
     # route, one reward per crossing, the eleventh word's "suprise boxes
     # seems give rewards twice" (docs/gameplay-mechanics.md §Boxes and
     # powers, "THE PICK ANSWERS THE CROSSING, NOT THE TIME SPENT INSIDE
-    # IT"). The script is ~150 s of keys; the cap is
-    # 20 000 steps = 333 s. THE LAST LEG IS `w12`, NOT `i`: from the crown the
-    # level hangs before its volcanoes nothing moves this ride until a key asks it
-    # (the thirty-seventh word, 2026-12-08: "still camera auto scrolling after
-    # reach vulcanos with lava" — ending the level's drive there left the
-    # balloon coasting on the drift that drive had given it, `[A_FLY_WUL]`'s
-    # `cap=(90,90)` under `F=(0,0)` `G=0,0` keeping it, and the view ran with
-    # it at the level's own pace as if nothing had changed; `lion::ride_fly`
-    # now clamps that drift to nothing, so the ~1 800 px from the crown at
-    # x=12 760 to the arena's own ground is the player's forward key, at that
-    # key's worth — and
-    # it is the level's drive that still carries the last 400 px, the arena
-    # claiming the ride at x=14 100 and holding it at the crown at 14 520. The
-    # earlier legs stay `i` — west of the band the level drives, and the route
-    # rides that.)
-    'ran-01-sky|--mute --assets $COOKED_BUNDLE --steps 20000 --script u0.07,i1.75,u0.06,i1.72,d0.08,i0.38,u0.01,i13.77,d0.05,i0.59,u0.01,i0.72,d0.065,i0.54,u0.01,i0.56,u0.265,i2.14,d0.275,i0.46,u0.06,i1.66,d0.07,i0.72,u0.01,i1.29,u0.06,i1.68,d0.045,i0.55,u0.01,i6.9,u0.07,i1.73,d0.08,i0.78,u0.01,i13.38,d0.045,i0.96,u0.01,i0.35,d0.06,i0.92,u0.01,i0.19,u0.265,i2.13,d0.28,i0.31,u0.01,i0.12,u0.06,i1.66,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.48,u0.01,i6.97,u0.06,i1.75,d0.08,i0.29,u0.01,i13.86,d0.05,i0.68,u0.01,i0.62,d0.065,i0.45,u0.01,i0.65,u0.265,i2.14,d0.275,i0.47,u0.06,i1.65,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.47,u0.01,i6.97,u0.06,i1.75,d0.08,i0.3,u0.01,i13.85,d0.05,i0.68,u0.01,i0.63,d0.065,i0.46,u0.01,i0.63,u0.265,i2.15,d0.275,i0.46,u0.06,i1.66,d0.07,i0.8,u0.01,i1.22,u0.06,i1.68,d0.045,i0.47,u0.01,i5.92,u0.5,w12'
+    # IT"). The script is ~170 s of keys, and the cap is 21 000 PHYSICS steps
+    # = 175 s of the fixed 120 Hz clock (`--steps` counts physics steps, not
+    # frames — `harness::sim_target` ends the run there whatever the script
+    # asks; the last 5 s of that window is this route's last act, the stage
+    # running).
+    #
+    # THE TAIL IS THE BAND'S OWN CONTROL LAW, LEG BY LEG — the thirty-seventh
+    # and thirty-ninth words, 2026-12-08/09: "still camera auto scrolling after
+    # reach vulcanos with lava" and "i meaning when i stop pressing key baloon
+    # moves up and down after press" / "when baloon touch left edge of screen
+    # autoscrolling seems be enabled as long as long it touching it". West of
+    # the band the legs stay `i` — the level drives that sky and the route
+    # rides it. East of the crown at x=12 760 the ride is the player's, and
+    # the legs say what that means:
+    #
+    #   `w6`     forward held: his own key, at that key's worth, runs him into
+    #            the band — no drive, no drift, the picture follows him;
+    #   `u0.4`   ONE press of UP, not a held key;
+    #   `i3`     nothing held: both axes stand. A ride no key holds keeps
+    #            NEITHER drift — the flight state's `cap=(90,90)` under
+    #            `F=(0,0)` `G=0,0` is what used to keep them, and
+    #            `lion::ride_fly` now clamps each axis by that axis's own keys,
+    #            so the balloon hangs at the height he climbed to and does not
+    #            sail on from it;
+    #   `a5`     back, over the very crown where the level let go of this ride
+    #            — and nothing hands it back: the two lines are read ONE WAY
+    #            (`lion::stands_in_his_levels_lava` latches), because the view
+    #            that band arms never gives ground back, so the only way to
+    #            reach that water is to back up to the picture's left edge, and
+    #            an auto-scroll that restarted there was what the word named.
+    #            No `the crown past the level's own lava…takes this balloon
+    #            again` line may appear in this anchor, and none does;
+    #   `w9`     forward again. The level takes the last ~400 px itself, the
+    #            arena claiming the ride at x=14 100 and holding it at the
+    #            crown at 14 520;
+    #   `i6`     nothing held, and the set-down runs its own chain: he stands
+    #            on the level's plate and its bird's stage begins.
+    'ran-01-sky|--mute --assets $COOKED_BUNDLE --steps 21000 --script u0.07,i1.75,u0.06,i1.72,d0.08,i0.38,u0.01,i13.77,d0.05,i0.59,u0.01,i0.72,d0.065,i0.54,u0.01,i0.56,u0.265,i2.14,d0.275,i0.46,u0.06,i1.66,d0.07,i0.72,u0.01,i1.29,u0.06,i1.68,d0.045,i0.55,u0.01,i6.9,u0.07,i1.73,d0.08,i0.78,u0.01,i13.38,d0.045,i0.96,u0.01,i0.35,d0.06,i0.92,u0.01,i0.19,u0.265,i2.13,d0.28,i0.31,u0.01,i0.12,u0.06,i1.66,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.48,u0.01,i6.97,u0.06,i1.75,d0.08,i0.29,u0.01,i13.86,d0.05,i0.68,u0.01,i0.62,d0.065,i0.45,u0.01,i0.65,u0.265,i2.14,d0.275,i0.47,u0.06,i1.65,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.47,u0.01,i6.97,u0.06,i1.75,d0.08,i0.3,u0.01,i13.85,d0.05,i0.68,u0.01,i0.63,d0.065,i0.46,u0.01,i0.63,u0.265,i2.15,d0.275,i0.46,u0.06,i1.66,d0.07,i0.8,u0.01,i1.22,u0.06,i1.68,d0.045,i0.47,u0.01,i5.92,u0.5,w6,u0.4,i3,a5,w9,i6'
     # THE LEVEL'S OWN BOSS STAGE, RUN END TO END, AND THE CHAIN IT OPENS —
     # asked at the crown in the middle of the level's world, the cast armed.
     # The post is on the level's own plate, EAST of its crown: `ran.blk` lays
@@ -727,4 +755,4 @@ shot_routes=(
     # `dymy.des` are placements and placements are what that word drops.
     'ran-01-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the ride is brought to the place the level stood its own crown on in the middle of the volcanoes and set down there, the camera stops with it and follows the balloon from there, that crown stands in its level from the first frame and is the checkpoint it always was, the level's own bird rises off his rock only once the lion stands on that plate, flies his circle over it, drops his bodies, and as he flies himself out the level's own crown part stands at the middle of the view for a while and then goes, and the meet the fight was holding off then walks the lion back to his balloon; at the crown the level hangs past its volcanoes the level takes that balloon back and the sky runs at its pace; the level ends at its own far face. NOT yet window-verified for feel: the ride's own keys in that flight — the back key's 30 px of room against the level's pace, the forward key's named 90 px/s of boost above the drive and whether that is the right speed for this sky (roadmap Passes K and M), the SAME named 90 now paid to a held UP or DOWN key — twice the vertical rate, whether that is steerable inside a band of birds and whether the top of the framed sky is the right ceiling for this level's picture (roadmap Pass Y), and being held at BOTH ends of the plate while his stage runs — an arena, or a wall (roadmap Pass Y); the ride standing down at the crown the level stood on that plate, with the lion at it; the lion not hopping on that ground; and the whole ride flickering, for the length of the window a paid blow arms, when the shell pays — the eighteenth word turned that ask the second way — blinking on hit not works, after lion in baloon blinking for some reason in intervals i should only when get demage: the blink is the picture of a blow that PAID and nothing else lights it, so whether it reads as the hit rather than as noise at the controls is his half; and the same word's bird deaths — every bird the balloon meets coming down in its own feather-burst rows, on every pass; the bird's height at the flight line, his circle held over his own plate, the bodies landing on the arena's floor, and the part being paid while he is still flying himself out (roadmap Passes J and K, the crown read this way by Pass Y); the level's own crown standing at the middle of the screen with its restored part flashing once the stage ends — the same picture the crocodile's ending draws at the same size, 292×182 of a 640×360 view, and whether that is too big a thing to stand in this sky is the open half (roadmap Pass L), and now standing for 2.4 s and then going, whether that is long enough to read the part and short enough not to sit (roadmap Pass Z); the ride handed to the player's four keys at the crown the level hangs before its volcanoes and taken back at the crown it hangs past them, the sky's pace changing at both lines while he holds nothing, the view that follows him giving no ground back across that band, and whether the stop now reads early enough — before the first volcano, at that crown — which is what the thirty-eighth word asked (roadmap Passes Z, AA, BB and CC); and the orzel's hunt aimed at the balloon's line as it stood the frame he appeared at his corner, flown at that line to its end — whether that reads as an aim at the lion or as a hunt that ignores him (roadmap Pass Z); three of his kind and the flock on one picture, which is a number to be watched by eye. What to DO with him beyond the stage stays open work: his authored time=50, the platform that falls when the lion leaves, and the egg his record carries (the bundle draws its two pictures, 45 sheets at load, and nothing asks him to throw it), roadmap Pass E"
+feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the ride is brought to the place the level stood its own crown on in the middle of the volcanoes and set down there, the camera stops with it and follows the balloon from there, that crown stands in its level from the first frame and is the checkpoint it always was, the level's own bird rises off his rock only once the lion stands on that plate, flies his circle over it, drops his bodies, and as he flies himself out the level's own crown part stands at the middle of the view for a while and then goes, and the meet the fight was holding off then walks the lion back to his balloon; at the crown the level hangs past its volcanoes the level takes that balloon back and the sky runs at its pace; the level ends at its own far face. NOT yet window-verified for feel: the ride's own keys in that flight — the back key's 30 px of room against the level's pace, the forward key's named 90 px/s of boost above the drive and whether that is the right speed for this sky (roadmap Passes K and M), the SAME named 90 now paid to a held UP or DOWN key — twice the vertical rate, whether that is steerable inside a band of birds and whether the top of the framed sky is the right ceiling for this level's picture (roadmap Pass Y), and being held at BOTH ends of the plate while his stage runs — an arena, or a wall (roadmap Pass Y); the ride standing down at the crown the level stood on that plate, with the lion at it; the lion not hopping on that ground; and the whole ride flickering, for the length of the window a paid blow arms, when the shell pays — the eighteenth word turned that ask the second way — blinking on hit not works, after lion in baloon blinking for some reason in intervals i should only when get demage: the blink is the picture of a blow that PAID and nothing else lights it, so whether it reads as the hit rather than as noise at the controls is his half; and the same word's bird deaths — every bird the balloon meets coming down in its own feather-burst rows, on every pass; the bird's height at the flight line, his circle held over his own plate, the bodies landing on the arena's floor, and the part being paid while he is still flying himself out (roadmap Passes J and K, the crown read this way by Pass Y); the level's own crown standing at the middle of the screen with its restored part flashing once the stage ends — the same picture the crocodile's ending draws at the same size, 292×182 of a 640×360 view, and whether that is too big a thing to stand in this sky is the open half (roadmap Pass L), and now standing for 2.4 s and then going, whether that is long enough to read the part and short enough not to sit (roadmap Pass Z); the ride handed to the player's four keys at the crown the level hangs before its volcanoes and taken back at the crown it hangs past them, the sky's pace changing at both lines while he holds nothing, the view that follows him giving no ground back across that band, and whether the stop now reads early enough — before the first volcano, at that crown — which is what the thirty-eighth word asked (roadmap Passes Z, AA, BB and CC); and the same sky under his own keys now — whether ONE press and letting go reads as standing, on the axis he let go of and at the height he had climbed to, and whether backing to the picture's left edge inside that band feels like his sky staying his rather than the level's taking it back (the thirty-ninth word, roadmap Pass DD); and the orzel's hunt aimed at the balloon's line as it stood the frame he appeared at his corner, flown at that line to its end — whether that reads as an aim at the lion or as a hunt that ignores him (roadmap Pass Z); three of his kind and the flock on one picture, which is a number to be watched by eye. What to DO with him beyond the stage stays open work: his authored time=50, the platform that falls when the lion leaves, and the egg his record carries (the bundle draws its two pictures, 45 sheets at load, and nothing asks him to throw it), roadmap Pass E"

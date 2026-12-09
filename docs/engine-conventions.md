@@ -1054,7 +1054,34 @@ ground"):
    sitting — "control with camera following (without auto moving) should
    start on begining of vulcano with erupting lava (where is crown
    checkpoint)" — and this engine had read the level's columns instead of the
-   crown it hung there. One answer for every ride of such a level: the ride its own
+   crown it hung there.
+
+   THOSE TWO LINES ARE READ **ONE WAY**: crossing the west crown puts the
+   ride in the player's hands, and only the east crown takes it back. The
+   latch lives in the ONE reading both halves ask —
+   `lion::Lion::stands_in_his_levels_lava`, asked every tick by the ride
+   (`whose_hands_his_ride_is_in`) and by the frame loop for its view — so the
+   balloon and the picture never hold different copies of where the band is.
+   The word that asked it stood at the same sky (2026-12-09: "when baloon
+   touch left edge of screen autoscrolling seems be enabled as long as long it
+   touching it"). The view that band arms never gives ground back, so the only
+   way a player gets to that water is by backing up to the picture's left
+   edge — and the west crown stands EAST of where that edge is when the drive
+   ends, so backing there crosses the west line and, read as a plain x window,
+   handed the ride back to the level: its `[A_RIGHT_WUL]` started running the
+   picture at the level's pace with the balloon pinned at the edge — an
+   auto-scroll that came back because he let go of the forward key. CITED, NOT
+   DROPPED: the west line still ENDS the drive where the level hangs it, and a
+   sky west of it that was never crossed is the level's own
+   (`lion::tests::the_levels_own_lava_hands_its_ride_to_the_player` is that
+   case); what is one-way is the handing BACK, because the picture of that
+   stretch is one-way — the same user's "camera that following character
+   shouldnt allow move camera back" (2026-12-08). Pinned by
+   `lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_no_one` and
+   carried at the picture by this level's own route, whose `a5` leg crosses
+   that crown westward and whose anchor carries no drive-taking line.
+
+   One answer for every ride of such a level: the ride its own
    opening starts and the ride the lion's chain boards after his stage are
    placed by the same two lines, because the lines are about the level's
    ground, not about who boarded. CITED, NOT DROPPED: `[A_RIGHT_WUL]` and
@@ -1071,10 +1098,19 @@ ground"):
    at the line. The next sentence of the same ask refused that (2026-12-08:
    "still camera auto scrolling after reach vulcanos with lava"), and
    `lion::ride_fly` clamps that forward drift to nothing for a ride in the
-   player's hands with no horizontal key asked and no arena bringing it.
-   CITED, NOT DROPPED: `G=0,0` and those caps stand for every ride the LEVEL
-   drives — its own sky outside the band — and on the vertical axis of every
-   ride, where no key asked still means no fall and no sink; and an arena
+   player's hands with no horizontal key asked and no arena bringing it —
+   AND IT ASKS THAT AXIS BY AXIS, of that axis's own keys, because the next
+   word of the same ask found the other half of the same hole (2026-12-09:
+   "i meaning when i stop pressing key baloon moves up and down after
+   press"): one press is not a held key, and a ride the player has let go of
+   stands on the axis he let go of — at the height he had climbed to, not
+   drifting on to the ceiling. A held forward key leaving a vertical speed
+   behind and a held UP leaving a forward one are the same thing, and the
+   answer is the same line asked per axis. CITED, NOT DROPPED: `G=0,0` and
+   those caps stand for every ride the LEVEL drives — its own sky outside the
+   band — and they stand in the sense the record writes them on every sky:
+   nothing in this engine makes an unheld balloon fall or sink; what is taken
+   is the SPEED a released key left behind. And an arena
    keeps the drive until it has brought a ride to the beginning of the ground
    its own bird waits on, which is what still lands him at that crown. This
    ends motion, not control: the same key that was worth the drive is worth

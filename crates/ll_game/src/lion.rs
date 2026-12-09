@@ -860,6 +860,11 @@ pub struct Lion {
     /// `[A_RIGHT_WUL]` and `ride_drive` asks its pace again. `None` says
     /// the player keeps the ride to the level's edge.
     driven_again_from: Option<f32>,
+    /// Whether he is standing in the sky the level is NOT driving — the
+    /// band's west line read ONE WAY (`Lion::stands_in_his_levels_lava`).
+    /// Crossing the west line sets it; only the east line clears it, so
+    /// backing west of the west line again hands nothing back.
+    ride_his_own_sky: bool,
     /// The balloon shell: what a blow spends while a ride carries him,
     /// instead of his own energy (the user, 2026-12-07: the hit target
     /// is the balloon, and the whole balloon with the lion hanging under
@@ -3079,6 +3084,7 @@ impl Lion {
             arena: None,
             free_flight_from: None,
             driven_again_from: None,
+            ride_his_own_sky: false,
             ride_shell: 0.0,
             ride_owed: false,
             walk_sheet: None,
@@ -3841,10 +3847,10 @@ impl Lion {
         self.ride = Some(Ride::Flying);
     }
 
-    /// WHERE THIS LEVEL'S OWN VOLCANO BAND IS, asked of his centre:
-    /// `Some(true)` between its two lines — the last crown the level hangs
-    /// before its volcanoes and the first one past them — `Some(false)`
-    /// outside them, and `None` for a level that throws no burning lava at
+    /// WHICH SKY HE STANDS IN: `Some(true)` is the stretch the level hands
+    /// to him — from the last crown it hangs before its volcanoes to the
+    /// first one past them — `Some(false)` is the level's own sky, and
+    /// `None` is a level that throws no burning lava at
     /// all, a sky the level drives end to
     /// end (`World::free_flight_from`, `World::driven_again_from`,
     /// both read by `level_records::the_lava_bands_two_lines`).
@@ -3852,12 +3858,31 @@ impl Lion {
     /// frame loop (`lib::follow_camera`) asks it for the view that follows
     /// him: ONE reading, so the two can never disagree about where the
     /// band is.
-    pub(crate) fn stands_in_his_levels_lava(&self) -> Option<bool> {
+    /// THOSE LINES ARE READ ONE-WAY, which is the same order as the view
+    /// they arm: the picture inside that stretch never gives ground back
+    /// (`follow::FollowCam::keep_his_ground`), so the player CAN back up to
+    /// the picture's left edge — and west of the west line again. Backing
+    /// there must not hand the ride back to the level, because the level's
+    /// drive would start running the picture again while the balloon sat
+    /// pinned at that edge (the user, 2026-12-09: "when baloon touch left
+    /// edge of screen autoscrolling seems be enabled as long as long it
+    /// touching it"). Only the east crown — the landmark that same user
+    /// named for the hand-back ("precisly after first crown checkpoint after
+    /// vulcans auto scroll should back") — takes the sky back. CITED, NOT
+    /// DROPPED: the west line still ends the drive where the level hangs it,
+    /// and a sky west of it that was never crossed is the level's, exactly
+    /// as before; what is one-way is the HANDING BACK, because the picture
+    /// of that stretch is one-way.
+    pub(crate) fn stands_in_his_levels_lava(&mut self) -> Option<bool> {
         let from = self.free_flight_from?;
-        Some(match self.driven_again_from {
-            Some(until) => self.centre >= from && self.centre < until,
-            None => self.centre >= from,
-        })
+        let past_his_own_flight = self.centre >= from;
+        let at_his_east_line = self.driven_again_from.is_some_and(|until| self.centre >= until);
+        if past_his_own_flight && !at_his_east_line {
+            self.ride_his_own_sky = true;
+        } else if at_his_east_line {
+            self.ride_his_own_sky = false;
+        }
+        Some(self.ride_his_own_sky)
     }
 
     /// WHOSE HANDS THIS RIDE IS IN, asked at the top of every flight tick,
@@ -4017,7 +4042,7 @@ impl Lion {
             Some(RideSteer::Right) => (push, 0.0),
             None => (0.0, 0.0),
         };
-        let (mut cap_x, cap_y) = self.caps_his_own_keys_ask(which, input, cap);
+        let (mut cap_x, mut cap_y) = self.caps_his_own_keys_ask(which, input, cap);
         // THE DRIVE IS KEPT IN TWO CASES AND ONLY TWO: the level's own sky,
         // where nothing the player asked of x answers it, and a ride the
         // ARENA is still bringing to the beginning of the ground its own
@@ -4069,8 +4094,21 @@ impl Lion {
         // stays the cap of every state it is written for: a held key, a
         // driven ride, an arena's bringing — this is a clamp of 0 on the one
         // case above, asked at the same place the drive is answered.
-        if !self.ride_auto && arena.is_none() && which.is_none() {
-            cap_x = 0.0;
+        // AND THE SAME LAW AXIS BY AXIS (the user, 2026-12-09: "i meaning
+        // when i stop pressing key baloon moves up and down after press"):
+        // one press is not a held key, and a ride the player has let go of
+        // stands on the axis he let go of — so the clamp is asked of each
+        // axis by that axis's own keys, not of the whole ride by the state
+        // one of them opened. A held forward key leaving a vertical speed
+        // behind is the same hole as a held UP leaving a forward one, and it
+        // is the same one-line answer.
+        if !self.ride_auto && arena.is_none() {
+            if input.push == 0 {
+                cap_x = 0.0;
+            }
+            if !input.up && !input.down {
+                cap_y = 0.0;
+            }
         }
         self.speed_across = (-cap_x).max(self.speed_across + (push_x + gravity[0]) * PHYS_DT).min(cap_x);
         self.speed_down = (-cap_y).max(self.speed_down + (push_y + gravity[1]) * PHYS_DT).min(cap_y);

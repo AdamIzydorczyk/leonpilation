@@ -1393,7 +1393,11 @@ impl Game {
     }
 
     fn follow_camera(&mut self, sim_dt: f32, action: Action) {
-        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &self.world.lion, &mut self.world.camera)
+        // The lion is borrowed mutably here because the band's two lines are
+        // read ONCE, by him (`Lion::stands_in_his_levels_lava` — the latch
+        // that makes them one-way is his, and the view must not carry a
+        // second copy of where the band is).
+        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &mut self.world.lion, &mut self.world.camera)
         else {
             return;
         };

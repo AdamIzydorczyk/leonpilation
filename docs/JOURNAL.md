@@ -10,6 +10,67 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-09 — the same sky under his own keys: an axis he lets go of stands, and the band's lines are one-way
+
+The next words were about the controls, not about where the line stands: "when
+i press button once baloon continously moving to direction, when baloon touch
+left edge of screen autoscrolling seems be enabled as long as long it touching
+it", then the clarification — "i meaning when i stop pressing key baloon moves
+up and down after press". Both were real, and both were in the band's own
+half of the code.
+
+ONE PRESS WAS A HELD KEY THAT NEVER CAME BACK. The thirty-seventh word's
+stand-still clamp was asked of the WHOLE ride (`which.is_none()`) and of ONE
+axis (`cap_x = 0.0`): with any key at all asked — a held forward key, say —
+nothing was clamped, and the flight state `[A_FLY_WUL]`'s `cap=(90,90)` under
+`F=(0,0)` `G=0,0` went on keeping whatever speed a released key had left. So a
+single press of UP sailed the balloon to the ceiling at 90 px/s and a single
+press of DOWN sank it, and a held forward key left a vertical drift behind
+just as happily. `lion::ride_fly` now asks that clamp AXIS BY AXIS, of that
+axis's own keys: no `K_FWD`/`K_BKWD` → clamp x; no `K_UP`/`K_DOWN` → clamp y.
+CITED, NOT DROPPED: `G=0,0` still means what the record writes — nothing in
+this engine makes an unheld balloon fall or sink, on any sky; what is taken is
+the SPEED a released key left behind. Pinned in the extended
+`lion::tests::the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky`
+— a held UP key rises, let go the balloon stands vertically while its forward
+key keeps running it east, and the height he climbed is his to keep.
+
+BACKING WEST OVER THE WEST CROWN HANDED THE SKY BACK TO THE LEVEL. The two
+lines had been read as a plain window on x (`centre >= from && centre < until`),
+so a player who backed up — which the view's own law makes the only way to
+reach the picture's left edge — crossed the west line from the east side and
+was handed back: `[A_RIGHT_WUL]` started running the picture at 90 px/s while
+the balloon sat pinned at the left edge. Measured on the recipe's own keys, the
+log printed the east crown's hand-back line while he was backing WEST of the
+west crown — naming a crown some 3 300 px east of him, where no hand-over had
+happened — and the drive-end line
+again a moment later, which is what the word described. `lion::Lion::stands_in_his_levels_lava`
+now latches: crossing the west crown puts the ride in the player's hands and
+only the east crown takes it back — one reading, asked by the ride and by the
+frame loop, so the two cannot disagree. CITED, NOT DROPPED: the west line still
+ENDS the drive where the level hangs it, and a sky west of it that was never
+crossed is the level's own. Pinned by
+`lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_no_one`; the
+law is docs/engine-conventions.md §the level's own lava spans the stretch its
+ride is the player's and docs/rendering-and-camera.md; roadmap Pass DD.
+
+THE ANCHOR THAT HAD TO SAY IT, AND A CAP THAT WAS NOT WHAT THE RECIPE SAID.
+No recorded route ever stood still inside the band, so every anchor was
+byte-identical under both fixes — which is why neither of them was caught at
+the picture before. `ran-01-sky`'s tail is now its control law, leg by leg:
+`w6` forward held, `u0.4` one press of UP, `i3` nothing held (both axes
+stand), `a5` back over the west crown (no drive-taking line may appear),
+`w9` forward to the arena's claim, `i6` nothing held while the set-down runs
+its chain. Paying for that tail meant finding an error in this file's own
+prose: `--steps` counts PHYSICS steps of the fixed 120 Hz clock
+(`harness::sim_target`, `lion::PHYS_DT`), so the 20 000 the route carried was
+166.7 s, not the 333 s the recipe claimed; the route's legs are ~170 s and its
+cap is now 21 000 steps = 175 s. Its arithmetic: the flock unchanged (50 birds
+ended, 41 of those meets paid — 675 of shell), the band's columns eight times
+for 264 (the repeats are its own `a5` leg crossing the same ground again, each
+paid by §AND ONE ERUPTION BURNS ONCE), one body of the stage 20 — 959 spent,
+the shell at 1 441, no life spent.
+
 ## 2026-12-09 — the word after that: the stop belongs at the crown before the volcanoes, not inside them
 
 The next word at the same sky, and the fourth about the same two lines:

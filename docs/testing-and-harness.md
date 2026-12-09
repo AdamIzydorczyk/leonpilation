@@ -759,13 +759,19 @@ inside a 40 px bird-free band at the level's own top and bottom — rather
 than the five bodies the level listed, the last of the stage's met at
 x=12 063, nothing of the flock east of x=12 250, the line
 `ptaki.des` ends that member's strip at, and the crossing of the band's
-WEST half after it spends 165 more — five burns of the class's authored
-33, the first two of them machines standing in front of the crown where the
-level's drive now ends, paid because this route crosses that ground on its
-own player's
+WEST half — TWICE, see its tail legs below — after it spends 264 more: eight
+burns of the class's authored 33, in the order (12 930), (13 105), (13 290),
+(13 605), then that same ground again at (13 605), (13 290) twice and
+(13 605), then (14 175). The first two of those machines stand in front of
+the crown where the
+level's drive now ends, and they are paid because this route crosses that
+ground on its own player's
 forward key (`lion::ride_fly` takes the drift from a ride no key holds —
-the thirty-seventh word, and this route's last leg is `w12` for exactly
-that), and the columns that pay nothing are ones whose chains were not showing a
+the thirty-seventh word, and this route's tail is `w6,u0.4,i3,a5,w9,i6` for
+exactly that); the repeats are that route's own `a5` leg backing west over
+columns it had already crossed, and each of them is the ONE ERUPTION BURNS
+ONCE law answering — a column that already burned this balloon is quiet until
+its own chain shows the column again; the columns that pay nothing are ones whose chains were not showing a
 column as this ride crossed them. The west crown at (12 760,200) is out
 of THAT flock line: a ride flown at the framed edge passes above it, and the
 checkpoint it marks is anchored by the route that stands the lion on the
@@ -790,7 +796,21 @@ vulcans auto scroll should back" — and the word after those moved the WEST
 line off that band's first column, x=13 290, to the crown on its other side:
 "it works in wrong place, to late, camera scroling now stop near to baloon
 during vulcano eruption, should earlier, before checkpoint crown"
-(2026-12-09). It goes no further
+(2026-12-09). Those two lines are read ONE WAY — crossing the west crown puts
+the ride in the player's hands and only the east crown hands it back, the
+latch being in the one reading the ride and the view share
+(`lion::Lion::stands_in_his_levels_lava`,
+`lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_no_one`) — and
+that is what this route's `a5` leg walks into the anchor for: it backs west
+over that crown, and NO `its drive takes this balloon again` line appears,
+because an auto-scroll that restarted at the picture's left edge was the next
+word's complaint ("when baloon touch left edge of screen autoscrolling seems
+be enabled as long as long it touching it", 2026-12-09). Its `u0.4,i3` pair
+is the other half of that word ("i meaning when i stop pressing key baloon
+moves up and down after press"): one press of UP, then nothing held, and the
+balloon hangs at the height it climbed to on both axes
+(`lion::tests::the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky`).
+It goes no further
 east under the player's own keys because the plate the level's own bird
 stands on runs from x=14 450 to x=14 950, and the ride is brought to the
 place the level stood its own crown on — `the level's own ground begins at

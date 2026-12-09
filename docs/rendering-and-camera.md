@@ -400,14 +400,28 @@ sides: held, it gives nothing back; not held, it does.)
 
 A view with nothing to follow stands: inside that band the level's pace is
 taken back (`Lion::ride_drive` answers `None`) and, since the thirty-seventh
-word, so is the ride's own drift — a ride no key holds stands in the sky
-(`lion::ride_fly`) — so the left edge is moved by nothing. That word was the
-picture of the band after the drive was ended there: "still camera auto
-scrolling after reach vulcanos with lava" (2026-12-08) — the balloon had
-carried on at the level's pace on the speed its drive had left it, the
-records' own `[A_FLY_WUL]` cap with `G=0,0` keeping it, and the view had
+word, so is the ride's own drift — a ride no key holds stands in the sky, on
+either axis (`lion::ride_fly`) — so the left edge is moved by nothing. That
+word was the picture of the band after the drive was ended there: "still
+camera auto scrolling after reach vulcanos with lava" (2026-12-08) — the
+balloon had carried on at the level's pace on the speed its drive had left it,
+the records' own `[A_FLY_WUL]` cap with `G=0,0` keeping it, and the view had
 followed faithfully. Pinned at the view by
 `follow::tests::the_view_of_a_body_that_stands_in_a_sky_with_no_pace_stands_too`.
+
+AND THE ASK IS ONE-WAY, because this view is: it never gives ground back, so
+the only way to that water is backing up to the picture's left edge, and the
+band's west crown stands EAST of where that edge sits when the drive ends.
+Read as a plain window between two x values, backing there handed the ride
+back to the level and its drive started running the picture again while the
+balloon sat pinned at the edge — the word at it (2026-12-09: "when baloon
+touch left edge of screen autoscrolling seems be enabled as long as long it
+touching it"). The two lines are therefore latched: the west crown puts the
+ride in the player's hands and only the east crown takes it back, and that
+latch is in the one reading the ride and this view share
+(`lion::Lion::stands_in_his_levels_lava`, pinned by
+`lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_no_one`). What
+stands at that edge is a balloon and a sky that both wait for his keys.
 
 The vertical axis keeps the followed path in every case: a balloon's
 climb and dive are the player's. Pinned by
