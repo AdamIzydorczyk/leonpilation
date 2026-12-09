@@ -10,6 +10,69 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-09 — the fortieth word: a health balloon between the volcanoes fills, it does not land him
+
+Four words in one sitting, all of them at RAN.01's sky: "when i want to get
+baloon between erupting vulcanos lion go out from baloon"; "i pressing key
+down to fly in direction of healt restore baloon, and after that lion go
+out"; "lion should olny move out own baloon during boss fight"; "during boss
+fight no fly, only moving". The first two are one defect. The last two are
+the same flow seen from its other end, and they are what the fix makes true.
+
+ONE FLAG WAS ANSWERING TWO QUESTIONS. `combat::answer_the_balloons` asks
+whether the ride a `BAL` reaches is the LEVEL's drive or one a CROWN called —
+a drive's endings are its own (its shell spent, the level's edge, the boss's
+stone) so its meet only fills the shell, while for a called ride the pop's
+row-`6,100,GEN K_GEN2` landing word is that chain's ONLY ending. It read that
+off `Lion::ride_driven`, which answers a different question: is
+`[A_RIGHT_WUL]` running this tick? Since Pass BB the level hands its own ride
+to the player's four keys between the band's crowns, so inside that stretch —
+and only there — `ride_driven()` says `false` about the level's own drive, and
+the meet treated it as a crown's call. The health balloon at (13 330,300), the
+one the level hangs BETWEEN its volcanoes, popped, raised its landing word,
+and set him down on a sky with no ground in it. Measured on this repo's own
+sky-route legs up to that band plus a descent (`w3,d2,` and `w0.5,d0.5` five
+times): the old read logs `the balloon at (13330,300) pops and fills the shell
+again: 2400`, then `the popped balloon's word lands him: A_START_LAD1`, then
+`the lion is down out of the level: 5 lives left`. That is the report, line
+for line. `lion::Lion::ride_is_the_levels_own` answers the identity question —
+the flag `open_ride_in_air` raises and `call_balloon` never does, for the
+ride's whole life, the same flag the arena's claim already reads — and the
+meet now asks it. CITED, NOT DROPPED: the called ride still ends at that word
+and nothing else (the on-foot half of
+`combat::tests::a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on`
+and `combat::tests::the_end_of_his_stage_asks_him_back_to_his_own_balloon`
+stand untouched); and a drive at a FULL shell still leaves its balloon hanging
+everywhere — including in the band, where under the old read it did NOT, since
+that skip is gated on the same flag: the band's balloon popped at a full shell
+and cost him the ride for nothing. Pinned by
+`combat::tests::a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`,
+at the level's own band balloon with its two crowns told to the lion — it
+fails on the old read at the `pop_signals.is_empty()` line, which IS the
+symptom. No anchor moved: no recorded route of this level ever dips to a
+`BAL`, and that gap is now said out loud in `scripts/recipes/ran-01.sh` with
+the probe that does.
+
+THE GEOMETRY the words needed, learned while aiming the probe and worth
+keeping: the level's balloon line is `y=252…300` by its own placements, but a
+ride at that line flies ~100 px ABOVE the picture — the balloon at (13 330,
+300) draws x=13 319…13 343, y=268…323, while `combat::lion_body` of a ride
+whose feet stand at y=252 spans y=151…251. So the level's own lifeline has to
+be FLOWN DOWN TO, exactly as the word describes; a run that keeps the stated
+line takes nothing.
+
+THE BOSS HALF WAS CHECKED BEFORE TOUCHING ANYTHING, and stands: with the sky
+route's own keys the ride is set down at the bird's plate and only there, and
+with `u3,j0.6,w2,a2,d2` held through the stage nothing flies — no ride state
+answers, the turned crown asks no balloon while its stage runs, and he walks.
+Asked which of those the words meant, the answer was that this is the flow he
+wanted. So the two boss words are cited as the requirement this fix completes
+— the set-down belongs to the plate — and no code moved for them.
+
+The law is docs/gameplay-mechanics.md §WHICH RIDE A BALLOON MAY END IS WHICH
+RIDE IT IS and a bullet in docs/engine-conventions.md §the level's own lava
+spans the stretch its ride is the player's; roadmap Pass EE.
+
 ## 2026-12-09 — the same sky under his own keys: an axis he lets go of stands, and the band's lines are one-way
 
 The next words were about the controls, not about where the line stands: "when

@@ -542,7 +542,58 @@ him into the terrace at (1427,180)–(1658,190), which catches him one body abov
 
 COLLECTING A FRUIT IS THE LION'S MODEL MEETING ITS PICTURE — ONE ASK, THE ONE THE ENGINE ALREADY RUNS (2026-12-05, later the same day, at this level's middle branch: two screenshots, the lion walking the branch and the red cluster that hung under it gone in the next frame — "lion collecting coconuts below platform, but shouldnt"; asked what rule he wanted, one phrase: ONLY by touching the fruit, the 2026-12-04 walk-collect with it. And the shape of the ask he asked for in his own words: "why coconuts cant be simply get only by touch (colision betwen coconut and lion model)"). `WorldItem::collect` is now that one question, the same one this engine has always asked of boxes, balloons and tools (§Boxes and powers): the lion's model — `lion::BODY_HALF` wide about his x, `lion::BODY_TOP` up from his feet — swept along the physics step he just took, against the box the item's OWN drawn frame says (`WorldItem::at`: placement minus `source_anchor` plus the frame's w,h). What went is the band that stood in between: a ±22 px / 34 px halo around a derived point, plus the branch-length second band of the struck law. The sweep is not decoration — `lion::PHYS_DT` is 1/120 s and a picture is 13 px tall, so an un-swept box test misses the fruit a fast body passed through; the halo was never honest anti-tunnelling either, it was 22 px of reach. The fruit's `A_WISI` state now carries no rule at all: `hangs_from`, `surface_over` and the second band are gone from `items`, and the load-time census of which fruit have ground over them lives only in the pin. A body ABOVE a picture never meets it, which IS the report: measured through the window, the walk that took five (`--level zaria-02 --spawn 122,383 --script 'w2.5'`) now takes none — his feet are the branch surface and his body is 56 up, while every cluster picture starts BELOW his feet: the two SEP coconuts 112 and 128 px down, and even the three whose draw anchors sit 1, 2 and 5 px under the line hang their 13 px pictures 12–18 px below it. Pinned by `items::tests::a_fruit_hanging_under_a_branch_is_not_collected_through_it` — walking the branch at the fruit's x, 140 px up, or past it asks nothing; the floor under it asks nothing (head stops at 634, the pair's pictures end at 516); a standing jump from that floor tops 9 px SHORT; and a body at the fruit's height, or dropping through the 500s, is on it, once. And it keeps the level playable the only way the report can mean: every one of ZARIA.02's five under-surface fruit is met by touching it — `--spawn 155,520 --steps 200` stands on the level's own ledge at (150,523)…(166,528) and takes the (192,512) coconut with his torso, the ledge under the tree cluster, and `--script 'j0.7'` from that ledge takes the cluster's other three. The (216,516) one hangs over open floor with no perch under it — it is the level's ask, met from a plant's throw or an arc. The zaria-02-climb anchor moved as asked: it no longer logs `collected coconut at (216,516)` on the branch walk and now takes `collected coconut at (243,189)` — the fruit on the SEP's ledge his body brushes at the top of the climb — with every other line of that route unchanged. The same model runs over ZARIA.01 and its anchors; runtime platforms are not special either way — a fruit under a grown plant is met by reaching it, as every other fruit is. What stays the window's: the feel of taking a hanging coconut by brushing it mid-hop, and of walking a branch over one and keeping it.
 
-A BALLOON A RIDE REACHES FILLS WHAT THE RIDE SPENDS (the user, 2026-12-07: "balloons should restore hp"). While a balloon carries him the health at stake is the ride's SHELL (docs/engine-conventions.md §The balloon ride runs as the chain of states the lion wrote), and the pickup answers THAT ledger: `Lion::refill_his_shell` fills it back to the level's `ride_shell_energy`, under the same never-past-full half of the PR-536 law, and the `+32` on foot stands untouched — the two ledgers never mix. A full shell leaves the balloon hanging, exactly as the original skips the pickup at full energy; and the meet of a ride the LEVEL opened does not raise the pop's row-`6,100,GEN K_GEN2` landing word, because that ride has endings of its own — its shell spent, the level's own edge, the boss's stone — while for a ride a CROWN called the word remains that chain's only ending (the cited override, unchanged). Pinned by `combat::tests::a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on`; no RAN.01 route reaches a `BAL` at a spent shell, so its anchors carry no pop — that is the route's arithmetic, not the law's, and the level hangs its balloon line at y=252 exactly where the sky stage's one lifeline is.
+A BALLOON A RIDE REACHES FILLS WHAT THE RIDE SPENDS (the user, 2026-12-07: "balloons should restore hp"). While a balloon carries him the health at stake is the ride's SHELL (docs/engine-conventions.md §The balloon ride runs as the chain of states the lion wrote), and the pickup answers THAT ledger: `Lion::refill_his_shell` fills it back to the level's `ride_shell_energy`, under the same never-past-full half of the PR-536 law, and the `+32` on foot stands untouched — the two ledgers never mix. A full shell leaves the balloon hanging, exactly as the original skips the pickup at full energy; and the meet of a ride the LEVEL opened does not raise the pop's row-`6,100,GEN K_GEN2` landing word, because that ride has endings of its own — its shell spent, the level's own edge, the boss's stone — while for a ride a CROWN called the word remains that chain's only ending (the cited override, unchanged). Pinned
+by `combat::tests::a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on`;
+no RECORDED RAN.01 route reaches a `BAL` at a spent shell, so its anchors
+carry no pop — that is the routes' arithmetic, not the law's, and the level
+hangs its balloon line at y=252…300 exactly where the sky stage's one
+lifeline is. The one run that does reach one is the probe this word's own
+picture asked for, quoted at the next paragraph and at
+`scripts/recipes/ran-01.sh`.
+
+WHICH RIDE A BALLOON MAY END IS WHICH RIDE IT IS, NOT WHO HOLDS ITS KEYS
+THIS TICK (the user, 2026-12-09, at RAN.01's volcano band: "when i want to
+get baloon between erupting vulcanos lion go out from baloon", then the act
+itself — "i pressing key down to fly in direction of healt restore baloon,
+and after that lion go out" — and the shape of what he wanted, twice over in
+the same sitting: "lion should olny move out own baloon during boss fight",
+"during boss fight no fly, only moving"). Since the band handed the level's
+OWN ride to the player's four keys (§the level's own lava spans the stretch
+its ride is the player's, docs/engine-conventions.md), `Lion::ride_driven`
+answers `false` between those two crowns — and the balloon meet read exactly
+that flag, so in that one stretch of sky it treated the level's drive as a
+ride a CROWN had called: the health balloon popped, raised its `A_DEAD`
+row-6 landing word, and set him down in the middle of the erupting
+volcanoes, where that level has no ground and he died. Measured on the level's
+own keys, at the `BAL` it hangs at (13 330,300): the old read logs `the
+popped balloon's word lands him: A_START_LAD1` one line after the pop and
+then a lost life; the new one logs the fill and the ride goes on.
+`lion::Lion::ride_is_the_levels_own` answers WHICH ride it is — the one
+`open_ride_in_air` opened in the level's own sky — for that ride's whole
+life, and it does not move at a crown: handing a ride to the player's keys
+ends the level's PACE, never the ride's identity. The same flag already
+gates the arena's claim, and it is the flag the meet must ask. CITED, NOT
+DROPPED: the ride a crown called ends at that word and nothing else, so at IT
+the meet still pops and still lands him — the on-foot half of the test above
+(with its `GEN` word raised) and
+`combat::tests::the_end_of_his_stage_asks_him_back_to_his_own_balloon`, the
+cycle that walk-and-call, stand untouched; and a drive at a full shell still
+leaves its balloon hanging, in the band as everywhere else, which under the
+old read it did NOT (the band's balloon popped at a full shell — the same
+defect with nothing spent). Pinned by
+`combat::tests::a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`,
+at the level's own band balloon with its two crowns told to the lion (x=12 760,
+16 100), and at the picture by the probe quoted in `scripts/recipes/ran-01.sh`:
+`--level ran-01 --steps 24000 --script` of the sky route's legs up to its
+band, then `w3,d2,` then `w0.5,d0.5` five times — the descent to that balloon
+is where the level's balloon picture stands (its picture box is
+x=13 319…13 343, y=268…323, while a ride at the level's stated line y=252 is
+100 px above it, so the fill needs a DOWN key, exactly as the word says). What
+stays the window's: whether flying down to a health balloon between the
+volcanoes and being carried on past it READS as the sky's own reward — and
+that the boss stage holds him on foot only, which is what the same sitting
+asked and this engine already answers (the set-down is the plate's, and while
+the bird's stage runs no state of the sky answers his keys).
 
 ## Boxes and powers — what is authored, what is readable, and what is the book's
 

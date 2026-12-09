@@ -1504,6 +1504,65 @@ fn asked_about_them(
     answer_the_painted_faces(lion, &mut state);
 }
 
+/// ONE PASS OF THE BALLOON LAW on this level's placements: the frame loop's
+/// `answer_the_balloons`, with nothing else in the state — no animals, no
+/// crowns, no volcano — so that what a meet does at a `BAL` is the only thing
+/// the run can answer. Both halves of that law are asked through it:
+/// `a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on` and
+/// `a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`.
+fn asked_about_a_balloon(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<Balloon>, level: &LevelAssets) {
+    let mut creatures = Vec::new();
+    let mut surprises = Vec::new();
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut crowns = Vec::new();
+    let mut inventory = Inventory::default();
+    let mut object_anims = Vec::new();
+    let mut hidden = Vec::new();
+    let mut left_behind = Vec::new();
+    let mut asked = false;
+    let mut crown_parts = 0;
+    // The same ledger's other half: where a won part's picture was armed.
+    let mut crown_won_at = None;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let quiet = sound::Sound::default();
+    let mut state = FightState {
+        props,
+        creatures: &mut creatures,
+        volcanoes: &mut [],
+        lava: &mut [],
+        view_left: 0.0,
+        painted_walls: &[],
+        fight: None,
+        active: &mut None,
+        balloons,
+        surprises: &mut surprises,
+        draw: &mut draw,
+        powers: &mut powers,
+        crowns: &mut crowns,
+        inventory: &mut inventory,
+        object_anims: &mut object_anims,
+        hidden: &mut hidden,
+        left_behind: &mut left_behind,
+        level_change_asked: &mut asked,
+        crown_parts: &mut crown_parts,
+        crown_won_at: &mut crown_won_at,
+        phys_steps: 0,
+        lives: &mut lives,
+        checkpoint: &mut checkpoint,
+        departure_ticks: 0,
+        death_ticks: 0,
+        sound: &quiet,
+        level,
+        ride: None,
+        mount: None,
+        roof: &[],
+        states_its_own_end: crate::level_build::states_its_own_end(&level.manifest),
+    };
+    answer_the_balloons(lion, &mut state);
+}
+
 /// THE LEVEL'S BALLOONS FILL WHAT A RIDE SPENDS (the user, 2026-12-07:
 /// "balloons should restore hp"). A balloon's health IS its balloon: the
 /// `BAL` placements RAN.01 hangs along its sky line are the one thing in
@@ -1516,7 +1575,10 @@ fn asked_about_them(
 /// balloon hanging — it has endings of its own, its shell and the level's
 /// edge — and a lion ON FOOT is still healed the pickup path's +32, with
 /// the pop's landing word raised, which is how a ride CALLED from a crown
-/// ends.
+/// ends. The band's own half of this law — where the level has handed its
+/// ride to the player's four keys and `ride_driven` answers `false` while
+/// `ride_is_the_levels_own` does not — is
+/// `a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`.
 #[test]
 fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
     let level = records_only("ran-01");
@@ -1532,60 +1594,6 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
         lion.open_ride_in_air(&kit, None, &[]);
         lion
     };
-    // One pass of the balloon law, on this level's placements.
-    fn ask(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<Balloon>, level: &LevelAssets) {
-        let mut creatures = Vec::new();
-        let mut surprises = Vec::new();
-        let mut draw = Draw::new(None, Some(0));
-        let mut powers = Powers::default();
-        let mut crowns = Vec::new();
-        let mut inventory = Inventory::default();
-        let mut object_anims = Vec::new();
-        let mut hidden = Vec::new();
-        let mut left_behind = Vec::new();
-        let mut asked = false;
-        let mut crown_parts = 0;
-        // The same ledger's other half: where a won part's picture was armed.
-        let mut crown_won_at = None;
-        let mut lives = 5;
-        let mut checkpoint = (0.0, 0.0);
-        let quiet = sound::Sound::default();
-        let mut state = FightState {
-            props,
-            creatures: &mut creatures,
-            volcanoes: &mut [],
-            lava: &mut [],
-            view_left: 0.0,
-            painted_walls: &[],
-            fight: None,
-            active: &mut None,
-            balloons,
-            surprises: &mut surprises,
-            draw: &mut draw,
-            powers: &mut powers,
-            crowns: &mut crowns,
-            inventory: &mut inventory,
-            object_anims: &mut object_anims,
-            hidden: &mut hidden,
-            left_behind: &mut left_behind,
-            level_change_asked: &mut asked,
-            crown_parts: &mut crown_parts,
-            crown_won_at: &mut crown_won_at,
-            phys_steps: 0,
-            lives: &mut lives,
-            checkpoint: &mut checkpoint,
-            departure_ticks: 0,
-            death_ticks: 0,
-            sound: &quiet,
-            level,
-            ride: None,
-            mount: None,
-            roof: &[],
-            states_its_own_end: crate::level_build::states_its_own_end(&level.manifest),
-        };
-        answer_the_balloons(lion, &mut state);
-    }
-
     // SPENT, THEN MET: the shell goes back to what the ride opened with
     // and the flight goes on. The blow is the volcano class's own 33.
     let mut lion = at_a_balloon(0);
@@ -1595,7 +1603,7 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
     let spent = lion.shell_energy();
     assert!(spent < full, "and it is spent: {spent} of {full}");
     assert!(lion_body(&level, &lion, None).is_some(), "the drive's box is what meets the balloon");
-    ask(&mut lion, &props, &mut balloons, &level);
+    asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
     assert_eq!(lion.shell_energy(), full, "the balloon the ride reached filled the shell back to full");
     assert_eq!(lion.energy(), energy, "and nothing was moved on the lion's own ledger: a ride pays its shell");
     assert!(balloons[0].popped.is_some(), "the balloon did its one act");
@@ -1608,7 +1616,7 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
     // FULL SHELL, SAME LINE: the balloon is left hanging, for the next
     // pass — the pickup path's law, kept.
     let mut lion = at_a_balloon(1);
-    ask(&mut lion, &props, &mut balloons, &level);
+    asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
     assert!(balloons[1].popped.is_none(), "a drive at a full shell takes nothing it does not need");
 
     // AND THE LION ON FOOT IS STILL HEALED AS THE PICKUP PATH SAYS, with
@@ -1620,10 +1628,101 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
     lion.set_ground_picture(Some(&walk.sheet), Some(&stand.sheet));
     lion.set_energy(50.0);
     assert!(!lion.riding(), "this is the lion on foot");
-    ask(&mut lion, &props, &mut balloons, &level);
+    asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
     assert_eq!(lion.energy(), 50.0 + props.balloon_energy, "the balloon's own +32, as PR-536 reads it");
     assert!(balloons[1].popped.is_some(), "and on foot the meet does pop it");
     assert!(!balloons[1].pop_signals.is_empty(), "…with its `GEN` word raised, which is where a crown's ride ends");
+}
+
+/// A HEALTH BALLOON IN THE SKY THE LEVEL HANDED TO HIS KEYS FILLS, AND THE
+/// RIDE GOES ON (the user, 2026-12-09, at that same band: "when i want to
+/// get baloon between erupting vulcanos lion go out from baloon", and the
+/// next words named the act: "i pressing key down to fly in direction of
+/// healt restore baloon, and after that lion go out"). Between the band's
+/// two crowns the level keeps no pace and the balloon is the player's own
+/// (`whose_hands_his_ride_is_in`, Passes BB/CC), so `Lion::ride_driven`
+/// answers `false` there — and the balloon meet read exactly that, treating
+/// his ride as one a CROWN had called: the health balloon he flew down to
+/// popped, raised its `A_DEAD` landing word, and set him down in the middle
+/// of the erupting volcanoes with the sky still under him. WHICH ride a
+/// balloon may end is not WHO holds its keys this tick — it is whether the
+/// LEVEL opened that ride in its own sky — `lion::Lion::ride_is_the_levels_own`
+/// answers that for the ride's whole life, and it does not move at a crown. Pinned on the level's
+/// own placement: RAN.01 hangs a `BAL` inside its band at (13 330,300),
+/// between the two crowns at x=12 760 and x=16 100 that
+/// `world::level_records::tests::the_volcano_band_is_fenced_by_the_crowns_at_its_ends`
+/// pins off the shipped bundle. Two halves, the drive's law unchanged at the
+/// new place: spent, the meet fills the shell and raises NO landing word;
+/// at a full shell, that balloon is left hanging for the next pass.
+#[test]
+fn a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let props = Tunables::default();
+    let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
+    let (energy, full) = (props.energy_at_start, props.balloon_shell_energy);
+    let (from, until) = (12_760.0, 16_100.0);
+    let world_height = 400.0;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let mut balloons = crate::entities::level_balloons(&manifest.objects);
+    let in_his_band = balloons
+        .iter()
+        .position(|balloon| balloon.centre > from && balloon.centre < until)
+        .expect("RAN.01 hangs its own lifeline between its own volcanoes");
+
+    // THE STATE THE WORD STOOD AT: the level opened this ride in its own sky,
+    // and inside its band the player's four keys hold it — the caller says
+    // both lines every tick, as the frame loop does.
+    let post = (balloons[in_his_band].centre, balloons[in_his_band].foot_line);
+    let at_the_bands_balloon = || -> Lion {
+        let mut lion = Lion::new(post.0, post.1, props);
+        lion.open_ride_in_air(&kit, None, &[]);
+        for _ in 0..10 {
+            lion.tell_of_his_free_flight(Some(from), Some(until));
+            lion.step(&crate::lion::StepInput::default(), &terrain, 29_100.0);
+        }
+        lion
+    };
+    let mut lion = at_the_bands_balloon();
+    assert!(
+        lion.centre > from && lion.centre < until,
+        "he stands in the level's own band of erupting volcanoes: {}",
+        lion.centre
+    );
+    assert!(!lion.ride_driven(), "his keys hold this ride there — which is the half the meet read");
+    assert!(
+        lion.ride_is_the_levels_own(),
+        "…and it is still the ride the LEVEL opened, which is the half it must read"
+    );
+
+    // SPENT, THEN MET: the balloon fills the shell and the flight goes on.
+    // The blow is this level's volcano class's own 33.
+    assert_eq!(lion.shell_energy(), full, "the ride opens at full");
+    assert!(lion.shell_blow(0.0, 33.0, 1), "a column spends the shell, not the lion");
+    let spent = lion.shell_energy();
+    assert!(spent < full, "and it is spent: {spent} of {full}");
+    asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
+    assert_eq!(lion.shell_energy(), full, "the health balloon he pressed DOWN to filled the shell back to full");
+    assert_eq!(lion.energy(), energy, "and nothing moved on his own ledger: a ride pays its shell");
+    assert!(balloons[in_his_band].popped.is_some(), "the balloon did its one act");
+    assert!(
+        balloons[in_his_band].pop_signals.is_empty(),
+        "…and raised no landing word: a drive the level opened ends at its own endings, in its own free sky too"
+    );
+    assert!(lion.riding(), "the lion is still in his balloon between the volcanoes — he does not go out of it");
+
+    // FULL SHELL, SAME PLACE: the balloon is left hanging, exactly as the
+    // drive's law says at every other x. Read off `ride_driven`, this
+    // balloon of the band popped at a full shell — the same defect, the
+    // other way round.
+    let mut balloons = crate::entities::level_balloons(&manifest.objects);
+    let mut lion = at_the_bands_balloon();
+    assert_eq!(lion.shell_energy(), full, "a ride at this balloon starts full");
+    asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
+    assert!(
+        balloons[in_his_band].popped.is_none(),
+        "a drive at a full shell takes nothing it does not need, not even here"
+    );
 }
 
 /// A BIRD THE LION WALKS INTO IS ENDED, AND IT COSTS ITS RECORD'S BLOW

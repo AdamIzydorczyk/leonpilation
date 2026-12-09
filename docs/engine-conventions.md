@@ -1122,6 +1122,21 @@ ground"):
    a band whose east line stands no farther east than its own west line —
    one machine — hands its sky to the player and never takes it back, which
    is the same sky as a band that runs to the level's edge.
+ * **what the band hands over is WHO HOLDS THE KEYS, never WHICH ride it
+   is**: the ride stays the one the LEVEL opened in its own sky for its whole
+   life, and `lion::Lion::ride_is_the_levels_own` answers that — it is the
+   flag `open_ride_in_air` raises and `call_balloon` never does, the same one
+   the arena's claim already reads. `Lion::ride_driven` answers whether the
+   level's `[A_RIGHT_WUL]` is running THIS tick, and inside the band it is
+   not; reading a ride's identity off it made the balloon meet treat the
+   level's drive as one a crown had called in that stretch alone, and a
+   health balloon set the lion down between the erupting volcanoes (the user,
+   2026-12-09: "when i want to get baloon between erupting vulcanos lion go
+   out from baloon", "i pressing key down to fly in direction of healt
+   restore baloon, and after that lion go out"). The law and its pin are
+   docs/gameplay-mechanics.md §WHICH RIDE A BALLOON MAY END IS WHICH RIDE IT
+   IS, and the same flag stands at the arena, which claims the level's ride
+   and no other.
  * **the view that follows him inside that stretch gives no ground back**:
    the frame loop asks the ride's own reading — `Lion::stands_in_his_levels_lava`,
    the same two lines once, so the picture and the balloon cannot disagree

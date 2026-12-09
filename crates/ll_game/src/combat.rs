@@ -1177,7 +1177,12 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         // the level's own edge, the boss's stone — so its meet is the
         // heal, and the pop's landing word is not raised at it.
         let riding = lion.riding();
-        let driven = lion.ride_driven();
+        // WHICH ride, not who is holding its keys right now: a ride the LEVEL
+        // opened has endings of its own (its shell, the level's edge, the
+        // boss's stone), and the volcano band handing it to the player's four
+        // keys does not change that. Reading this off `ride_driven` did, and
+        // the word at it is quoted at `lion::Lion::ride_is_the_levels_own`.
+        let driven = lion.ride_is_the_levels_own();
         // Full, and the balloon is left hanging: the original does not
         // pop it, and it is there to be popped later. CITED OVERRIDE
         // (the RAN.01 census answer 5, 2026-12-06): while a ride a CROWN

@@ -2238,6 +2238,24 @@ impl Lion {
         self.ride.is_some() && self.ride_auto
     }
 
+    /// Whether the ride carrying him is the one the LEVEL opened in its own
+    /// sky (`open_ride_in_air`) rather than a balloon he called at a turned
+    /// crown — WHICH ride it is, for its whole life. Asked by the arena's
+    /// claim, which is on that ride and not on any other, and by the balloon
+    /// meet, which ends only the called one (its record's `A_DEAD` word is
+    /// that chain's only ending, while a drive the level opened has endings
+    /// of its own). It is NOT [`Lion::ride_driven`]: since the volcano band
+    /// hands the level's own ride to the player's keys
+    /// (`whose_hands_his_ride_is_in`), that ride is not being driven inside
+    /// the band, and reading the meet off the driving let a health balloon set
+    /// him down in the middle of the erupting volcanoes (the user,
+    /// 2026-12-09: "i pressing key down to fly in direction of healt restore
+    /// baloon, and after that lion go out"). Pinned by
+    /// `combat::tests::a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`.
+    pub(crate) fn ride_is_the_levels_own(&self) -> bool {
+        self.ride.is_some() && self.ride_of_the_level
+    }
+
     /// What the level's own drive asks the VIEW to run at, while a drive
     /// the level opened is flying: the pace the ride's OWN record caps
     /// its forward state at — `[A_RIGHT_WUL]`'s `F=1000,0` under its
