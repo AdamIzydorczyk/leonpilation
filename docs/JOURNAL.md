@@ -10,6 +10,85 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-09 — the forty-first word: his balloon stands at the line its level moors it at, and its ladder goes down to the plate
+
+Two asks in one sentence, at the beginning of this level's boss fight: "at
+begining of boss fight animation of lion that leaving baloon jest to slow,
+and currently baloon first land on groud and when lion throw ladder baloon
+rises, baloon should stay in air and ladder should reach ground". One picture,
+measured before anything moved: `--shot` on the accepted sky route at the
+set-down shows the balloon's own art standing ON the rock, its ladder rows
+drawn below the ground line.
+
+THE LEVEL PLACES THAT BALLOON, SO ITS LINE IS THE ANSWER. `ran.blk` lays the
+plate at y=339 and the level places `BAL_RAN` — the `lions_own` balloon his
+chain walks to — at (14 520, 210) over that same plate; a placement's `y` is
+its ANCHOR point, the feet point of its own art
+(`level_build::the_line_the_levels_balloons_hang_at`). The engine hides that
+placement while he rides and hands it back at the end of his chain
+(`lib::answer_the_mounts_picture`), and what the word describes is that hand-
+back being a second motion: the ride's own `[A_START_LAD1]` (`G=0,200`)
+carried the body to the plate at y=339 — the balloon picture standing on the
+rock — and at the last `[A_LADOW]` row the level's moored picture came back
+129 px higher. Lands, then rises, in that order. So `lion::Arena` now carries
+a mooring line (`moor_line`, read from that placement by
+`level_build::the_mooring_between`), the descent is met THERE and not on the
+ground, and the set-down runs from it. The record is on the same side of this
+one: `[A_LADOW]` writes `F=0,0 G=0,0` — no motion in the state at all — and
+its 46 frames all keep `source_anchor.y = 105` while their height grows from
+107 to 206 px. Its own picture is a balloon that does not move, a ladder
+unfurling below it, and a lion standing at the foot of that ladder in the last
+frame (`lion::Ride::GettingOff`). The chain's end stands him on the ground the
+arena states (`Arena::ground_line`), which is the same fact the thirteenth
+word raised the bird on: his feet on that plate. CITED, NOT DROPPED: the
+level's own art is short of its own ground — `BAL_RAN` reaches y=312, 27 px
+above the plate — and that gap is the level's drawing, kept; the level's LINE
+for the balloon and the level's GROUND for the body is the reading that leaves
+neither in the wrong place. A set-down with no mooring told — the balloon the
+lion called at a turned crown, a level that moors nothing over its bird's
+plate — ends at the ground exactly as it always did. Pinned by
+`lion::tests::the_set_down_at_his_arena_holds_the_balloon_at_its_
+levels_own_mooring`, at RAN.01's own two numbers, 210 and 339.
+
+THE SLOW HALF IS A CLOCK, AND THE CLOCK IS ALREADY STATED. `[A_LADOW]` writes
+46 rows of 400 ms; the ride chain was counting them at their face value —
+18.4 s of one pose — and the bird's stage is raised at the END of that state,
+so the fight was already throwing at a lion who could still do nothing (the
+sixteenth word's complaint, same sitting, ten words ago). These rows are now
+stated at `rows::TIME_FEED_SCALE`, the ÷4 every other authored state whose
+length its own physics decide is stated at, and the set-down's picture plays
+at that same one clock (`rows::Tempo::StateFeedFrom`) — the same choice
+`lion_sprite` makes for the climb's ladder rows and `rows::look_tempo` for the
+look gestures, both after the same complaint about the same feel. The shipped
+bundle's own numbers are pinned: 46 rows, 2 208 ticks at their face value, 552
+at the state feed, and the chain ends at 552. CITED, NOT DROPPED: every row
+still runs, in order, once; the state and its art still end on one tick; the
+ride's own inflation keeps its face value, nothing queues behind it, and that
+is the pacing this sky's accepted routes carry. The sixteenth word's other
+door still answers — his own keys end the set-down — but the verb is a key
+going DOWN, not one that was already down and flew him to his arena
+(`lion::keys_verb`): with a held key the old read cut the ladder at its first
+tick, and this word is about seeing that ladder.
+
+RE-RECORDED: `ran-01-sky`. The set-down says `the level's own balloon stands
+over this plate: the ride is set down AT its mooring and its ladder goes down
+to the ground`, the stage rises some 15 s sooner in the run — the chain is the
+descent's own ticks plus 552 of rows, where it was that same descent plus
+2 208 — and the bird's first body now reaches a LION STANDING on his plate,
+`the thrown pocisk reaches the lion at (14506,286): energy 80`, where it
+struck the balloon's shell before. The route's last leg is deliberately `i6`,
+nothing held: it is the one place in this repository that watches the whole
+chain run its length.
+
+The law is a bullet in docs/engine-conventions.md §THE ARENA IS THE PLATE THE
+LEVEL LAID UNDER HIS STONE, and its clock in §The balloon ride runs as the
+chain of states the lion wrote and §his feet on the plate there; the
+player's-side reading is in docs/gameplay-mechanics.md §the arena of the
+level's own bird. Roadmap Pass FF. Whether 4.6 s now reads as getting off a
+balloon rather than a wait, and whether the ladder stopping 27 px above the
+ground his feet land on reads as the level's drawing, stays the window's half
+— the recipe's feel line carries the ask.
+
 ## 2026-12-09 — the fortieth word: a health balloon between the volcanoes fills, it does not land him
 
 Four words in one sitting, all of them at RAN.01's sky: "when i want to get

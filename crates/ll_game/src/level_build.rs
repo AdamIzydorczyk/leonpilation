@@ -109,12 +109,33 @@ pub(crate) fn the_air_the_level_authors(manifest: &Manifest) -> Option<[i32; 2]>
 /// (the RAN.01 census answer 5, 2026-12-06). A lion whose record
 /// placed nothing has no mount.
 pub(crate) fn the_mount_he_owns(manifest: &Manifest) -> Option<usize> {
-    manifest
-        .objects
+    manifest.objects.iter().enumerate().find(|(_, object)| moors_his_own_balloon(object)).map(|(index, _)| index)
+}
+
+/// The line a level moors its OWN lion's balloon at BETWEEN two x — the
+/// third thing an arena answers, after where its ground begins and ends
+/// (`lib::the_plate_the_levels_bird_waits_on`, and `lion::Arena::moor_
+/// line` where the answer is used). RAN.01 places `BAL_RAN` at
+/// (14 520, 210), inside the plate its `ran.blk` lays at x=14 450…
+/// 14 950, and that `y` is the placement's ANCHOR point, "the same point
+/// a lion's own state art carries at his feet" (`the_line_the_levels_
+/// balloons_hang_at`) — so it is the line the level itself stands its
+/// balloon at, to the picture. A level that moors nothing over a plate
+/// says nothing here, and the set-down there stays `[A_START_LAD1]`'s own
+/// descent to the ground, as every level before RAN.01's boss keeps it.
+pub(crate) fn the_mooring_between(objects: &[PlacedObject], west: f32, east: f32) -> Option<f32> {
+    objects
         .iter()
-        .enumerate()
-        .find(|(_, object)| object.lions_own && object.kind.to_uppercase().starts_with("BAL"))
-        .map(|(index, _)| index)
+        .filter(|object| moors_his_own_balloon(object))
+        .filter(|object| (west..=east).contains(&(object.pos.left as f32)))
+        .map(|object| object.pos.top as f32)
+        .next()
+}
+
+/// The one reading of the `lions_own` word: this placement is the level's
+/// OWN lion's balloon, the one his chain of states walks to.
+fn moors_his_own_balloon(object: &PlacedObject) -> bool {
+    object.lions_own && object.kind.to_uppercase().starts_with("BAL")
 }
 
 /// The line the level hangs its OWN balloons at, at the west end of the

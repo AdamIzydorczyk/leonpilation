@@ -1947,6 +1947,14 @@ struct ThePlateTheLevelsBirdWaitsOn {
     /// ground over it, and his feet on it.
     stands_on_his_plate: bool,
     ride_over_his_plate: bool,
+    /// The line the level moors its OWN balloon at, when it moors one
+    /// over this plate — the `y` that placement states. RAN.01: the
+    /// `BAL_RAN` at (14 520, 210), inside `ran.blk`'s plate at
+    /// x=14 450…14 950. Said to the lion as part of his arena
+    /// (`lion::Arena::moor_line`), where it becomes the line his ride is
+    /// set down AT (the forty-first word, 2026-12-09: "baloon should
+    /// stay in air and ladder should reach ground").
+    moor_line: Option<f32>,
 }
 
 fn the_plate_the_levels_bird_waits_on(
@@ -2044,6 +2052,15 @@ fn the_plate_the_levels_bird_waits_on(
     let ride_over_his_plate = terrain
         .ground_extent_below(lion.centre, lion.foot_line, lion.foot_line + props.ride_ground_reach_px)
         .is_some_and(|(west, east, _)| (west, east) == (plate_west, plate_east));
+    // …and the third thing this plate answers when the level moored its
+    // own balloon over it: the LINE that balloon stands at. The level
+    // places it, hides it while he rides (`answer_the_mounts_picture`)
+    // and takes it back at the end of his chain, so that `y` is where
+    // his own balloon belongs too — the set-down's ladder goes down from
+    // there and the balloon never lands (the forty-first word). A level
+    // that moors nothing over this plate — a bird on ground no balloon
+    // was placed over — says nothing, and his set-down stays what it was.
+    let moor_line = level_build::the_mooring_between(objects, plate_west, plate_east);
     Some(ThePlateTheLevelsBirdWaitsOn {
         src_index,
         bird_centre,
@@ -2056,6 +2073,7 @@ fn the_plate_the_levels_bird_waits_on(
         stage_waits,
         stands_on_his_plate,
         ride_over_his_plate,
+        moor_line,
     })
 }
 
@@ -2116,12 +2134,15 @@ fn answer_the_ground_the_levels_bird_waits_on(
         stage_waits,
         stands_on_his_plate,
         ride_over_his_plate,
+        moor_line,
     } = plate;
     lion.tell_of_the_arena((ride_over_his_plate || stands_on_his_plate).then_some(lion::Arena {
         begin,
         west: plate_west,
         east: plate_east,
+        ground_line: plate_line,
         under_him: stands_on_his_plate,
+        moor_line,
     }));
     // THE RIDE IS BROUGHT TO THE BEGINNING OF HIS PLATFORM — the line
     // above is where the flight holds him (`lion::hold_his_ride_at_the_arena`)

@@ -1156,14 +1156,48 @@ pub(crate) struct Arena {
     /// on this plate, the walk answers these two lines as faces, a
     /// standing body's half inside each.
     pub(crate) east: f32,
+    /// The line the arena's own ground stands at: the `y` that same
+    /// polyline is drawn at (RAN.01: `ran.blk` at y=339). Said because the
+    /// set-down's picture is a ladder drawn DOWN TO THE GROUND THE LEVEL
+    /// DREW, and its last row stands him at its foot
+    /// (`stand_at_the_ground_his_ladder_feet_reach`) — the level's own
+    /// number, not a reach this engine keeps.
+    pub(crate) ground_line: f32,
     /// The lion's feet are on that ground this tick.
     pub(crate) under_him: bool,
+    /// THE LINE THIS LEVEL MOORS ITS OWN BALLOON AT over this plate — the
+    /// `y` the level's own `lions_own` balloon placement states (RAN.01:
+    /// the `BAL_RAN` at (14 520, 210), the same placement
+    /// `level_build::the_mount_he_owns` gives his chain to walk to and
+    /// `lib::answer_the_mounts_picture` takes out of the world while he
+    /// rides and puts back when his chain ends). That `y` is the
+    /// placement's ANCHOR point, "the same point a lion's own state art
+    /// carries at his feet" (`level_build::the_line_the_levels_balloons_-
+    /// hang_at`, where the law of that anchor is stated for the level's
+    /// balloons) — so holding a ride at it hangs his balloon exactly where
+    /// the level hangs its own, to the picture. `None` where the level
+    /// moors nothing over this plate, and then the set-down stays what it
+    /// was: `[A_START_LAD1]`'s own `G=0,200` to the ground.
+    pub(crate) moor_line: Option<f32>,
 }
+/// Which of the player's verbs this input is asking, as a bit mask: the
+/// forward/back push, the jump, the two vertical keys. `Ride::GettingOff`
+/// carries the mask from the tick before, so "his own keys answer" means a
+/// key going DOWN now — not one that was already down and carried him to
+/// this arena. Nothing else asks it.
+fn keys_verb(input: &StepInput) -> u8 {
+    u8::from(input.push != 0)
+        | (u8::from(input.jump_held) << 1)
+        | (u8::from(input.up) << 2)
+        | (u8::from(input.down) << 3)
+}
+
 /// The ride's phases, one per state of the chain, each counted in the
 /// caller's ticks exactly as every other authored one-shot here is
 /// (`docs/engine-conventions.md`'s feed-scale law keeps every row
 /// count the caller's). `Walking` ends at the balloon's column and
-/// `Landing` at the ground his landing word asked for; nothing else
+/// `Landing` at the ground his landing word asked for — at his own arena,
+/// at the mooring the level places its own balloon at; nothing else
 /// leaves the ride.
 #[derive(Clone, Copy, Debug)]
 enum Ride {
@@ -1189,10 +1223,21 @@ enum Ride {
     Flying,
     /// `[A_START_LAD1]` (`G=0,200`): down at the state's own force
     /// under its own cap, until the ground answers — its `(1)=K_GEN2`
-    /// row re-asks the landing word, so the ask must still stand.
+    /// row re-asks the landing word, so the ask must still stand. AT HIS
+    /// OWN ARENA the answer is the level's own MOORING, not the ground:
+    /// the descent ends at `Arena::moor_line` and the balloon stays in
+    /// the air (`ride_land`; the forty-first word, 2026-12-09).
     Landing,
-    /// `[A_LADOW]`, `unlock,ldir`: its rows, then the stand.
-    GettingOff { left: i64 },
+    /// `[A_LADOW]`, `unlock,ldir`: its rows, then the stand. The state
+    /// writes no motion (`F=0,0`, `G=0,0`) and its OWN frames are the
+    /// going-down: the ladder unfurls from the balloon and the lion
+    /// climbs it to the ground, at an anchor row every frame keeps — so
+    /// the ride holds and the ART brings him down (`ride_picture`, and
+    /// at the end `stand_at_the_ground_his_ladder_feet_reach`).
+    /// `held` is which keys were down on the tick before this one, which
+    /// is what makes "his own keys answer" mean a key he is putting down
+    /// NOW and not the one that carried him here.
+    GettingOff { left: i64, held: u8 },
 }
 
 impl Ride {
@@ -2490,7 +2535,16 @@ impl Lion {
                 None => (&records.fly, Tempo::LegacyHold),
             },
             Ride::Landing => (&records.land, Tempo::LegacyHold),
-            Ride::GettingOff { .. } => (&records.set_down, Tempo::Cycle(rows::row_clock_seconds(&records.set_down))),
+            // The picture of the set-down plays at the clock its state's
+            // ticks are counted at — the ÷4 `ride_land` explains for the
+            // forty-first word — each row for the milliseconds the record
+            // writes divided by that scale, which is what `Tempo::State-
+            // FeedFrom` is: one clock for a state and its art, the law
+            // §Row grammar: `.MOV` numbers, mirroring, and the row clock
+            // keeps. The same reading `lion_sprite` already gives the
+            // climb's own ladder rows (`Action::Climb`), and `look_tempo`
+            // is the same clock again for the look gestures.
+            Ride::GettingOff { .. } => (&records.set_down, rows::Tempo::StateFeedFrom(0)),
         })
     }
 
@@ -3725,27 +3779,34 @@ impl Lion {
                 self.ride_board(&records, from_left, index, left, world_width);
             }
             Ride::Flying => self.ride_fly(&records, input, world_width),
-            Ride::Landing => self.ride_land(&records, terrain, world_width),
-            Ride::GettingOff { left } => {
+            Ride::Landing => self.ride_land(&records, input, terrain, world_width),
+            Ride::GettingOff { left, held } => {
                 self.speed_across = 0.0;
                 // HIS KEYS OUTRANK THE SETTLING ART (the user, 2026-12-08:
                 // "lion before boss to slow going out of balloon so boss
                 // start to throw pocisk before lion is on ground").
-                // `[A_LADOW]` writes 46 rows of 400 ms — 18.4 s, which is
-                // also what this level's own films measure for the same
-                // passage (roadmap §Q4) — and RAN.01's bird is raised by
-                // his FEET on the plate, not by the end of those rows
-                // (`lib::answer_the_ground_the_levels_bird_waits_on`, the
-                // thirteenth word), so the fight was already throwing at
+                // `[A_LADOW]` writes 46 rows of 400 ms, and RAN.01's bird is
+                // raised by his FEET on the plate, not by the end of those
+                // rows (`lib::answer_the_ground_the_levels_bird_waits_on`,
+                // the thirteenth word), so the fight was already throwing at
                 // him while he could still do nothing. CITED, NOT DROPPED:
                 // those rows still run, at their own clock, for anyone who
                 // lets them; what answers here is the player. The first
                 // verb he asks ends the set-down and the stand runs him
                 // from that tick — the same end the rows reach on their
                 // own, one law, one end state.
-                let asked = input.push != 0 || input.jump_held || input.up || input.down;
+                //
+                // A VERB HE ASKS, not a key he happens to be holding: the
+                // ride is brought to this arena under a held forward key
+                // (`ran-01-sky`'s own last leg is that key), so a key that
+                // was already down when the word was raised asks nothing
+                // new — the forty-first word's ladder would never be seen
+                // in play. `held` is the mask as of the tick before this
+                // one; a bit that was not in it is a key going down now.
+                let now = keys_verb(input);
+                let asked = now & !held != 0;
                 if left > 1 && !asked {
-                    self.ride = Some(Ride::GettingOff { left: left - 1 });
+                    self.ride = Some(Ride::GettingOff { left: left - 1, held: now });
                 } else {
                     if asked && left > 1 {
                         log::info!(
@@ -3768,11 +3829,20 @@ impl Lion {
                     self.ride = None;
                     self.ride_auto = false;
                     self.ride_parked = true;
+                    // …and his feet are on the level's ground from that
+                    // tick, at the foot of the ladder his own rows drew
+                    // (`stand_at_the_ground_his_ladder_feet_reach`). The
+                    // bird's stage is raised by his feet on this plate,
+                    // so this is the tick his fight begins on.
+                    self.stand_at_the_ground_his_ladder_feet_reach(terrain);
                 }
             }
         }
         // The arena's claim is on the whole ride the level drove, not on
-        // its flying phase only — see `hold_his_ride_at_the_arena`.
+        // its flying phase only — see `hold_his_ride_at_the_arena`. The
+        // claim on its LINE belongs to the set-down alone (`ride_land`,
+        // `hold_his_ride_at_the_mooring`): while the level's four keys are
+        // the player's, his dive down below that line is his own.
         if self.ride.is_some() {
             self.hold_his_ride_at_the_arena();
         }
@@ -4240,11 +4310,114 @@ impl Lion {
         }
     }
 
+    /// The line this arena moors its own balloon at, when it moors one
+    /// over its own plate AND this is the ride the LEVEL opened into that
+    /// sky — the same pairing `hold_his_ride_at_the_arena` asks before it
+    /// claims his place. A balloon the lion called at a turned crown
+    /// answers nothing here: the chain it ends is the popped one's, on the
+    /// ground it was called at.
+    fn levels_moor_line(&self) -> Option<f32> {
+        self.ride_of_the_level.then(|| self.arena.and_then(|arena| arena.moor_line)).flatten()
+    }
+
+    /// THE SAME CLAIM, ON THE LINE: when this arena moors its own balloon
+    /// over its own plate (`Arena::moor_line`), the ride is brought to
+    /// that line. LIFTING ONLY: bringing a descent down to the line is
+    /// `[A_START_LAD1]`'s own `G=0,200` under its own `T=90,90`, which is
+    /// the state the record wrote for exactly that (`ride_land`); this
+    /// only ever raises a ride that came to its arena BELOW the line its
+    /// own level stands its balloon at, and does it at that same stated
+    /// pace — `[A_FLY_WUL]` and `[A_START_LAD1]` write the same `T=90,90`,
+    /// read from the record, never a number this engine keeps. A level
+    /// that moors nothing lifts nothing.
+    ///
+    /// WHY THE RIDE IS HELD AND NOT SETTLED (the user, 2026-12-09:
+    /// "baloon should stay in air"): the level's own balloon picture at
+    /// this plate is that placement, and his ride's set-down art is the
+    /// same 62×206 sheet at the same anchor row — the engine hides the
+    /// placement while he rides and hands it back at the end of his chain
+    /// (`lib::answer_the_mounts_picture`), so one line for both, or the
+    /// balloon visibly moves at the hand-back. Holding it is also what the
+    /// record's own set-down asks: `[A_LADOW]` writes `F=0,0 G=0,0`, no
+    /// motion at all, and its frames carry the ladder down by themselves
+    /// (`Ride::GettingOff`).
+    fn hold_his_ride_at_the_mooring(&mut self, records: &BalloonRide) {
+        let Some(line) = self.levels_moor_line() else { return };
+        if self.foot_line <= line {
+            return;
+        }
+        let pace = records.fly.physics.as_ref().map_or(0.0, |ph| ph.cap[1].max(0.0));
+        let step = pace * PHYS_DT;
+        self.foot_line = if self.foot_line - line <= step { line } else { self.foot_line - step };
+        self.speed_down = 0.0;
+    }
+
+    /// Whether the ride is standing at its level's mooring this tick —
+    /// the answer that ends `[A_START_LAD1]` where a mooring is told, in
+    /// place of the ground (`ride_land`). Exact, because `ride_land`
+    /// meets the line exactly.
+    fn at_his_levels_mooring(&self) -> bool {
+        self.levels_moor_line().is_some_and(|line| (self.foot_line - line).abs() < 0.001)
+    }
+
+    /// THE CHAIN ENDS WITH HIM STANDING: `[A_LADOW]`'s last row draws him
+    /// at the foot of his own ladder, so the body goes to the level's
+    /// ground the ladder is reaching — the plate `ran.blk` lays at y=339.
+    /// How far the ladder reaches is the level's own answer when one is
+    /// told (`Arena::ground_line`); with no arena, it is the same reach
+    /// that ends a ride at level ground anywhere else in this game
+    /// (`props.ride_ground_reach_px`). The stand's own `[A_STAY]` writes
+    /// `G=0,0`, no falling in it, so this is the one place the descent can
+    /// be finished: a body left at the mooring would stand there in the
+    /// air for the rest of the level. A body the ground already holds is
+    /// left exactly where it is, and a body over no ground at all is left
+    /// to fall the way the stand itself falls.
+    fn stand_at_the_ground_his_ladder_feet_reach(&mut self, terrain: &Terrain) {
+        if self.grounding.is_some() {
+            return;
+        }
+        let down_to = self.arena.map_or(self.foot_line + self.props.ride_ground_reach_px, |arena| arena.ground_line);
+        let Some((surface, line)) = terrain.surface_below(self.centre, self.foot_line - 0.01, down_to) else {
+            return;
+        };
+        self.foot_line = line;
+        self.speed_down = 0.0;
+        self.grounding = Some(surface);
+    }
+
     /// `[A_START_LAD1]`: `G=0,200` under its own cap, and its
     /// `(1)=K_GEN2` row asks the landing word again — the ask must
-    /// still stand when the ground answers. The word goes at
+    /// still stand when the descent ends. The word goes at
     /// `[A_LADOW]`, which ends `unlock,ldir`: he is down and out.
-    fn ride_land(&mut self, records: &BalloonRide, terrain: &Terrain, world_width: f32) {
+    ///
+    /// WHERE THE DESCENT ENDS IS WHERE HIS LEVEL MOORS THAT BALLOON (the
+    /// user, 2026-12-09, at RAN.01's boss: "currently baloon first land
+    /// on groud and when lion throw ladder baloon rises, baloon should
+    /// stay in air and ladder should reach ground"). Measured before this
+    /// law: the chain let `[A_START_LAD1]` carry the body to the plate at
+    /// y=339, and `[A_LADOW]`'s frames are drawn at the body's anchor, so
+    /// the balloon's own art stood ON the rock — its ladder rows drawn
+    /// under the ground — and at the last row the level's OWN moored
+    /// balloon (`BAL_RAN` at (14 520,210), which `lib::answer_the_mounts_-
+    /// picture` has been hiding since he boarded) came back 129 px higher:
+    /// the balloon landing, then rising, exactly as the word says. So the
+    /// descent ends at `Arena::moor_line`, the line that placement states,
+    /// and the set-down runs there: `[A_LADOW]`'s frames keep their anchor
+    /// at row 105 while their height grows from 107 to 206 — the record's
+    /// own picture is the ladder going down to the level's ground and the
+    /// lion coming down it, the balloon never moving. CITED, NOT DROPPED:
+    /// `G=0,200` still brings him down, its `T=90,90` still caps that
+    /// descent, and `(1)=K_GEN2` still re-asks the word; a set-down with
+    /// no mooring told — a balloon that popped anywhere else in the level,
+    /// a level that moors nothing at its arena — ends at the ground as it
+    /// always did, which is what the chain's own test pins. The level's
+    /// own moored art reaches y=312 and its `ran.blk` plate stands at
+    /// y=339, 27 px below its ladder's foot: that gap is the level's own
+    /// drawing, and this engine keeps the level's line for the balloon and
+    /// the level's ground for the body (`stand_at_the_ground_his_ladder_-
+    /// feet_reach`), which is the reading that leaves neither of them in
+    /// the wrong place.
+    fn ride_land(&mut self, records: &BalloonRide, input: &StepInput, terrain: &Terrain, world_width: f32) {
         let (push, cap_x, cap_y) = records
             .land
             .physics
@@ -4252,12 +4425,58 @@ impl Lion {
             .map_or((0.0, 0.0, 0.0), |ph| (ph.gravity[1].max(0.0), ph.cap[0].max(0.0), ph.cap[1].max(0.0)));
         self.speed_down = (self.speed_down + push * PHYS_DT).min(cap_y);
         self.speed_across = (-cap_x).max(self.speed_across).min(cap_x);
+        let above = self.levels_moor_line().is_some_and(|line| self.foot_line < line);
         self.step_move(terrain, world_width);
-        if self.grounded() && self.landing_asked {
+        if let Some(line) = self.levels_moor_line() {
+            if above && self.foot_line >= line {
+                // THE LINE IS MET, NEVER PASSED: `[A_START_LAD1]`'s own
+                // descent crossed it on this tick, so it is met exactly —
+                // which is what answers the state here (`at_his_levels_
+                // mooring`), in place of the ground.
+                self.foot_line = line;
+                self.speed_down = 0.0;
+            } else {
+                // …and a ride that came to its arena BELOW its level's
+                // balloon is raised to its mooring at the ride's own pace
+                // before the ladder is asked to go down.
+                self.hold_his_ride_at_the_mooring(records);
+            }
+        }
+        let moored = self.at_his_levels_mooring();
+        // WHERE A MOORING IS TOLD, THE MOORING IS THE ANSWER — a ride that
+        // was flown down onto its own deck is lifted back to it
+        // (`hold_his_ride_at_the_mooring`) before its ladder is asked to go
+        // down, so the balloon is never set on the rock at the plate its own
+        // level stands it at. Everywhere else the ground answers, as it
+        // always did.
+        let answered = if self.levels_moor_line().is_some() { moored } else { self.grounded() };
+        if answered && self.landing_asked {
             self.landing_asked = false;
             self.speed_across = 0.0;
-            log::info!("the ground answers and he steps out: {}", records.set_down.state);
-            self.ride = Some(Ride::GettingOff { left: rows::row_clock_ticks(&records.set_down).max(1) });
+            self.speed_down = 0.0;
+            log::info!(
+                "{}: {}",
+                if moored {
+                    "the level's own balloon stands over this plate: the ride is set down AT its mooring and its ladder goes down to the ground"
+                } else {
+                    "the ground answers and he steps out"
+                },
+                records.set_down.state
+            );
+            // ITS ROWS AT THE CLOCK EVERY OTHER AUTHORED STATE HERE RUNS
+            // AT. `[A_LADOW]` writes 46 rows of 400 ms — 18.4 s at the
+            // face value — and this engine runs them at `TIME_FEED_SCALE`,
+            // the ÷4 the `.MOV` row grammar is written at (rows.rs §the
+            // two feeds), the same reading `look_tempo` gives the look
+            // gestures after the same complaint about the same feel. CITED,
+            // NOT DROPPED: every row still runs, in order, once; the state
+            // and its art still end on the same tick. The word is the
+            // forty-first (2026-12-09): "at begining of boss fight
+            // animation of lion that leaving baloon jest to slow".
+            self.ride = Some(Ride::GettingOff {
+                left: rows::state_ticks(&records.set_down, rows::TIME_FEED_SCALE).max(1),
+                held: keys_verb(input),
+            });
         }
     }
 

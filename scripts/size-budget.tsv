@@ -73,12 +73,12 @@ crates/ll_game/src/items.rs	841	53	9
 crates/ll_game/src/keymap.rs	587	65	59
 crates/ll_game/src/layer_art.rs	307	32	9
 crates/ll_game/src/layer_art/tests.rs	288	30	3
-crates/ll_game/src/level_build.rs	1227	68	14
+crates/ll_game/src/level_build.rs	1248	68	14
 crates/ll_game/src/level_screens.rs	1755	51	16
 crates/ll_game/src/levels.rs	506	46	9
-crates/ll_game/src/lib.rs	3205	100	17
-crates/ll_game/src/lion.rs	5232	92	29
-crates/ll_game/src/lion/tests.rs	4473	88	18
+crates/ll_game/src/lib.rs	3226	100	17
+crates/ll_game/src/lion.rs	5451	92	29
+crates/ll_game/src/lion/tests.rs	4593	88	18
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	190	41	3
 crates/ll_game/src/mechanics.rs	1468	43	8

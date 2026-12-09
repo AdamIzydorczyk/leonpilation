@@ -1964,7 +1964,14 @@ fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
     // stands at, x=14 520 (`entities::stage_crown_across` — the
     // twenty-ninth word's "land exacly in place where is crown check
     // point", which supersedes the arithmetic of the plate's west end).
-    let arena = Arena { begin: 14_520.0, west: 14_450.0, east: 14_950.0, under_him: false };
+    let arena = Arena {
+        begin: 14_520.0,
+        west: 14_450.0,
+        east: 14_950.0,
+        ground_line: 339.0,
+        under_him: false,
+        moor_line: None,
+    };
 
     let mut lion = Lion::new(14_200.0, 156.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
@@ -2039,7 +2046,14 @@ fn his_own_keys_answer_the_set_down_the_bird_waits_for_his_feet_on() {
     // stands at, x=14 520 (`entities::stage_crown_across` — the
     // twenty-ninth word's "land exacly in place where is crown check
     // point", which supersedes the arithmetic of the plate's west end).
-    let arena = Arena { begin: 14_520.0, west: 14_450.0, east: 14_950.0, under_him: false };
+    let arena = Arena {
+        begin: 14_520.0,
+        west: 14_450.0,
+        east: 14_950.0,
+        ground_line: 339.0,
+        under_him: false,
+        moor_line: None,
+    };
     let mut lion = Lion::new(14_200.0, 156.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
     let mut stood_at = 0.0;
@@ -2073,6 +2087,111 @@ fn his_own_keys_answer_the_set_down_the_bird_waits_for_his_feet_on() {
     assert!(lion.grounded(), "on the level's own plate: {}", lion.foot_line);
 }
 
+/// THE SET-DOWN AT HIS ARENA HOLDS HIS BALLOON AT THE LINE HIS LEVEL
+/// MOORED IT AT (the user, 2026-12-09, at RAN.01's boss: "at begining of
+/// boss fight animation of lion that leaving baloon jest to slow, and
+/// currently baloon first land on groud and when lion throw ladder baloon
+/// rises, baloon should stay in air and ladder should reach ground"). The
+/// two lines are the level's own: `ran.blk`'s plate at y=339 and the
+/// `BAL_RAN` it places over that same plate at y=210 — a placement whose
+/// `y` is its anchor point, "the same point a lion's own state art carries
+/// at his feet" (`level_build::the_line_the_levels_balloons_hang_at`).
+/// Measured on the accepted sky route before this law, the ride was at
+/// y=96 when its own word was raised at the plate; `[A_START_LAD1]`'s
+/// `G=0,200` carried it to the ground, so his balloon's own art stood ON
+/// the rock with its ladder rows drawn under the ground, and at the last
+/// row the level's moored picture came back 129 px higher — the landing
+/// and the rising, in that order, exactly as the word says. The second
+/// half of the word is the clock: `[A_LADOW]` writes 46 rows of 400 ms and
+/// this engine was running them at their face value, 18.4 s of the same
+/// pose. Both are fixed here: the descent ends AT the mooring, the rows
+/// run at `TIME_FEED_SCALE` like every other authored state whose length
+/// the level's physics decide, and the chain's end puts his feet on the
+/// plate its ladder reaches.
+#[test]
+fn the_set_down_at_his_arena_holds_the_balloon_at_its_levels_own_mooring() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
+    // RAN.01's arena and RAN.01's mooring, from its own records.
+    let arena = Arena {
+        begin: 14_520.0,
+        west: 14_450.0,
+        east: 14_950.0,
+        ground_line: 339.0,
+        under_him: false,
+        moor_line: Some(210.0),
+    };
+    let mut lion = Lion::new(14_200.0, 96.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    // The ride is brought to its arena under a key that was already down
+    // to fly it there (`ran-01-sky`'s own last legs), and the level's word
+    // lands it at the beginning of its own ground.
+    let mut asked_for = -1.0_f32;
+    let mut ran = 0;
+    for _ in 0..4_000 {
+        lion.tell_of_the_arena(Some(arena));
+        if asked_for < 0.0 && lion.ride_at_the_arena_beginning() {
+            lion.ask_to_be_set_down();
+        }
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+        if asked_for < 0.0 {
+            if matches!(lion.action(), Action::BalloonSetDown) {
+                asked_for = lion.foot_line;
+            }
+            continue;
+        }
+        ran += 1;
+        if !lion.riding() {
+            break;
+        }
+        // `[A_LADOW]` writes `F=0,0 G=0,0`: the state carries no motion,
+        // and its frames are the going-down — the anchor row every one of
+        // them keeps while the ladder grows below it. So the balloon holds.
+        assert!((lion.foot_line - 210.0).abs() < 0.001, "…and the balloon does not move: {}", lion.foot_line);
+    }
+    assert!((asked_for - 210.0).abs() < 0.5, "the descent ends AT the mooring, not on the plate: {}", asked_for);
+    assert!(ran > 0, "the set-down runs at all");
+
+    // CITED, NOT DROPPED: those rows still run to their end, in order,
+    // once. The record's own numbers, read from the shipped bundle: `[A_
+    // LADOW]` writes 46 rows of 400 ms — 18.4 s of one pose at their face
+    // value, which is the picture the word calls slow — and this engine
+    // counts them at `TIME_FEED_SCALE`, the ÷4 the row grammar is written
+    // at, the same reading `look_tempo` gives the look gestures for the
+    // same complaint about the same feel.
+    let authored = ran_chain_as_the_bundle_writes_it();
+    assert_eq!(authored.set_down.timeline.len(), 46, "46 rows, as the level wrote them");
+    let face = crate::rows::row_clock_ticks(&authored.set_down);
+    let feed = crate::rows::state_ticks(&authored.set_down, crate::rows::TIME_FEED_SCALE);
+    assert_eq!(face, 2_208, "…is {} ticks of the same pose at their face value", face);
+    assert_eq!(face, 4 * feed, "…and the ÷4 this engine states a row list at is {feed} ticks");
+    // The chain run above is on this file's shape fixture, whose set-down
+    // is one row of 400 ms: it ends on that row's feed clock, not its face
+    // value, with nothing asked of it.
+    let rows_here = crate::rows::state_ticks(&kit.set_down, crate::rows::TIME_FEED_SCALE);
+    assert!(
+        (rows_here..=rows_here + 3).contains(&ran),
+        "…in {} ticks, of the {} its rows' face value would take",
+        ran,
+        crate::rows::row_clock_ticks(&kit.set_down)
+    );
+    // And the chain's last row stands him on the level's own ground, the
+    // foot its ladder was drawn to.
+    assert!(!lion.riding(), "the chain closes at the stand that opened it, on its own");
+    assert!(lion.grounded(), "and he stands on the plate that ladder reached: {}", lion.foot_line);
+    assert!((lion.foot_line - 339.0).abs() < 0.5, "…on its own line: {}", lion.foot_line);
+}
+
+/// RAN.01's chain exactly as the shipped bundle writes it, for the test
+/// that needs the record's own row counts and not this file's shape
+/// fixture. The same reading the picture test above makes of the same file.
+fn ran_chain_as_the_bundle_writes_it() -> BalloonRide {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    load_balloon_ride(&manifest.animations).expect("RAN's chain is read from the shipped bundle")
+}
+
 /// NO HOP ON THE LEVEL'S OWN PLATE (the user, 2026-12-08, at the volcano
 /// stage: "lion shouldnt jump on the ground"). Asked where it was said:
 /// the arena of the level's own bird is fought on foot — walk, strike,
@@ -2088,7 +2207,7 @@ fn the_arena_of_the_levels_own_bird_refuses_him_a_hop() {
     // On the plate: the press is taken and nothing comes of it, tick after
     // tick — the coyote and buffer windows are not spent on a jump that is
     // not asked.
-    let arena = Arena { begin: 0.0, west: 0.0, east: 2_000.0, under_him: true };
+    let arena = Arena { begin: 0.0, west: 0.0, east: 2_000.0, ground_line: 600.0, under_him: true, moor_line: None };
     let mut on_the_plate = Lion::new(300.0, 600.0, Tunables::default());
     for _ in 0..10 {
         on_the_plate.tell_of_the_arena(Some(arena));
@@ -2124,7 +2243,8 @@ fn the_arena_of_the_levels_own_bird_refuses_him_a_hop() {
 fn the_arena_holds_his_walk_to_the_two_ends_of_its_own_plate() {
     let plate = vec![pt(14_450, 339), pt(14_950, 339)];
     let ground = Terrain::from_polylines(std::slice::from_ref(&plate), 400.0);
-    let arena = Arena { begin: 14_520.0, west: 14_450.0, east: 14_950.0, under_him: true };
+    let arena =
+        Arena { begin: 14_520.0, west: 14_450.0, east: 14_950.0, ground_line: 339.0, under_him: true, moor_line: None };
     let east = StepInput { dir: 1, push: 1, ..StepInput::default() };
     let west = StepInput { dir: -1, push: -1, ..StepInput::default() };
 
