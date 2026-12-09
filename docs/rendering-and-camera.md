@@ -398,6 +398,17 @@ shouldnt allow move camera back". Pinned by
 `follow::a_view_that_holds_its_ground_never_runs_west`, which asks both
 sides: held, it gives nothing back; not held, it does.)
 
+A view with nothing to follow stands: inside that band the level's pace is
+taken back (`Lion::ride_drive` answers `None`) and, since the thirty-seventh
+word, so is the ride's own drift — a ride no key holds stands in the sky
+(`lion::ride_fly`) — so the left edge is moved by nothing. That word was the
+picture of the band after the drive was ended there: "still camera auto
+scrolling after reach vulcanos with lava" (2026-12-08) — the balloon had
+carried on at the level's pace on the speed its drive had left it, the
+records' own `[A_FLY_WUL]` cap with `G=0,0` keeping it, and the view had
+followed faithfully. Pinned at the view by
+`follow::tests::the_view_of_a_body_that_stands_in_a_sky_with_no_pace_stands_too`.
+
 The vertical axis keeps the followed path in every case: a balloon's
 climb and dive are the player's. Pinned by
 `follow::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_lags` and

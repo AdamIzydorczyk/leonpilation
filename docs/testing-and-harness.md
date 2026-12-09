@@ -759,9 +759,12 @@ inside a 40 px bird-free band at the level's own top and bottom — rather
 than the five bodies the level listed, the last of the stage's met at
 x=12 063, nothing of the flock east of x=12 250, the line
 `ptaki.des` ends that member's strip at, and the crossing of the band's
-WEST half after it spends 132 more — four burns of the class's authored
-33, one machine paying twice because its own rows came round again and
-five of the nine paying nothing because their chains were not showing a
+WEST half after it spends 165 more — five burns of the class's authored
+33, two of them machines standing WEST of the line where the level's drive
+ends, paid because this route crosses that ground on its own player's
+forward key (`lion::ride_fly` takes the drift from a ride no key holds —
+the thirty-seventh word, and this route's last leg is `w12` for exactly
+that), and the columns that pay nothing are ones whose chains were not showing a
 column as this ride crossed them. The west crown at (12 760,200) is out
 of this line: a ride flown at the framed edge passes above it, and the
 checkpoint it marks is anchored by the route that stands the lion on the
@@ -804,16 +807,16 @@ the far face are `ran-01-ride-edge`'s to keep, and it keeps them after
 running that stage on foot: four of the band's columns for 132 of a new
 balloon's shell — the held forward key rides the drive plus the named
 `RIDE_FORWARD_BOOST_PX`, and at that pace the crossing slips between the
-eruptions — and four of the flock's birds for 65
-more — three of the east members at their authored 15 and one west member at
-its authored 20, every model flying every strip since the twentieth word, and
+eruptions — and five of the flock's birds for 85
+more — three of the east members at their authored 15 and two at their
+authored 20, every model flying every strip since the twentieth word, and
 met on flown passes since the twenty-second: the
 boosted flight outruns the drawn stream it once walked through, meeting
-its first at x=16 322 and its last at x=26 806 —
+its first at x=16 377 and its last at x=27 202 —
 near the strip's end, not at it, since at this pace the ride overtakes
 the last entered bird before its corner line, and at the top of the sky it
 now flies the lower of the stream's lines pass below it — arriving at the
-face at (28 848,96) with 2 203 of shell and the end played. The opening two
+face at (28 848,96) with 2 183 of shell and the end played. The opening two
 seconds of the level's own route carry no bird — the shortest wait drawn
 is two seconds, and the first bird this seed draws meets the ride at
 x=665: a wait flown out, then an entry at the stream's speed, the ride

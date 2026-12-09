@@ -1051,7 +1051,27 @@ ground"):
    its `T=90` run unchanged for every key the player holds, and a held
    forward key is worth the drive (`lion::RIDE_FORWARD_BOOST_PX`), so the
    band is crossed at the record's own pace by the player instead of at the
-   level's pace for him. A level that throws no lava drives its whole sky,
+   level's pace for him. AND THE END OF THE DRIVE TAKES THE DRIFT WITH IT:
+   the flight state `[A_FLY_WUL]` carries `cap=(90,90)` under `F=(0,0)` and
+   `G=0,0`, which is the record's letter for a ride no key asks — no thrust,
+   no fall, and whatever forward speed it already had kept. So a ride the
+   level had been driving sailed on at the level's 90 px/s for the whole band
+   after its drive ended, and the view that follows the balloon ran at that
+   pace with nothing touched at the controls: the picture changed not at all
+   at the line. The next sentence of the same ask refused that (2026-12-08:
+   "still camera auto scrolling after reach vulcanos with lava"), and
+   `lion::ride_fly` clamps that forward drift to nothing for a ride in the
+   player's hands with no horizontal key asked and no arena bringing it.
+   CITED, NOT DROPPED: `G=0,0` and those caps stand for every ride the LEVEL
+   drives — its own sky outside the band — and on the vertical axis of every
+   ride, where no key asked still means no fall and no sink; and an arena
+   keeps the drive until it has brought a ride to the beginning of the ground
+   its own bird waits on, which is what still lands him at that crown. This
+   ends motion, not control: the same key that was worth the drive is worth
+   the drive plus the boost. Pinned by
+   `lion::tests::the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky`
+   and, at the picture, `follow::tests::the_view_of_a_body_that_stands_in_a_sky_with_no_pace_stands_too`.
+   A level that throws no lava drives its whole sky,
    as it always did; a band with no crown east of it is handed back at its
    own east end instead, and a band whose east end stands no farther east
    than its own west end — one column — hands its sky to the player and

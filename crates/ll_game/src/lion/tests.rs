@@ -1795,6 +1795,68 @@ fn the_level_takes_its_drive_back_at_the_crown_past_its_own_lava() {
     );
 }
 
+/// NOTHING HELD IN A SKY THE LEVEL IS NOT DRIVING STANDS THE BALLOON (the
+/// user, 2026-12-08, at the picture of RAN.01's volcano band — after this
+/// engine had ended the level's drive there: "still camera auto scrolling
+/// after reach vulcanos with lava"). Ending the drive was not enough: the
+/// flight state `[A_FLY_WUL]` carries `cap=(90,90)` under `F=(0,0)` and
+/// `G=0,0`, so the balloon kept the drift the drive had given it and sailed
+/// east at the level's own 90 px/s, and the view that follows the balloon
+/// ran at that pace with nothing touched at the controls — the picture did
+/// not change at the line at all. Playability outranks the record's letter
+/// here (AGENTS.md, Invariants): no key, no motion. CITED, NOT DROPPED:
+/// `G=0,0` still carries every ride the LEVEL drives — west of the band
+/// below, and an arena bringing its ride to the ground its own bird waits
+/// on, `the_arena_takes_the_ride_to_the_beginning_of_its_own_ground` — and
+/// it stands on this balloon's vertical axis, where no key asked means no
+/// fall and no sink.
+#[test]
+fn the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 399), pt(28_880, 399)]], 400.0);
+    let (from, until) = (13_290.0, 16_100.0);
+    let mut lion = Lion::new(13_000.0, 156.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    // West of the band the level drives, and the balloon carries its pace.
+    for _ in 0..120 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    let driven = lion.speed_across;
+    assert!(driven > 89.0, "at `[A_RIGHT_WUL]`'s own cap: {driven}");
+    assert!(lion.centre < from, "…and it has not reached the level's own line yet: {}", lion.centre);
+    // Into the band: the drive ends at its west line and the drift with it.
+    for _ in 0..900 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+        if lion.centre >= from {
+            break;
+        }
+    }
+    assert!(lion.centre >= from, "the driven ride reaches the line the drive ends at: {}", lion.centre);
+    for _ in 0..60 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert_eq!(lion.speed_across, 0.0, "a ride no key holds in that sky stands still");
+    let stood = lion.centre;
+    assert!(stood > from && stood < until, "…standing inside the band, at x={stood}");
+    for _ in 0..120 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&StepInput::default(), &ground, 29_100.0);
+    }
+    assert_eq!(lion.centre, stood, "…and it stays standing: nothing left in that sky runs the picture");
+    // His own key starts it again, and runs it at his own cap — the state's
+    // plus the named boost, not the level's pace (`RIDE_FORWARD_BOOST_PX`).
+    let held = StepInput { push: 1, dir: 1, ..StepInput::default() };
+    for _ in 0..180 {
+        lion.tell_of_his_free_flight(Some(from), Some(until));
+        lion.step(&held, &ground, 29_100.0);
+    }
+    assert!(lion.centre > stood + 150.0, "the player's own forward key runs this ride: {}", lion.centre);
+    assert!(lion.centre < until, "…still inside the band, at x={}", lion.centre);
+}
+
 #[test]
 fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
     let kit = ran_chain_running();
@@ -1814,6 +1876,15 @@ fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
         // the arena is said every tick, and the flight's landing word is
         // raised at the line the arena begins at — nowhere earlier.
         lion.tell_of_the_arena(Some(arena));
+        // …and this plate stands in the middle of the level's own lava band,
+        // where the level's DRIVE of the sky is ended (the thirty-fifth
+        // word). The arena's claim is what keeps him carried to the beginning
+        // of its ground — not the balloon's own drift, which that same band
+        // takes away (`the_ride_no_key_holds_in_its_levels_own_sky_stands_in
+        // _the_sky`). Said every tick, because the frame loop says it that
+        // way and the two asks must never disagree about whose hands a ride
+        // is in.
+        lion.tell_of_his_free_flight(Some(13_290.0), Some(16_100.0));
         // And the same told arena ends the level's DRIVE (the thirteenth
         // word's camera): from the tick the claim arms, the view has one
         // thing to follow — this balloon.

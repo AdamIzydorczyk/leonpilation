@@ -10,6 +10,55 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-09 — the word after that crown: ending the drive had to end the drift too
+
+The next word at the same sky: "still camera auto scrolling after reach
+vulcanos with lava". Pass AA had moved the hand-back to the level's own
+crown and the band's west end had stood since Pass Z — yet at the controls
+nothing changed at that line.
+
+THE DRIVE'S END LEFT THE SPEED BEHIND. The records say why: RAN.01's flight
+state `[A_FLY_WUL]` writes `cap=(90,90)` under `F=(0,0)` and `G=0,0` — no
+thrust, no fall, and a cap that keeps whatever forward speed the ride
+already had. A balloon the level had been driving at its 90 px/s therefore
+sailed on through the whole band after the drive was taken away, and the
+view that follows the balloon ran at exactly that pace with no key touched:
+the picture changed not at all. Playability outranks the letter (AGENTS.md,
+Invariants): `lion::ride_fly` now clamps that forward drift to nothing for a
+ride the level is not driving, with no horizontal key asked and no arena
+bringing it — no key, no motion; and one thing the first reading of Pass Z
+had quietly relied on is said instead of assumed: it is the ARENA's own claim
+that keeps the drive while it brings a ride to the beginning of the ground
+its bird waits on, inside a band or out of one. What is untouched is what
+the records keep: `G=0,0` and those caps for every ride the level drives,
+and on the vertical axis of every ride; a held forward key is still worth
+the drive plus the boost. Pinned by
+`lion::tests::the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky`
+(driven, then standing at the line, then running again on the player's key)
+and `follow::tests::the_view_of_a_body_that_stands_in_a_sky_with_no_pace_stands_too`
+(the view's half), and `the_arena_takes_the_ride_to_the_beginning_of_its_own_ground`
+now says the band's lines beside the arena so that the bringing is the
+drive, not the drift. The law is
+docs/engine-conventions.md §the level's own lava spans the stretch its ride
+is the player's, with docs/rendering-and-camera.md and docs/testing-and-harness.md;
+roadmap Pass BB.
+
+ONE ANCHOR MOVED, AND ONE ROUTE HAD TO ASK THE NEW KEYS. `ran-01-sky`
+crossed that band on `i` legs — nothing held — because the level used to be
+driving it; with the drift gone it stopped at x=13 292 and never reached the
+plate, so its last leg is `w12`: the player's own forward key for the 1 900
+px to the arena, which the arena then drives the last 400 of. Its anchor
+pays five of the class's columns (165) instead of four (132) — two of them
+machines standing west of the line, reached at the key's different pace —
+and holds at the crown with 1 540 of shell instead of 1 593, its stage
+running further into its bodies for the steps left in the cap; the flock's
+count there is unchanged (50 ends, 41 paid). `ran-01-ride-edge` is
+byte-unchanged, and that is the point: its east legs are `w` — the forward
+key held — so it never depended on the drift. Two numbers in
+docs/testing-and-harness.md that Pass AA should have moved and did not (the
+ride-edge stream's 65 of shell at 16 322 … 26 806, the face at 2 203) are
+corrected to 85 at 16 377 … 27 202 and 2 183 here.
+
 ## 2026-12-08 — the word at the volcano's own picture: the level takes its balloon back at its own crown
 
 A screenshot of RAN.01 — the balloon left of centre, the level's crown in

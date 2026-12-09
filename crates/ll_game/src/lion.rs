@@ -4015,15 +4015,21 @@ impl Lion {
             None => (0.0, 0.0),
         };
         let (mut cap_x, cap_y) = self.caps_his_own_keys_ask(which, input, cap);
-        // The drive is kept for a ride the ARENA is still bringing to its
-        // beginning; at the beginning there is no drive to keep — the
-        // hold below pins the balloon there, and a body the level holds
+        // THE DRIVE IS KEPT IN TWO CASES AND ONLY TWO: the level's own sky,
+        // where nothing the player asked of x answers it, and a ride the
+        // ARENA is still bringing to the beginning of the ground its own
+        // bird waits on — that one is what lands him at the place the level
+        // stood its crown on, and it is the level's drive, not the balloon's
+        // own drift, that carries him there (the twentieth and thirteenth
+        // words, 2026-12-07/08; `hold_his_ride_at_the_arena` pins the balloon
+        // at that beginning). At the beginning there is no drive to keep —
+        // the hold below pins the balloon there, and a body the level holds
         // has no drive in it (the code above already answers `K_FWD` with
-        // nothing; this is the same answer, not a second one).
-        if self.ride_auto
-            && (arena.is_none() || driven_to_the_arena)
-            && !matches!(which, Some(RideSteer::Right) | Some(RideSteer::Left))
-        {
+        // nothing; this is the same answer, not a second one). A ride in the
+        // player's own hands between the ends of the level's lava band keeps
+        // nothing of it.
+        let driven_now = (arena.is_none() && self.ride_auto) || (arena.is_some() && driven_to_the_arena);
+        if driven_now && !matches!(which, Some(RideSteer::Right) | Some(RideSteer::Left)) {
             // A driven climb or dive keeps its drive: the vertical
             // state's own `T` caps the rise, and the forward line stays
             // `[A_RIGHT_WUL]`'s `F` under its own `T` — the numbers are
@@ -4039,6 +4045,29 @@ impl Lion {
                 push_x = ph.accel[0] + ph.gravity[0];
                 cap_x = cap_x.max(ph.cap[0].abs());
             }
+        }
+        // NOTHING HELD IN A SKY THE LEVEL IS NOT DRIVING STANDS THE BALLOON.
+        // His flight state carries `cap=(90,90)` under `F=(0,0)` and `G=0,0`
+        // — the record's letter for a ride no key asks: no thrust, no fall,
+        // and whatever forward speed it already had kept. So a ride the level
+        // had been driving sailed on at the level's own 90 px/s after its
+        // drive ended at the lava band, and the view that follows the balloon
+        // ran at that pace with nothing touched at the controls: the picture
+        // changed not at all at the line. The word at that picture outranks
+        // the letter here (2026-12-08: "still camera auto scrolling after
+        // reach vulcanos with lava", said after that drive was ended there) —
+        // a ride the player holds nothing for, in a sky the level is not
+        // driving and no arena is bringing, stands in the sky, and only his
+        // own keys start it again. CITED, NOT DROPPED: `G=0,0` keeps the ride
+        // the level drives, and keeps this balloon's vertical axis — no key
+        // asked, no fall and no sink, the record's and untouched; what this
+        // takes is the FORWARD drift of a ride that is the player's own, the
+        // one thing in that sky that can move the picture. The record's cap
+        // stays the cap of every state it is written for: a held key, a
+        // driven ride, an arena's bringing — this is a clamp of 0 on the one
+        // case above, asked at the same place the drive is answered.
+        if !self.ride_auto && arena.is_none() && which.is_none() {
+            cap_x = 0.0;
         }
         self.speed_across = (-cap_x).max(self.speed_across + (push_x + gravity[0]) * PHYS_DT).min(cap_x);
         self.speed_down = (-cap_y).max(self.speed_down + (push_y + gravity[1]) * PHYS_DT).min(cap_y);

@@ -517,6 +517,32 @@ mod tests {
         assert!(held >= furthest, "a view that is told gives no ground back: {held} after {furthest}");
     }
 
+    /// THE VIEW OF A STANDSTILL STANDS (the user, 2026-12-08, at the
+    /// picture of RAN.01's volcano band after its level's drive had been
+    /// ended there: "still camera auto scrolling after reach vulcanos with
+    /// lava"). Inside the band the ride's own pace is ended (`Lion::ride_drive`
+    /// answers `None`), so the only thing that can run this view is the body
+    /// it follows — and a ride no key holds now stands (`lion::Lion::ride_fly`,
+    /// `lion::tests::the_ride_no_key_holds_in_its_levels_own_sky_stands_in_the_sky`).
+    /// This is the view's half of the same ask: with no pace named and a body
+    /// that does not move, the left edge must not move either — nothing in that
+    /// sky runs the picture by itself.
+    #[test]
+    fn the_view_of_a_body_that_stands_in_a_sky_with_no_pace_stands_too() {
+        let dt = 1.0 / 60.0;
+        let mut cam = FollowCam::new(1_000.0, 300.0, 640.0, 360.0, 20_000.0, 4_000.0, Tunables::default());
+        cam.set_levels_drive(None);
+        cam.keep_his_ground(true);
+        for _ in 0..120 {
+            cam.update(dt, 1_300.0, 300.0, 0.0, 0, 20_000.0, 4_000.0);
+        }
+        let stood = cam.left;
+        for _ in 0..600 {
+            cam.update(dt, 1_300.0, 300.0, 0.0, 0, 20_000.0, 4_000.0);
+        }
+        assert_eq!(cam.left, stood, "ten seconds of a standing ride, and the view moved: {}", cam.left);
+    }
+
     #[test]
     fn a_carrying_blow_does_not_shake_the_view() {
         // The shape of `[A_FIGHT]`'s `FC` rows: the body is carried on

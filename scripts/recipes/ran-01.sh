@@ -212,7 +212,9 @@ log_routes=(
     # and 29 at the east members' authored 15, both tiers now flying this
     # sky since the twentieth word re-shared the flock's models over all
     # its strips — 675 of this level's 2 400-point shell, and the volcano
-    # band's four burns below bring it to 807. The two counts
+    # band's five burns below bring it to 840; the one body this stage pays
+    # with the shell, below, is the last 20 of the 860 this route spends. The
+    # two counts
     # belong together and are the
     # eighteenth word's argument ("birds not die with animation after hit",
     # 2026-12-08): the meet ends the bird through `Creature::hit_by_lion`,
@@ -251,12 +253,17 @@ log_routes=(
     # shouldn't, lava should be penetrable, but eruptions should be with
     # some interval to not give demage every time and give oportunity to
     # move without hurt". The anchor keeps the passage through the band's
-    # WEST half: four burns of the class's authored 33 — (13 290), (13 605)
-    # and (14 175) twice; the repeat is that machine's own chain coming round
-    # again (its rows ARE the interval, not a timer of this engine's), and
-    # the five columns that are NOT paid are ones whose chain was not showing
-    # its column as this ride crossed them, which is the same law the other
-    # way — 132 more, the shell standing at 1 593 where the ride is held at
+    # WEST half: five burns of the class's authored 33 — (12 930), (13 105),
+    # (13 290), (13 605) and (14 175); the last two machines of the first
+    # pair stand WEST of the line the level's drive ends at, and they are
+    # paid now because this ride crosses that ground on its own player's
+    # forward key, at that key's pace, since the thirty-seventh word
+    # ("still camera auto scrolling after reach vulcanos with lava") took the
+    # drift a ride no key holds used to keep (see the paragraph at this
+    # route's script); and the columns that are NOT paid are ones whose chain
+    # was not showing its column as this ride crossed them, which is the same
+    # law the other way — 165 more, the shell standing at 1 540 where the ride
+    # is held at
     # the level's own ground, and no wall of the band
     # stops the drive: every price in it is paid by a picture. Nothing on
     # that day's law blocks this ride, and the eleventh word's stop is a
@@ -308,7 +315,7 @@ log_routes=(
     # flight line this engine states for him (y=112: `BOSS_FLIGHT_LIFT_PX`
     # measured from the ground his stage is fought over, which is the line
     # the sixteenth word's picture drew, and `fly_his_body`'s hold keeps him
-    # at it through his circle states). The route is bounded there, 1 593 of
+    # at it through his circle states). The route is bounded there, 1 540 of
     # shell left and no life spent; the band's east
     # half, the crown that stage stands on and the level's far face are
     # `ran-01-ride-edge`'s to keep. (The 184 clouds are paint on the level's
@@ -322,8 +329,20 @@ log_routes=(
     # seems give rewards twice" (docs/gameplay-mechanics.md §Boxes and
     # powers, "THE PICK ANSWERS THE CROSSING, NOT THE TIME SPENT INSIDE
     # IT"). The script is ~150 s of keys; the cap is
-    # 20 000 steps = 333 s.)
-    'ran-01-sky|--mute --assets $COOKED_BUNDLE --steps 20000 --script u0.07,i1.75,u0.06,i1.72,d0.08,i0.38,u0.01,i13.77,d0.05,i0.59,u0.01,i0.72,d0.065,i0.54,u0.01,i0.56,u0.265,i2.14,d0.275,i0.46,u0.06,i1.66,d0.07,i0.72,u0.01,i1.29,u0.06,i1.68,d0.045,i0.55,u0.01,i6.9,u0.07,i1.73,d0.08,i0.78,u0.01,i13.38,d0.045,i0.96,u0.01,i0.35,d0.06,i0.92,u0.01,i0.19,u0.265,i2.13,d0.28,i0.31,u0.01,i0.12,u0.06,i1.66,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.48,u0.01,i6.97,u0.06,i1.75,d0.08,i0.29,u0.01,i13.86,d0.05,i0.68,u0.01,i0.62,d0.065,i0.45,u0.01,i0.65,u0.265,i2.14,d0.275,i0.47,u0.06,i1.65,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.47,u0.01,i6.97,u0.06,i1.75,d0.08,i0.3,u0.01,i13.85,d0.05,i0.68,u0.01,i0.63,d0.065,i0.46,u0.01,i0.63,u0.265,i2.15,d0.275,i0.46,u0.06,i1.66,d0.07,i0.8,u0.01,i1.22,u0.06,i1.68,d0.045,i0.47,u0.01,i5.92,u0.5'
+    # 20 000 steps = 333 s. THE LAST LEG IS `w12`, NOT `i`: from the west end
+    # of the level's own lava band nothing moves this ride until a key asks it
+    # (the thirty-seventh word, 2026-12-08: "still camera auto scrolling after
+    # reach vulcanos with lava" — ending the level's drive there left the
+    # balloon coasting on the drift that drive had given it, `[A_FLY_WUL]`'s
+    # `cap=(90,90)` under `F=(0,0)` `G=0,0` keeping it, and the view ran with
+    # it at the level's own pace as if nothing had changed; `lion::ride_fly`
+    # now clamps that drift to nothing, so the 1 900 px from x=12 650 to the
+    # arena's own ground is the player's forward key, at that key's worth — and
+    # it is the level's drive that still carries the last 400 px, the arena
+    # claiming the ride at x=14 100 and holding it at the crown at 14 520. The
+    # earlier legs stay `i` — west of the band the level drives, and the route
+    # rides that.)
+    'ran-01-sky|--mute --assets $COOKED_BUNDLE --steps 20000 --script u0.07,i1.75,u0.06,i1.72,d0.08,i0.38,u0.01,i13.77,d0.05,i0.59,u0.01,i0.72,d0.065,i0.54,u0.01,i0.56,u0.265,i2.14,d0.275,i0.46,u0.06,i1.66,d0.07,i0.72,u0.01,i1.29,u0.06,i1.68,d0.045,i0.55,u0.01,i6.9,u0.07,i1.73,d0.08,i0.78,u0.01,i13.38,d0.045,i0.96,u0.01,i0.35,d0.06,i0.92,u0.01,i0.19,u0.265,i2.13,d0.28,i0.31,u0.01,i0.12,u0.06,i1.66,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.48,u0.01,i6.97,u0.06,i1.75,d0.08,i0.29,u0.01,i13.86,d0.05,i0.68,u0.01,i0.62,d0.065,i0.45,u0.01,i0.65,u0.265,i2.14,d0.275,i0.47,u0.06,i1.65,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.47,u0.01,i6.97,u0.06,i1.75,d0.08,i0.3,u0.01,i13.85,d0.05,i0.68,u0.01,i0.63,d0.065,i0.46,u0.01,i0.63,u0.265,i2.15,d0.275,i0.46,u0.06,i1.66,d0.07,i0.8,u0.01,i1.22,u0.06,i1.68,d0.045,i0.47,u0.01,i5.92,u0.5,w12'
     # THE LEVEL'S OWN BOSS STAGE, RUN END TO END, AND THE CHAIN IT OPENS —
     # asked at the crown in the middle of the level's world, the cast armed.
     # The post is on the level's own plate, EAST of its crown: `ran.blk` lays
