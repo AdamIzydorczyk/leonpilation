@@ -468,6 +468,10 @@ pub(crate) struct FightState<'a> {
     /// thunder at the flash (`level_build::Lightning`). `World::lightning`;
     /// empty for every level that places none of them.
     pub(crate) lightning: &'a mut [crate::level_build::Lightning],
+    /// THE STORM: when one of those lightnings may appear at all, which one it
+    /// was, and how much light it still has to give the picture. A level with
+    /// no lightning has a storm that asks for nothing.
+    pub(crate) storm: &'a mut crate::level_build::Storm,
     /// The level's BURNING volcano placements — its `lawa` pictures. Never
     /// a wall: a ride flies through colourful lava and the SHELL pays the
     /// class's authored `damage=` (`answer_the_volcanoes`, the user,
@@ -586,8 +590,10 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     // The level's own lightning, on the same clock as its volcanoes: their
     // chains open on a row with no art in it, so they are absent between their
     // flashes, and the flash is what asks the level's thunder (`answer_the_
-    // lightning`). No body of the lion's is in this; it runs every tick.
-    answer_the_lightning(state);
+    // lightning`). Which flash, and when, is the storm's — one bolt at a time,
+    // near the lion, at the interval the user named. No body of the lion's is
+    // in this; it runs every tick.
+    answer_the_lightning(lion, state);
     // …and the ground the level painted, which stops a ride and is laid
     // for a walking lion at the load, never here (`answer_the_painted_-
     // faces`).
@@ -2026,10 +2032,12 @@ fn advance_the_placements_chain(
 /// shipped level on 2026-12-10: the 52 lightnings stand every few hundred px
 /// apart with no offset written between them, so all of them reach their bolt on
 /// the same tick, and asked everywhere at once the level thunders twice a second
-/// from end to end — 350 asks in the 175 s of its own flight route. That is a
-/// machine, not weather. It is the same reason the level's standing sounds are
-/// carried by distance (`sound::carry`) and its end-guard bird is asked whether
-/// it is in the picture (`Creature::in_the_picture`).
+/// from end to end — 17 330 asks in the 175 s of its own flight route, 367 with
+/// this gate on. That is a machine, not weather; the storm
+/// (`level_build::Storm`) is what cut the bolts themselves after this gate cut
+/// where their words could be heard. It is the same reason the level's standing
+/// sounds are carried by distance (`sound::carry`) and its end-guard bird is
+/// asked whether it is in the picture (`Creature::in_the_picture`).
 fn ask_the_rows_word(sound: &sound::Sound, object: &PlacedObject, view: (f32, f32), at: usize, row: usize) {
     if !(view.0..=view.1).contains(&(object.pos.left as f32)) {
         return;
@@ -2039,27 +2047,66 @@ fn ask_the_rows_word(sound: &sound::Sound, object: &PlacedObject, view: (f32, f3
     }
 }
 
-/// THE LEVEL'S OWN LIGHTNING FLASHES. Each of them runs its own state chain on
-/// the fixed step, and the row of a state that asks a sample of the level's
-/// list ASKS IT — `level_build::Lightning` names the class and quotes what its
-/// records write: `[A_RUN]` is one blank row of 100 ms, `AC_TIME` hands to
-/// `[A_RUN1]`, which draws the bolt for 100 ms, writes `sample=0`, and hands
-/// back; and row 0 of this level's list is `grzmot.wav` — THUNDER. The flash
-/// and its thunder are one record, so one clock answers both: the draw asks the
-/// same chain (`present`, through `Lightning::shown_picture`) and a row with no
-/// art in it is both no picture and the row the sound belongs to. The ask is
-/// gated to the picture for the reason `ask_the_rows_word` states.
-fn answer_the_lightning(state: &mut FightState<'_>) {
+/// ONE BOLT AT A TIME, AND THE ONE NEAREST THE LION. The storm draws the moment
+/// — `level_build::Storm` states why a clock of its own is needed, what record
+/// word it overrides and at what measurement. This answers that moment at the
+/// placement of the class the picture holds and that stands nearest the lion:
+/// the word's "appears close to lion", with the picture — not an invented
+/// distance — bounding what "close" can mean. The bolt itself is the record's,
+/// unchanged: the placement runs its own chain from the blank row its chain
+/// opens on, draws the ink its rows draw, asks its thunder at the row that
+/// names it, and stands down when its own `AC_TIME` hand-off comes back to that
+/// opening row. Only a striking placement has its clock running, so the level's
+/// 52 of them are 52 chances at the storm's pace and not a strobe of 52.
+fn answer_the_lightning(lion: &Lion, state: &mut FightState<'_>) {
     if state.lightning.is_empty() {
         return;
     }
     let objects = &state.level.manifest.objects;
-    let sound = state.sound;
     let view = (state.view_left, state.view_right);
+    let asked_for_a_strike = state.storm.step(PHYS_DT, state.props);
+    if asked_for_a_strike {
+        let mut nearest: Option<(f32, usize)> = None;
+        for (index, flash) in state.lightning.iter().enumerate() {
+            if flash.striking {
+                continue; // one bolt is the level's limit; two would be a strobe
+            }
+            let Some(object) = objects.get(flash.object) else {
+                continue;
+            };
+            let stands_at = object.pos.left as f32;
+            if !(view.0..=view.1).contains(&stands_at) {
+                continue;
+            }
+            let from_the_lion = (stands_at - lion.centre).abs();
+            if nearest.is_none_or(|(best, _)| from_the_lion < best) {
+                nearest = Some((from_the_lion, index));
+            }
+        }
+        if let Some((_, index)) = nearest {
+            let object = &objects[state.lightning[index].object];
+            let length = crate::level_build::Lightning::the_strikes_length_seconds(object, &state.level.manifest);
+            state.storm.light_the_screen(length);
+            let flash = &mut state.lightning[index];
+            flash.state = 0;
+            flash.row = 0;
+            flash.clock = 0.0;
+            flash.striking = true;
+        }
+    }
+    let sound = state.sound;
     for flash in &mut *state.lightning {
+        if !flash.striking {
+            continue;
+        }
         let Some(object) = objects.get(flash.object) else {
             continue;
         };
+        // Whether the record has come round: its hand-off back to the state the
+        // chain opens on is the end of one appearance, and that state's opening
+        // row draws no ink — which is what this placement looks like when it is
+        // not striking, and why standing down needs no other picture.
+        let mut the_record_is_spent = false;
         advance_the_placements_chain(
             object,
             &mut flash.state,
@@ -2067,8 +2114,14 @@ fn answer_the_lightning(state: &mut FightState<'_>) {
             &mut flash.clock,
             PHYS_DT,
             false,
-            |state, row| ask_the_rows_word(sound, object, view, state, row),
+            |reached, row| {
+                the_record_is_spent |= reached == 0;
+                ask_the_rows_word(sound, object, view, reached, row);
+            },
         );
+        if the_record_is_spent {
+            flash.striking = false;
+        }
     }
 }
 

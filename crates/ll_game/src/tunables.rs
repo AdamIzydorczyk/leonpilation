@@ -39,7 +39,9 @@
 use std::collections::BTreeMap;
 
 use crate::config::Launch;
-use crate::{creatures, entities, follow, gadgets, lion, mechanics, playback, powerups, present, sound, thrown};
+use crate::{
+    creatures, entities, follow, gadgets, level_build, lion, mechanics, playback, powerups, present, sound, thrown,
+};
 
 /// A property value as a file or a flag states it: a float, or a
 /// whole number (tick-counted windows and counts are whole ticks).
@@ -166,6 +168,11 @@ pub struct Tunables {
     pub flock_return_rand_seconds: f32,
     pub flock_stream_size: f32,
     pub flock_edge_buffer_px: f32,
+    // The storm the sky runs between its bolts (level_build.rs, the user,
+    // 2026-12-10: "lighting should appears randomly, between 10-20s"). The
+    // gap is drawn between the first number and the sum of the two.
+    pub storm_gap_seconds: f32,
+    pub storm_gap_rand_seconds: f32,
     // The boss fight the level's own bird writes (creatures.rs, the
     // eleventh word on RAN.01 — two stated answers to gaps his record
     // leaves, the arena line his crown stands inside, and how far below
@@ -267,6 +274,8 @@ impl Default for Tunables {
             flock_stream_size: creatures::FLOCK_STREAM_SIZE,
             flock_return_rand_seconds: creatures::FLOCK_RETURN_RAND_SECONDS,
             flock_edge_buffer_px: creatures::FLOCK_EDGE_BUFFER_PX,
+            storm_gap_seconds: level_build::STORM_GAP_SECONDS,
+            storm_gap_rand_seconds: level_build::STORM_GAP_RAND_SECONDS,
             boss_fight_seconds: creatures::BOSS_FIGHT_SECONDS,
             boss_bomb_seconds: creatures::BOSS_BOMB_SECONDS,
             boss_arena_px: creatures::BOSS_ARENA_PX,
@@ -332,6 +341,8 @@ static TABLE: &[(&str, char)] = &[
     ("flock_edge_buffer_px", 'f'),
     ("flock_return_seconds", 'f'),
     ("flock_stream_size", 'f'),
+    ("storm_gap_seconds", 'f'),
+    ("storm_gap_rand_seconds", 'f'),
     ("fling_drift_across", 'f'),
     ("fling_moment", 'f'),
     ("fling_velocity", 'f'),
@@ -713,6 +724,8 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "flock_edge_buffer_px") => props.flock_edge_buffer_px = value.as_f32(),
         ('f', "flock_return_seconds") => props.flock_return_seconds = value.as_f32(),
         ('f', "flock_stream_size") => props.flock_stream_size = value.as_f32(),
+        ('f', "storm_gap_seconds") => props.storm_gap_seconds = value.as_f32(),
+        ('f', "storm_gap_rand_seconds") => props.storm_gap_rand_seconds = value.as_f32(),
         ('f', "fling_drift_across") => props.fling_drift_across = value.as_f32(),
         ('f', "fling_moment") => props.fling_moment = value.as_f32(),
         ('f', "fling_velocity") => props.fling_velocity = value.as_f32(),
@@ -1034,6 +1047,8 @@ mod tests {
                         "flock_edge_buffer_px" => props.flock_edge_buffer_px,
                         "flock_return_seconds" => props.flock_return_seconds,
                         "flock_stream_size" => props.flock_stream_size,
+                        "storm_gap_seconds" => props.storm_gap_seconds,
+                        "storm_gap_rand_seconds" => props.storm_gap_rand_seconds,
                         "fling_drift_across" => props.fling_drift_across,
                         "fling_moment" => props.fling_moment,
                         "fling_velocity" => props.fling_velocity,

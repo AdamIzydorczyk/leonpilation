@@ -10,6 +10,60 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the storm: one bolt at a time, near the lion, and the sky lit with it
+
+The word was one sentence about the level the last three words were working on:
+"lightings appears much to often". Measured before anything was changed, and the
+records answered it against this engine: every one of RAN.01's 52 `PIOR_RAN`
+hands its own chain back to its opening row by `AC_TIME`, and its rows are 100 ms
+of blank, 100 ms of bolt, 300 ms of blank — a 500 ms cycle, at all 52, in phase,
+hung from x=130 to x=28 630. Left as written the level is not stormy, it is a
+strobe: a fresh flash in the picture twice a second, at every placement, end to
+end of the level. The previous word's picture gate had cut the thunder from
+17 330 asks to 367 over the level's own flight route, which was the right law and
+the wrong size of problem: what had to change was how often a bolt appears at all.
+
+The records do write a hold — `time=100,150` on every `[A_RUN]` of the class —
+and it is cited rather than dropped: that word's unit is readable from nothing in
+the shipped data (the format reads a single number and cannot parse a pair at
+all), and taken at the clock these rows run on it is 62…94 ms, which is no hold.
+So the interval is this engine's, at the user's own numbers, given when the
+options were put: "lighting should appears randomly, between 10-20s". The law, the
+measurement and the numbers are in `docs/engine-conventions.md`, §THE LEVEL'S OWN
+LIGHTNING IS NOT THERE BETWEEN ITS FLASHES: `level_build::Storm` draws a gap
+between `storm_gap_seconds` and that plus `storm_gap_rand_seconds` (10 and 10, in
+`config/game.ron` beside the flock's own numbers) from a stream seeded like the
+run's other chances; on the step a gap is up the level asks for ONE bolt, at the
+placement of the class that the picture holds and stands nearest the lion — the
+word's "except appears lighting close to lion", with the picture bounding "close"
+instead of an invented distance; and a placement's chain runs only while it is the
+one standing, so the other 51 keep the blank row they were loaded on.
+
+The effect asked for is bigger than a 45×36 px bolt: "should be flash effect on
+whole screen", and when asked what a flash effect means, "brightes of screen
+should be increase for lighting appears". No bundle holds a whole-screen light, so
+the engine uploads one white pixel and `present::the_storms_light` lays it across
+the view at `SpriteMode::Lit(strength)` — one more instance attribute and one
+multiplication in the fragment, with every other sprite at exactly 1.0, which is
+why no other picture moved. The light's length is the record's, not invented:
+`Lightning::the_strikes_length_seconds` sums the row durations of the states that
+draw ink, which for this record is that `[A_RUN1]`'s 400 ms, and the fade follows
+the shape its rows already have.
+
+After, on the same `ran-01-sky` route at `--seed 0` (21 000 steps), the level's
+own records ask row 0 of their list — `grzmot.wav` — **13** times instead of 367:
+one clap per bolt, about one every 13.5 s. Nothing else in the census moved (row
+1 ×92, row 3 ×3, row 9 ×1, row 11 ×6) and the run has no warn line. The picture
+half was measured rather than asserted: the same step with the storm and without
+it (`--tune`, a 1 s cadence so the frame is known to be inside a flash) differs in
+229 534 of its 230 400 pixels, 149 814 brighter, the frame's mean luminance from
+103.5 to 129 at that step; swept step by step across one bolt the frame reads
+107 → 183 → 170 → 162 → 157 → 141 → 129 → 103, back to the level's own picture
+inside the record's 400 ms. That sweep is also how a bug was found: the first
+measurement showed a flat white frame at every sampled step, because the shader
+never multiplied the strength in — `a_lit_sprite_raises_the_picture_by_the_-
+strength_it_is_given` is the pin that keeps that from coming back.
+
 ## 2026-12-10 — the level's rows ask their own words: the sounds, counted
 
 The third ask of the sixty-second word: "also check that all level sounds are

@@ -9,6 +9,12 @@ use ll_render::{Renderer, TexId};
 
 pub struct LevelAssets {
     pub manifest: Manifest,
+    /// The one white pixel this engine uploads for itself. The storm lays it
+    /// across the whole view with its alpha drawn down to brighten the picture
+    /// while one of the level's lightnings stands (`present::the_storms_light`):
+    /// the level drew no whole-screen light, so the light has no colour of its
+    /// own to be, and no record names this one.
+    pub light_px: TexId,
     /// Layer name → texture.
     pub layers: BTreeMap<String, TexId>,
     /// Sheet name → texture.
@@ -138,8 +144,14 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
             painted.for_a_ride.len(),
         );
     }
+    // THE ONE WHITE PIXEL, for the storm's light over the picture. It is not
+    // read from the bundle: no level drew a whole-screen light, and the light
+    // that brightens the sky at a strike has no colour of its own to be, so it
+    // is the white every blend starts from (`present::the_storms_light`).
+    let light_px = renderer.upload_rgba("storm-light-px", 1, 1, &[255, 255, 255, 255]);
     Ok(LevelAssets {
         manifest,
+        light_px,
         layers,
         sheets,
         screens_art,

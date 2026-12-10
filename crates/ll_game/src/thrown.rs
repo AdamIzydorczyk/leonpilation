@@ -878,6 +878,7 @@ mod tests {
         let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
         LevelAssets {
             manifest,
+            light_px: ll_render::TexId::zero(),
             layers: Default::default(),
             sheets: Default::default(),
             screens_art: Default::default(),

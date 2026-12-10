@@ -20,7 +20,9 @@ struct VertexInput {
     @location(2) size: vec2<f32>,
     @location(3) uv_min: vec2<f32>,
     @location(4) uv_max: vec2<f32>,
-    // x: draw mode (0 normal, 1 outline). The rest is unused.
+    // x: draw mode (0 normal or lit, 1 outline). y: the alpha this sprite is
+    // asked to keep — 1.0 for everything the game draws as itself, and the
+    // drawn-down strength of a lit wash. The rest is unused.
     @location(5) attrs: vec4<f32>,
 };
 
@@ -83,5 +85,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let ringed =
         solid * step(0.5, edge_left) * step(0.5, edge_right) * step(0.5, edge_up) * step(0.5, edge_down);
     let keep = mix(1.0, solid * (1.0 - ringed), step(0.5, in.attrs.x));
-    return vec4<f32>(col.rgb, col.a * keep);
+    // attrs.y is how much of this sprite's own alpha it is asked to keep: 1.0
+    // for everything the game draws as itself, and the drawn-down strength of a
+    // lit wash (`SpriteMode::Lit`), which is how the sky brightens at a bolt.
+    return vec4<f32>(col.rgb, col.a * keep * in.attrs.y);
 }

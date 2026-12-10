@@ -44,9 +44,10 @@ impl TexId {
 }
 
 /// How a sprite's pixels reach the screen. Everything the game draws is
-/// `Normal`; one state asks for more, and it is a rule about the pixels
-/// rather than about the picture — see `SpriteMode::Outline`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// `Normal`; two states ask for more, and each is a rule about the pixels
+/// rather than about the picture — see `SpriteMode::Outline` and
+/// `SpriteMode::Lit`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum SpriteMode {
     /// The frame's own pixels, alpha-blended.
     #[default]
@@ -58,6 +59,15 @@ pub enum SpriteMode {
     /// outline stands, drawn from the character's own art: no outline
     /// colour is invented because none is authored anywhere.
     Outline,
+    /// The frame's own pixels, kept at `strength` of their alpha: `Lit(0.5)`
+    /// lays the picture 50% of the way over what already stands there, and
+    /// `Lit(0.0)` draws nothing. This is how the game raises the brightness of
+    /// the picture as a whole — the storm's strike lays one light-coloured
+    /// frame across the whole view with its alpha drawn down (`ll_game`,
+    /// `present::the_storms_light`) — and it is the only use of it. Every other
+    /// sprite keeps its alpha multiplied by exactly 1.0, so no picture in the
+    /// game changes.
+    Lit(f32),
 }
 
 /// One sprite to draw.
@@ -195,9 +205,11 @@ struct SpriteInstance {
     size: [f32; 2],
     uv_min: [f32; 2],
     uv_max: [f32; 2],
-    /// `x` is the draw mode (0 = normal, 1 = outline); the rest is
-    /// unused padding kept so the instance stays a whole number of
-    /// 16-byte steps.
+    /// `x` is the draw mode (0 = normal or lit, 1 = outline); `y` is the
+    /// alpha this sprite is asked to keep — 1.0 for every sprite the game
+    /// draws as itself, and the drawn-down strength of `SpriteMode::Lit`.
+    /// The rest is unused padding kept so the instance stays a whole
+    /// number of 16-byte steps.
     attrs: [f32; 4],
 }
 
@@ -871,15 +883,16 @@ impl Renderer {
                         (source_left + source_width) / texture_width,
                         (source_top + source_height) / texture_height,
                     ],
-                    attrs: [
-                        match sprite.mode {
-                            SpriteMode::Normal => 0.0,
-                            SpriteMode::Outline => 1.0,
-                        },
-                        0.0,
-                        0.0,
-                        0.0,
-                    ],
+                    attrs: {
+                        // The mode, and how much of this sprite's own alpha it
+                        // keeps. Only `Lit` asks for less than all of it.
+                        let (kind, keep) = match sprite.mode {
+                            SpriteMode::Normal => (0.0, 1.0),
+                            SpriteMode::Outline => (1.0, 1.0),
+                            SpriteMode::Lit(strength) => (0.0, strength),
+                        };
+                        [kind, keep, 0.0, 0.0]
+                    },
                 },
             ));
         }
@@ -1035,6 +1048,61 @@ mod tests {
         assert!(solid(IMAGE_WIDTH / 2, rect.top + rect.height / 2), "the middle of it too");
         assert!(!solid(IMAGE_WIDTH / 2, 1), "above the rect: only the clear colour");
         assert!(!solid(IMAGE_WIDTH / 2, IMAGE_HEIGHT - 2), "and below it");
+    }
+
+    /// A LIT SPRITE RAISES WHAT IS ALREADY ON THE SCREEN, and only it. This is
+    /// the whole mechanism behind the sky brightening at one of the level's
+    /// lightnings (`ll_game::present::the_storms_light`): one frame across the
+    /// view, kept at a drawn-down fraction of its own alpha. What is pinned is
+    /// that the fraction does what it says — 1.0 is the frame at full, 0.0 is
+    /// the screen untouched, and half is between them — and that a `Normal`
+    /// sprite still keeps all of its alpha, so no other picture moved.
+    #[test]
+    fn a_lit_sprite_raises_the_picture_by_the_strength_it_is_given() {
+        let Ok(mut renderer) = pollster::block_on(Renderer::new()) else {
+            eprintln!("skip: no GPU adapter");
+            return;
+        };
+        const WIDTH: u32 = 16;
+        const HEIGHT: u32 = 16;
+        let target = renderer.create_render_target("lit-test", WIDTH, HEIGHT);
+        let format = target.texture.format();
+        let white = renderer.upload_rgba("white-px", 1, 1, &[255, 255, 255, 255]);
+        let (view_width, view_height) = (f32::from(WIDTH as u16), f32::from(HEIGHT as u16));
+        let camera = Camera::new(0.0, 0.0, view_width, view_height);
+        let across_the_view = |strength: f32| Sprite {
+            tex: white,
+            src: [0, 0, 1, 1],
+            dst: [0.0, 0.0, view_width, view_height],
+            mode: SpriteMode::Lit(strength),
+        };
+        let the_middle = |renderer: &Renderer| {
+            let rgba = renderer.read_rgba(&target).unwrap();
+            let at = usize::try_from((HEIGHT / 2) * WIDTH + WIDTH / 2).unwrap() * 4;
+            u32::from(rgba[at])
+        };
+
+        renderer.draw_to_view_at(&target.view, format, &camera, &[], None, CLEAR_WINDOW);
+        assert_eq!(the_middle(&renderer), 0, "the window starts black, and nothing has been drawn");
+        renderer.draw_to_view_at(&target.view, format, &camera, &[across_the_view(0.0)], None, CLEAR_WINDOW);
+        assert_eq!(the_middle(&renderer), 0, "and a lit frame asked for nothing changes nothing");
+        renderer.draw_to_view_at(&target.view, format, &camera, &[across_the_view(0.5)], None, CLEAR_WINDOW);
+        let half = the_middle(&renderer);
+        assert!((96..=192).contains(&half), "half the strength is halfway up the screen, was {half}");
+        renderer.draw_to_view_at(&target.view, format, &camera, &[across_the_view(1.0)], None, CLEAR_WINDOW);
+        assert_eq!(the_middle(&renderer), 255, "and full strength at the strike is a white screen");
+
+        // The same frame drawn as itself: every sprite the game draws keeps all
+        // of its alpha, whatever this mode can do.
+        renderer.draw_to_view_at(&target.view, format, &camera, &[], None, CLEAR_WINDOW);
+        let itself = Sprite {
+            tex: white,
+            src: [0, 0, 1, 1],
+            dst: [0.0, 0.0, view_width, view_height],
+            mode: SpriteMode::Normal,
+        };
+        renderer.draw_to_view_at(&target.view, format, &camera, &[itself], None, CLEAR_WINDOW);
+        assert_eq!(the_middle(&renderer), 255, "a normal sprite is undimmed");
     }
 
     /// The fit itself: the largest centered rectangle of the picture's

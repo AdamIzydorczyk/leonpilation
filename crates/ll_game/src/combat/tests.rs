@@ -642,6 +642,7 @@ fn records_only(slug: &str) -> LevelAssets {
     let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
     LevelAssets {
         manifest,
+        light_px: ll_render::TexId::zero(),
         layers: Default::default(),
         sheets: Default::default(),
         screens_art: Default::default(),
@@ -702,7 +703,7 @@ fn the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder() {
     // every placed state chain on: it is blank, it is the bolt, it is blank
     // again — and the picture follows the same rows, so the flash is what is
     // on screen and no row of the record is skipped.
-    let mut flash = crate::level_build::Lightning { object: placed[0], state: 0, row: 0, clock: 0.0 };
+    let mut flash = crate::level_build::Lightning { object: placed[0], state: 0, row: 0, clock: 0.0, striking: true };
     let mut crossed: Vec<(usize, usize)> = Vec::new();
     let ticks = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as usize;
     let mut run = |seconds: f32, flash: &mut crate::level_build::Lightning| {
@@ -781,7 +782,9 @@ fn the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder() {
     // hundred crossings of one 1.6 s thunder are still one voice, because a word
     // a placed state asks is about a STATE the level places fifty-two times, not
     // about a thing that happened (`Sound::play_row_word`, and the reason for it
-    // is stated there).
+    // is stated there). This runs the placement's chain directly — the storm that
+    // decides WHEN a chain may run (`level_build::Storm`) is the next test's
+    // subject, and neither law changes what a running chain asks.
     let here = object.pos.left as f32;
     let desk = crate::sound::tests::stage(&["grzmot.wav"]);
     let sounding = || crate::sound::tests::sounding(&desk).len();
@@ -816,6 +819,206 @@ fn the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder() {
     );
 }
 
+/// ONE BOLT AT A TIME, THE NEAREST ONE TO THE LION, AND THE SKY LIT FOR AS
+/// LONG AS THE RECORD'S OWN FLASH (the user, 2026-12-10, at RAN.01: "lightings
+/// appears much to often"; then the numbers, "lighting should appears randomly,
+/// between 10-20s"; then the effect, "should be flash effect on whole screen",
+/// "brightes of screen should be increase for lighting appears").
+///
+/// Measured off the shipped records before anything was changed: every one of
+/// RAN.01's 52 lightnings hands its own chain back to its opening row by
+/// `AC_TIME`, and its rows are 100 ms of blank, 100 ms of bolt and 300 ms of
+/// blank. Run as its records read, the level shows a bolt every half-second at
+/// every one of the 52 — in phase, end to end of the level, a fresh flash in
+/// the picture twice a second.
+/// The records do write a hold (`time=100,150` on every `[A_RUN]`), but at the
+/// clock these rows run on that is 62…94 ms, which is no hold; the interval this
+/// engine keeps is the user's own, and the record it overrides is named in
+/// `level_build::Storm`.
+#[test]
+#[allow(clippy::too_many_lines)]
+fn the_storm_asks_for_one_bolt_at_a_time_at_the_nearest_and_lights_the_screen() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let placed = crate::level_build::the_levels_lightning(manifest);
+    let west = placed[0];
+    let object = &manifest.objects[west];
+    let at = |index: usize| manifest.objects[index].pos.left as f32;
+
+    // THE LENGTH OF THE LIGHT IS THE RECORD'S: the states of the chain that
+    // draw ink, at the milliseconds their rows write. The blank `[A_RUN]` row
+    // counts for nothing; `[A_RUN1]`'s 100 ms of bolt and the 300 ms row that
+    // ends it are the flash.
+    assert_eq!(
+        crate::level_build::Lightning::the_strikes_length_seconds(object, manifest),
+        0.4,
+        "one bolt is that record's 400 ms, and no more"
+    );
+
+    // The picture holds this one and the next east of it; the lion stands
+    // nearer the eastern one, so the choice is a question with an answer.
+    let east = *placed.iter().skip(1).find(|index| at(**index) > at(west)).expect("the next one east");
+    let (view_left, view_right) = (at(west) - 100.0, at(east) + 100.0);
+    let lion_at = at(east) - 100.0;
+    assert!(
+        placed.iter().filter(|index| (view_left..=view_right).contains(&at(**index))).count() >= 2,
+        "and the picture the test stands the lion in holds more than one of them"
+    );
+
+    let mut lightning: Vec<crate::level_build::Lightning> = placed
+        .iter()
+        .map(|index| crate::level_build::Lightning { object: *index, state: 0, row: 0, clock: 0.0, striking: false })
+        .collect();
+    let desk = sound::tests::stage(&["grzmot.wav"]);
+    let mut creatures: Vec<Creature> = Vec::new();
+    let mut asked = false;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let mut crown_parts = 0;
+    let mut crown_won_at = None;
+    let mut active = None;
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut object_anims = Vec::new();
+    let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut state = FightState {
+        props: &Tunables::default(),
+        creatures: &mut creatures,
+        volcanoes: &mut [],
+        lava: &mut [],
+        lightning: &mut lightning,
+        storm: &mut the_storm,
+        view_left,
+        view_right,
+        painted_walls: &[],
+        fight: None,
+        active: &mut active,
+        balloons: &mut [],
+        surprises: &mut [],
+        draw: &mut draw,
+        powers: &mut powers,
+        crowns: &mut [],
+        inventory: &mut Inventory::default(),
+        object_anims: &mut object_anims,
+        hidden: &mut Vec::new(),
+        left_behind: &mut Vec::new(),
+        level_change_asked: &mut asked,
+        crown_parts: &mut crown_parts,
+        crown_won_at: &mut crown_won_at,
+        phys_steps: 0,
+        lives: &mut lives,
+        checkpoint: &mut checkpoint,
+        departure_ticks: 0,
+        death_ticks: 0,
+        sound: &desk,
+        level: &level,
+        ride: None,
+        mount: None,
+        roof: &[],
+        states_its_own_end: false,
+    };
+    let lion = Lion::new(lion_at, 298.0, Tunables::default());
+    let ticks = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as usize;
+
+    // NOTHING IS LIT AND NOTHING MOVES BEFORE THE GAP THE RUN DREW HAS RUN.
+    // The first step only arms the storm, so the level's opening picture — what
+    // the windowless `--shot` measures — is never lit.
+    let mut since = 0.0;
+    for _ in 0..ticks(10.0) {
+        since += PHYS_DT;
+        answer_the_lightning(&lion, &mut state);
+    }
+    assert!(state.lightning.iter().all(|flash| !flash.striking), "no bolt before ten seconds are up");
+    assert_eq!(state.storm.how_lit(), 0.0, "and the screen is not lit for nothing");
+    assert_eq!(sound::tests::sounding(&desk), Vec::<String>::new(), "and nothing has been asked");
+
+    // THE BOLT, WHEN THE GAP IS UP, IS THE ONE NEAREST THE LION — and it is one
+    // of them, not the picture's whole set.
+    // The gap is measured from the first step of the run, not from the point
+    // this test started looking.
+    let mut asked_at = 0.0;
+    for _ in 0..ticks(11.0) {
+        since += PHYS_DT;
+        answer_the_lightning(&lion, &mut state);
+        let striking: Vec<&crate::level_build::Lightning> =
+            state.lightning.iter().filter(|flash| flash.striking).collect();
+        if striking.is_empty() {
+            continue;
+        }
+        asked_at = since;
+        assert_eq!(striking.len(), 1, "one bolt at a time, whatever the level places");
+        assert_eq!(striking[0].object, east, "and it is the one the lion stands nearest to");
+        break;
+    }
+    assert!((10.0..=20.0).contains(&asked_at), "the gap is the user's: drawn between 10 s and 20 s, was {asked_at}");
+    assert_eq!(state.storm.how_lit(), 1.0, "at the strike the whole picture is lit at full");
+    assert_eq!(
+        state.lightning.iter().filter(|flash| flash.state != 0 || flash.row != 0).count(),
+        0,
+        "the bolt begins where its record begins — the blank row — and the other 51 have not moved"
+    );
+
+    // THE BOLT AND ITS THUNDER ARE THE RECORD'S: blank row, then the bolt's
+    // state, which asks this level's row 0 — `grzmot.wav` — once. Only the
+    // one placement has a clock: the level's 52 stay exactly where they were.
+    for _ in 0..ticks(0.15) {
+        answer_the_lightning(&lion, &mut state);
+    }
+    let striking = state.lightning.iter().find(|flash| flash.striking).expect("the bolt is still up mid-flash");
+    assert_eq!((striking.state, striking.row), (1, 0), "the record's own 100 ms of blank, then its bolt");
+    assert_eq!(
+        state.lightning.iter().filter(|flash| flash.state != 0 || flash.row != 0).count(),
+        1,
+        "one appearance is one chain"
+    );
+    assert_eq!(sound::tests::sounding(&desk), vec!["grzmot.wav".to_string()], "one thunder, at the row that names it");
+
+    // THE LIGHT IS OUT BY THE END OF THE RECORD'S FLASH, and the placement
+    // stands down when its own chain comes back to the row it opened on.
+    for _ in 0..ticks(0.45) {
+        answer_the_lightning(&lion, &mut state);
+    }
+    assert!(state.lightning.iter().all(|flash| !flash.striking), "one appearance, and the record's cycle is spent");
+    assert_eq!(state.storm.how_lit(), 0.0, "the screen is back to the level's own brightness");
+    assert_eq!(
+        state.lightning.iter().filter(|flash| flash.state != 0 || flash.row != 0).count(),
+        0,
+        "and every one of them stands on the blank row again — what nothing looks like"
+    );
+}
+
+/// THE STORM IS THE RUNS OWN CHANCE: the same seed draws the same gaps, and the
+/// gaps are never outside the numbers. `--seed` is what makes a `--script`
+/// measurement a measurement, and a storm that came at the same second every
+/// time would be the machine the word refused.
+#[test]
+fn the_storm_draws_its_gaps_inside_the_numbers_and_the_same_ones_for_a_named_seed() {
+    let props = Tunables::default();
+    assert_eq!(props.storm_gap_seconds, 10.0, "the user's own floor");
+    assert_eq!(props.storm_gap_rand_seconds, 10.0, "…and 10 s of room above it");
+    let ticks = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as usize;
+    let ask_the_gaps = |seed: Option<u64>| {
+        let mut storm = crate::level_build::Storm::new(seed);
+        let mut gaps: Vec<f32> = Vec::new();
+        let mut since = 0.0;
+        for _ in 0..ticks(400.0) {
+            since += PHYS_DT;
+            if storm.step(PHYS_DT, &props) {
+                gaps.push(since);
+                since = 0.0;
+            }
+        }
+        gaps
+    };
+    let first = ask_the_gaps(Some(7));
+    assert!(first.len() >= 20, "400 s of sky is 20 bolts at least");
+    assert!(first.iter().all(|gap| (10.0..=20.0).contains(gap)), "every gap is between the two numbers: {first:?}");
+    assert_ne!(first, ask_the_gaps(Some(11)), "a different seed is a different storm");
+    assert_eq!(first, ask_the_gaps(Some(7)), "the same seed is the same storm — a `--seed` run is a measurement");
+    let spread: f32 = first.iter().sum::<f32>() / first.len() as f32;
+    assert!((12.0..=18.0).contains(&spread), "and drawn, not alternating: the mean of 20 gaps was {spread} s");
+}
+
 /// Stand a lion at `across` in that level and ask the ending pass —
 /// with no animal, no balloon and no ending state anywhere near him,
 /// which is exactly the question: does the level end at its face?
@@ -839,12 +1042,16 @@ fn asked_at_the_face(level: &LevelAssets, across: f32) -> (bool, f32) {
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
+    // The storm this run's sky runs, at the shipped numbers. A test that wants
+    // a bolt at a moment of its own draws the gap on its own properties.
+    let mut the_storm = crate::level_build::Storm::new(Some(0));
     let mut state = FightState {
         props: &Tunables::default(),
         creatures: &mut creatures,
         volcanoes: &mut [],
         lava: &mut [],
         lightning: &mut [],
+        storm: &mut the_storm,
         view_left: 0.0,
         view_right: 0.0,
         painted_walls: &[],
@@ -935,12 +1142,16 @@ fn ask_this_class_of_ground(
     // chains from the placement lists (`step_the_volcano_cycle`), so the
     // animator slots stay empty and the machines are only what they are.
     let mut no_animator: Vec<Option<crate::playback::Animator>> = Vec::new();
+    // The storm this run's sky runs, at the shipped numbers. A test that wants
+    // a bolt at a moment of its own draws the gap on its own properties.
+    let mut the_storm = crate::level_build::Storm::new(Some(0));
     let mut state = FightState {
         props: &Tunables::default(),
         creatures: &mut creatures,
         volcanoes,
         lava,
         lightning: &mut [],
+        storm: &mut the_storm,
         view_left: 0.0,
         view_right: 0.0,
         painted_walls: &[],
@@ -1073,12 +1284,16 @@ fn only_the_painted_faces(level: &LevelAssets, lion: &mut Lion, walls: &[crate::
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
+    // The storm this run's sky runs, at the shipped numbers. A test that wants
+    // a bolt at a moment of its own draws the gap on its own properties.
+    let mut the_storm = crate::level_build::Storm::new(Some(0));
     let mut state = FightState {
         props: &Tunables::default(),
         creatures: &mut creatures,
         volcanoes: &mut [],
         lava: &mut [],
         lightning: &mut [],
+        storm: &mut the_storm,
         view_left: 0.0,
         view_right: 0.0,
         painted_walls: walls,
@@ -1525,12 +1740,16 @@ fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
     let his_box = |lion: &Lion| lion_body(&level, lion, None);
     for _ in 0..400 {
         {
+            // The storm this run's sky runs, at the shipped numbers. A test that wants
+            // a bolt at a moment of its own draws the gap on its own properties.
+            let mut the_storm = crate::level_build::Storm::new(Some(0));
             let mut state = FightState {
                 props: &Tunables::default(),
                 creatures: &mut creatures,
                 volcanoes: &mut [],
                 lava: &mut [],
                 lightning: &mut [],
+                storm: &mut the_storm,
                 view_left: 0.0,
                 view_right: 0.0,
                 painted_walls: &[],
@@ -1633,12 +1852,16 @@ fn asked_about_them(
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
+    // The storm this run's sky runs, at the shipped numbers. A test that wants
+    // a bolt at a moment of its own draws the gap on its own properties.
+    let mut the_storm = crate::level_build::Storm::new(Some(0));
     let mut state = FightState {
         props: &Tunables::default(),
         creatures,
         volcanoes,
         lava,
         lightning: &mut [],
+        storm: &mut the_storm,
         view_left: 0.0,
         view_right: 0.0,
         painted_walls: walls,
@@ -1697,12 +1920,16 @@ fn asked_about_a_balloon(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<B
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
+    // The storm this run's sky runs, at the shipped numbers. A test that wants
+    // a bolt at a moment of its own draws the gap on its own properties.
+    let mut the_storm = crate::level_build::Storm::new(Some(0));
     let mut state = FightState {
         props,
         creatures: &mut creatures,
         volcanoes: &mut [],
         lava: &mut [],
         lightning: &mut [],
+        storm: &mut the_storm,
         view_left: 0.0,
         view_right: 0.0,
         painted_walls: &[],
@@ -2033,6 +2260,9 @@ fn the_levels_elements_never_stop_a_bird_on_the_way() {
     );
 }
 
+// A route, not a unit: its length is the measured flight the pin walks, and
+// the same kind of test carries the same allowance in `ll_cook`'s schema test.
+#[allow(clippy::too_many_lines)]
 #[test]
 fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
     let level = records_only("ran-01");
@@ -2094,12 +2324,16 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
     let quiet = sound::Sound::default();
     for _ in 0..600 {
         {
+            // The storm this run's sky runs, at the shipped numbers. A test that wants
+            // a bolt at a moment of its own draws the gap on its own properties.
+            let mut the_storm = crate::level_build::Storm::new(Some(0));
             let mut state = FightState {
                 props: &Tunables::default(),
                 creatures: &mut creatures,
                 volcanoes: &mut [],
                 lava: &mut [],
                 lightning: &mut [],
+                storm: &mut the_storm,
                 view_left: 0.0,
                 view_right: 0.0,
                 painted_walls: &[],
@@ -2177,12 +2411,16 @@ fn asked_at_the_crown(level: &LevelAssets, at_across: i32, at_line: i32) -> (u32
     let mut lives = 5;
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
+    // The storm this run's sky runs, at the shipped numbers. A test that wants
+    // a bolt at a moment of its own draws the gap on its own properties.
+    let mut the_storm = crate::level_build::Storm::new(Some(0));
     let mut state = FightState {
         props: &props,
         creatures: &mut creatures,
         volcanoes: &mut [],
         lava: &mut [],
         lightning: &mut [],
+        storm: &mut the_storm,
         view_left: 0.0,
         view_right: 0.0,
         painted_walls: &[],
@@ -2336,12 +2574,16 @@ fn crown_pass_asked(
     let mut checkpoint = (0.0, 0.0);
     let quiet = sound::Sound::default();
     let props = Tunables::default();
+    // The storm this run's sky runs, at the shipped numbers. A test that wants
+    // a bolt at a moment of its own draws the gap on its own properties.
+    let mut the_storm = crate::level_build::Storm::new(Some(0));
     let mut state = FightState {
         props: &props,
         creatures,
         volcanoes: &mut [],
         lava: &mut [],
         lightning: &mut [],
+        storm: &mut the_storm,
         view_left: 0.0,
         view_right: 0.0,
         painted_walls: &[],

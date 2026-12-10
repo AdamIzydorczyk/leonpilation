@@ -1517,6 +1517,10 @@ impl Game {
         // through it, not in front of it (`gas_sprites`). The interface
         // that follows is never behind anything, not even smoke.
         self.gas_sprites(&mut sprites, sim_dt);
+        // THE STORM'S LIGHT goes over the level's own art and under the
+        // interface: a bolt brightens the sky and everything in it, never the
+        // HUD that counts the lion's lives.
+        self.the_storms_light(&mut sprites);
         let death_cut = self.interface(&mut sprites, action);
         let Some(camera) = &self.world.camera else {
             return None;
@@ -1828,6 +1832,35 @@ impl Game {
             }
             push_placed_picture(level, object, anim, sprites, sim_dt);
         }
+    }
+
+    /// THE STORM LITS THE WHOLE PICTURE while one of the level's lightnings
+    /// stands: the brightness of everything the level drew goes up. That is the
+    /// word for it, 2026-12-10 — "should be flash effect on whole screen", and
+    /// when asked what a flash effect meant, "brightes of screen should be
+    /// increase for lighting appears". The level drew no whole-screen light, so
+    /// this is the one white pixel of `assets::LevelAssets::light_px` laid
+    /// across the view and kept at the strength the storm carries: full at the
+    /// strike, out by the end of the record's own flash
+    /// (`level_build::Lightning::the_strikes_length_seconds`). The length is the
+    /// striking placement's rows, and the fade is the shape those rows already
+    /// have — their ink stands for one row and their next row draws none — so
+    /// nothing about the light is invented but the fact that the sky can light
+    /// the screen, which is what the word asked for.
+    pub(crate) fn the_storms_light(&self, out: &mut Vec<Sprite>) {
+        let strength = self.world.storm.how_lit();
+        if strength <= 0.0 {
+            return;
+        }
+        let (Some(level), Some(camera)) = (&self.world.level, &self.world.camera) else {
+            return;
+        };
+        out.push(Sprite {
+            tex: level.light_px,
+            src: [0, 0, 1, 1],
+            dst: [camera.left, camera.top, camera.view_width, camera.view_height],
+            mode: SpriteMode::Lit(strength),
+        });
     }
 
     /// THE LEVEL'S GAS, OVER THE FIGURE (the user, 2026-12-07, at the

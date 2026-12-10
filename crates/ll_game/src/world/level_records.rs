@@ -603,7 +603,7 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
 fn read_the_levels_lightning(world: &mut World, level: &LevelAssets) {
     world.lightning = the_levels_lightning(&level.manifest)
         .into_iter()
-        .map(|object| Lightning { object, state: 0, row: 0, clock: 0.0 })
+        .map(|object| Lightning { object, state: 0, row: 0, clock: 0.0, striking: false })
         .collect();
     for flash in &world.lightning {
         if let Some(slot) = world.object_anims.get_mut(flash.object) {
@@ -638,6 +638,18 @@ fn read_the_levels_lightning(world: &mut World, level: &LevelAssets) {
         posts.iter().min().unwrap_or(&0),
         posts.iter().max().unwrap_or(&0),
         if asked.is_empty() { "nothing".to_string() } else { asked.join(" and ") }
+    );
+    // …and what this engine adds to them: the storm that decides when one of
+    // them may appear at all. Run as their records read they are a bolt every
+    // 500 ms at every one of the 52, in phase; the word refused that, and the
+    // interval is the user's own (`level_build::Storm`, and the law is
+    // docs/engine-conventions.md §THE LEVEL'S OWN LIGHTNING IS NOT THERE
+    // BETWEEN ITS FLASHES).
+    log::info!(
+        "the storm brings one of them up at a time, at the one its picture holds nearest the lion, drawn between \
+         {:.0} and {:.0} s apart",
+        world.tunables.storm_gap_seconds,
+        world.tunables.storm_gap_seconds + world.tunables.storm_gap_rand_seconds
     );
 }
 

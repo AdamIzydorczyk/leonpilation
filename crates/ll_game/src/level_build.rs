@@ -824,16 +824,183 @@ pub(crate) struct Lightning {
     pub state: usize,
     pub row: usize,
     pub clock: f32,
+    /// Whether this placement is in the middle of a strike — the only time its
+    /// chain moves, and the reason a level with 52 of them shows one bolt
+    /// instead of a strobe (`Storm`).
+    pub striking: bool,
 }
 
 impl Lightning {
     /// The picture its chain has reached: `(state, frame, mirrored)`. A row of
     /// a frame the level drew with no ink in it is NO picture: the answer is
     /// `None` and the draw draws nothing, which is what the level drew there.
+    /// A placement that is not striking stands on the blank row its chain
+    /// opens on, which is the same answer — this is what "not there between its
+    /// flashes" costs at the draw.
     pub(crate) fn shown_picture(&self, object: &PlacedObject, manifest: &Manifest) -> Option<(usize, usize, bool)> {
         let anim = object.anims.get(self.state)?;
         let (frame, _, mirrored) = *anim.timeline.get(self.row).or_else(|| anim.timeline.first())?;
         draws_any_ink(manifest, &anim.sheet, frame).then_some((self.state, frame, mirrored))
+    }
+
+    /// How long ONE of this placement's strikes is, in seconds of this engine's
+    /// clock: the states of its chain that draw ink anywhere, at the row
+    /// durations their own records write. RAN.01's `[A_RUN1]` writes 100 ms of
+    /// bolt and a 300 ms row the bake found no ink in before handing back, and
+    /// its `[A_RUN]` draws no ink at all and counts for nothing — so a strike
+    /// is that record's 400 ms, and the no-ink row inside it is the record's
+    /// own way of ending a flash. That is why the light over the picture fades
+    /// across the whole 400 ms and not only across the 100 ms of ink.
+    pub(crate) fn the_strikes_length_seconds(object: &PlacedObject, manifest: &Manifest) -> f32 {
+        object
+            .anims
+            .iter()
+            .filter(|anim| anim.timeline.iter().any(|(frame, _, _)| draws_any_ink(manifest, &anim.sheet, *frame)))
+            .map(|anim| anim.timeline.iter().map(|(_, ms, _)| *ms as f32).sum::<f32>())
+            .sum::<f32>()
+            / 1_000.0
+    }
+}
+
+/// How long the sky may stand between its bolts, at the shortest: the user's
+/// own number, 2026-12-10 ("lighting should appears randomly, between 10-20s").
+/// The record's own hold word (`time=100,150` on every `[A_RUN]` of this class)
+/// is cited and overridden in [`Storm`]'s comment, and the measurement that made
+/// it necessary is in `docs/engine-conventions.md`.
+pub(crate) const STORM_GAP_SECONDS: f32 = 10.0;
+
+/// How much wider than `STORM_GAP_SECONDS` the drawn gap may be: 10 s of room,
+/// so a strike lands somewhere between 10 and 20 s after the last one. Random
+/// per strike, from the run's own stream — a storm that came every 15 s on the
+/// nose would be a machine again, which is what the word refused.
+pub(crate) const STORM_GAP_RAND_SECONDS: f32 = 10.0;
+
+/// WHEN THE LEVEL'S LIGHTNING MAY APPEAR: the storm, as distinct from the
+/// lightnings themselves. One strike at a time, drawn at an interval, and the
+/// strike itself is the placement's own record — its chain, its rows, its
+/// thunder, unchanged.
+///
+/// WHY A CLOCK AT ALL, measured off the shipped records on 2026-12-10: each of
+/// RAN.01's 52 lightnings opens its chain with one blank row of 100 ms and
+/// `AC_TIME` hands it back to that row for ever, so left to the clock its own
+/// record names the level shows a bolt twice a second at every one of the 52,
+/// in phase, from one end of the level to the other. That is what the word
+/// refused ("lightings appears much to often"). CITED, NOT DROPPED: the same
+/// records write a hold — every `[A_RUN]` of `pior_run`/`pior_seq` carries
+/// `time=100,150` — but that word's unit is readable from nothing in the
+/// shipped data (its own reading lives in `ll_format::mov`, which carries a
+/// single value and cannot read a pair at all), and taken at the clock these
+/// rows run on it is 62…94 ms: no hold at all, and every one of the 52 flashing
+/// twice a second in phase with its neighbours. So
+/// the hold is this engine's, at the user's own numbers (2026-12-10: "lighting
+/// should appears randomly, between 10-20s"), stated as the two properties
+/// `storm_gap_seconds` plus `tunables.storm_gap_rand_seconds` of room; the law
+/// and the measurement are `docs/engine-conventions.md`.
+pub(crate) struct Storm {
+    /// Seconds until the next strike is asked for, counted on the fixed step
+    /// like every other machine these records run. `unarmed` keeps the first
+    /// gap from being drawn before the run's properties are in hand.
+    until_the_next_strike: f32,
+    unarmed: bool,
+    /// The run's own chance: `--seed` fixes the storm, a played run does not
+    /// get the same sky twice. This stream is kept apart from
+    /// `powerups::Draw` and `creatures::FlockDraw` on purpose — one shared
+    /// stream would move the question boxes' grants and the sky's flocks every
+    /// time a bolt was drawn.
+    draw: StormDraw,
+    /// The light this engine puts over the whole picture when a bolt appears:
+    /// how much of it is left, and the length it was asked for. `0.0` left is
+    /// no light at all, which is every moment except a strike.
+    pub light_left: f32,
+    pub light_length: f32,
+}
+
+impl Storm {
+    /// The storm of one run, seeded as the run's other chances are
+    /// (`World::flock_draw`, `World::draw`). Its first gap is drawn at the
+    /// first step, once the run's properties are in hand — so the opening
+    /// picture of a level, which is what the windowless `--shot` measures, is
+    /// never lit, and a level's own section of `config/levels.ron` is what
+    /// bounds the first gap like every other one.
+    pub(crate) fn new(seed: Option<u64>) -> Self {
+        Self {
+            until_the_next_strike: 0.0,
+            unarmed: true,
+            draw: StormDraw::new(seed),
+            light_left: 0.0,
+            light_length: 0.0,
+        }
+    }
+
+    /// One step of the fixed clock: the countdown, and the light running out.
+    /// Answers true on the one step a strike is asked for; who answers it is
+    /// the level's business (`combat::answer_the_lightning`).
+    pub(crate) fn step(&mut self, dt: f32, props: &Tunables) -> bool {
+        self.light_left = (self.light_left - dt).max(0.0);
+        if self.unarmed {
+            self.unarmed = false;
+            self.draw_the_gap(props);
+            return false;
+        }
+        self.until_the_next_strike -= dt;
+        if self.until_the_next_strike > 0.0 {
+            return false;
+        }
+        self.draw_the_gap(props);
+        true
+    }
+
+    /// The next gap, drawn between the two numbers the user gave: never under
+    /// the first, never over the sum.
+    fn draw_the_gap(&mut self, props: &Tunables) {
+        self.until_the_next_strike = props.storm_gap_seconds + self.draw.unit() * props.storm_gap_rand_seconds;
+    }
+
+    /// A bolt stands: the picture is lit for exactly as long as the record's
+    /// own flash (`Lightning::the_strikes_length_seconds`).
+    pub(crate) fn light_the_screen(&mut self, seconds: f32) {
+        self.light_left = seconds;
+        self.light_length = seconds;
+    }
+
+    /// How lit the picture is, 0.0…1.0: full at the strike, and out by the end
+    /// of the record's flash. The record's rows say the same thing about the
+    /// bolt itself — its ink stands for one row and its next row draws no ink
+    /// — so the light goes the way the picture's own art goes.
+    pub(crate) fn how_lit(&self) -> f32 {
+        if self.light_length <= 0.0 || self.light_left <= 0.0 {
+            return 0.0;
+        }
+        (self.light_left / self.light_length).clamp(0.0, 1.0)
+    }
+}
+
+/// THE STORM'S OWN CHANCE — the same xorshift64 stream as `powerups::Draw` and
+/// `creatures::FlockDraw`, seeded the same way: `--seed` fixes it, a windowed
+/// run takes the clock, and every acceptance anchor that names a seed gets the
+/// same storm twice.
+#[derive(Clone, Debug)]
+pub(crate) struct StormDraw {
+    state: u64,
+}
+
+impl StormDraw {
+    pub(crate) fn new(seed: Option<u64>) -> Self {
+        Self {
+            state: seed.unwrap_or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0x2d65, |elapsed| elapsed.as_nanos() as u64)
+            }) | 1,
+        }
+    }
+
+    /// A number in [0,1), from the stream.
+    fn unit(&mut self) -> f32 {
+        self.state ^= self.state << 13;
+        self.state ^= self.state >> 7;
+        self.state ^= self.state << 17;
+        ((self.state >> 40) as f32) / (1u64 << 24) as f32
     }
 }
 

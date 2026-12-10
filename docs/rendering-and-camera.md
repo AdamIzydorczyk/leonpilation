@@ -97,7 +97,7 @@ any sheet paint over later-pushed art — it put the ladder over the climbing li
 There is no z-order to fight: the game owns the picture through the order it pushes
 sprites in.
 
-## Two modes: the outline and the lens
+## Three modes: the outline, the lens, and the light over the picture
 
 Everything the game draws goes through one instanced sprite batcher — one pipeline, one
 uniform, one bind group layout, every sprite one GPU instance, batched per texture. Two
@@ -191,6 +191,51 @@ lens to the PICTURE, not the surface: at a window of another shape it stands at 
 letterboxed picture's own scale (`the_lens_stands_in_the_letterboxed_picture_not_the_surface`),
 which is what the square-window run under "The picture's shape" measures on the real
 level.
+
+### The storm lights the whole picture: `SpriteMode::Lit`
+
+A level's lightning is one of its own records, and its bolt is a 45×36 px picture
+hung at the top of the world. What the word asked for is bigger than that: "should
+be flash effect on whole screen", and when asked what a flash effect is, "brightes
+of screen should be increase for lighting appears" (2026-12-10). The level drew no
+whole-screen light — there is no such frame in any bundle — so the light is drawn
+from no art: `assets::load` uploads one white pixel (`LevelAssets::light_px`) and
+`present::the_storms_light` lays it across the camera's view.
+
+The law: a `Lit(strength)` sprite keeps its own pixels at `strength` of their
+alpha. It is one more instance attribute and one multiplication in the fragment —
+`attrs.y`, which every other sprite carries as exactly 1.0 — so the draw order, the
+batching and every ordinary picture in the game are untouched, exactly as with
+`Outline`. The strength is the storm's: full at the strike, out at the end of the
+record's own flash (`level_build::Lightning::the_strikes_length_seconds` — the row
+durations of the states that draw ink), and the wash goes over the level's art and
+under the interface, because a bolt brightens the sky and never the HUD that counts
+the lion's lives. Pinned in `ll_render` by
+`a_lit_sprite_raises_the_picture_by_the_strength_it_is_given`: nothing at 0.0, half
+way up at 0.5, white at 1.0, and a `Normal` sprite undimmed.
+
+```sh
+# the same step with the storm and without it. `--tune` is the door the
+# property table already has; the cadence is forced to one second here so
+# the frame under the lens is known to be inside a flash, and `1000` means
+# no bolt arrives within the run. `<sky-route>` is the `ran-01-sky` script
+# written out by scripts/recipes/ran-01.sh. Measured on the shipped level
+# (ran-01, `--seed 0`, 640×360):
+cargo run -p ll_game -q -- --level ran-01 --seed 0 --mute --steps 1212 \
+    --tune storm_gap_seconds=1.0 --tune storm_gap_rand_seconds=0.0 \
+    --script "<sky-route>" --shot at-the-bolt.png
+cargo run -p ll_game -q -- --level ran-01 --seed 0 --mute --steps 1250 \
+    --tune storm_gap_seconds=1000 --tune storm_gap_rand_seconds=0.0 \
+    --script "<sky-route>" --shot never-a-bolt.png
+#   → 229 534 of the frame's 230 400 pixels differ, 149 814 of them
+#     brighter; the frame's mean luminance goes from 103.5 to 128.9 at that
+#     step, and on a step-by-step sweep of one bolt's flash it reads 107 →
+#     183 → 170 → 162 → 157 → 141 → 129 → 103 and back to the level's own
+#     picture — the record's 400 ms, fading the way its rows fade. The peak
+#     of the first frame is between the samples: `--steps` renders after the
+#     frame's physics, and the frame clock is wall-clock (scripts/golden.sh
+#     says why an end-shot is not a pin).
+```
 
 ## BACKDROP / PARALLAX — the depth drift is the level's own data
 

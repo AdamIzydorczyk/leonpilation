@@ -346,6 +346,21 @@ and the rows it still leaves unsaid are in `docs/engine-conventions.md`,
 a level's whole list is read from a run's own log at `RUST_LOG=debug`, which
 names every row its records reach.
 
+ONE THUNDER PER BOLT, AND THE BOLTS AT THE STORM'S PACE (the next word the
+same day: "lightings appears much to often" — and the numbers, "lighting should
+appears randomly, between 10-20s"). The row-word law and the picture gate
+together still left 52 lightnings thundering twice a second, because every one
+of them runs a 500 ms cycle in phase; the level's own hold word (`time=100,150`
+on those rows) is 62…94 ms at that clock and answers nothing. `level_build::
+Storm` is what decides WHEN a bolt may appear — one at a time, at the placement
+the picture holds nearest the lion, at a gap drawn between 10 and 20 s — and
+each bolt asks its `grzmot.wav` exactly once, at the row its own record names
+it, so the census of a route like `ran-01-sky` is one clap per bolt — thirteen
+in its 175 s where the picture gate alone had left 367. The light the bolt brings over the whole screen
+(`present::the_storms_light`) belongs to the picture, not the mix; both halves
+and their numbers are in `docs/engine-conventions.md`, §THE LEVEL'S OWN
+LIGHTNING IS NOT THERE BETWEEN ITS FLASHES.
+
 ### The Walkman law — the sit, the radio, and where a loop ends
 
 The Walkman is what the `metal` row is for. `[A_DRAP]` — the lion's

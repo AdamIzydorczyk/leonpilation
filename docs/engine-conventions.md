@@ -596,7 +596,54 @@ are carried by distance (`sound::carry`). Measured on the same route over the
 same 175 s (`ran-01-sky`, 2026-12-10, counted at `RUST_LOG=debug`): **17 330
 thunder asks with the gate off, 367 with it on**, and none at the arena's own
 plate — the picture its mooring frames (14 380…15 020) holds no lightning,
-because its nearest neighbours stand at x=14 230 and x=15 130.
+because its nearest neighbours stand at x=14 230 and x=15 130. That measurement
+is the picture-gate's, and the gate still holds; the next word below cut the
+number of bolts themselves, and after it the same route asks the thunder a
+dozen times — one clap per bolt, which is what the row-word law above asks for.
+
+ONE BOLT AT A TIME, AT THE STORM'S PACE — AND THE WHOLE SKY IS LIT WHEN IT
+COMES. Run as its records read, this class is not weather: every one of the 52
+hands its chain back to its own opening row by `AC_TIME` on a **500 ms** cycle
+(100 ms blank, 100 ms of bolt, 300 ms of blank again), in phase with its
+neighbours, so the level draws a bolt twice a second at every one of them —
+all 52 in phase, a fresh flash in the picture twice a second end to end of the
+level. That is what the next word refused
+("lightings appears much to often", 2026-12-10). CITED, NOT DROPPED: those
+same records write a hold — every `[A_RUN]` of `pior_run`/`pior_seq` carries
+`time=100,150` — but the unit of that word is readable from nothing in the
+shipped data (the format reads a single value and cannot read the pair at all,
+`ll_format::mov`), and at the clock these rows run on the pair is 62…94 ms: no
+hold, and a bolt on screen almost always. So the hold is this engine's, at the
+user's own numbers ("lighting should appears randomly, between 10-20s"):
+`level_build::Storm` draws a gap between `storm_gap_seconds` (10 s) plus
+`tunables.storm_gap_rand_seconds` of room (10 s) from the run's own seeded
+stream,
+and on the step a gap is up it asks for **one** bolt, at the placement of
+the class that the picture holds and stands nearest the lion — the word's
+"appears close to lion", with the picture, not an invented distance, bounding
+what
+"close" means. A placement's chain runs ONLY while it is the one standing; the
+other 51 keep the blank row they were loaded on, which is what nothing looks
+like, and an appearance ends when the record's own `AC_TIME` comes back to that
+row. Nothing is asked for a bolt the picture does not hold.
+THE PICTURE IS LIT WITH IT: the word for the effect was "should be flash effect
+on whole screen", and when asked what a flash effect is, "brightes of screen
+should be increase for lighting appears" — so `present::the_storms_light` lays
+one white pixel (`assets::LevelAssets::light_px`, uploaded because the level
+drew no whole-screen light) across the view at `SpriteMode::Lit(strength)`,
+full at the strike and out at the end of the record's own flash:
+`level_build::Lightning::the_strikes_length_seconds` sums the row durations of
+the states that draw ink, which for this record is that `[A_RUN1]`'s **400 ms**,
+and the fade follows the shape those rows already have — their ink stands for
+one row and their next draws none. The light goes over the level's art and
+under the interface. Both halves are pinned:
+`the_storm_asks_for_one_bolt_at_a_time_at_the_nearest_and_lights_the_screen`
+walks 10 s of nothing, then the strike at the nearest of the ones in view, its
+chain, its one `grzmot.wav`, and the light out by the record's 400 ms;
+`the_storm_draws_its_gaps_inside_the_numbers_and_the_same_ones_for_a_named_seed`
+holds the interval inside 10…20 s, spread rather than alternating, and holds
+that a named seed draws the same storm twice — which is what makes a `--seed`
+measurement one.
 
 ## A STATE'S ROW WORD IS ASKED AT THE ROW ITS RECORD NAMES IT
 

@@ -30,7 +30,7 @@ use crate::entities::{Balloon, Crown, SurpriseBox, WindUp};
 use crate::follow::FollowCam;
 use crate::gadgets::Gadget;
 use crate::items::{Inventory, ItemKind, WorldItem};
-use crate::level_build::{Owner, seat_the_levels_own_bird, world_size};
+use crate::level_build::{Owner, Storm, seat_the_levels_own_bird, world_size};
 use crate::lion::{self, Action, ChiselZone, Facing, FightSpec, Lion, Water};
 use crate::mechanics::{self, Boulder, Supply, Waterfall};
 use crate::playback::Animator;
@@ -230,6 +230,10 @@ pub(crate) struct World {
     /// The flock's own chance: when the next sky bird flies in behind the
     /// view's right edge (see `creatures::FlockDraw`, same seed law).
     pub(crate) flock_draw: creatures::FlockDraw,
+    /// The storm: when one of the level's lightnings may appear, and how much
+    /// light it still has to give the picture (`level_build::Storm`, drawn from
+    /// the same seed). Empty levels' storms ask for nothing.
+    pub(crate) storm: Storm,
     /// What the lion is under right now, and how long: the effects a
     /// question-mark box handed over. See `powerups::Powers`.
     pub(crate) powers: Powers,
@@ -537,6 +541,7 @@ impl World {
             surprises: Vec::new(),
             draw: Draw::new(args.power, args.seed),
             flock_draw: creatures::FlockDraw::new(args.seed),
+            storm: Storm::new(args.seed),
             powers: Powers::default(),
             crowns: Vec::new(),
             checkpoint: (0.0, 0.0),

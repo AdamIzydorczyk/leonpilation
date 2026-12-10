@@ -88,6 +88,8 @@
     "spring_stop": 1.507,
     "start_lives": 5,
     "step_tol": 12,
+    "storm_gap_rand_seconds": 10,
+    "storm_gap_seconds": 10,
     "strike_end": 0.8,
     "strike_start": 0.4,
     "swimmer_leap_stretch": 0.25,

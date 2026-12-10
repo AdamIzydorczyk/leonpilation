@@ -1127,6 +1127,7 @@ impl Game {
                     .as_ref()
                     .map_or_else(|| world_size(level).0, |camera| camera.left + camera.view_width),
                 lightning: &mut self.world.lightning,
+                storm: &mut self.world.storm,
                 painted_walls: &self.world.ride_faces,
                 fight: self.world.fight.as_ref(),
                 active: &mut self.world.active_fight,
