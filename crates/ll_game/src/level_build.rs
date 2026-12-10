@@ -98,6 +98,32 @@ pub(crate) fn the_air_the_level_authors(manifest: &Manifest) -> Option<[i32; 2]>
     Some([left, right])
 }
 
+/// THE SKY-LINE OVER A SPAN: the line a bird's sky is crowned at, read
+/// from the same `sufity=` record the ride's roof asks
+/// (`lion::hold_his_ride_under_the_sky`, the twenty-eighth word). Asked
+/// across the strip the bird flies, and the LOWEST of the spans covering
+/// it, because a bird under two ceilings is under the lower one. `None`
+/// is a level that wrote no line over that span — no line invented.
+///
+/// This is the line RAN.01 hangs its clouds AT: `ran.suf` writes one
+/// span at y=100 from x=20 to 28 820, and its 184 cloud placements stand
+/// at y=80…100 — an actor's art stands with the foot of its ink on its
+/// body line (`present::art_anchor`), so the lowest cloud picture ends
+/// at y=100, the level's own sky-line, to the pixel. That is why the
+/// flock's band is asked here and not measured off the clouds: the level
+/// wrote the number, and the record that says where the air ends is the
+/// one the ride already obeys (the user, 2026-12-10: "birds are not
+/// spawn above clouds").
+pub(crate) fn the_skyline_over(manifest: &Manifest, strip: (f32, f32)) -> Option<f32> {
+    manifest
+        .ceilings
+        .iter()
+        .filter(|roof| (roof.left as f32) <= strip.1 && (roof.left.saturating_add(roof.width) as f32) >= strip.0)
+        .map(|roof| roof.top)
+        .max()
+        .map(|top| top as f32)
+}
+
 /// The balloon the level's LION descriptor placed — the placement
 /// whose `lions_own` word the cook wrote from the fourth `lew=` field,
 /// of the balloon CLASS: the kind word is `BAL` or that level's
@@ -207,7 +233,9 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
     // puts a whole body outside it less the bird-free edge band
     // (`creatures::FLOCK_EDGE_BUFFER_PX`, the twentieth word: "there
     // should be some buffer on bottom and on top of level without birds
-    // 40px").
+    // 40px"). The bottom of that frame is the world's floor; its top is
+    // the level's own sky-line where the level wrote one, asked per bird
+    // below (`the_skyline_over`).
     let world = (0.0, level.manifest.level.world_size.height.max(1) as f32);
     level
         .manifest
@@ -236,17 +264,52 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
             }
             let mut animals = vec![animal];
             if animals[0].is_a_generated_flock_bird() {
-                animals[0].fly_within_the_levels_sky(world.0, world.1);
+                let own = object.bounds.map(|[from, to]| (from as f32, to as f32));
+                // THE FLOCK'S SKY IS CROWNED WHERE THE LEVEL SAYS ITS AIR
+                // ENDS. The band's top is the level's own `sufity=` line
+                // over the strip the bird flies, not the top of the world
+                // (`the_skyline_over` — the same record the ride's roof
+                // asks, `lion::hold_his_ride_under_the_sky`). At RAN.01
+                // that is y=100: `ran.suf` writes one span at y=100 across
+                // the world, and the level's 184 cloud pictures stand at
+                // y=80…100, an actor's art hanging with the foot of its ink
+                // on its body line (`present::art_anchor`), so the lowest
+                // cloud picture ends exactly on the level's own sky-line.
+                // Its clouds are the top of this level's air, and no bird
+                // of its flock is drawn above them (the user, 2026-12-10:
+                // "birds are not spawn above clouds"). A level that wrote
+                // no line over this span keeps the top of its world, and
+                // the bird-free edge band of the twentieth word is measured
+                // in from whichever top this answers: one rule, the sky's
+                // frame, at both of its edges (`Creature::band_for_line`).
+                let sky_top = |strip: (f32, f32)| {
+                    let span = if strip.1 > strip.0 {
+                        strip
+                    } else {
+                        // No strip authored: ask at the bird's own post.
+                        (object.pos.left as f32, object.pos.left as f32)
+                    };
+                    the_skyline_over(&level.manifest, span).unwrap_or(world.0).max(world.0)
+                };
+                animals[0].fly_within_the_levels_sky(sky_top(own.unwrap_or((0.0, 0.0))), world.1);
                 let (members, index) = flock_of_kind.get(&object.kind).map_or((1, 0), |(list, _)| {
                     (list.len().max(1), list.iter().position(|m| *m == object_index).unwrap_or(0))
                 });
                 let strips = flock_of_kind.get(&object.kind).map(|(_, strips)| strips.clone()).unwrap_or_default();
-                let own = object.bounds.map(|[from, to]| (from as f32, to as f32));
                 let want = slots_of_a_strip(index, members, props.flock_stream_size);
-                let fly = |object_index, object: &_, frame: (u32, u32), props, air, strip: (f32, f32)| {
-                    let mut copy =
-                        Creature::from_placed(object_index, object, (frame.0 as i32, frame.1 as i32), props, air)?;
-                    copy.fly_within_the_levels_sky(world.0, world.1);
+                // A copy carries its member's BODY, not the canvas that
+                // carries its art: `present::frame_body` is the reading the
+                // original was built with, and a stream bird sized from
+                // `frame.width`/`frame.height` would fight the lion out of a
+                // rectangle of empty canvas (§A body is its ink, not its
+                // canvas).
+                let body = present::frame_body(frame);
+                let fly = |object_index, object: &_, body: (i32, i32), props, air, strip: (f32, f32)| {
+                    let mut copy = Creature::from_placed(object_index, object, body, props, air)?;
+                    // …and this copy's sky is crowned by the line over the
+                    // strip it is being sent to fly, not the one over its
+                    // own post.
+                    copy.fly_within_the_levels_sky(sky_top(strip), world.1);
                     if Some(strip) != own {
                         // This copy carries its member over ANOTHER of the
                         // flock's strips — a different sky, never a wider one.
@@ -256,9 +319,7 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
                 };
                 if strips.is_empty() {
                     for _ in 1..want.max(1) {
-                        if let Some(copy) =
-                            fly(object_index, object, (frame.width, frame.height), props, air, (0.0, 0.0))
-                        {
+                        if let Some(copy) = fly(object_index, object, body, props, air, (0.0, 0.0)) {
                             animals.push(copy);
                         }
                     }
@@ -268,9 +329,7 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
                         // slots; the strip is filled out from there.
                         let copies = if Some(strip) == own { want.saturating_sub(1) } else { want };
                         for _ in 0..copies {
-                            if let Some(copy) =
-                                fly(object_index, object, (frame.width, frame.height), props, air, strip)
-                            {
+                            if let Some(copy) = fly(object_index, object, body, props, air, strip) {
                                 animals.push(copy);
                             }
                         }
@@ -969,6 +1028,126 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
+    }
+    /// RAN.01, the sky level: the one bundle that writes a ceiling record
+    /// and hangs clouds, and the one whose flock this reading frames.
+    fn ran_01() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+    /// THE SKY-LINE IS THE LINE THE LEVEL HANGS ITS CLOUDS AT (the user,
+    /// 2026-12-10: "birds are not spawn above clouds"). Read off the
+    /// shipped bundle: `ran.suf` is one span at y=100 from x=20 to 28 820,
+    /// and the 184 cloud placements of `chmury.des` stand at y=80…100.
+    /// An actor's art hangs with the foot of its ink on its body line
+    /// (`present::art_anchor` is the ink's foot-centre), so the lowest
+    /// cloud picture the level draws ends at its own placement line — y=100
+    /// — and the level's sky-line and its cloud wall are one number. The
+    /// flock's band is asked of the ceiling record, not of the clouds: the
+    /// record that says where the air ends is the one the ride's roof
+    /// already obeys (`lion::hold_his_ride_under_the_sky`).
+    #[test]
+    fn the_line_the_flocks_sky_is_crowned_at_is_the_line_the_levels_clouds_hang_at() {
+        let manifest = ran_01();
+        assert_eq!(
+            the_air_the_level_authors(&manifest),
+            Some([20, 28_820]),
+            "the one span `ran.suf` writes, unchanged"
+        );
+        for strip in [(0.0, 28_880.0), (0.0, 12_250.0), (16_200.0, 28_880.0), (200.0, 200.0)] {
+            assert_eq!(the_skyline_over(&manifest, strip), Some(100.0), "the air over {strip:?} is crowned at");
+        }
+        // The other half of the same record: where the level's clouds stand.
+        let clouds: Vec<&_> = manifest
+            .objects
+            .iter()
+            .filter(|object| object.anims.iter().any(|anim| anim.sheet.to_lowercase().contains("chmura")))
+            .collect();
+        assert_eq!(clouds.len(), 184, "the whole of `chmury.des`");
+        let lowest = clouds.iter().map(|object| object.pos.top).max().expect("the level hangs clouds");
+        assert_eq!(lowest, 100, "the lowest cloud the level hangs stands at its sky-line");
+        // And the two strips the flock's members were placed over are under it.
+        let strips: Vec<[i32; 2]> = manifest
+            .objects
+            .iter()
+            .filter(|object| object.kind.to_uppercase().starts_with("GPTAK"))
+            .map(|object| object.bounds.expect("the generator placed its strip"))
+            .collect();
+        assert_eq!(strips.len(), 5, "the five members of `ptaki.des`");
+        for strip in strips {
+            assert_eq!(the_skyline_over(&manifest, (strip[0] as f32, strip[1] as f32)), Some(100.0));
+        }
+        // A level that wrote no line over a span gets no line invented.
+        assert_eq!(the_skyline_over(&zaria(), (0.0, 30_000.0)), None, "ZARIA.01 writes no ceiling at all");
+    }
+    /// THE STREAM BIRDS OF A FLOCK CARRY THE BODIES THEIR ART PAINTS, not
+    /// the canvases that art is painted in (the user, 2026-12-10, asking
+    /// for "veryfication of sync birds attack animation, and hiting, with
+    /// including hitbox analysis"). The load built a placement's animal from
+    /// `present::frame_body` and the copies of its stream from the frame's
+    /// CELL — four birds of every five, since the nineteenth word shares a
+    /// strip's slots over the flock. On the shipped records that gave the
+    /// `nowy` member's stream body 184×147 (its 200×151 element canvas)
+    /// where its art paints 45×30, and the balloon's meet — asked of the
+    /// body boxes, §STAGE ONE OF THE SKY — paid the shell and ended a bird
+    /// whose picture was still 78 px away from the balloon. Windowed like
+    /// the present module's belt tests: no adapter, nothing to say.
+    #[test]
+    fn the_flock_the_level_streams_carries_the_bodies_its_art_paints() {
+        use ll_render::Renderer;
+        let Ok(mut renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `present::belt_bundle`
+        };
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let level = assets::load(&mut renderer, &dir).expect("the cooked RAN.01 bundle loads");
+        let owners = ownership(&level.manifest.objects, the_air_the_level_authors(&level.manifest));
+        let flock: Vec<Creature> = actors(&level, &owners, Tunables::default())
+            .into_iter()
+            .filter(|animal| animal.flies_the_screen())
+            .collect();
+        assert!(
+            flock.len() >= 10,
+            "RAN.01's five members stream a flock over its two strips ({} built, five a strip)",
+            flock.len()
+        );
+        let mut painted_in_a_canvas = 0;
+        for animal in &flock {
+            let object = &level.manifest.objects[animal.src_index];
+            let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
+            let sheet = &object.anims[anim_index].sheet;
+            let frame =
+                present::sheet_frame(&level, sheet, creatures::rest_frame(object)).expect("the member's rest frame");
+            let (wide, high) = present::frame_body(frame);
+            let (left, top, right, bottom) = animal.body_box();
+            assert!(
+                right - left <= wide as f32 && bottom - top <= high as f32,
+                "{}'s stream body is wider than the art it paints: a {}×{} box for a {}×{} bird",
+                sheet,
+                right - left,
+                bottom - top,
+                wide,
+                high
+            );
+            if frame.width as i32 > wide + 32 {
+                // A canvas wider than the art by more than a margin: this
+                // member is spelled the `.SEQ` element way, not baked
+                // around its creature — the case the ask is about.
+                painted_in_a_canvas += 1;
+                assert!(
+                    right - left <= wide as f32 && (frame.width - 16) as f32 > wide as f32,
+                    "{sheet} paints a {}×{} bird in a {}×{} canvas and the body stood on the canvas",
+                    wide,
+                    high,
+                    frame.width,
+                    frame.height
+                );
+            }
+        }
+        assert!(
+            painted_in_a_canvas > 0,
+            "and the ask is not vacuous: these members ARE painted inside a canvas wider than the bird ({painted_in_a_canvas} of them)"
+        );
     }
     /// The level writes ammunition: both its birds end their own records
     /// with `POCISK,jajo.ani,jajo.mov,0,0`, and the cook keeps such a

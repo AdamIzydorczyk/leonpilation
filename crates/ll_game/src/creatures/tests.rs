@@ -1367,6 +1367,57 @@ fn the_flock_draws_each_pass_a_line_over_a_larger_area() {
     assert!(spread > 100.0, "the placement crosses more than a line: {spread} px of sky");
 }
 
+/// THE SKY ENDS WHERE THE LEVEL SAYS IT ENDS (the user, 2026-12-10:
+/// "birds are not spawn above clouds"). RAN.01 writes both halves of
+/// that line in its own records: `ran.suf` crowns the air at y=100 across
+/// the whole world, and its 184 cloud pictures stand at y=80…100 — an
+/// actor's art hangs with the foot of its ink on its body line
+/// (`present::art_anchor`), so the lowest cloud the level draws ends at
+/// y=100, the same number, to the pixel. `level_build::the_skyline_over`
+/// reads that line and `level_build::actors` crowns the flock's band with
+/// it; this pin asks what a band crowned there DRAWS, over sixty passes:
+/// no part of any bird, ever, above the line the clouds hang at — and
+/// still a sky to fly in, not one clamped line.
+#[test]
+fn no_bird_of_the_flock_is_drawn_above_the_line_the_levels_air_ends_at() {
+    let wall = 100.0; // `ran.suf`'s line, which is also the level's lowest cloud
+    let object = generator_bird();
+    let props = Tunables::default();
+    let mut flock = (0..5)
+        .map(|rank| {
+            let mut bird =
+                Creature::from_placed(rank, &object, FRAME, props, None).expect("the generator bird is an actor");
+            bird.authored_bounds = None;
+            bird.fly_within_the_levels_sky(wall, 400.0);
+            bird
+        })
+        .collect::<Vec<_>>();
+    let mut draw = creatures::FlockDraw::new(Some(7));
+    let mut lines: Vec<f32> = Vec::new();
+    for _ in 0..60 {
+        for bird in &mut flock {
+            creatures::draw_the_next_pass(bird, &props, &mut draw);
+            lines.push(bird.flock_line);
+            // WHOLE-BODY: the bird's top edge, not only its feet, is under
+            // the wall — the same reading of a framed sky that
+            // `Creature::band_for_line` gives the level's own edges.
+            assert!(
+                bird.flock_line - bird.top_off >= wall,
+                "a bird drawn above the clouds the level hangs: top at {:.0}, the wall is {wall}",
+                bird.flock_line - bird.top_off
+            );
+        }
+    }
+    assert!(
+        lines.iter().copied().fold(f32::MIN, f32::max) <= 400.0,
+        "and the floor of the sky is kept the same way: {}",
+        lines.iter().copied().fold(f32::MIN, f32::max)
+    );
+    let lowest = lines.iter().copied().fold(f32::MIN, f32::max);
+    let highest = lines.iter().copied().fold(f32::MAX, f32::min);
+    assert!(lowest - highest > 100.0, "a sky the cloud wall has taken away: {} px between its lines", lowest - highest);
+}
+
 /// THE PICTURE IS NEITHER EMPTY NOR A SWARM — NEITHER ONE STANDING NOR
 /// CARRIED. The tenth word asked the density by a number (2026-12-07:
 /// "density still is to low, avarage should be visible 3+- birds on
