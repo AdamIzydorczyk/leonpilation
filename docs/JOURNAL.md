@@ -10,6 +10,16 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the sixty-first word's half at the controls, closed at the controls
+
+The same stage as the entry below. Asked to play it after the arena was put
+back onto its record's post, the user confirmed at the controls — "Fixed —
+on-foot as asked": the boss stage now reads as fought on foot for its whole
+length, walk, strike and throw, with no stray hop or look. Roadmap Pass
+XVII's human half closes with that word, its text kept as written; the ran-
+01 ride recipe's window-open list loses "the lion not hopping on that
+ground", which moves into the level's felt-and-confirmed description.
+
 ## 2026-12-10 — the arena is asked at the record's post: the stage holds while its bird is in the air
 
 The word, verbatim: "jumping, and looking up still works during boss
