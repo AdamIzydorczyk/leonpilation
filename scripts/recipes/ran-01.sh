@@ -192,16 +192,20 @@ log_routes=(
     # record's life and its record's answer again, so its death rows —
     # `gptak_ra_uj03`, `_uj014`, `_drugi04` — play on every pass
     # (`Creature::come_back_into_the_flock`, the eighteenth word). The first is
-    # met at x=512 — no sooner than a drawn wait and an entry flying
+    # met at x=596 — no sooner than a drawn wait and an entry flying
     # the slower speed at the ride's own pace put it there — and the last
-    # at x=11 977, nothing of the flock east
-    # of its own strip line x=12 250, 273 px west of it and 783 px west of
+    # at x=12 091, nothing of the flock east
+    # of its own strip line x=12 250, 159 px west of it and 669 px west of
     # the sky crown at (12 760,200) — a line flown at the top of the framed
     # sky passes above that crown, which is what the twenty-eighth word's
     # re-authored route does. Every FLOCK meet on this route now stands between
-    # y=155 and y=225 — the air the flock's lines are drawn in at these
-    # records is 164…230, which is the air this route's own keys fly (the
-    # word of 2026-12-10, at the anchor's arithmetic below). Nothing of
+    # y=65 and y=225: the air the flock's lines are drawn in at these
+    # records is the level's whole frame — y=40…360 for a foot line, the
+    # bird-free band measured in at both edges and each member's own art
+    # measured in at the top, which is what puts these members' highest
+    # lines at 64 and 66 (the word of 2026-12-10, at the anchor's
+    # arithmetic below), and this route's own
+    # keys fly its upper part. Nothing of
     # that flock is in the sky between there and the crown: the authored
     # strip outranks the view (`Creature::authored_bounds`, the user,
     # 2026-12-07: "after crown before stage with colorfoul lava birds
@@ -212,12 +216,12 @@ log_routes=(
     # plate carries this ride and the lion's feet stand on that plate —
     # then his own record raises him, and this route ends with that stage
     # running (see below).
-    # anchor's arithmetic: the balloon ends 77 of the flock on this route
-    # and 56 of those meetings are paid — 21 at the west members' authored 20
-    # and 35 at the east members' authored 15, both tiers now flying this
+    # anchor's arithmetic: the balloon ends 67 of the flock on this route
+    # and 51 of those meetings are paid — 22 at the members' authored 20
+    # and 29 at their authored 15, both tiers now flying this
     # sky since the twentieth word re-shared the flock's models over all
-    # its strips — 945 of this level's 2 400-point shell, and the volcano
-    # band's six burns below bring it to 1 143: the shell stands at 1 257
+    # its strips — 875 of this level's 2 400-point shell, and the volcano
+    # band's six burns below bring it to 1 073: the shell stands at 1 327
     # where the ride is held at the level's own ground, and nothing past
     # that line falls on the shell. The
     # two counts
@@ -229,7 +233,7 @@ log_routes=(
     # over and never died again — 10 ends against 77 pays on the record of
     # the day before. Now every meet asks its `AC_ENEMY → A_DEAD`, the
     # feather-burst rows of `gptak_ra_uj03`/`_uj014`/`_drugi04` are drawn,
-    # and its price is paid once. The 21 meets that end a bird and pay
+    # and its price is paid once. The 16 meets that end a bird and pay
     # nothing are met by a balloon whose grace window a nearer blow is still
     # holding — one window, one payment, the same law as a blow on foot. The
     # count moved again at the twenty-second word — 62 ended/43 paid before,
@@ -251,16 +255,29 @@ log_routes=(
     # level's ground band and set them in the air ABOVE their records' own
     # posts — and since this route flies the top of the sky, what it meets
     # goes UP with them (77/56: 21 west members at their 20, 35 east at
-    # their 15, every flock meet inside y=155…225). That is the shape the
+    # their 15, every flock meet inside y=155…225); and again at that same
+    # user's NEXT word, which asked the top of the level back for the flock
+    # and made the framed air the area with the records' line as its bend —
+    # the meets now run from y=65 down to y=225 (67/51: 22 at their 20,
+    # 29 at their 15). That is the shape the
     # word asked for, and it is read at the pictures, not at this route's
     # shell: over this route's own frames, a frame carrying the flock with NO
     # line the balloon could stand at went from 21 of 225 to 2 of 235, and
     # the flock's on-screen frames below y=300 — among the level's ground
     # pictures, where the word's "hide behind elements on first plane"
     # happens — from 18% to 1%. A ride flown low meets this flock far less
-    # than this route does, and that is the ask. The
+    # than this route does, and that is the ask. The same census was run
+    # again at the next word of the same day, the one that asked the top of
+    # the level back (a temporary line in the frame loop, the same keys: 350
+    # sampled frames, 241 of them carrying the flock): not ONE of those
+    # frames has the sky closed off, the frames carrying a bird below y=300
+    # stand at 2.3% where they stood at 2.0%, and the bodies moved up where
+    # that word asked them — foot lines above the roof line `ran.suf` hands
+    # the ride at, y<164, went from 9 of 501 on-view samples to 262 of 506,
+    # 79 of those above the line the level hangs its clouds at. The
     # density the tenth word asked for — 3+- on a picture — is what stands,
-    # measured again at the twentieth word's numbers; `config/levels.ron`
+    # measured again at the twentieth word's numbers and again there, 21% of
+    # the route's frames against 22%; `config/levels.ron`
     # states the shell. `u0.5` at the end
     # carries the ride to foot line 96 — the framed edge, since the
     # twenty-eighth word refused a level line holding the rider below the
@@ -767,16 +784,27 @@ log_routes=(
     # are drawn now, not fixed: the same sitting's ninth word (roadmap
     # Pass G) draws every pass's flight line within 300 px of the post
     # its record placed the bird at, so the east flock reaches every line
-    # the level has, the roof included — and this flight carries it, at
-    # five meets — three of the east members at their
-    # authored 15 and two at their authored 20 (the census, Pass E;
-    # both tiers fly every strip now, the twentieth word), 85
-    # of shell, plus the four eruption prices, arriving at the face with
-    # 2 183 of the 2 400 this level's balloon carries. Twice the drive's pace outruns the drawn stream, and
+    # the level has, the roof included, and both tiers fly every strip
+    # since the twentieth word (the census, Pass E, is what names the two
+    # prices). Five meets was this flight's number at that law — three of
+    # the east members at their authored 15 and two at their 20 — and the
+    # word of 2026-12-10 that closed the flock's lines into the air under
+    # the level's clouds took them all: this route's keys fly the TOP of
+    # the air, and a stream that may not be drawn there meets nothing on
+    # it. That recording met NO east bird at all; this paragraph was left
+    # stale at it, and the correction is made here, at the word that
+    # undid the closing. That word's NEXT word asked the top of the level
+    # back for the flock, and the meets are back: TWENTY-ONE of them,
+    # EIGHTEEN paid — nine of these members at their authored 20 and nine
+    # at their authored 15 — 315 of shell, and with the nine eruption
+    # prices and the stage's own 20 the shell stands at 1 768 at the
+    # level's far end, of the 2 400 this level's balloon carries. Every
+    # one of those meets stands between y=75 and y=118: only a line drawn
+    # at the top of the air can meet a balloon that flies there. Twice the drive's pace outruns the drawn stream, and
     # that is what the numbers moved by: the density law (the tenth word)
     # is unchanged and still measured on the highest line the level has —
     # the east strip's birds, the first met at
-    # x=16 377 and the last at x=27 202, near but no longer AT the strip's
+    # x=17 622 and the last at x=28 425, near but no longer AT the strip's
     # own end: at the boosted pace the ride
     # overtakes the last entered bird before its corner line, and the
     # stream's remainder pays at the strip edge only to a walker who stands
@@ -841,4 +869,4 @@ shot_routes=(
     # `dymy.des` are placements and placements are what that word drops.
     'ran-01-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the ride is brought to the place the level stood its own crown on in the middle of the volcanoes and set down there, the camera stops with it and follows the balloon from there, that crown stands in its level from the first frame and is the checkpoint it always was, the level's own bird rises off his rock only once the lion stands on that plate, flies his circle over it, drops his bodies, and as he flies himself out the level's own crown part stands at the middle of the view for a while and then goes, and the meet the fight was holding off then walks the lion back to his balloon; at the crown the level hangs past its volcanoes the level takes that balloon back and the sky runs at its pace; the level ends at its own far face. NOT yet window-verified for feel: the ride's own keys in that flight — the back key's 30 px of room against the level's pace, the forward key's named 90 px/s of boost above the drive and whether that is the right speed for this sky (roadmap Passes K and M), the SAME named 90 now paid to a held UP or DOWN key — twice the vertical rate, whether that is steerable inside a band of birds and whether the top of the framed sky is the right ceiling for this level's picture (roadmap Pass Y), and being held at BOTH ends of the plate while his stage runs — an arena, or a wall (roadmap Pass Y); the ride standing down at the crown the level stood on that plate, with the lion at it; the lion not hopping on that ground; and the whole ride flickering, for the length of the window a paid blow arms, when the shell pays — the eighteenth word turned that ask the second way — blinking on hit not works, after lion in baloon blinking for some reason in intervals i should only when get demage: the blink is the picture of a blow that PAID and nothing else lights it, so whether it reads as the hit rather than as noise at the controls is his half; and the same word's bird deaths — every bird the balloon meets coming down in its own feather-burst rows, on every pass; the bird's height at the flight line, his circle held over his own plate, the bodies landing on the arena's floor, and the part being paid while he is still flying himself out (roadmap Passes J and K, the crown read this way by Pass Y); the level's own crown standing at the middle of the screen with its restored part flashing once the stage ends — the same picture the crocodile's ending draws at the same size, 292×182 of a 640×360 view, and whether that is too big a thing to stand in this sky is the open half (roadmap Pass L), and now standing for 2.4 s and then going, whether that is long enough to read the part and short enough not to sit (roadmap Pass Z); the ride handed to the player's four keys at the crown the level hangs before its volcanoes and taken back at the crown it hangs past them, the sky's pace changing at both lines while he holds nothing, the view that follows him giving no ground back across that band, and whether the stop now reads early enough — before the first volcano, at that crown — which is what the thirty-eighth word asked (roadmap Passes Z, AA, BB and CC); and the same sky under his own keys now — whether ONE press and letting go reads as standing, on the axis he let go of and at the height he had climbed to, and whether backing to the picture's left edge inside that band feels like his sky staying his rather than the level's taking it back (the thirty-ninth word, roadmap Pass DD); and that same sky holding its health balloon between the erupting volcanoes — pressing DOWN to the balloon the level placed there, its shell being filled, and the ride carrying him on past it with nothing letting him go, then the ONE set-down of that sky still being the bird's plate and the stage running on foot only (the fortieth word, roadmap Pass EE); and the leaving of that balloon at his boss now — the balloon standing at the line its own level moors it at, its ladder drawn down to the plate, the lion on that plate at the chain's last row, and the whole of it run at 4.6 s of the level's 46 rows where their face value is 18.4 s: whether THAT length reads as a lion getting off his balloon and not as a wait, whether the level's own balloon art, which ends 27 px above the ground its own plate lays, reads as the level's drawing or as a step he still has to make, and whether a key put down in the middle of that ladder still takes him out of the ride as surely as the sixteenth word asked (the forty-first word, roadmap Pass FF); and now his way BACK to that balloon — the walk, the 4.6 s of the level's own inflation where its face value is 18.4 s, the balloon drawn standing at its mooring WITHOUT the ladder its sheet also carries, and the lion taken aboard at that line rather than at the foot of its picture: whether that reads as climbing aboard a moored balloon rather than as a wait with a missing ladder, whether the balloon now reads as parked in the air at all times, and whether a balloon moored over the level's own lava channel should pay that eruption — four burns of its authored 33 stand in the two chain-walking anchors (the forty-second word, roadmap Pass GG); and the orzel's hunt aimed at the balloon's line as it stood the frame he appeared at his corner, flown at that line to its end — whether that reads as an aim at the lion or as a hunt that ignores him (roadmap Pass Z); three of his kind and the flock on one picture, which is a number to be watched by eye; and the flock's new air — whether the birds now cross high enough that the lion can really sit under a rock of the first plane and let them pass over him, and whether a ride flown at the TOP of the sky now pays the flock more than it did (the word of 2026-12-10, roadmap Pass XV). What to DO with him beyond the stage stays open work: his authored time=50, the platform that falls when the lion leaves, and the egg his record carries (the bundle draws its two pictures, 45 sheets at load, and nothing asks him to throw it), roadmap Pass E"
+feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the ride is brought to the place the level stood its own crown on in the middle of the volcanoes and set down there, the camera stops with it and follows the balloon from there, that crown stands in its level from the first frame and is the checkpoint it always was, the level's own bird rises off his rock only once the lion stands on that plate, flies his circle over it, drops his bodies, and as he flies himself out the level's own crown part stands at the middle of the view for a while and then goes, and the meet the fight was holding off then walks the lion back to his balloon; at the crown the level hangs past its volcanoes the level takes that balloon back and the sky runs at its pace; the level ends at its own far face. NOT yet window-verified for feel: the ride's own keys in that flight — the back key's 30 px of room against the level's pace, the forward key's named 90 px/s of boost above the drive and whether that is the right speed for this sky (roadmap Passes K and M), the SAME named 90 now paid to a held UP or DOWN key — twice the vertical rate, whether that is steerable inside a band of birds and whether the top of the framed sky is the right ceiling for this level's picture (roadmap Pass Y), and being held at BOTH ends of the plate while his stage runs — an arena, or a wall (roadmap Pass Y); the ride standing down at the crown the level stood on that plate, with the lion at it; the lion not hopping on that ground; and the whole ride flickering, for the length of the window a paid blow arms, when the shell pays — the eighteenth word turned that ask the second way — blinking on hit not works, after lion in baloon blinking for some reason in intervals i should only when get demage: the blink is the picture of a blow that PAID and nothing else lights it, so whether it reads as the hit rather than as noise at the controls is his half; and the same word's bird deaths — every bird the balloon meets coming down in its own feather-burst rows, on every pass; the bird's height at the flight line, his circle held over his own plate, the bodies landing on the arena's floor, and the part being paid while he is still flying himself out (roadmap Passes J and K, the crown read this way by Pass Y); the level's own crown standing at the middle of the screen with its restored part flashing once the stage ends — the same picture the crocodile's ending draws at the same size, 292×182 of a 640×360 view, and whether that is too big a thing to stand in this sky is the open half (roadmap Pass L), and now standing for 2.4 s and then going, whether that is long enough to read the part and short enough not to sit (roadmap Pass Z); the ride handed to the player's four keys at the crown the level hangs before its volcanoes and taken back at the crown it hangs past them, the sky's pace changing at both lines while he holds nothing, the view that follows him giving no ground back across that band, and whether the stop now reads early enough — before the first volcano, at that crown — which is what the thirty-eighth word asked (roadmap Passes Z, AA, BB and CC); and the same sky under his own keys now — whether ONE press and letting go reads as standing, on the axis he let go of and at the height he had climbed to, and whether backing to the picture's left edge inside that band feels like his sky staying his rather than the level's taking it back (the thirty-ninth word, roadmap Pass DD); and that same sky holding its health balloon between the erupting volcanoes — pressing DOWN to the balloon the level placed there, its shell being filled, and the ride carrying him on past it with nothing letting him go, then the ONE set-down of that sky still being the bird's plate and the stage running on foot only (the fortieth word, roadmap Pass EE); and the leaving of that balloon at his boss now — the balloon standing at the line its own level moors it at, its ladder drawn down to the plate, the lion on that plate at the chain's last row, and the whole of it run at 4.6 s of the level's 46 rows where their face value is 18.4 s: whether THAT length reads as a lion getting off his balloon and not as a wait, whether the level's own balloon art, which ends 27 px above the ground its own plate lays, reads as the level's drawing or as a step he still has to make, and whether a key put down in the middle of that ladder still takes him out of the ride as surely as the sixteenth word asked (the forty-first word, roadmap Pass FF); and now his way BACK to that balloon — the walk, the 4.6 s of the level's own inflation where its face value is 18.4 s, the balloon drawn standing at its mooring WITHOUT the ladder its sheet also carries, and the lion taken aboard at that line rather than at the foot of its picture: whether that reads as climbing aboard a moored balloon rather than as a wait with a missing ladder, whether the balloon now reads as parked in the air at all times, and whether a balloon moored over the level's own lava channel should pay that eruption — four burns of its authored 33 stand in the two chain-walking anchors (the forty-second word, roadmap Pass GG); and the orzel's hunt aimed at the balloon's line as it stood the frame he appeared at his corner, flown at that line to its end — whether that reads as an aim at the lion or as a hunt that ignores him (roadmap Pass Z); three of his kind and the flock on one picture, which is a number to be watched by eye; and the flock's new air — whether birds drawn among and above the level's own clouds read as this level's picture and not as noise at the top of the frame, and whether the air below the line those records stand their members at is rare enough to read as the minor zone the word asked for (the word of 2026-12-10, roadmap Pass XVI). What to DO with him beyond the stage stays open work: his authored time=50, the platform that falls when the lion leaves, and the egg his record carries (the bundle draws its two pictures, 45 sheets at load, and nothing asks him to throw it), roadmap Pass E"

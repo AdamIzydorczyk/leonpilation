@@ -746,41 +746,49 @@ no west bird crosses the crown line, no east bird comes before the lava —
 only the skies are re-shared, never widened (pinned by
 `level_build::tests::the_flock_streams_every_model_over_every_strip_of_
 its_level`). (b) THE LEVEL'S SKY KEEPS A BIRD-FREE BAND AT ITS EDGES,
-MEASURED IN FROM WHICHEVER EDGE THE LEVEL ANSWERS:
+MEASURED IN AT BOTH OF THE WORLD'S OWN EDGES:
 flock_edge_buffer_px = 40, in `config/game.ron` like every named
 property — a drawn pass line, the flock's or the eagle's corner, is
 clamped so no whole body enters the top or bottom 40 px of the framed
-world. This was no imaginary overflow: read against the CANVAS at the
+world (`Creature::band_for_line` measures the top edge in by the band AND
+the member's own body, the bottom by the band alone, since a body stands
+above its own foot line). This was no imaginary overflow: read against the
+CANVAS at the
 time, the east `nowy` member's post footed at y=314 and the ninth word's
 ±150 spread put feet at 464, below the world's own 400; the ink reading
 of §A body is its ink, not its canvas re-numbers that post to y≈230, and
 what still breaks the frame is the area's UPPER half — 300 px above it
-reaches y=−70, clean out of the world — which is what this band and the
-level's own sky-line, asked in the next sentences, cap. THE TOP OF THAT FRAME IS THE LINE THE LEVEL
-AUTHORS AS ITS SKY-LINE where the level wrote one: `level_build::
-the_skyline_over` asks the same `sufity=` record the ride's roof asks
-(`Lion::hold_his_ride_under_the_sky`) across the strip the bird flies,
-and `level_build::actors` crowns that bird's band there — no line
-invented for a level that wrote none. At RAN.01 the two records the user
-pointed at are one number: `ran.suf` crowns the air at y=100 from x=20
-to 28 820, and the 184 clouds of `chmury.des` stand at y=80…100, an
-actor's art hanging with the foot of its ink on its body line
-(`present::art_anchor`), so the level's clouds ARE the top of its own
-air and no bird of its flock is ever drawn above them (the user,
-2026-12-10: "birds are not spawn above clouds"). Measured over two hundred
-drawn passes at RAN.01's own post (y=200, world 400): with the world's top as
-the crown, bodies rose to y=55 — into and past the wall at y=100; asked at the
-level's own line, no body rises above y=140, and the sky keeps 220 px of
-spread. On a drawn window of the level: 36 cloud pictures at y=50..87 and
-every bird's art from y=111 down.)
-CITED, NOT DROPPED: the twenty-eighth word's rider may still rise above
-that line — its own order says so, and the orzel's dive still aims at
-the balloon wherever the balloon stands; what this word bounds is where
-a pass is DRAWED from, not what the hunt may reach (pinned by
-`level_build::tests::the_line_the_flocks_sky_is_crowned_at_is_the_line_-
-the_levels_clouds_hang_at` and
-`creatures::tests::no_bird_of_the_flock_is_drawn_above_the_line_the_-
-levels_air_ends_at`). (c) BIRDS OF ONE STRIP DO NOT OVERLAP: a
+reaches y=−70, clean out of the world — which is what this band caps.
+THE TOP OF THAT FRAME IS THE WORLD'S OWN TOP EDGE, AND A LINE THE LEVEL
+AUTHORS BELOW IT BOUNDS THE RIDE'S ROOF AND NO FLIGHT. The word of
+2026-12-10 that pointed at this level's clouds read its sky-line record
+as the top of the flock's air: `level_build::the_skyline_over` asked the
+same `sufity=` record the ride's roof asks (`Lion::hold_his_ride_under_the_-
+sky`) across the strip the bird flies, and `level_build::actors` crowned
+that bird's band there — no line invented for a level that wrote none. At
+RAN.01 the two records that word pointed at are one number: `ran.suf`
+writes its line at y=100 from x=20 to 28 820, and the 184 clouds of
+`chmury.des` stand at y=80…100, an actor's art hanging with the foot of
+its ink on its body line (`present::art_anchor`), so that line IS the
+line the level hangs its clouds at. Measured at that reading over two
+hundred drawn passes at RAN.01's own post (y=200, world 400): with the
+world's top as the crown bodies rose to y=55, into and past the line at
+y=100; asked at the level's own line, no body rose above y=140, and on a
+drawn window of the level 36 cloud pictures stood at y=50..87 with every
+bird's art from y=111 down. THAT READING LASTED ONE WORD. Its next word
+marked this level's own picture and asked the top of it back
+("currently on top of level still birds not appears", §THE FLOCK'S AIR IS
+THE AIR, NOT THE GROUND), and the twenty-eighth word's ruling about the
+rider is the same order — "nothing this game frames, no bird and no
+rider, flies outside the band" — so a bird the rider may rise above is
+not a bird this frame holds out of. Both of the frame's edges are the
+world's own. (Pinned by `level_build::tests::the_line_the_flocks_sky_is_-
+crowned_at_is_the_line_the_levels_clouds_hang_at`, which pins the RECORD —
+that line, that it is its own clouds' foot line, that a level which wrote
+none is given none — and by `creatures::tests::no_bird_of_the_flock_is_-
+drawn_above_the_line_the_levels_air_ends_at`, which pins the frame and
+that the top of the level is actually flown.) (c) BIRDS OF ONE STRIP DO
+NOT OVERLAP: a
 pass is not drawn while its entry edge stands within the two bodies plus
 24 px of air (`FLOCK_ENTRY_CLEAR_PX`, the shape asked, not a number the
 word gave) of a bird of that strip already on the wing; one shared speed
@@ -803,50 +811,91 @@ birds to not make situations where there are not avoidable (not to dense
 to cannot avoid them), i suggest to spawn less amount of them on the
 bottom to give more possiblity hide behind elements on first plane", the
 user, 2026-12-10, on this sky). THE AREA A PASS
-DRAWS ITS LINE IN STANDS ABOVE THE LINE ITS RECORD PLACED THE BIRD AT.
-The ninth word's `flock_line_spread` measured that area from the authored
-line both ways, ±150 px; its lower half reaches into the level's ground.
-Measured on RAN.01's own opening ride (its accepted `ran-01-sky` keys at
-the harness's own `--seed 0`, 2026-12-10): the band the stream asked was
-`164..360` — the world's own floor less the twentieth word's band — and
-13 of its 79 drawn lines stood at y≥300, below the line the level hangs
-its own balloons at (y=252) and at or below the plate `ran.blk` lays at
-y=339; 18% of the flock's on-screen frames were down there. THE WORD'S
-FLOOR IS THE LEVEL'S OWN NUMBER, not one this engine picks: `ptaki.des`
-stands all five members at the post y=200, and seated as `level_build::
-actors` seats them — their rest art's INK body (`present::frame_body`)
-through `creatures::spawn_pos` — their foot lines land at y=228…230.
-That line is now the bottom of the draw, and the area runs `flock_line_-
-spread` up from it, capped by the level's crown exactly as before
-(pinned on the shipped bundle by `creatures::tests::the_shipped_flock_-
-is_floored_by_its_own_record_and_crowned_by_its_levels_air`). Over the
-same route afterwards, no drawn line stands below y=215 and 76% of the
-flock's on-screen frames are above y=200; the 1% still at y≥300 are the
-orzel's hunts, which open at the picture's BOTTOM corner by the
-twenty-fifth word's own order and are a hunt, not a spawn — that word
-stands unchanged.
+DRAWS ITS LINE IN IS THE LEVEL'S WHOLE FRAMED AIR, AND THE LINE ITS
+RECORD PLACED THE BIRD AT IS WHERE THE SHAPE OF THE DRAW BENDS, NOT
+WHERE THE FLOOR IS. The ninth word's `flock_line_spread` measured that
+area from the authored line both ways, ±150 px; its lower half reaches
+into the level's ground. Measured on RAN.01's own opening ride (its
+accepted `ran-01-sky` keys at the harness's own `--seed 0`, 2026-12-10):
+the band the stream asked was `164..360` — the world's own floor less the
+twentieth word's band — and 13 of its 79 drawn lines stood at y≥300,
+below the line the level hangs its own balloons at (y=252) and at or
+below the plate `ran.blk` lays at y=339; 18% of the flock's on-screen
+frames were down there. THE FIRST ANSWER THAT DAY SET THE FLOOR FROM THE
+RECORD: `ptaki.des` stands all five members at the post y=200, and seated
+as `level_build::actors` seats them — their rest art's INK body
+(`present::frame_body`) through `creatures::spawn_pos` — their foot lines
+land at y=228…230. That line became the bottom of the draw and the level's
+own sky-line its crown (the paragraph above). Measured over the same route
+after that: no drawn line stood below y=215 and 76% of the flock's
+on-screen frames stood above y=200. ITS NEXT WORD REFUSED THE CROWN, in
+the level's own picture: it marked a zone running from the top edge of the
+view down past the middle of the level and a second zone below it — "red
+line shows hight of major spawn zone (not precise place, only for showing
+scale), blue line showing minor spawn zone, where also should appears
+birds but rare, currently on top of level still birds not appears". Read
+against the level's geometry that marking IS this engine's frame: the
+marked window carries the level's whole 400 px height, and its two bands
+map to world y≈1…213 and y≈215…357 — the first is everything above the
+line those five records stand their members at, the second everything
+from there down to the bird-free band. So the frame is the world's own,
+top to bottom, with the twentieth word's band measured in at either edge
+and a whole body measured in at the top (`Creature::band_for_line`), and
+nothing else is added. `flock_line_spread` keeps its ninth word's meaning
+as the OUTER bound on how far above its post a member may be drawn: at
+RAN.01 that bound never binds, because the air this level leaves above
+its birds' own line is 166 px, inside it; a taller level re-reads it at
+its own acceptance. (Pinned on the shipped bundle by
+`creatures::tests::the_shipped_flock_is_floored_by_its_own_record_and_-
+crowned_by_its_levels_air`, and the load NAMES the air it framed at
+`RUST_LOG=info` — the members' posts, the lines a pass may stand between,
+and the authored ceiling that bounds no flight — so these numbers are
+read from an anchor log and not from a temporary probe again.)
 
 AND THE LOW AIR IS ASKED TWICE FOR THE HIGHER LINE: a pass draws its
 line from two numbers of the run's own stream and keeps the higher, so
 the low third of the area takes a ninth of the passes it used to take and
 the high third more than half. No number is added by this law — the
-area's width, the count, the waits and the crown stay the ninth and
+area's width, the count, the waits and the frame stay the ninth and
 tenth words' and the records'; what moved is the SHAPE of the draw over
 that area, which is what the word asked for ("tune distribution… less
-amount of them on the bottom"). WHAT IT IS FOR is the word's middle
+amount of them on the bottom"), and the shape the next word marked is the
+same mechanism over the wider frame: at RAN.01's records the framed band
+a line is drawn over stands 64…360 for the shortest member and 66…360
+for the tallest, and the members' own line at y=230 is 166 px below its
+top — so the air below it is (130/296)² ≈ 19% of the draw and the air
+above it the rest, with no weight added for either zone. WHAT IT IS FOR
+is the word's middle
 clause, and it is measured as that clause asks: for every frame of that
 route on which the flock is on the picture, is there a foot line in the
 ride's own playable range (156…416, §The balloon ride) where the
 balloon's 100 px flying box meets no bird on that picture? Before: 21 of
 225 such frames had none, and where one existed the free band was 112 px
-at the median. After: 2 of 235, median 120 px. The count the tenth word
+at the median. After the first word: 2 of 235, median 120 px. Measured
+again at the wider frame, the same keys and the same census: 1 of 241,
+median 144 px — the top of the air is not where the ride is flown, and
+opening it moved the flock out of the player's air again. The count the tenth word
 gave is untouched — the same frames carry 0…4 birds before and 0…5 after,
 and the density pins at `a_strip_of_the_flock_keeps_the_picture_it_-
 crosses_busy` stand at their numbers — and the twentieth word's entry
 clear stands too. The answer to "cannot avoid them" was not fewer birds;
 it was birds out of the player's air. (Pinned by `creatures::tests::the_-
 flock_draws_each_pass_a_line_over_a_larger_area`, which measures the
-shape over two hundred draws and refuses any line below the record's own.)
+shape over two hundred draws, refuses any line outside the level's frame,
+and refuses a closed-off minor zone.)
+
+AT THE PICTURES, THE TOP OF THE LEVEL IS FLOWN AND THE GROUND BAND IS
+NOT. The same census over the accepted `ran-01-sky` keys, 350 sampled
+frames of which 241 carry the flock, 506 on-view bird-samples: 16% stand
+above the line `ran.suf` writes and its clouds hang at (y<100), 36% in
+the air between that line and the frame's top band, 31% in the air
+between there and the records' own line, 16% below that line and 2% in
+the ground band at y≥300 — where the word's "hide behind elements on
+first plane" happens. Before this frame, that last band held 1% and
+NOTHING stood above the clouds' line, which is the picture the word was
+written on. The orzel's hunts still open at the picture's BOTTOM corner
+by the twenty-fifth word's own order; they are a hunt, not a spawn, and
+that word stands unchanged.
 
 THE STREAM'S BODIES ARE IN THE PICTURE OR THE COUNT IS A LIE ("baloon not
 touching flying bird but demage was counted", 2026-12-08, the nineteenth

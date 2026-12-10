@@ -98,22 +98,27 @@ pub(crate) fn the_air_the_level_authors(manifest: &Manifest) -> Option<[i32; 2]>
     Some([left, right])
 }
 
-/// THE SKY-LINE OVER A SPAN: the line a bird's sky is crowned at, read
-/// from the same `sufity=` record the ride's roof asks
-/// (`lion::hold_his_ride_under_the_sky`, the twenty-eighth word). Asked
-/// across the strip the bird flies, and the LOWEST of the spans covering
-/// it, because a bird under two ceilings is under the lower one. `None`
-/// is a level that wrote no line over that span — no line invented.
+/// THE CEILING LINE THE LEVEL AUTHORS, over a span — read from the same
+/// `sufity=` record the ride's roof is built from
+/// (`combat::the_levels_ceiling_lines`, and `lion::hold_his_ride_under_the_-
+/// sky` is what obeys it), and the LOWEST of the spans covering that
+/// strip, because a rider under two ceilings is under the lower one.
+/// `None` is a level that wrote no line over that span — no line invented.
 ///
-/// This is the line RAN.01 hangs its clouds AT: `ran.suf` writes one
-/// span at y=100 from x=20 to 28 820, and its 184 cloud placements stand
-/// at y=80…100 — an actor's art stands with the foot of its ink on its
-/// body line (`present::art_anchor`), so the lowest cloud picture ends
-/// at y=100, the level's own sky-line, to the pixel. That is why the
-/// flock's band is asked here and not measured off the clouds: the level
-/// wrote the number, and the record that says where the air ends is the
-/// one the ride already obeys (the user, 2026-12-10: "birds are not
-/// spawn above clouds").
+/// This is the line RAN.01 hangs its clouds AT: `ran.suf` writes one span
+/// at y=100 from x=20 to 28 820, and its 184 cloud placements stand at
+/// y=80…100 — an actor's art stands with the foot of its ink on its body
+/// line (`present::art_anchor`), so the lowest cloud picture ends at
+/// y=100, the level's own sky-line, to the pixel. WHAT IT BOUNDS IS ONLY
+/// THE RIDE'S ROOF, AND NOT EVEN THERE WHEN THE LEVEL'S LINE STANDS BELOW
+/// THE BIRD-FREE BAND: the twenty-eighth word refused a painted line
+/// holding the rider below the sky the level's own birds fly, and the
+/// word of 2026-12-10 that asked the top of the picture back for the
+/// flock gave the birds the same air (see `FLOCK_EDGE_BUFFER_PX`; the
+/// same day's earlier word, "birds are not spawn above clouds", is cited
+/// there as the reading this replaced). Asked only by the load's own
+/// census line, so that the number the level wrote is the number the
+/// engine names.
 pub(crate) fn the_skyline_over(manifest: &Manifest, strip: (f32, f32)) -> Option<f32> {
     manifest
         .ceilings
@@ -233,10 +238,45 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
     // puts a whole body outside it less the bird-free edge band
     // (`creatures::FLOCK_EDGE_BUFFER_PX`, the twentieth word: "there
     // should be some buffer on bottom and on top of level without birds
-    // 40px"). The bottom of that frame is the world's floor; its top is
-    // the level's own sky-line where the level wrote one, asked per bird
-    // below (`the_skyline_over`).
+    // 40px"). BOTH of that frame's edges are the world's own; a line the
+    // level authored below its top edge bounds the ride's roof and no
+    // flight (`lion::hold_his_ride_under_the_sky`, the twenty-eighth
+    // word, and the word of 2026-12-10 that asked the top of the air back
+    // for the flock). `Creature::band_for_line` measures that band in at
+    // whichever edge a line is asked near — the band AND a whole body at
+    // the top, the band alone at the bottom, since a body stands above
+    // its own foot line.
     let world = (0.0, level.manifest.level.world_size.height.max(1) as f32);
+    // AND THE AIR IS NAMED IN THE LOG, at the load, for every flock this
+    // level generates: where its members' own records stand them, the
+    // lines a pass may be drawn between once that framing is measured in,
+    // and which line the level authored that bounds no flight. Every word
+    // about this flock since has begun by asking these numbers, and twice
+    // they had to be measured with a temporary probe to answer one
+    // (2026-12-10, roadmap Passes XV and XVI). A fact the level states,
+    // in the record's own words.
+    for (kind, (members, _)) in &flock_of_kind {
+        let mut posts = members.iter().map(|member| level.manifest.objects[*member].pos.top).collect::<Vec<_>>();
+        posts.sort_unstable();
+        posts.dedup();
+        log::info!(
+            "the level's flock of {} stands its {} members at {}; its passes are drawn in the level's own frame — \
+             a foot line between y={:.0} and y={:.0}, the bird-free band of {} px measured in at both edges and \
+             each member's own body measured in at the top",
+            kind.to_ascii_lowercase(),
+            members.len(),
+            posts.iter().map(|top| format!("y={top}")).collect::<Vec<_>>().join(" and "),
+            world.0 + props.flock_edge_buffer_px,
+            world.1 - props.flock_edge_buffer_px,
+            props.flock_edge_buffer_px as i32,
+        );
+        if let Some(line) = the_skyline_over(&level.manifest, (world.0, level.manifest.level.world_size.width as f32)) {
+            log::info!(
+                "the level's own ceiling line stands at y={line:.0}: it is the roof the ride is handed, and it \
+                 bounds no flight of the flock",
+            );
+        }
+    }
     level
         .manifest
         .objects
@@ -265,33 +305,29 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
             let mut animals = vec![animal];
             if animals[0].is_a_generated_flock_bird() {
                 let own = object.bounds.map(|[from, to]| (from as f32, to as f32));
-                // THE FLOCK'S SKY IS CROWNED WHERE THE LEVEL SAYS ITS AIR
-                // ENDS. The band's top is the level's own `sufity=` line
-                // over the strip the bird flies, not the top of the world
-                // (`the_skyline_over` — the same record the ride's roof
-                // asks, `lion::hold_his_ride_under_the_sky`). At RAN.01
-                // that is y=100: `ran.suf` writes one span at y=100 across
-                // the world, and the level's 184 cloud pictures stand at
-                // y=80…100, an actor's art hanging with the foot of its ink
-                // on its body line (`present::art_anchor`), so the lowest
-                // cloud picture ends exactly on the level's own sky-line.
-                // Its clouds are the top of this level's air, and no bird
-                // of its flock is drawn above them (the user, 2026-12-10:
-                // "birds are not spawn above clouds"). A level that wrote
-                // no line over this span keeps the top of its world, and
-                // the bird-free edge band of the twentieth word is measured
-                // in from whichever top this answers: one rule, the sky's
-                // frame, at both of its edges (`Creature::band_for_line`).
-                let sky_top = |strip: (f32, f32)| {
-                    let span = if strip.1 > strip.0 {
-                        strip
-                    } else {
-                        // No strip authored: ask at the bird's own post.
-                        (object.pos.left as f32, object.pos.left as f32)
-                    };
-                    the_skyline_over(&level.manifest, span).unwrap_or(world.0).max(world.0)
-                };
-                animals[0].fly_within_the_levels_sky(sky_top(own.unwrap_or((0.0, 0.0))), world.1);
+                // THE FLOCK'S AIR IS THE LEVEL'S WHOLE FRAMED AIR: the
+                // world's own top and floor, the bird-free edge band of
+                // the twentieth word measured in from BOTH of them
+                // (`Creature::band_for_line`). CITED, NOT DROPPED: the
+                // same day's earlier word read the top as the level's
+                // `sufity=` line — `ran.suf` crowns RAN.01 at y=100 and
+                // its 184 cloud pictures stand at y=80…100 — "birds are
+                // not spawn above clouds" (2026-12-10, roadmap Pass XIII).
+                // The same user's next word refused that ceiling for the
+                // flock and asked for the top of the picture to be flown:
+                // its own marked-up window put the major spawn zone from
+                // the top edge down past the middle of the level and left
+                // the air below the birds' own line as a minor one (the
+                // user, 2026-12-10: "currently on top of level still birds
+                // not appears"). That is the twenty-eighth word's reading
+                // again, which this engine already gave the rider: a
+                // painted ceiling line above the edge band is moot, "no
+                // bird and no rider flies outside the band"
+                // (`lion::hold_his_ride_under_the_sky`). `ran.suf` stays
+                // in the records the ride is handed and stays paint; what
+                // it bounds here is nothing, and a rider who flies at the
+                // top of this sky is no longer flying above his own flock.
+                animals[0].fly_within_the_levels_sky(world.0, world.1);
                 let (members, index) = flock_of_kind.get(&object.kind).map_or((1, 0), |(list, _)| {
                     (list.len().max(1), list.iter().position(|m| *m == object_index).unwrap_or(0))
                 });
@@ -306,10 +342,10 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
                 let body = present::frame_body(frame);
                 let fly = |object_index, object: &_, body: (i32, i32), props, air, strip: (f32, f32)| {
                     let mut copy = Creature::from_placed(object_index, object, body, props, air)?;
-                    // …and this copy's sky is crowned by the line over the
-                    // strip it is being sent to fly, not the one over its
-                    // own post.
-                    copy.fly_within_the_levels_sky(sky_top(strip), world.1);
+                    // …and the same framed air, asked the same way: the
+                    // sky a copy is sent to fly is never a taller one and
+                    // never a shorter one than the level's own.
+                    copy.fly_within_the_levels_sky(world.0, world.1);
                     if Some(strip) != own {
                         // This copy carries its member over ANOTHER of the
                         // flock's strips — a different sky, never a wider one.
@@ -1036,17 +1072,24 @@ mod tests {
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
-    /// THE SKY-LINE IS THE LINE THE LEVEL HANGS ITS CLOUDS AT (the user,
-    /// 2026-12-10: "birds are not spawn above clouds"). Read off the
-    /// shipped bundle: `ran.suf` is one span at y=100 from x=20 to 28 820,
-    /// and the 184 cloud placements of `chmury.des` stand at y=80…100.
-    /// An actor's art hangs with the foot of its ink on its body line
+    /// THE SKY-LINE IS THE LINE THE LEVEL HANGS ITS CLOUDS AT — a number
+    /// the level wrote, whatever it is asked of. Read off the shipped
+    /// bundle: `ran.suf` is one span at y=100 from x=20 to 28 820, and the
+    /// 184 cloud placements of `chmury.des` stand at y=80…100. An actor's
+    /// art hangs with the foot of its ink on its body line
     /// (`present::art_anchor` is the ink's foot-centre), so the lowest
-    /// cloud picture the level draws ends at its own placement line — y=100
-    /// — and the level's sky-line and its cloud wall are one number. The
-    /// flock's band is asked of the ceiling record, not of the clouds: the
-    /// record that says where the air ends is the one the ride's roof
-    /// already obeys (`lion::hold_his_ride_under_the_sky`).
+    /// cloud picture the level draws ends at its own placement line —
+    /// y=100 — and the level's sky-line and its cloud wall are one number.
+    /// This name is the reading of 2026-12-10 ("birds are not spawn above
+    /// clouds", roadmap Pass XIII), which crowned the flock's band there.
+    /// The same user's next word refused that ceiling for the flock —
+    /// "currently on top of level still birds not appears" — and the band
+    /// is now framed by the world, not by this line (`FLOCK_EDGE_BUFFER_PX`
+    /// cites both words and the twenty-eighth word's reading this agrees
+    /// with). What stays pinned here is the record: the line the level
+    /// authors, that it is the same number as its clouds' own foot line,
+    /// that the ride is the flight it is handed to, and that a level which
+    /// wrote no line gets none invented.
     #[test]
     fn the_line_the_flocks_sky_is_crowned_at_is_the_line_the_levels_clouds_hang_at() {
         let manifest = ran_01();

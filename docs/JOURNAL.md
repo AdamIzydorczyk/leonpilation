@@ -10,6 +10,80 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the flock's air is the level's whole frame: its record's line is where the draw bends, not the floor
+
+The word, verbatim, sent with the level's own window marked up in red and
+blue: "red line shows hight of major spawn zone (not precise place, only
+for showing scale), blue line showing minor spawn zone, where also should
+appears birds but rare, currently on top of level still birds not
+appears".
+
+THE MARKING IS THE FRAME, NOT A NEW AREA. The window is RAN.01's own and
+carries the level's whole 400 px of height, resampled at 5.125 device px
+per world px — read twice, from the 4- and 5-px colour blocks the
+resampling leaves and from a `bal_balonik1` picture 23 px wide in the
+file against the 121 px the level's art is. Its two bands map to world
+y≈1…213 and y≈215…357: everything above the line `ptaki.des`'s five
+members stand at, and everything from there down to the twentieth word's
+bird-free band. The user had drawn this engine's own frame and asked for
+a bend across it.
+
+THE LAW, AND WHAT IT SUPERSEDES. A pass draws its line across the
+level's framed air — world top to world floor, `FLOCK_EDGE_BUFFER_PX`
+measured in at both edges and the member's own body at the top — and the
+line its record placed it at is where the SHAPE of the draw bends, not
+where the floor is. The earlier entry of this same day made that record's
+line the floor; the mechanism that answered it (the low line asked twice
+of the run's own stream, keeping the higher) is untouched and is what
+produces the two zones, with no number added: at these records the
+framed band is 296 px tall and the record's line stands 166 px below its
+top, so the air below that line is (130/296)² ≈ 19% of the draws. Pass
+XIII's crown at the line the level's clouds hang at is superseded and
+cited: `ran.suf`'s y=100 stays a record — the roof the ride is handed —
+and bounds no flight, which is also what the twenty-eighth word already
+said about the rider ("nothing this game frames, no bird and no rider,
+flies outside the band"): the rider at the top of the sky was flying
+above his own flock. `flock_line_spread` keeps the ninth word's number as
+the OUTER bound above a member's post; at RAN.01 it never binds.
+
+MEASURED AT THE ACCEPTED ROUTES' OWN KEYS, `--seed 0`, with a temporary
+census line (the numbers are now also named by the load itself at
+`RUST_LOG=info`, which is what the next such word will read instead).
+Drawn lines: `164..360` asked and 69…215 drawn, nothing above the
+clouds' line → `64..360`/`66..360` asked and 65…327 drawn, 19% of the
+draws above it. The flock's on-view bodies: 0 above y=100 → 16%; 9 of
+501 above the ride's own roof line → 262 of 506; the air below the
+records' line 5% → 17%; the ground band at y≥300 1% → 2%, and that band
+is where the word of this same day asked for room to hide, so the
+minority was checked against it, not waved away. The avoidability of that
+word's middle clause: frames carrying the flock with no foot line clear
+of every bird, 2 of 235 → 1 of 241, free band median 120 px → 144 px.
+The tenth word's density: 3+ bodies on 22.0% of those frames → 20.9%.
+
+THE ROUTES MOVED, AND ONE OF THEM HAD BEEN SILENT. `ran-01-sky`: 77
+ends/56 paid → 67/51, its meets now running y=65…225 instead of
+y=155…225. `ran-01-ride-edge` flies the top of the air, and at the last
+recording it met NO east bird at all — the closed crown had taken the
+level's whole eastern strip off that route — while its recipe paragraph
+went on citing five meets and an arithmetic that no log had carried for
+two recordings; the re-recorded anchor meets 21, pays 18, and its prose
+now matches it. That stale paragraph is the cost of accepting a route
+whose log nobody read, and it is corrected here rather than quietly.
+
+Pinned by the three flock pins named in Pass XVI, with the shipped-bundle
+test reading every edge off RAN.01's own records, and by
+`level_build::tests::the_line_the_flocks_sky_is_crowned_at_is_the_line_-
+the_levels_clouds_hang_at`, whose NAME is Pass XIII's reading and whose
+ask is now the record: the line, that it is its clouds' own foot line,
+that it is not the frame's top, and that a level which wrote none is
+given none. The law is docs/engine-conventions.md §THE FLOCK'S AIR IS THE
+AIR, NOT THE GROUND and the (b) of §THE FLOCK IS AN OBSTACLE STREAM;
+roadmap Pass XVI. Whether birds at the very top of the picture read right
+next to the clouds, and whether the minor zone is rare enough at the
+controls, is the human's half, at `cargo run -q -p ll_game -- --level
+ran-01`. SEPARATELY, NOT FIXED HERE: playing this level names its window
+"ZARIA.01 (WIP)" — the title does not follow the level being played.
+
 ## 2026-12-10 — the flock's air is the air, not the ground: a pass draws its line above the line its record placed it at
 
 The word, verbatim: "birds shouldnt spawn on the bottom of level, and

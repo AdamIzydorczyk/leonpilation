@@ -1322,14 +1322,20 @@ fn the_flock_streams_in_from_the_right_edge_after_drawn_waits() {
 /// 416) — and no two birds of one placement draw the same line, any more
 /// than they draw the same wait.
 ///
-/// AND THE AREA IS THE AIR, NOT THE GROUND (the same user, 2026-12-10,
-/// on this sky: "birds shouldnt spawn on the bottom of
-/// level, and should spawn at the top… spawn less amount of them on the
-/// bottom"). The area stands ABOVE the line the record drew, and the
-/// line the low part of that air is asked twice for the higher of the
-/// two answers: over the draws below, no line sits below the record's
-/// own, the lines still cover the air, and the bottom third of it takes
-/// far fewer of them than the top third does.
+/// AND THE AREA IS THE LEVEL'S AIR, WITH THE RECORD'S LINE AS ITS BEND
+/// (the same user, 2026-12-10, on this sky: "birds shouldnt spawn on the
+/// bottom of level, and should spawn at the top… spawn less amount of them
+/// on the bottom", and its next word, marking the level's own picture: a
+/// major zone from the top edge of the view down past its middle and a
+/// minor one below, "where also should appears birds but rare"). The
+/// framed air is the level's world with the bird-free band measured in
+/// from either edge; the line's low part is asked twice for the higher of
+/// the two answers, so the air above the record's line takes the majority
+/// of the passes and the air below it a real minority. Over the draws
+/// below: no line leaves the frame, none sits further above the record's
+/// line than the spread, the lines still cover the air, the bottom third
+/// of the frame takes far fewer of them than the top third, and the top
+/// of the level is reached.
 #[test]
 fn the_flock_draws_each_pass_a_line_over_a_larger_area() {
     let object = generator_bird();
@@ -1341,6 +1347,8 @@ fn the_flock_draws_each_pass_a_line_over_a_larger_area() {
         .collect::<Vec<_>>();
     for bird in &mut flock {
         bird.authored_bounds = None;
+        // A level's frame: RAN.01's own world, 400 px tall.
+        bird.fly_within_the_levels_sky(0.0, 400.0);
     }
     let props = Tunables::default();
     let mut draw = creatures::FlockDraw::new(Some(0));
@@ -1352,16 +1360,22 @@ fn the_flock_draws_each_pass_a_line_over_a_larger_area() {
         &props,
         &mut draw,
     );
-    // EVERY line inside the air above the authored height — the area is
-    // measured from the record's own post, never below it and never
-    // further above it than the spread the ninth word named.
-    let (area_top, area_floor) = (flock[0].spawn.1 - props.flock_line_spread, flock[0].spawn.1);
+    // EVERY line inside the air the level frames — and no further above
+    // the record's own height than the spread the ninth word named. At
+    // these records the frame is the bound, not the spread: 160 px of air
+    // above the line, 129 below it.
+    let framed = flock[0].band_for_line(props.flock_edge_buffer_px);
+    let (area_top, area_floor) = framed;
     for bird in &flock {
         assert!(
             (area_top..=area_floor).contains(&bird.foot_line),
-            "a flight line drawn outside the air above its authored height: {} vs {}",
+            "a flight line drawn outside the air the level frames: {} vs {area_top}..{area_floor}",
             bird.foot_line,
-            bird.spawn.1
+        );
+        assert!(
+            bird.foot_line >= bird.spawn.1 - props.flock_line_spread,
+            "a flight line drawn further above its record than the ninth word's spread: {}",
+            bird.foot_line,
         );
     }
     // NO SHARED LINE: the five birds of one placement each drew their
@@ -1376,53 +1390,69 @@ fn the_flock_draws_each_pass_a_line_over_a_larger_area() {
     assert!(spread > 100.0, "the placement crosses more than a line: {spread} px of sky");
 
     // AND THE SHAPE OF THE DRAW: asked over two hundred passes, the low
-    // third of the air is flown far less than the high third, and
-    // nothing is ever flown below the record's own line. (The numbers
-    // are measured here, not stated in the code: this is the whole of
-    // what that word asked for and the whole of what it
+    // third of the framed air is flown far less than its high third, the
+    // air below the record's line is a real minority of the passes and
+    // not a closed-off one, and nothing is ever flown out of the frame.
+    // (The numbers are measured here, not stated in the code: this is the
+    // whole of what those words asked for and the whole of what they
     // forbade.)
     let mut low = 0;
     let mut high = 0;
+    let mut below_the_record = 0;
     let mut worst = f32::MIN;
+    let mut best = f32::MAX;
     let mut bird = Creature::from_placed(0, &object, FRAME, props, None).expect("the generator bird is an actor");
     bird.authored_bounds = None;
+    bird.fly_within_the_levels_sky(0.0, 400.0);
     for _ in 0..200 {
         creatures::draw_the_next_pass(&mut bird, &props, &mut draw);
         let line = bird.flock_line;
         worst = worst.max(line);
-        if line > area_floor - props.flock_line_spread / 3.0 {
+        best = best.min(line);
+        if line > area_floor - (area_floor - area_top) / 3.0 {
             low += 1;
         }
-        if line < area_top + props.flock_line_spread / 3.0 {
+        if line < area_top + (area_floor - area_top) / 3.0 {
             high += 1;
         }
+        if line >= bird.spawn.1 {
+            below_the_record += 1;
+        }
     }
-    assert!(
-        worst <= area_floor,
-        "a line drawn below the height its record placed the bird at: {worst} vs {}",
-        area_floor
-    );
+    assert!(worst <= area_floor && best >= area_top, "a line flown out of the level's frame: {best}..{worst}");
     assert!(
         low * 3 < high,
-        "the bottom of the air is not thinned: {low} lines in its low third against {high} in its high third"
+        "the bottom of the air is not thinned: {low} lines in its low third against {high} in its high third",
+    );
+    assert!(below_the_record > 0, "the minor zone, the air below the record's line, was closed off");
+    assert!(
+        below_the_record * 3 < 200 - below_the_record,
+        "the air below the record's line is not a minority: {below_the_record} of 200 passes",
     );
 }
 
-/// THE SKY ENDS WHERE THE LEVEL SAYS IT ENDS (the user, 2026-12-10:
-/// "birds are not spawn above clouds"). RAN.01 writes both halves of
-/// that line in its own records: `ran.suf` crowns the air at y=100 across
-/// the whole world, and its 184 cloud pictures stand at y=80…100 — an
-/// actor's art hangs with the foot of its ink on its body line
-/// (`present::art_anchor`), so the lowest cloud the level draws ends at
-/// y=100, the same number, to the pixel. `level_build::the_skyline_over`
-/// reads that line and `level_build::actors` crowns the flock's band with
-/// it; this pin asks what a band crowned there DRAWS, over sixty passes:
-/// no part of any bird, ever, above the line the clouds hang at, none
-/// below the line the record placed its bird at, and still a sky to fly
-/// in between them — not one clamped line.
+/// THE SKY IS FRAMED WHERE THE LEVEL'S WORLD IS. RAN.01 writes a frame
+/// and a line inside it: its world is 400 px tall, and `ran.suf` writes a
+/// ceiling at y=100 across it — the level's 184 cloud pictures stand at
+/// y=80…100, an actor's art hanging with the foot of its ink on its body
+/// line (`present::art_anchor`), so that line is where its clouds hang.
+/// The word of 2026-12-10 that pointed at those clouds read the line as
+/// the top of the flock's air ("birds are not spawn above clouds", roadmap
+/// Pass XIII); the same user's NEXT word refused it for the flock and
+/// asked the top of the level back, marking its own picture with a major
+/// spawn zone running from the top edge of the view down past the middle
+/// of the world (the user, 2026-12-10: "currently on top of level still
+/// birds not appears"). What bounds a flight is therefore the frame, with
+/// the twentieth word's bird-free band measured in from either edge — and
+/// the authored ceiling stays the roof the ride is handed
+/// (`lion::hold_his_ride_under_the_sky`), where it bounds nothing below
+/// that band either. Over sixty passes: no part of any bird above the
+/// framed top of the air, nothing below the framed floor, the top of the
+/// level actually flown — and no line clamped to one height.
 #[test]
 fn no_bird_of_the_flock_is_drawn_above_the_line_the_levels_air_ends_at() {
-    let wall = 100.0; // `ran.suf`'s line, which is also the level's lowest cloud
+    let (world_top, world_floor) = (0.0f32, 400.0f32); // RAN.01's own frame
+    let clouds = 100.0; // `ran.suf`'s line, which is also the level's lowest cloud
     let object = generator_bird();
     let props = Tunables::default();
     let mut flock = (0..5)
@@ -1430,71 +1460,93 @@ fn no_bird_of_the_flock_is_drawn_above_the_line_the_levels_air_ends_at() {
             let mut bird =
                 Creature::from_placed(rank, &object, FRAME, props, None).expect("the generator bird is an actor");
             bird.authored_bounds = None;
-            bird.fly_within_the_levels_sky(wall, 400.0);
+            bird.fly_within_the_levels_sky(world_top, world_floor);
             bird
         })
         .collect::<Vec<_>>();
     let mut draw = creatures::FlockDraw::new(Some(7));
     let mut lines: Vec<f32> = Vec::new();
+    let mut above_the_clouds = 0;
     for _ in 0..60 {
         for bird in &mut flock {
             creatures::draw_the_next_pass(bird, &props, &mut draw);
             lines.push(bird.flock_line);
-            // WHOLE-BODY: the bird's top edge, not only its feet, is under
-            // the wall — the same reading of a framed sky that
-            // `Creature::band_for_line` gives the level's own edges.
+            // WHOLE-BODY at both edges of the frame: the bird's top edge,
+            // not only its feet, inside the band — the same reading of a
+            // framed sky that `Creature::band_for_line` gives the level's
+            // own edges.
             assert!(
-                bird.flock_line - bird.top_off >= wall,
-                "a bird drawn above the clouds the level hangs: top at {:.0}, the wall is {wall}",
-                bird.flock_line - bird.top_off
+                bird.flock_line - bird.top_off >= world_top + props.flock_edge_buffer_px,
+                "a bird drawn past the top of the level's air: top at {:.0}, the frame is {}",
+                bird.flock_line - bird.top_off,
+                world_top + props.flock_edge_buffer_px,
             );
+            assert!(
+                bird.flock_line <= world_floor - props.flock_edge_buffer_px,
+                "a bird drawn past the bottom of the level's air: feet at {:.0}, the frame is {}",
+                bird.flock_line,
+                world_floor - props.flock_edge_buffer_px,
+            );
+            if bird.flock_line - bird.top_off < clouds {
+                above_the_clouds += 1;
+            }
         }
     }
-    assert!(
-        lines.iter().copied().fold(f32::MIN, f32::max) <= 400.0,
-        "and the floor of the sky is kept the same way: {}",
-        lines.iter().copied().fold(f32::MIN, f32::max)
-    );
+    // AND THE TOP OF THE LEVEL IS FLOWN, which is what the word asked
+    // for: over these passes some part of some bird stands above the line
+    // the level hangs its clouds at. The earlier word's ceiling is gone;
+    // the frame it was confused with is not.
+    assert!(above_the_clouds > 0, "no bird is ever drawn above the clouds the level hangs");
     let lowest = lines.iter().copied().fold(f32::MIN, f32::max);
     let highest = lines.iter().copied().fold(f32::MAX, f32::min);
-    // Between the wall the level's air ends at and the line the record
-    // placed its bird at there is this level's own air: 67 px at these
-    // records. What the pin asks is not a number — it is that the two
-    // lines are not the same line, that the sky has not been taken away
-    // to one clamped height.
+    // Between the framed top of the air and the line the record placed
+    // its bird at there is this level's own air: 160 px at these records.
+    // What the pin asks is not a number — it is that the two lines are
+    // not the same line, that the sky has not been taken away to one
+    // clamped height.
     assert!(
         lowest - highest >= FRAME.1 as f32,
-        "a sky the cloud wall has taken away: {} px between its lines",
-        lowest - highest
+        "a sky the frame has taken away: {} px between its lines",
+        lowest - highest,
     );
-    // AND NOTHING IS FLOWN BELOW THE LINE ITS RECORD DREW (the user,
-    // 2026-12-10: "birds shouldnt spawn on the bottom of level, and
-    // should spawn at the top"). This post's foot line is the floor of
-    // the draw; the 300 px the ninth word asked reaches up from it, not
-    // down into the world's 400.
+    // AND THE RECORD'S OWN LINE IS WHERE THE SHAPE BENDS: the air above
+    // it is the major zone the word marked, the air below it the minor
+    // one, so the passes above the line are the majority and those below
+    // it are few but real (the user, 2026-12-10: "less amount of them on
+    // the bottom" and, of the lower zone, "where also should appears
+    // birds but rare").
+    let record = flock[0].spawn.1;
+    let above = lines.iter().filter(|line| **line < record).count();
+    let below = lines.iter().filter(|line| **line >= record).count();
+    assert!(below > 0, "the air below the record's line was closed off: {}", record);
     assert!(
-        lowest <= flock[0].spawn.1,
-        "a flock line flown below the line its record placed the bird at: {lowest} vs {}",
-        flock[0].spawn.1
+        below * 3 < above,
+        "{below} of {} passes fly the air below the record's line: the minor zone is not a minority",
+        lines.len()
     );
 }
 
 /// THE AIR A SHIPPED LEVEL LEAVES ITS FLOCK (the user, 2026-12-10,
-/// on this sky: "birds shouldnt spawn on the bottom of
-/// level, and should spawn at the top… i suggest to spawn less amount of
-/// them on the bottom to give more possiblity hide behind elements on
-/// first plane"). Asked on RAN.01's shipped bundle, because BOTH edges of
-/// the area are that level's own numbers: `ptaki.des` stands all five of
-/// its `GPTAK_RA` members at the post y=200, and seated the way
+/// on this sky: "birds shouldnt spawn on the bottom of level, and
+/// should spawn at the top… i suggest to spawn less amount of them on the
+/// bottom", and its next word, marking this level's own picture: "currently
+/// on top of level still birds not appears"). Asked on RAN.01's shipped
+/// bundle, because BOTH edges of the area and the line inside it are that
+/// level's own numbers: its world is 400 px tall; `ptaki.des` stands all
+/// five of its `GPTAK_RA` members at the post y=200, and seated the way
 /// `level_build::actors` seats them — the rest frame's INK body
 /// (`present::frame_body`) and `creatures::spawn_pos` — their foot lines
-/// land at y=228…230. THAT line, the record's own, is the floor of the
-/// stream's draw; the crown is `ran.suf`'s y=100 with the twentieth
-/// word's bird-free band measured in from it. What is pinned is that
-/// every drawn line of the shipped flock stands between those two lines,
-/// and that between them the level really does leave air — at least a
-/// whole body of it, so neither law can close the sky to one clamped
-/// line.
+/// land at y=228…230; and `ran.suf` writes its ceiling at y=100 INSIDE
+/// that air, which is what the earlier word of the same day mistook for
+/// its top (roadmap Pass XIII). The frame is the world's, with the
+/// twentieth word's bird-free band measured in from either edge; the
+/// record's own line is where the SHAPE of the draw bends — the air above
+/// it is the major zone, the air below it the minor one. What is pinned
+/// is that every drawn line of the shipped flock stands inside the frame
+/// and no further above its own record than the ninth word's spread, that
+/// the air between the frame's top and the record's line is a real air —
+/// at least a whole body of it, so no law can close the sky to one
+/// clamped line — and that the top of the level is flown.
 #[test]
 fn the_shipped_flock_is_floored_by_its_own_record_and_crowned_by_its_levels_air() {
     let level = ran();
@@ -1514,27 +1566,46 @@ fn the_shipped_flock_is_floored_by_its_own_record_and_crowned_by_its_levels_air(
             Creature::from_placed(0, object, body, props, None).expect("the shipped member seats as an actor");
         assert_eq!(bird.spawn.1, object.pos.top as f32 + body.1 as f32, "its own art, seated as the load seats it");
         let strip = object.bounds.map(|[from, to]| (from as f32, to as f32)).expect("its block's own strip");
-        let crown = level_build::the_skyline_over(&level, strip).expect("`ran.suf` crowns the strip this bird flies");
-        bird.fly_within_the_levels_sky(crown, world_floor);
-        // The framed top of this bird's air and the record's own line:
-        // the two edges the stream draws between.
+        let ceiling = level_build::the_skyline_over(&level, strip).expect("`ran.suf` writes a ceiling here");
+        assert_eq!(ceiling, 100.0, "the line the level authors, unchanged — and it is not the frame's top");
+        // The air is the level's world; the authored line inside it bounds
+        // the ride's roof and no flight.
+        bird.fly_within_the_levels_sky(0.0, world_floor);
+        // The framed top of this bird's air and the frame's floor: the two
+        // edges the stream draws between.
         let top = bird.flock_band.0 + props.flock_edge_buffer_px + bird.top_off;
+        let floor = world_floor - props.flock_edge_buffer_px;
         assert!(
             bird.spawn.1 - top >= body.1 as f32,
-            "the level's crown band and this bird's own line leave {} px of air, less than its own body",
-            bird.spawn.1 - top
+            "the frame's top band and this bird's own line leave {} px of air, less than its own body",
+            bird.spawn.1 - top,
         );
+        let mut above = 0;
+        let mut below = 0;
+        let mut over_the_clouds = 0;
         let mut draw = creatures::FlockDraw::new(Some(3));
         for _ in 0..60 {
             creatures::draw_the_next_pass(&mut bird, &props, &mut draw);
             assert!(
-                bird.flock_line >= top && bird.flock_line <= bird.spawn.1,
-                "a shipped flock line drawn outside the air between the level's crown and its own record: {} vs {}..{}",
+                (top..=floor).contains(&bird.flock_line) && bird.flock_line >= bird.spawn.1 - props.flock_line_spread,
+                "a shipped flock line drawn outside the air this level frames: {} vs {top}..{floor}",
                 bird.flock_line,
-                top,
-                bird.spawn.1
             );
+            if bird.flock_line < bird.spawn.1 {
+                above += 1;
+            } else {
+                below += 1;
+            }
+            if bird.flock_line - bird.top_off < ceiling {
+                over_the_clouds += 1;
+            }
         }
+        assert!(over_the_clouds > 0, "no bird of the shipped flock reaches the top of its level's air");
+        assert!(below > 0, "the air below the record's line was closed off: {}", bird.spawn.1);
+        assert!(
+            below * 3 < above,
+            "{below} of 60 passes fly the air below the record's line: the minor zone is not a minority"
+        );
         seated += 1;
     }
     assert_eq!(seated, 5, "the shipped flock, all five members of it");
