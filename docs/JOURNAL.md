@@ -10,6 +10,682 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — a flock meets the lion out of its art: the stream copies carried their bodies from the canvas, not the ink
+
+The word, verbatim: "veryfication of sync birds attack animation, and hiting,
+with including hitbox analysis" — the sixth defect of the same message about
+the volcano stage, and the one that is an ask to measure rather than a bug
+report. It found one real break and confirmed three readings.
+
+THE BREAK, in the one line the ink law left behind. `level_build::actors`
+built a placement's animal from `present::frame_body` (the ink, the frame's
+art box) and built the copies that stream its strip from `frame.width`/
+`frame.height` (the cell). Since the nineteenth word a strip's slots are
+shared over the flock, so most birds on screen are copies: at RAN.01, four of
+every five. Asked off the shipped bundle, the `nowy` member's stream body was
+a 184×147 box for a 45×30 bird (its 200×151 element canvas less the fight's
+margins). The meet with the balloon is asked of body boxes — that is the
+2026-12-07 law, "all ballon must be hitable" — so the shell was paid and the
+bird ended when its CANVAS touched the balloon, its picture 78 px away
+(measured: the boxes shared 0×51 px at x=2046 while the bird drew at
+2138). One reading in both places, and the same flight shares 1×26 px between
+the balloon's box and a 28×26 bird: the meet lands on the art. Pinned by
+`the_flock_the_level_streams_carries_the_bodies_its_art_paints`, red without
+the fix by that sentence ("a 184×147 box for a 45×30 bird"), windowed like the
+present module's belt tests.
+
+THE THREE READINGS, MEASURED AND KEPT. (1) WHEN THE ATTACK OPENS: 150 px out,
+which is the `attack_dist=150` every member of `ptaki.des` writes — not a
+number this engine chose. (2) WHEN ITS BLOW IS OUT: the record's own
+`ATC_ON…ATC_OFF`, and for all five members that is the whole state (`atc:
+(0,last)`) — held back to the row the art reaches on by `art_opens`, the
+cooker's `contact` measurement (row 1 for `uj01`/`nowy01`, row 5 for
+`uj011`/`drugi02`, row 0 for the orzel), the eye's ruling of 2026-11-30
+working exactly as written. Measured at one flight: 1.23 s of rows, the bite
+out from 0.09 s to 1.23 s, the touch 0.9 s later — the strike pose is on
+screen when the meet lands. (3) WHO PAYS: the meet does, once
+(`answer_the_balloon_meet`, one `BALLOON_MEET` id and the shell's grace), and
+no second blow is paid for the same touch. The body box itself keeps the
+fight's standing margins — `half_width = (rest_w−16)/2`, `top_off = rest_h−4`,
+2026-11-28 — which for a 45 px bird means the meet can land with up to 8 px
+of wing inside the balloon; that grace belongs to every animal in every level,
+and this word did not reach it: the defect was 78 px, not 8. The law is
+docs/engine-conventions.md §A body is its ink, not its canvas, with the
+measurement and what was refused both written there.
+
+## 2026-12-10 — the flock flies the air the level authors: its sky is crowned at the line its own clouds hang at
+
+The word, verbatim: "birds are not spawn above clouds". This is the fifth
+defect of the one message about the volcano stage; its other four have their
+own entries below.
+
+The level writes the number twice, and both times it is y=100. `ran.suf` —
+the `sufity=` record, already carried in the bundle as `manifest.ceilings` and
+already obeyed by the ride's roof (`Lion::hold_his_ride_under_the_sky`, the
+twenty-eighth word) — is one span at y=100 from x=20 to 28 820. And the 184
+cloud placements of `chmury.des` stand at y=80…100: an actor's art hangs with
+the foot of its ink on its body line (`present::art_anchor`), so the lowest
+cloud picture the level draws ends at its placement line. The level's sky-line
+and the level's cloud wall are the same line — the birds' own records put all
+five members at y=200, which is under it.
+
+What was wrong is that the flock's band was never crowned at all: since the
+twentieth word a drawn pass line is clamped inside the picture less the
+bird-free edge band, and that band's top is the top of the WORLD. At RAN.01
+that means feet no higher than 0+40+30 and, with the ninth word's ±150 spread
+about a post at y=200, lines from y=70 up: straight into and past the cloud
+wall at y=100. (The only members that stayed under the wall were the padded
+ones, and only by accident: their canvas-sized bodies — 147 px of empty
+canvas, the defect the ink law fixed the same day — held their own band down
+by exactly that much. With their bodies now their birds, they joined the rest
+of the flock in the clouds.)
+
+So THE TOP OF THE FRAME IS THE LINE THE LEVEL AUTHORS AS ITS SKY-LINE:
+`level_build::the_skyline_over` asks that record across the strip a bird is
+sent to fly (the lowest of the spans covering it — a bird under two ceilings
+is under the lower one), and the band is crowned there; a level that wrote no
+line over a span keeps the top of its world, nothing invented, and the 40 px
+bird-free band is measured in from whichever top the answer gives — one rule,
+the sky's frame, at both its edges. Measured over two hundred drawn passes at
+the level's own post (y=200, world 400): crowned at the top of the world,
+bodies rose to y=55 — into and past the wall at y=100; crowned at the level's
+own line, nothing rises above y=140 and the sky keeps 220 px of spread. On a
+drawn window of the level: 36 cloud pictures at y=50..87 (the mid plane
+carries them up) and every bird's art from y=111 down. CITED, NOT DROPPED: the rider may still rise above
+the line — that was the twenty-eighth word's own order — and the orzel's dive
+still aims at the balloon wherever he stands; what this bounds is where a pass
+is DRAWED from, not what the hunt may reach. Pinned by
+`the_line_the_flocks_sky_is_crowned_at_is_the_line_the_levels_clouds_hang_at`
+(the ceiling record and the cloud placements asked of the shipped bundle, both
+answered at 100, and ZARIA.01's `None` where no line is written) and
+`no_bird_of_the_flock_is_drawn_above_the_line_the_levels_air_ends_at` (sixty
+passes, whole bodies, and the sky still a sky). The law is
+docs/engine-conventions.md §(b) of the flock's laws.
+
+## 2026-12-10 — a spent life is heard with one play of its jingle: the tune never starts again inside its own picture
+
+The words at the volcano stage: "death animation have wrong sound". Two things
+were checked against the shipped files before anything was changed, because
+both were candidate answers and both stand. The tune is the right one:
+`DEATD.MOD` — the tune `config/bake_laws.ron` gives every chapter with none
+of its own, RAN.01 among them — carries the instruments `clarn2`,
+`butelka.bum`, `balon1`, `BABYTOY.IFF`: a balloon sample and a comic wind,
+the same shape as the chapters that own their own (`SADESDEA` = `Bubbling.pat`,
+`KARADE` = `Church.pat`, `TUNGADEA` = `Sekcja2y.pat`, LONA's =
+`Jingles.pat`/`Pistol.pat`); and `LOOSER.MOD` is not a death tune at all, its
+instruments are the studio's address block, exactly as
+docs/provenance.md already says. Every declared sample of every one of those
+files is inside the file, so the render is complete — no truncated instrument.
+
+What was wrong is the LENGTH, on both sides of one rule. The tune a spent
+life plays STANDS: it loops at frame 0, like every tune here. Held to whole
+turns of the state's tail loop, the cut ran 151 rows over 15.1 s against the
+file's 14.8 s — the jingle began again under the picture it belongs to. And
+RAN.01's `[A_DEAD]` writes no `loops` line at all, so the holding never
+applied there: the cut ended at its own 64 rows (16 970 ms ÷ 4 = 4.2 s) and
+the jingle was cut off in the middle of its first play.
+
+So ONE PLAY, and it ends where the picture ends: the last turn of the state's
+loop is taken only as far as the tune reaches, its rows in the record's own
+order with only the row the tune's last frame falls on running short — no
+row is longer or slower than the record wrote it. A state that writes no loop
+of its own is held on its LAST picture, which is the hold its own record
+already writes (RAN.01's `[A_DEAD]`: 63 rows at 250 units, its last at
+1 220 — five rows' length spent on the settled frame). Measured at the same
+scripted death at ZARIA.01 (`--spawn 400,677 --tune energy_at_start=1
+--steps 1500 --script "a4"`): the log went from "the deflation is held to its
+own tune: 151 rows over 15.1 s" to "149 rows over 14.8 s", one play, ending
+with it. Pinned by `the_held_deflation_ends_where_one_play_of_the_shipped_tune_ends`
+and `a_state_that_writes_no_loop_is_held_on_its_own_last_picture`, both asked
+off the bundles' own rows and their own `death.mod`; the two 2026-11-30 pins
+were re-asked, not deleted. CITED AND NOT DROPPED, since this is where it
+shows up: several lion scripts name a sound for their own `[A_DEAD]` —
+ZARIA.01/.02 and both TUNGA levels `au.wav` at row 0, ENA.03 `harpun.wav`,
+ENA2 `jump.wav`, KADMAR2 `k2krok1.wav`, KARA.07 `miecz.wav` at rows 7/11/15,
+SADES.06 `strzal1.wav` at row 4 — and this engine does not ask a lion state's
+`sample=` rows: it asks the event by name, which is how ZARIA's own cry is
+heard at the blow that spends the life. That stays, for two reasons that are
+the records': the tune OWNS the speakers across the whole deflation (the
+user's own order of 2026-11-30), so a row asked there answers silence; and
+RAN.01's list carries no lion sound at all — 12 rows of volcano, flock,
+lightning, vulture and crown — and `LEW.RAN` names none, so at RAN.01 the
+death is heard with its jingle and that is what its records say. The law is
+docs/audio.md §the tune a lost life plays and docs/gameplay-mechanics.md
+§Lives and death.
+
+## 2026-12-10 — the red lava keeps erupting while it waits to be met
+
+The words: "red lava sometimes stucking without animation until touch". The
+class answers it out of its own records: every `lawa` channel and every
+`gejzer`/`kamole` machine of RAN.01 writes one state whose ONLY named way out
+is the meeting — `[A_MIDDLE]` of `dngani_lawa`, eight rows of eruption at
+500 ms, handing nothing but `[A_RUN1]=K_GEN1` — and the physics held such a
+state at its LAST row indefinitely. Asked on the shipped records, a plume
+nobody flew into showed its last eruption frame 798 times in a row. The
+record's rows are an eruption; the row it stops on is the artist's last
+picture, not a rest.
+
+So the waiting state cycles its OWN rows — the same loop the class's 102
+smoke and 17 bat pictures run through `object_animator` — and the meeting
+still owns the way out: the touch asks `end_the_eruption_the_lion_ends` at
+the moment of the meet, which is the earlier path whenever the lion is there,
+and the price stays one price (`Volcano::burned`). Pinned by
+`the_lava_that_waits_for_the_meeting_keeps_erupting`, which refuses the old
+answer by name ("the eruption comes round again instead of standing at its
+last picture: 798 sightings after it"). The law is
+docs/engine-conventions.md §THE LEVEL'S VOLCANOES RUN THE STATE CHAINS THEIR
+OWN RECORDS WRITE.
+
+## 2026-12-10 — a body is its ink, not the canvas the element declared around it
+
+The words: "animation of red bird is broken ([gptak_ra_nowy01.png] probably
+that". The user had pointed at the right file. RAN.01 carries the same red
+bird two ways: `gptak_ra_uj01` baked cell-by-cell around the creature, and
+`gptak_ra_nowy01` baked as 25 full 200×151 `.SEQ` element canvases with a
+45×30 bird painted inside each at (144,48). Nothing in the manifest said
+which a frame was, and the game stands its actors on the picture it is told
+is there — so that member got a body of 184×147 (`half_width` from the cell,
+`top_off` from its height), the bird hung 66 px EAST of it, 66 px WEST the
+moment the frame mirrored — a 133 px jump on every turn and attack — and its
+feet started 121 px below the line the record placed it at.
+
+The mask exists only in the bake, so the bake is where this can be written
+down: every frame that paints answers its ink box (`FrameInk`,
+`SpriteFrame.ink`, `FORMAT_VERSION` 43 → 44 with `#[serde(default)]`), and a
+frame that declares a canvas and paints NOTHING answers `None` and keeps its
+whole canvas — the same reading the cook already refuses for the ropes of
+ENA2 and the light holders of KADMAR2. The game hangs the ink's foot-centre
+on the body (`present::art_anchor`) and sizes the body from the ink
+(`present::frame_body`). Tight frames answer their own cell to the pixel, so
+nothing moves for the animals this engine has always stood on their art; the
+sheets' PNGs are byte-identical after the re-cook, and the only picture
+changes are ±1 px on a few `fight2`/`sep_hit` frames. No cropping: the anchor
+and mirror maths is exact only while a frame's width is the authored one, and
+`source_anchor` is what the prop path subtracts.
+
+Pinned three ways — `the_bake_carries_the_art_inside_a_frame_s_canvas` (the
+cook, on RAN.01's own two spellings of the same bird),
+`the_bird_the_record_carries_in_a_canvas_gets_its_bird_s_body` (the body the
+record's bird gets), `the_painted_bird_stands_on_its_body_whichever_way_it_faces`
+(the rectangle that reaches the screen, both facings, asked with the
+renderer's own placement maths). The law is docs/engine-conventions.md §A
+body is its ink, not its canvas. Ruled out on the way, with measurements: the
+row clock (`TIME_FEED_SCALE` ÷4 answers every animal the same way), the
+authored row lists, anchor drift inside the art, and the mirror flags — all
+faithful.
+
+## 2026-12-10 — the same arena takes the look keys with the hop
+
+The word, verbatim, from the same line of work at this stage: "lion during
+boss fight shouldnt have possibility of jump and looking up and down". The
+half of it this engine already said was the hop: the twentieth word's "lion
+shouldnt jump on the ground" (2026-12-08), read where it was said, refuses
+`step_jump` on the level's bird's ground. The look was the half left open, and
+it is the same one condition: on that ground `step_climb` takes no up and no
+down.
+
+WHY THAT IS A REFUSAL AND NOT A LOSS OF CONTROL: nothing on that plate answers
+a look. No rope or ladder grips it (the level's `ran.blk` is one flat plate),
+the stage asks what his BODY does — walking, striking, throwing, and the
+meetings he reaches — never which way he tilts it, and the camera there is the
+arena's, held with him. So a look pose on that ground is a gesture the world
+cannot answer and the player cannot use, asked for at the one moment the level
+wants his whole attention on the bird's bodies. CITED, NOT DROPPED: every
+other ground in every accepted level keeps its look keys — ZARIA's climb poses
+and their goldens are untouched, as its hops are. Pinned by
+`lion::tests::the_arena_of_the_levels_own_bird_takes_his_look_keys_too`, built
+on the same arena the hop pin builds on; the law is the added sentence in
+docs/engine-conventions.md §A LEVEL'S STAGES ARE WHAT ITS OWN RECORDS SEPARATE.
+
+## 2026-12-10 — a burst the ground took is a danger: the area a thrown body damages is the burst its own record draws
+
+The word, verbatim: "explosion after pocisk hit ground should taking area
+damage, not only directing" — at RAN.01's vulture, whose `POCISK` record
+already draws what happens when the ground takes one of his bodies:
+`[A_DEAD]` on `pocisk_wybuch`, seven rows of 200 ms, and this engine played
+that picture and its sound at the spot of the take and paid nothing for it.
+
+THE AREA IS THE PICTURE, NOT A NUMBER. The meet is asked of `thrown_box` — the
+burst's own frame as drawn, at the spot it stands — which is the same sentence
+the direct meet of a thrown body already speaks ("what the record draws is what
+can be met"), so no blast radius is invented and the damage is the record's own
+`damage=20`, paid through the same ask as any other blow (`Lion::hit_from`,
+`Lion::shell_blow` while a ride carries him) with the same cry. `step_throws`
+asks it every tick the burst is drawn and spends it at the FIRST reach, reached
+or taken: one burst, one meet, exactly as a direct meet is one meet, and the
+lion's standing grace keeps the same puff from hitting him twice.
+
+WHAT WAS CITED AND KEPT: only the GROUND ending an ANIMAL's throw arms one — a
+body that ended on the lion or on an animal paid that meet there already, and
+"his own fruit cannot hurt him" (2026-11-30) is unchanged, silent and his; and
+a record whose burst rows are commented out (a `JAJO.MOV` of one level of this
+set) never arms, because it never puffs. Pinned by
+`the_birds_burst_reaches_the_lion_where_the_ground_took_it`, asked three ways
+at the arena plate's own line: a lion standing inside the drawn burst pays the
+authored damage once and only once, a lion well clear pays nothing, and a bomb
+met in the air pays its direct hit with its puff asking nothing further. The
+law is docs/engine-conventions.md §THE BURST A RECORD DRAWS IS AN AREA, AND IT
+ASKS ONCE.
+
+## 2026-12-10 — three words at the same bird's picture: the wing he showed at the start is the wing he flies on, and the turn belongs to the states that turn him
+
+Three words finished what nine started. The fifty-first: "animations still dont
+works, analyse frame by frame … somwhere is bug, animation of flapping wings
+never appears" — true of Pass VI's beat: its there-and-back walk reverses at
+the ends of the wing, and a wave that turns back on itself never reads as a
+flap. This engine answered with the flight arc 8…20 as ONE forward mirrored
+wave — every row of it, at its authored lengths, flipped whole when his body
+flew against its standing — built, pinned, and green the same day.
+
+The fifty-second word refused that picture by naming the answer outright: "use
+same animation like on start when boss is on air", and again "still boss looks
+like spinning, not flying during throwing bombs/pocisk, use animation of fly
+with flapping like on vegining". So the sheet was measured again, frame by
+frame, and it answered with TWO different animations, which the states had
+been naming all along. Frames 0…7: head west of the ground point on every row
+(−14…−53 px) while the silhouette rises and falls around it — 58, 65, 91, 77,
+58, 55, 76, 49 px, wings up at row 2, down at row 7 — the only wing-beat the
+sheet holds. Frames 8…20: small height (27…57 px), ink and head rocking ACROSS
+the ground point — west, over, east, over, west — his BODY moving from the
+west pose to the east pose and back: a TURN, and exactly what "looks like
+spinning, not flying" named when it was walked on straight legs. His take-off
+rows became his flight, one forward loop from the first tick, mirrored against
+his body — the take-off itself the first round, the user's sentence made
+literal.
+
+The fifty-third word kept the flap and asked back what the earlier words had
+refused: "now i dont see animation of rotating when boss change direction" —
+and the record carries his rotation: `[A_FLY_TR]` 9…14 and `[A_FLY_TL]` 16…20
+are his art's own arc at exactly the moments his own states turn him, refused
+before only as a STRAIGHT-FLY picture. The law as shipped splits by what each
+state carries: a state whose rows CHANGE pictures them ONCE from its own
+beginning, held at the end while the state holds, never flipped (his rise,
+his two turns); a state whose rows are ONE POSED FRAME borrows the wing — the
+take-off's loop, forward, round after round, the mirror asked of the row's
+standing against his body (his straight flights). One clock per state,
+`RunningFight::state_seconds`. MEASURED: the game's own window across a full
+circle — the wing loop walked on every straight leg, `[A_FLY_TR]` stepping
+9→14 at t=2.0 s and `[A_FLY_TL]` 16→20 at t=6.0 s, each once, each holding
+its end pose, the flip appearing only on east legs. PINNED by the same test,
+re-asked: the take-off's hand-off direction read from the record and measured
+off his pixels, which states carry an animation and which a pose, every
+stretched state checked against its own kind. THE LAW:
+docs/engine-conventions.md §"A STAGE PICTURES ITS OWN ANIMATION, ONCE …", in
+`creatures::fight::StagePicture`; the physics, rows and edges of his leaf
+stand exactly as written.
+
+## 2026-12-09 — the fiftieth word: his body stays pointed, because a body that turns on a straight leg is a turn and not a flap
+
+Pass V shipped minutes ago — his whole 13-frame cycle, forward, on every
+straight leg, the reading the previous word had asked for by name — and the
+word that followed described exactly what it drew: "The boss has animations
+that make it look like he's constantly turning, even when he's flying
+straight." True again. His own art puts him facing west in frames 8…10, 19, 20
+and east in 12…16, with 11, 17, 18 his wings straight over him: so walking the
+cycle end to end turns him west→east once per round, forever, while his states
+fly him west. There was no way to answer that without changing the walk.
+
+THE TENSION WAS SAID, NOT BURIED. Two of the user's own words point apart —
+"now model continously spinning, whithout relation of move direction" refuses
+the round, "still not using this animation on straight fly" asks for it — and
+what the two share is that neither wants a held pose. So the question was put
+as what it actually is: not which frames (his, all of them, always) but how
+far his body may swing inside one beat. Three walks were rendered as MOVING
+pictures with his ground point marked — the whole cycle there and back, the
+frames that stand the way he flies there and back, and the round that was
+shipping — and the user chose "B - body stays pointed the way he flies, wing
+sweeps full up-and-down".
+
+WHAT THAT IS, SEEN FIRST. The six west-standing frames are not a partial
+animation: rendered at their own anchors and laid out in order, the wing
+starts beside and below his body, rises up over his head, and comes down
+again — his art's full sweep, in six frames, with his head never leaving the
+way he is moving. So nothing is taken away from his animation to stop the
+turning; the cycle's two halves are simply asked one at a time, the way his
+states already ask his physics.
+
+SHIPPED AS ONE RULE, THE SAME MACHINERY AS PASS IV, ONE WORD OF IT CHANGED.
+`StagePicture` holds a beat per way he can fly and a way round to each pose,
+built from the states' rows in the order his own edges walk them and split at
+the row boundary his own states write; `StagePose` keeps the clock and asks
+his body, never his state. A beat is walked THERE AND BACK — forward through
+its rows, back over the same rows, the first one met again being the
+second-to-last — so the wing rises and comes down and the body never turns
+inside a beat; a way round keeps its one forward pass and ends on the pose he
+is reaching. West beat 8,9,10,11,19,20,19,11,10,9; east beat 15,16,17,18,
+12,13,14,13,12,18,17,16; turns only as 19,20,8 and 16,17,18,12,13,14,15.
+
+MEASURED AFTER: the probe walks that west beat for a beat and a half at a
+stretch at −90 px/s with his body pointed west throughout, and the east beat
+the same way east; read back out of the game's own window at six captures 40
+ticks apart (steps 1200/1240/1280/1320/1360/1400) he draws 8, 11, 8, 19, 8,
+20 — the same west-facing body, the wing travelling. Strip:
+`/tmp/opencode/pic-beat6-strip.png`; the choice sheet:
+`/tmp/opencode/choose-the-rock.gif`.
+
+CITED, NOT DROPPED, six readings now, each named in the law: the states' own
+rows; a cycle on a clock cut off from his body; one pose held per leg; the
+frames standing one way looped forward; and the whole cycle as one round —
+built for the previous word at the user's choice, and refused by this one. The
+law is the retitled paragraph of docs/engine-conventions.md §the stage an
+animal's own record writes. Roadmap Pass VI. Whether the beat reads as a bird
+flapping, and its speed, remain the human half.
+## 2026-12-09 — the forty-ninth word: his straight flight walks the whole round his own states spell
+
+The forty-eighth word's answer stood for minutes, not hours. A strip of six
+frames attached to one sentence: "still not using [this] animation on straight
+fly". The strip is his own art — measured against `sep_ran_uj01` at the
+anchors the cook carries, the six blobs are this record's frames 8, 9, 10, 11,
+12, 13 and the rest of it is 14, 15, 16 (contact sheet: the frames laid
+beside the sheet's cells, same poses, same order). So the frames were never
+the disagreement; the WALK was. Pass IV plays only the frames that stand the
+way he is flying, there and back, and holds a pose across a direction change;
+the strip asks for the whole cycle, forward, on every straight leg.
+
+PUT TO THE PICTURE AGAIN, because the words I had were in tension — "now
+model continously spinning, whithout relation of move direction" refuses the
+round, "still not using this animation on straight fly" asks for it. Asked
+which walk a straight leg should use, the answer was the round, "as in your
+strip". That is the recorded choice, and this entry holds the tension rather
+than hiding it: the third word refuses a cycle cut off from his body, the
+sixth asks for his own cycle and attaches it. What the two have in common is
+that neither wants a held pose, and what the round the sixth word chose is
+not is a free-running animation: it is built from his states' rows, in the
+order his own edges walk them, at their authored lengths, on the clock of his
+running stage, beginning at the pose his own driving state names.
+
+SHIPPED AS ONE RULE, SMALLER THAN WHAT IT REPLACES. `StagePicture` keeps the
+way in and ONE `round`; the beats, the rolls, the pose-per-direction state and
+the per-tick walk of his body's heading are gone — 60-odd lines removed, the
+picture asked from one clock (`RunningFight::picture_seconds`) and no second
+table of frames. What stays is the reading of the record that made the beats
+possible at all: the legs' order, the sign of each state's `G`, and which
+rows stand which pose, kept because the round begins at a pose and because
+"which end of the arc is which way" is the record's saying, not this engine's
+guess.
+
+MEASURED AFTER: the probe walks 8→9→10→…→20→8 with no repeats and no skipped
+rows for nine seconds, three full rounds, his body still flown by the states'
+own forces; read back out of the game's own window at six captures 40 ticks
+apart (steps 1200/1240/1280/1320/1360/1400) he draws 8, 14, 20, 13, 18, 11 —
+moving through the cycle in the game, not only in a test. Whether that cycle
+now reads as his flight, and its speed, stay the human half.
+
+CITED, NOT DROPPED, the readings refused, five of them, each named in the
+law: the states' own rows; a cycle on a clock of the stage cut off from his
+body; one pose held per leg; the frames standing one way walked there and
+back (Pass IV, this same day, superseded by this word); and the round itself
+— now the CHOSEN reading, chosen at the rendered frames by the user, which is
+why the third word's complaint is answered by how the round is built rather
+than by refusing it. The law is the retitled paragraph of
+docs/engine-conventions.md §the stage an animal's own record writes. Roadmap
+Pass V.
+## 2026-12-09 — the forty-eighth word: the beat goes there and back, because the round is a turn and not a flap
+
+One sentence, at the same bird, after the pass above had shipped: "now boss
+spining, still not flapping". It is a true report of what that build drew:
+asked of the game's own pixels, steps 1200/1260/1320/1380/1440 showed frames
+8, 11, 8, 10, 20 — his west art read FORWARD through 8…11 and 19, 20, which
+is the record's own order and the art's own ARC: the wing winds over the head
+while the body rocks from facing west to facing east. A round of that is a
+turn, however many times it is walked.
+
+MADE A PICTURE OF IT AND ASKED. The four readings of the same 13 frames were
+rendered side by side at their own anchors — today's west beat, today's east
+beat, the whole 13-frame round, and the round-trip within the frames that
+stand one way — and the user chose the last: "B — wing up and back down, body
+stays pointed". That is the answer recorded, not a guess of this engine's.
+
+THE BEAT IS WALKED THERE AND BACK. A beat's rows are still the record's rows,
+in the record's order, at the record's lengths; what changed is that they are
+walked forward and then BACKWARD, the first row met again being the
+second-to-last, so the wing rises and comes down and his body never turns
+inside a beat. The way round between two poses is NOT walked that way: a turn
+is one pass, forward, from the pose he is leaving to the pose he is reaching —
+and its rows are the carried leg's, which is what the record uses them for.
+`StagePicture::at` carries the distinction as one flag at the two call sites;
+there is no second table of frames. So the west beat is now seen
+8,9,10,11,19,20,19,11,10,9 and the east beat 15,16,17,18,17,16,15, and a
+turn is seen only as 19,20,8 or 12,13,14,15, marked apart.
+
+CITED, NOT DROPPED, this time four readings rather than three, each named in
+the law and in the code: the states' own rows; the cycle on a stage clock; one
+pose held per leg; and the cycle as one round — the last is what the 1996
+build draws and what this word refuses, and the user's own word about that
+build ("in orginal game it was bugged") remains the licence for refusing it.
+
+MEASURED AFTER: the probe walks 8→9→10→11→19→20→19→11→10→9→8 with his speed
+held at −90 px/s throughout and his x falling steadily — a body flying one way
+with only its wing moving; the turn flagged only at the direction changes.
+Read back out of the game's own window at six steps 50 ticks apart: frames
+8, 10, 11, 8, 19, 8, each an exact or near-exact match to its baked frame
+(the near ones are the balloon and a cloud crossing him) — the same west-facing
+body, the wing down, up, down, down, up, down.
+
+Pinned by `creatures::tests::the_levels_own_birds_picture_is_the_way_he_-
+flies`, now reading every drawn frame against the round its own legs spell —
+the frames that stand that way and their mirror, less the end frames — and
+asserting the whole walk is one window of that round and that the pose returns
+inside a second of flying. The law is the same paragraph of
+docs/engine-conventions.md, retitled. Roadmap Pass IV. Whether the beat reads
+as a bird flapping and whether its speed is right — the human half, at
+`cargo run -q -p ll_game -- --level ran-01 --aboard 14400,150 --script "d8,i30"`.
+## 2026-12-09 — the forty-seventh word: his wings beat, and the two beats his own art holds were measured off it
+
+One sentence, at the same boss, with his sheet attached: "does not flap its
+wings while flying" — "thre is visible animation of flapping" — and the
+licence for what follows in the user's own words about the 1996 build: "in
+orginal game it was bugged". The forty-sixth word's picture stood the right
+way and held one frame for seconds; that is the reading this word refuses.
+
+HIS ART WAS MEASURED, NOT READ BY EYE. Every baked frame carries the anchor
+it is placed at, so the signed distance from that anchor to the centre of the
+frame's ink is a fact the cook already carries. Asked of `sep_ran_uj01`:
+−30.5 px at frame 8, −24.1 at 9, −17.7 at 10, −0.2 at 11, +9.5 at 12, +21.0
+at 13, +24.4 at 14, +34.7 at 15, +14.5 at 16, −1.6 at 17, −14.2 at 18,
+−20.3 at 19, −23.8 at 20. His body rocks across his own ground point, west
+at 8 and east at 15, back over the middle twice — that is ONE WING BEAT per
+direction, not four poses, and it splits his thirteen flight frames into
+8, 9, 10, 11, 19, 20 standing west and 12…18 standing east. The state
+boundaries split at that same place without being told to: `[A_FLY_TR]`'s
+six rows are 9,10,11 (still standing west) and 12,13,14 (already standing
+east), and `[A_FLY_TL]`'s are 16,17,18 and 19,20. That is the record's own
+cut, which is why the engine takes it from the row count — `rows.len().-
+div_ceil(2)` — and not from a table of art written by hand.
+
+ONE RULE, THREE READINGS REFUSED BY NAME. While his body flies a way his
+picture loops that way's beat, at those rows' own lengths, around and around;
+when the way he flies changes it walks, once, the way round his record names
+between the two poses; the take-off's rows remain the way in, played once;
+and a body that flies nothing (his carry legs, or held against the arena's
+face) keeps beating in the way it already stands. Cited as refused: the
+state's own rows — a one-row state looped is one frozen frame, the forty-
+third word's complaint; a free-running stage clock — the forty-sixth word's;
+one pose held per leg — this engine's own build of the same day, superseded
+below. The licence is the user's word about this record; the invariant it
+answers is playability over fidelity, and the record is cited in the doc and
+in the test, never dropped.
+
+MEASURED AFTER: a west beat every ~0.45 s (8→9→10→11→19→20) and an east beat
+every ~0.35 s (15→16→17→18→12→13→14), no pose ever drawn against the way his
+body flies, the turn walked once inside the length his own rows state for it,
+and the wings still sweeping while his x sat at 14 697 against his volcano's
+face. Read back out of the game's own rendered pixels: the frame his window
+draws at each step matches its baked frame with mean ink difference 0.00.
+
+Pinned by `creatures::tests::the_levels_own_birds_picture_is_the_way_he_-
+flies`, rewritten to measure the ink, the whole beat over any stretch of a
+second flying one way, the round repeating in his cycle's own order, and the
+poses never against his heading. The law is the rewritten paragraph in
+docs/engine-conventions.md §the stage an animal's own record writes. Roadmap
+Pass III. Whether the beat reads as a bird flapping, and whether its speed
+reads right at the window — the human half, at
+`cargo run -q -p ll_game -- --level ran-01 --aboard 14400,150 --script "d8,i30"`.
+
+## 2026-12-09 — the forty-sixth word: his picture asks the way his body flies, not the clock his stage runs on
+
+One sentence, at the same boss: "now model continously spinning, whithout
+relation of move direction". It names a real fault in the picture the
+forty-third word shipped: `StagePicture` walked his cycle on its own clock,
+started when his machine started, so his picture went round at a rate nothing
+in the level asked and at no relation to which way he was going.
+
+HIS PICTURE ASKS THE SAME QUESTION HIS BODY IS ASKED. `flying_his_body` is
+the engine's own reading of his speed for his physics; the picture now asks
+that and nothing else — the pose of the way he flies, and the record's own
+way-between-poses walked once at the moment his body changes the way it
+flies. His state, his row clocks and the word that walks his circle are not
+consulted, so a bird cannot spin while he goes one way.
+
+MEASURED: frame 8 (the west pose) while his x fell 418→346, frame 15 (the
+east pose) while it rose 408→508, the turn only at the direction changes —
+and the same read back out of the game's own window by exact 8 × 8 template
+match against his baked sheet: steps 1350/1500/1800 drew 8, steps 1950/2100
+drew 15.
+
+Pinned by the first form of `creatures::tests::the_levels_own_birds_picture_-
+is_the_way_he_flies`. This build passed its pins and was refused the same day
+by the forty-seventh word: a pose held for seconds is a frozen picture
+however correct its heading. It stays in the record because it is the middle
+reading that pass cites as refused, and because the heading half of its law
+is still exactly what ships.
+## 2026-12-09 — the forty-third word: the balloon he leaves hangs at its own mooring, a model in his air is turned the way his art is, an arena is the two faces his level stood, and his stage plays one cycle
+
+Seven asks, all at the same boss and the same sky. The picture first: "still
+anchor bring baloon down, and still animation of geting out of baloon … is
+executing to high", then twice over the same witness — "first animation
+moving bit left, second animation is below map", "that animation still is
+below map" — then, satisfied, the next thing he saw: "now animations and
+positions of animation is correct, but baloon with lion when controls back is
+ont the ground, not in place where animation was finished". His own rule for
+the model: "direction of model is wrong after back to air, lion is turn left"
+followed by the law in eight words, "lion on air should always be turned
+right". The boss next: "other thing bombs appears above boss, not looks like
+he throw them, also direcion of boss is not synced with animation", then the
+place of the whole fight — "boss trace seems be moved left, it throwing bombs
+out of arena", "ok next step, moving area should be between vulcano on left
+and high rock on right, also lion should be limited to that path on ground",
+and, asked which rock, "rock is a place when sitting sep before fight". And
+the last: "animation also seems be stuck … i see only one freezed frame of
+animation", with the shape of the answer two messages later — "that animation
+including rotating".
+
+THE PICTURE OF THE BALLOON HE LEAVES IS THE PLACEMENT'S OWN. Two sheets are
+in play and only one of them is his: the level's `bal_ran_uj11` rest cell is
+29 × 105 and hangs from its own anchor, while his boarding sheet draws a
+balloon hung BELOW a body. `present::balloon_picture_hang` asks which sheet
+the state is actually running: a state whose sheet IS the ride's own rest
+sheet is drawn at the placement's anchor, and every other state keeps the
+derived foot anchor it always used. Measured before this, the walk-back's
+first frames drew that balloon a body-length low and a body to the left of
+it, which is the "moving bit left / below map" he saw twice (`present::tests:-
+the_balloon_he_gets_out_of_hangs_from_its_own_rest_cell_at_its_mooring`).
+
+THE MOORING IS A PLACEMENT, NOT A STATE OF THE RIDE. His walk back left him
+ABOARD but at the picture's foot — y=314, on the ground — because the line
+was carried by the arena and the arena's bird had already left. It is now the
+`lions_own` placement's own anchor: `BalloonRide::moor`, filled from the
+mount he owns at the load, carried onto his body as `Lion::ride_moor` for as
+long as his chain runs. Boarding and flight measured at y=210, the line
+`BAL_RAN` is authored at, where before this they measured at 314. CITED, NOT
+DROPPED: where a level moors no balloon, the picture's own foot answers
+exactly as it did, and the test for that stays (`lion::tests`).
+
+A MODEL IN HIS AIR IS TURNED THE WAY HIS ART IS. "lion on air should always
+be turned right" is the user's law and it is the only reading his records
+allow: `A_FLY_WUL`, `A_LEFT_WUL` and `A_RIGHT_WUL` all name the SAME sheet,
+`uj01` — no turned art exists, so a balloon ridden west would be drawn
+mirrored into art that was never drawn that way. The ride's four air states
+are turned right and the walk to the balloon still faces the way it walks; a
+frame-steered west and the same frame steered east are now pixel-identical.
+
+HIS BOMBS COME FROM UNDER HIM. `[A_RZUT]` writes `T=0,0 G=0,65` and no `F`
+impulse at all — his record says a body is DROPPED, not thrown — so the
+stage's release is his own column at his own foot line
+(`Creature::fight_drop_point`), not the upper-body `throwing_hand` an animal
+with a throw gesture uses; that stays for those animals. Measured: the drop
+moved from (14 686,66) to (14 697,112) and its fall from 2.89 s to 2.63 s.
+
+AN ARENA ENDS WHERE HIS LEVEL STOOD A FACE. RAN.01 writes two barrier rows
+ON its own plate — `14500,280,100`, the face of the `DNGANI` volcano placed
+at (14 459,281), and `14742,280,100`, the face of the rock its bird's rest
+state sits on at (14 800,230), the seat the load already reads for him. Those
+two columns are the ends of its 242 px of fight; its polyline runs 50 px
+further out at each end and the level stands nothing there. So the faces
+stand and only what is STRICTLY inside an arena is scenery
+(`world::level_records::his_arena_bounds`, `Terrain::take_walls_inside_-
+arenas`, `layer_art::PaintedGround::faces_outside_arenas`); the same word's
+own beginning moves to the first place its face leaves free, x=14 532 —
+and a crown standing where a face runs through a standing body is met at that
+same free place rather than set down inside a volcano (measured: from the
+crown's exact column the lion walked out of the arena through the very face
+the word names as its end) — one rule asked of both places, as a standing
+body's band (`a_place_the_ground_is_free_to_stand_at`). Measured at the bird: held inside 14 500…14 633
+with every body landing there, where at the polyline's ends his first leg
+reached x=14 450 west of his own volcano and his bodies fell at x=14 439, on
+ground no part of his stage is. Measured at the lion on foot, from the arena's
+own ground: west to 14 532,
+east to 14 710 — the volcano's face and the rock's, each with a body's half.
+CITED, NOT DROPPED: the sixteenth word's "only limiting moving area" (the
+plate's ends) and the same word's bushes — read as the ends they are what
+that sentence asked for, and nothing stands inside the arena, so that word is
+answered and not reversed. No other level moves: no other bird has walking
+ground with a face stood on it (asked of zaria-01, zaria-02 and tunga2-12).
+
+HIS STAGE PLAYS ONE CYCLE, AND THE TURN IS IN THE ART. His leaf draws the
+flight in parts: `[A_FLY_L]` = one row `(8,400)`, `[A_FLY_TR]` = 9…14,
+`[A_FLY_R]` = one row `(15,400)`, `[A_FLY_TL]` = 16…20 — and his edges walk
+exactly that order. Frames 8…14 roll his body one way, 15…20 the other, head
+west at 8 (the west leg's `G=-290,0`) and east at 15 (`G=+290,0`): four legs
+of ONE turn, which is what "that animation including rotating" names. Read
+apart, a one-row state loops its own frame and this engine holds a flight
+state until the burst of his last body raises `K_GEN2`, ~2 s later — so the
+straight legs showed one frozen pose at a time, measured as frames 8 and 15
+alternating. His picture now walks the cycle his own rows describe, the
+take-off once and then the turn, and its mirror flag is the ROW's, never the
+facing's — which is also the same word's "direcion of boss is not synced
+with animation": the direction is drawn. His states' physics, edges and row
+lengths are untouched, and a stage that draws more than one sheet keeps its
+states' rows as they were (`creatures::fight::StagePicture`).
+
+A PROBE MECHANISM THIS SITTING NEEDED ("prepare of mechanism to make possible
+start level in prefered state/position to not every time start from
+begining"): `--aboard X,Y` opens a run ABOARD his balloon at a place the run
+names, through the same `Lion::open_ride_in_air` the level's own first frames
+use, so nothing about the level's opening changes. It is what made the
+arena's probes short enough to run, and it is documented with the other
+scenario aids.
+
+Pinned by: `present::tests::the_balloon_he_gets_out_of_hangs_from_its_own_-
+rest_cell_at_its_mooring`, `world::level_records::tests::the_arena_is_the_-
+faces_the_level_stands_at_its_birds_ground` (the level's own four barrier
+rows and the pair that bounds its bird), `terrain::tests::an_arena_keeps_-
+its_own_ends_and_lets_go_only_what_stands_inside_them`,
+`layer_art::tests::a_faces_middle_tells_which_arena_it_stands_on`, the one
+set-down rule both places are asked at
+(`lib::tests::a_body_is_never_set_down_inside_the_levels_own_face`, built
+from this level's own plate, faces and crown), and
+`creatures::tests::the_levels_own_birds_stage_picture_is_one_cycle` (his
+states' frames as written, the cycle order equal to the sheet order, and the
+frames he is actually drawn over five seconds of his stage, unmirrored while
+his body turns both ways) — the new mechanism at the process boundary with
+`opening_flow::a_run_asked_aboard_opens_on_the_levels_own_balloon_at_that_-
+spot`. The accept anchors of this level will move: the
+flight begins 104 px higher, the bomb cadence is ~0.26 s tighter per burst,
+the walk and the trace are held inside the arena, and the boss's frames are
+different at every presented frame — which is what the re-record will show.
+
+The laws are the mooring and set-down bullets and the arena's-face bullet in
+docs/engine-conventions.md §THE ARENA IS THE PLATE THE LEVEL LAID UNDER HIS
+STONE, the cycle paragraph in §the stage an animal's own record writes, and
+docs/gameplay-mechanics.md §the arena of the level's own bird; `--aboard` is
+in docs/testing-and-harness.md. Roadmap Pass HH. Whether the turn reads as a
+bird turning rather than as a sprite cycling, whether 12 px along the crown
+reads as landing at the crown, and whether the arena now feels like the
+stretch the level drew — the window's half, at
+`cargo run -q -p ll_game -- --level ran-01 --spawn 14700,339 --script "a1.4,i2,a0.5,w0.2,i20,a5"`
+or from the sky with `--aboard 14200,150 --script "w3"`.
+
 ## 2026-12-09 — the forty-second word: the walk back to his balloon boards it at its mooring, and a parked balloon has no ladder
 
 Three asks, the same threshold seen on the way back: "now animation of leaving

@@ -26,6 +26,58 @@ their authored positions subtract it and drawing them with the foot anchor would
 Live creatures are the deliberate exception: their body point is a bottom line of their own — see
 [A creature is a creature exactly when the level authored one](#a-creature-is-a-creature-exactly-when-the-level-authored-one).
 
+## A body is its ink, not its canvas
+
+A `.SEQ` element declares a canvas and paints part of it: the two are not the same thing, and the
+manifest said nothing about the difference until 2026-12-10. RAN.01 carries the same red bird two ways —
+`gptak_ra_uj01` baked cell-by-cell around the creature, `gptak_ra_nowy01` baked as 25 full 200×151
+element canvases with a 45×30 bird painted inside each — and the game stood its actors on the picture it
+was told was there. The second member got a body four times the size of the bird (half-width from the
+cell, top offset from its height) and the bird hung off that body: 66 px east of the thing it fights
+with, 66 px west the moment the frame mirrored, and its feet 121 px below the line the record placed it
+at (the user, 2026-12-10: "animation of red bird is broken ([gptak_ra_nowy01.png] probably that").
+
+SO THE BAKE WRITES DOWN WHERE THE ART IS (`FrameInk`, `SpriteFrame.ink`, format 44): the mask the cook
+already walks for the anchor answers the ink box of every frame that paints, and a frame that paints
+nothing — `LINA.SEQ`, `FAKE.SEQ`, RAN.01's own plume and lightning first frames — answers `None` and
+keeps its whole canvas. The game then stands an actor on the art: `present::art_anchor` hangs the ink's
+foot-centre on the body, and `present::frame_body` sizes the body from the ink. A frame baked around
+its creature answers its own cell, to the pixel, so nothing moves for the animals this engine has always
+stood on their art — the change is ±1 px on a handful of `fight2`/`sep_hit` frames.
+
+Two things this law deliberately does NOT do. It does not crop cells: the full source canvas stays in
+the sheet, because the anchor and mirror maths is exact only while the frame's own width is the authored
+one, and `source_anchor` is what the prop path subtracts. And it does not read the ink anywhere but the
+bake: the mask exists at cook time and not at run time. Pinned by
+`the_bake_carries_the_art_inside_a_frame_s_canvas` (the cook, on RAN.01's own sheets) and
+`the_bird_the_record_carries_in_a_canvas_gets_its_bird_s_body` /
+`the_painted_bird_stands_on_its_body_whichever_way_it_faces` (the body and the picture, both facings).
+
+THE SAME BODY IS WHAT EVERY COPY OF AN ANIMAL CARRIES. The fight asks its meetings of `Creature::
+body_box()` — the balloon's meet, the meet on foot, an animal's own blow, the push — and that box is
+built from the rest frame's size with the fight's standing margins taken off it (`half_width =
+(rest_w−16)/2`, `top_off = rest_h−4`, the grace `feat[game][fight]` gave every animal in 2026-11-28).
+So the frame the load passes in decides the hitbox, and the load passed the wrong one for the stream
+copies of a flock: the placement's own animal was built from `present::frame_body` (the ink) while the
+copies its strip streams were built from `frame.width`/`frame.height` (the cell). At RAN.01 that is four
+birds of every five met out of an empty rectangle: measured on the shipped records, the `nowy` member's
+stream body was a 184×147 box for a 45×30 bird, and its meet with the balloon landed at `x=2046` with
+the bird's picture still 78 px away (the box's edge, not the art's). Asking the same reading everywhere
+lands the meet on the picture: the same scripted flight now shares 1×26 px between the balloon's box and a
+28×26 bird before the shell pays (the user, 2026-12-10, asking for "veryfication of sync birds attack
+animation, and hiting, with including hitbox analysis"; pinned by
+`level_build::tests::the_flock_the_level_streams_carries_the_bodies_its_art_paints`, red without it by
+that sentence).
+
+WHAT THE SAME ASK FOUND AND DID NOT CHANGE, because the records say it: the ATTACK ITSELF. A RAN.01 flock
+bird opens its `A_ATAK` 150 px out — the `attack_dist=150` every member of `ptaki.des` writes — and its
+blow window is its own `ATC_ON…ATC_OFF` rows, which for all five members is the WHOLE state (`atc:
+(0,last)`), opened no earlier than the row its own art reaches on (`art_opens`, the cook's `contact`
+measurement: row 1 for `uj01`/`nowy01`, row 5 for `uj011`/`drugi02`, row 0 for the orzel). Measured at
+the same flight: 1.23 s of rows, the bite out from 0.09 s to 1.23 s, the touch 0.9 s later — the strike
+pose is on screen when the meet lands, and the pay is the meet's (`answer_the_balloon_meet`), not a
+second blow. Nothing is invented there; the level's own rows hold the pose through the approach.
+
 ## Row grammar: `.MOV` numbers, mirroring, and the row clock
 
 `.MOV` frame numbers are 1-based, and a NEGATIVE sign on a row means the sprite is mirrored — not
@@ -311,7 +363,19 @@ it means (`ll_cook::manifest::ObjectAnim::transitions`) — and
 answers and the picture on screen are always the same row of the same
 record: the player steers by what is standing. A state that names no
 timed hand-off keeps its last row, as `rows::Tempo::LegacyHold` means
-elsewhere.
+elsewhere — EXCEPT a state whose only named way out is the meeting: every
+`lawa` channel and every `gejzer`/`kamole` machine of RAN.01 writes one
+such state (`[A_MIDDLE]`, eight rows of eruption at 500 ms, handing only
+`[A_RUN1]=K_GEN1`), and holding its last row left the level's own ground
+standing stiff in the middle of an eruption for as long as nobody flew
+into it (the user, 2026-12-10: "red lava sometimes stucking without
+animation until touch"). Its rows are a run of eruption pictures, so the
+state cycles its own rows while it waits, the same loop the class's smoke
+and bat pictures run through `object_animator`; the meeting still owns the
+way out, because `end_the_eruption_the_lion_ends` is asked at the touch
+itself and is the earlier path whenever the lion is there, and the price
+stays one price (`Volcano::burned`). Pinned by
+`the_lava_that_waits_for_the_meeting_keeps_erupting`.
 
 WHAT THE STATE IS TELLING, the level's own art says: `the_volcano` reads
 the TALLEST picture each state names; the state whose top is shortest is
@@ -517,6 +581,24 @@ x=11 005 and nothing of the flock east of its own strip line x=12 250),
 with this level's shell at 1000 for the room that leaves. (Pinned by
 `combat::tests::a_cloud_the_balloon_meets_is_paint_and_takes_nothing`.)
 
+THE BURST A RECORD DRAWS IS AN AREA, AND IT ASKS ONCE. A thrown body that the GROUND takes
+ends its flight and plays, at that spot, the burst its own record draws — RAN.01's `POCISK`
+`[A_DEAD]` on `pocisk_wybuch`, seven rows of 200 ms — and that picture is now itself a danger:
+`thrown::step_throws` asks its meet against the lion at every tick the burst is drawn. The area is
+the burst's own frame as drawn, asked of `thrown_box` — the same sentence as a thrown body's
+direct meet ("what the record draws is what can be met"), so no radius is invented and the puff
+that reaches him costs the authored `damage=` through the same ask (`Lion::hit_from` on foot,
+`Lion::shell_blow` while a ride carries him) and the same cry. Three things bound it, all of them
+one-meet rules this engine already had: only the ground ending an ANIMAL's throw arms a blast (a
+body that ended on the lion or an animal paid that meet already; the lion's own fruit stays his,
+and silent); it is spent at its first reach whether his powers take it or not, exactly as a direct
+meet is, and his standing grace keeps one puff from hitting him twice; and a record whose burst
+rows are commented out — a `JAJO.MOV` of one level of this set — never arms, because it never
+puffs. (The user, 2026-12-10, at RAN.01's vulture: "explosion after pocisk hit ground should
+taking area damage, not only directing"; pinned by
+`thrown::tests::the_birds_burst_reaches_the_lion_where_the_ground_took_it`, which asks the burst
+three ways at the arena plate's own line — inside it, clear of it, and met in the air.)
+
 ## A LEVEL'S STAGES ARE WHAT ITS OWN RECORDS SEPARATE
 
 (The user, 2026-12-07, on the same level: "after crown before stage with
@@ -666,7 +748,31 @@ property — a drawn pass line, the flock's or the eagle's corner, is
 clamped so no whole body enters the top or bottom 40 px of the framed
 world. This was no imaginary overflow: the east `nowy` member's authored
 post foots at y=314 and the ninth word's ±150 spread put feet at 464,
-below the world's own 400. (c) BIRDS OF ONE STRIP DO NOT OVERLAP: a
+below the world's own 400. THE TOP OF THAT FRAME IS THE LINE THE LEVEL
+AUTHORS AS ITS SKY-LINE where the level wrote one: `level_build::
+the_skyline_over` asks the same `sufity=` record the ride's roof asks
+(`Lion::hold_his_ride_under_the_sky`) across the strip the bird flies,
+and `level_build::actors` crowns that bird's band there — no line
+invented for a level that wrote none. At RAN.01 the two records the user
+pointed at are one number: `ran.suf` crowns the air at y=100 from x=20
+to 28 820, and the 184 clouds of `chmury.des` stand at y=80…100, an
+actor's art hanging with the foot of its ink on its body line
+(`present::art_anchor`), so the level's clouds ARE the top of its own
+air and no bird of its flock is ever drawn above them (the user,
+2026-12-10: "birds are not spawn above clouds"). Measured over two hundred
+drawn passes at RAN.01's own post (y=200, world 400): with the world's top as
+the crown, bodies rose to y=55 — into and past the wall at y=100; asked at the
+level's own line, no body rises above y=140, and the sky keeps 220 px of
+spread. On a drawn window of the level: 36 cloud pictures at y=50..87 and
+every bird's art from y=111 down.)
+CITED, NOT DROPPED: the twenty-eighth word's rider may still rise above
+that line — its own order says so, and the orzel's dive still aims at
+the balloon wherever the balloon stands; what this word bounds is where
+a pass is DRAWED from, not what the hunt may reach (pinned by
+`level_build::tests::the_line_the_flocks_sky_is_crowned_at_is_the_line_-
+the_levels_clouds_hang_at` and
+`creatures::tests::no_bird_of_the_flock_is_drawn_above_the_line_the_-
+levels_air_ends_at`). (c) BIRDS OF ONE STRIP DO NOT OVERLAP: a
 pass is not drawn while its entry edge stands within the two bodies plus
 24 px of air (`FLOCK_ENTRY_CLEAR_PX`, the shape asked, not a number the
 word gave) of a bird of that strip already on the wing; one shared speed
@@ -945,10 +1051,95 @@ force at all and holds 1.2 s, so a stage walked through 20 s of them does
 not return to where it started — measured the day the line was raised, the
 circle carried him 687 px west of the rock his own record placed him on,
 to x=14 113, and his bodies came down on ground that is no part of his
-stage. (Pinned by `creatures::tests::the_levels_own_bird_fights_the_-
+stage. What bounds him is NOT the polyline's two ends but the two faces
+the level stands ON that ground — its own ends, below, the same pair that
+stops the lion's walk there (`world::level_records::his_arena_bounds`;
+measured at this arena: under the polyline's ends his first leg reached
+x=14 450, west of his own volcano, and his bodies fell at x=14 439, on
+ground no part of his stage is; at the faces he is held inside 14 500…
+14 633 and every body he lets go lands there). (Pinned by
+`creatures::tests::the_levels_own_bird_fights_the_-
 fight_his_own_leaf_writes` and
 `creatures::tests::the_birds_stage_is_fought_over_the_ground_his_level_-
 laid_under_him`.)
+
+**A STAGE PICTURES ITS OWN ANIMATION, ONCE — AND WHERE IT HAS ONLY A POSE IT
+BORROWS THE WING, TURNED THE WAY ITS BODY FLIES**
+(the user, 2026-12-09 and 2026-12-10, at this same boss, in thirteen words at
+one picture — "animation also seems be stuck … i see only one freezed frame of
+animation"; "now model continously spinning, whithout relation of move
+direction"; "does not flap its wings while flying"; "still not using this
+animation on straight fly" — with a six-frame strip attached that measures out
+as this record's frames 8…13 of `sep_ran_uj01`; "The boss has animations that
+make it look like he's constantly turning, even when he's flying straight";
+"animations still dont works … somwhere is bug, animation of flapping wings
+never appears"; "use same animation like on start when boss is on air"; "still
+boss looks like spinning, not flying during throwing bombs/pocisk, use
+animation of fly with flapping like on vegining"; and, at the picture that
+flapped, "now i dont see animation of rotating when boss change direction".
+The days' JOURNAL entries carry the contact sheets and every superseded build,
+with their word on what the record is worth: "in orginal game it was
+bugged"). His leaf draws the flight in PARTS: `[A_START_FLY]` = frames 0…7 at
+250 ms, `[A_FLY_L]` = **one row** `(8,400)` under `G=-290,0`, `[A_FLY_TR]` =
+frames 9…14 at 200 ms, `[A_FLY_R]` = **one row** `(15,400)` under `G=+290,0`,
+`[A_FLY_TL]` = frames 16…20 — and his own edges walk exactly that order
+(`K_GEN2` L→TR→R→TL, `AC_BREAK_NEXT` closing TL→L). Two states carry a
+force; the two between carry none. Looping each state's rows literally holds
+ONE frame for seconds — the frozen picture the first word saw.
+
+WHAT HIS ART IS, measured off the packed pixels: TWO ANIMATIONS, and the
+states name which is which. Frames 0…7: his head sits WEST of his ground
+point on every row (−14 … −53 px) while his silhouette RISES AND FALLS around
+it — 58, 65, 91, 77, 58, 55, 76, 49 px — wings up at row 2, wings down at
+row 7: the only wing-beat the sheet holds. Frames 8…20: his height stays
+small (27…57 px) while his ink and head ROCK across his ground point — west
+at 8…10, over it at 11, east at 12…16, over it at 17, 18, west at 19, 20:
+his BODY going from the west pose to the east pose and back — a TURN, and
+the arc his words named as "turning"/"spinning" the moment it was walked on a
+straight leg.
+
+So: each state pictures ITS OWN animation, from its own beginning, on
+`RunningFight::state_seconds` reset at every state's start. A state whose
+rows CHANGE (more than one row, more than one frame, no `NO_ART` pacing row)
+pictures those rows ONCE, at their authored lengths, holding the last while
+the state holds — for this bird exactly his rise and his two turns, at the
+moments his own machine turns him; that art turns inside itself and is never
+flipped. A state whose rows are ONE POSED FRAME borrows the WING — the
+take-off's own rows, at their lengths, forward, round after round from that
+state's beginning, the take-off itself the first round ("use same animation
+like on start when boss is on air"). The mirror is asked only of the borrowed
+rows: a row is flipped whenever the way IT STANDS — the way of flying his
+take-off's row-end edge hands him to, `[A_FLY_L]`, west, corroborated off his
+art's head-side — is the way his body is NOT flying (`row_mirror`); his
+states' row clocks are never consulted. CITED, NOT DROPPED: `[A_START_FLY]`'s
+own `F=+110` pushes him EAST, contradicting its art and its own hand-off —
+the record argues with itself, this record the user calls bugged; the picture
+follows the edge and the art, the body follows `F`. EIGHT readings are
+refused here and named as refused: the states' own rows looping (a frozen
+pose); a cycle cut off from his body (the "spinning … whithout relation of
+move direction" word); one pose held per leg (no flap); the one-way frames
+looped FORWARD (a day's build, refused at its jump-cut at the pose); the same
+frames THERE AND BACK (a wave that turns back is not a wave); the arc 8…20
+as one forward mirrored wave — shipped as the fifty-first word's answer and
+refused by the fifty-second, the rocking above; the take-off rows as his ONLY
+picture — shipped minutes later, refused by the last word for what it left
+out, its flap KEPT as the borrowed wing; and a hand-written frame table,
+refused by this repository's own invariant — the standing comes from the
+record, the packed pixels are its asserted corroboration, never its author.
+His states keep their physics, row lengths and edges exactly as their records
+write: the picture changes nothing about where he goes or when he lets a body
+go. The reading applies only to a stage whose states all draw ONE sheet and
+write no pacing row, whose take-off writes rows, and whose row-end edge leads
+a state that flies him; anything else keeps its states' rows exactly as they
+were. The law is in `creatures::fight::StagePicture` and its mirror in
+`row_mirror`; the take-off rows and their hand-off direction taken from the
+record, the wing measured off his pixels (head west on every row, silhouette
+rising and falling), the turns identified as exactly the states whose rows
+change, the fact that across eight seconds every posed state walks the wing
+forward with no held row, reversed step or foreign frame and every turn walks
+its own arc once and holds its end pose unflipped, and that the drawn mirror
+is his body's asking at every tick — all asserted by
+`creatures::tests::the_levels_own_birds_picture_is_the_way_he_flies`.)
 
 THE ARENA IS THE PLATE THE LEVEL LAID UNDER HIS STONE, AND THE RIDE IS
 BROUGHT TO THE BEGINNING OF IT. The stage's ground is not a distance this
@@ -973,12 +1164,15 @@ ground"):
    frame — so the claim runs through the flight, the descent and the
    set-down alike);
  * **its beginning** — the west end with a standing body's half, so no
-   body is set down hanging off the ground the level drew, moved to the
-   first place any of the level's own walls still leaves free, asked as a
-   standing body's band (`Terrain::first_wall_from` plus
-   `lion::BODY_HALF`; RAN.01: x=14 482 — the two barrier records its
-   `ran.blk` writes ON that plate, x=14 500 and x=14 742, are not built
-   at all, below), and never past the bird the
+   body is set down hanging off the ground the level drew, asked at the one
+   rule **A BODY IS NEVER SET DOWN INSIDE ONE OF THE LEVEL'S OWN FACES**
+   (`a_place_the_ground_is_free_to_stand_at`, which asks
+   `Terrain::first_wall_from` as a standing body's band — `lion::BODY_HALF`
+   each side of the anchor, `lion::BODY_TOP` tall — and steps to the first
+   place no face stands in, never past the bird; RAN.01: x=14 532, because
+   the two barrier records its `ran.blk` writes ON that plate, x=14 500 and
+   x=14 742, ARE that arena's ends and stand, below), and never past the
+   bird the
    arena belongs to — is where the ride is set down. A body is never set
    down behind a wall it could not walk through, and it is not set down
    in the middle of the stage: the ride is brought there
@@ -993,12 +1187,28 @@ ground"):
     the crown with this bird and keeps the same guard (never past the bird
     the arena belongs to). CITED, NOT DROPPED: this reading's own first
     form, the thirteenth word's "should at begining of platfrom" — the
-    crown the level placed stands 70 px inside that same beginning, at the
-    place that word was reaching for; the reading stands and the placement
-    now names it (RAN.01: the set-down moves from x=14 482 to the crown's
-    own x, 14 520 — the place its own balloon, `BAL_RAN`, is authored 90 px
-    above). Pinned by `entities::tests::the_ride_is_set_down_at_the_crown_-
-    the_level_stood_on_his_plate`.
+    crown the level placed stands inside that same beginning, at the place
+    that word was reaching for; the reading stands and the placement now
+    names it — and the two readings answer the SAME place on this level,
+    because its own face stands at the crown's column. The log says which:
+    **the lion stands on the level's own platform at (14 532,339)** — the
+    plate's own beginning moved clear of the volcano's face, which is also
+    the crown's column (x=14 520, the place its own balloon, `BAL_RAN`, is
+    authored 90 px above) moved clear of that same face, 12 px along the
+    ground. **A CROWN'S PLACE IS USED WHERE THE LEVEL'S GROUND IS FREE TO
+    STAND A BODY ON IT**: the one rule above, asked of the crown's column as
+    of the plate's beginning, because the forty-third word (2026-12-09)
+    named those faces as the lion's own ground path ("also lion should be
+    limited to that path on ground"). That crown stands 20 px east of the
+    volcano's face and a standing body reaches 32 px each side of its
+    anchor, so a lion set down at the crown's exact column is set down
+    INSIDE the volcano: measured, walking west from there he walked out of
+    the arena through the very face that word names as its end, into the
+    lava channel at (14 459,281). Pinned by the pairing in
+    `entities::tests::the_ride_is_set_down_at_the_crown_the_-
+    level_stood_on_his_plate` and by the rule both places are asked at,
+    built from this level's own plate, faces and crown, in
+    `lib::tests::a_body_is_never_set_down_inside_the_levels_own_face`.
  * **the line the level moors its OWN balloon at, over that plate, is
    where the ride is set down** (the forty-first word, 2026-12-09, at this
    boss: "currently baloon first land on groud and when lion throw ladder
@@ -1077,30 +1287,64 @@ ground"):
    and `present::tests::the_levels_own_balloon_is_parked_in_the_air_without_its_ladder`,
    and the mooring half by
    `lion::tests::the_set_down_at_his_arena_holds_the_balloon_at_its_levels_own_mooring`.
- * **a wall record standing INSIDE that plate is not a wall of the
-   arena.** RAN.01's `ran.blk` writes four barrier rows, and two of them
-   stand ON the plate — `14500,280,100` and `14742,280,100`, each exactly
-   a standing body's height — at the two columns where the level's first
-   layer paints a low branching bush in front of blue rock. Read as walls
-   they cut the 500 px of ground the level drew into three walks of 50,
-   212 and 208 px, and the lion set down between them never reaches the
-   bird the fight is against: "bushes should be penetrable", and the shape
-   of the answer in the same words — "problem is only during boss fight,
-   bush blocking lion, mayby during fight disable solid foregraund, and
-   only limiting moving area" (2026-12-08). What bounds such a fight is
-   the plate's two ends, which the level itself drew and the reading above
-   already knows. CITED, NOT DROPPED: those two rows —
-   `Terrain::take_walls_inside_arenas` is what leaves them out of what the
-   physics asks, keeps every other face the same file wrote (the world's
-   faces at x=-1 and x=28 880, and any face outside an arena's ground),
-   and says so at the load. The plate is read once at the load beside the
-   bird it belongs to (`World::arena_plates`), so `--no-creatures` cannot
-   change which ground is an arena's, and the walk across it is pinned by
-   `the_arena_plate_is_walked_end_to_end_and_its_pictures_are_not_walls`.
-   What the same level's earlier word asked of its volcanoes stands
-   untouched (2026-12-07: "volcanos should be solid"): those are the
-   volcano machines and the painted faces, asked elsewhere, and not one of
-   these four rows;
+ * **the two faces the level STANDS ON that ground are that arena's ends;
+   only a face strictly inside them is scenery.** RAN.01's `ran.blk` writes
+   four barrier rows, and two of them stand ON the plate — `14500,280,100`
+   and `14742,280,100`, each exactly a standing body's height — at the face
+   of the `DNGANI` volcano placed at (14 459,281) and at the face of the
+   rock its bird's rest state sits on at (14 800,230), the seat the load
+   reads for him out of the level's own picture. Those two columns are what
+   the level drew as the ends of this fight — 242 px of it, while its
+   polyline runs 50 px further out at each end and nothing the level stands
+   is out there. (The user, 2026-12-09, at this arena: "moving area should
+   be between vulcano on left and high rock on right", and, asked WHICH
+   rock, "rock is a place when sitting sep before fight" — its own seat;
+   and the word that brought it up: "boss trace seems be moved left, it
+   throwing bombs out of arena".) So his stage is bounded AT those faces
+   (`world::level_records::his_arena_bounds`, `Creature::stage_ground`) and
+   the lion's ground path is stopped by them as any wall stops it, a body's
+   half at each: he walks west to x=14 532 and east to x=14 710, measured
+   from the arena's own ground (`--spawn 14650,339` and `w10`/`a10`). SAID,
+   NOT HIDDEN: those two columns stop a body the way any face does, so a
+   scenario that `--spawn`s one INSIDE a face — at x=14 520, say, 20 px east
+   of the volcano's face, where a standing body already straddles it — is
+   standing in the volcano and walks out of the arena from there (measured:
+   x=14 180). That is what the set-down rule above is for: no place the run
+   reaches for, the plate's beginning or the crown's column, ever sets him
+   there.
+   and every body the bird lets go lands inside 14 500…14 633. CITED, NOT
+   DROPPED: this reading's first form took the PLATE's two ends, because the
+   sixteenth word (2026-12-08: "bushes should be penetrable" … "problem is
+   only during boss fight, bush blocking lion, mayby during fight disable
+   solid foregraund, and only limiting moving area") named the plate, and
+   these two rows were read as the low bushes its first layer paints there —
+   read as walls they cut its 500 px into three walks of 50, 212 and 208 px
+   and the lion set down between them never reached the bird the fight is
+   against, which is what that word refused, and so
+   `Terrain::take_walls_inside_arenas` was written to leave them out. What
+   that same sentence asked for — "only limiting moving area" — is what they
+   are: the level's own ends. Nothing stands INSIDE the arena any more than
+   it did, so the sixteenth word is answered, not reversed; only a face
+   strictly inside an arena's walking ground goes, painted faces with it
+   (`layer_art::PaintedGround::faces_outside_arenas`, still asked at the
+   middle of a face's span, so a face drawn across an arena's end keeps its
+   claim on the world outside it). Measured under the plate's ends: his
+   circle's first leg reached x=14 450 — west of his own volcano — and his
+   bodies fell at x=14 439, on ground no part of his stage is. Every other
+   wall stands exactly as the file wrote it — the world's faces at x=-1 and
+   x=28 880, and any face outside an arena's ground — and the load says
+   which pair it built. The plate is read once at the load beside the bird
+   it belongs to (`World::arena_plates`), so `--no-creatures` cannot change
+   which ground is an arena's, and the walk across it is pinned by
+   `the_arena_plate_is_walked_end_to_end_and_its_pictures_are_not_walls`,
+   the ends by `world::level_records::tests::the_arena_is_the_faces_the_-
+   level_stands_at_its_birds_ground` and
+   `terrain::tests::an_arena_keeps_its_own_ends_and_lets_go_only_what_-
+   stands_inside_them`, the painted half by
+   `layer_art::tests::a_faces_middle_tells_which_arena_it_stands_on`. What
+   the same level's earlier word asked of its volcanoes stands untouched
+   (2026-12-07: "volcanos should be solid"): those are the volcano machines
+   and the painted faces, asked elsewhere, and not one of these four rows;
  * **the level's own lava spans the stretch its ride is the player's**: the
    drive ends at the crown the level hangs BEFORE its volcanoes and starts
    again at the crown it hangs past them.
@@ -1309,7 +1553,14 @@ word. On his plate the level's ground also refuses him a hop: the same
 arena says so to `step_jump`, because a stage fought on one flat plate
 with no gap on it is not a stage of stone-hops (the thirteenth word's
 "lion shouldnt jump on the ground"; ZARIA's hops and their goldens are
-untouched — the refusal is the arena's, not the ground's). (Pinned by
+untouched — the refusal is the arena's, not the ground's). THE SAME REFUSAL
+TAKES THE LOOK KEYS: on that ground his up/down ask no pose either — the
+stage reads what his body DOES, not which way he tilts it, no rope grips that
+ground to climb, and the camera there is the arena's, held; one condition,
+`stands_on_the_levels_arena`, with the hop's. (The user, 2026-12-10, at the
+same stage: "lion during boss fight shouldnt have possibility of jump and
+looking up and down"; pinned by `lion::tests::the_arena_of_the_levels_own_-
+bird_takes_his_look_keys_too`.) (Pinned by
 `terrain::tests::the_plate_the_levels_own_bird_waits_on_names_where_the_-
 ride_is_set_down`, `lion::tests::the_arena_takes_the_ride_to_the_beginning_-
 of_its_own_ground` and `lion::tests::the_arena_of_the_levels_own_bird_-

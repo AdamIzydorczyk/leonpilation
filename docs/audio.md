@@ -490,8 +490,18 @@ handed back: the tune again if the player has it on, the water from the
 state that asks for it every tick. A cut that ends mid-music reads as a picture cut off, so the deflation is
 HELD to the tune's length (`stretch_deflation`): its own rows at their
 written pace, then its tail loop (`loops: (30,27)`, the settled balloon
-still settling) repeated until the tune ends — 151 rows over 15.1 s here,
-and `|K_ANY` still skips it.
+still settling) repeated until the tune ends — 149 rows over 14.8 s here,
+and `|K_ANY` still skips it. ONE PLAY, THOUGH: the tune is a jingle, not
+a level's tune, and it is not looped under its own picture. Held to whole
+turns of the loop the cut ran 15.1 s against the file's 14.8 s, and the
+jingle — which stands, looping at frame 0 like every tune here — began
+again inside the cut (the user, 2026-12-10: "death animation have wrong
+sound"); the last turn is now taken only as far as the tune reaches, which
+lands the two on the same frame (`the_held_deflation_ends_where_one_play_of_the_shipped_tune_ends`).
+A lion script that writes no loop of its own — RAN.01's `[A_DEAD]`, 63
+rows at 250 ms and a last one at 1 220 ms — is held on its own last
+picture instead, which is the hold its own record already writes; the
+jingle is heard whole there too (`a_state_that_writes_no_loop_is_held_on_its_own_last_picture`).
 
 ### The silences, and the one thing audio never touches
 
