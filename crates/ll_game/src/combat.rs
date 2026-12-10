@@ -1022,7 +1022,7 @@ fn answer_the_balloon_meet(lion: &mut Lion, state: &mut FightState<'_>) {
         // the spot he marked, and the driven ride re-opens there when the
         // deflation's rows run out (the recordings of this level, the
         // film reading §Q2: land, lose the ride, fly again seconds later).
-        lose_a_life(lives, lion, *checkpoint, "down with the balloon's shell spent", death_ticks);
+        lose_a_life(lives, lion, creatures, *checkpoint, "down with the balloon's shell spent", death_ticks);
     }
 }
 
@@ -1229,7 +1229,7 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
         // with (see `lose_a_life`). A balloon's empty SHELL is not asked
         // here: it is spent and answered in one place, at the meet.
         if lion.out_of_energy() {
-            lose_a_life(lives, lion, *checkpoint, "out of energy", death_ticks);
+            lose_a_life(lives, lion, creatures, *checkpoint, "out of energy", death_ticks);
         }
 
         // Bodies in the lion's way: what a meeting does is said in

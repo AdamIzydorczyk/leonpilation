@@ -3347,9 +3347,34 @@ fn stream_one_flock_bird(
     // parks every off-picture bird behind. No new number.
     let skies_the_picture = creature.authored_bounds.is_none_or(|(from, _)| from <= left - body);
     if !skies_the_picture {
-        // A view standing west of this bird's authored sky: its record
-        // keeps the bird, and no pass of it is drawn over the stage
-        // before the sky begins.
+        // A view standing west of this bird's authored sky streams none
+        // of it — and it may hold none of it in the picture either. The
+        // refusal above only stopped the STREAM from placing the bird;
+        // the walk clamps a bird to its strip, so the refused bird
+        // stood AT its sky's west end, inside the view, walking in
+        // place — measured on the shipped level at the last stage's
+        // resume, all five eastern birds stood at x=16 200 for 2.2 s
+        // while the drive reached its sky: the same statue of the
+        // word of 2026-12-10 ("sometimes that bird is stucked…"), at
+        // the sky's other end, named again the same day ("birds still
+        // can stuck, especialy in last stage"). So a bird this gate
+        // refuses is held at the stream's own park line — `left −
+        // body`, one body clear of the picture's west edge, exactly
+        // where every waiting bird of this function already stands —
+        // for as long as this view sits outside its sky, and drawn
+        // into its flow at the entry line the frame the gate opens.
+        // CITED, NOT DROPPED: the 2026-12-07 strip law is untouched —
+        // no PASS of the bird leaves the record's strip; what stands
+        // outside it is a parked body no view sees, and the walk's
+        // clamp keeps it at the park line, not back at the strip's
+        // edge, because the walk was given the picture's lines
+        // (bounds), which is what every wait branch of this stream
+        // already asks.
+        creature.bounds = (left - body, right + body);
+        if creature.centre > left - body {
+            creature.centre = left - body;
+            creature.speed_across = 0.0;
+        }
         return;
     }
     // The very first time the flow sees this bird, treat it as out of

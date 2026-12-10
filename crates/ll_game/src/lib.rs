@@ -1198,6 +1198,7 @@ impl Game {
             lose_a_life(
                 &mut self.world.lives,
                 lion,
+                &mut self.world.creatures,
                 (saved_centre, saved_line),
                 "down out of the level",
                 self.world.death_ticks,
@@ -1733,8 +1734,20 @@ fn lion_stance(lion: &lion::Lion) -> creatures::LionStance {
 /// begins. A measured run frames nothing and keeps the old honest half:
 /// the count simply stops, and the log says so.
 /// Both ways out of a life are this one law: running out of energy, and
-/// falling past the level's line. A pit is not free in this level.
-fn lose_a_life(lives: &mut u32, lion: &mut Lion, at: (f32, f32), cause: &str, deflate_ticks: i64) {
+/// falling past the level's line. A pit is not free in this level. And
+/// a stage the lion was fighting when the life went out is put back to
+/// its first second with him — the level's own bird stands down to his
+/// stone and waits again (`Creature::stand_down_to_his_stone`, the
+/// user's word of 2026-12-10, "fail during boss fight should reset
+/// timer of waiting to boss fly away").
+fn lose_a_life(
+    lives: &mut u32,
+    lion: &mut Lion,
+    creatures: &mut [Creature],
+    at: (f32, f32),
+    cause: &str,
+    deflate_ticks: i64,
+) {
     if *lives == 0 {
         log::warn!(
             "the lion is {cause} with no lives left: the count stops here; \
@@ -1744,6 +1757,9 @@ fn lose_a_life(lives: &mut u32, lion: &mut Lion, at: (f32, f32), cause: &str, de
     } else {
         *lives -= 1;
         log::info!("the lion is {cause}: {} lives left", *lives);
+    }
+    for creature in creatures.iter_mut() {
+        creature.stand_down_to_his_stone();
     }
     lion.respawn(at.0, at.1);
     lion.restore_energy();

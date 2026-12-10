@@ -579,8 +579,10 @@ log_routes=(
     # `G=0,65` with no impulse word in its row at all, 2.9 s from the flight
     # line to the arena's floor, its `damage=20` off the lion — and ONE of
     # them reaches him, the other eight coming down on his plate
-    # (`the thrown pocisk reaches the lion at (14567,286): energy 47` —
-    # 67 after the volcano, 47 after the body). Every burst walks the bird
+    # (`the thrown pocisk reaches the lion at (14610,287): energy 40` —
+    # the fourth body of the stage, his energy walked 80, 60, 40, 20 to
+    # the 0 that pays the life at the stage's middle, and the life paid
+    # is what starts the stage again below). Every burst walks the bird
     # one state of his own circle, and he holds the line this engine states
     # for his flight and stays over his own ground the whole time: x=14 450…
     # 14 697 at the line `BOSS_FLIGHT_LIFT_PX` raises above the arena's own
@@ -651,13 +653,29 @@ log_routes=(
     # of the level's own inflation art and not 18.4 s of face value — and he
     # is taken aboard AT the line the level moors that balloon at, y=210,
     # where the parked balloon is drawn standing without its ladder down to
-    # the bushes (`present::parked_balloon_sprite`). The 13.8 s the shorter
-    # chain gives back is what the anchor now carries: the ride standing at
-    # its mooring over the level's own lava channel — four burns of the
-    # authored 33, `the dngani at (14459,281) burns the balloon's shell for
-    # 33` — before the bird's own leaving lines land. That a moored balloon
-    # pays its eruptions is cited in the volcano law and is an open feel
-    # question, not a hidden one. A part PAID stands at the middle
+    # the bushes (`present::parked_balloon_sprite`). What that chain gives
+    # back — 13.8 s, and a full stage's length more since the word of
+    # 2026-12-10 below — is what the anchor now carries INSTEAD: this
+    # route, run end to end, FAILS THE STAGE AND PAYS FOR IT. The bombs
+    # land while he walks the crown's picture, energy reaches 0 mid-stage
+    # (`the burst of the thrown pocisk reaches the lion at (14500,339):
+    # energy 0`), and the anchor's middle pair is the word itself — `the
+    # lion's life is spent: the level's own bird at (14800,237) stands
+    # down to his stone and starts his stage again from its first second`
+    # and, when the new life stands on the plate again, the SAME first
+    # line of the stage rising a second time (`its rest state's own
+    # K_GEN1 rises — his fight begins`). The second stage runs its whole
+    # length — four more bodies, energy to 20, and the SAME prize paid
+    # once — and the flight that follows it is so much later inside the
+    # cap that the moored balloon's eruptions are no longer reached at
+    # all: the four burns of the authored 33 at (14459,281) that this
+    # anchor carried since the forty-second word are gone, and the run
+    # ends at the bird's own leaving lines, described below. CITED, NOT
+    # DROPPED: the moored-balloon law those burns carried stands
+    # (docs/engine-conventions.md, §THE LEVEL'S VOLCANOES RUN THE STATE
+    # CHAINS THEIR OWN RECORDS WRITE) and an open feel question it is;
+    # `ran-01-ride-edge` still
+    # pays three of the band's columns. A part PAID stands at the middle
     # of the view and then GOES: the anchor carries the win itself ("the
     # arena's own fight is over: its crown at (14520,300) restores a part of
     # the level's crown: the run has won 1"), and the picture of it — this
@@ -675,12 +693,17 @@ log_routes=(
     # `combat::tests::the_stage_of_the_levels_own_bird_pays_the_part_the_interface_shows`,
     # which asks the arm at the stage's end and asks that no meet and no later
     # pass arms one. While all of that happens the
-    # bird is still leaving: `the sep_ran has flown out of the picture at
-    # (15048,-88) … its record's AC_TIME → A_DEAD is answered — its stage is
-    # over` (its own leaving states carry him there; the picture's edge is
+    # bird is still leaving — and since the stage restart of the word of
+    # 2026-12-10, it is the SECOND attempt's circle at a different phase,
+    # carried by its WEST way of leaving: `the sep_ran has flown out of
+    # the picture at (14409,30) … its record's AC_TIME → A_DEAD is
+    # answered — its stage is over` (its own leaving states carry him
+    # there; the picture's edge is
     # how `lib.rs` answers that edge, because this level's view never
     # leaves the lion). The route is bounded — ~45 s of keys against the cap
-    # of 9 000 steps.
+    # of 9 000 steps, and the full second stage the word of 2026-12-10
+    # adds lands inside that cap, which is what makes this route the
+    # recipe for it).
         'ran-01-ride|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 9000 --script a1.4,i2,a0.5,w0.2,i20,a16,u1,i4'
     # THE EXIT. The level's ground reaches x=28799 and `ran.blk`'s last face
     # is x=28880 — the two records the census names (answer 2, answer 7) —
@@ -807,9 +830,10 @@ log_routes=(
     # read, the cast-armed flight runs. Measured on these keys (the harness's
     # own `--seed 0`, which is what the golden is) it crosses the eruption
     # band on today's volcano law, and the anchor keeps that passage: the
-    # eastward flight at the top of the sky pays four of the
-    # band's columns — (15 115), (15 235), (15 458) and (15 768);
-    # at the boosted pace the crossing slips between their eruptions, and one
+    # eastward flight at the top of the sky pays THREE of the
+    # band's columns — (15 115), (15 235) and (15 768); (15 458)
+    # slipped out of the anchor when the boss-stage restart of the word of
+    # 2026-12-10 moved this whole flight a stage's length later, as below. At the boosted pace the crossing slips between their eruptions, and one
     # column higher than the roof line is out of the plumes' reach at that
     # moment. One
     # price per eruption (132 of the 2 400-point shell this level's balloon
@@ -837,9 +861,9 @@ log_routes=(
     # shouldnt allow move camera back", the same word). The stage
     # is the only other thing the level takes on the way: ONE of the bird's
     # nine bodies reaches him on foot, at the bird's authored `damage=20`
-    # (the anchor keeps `the thrown pocisk reaches the lion at (14567,286):
-    # energy 47` — 67 first, from the level's own volcano at (14 459,281)
-    # burning that plate for its authored 33), and the crown that stage
+    # (the anchor keeps `the thrown pocisk reaches the lion at (14610,287):
+    # energy 40` — his energy walked 80, 60, 40, 20 to the 0 that pays a
+    # life mid-stage, the stage begun again from its first second below), and the crown that stage
     # stands on marks its checkpoint, gives a life back, and at its stage's
     # end pays this level's part before the chain takes him aboard. What the
     # top of the sky is, now, is the level's own geometry: the climb may
@@ -871,7 +895,7 @@ log_routes=(
     # that is what the numbers moved by: the density law (the tenth word)
     # is unchanged and still measured on the highest line the level has —
     # the east strip's birds, the first met at
-    # x=17 178 and the last at x=27 310, near but no longer AT the strip's
+    # x=17 180 and the last paid at x=28 226, near but no longer AT the strip's
     # own end: at the boosted pace the ride
     # overtakes the last entered bird before its corner line, and what the
     # stream keeps at a strip's end inside a view is a wait sat out off the
@@ -938,11 +962,26 @@ log_routes=(
     # sky's end is capped to that end — the churning corner entries became
     # whole hunts and the east half re-phased. The same day's word at the
     # flock's membership then took the western models off this route's east
-    # half entirely — what meets it there now is the eastern sky's own three
-    # records: NINETEEN ends, SIXTEEN paid, every one at their authored 15,
-    # first at x=17 178 and last at x=27 310; the flock's 240 with the band's
-    # eight burns and the arena bird's authored 20 bring the shell to 1 876
-    # at the far face. The numbers are the route's
+    # half entirely — what met it there was the eastern sky's own three
+    # records (19/16, the eastern authored 15 only). The day's two last
+    # words moved it again, one law each. The word at the last stage's
+    # birds ("birds still can stuck, especialy in last stage"): a sky gate
+    # that refuses a view now also HOLDS that sky's birds out of its
+    # picture — the five eastern birds no longer stand a 2.2 s statue at
+    # x=16 200 when the drive resumes, they wait at the park line off the
+    # west edge until their sky begins, and every east entry is a fly-in
+    # from there. And the word at the boss ("fail during boss fight should
+    # reset timer of waiting to boss fly away"): this route's energy
+    # reaches 0 mid-stage, its bird stands down to his stone and runs the
+    # whole stage a second time, and the boarding lands a stage's length
+    # later inside the same cap — the plate column's four burns at
+    # (14 459,281), the arena bird's own authored 20 and one of the band's
+    # columns all fall outside it now. What the anchor carries is
+    # TWENTY ends, EIGHTEEN paid, every paid one at the eastern records'
+    # authored 15, first at x=17 180, last ended at x=28 332 and last
+    # paid at x=28 226; the flock's 270 with the band's three remaining
+    # burns bring the shell to 2 031 at the far face. The numbers are the
+    # route's
     # arithmetic; the law they anchor is the stream's.)
         'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 30000 --script a1.4,i2,a0.5,w0.2,i20,a16,u1,i4,u1.9,w55,w55,w55'
 )

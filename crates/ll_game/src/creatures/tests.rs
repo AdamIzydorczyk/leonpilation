@@ -2374,6 +2374,105 @@ fn a_bird_of_the_flock_never_stands_still_inside_the_picture() {
     assert_eq!(stood_still, 0, "no frame holds a bird inside the picture and still");
 }
 
+/// The birds of the LAST STAGE, printed, not asserted — the measure for
+/// the user's word of 2026-12-10 ("birds still can stuck, especialy in
+/// last stage"). The eastern sky is wound as the load seats it — two of
+/// `nowy01`, two of `drugi02`, one orzel, five birds over the record's
+/// three eastern members — and a 640 px picture slides east across the
+/// level's last stretch at the ride's own 90 px/s, the lion riding in
+/// its middle as he does in play. Every span of 30+ frames in which a
+/// bird stands inside that picture and does not move is printed, with
+/// what the bird was doing at the time (a wait, a hunt, a struck body);
+/// the run's per-bird activity over the last 30 seconds of the strip is
+/// printed too. A probe answers — the pin beside it, `a_bird_of_the_-
+/// flock_never_stands_still_inside_the_picture`, is what refuses.
+///
+/// ```text
+/// cargo test -q -p ll_game --lib creatures::tests::the_last_stage_flock_prints -- --ignored --nocapture
+/// ```
+#[test]
+#[ignore]
+fn the_last_stage_flock_prints_every_frame_it_stands_in_the_picture() {
+    let props = Tunables::default();
+    let east = [16_200, 28_600];
+    let nowa = {
+        let mut o = generator_bird();
+        o.bounds = Some(east);
+        o
+    };
+    let drugi = {
+        let mut o = generator_bird();
+        o.bounds = Some(east);
+        o
+    };
+    let orzel = {
+        let mut o = eagle_bird();
+        o.bounds = Some(east);
+        o
+    };
+    let art = [&nowa, &nowa, &drugi, &drugi, &orzel];
+    let mut flock = art
+        .iter()
+        .enumerate()
+        .map(|(rank, object)| Creature::from_placed(rank, object, FRAME, props, None).expect("an eastern bird"))
+        .collect::<Vec<_>>();
+    let terrain = flat();
+    let mut draw = creatures::FlockDraw::new(Some(7));
+    let mut view = (16_000.0f32, 16_640.0);
+    let mut was: Vec<f32> = flock.iter().map(|bird| bird.centre).collect();
+    let mut run: Vec<Option<(usize, u32, f32)>> = vec![None; flock.len()];
+    let say = |bird: &Creature| match (bird.flock_wait > 0.0, bird.eagle_swooping, bird.eagle_levelled) {
+        (true, _, _) => "waiting",
+        (false, true, _) => "swooping",
+        (false, false, true) => "hunting level",
+        _ => "walking",
+    };
+    let mut tick = 0u64;
+    while view.1 < 28_880.0 && tick < 20_000 {
+        view = (view.0 + 90.0 * PHYS_DT, view.1 + 90.0 * PHYS_DT);
+        flow(&mut flock, view, &mut draw);
+        for bird in &mut flock {
+            // The lion rides the middle of the picture, at the balloon's
+            // line — the player the word was speaking about.
+            bird.step(PHYS_DT, &terrain, (view.0 + 320.0, 96.0), LionStance::Standing, 700.0);
+        }
+        tick += 1;
+        for (me, bird) in flock.iter().enumerate() {
+            let still = (bird.centre - was[me]).abs() < 0.5 && bird.centre > view.0 && bird.centre < view.1;
+            if still {
+                let entry = run[me].get_or_insert((me, 0, bird.centre));
+                entry.1 += 1;
+            } else if let Some((_, frames, at)) = run[me].take()
+                && frames >= 30
+            {
+                let doing = say(bird);
+                println!(
+                    "STILL bird {me} at x≈{at:.0} for {frames} frames ({:.2} s), {doing}, \
+                     view now ({:.0},{:.0})",
+                    frames as f32 * PHYS_DT,
+                    view.0,
+                    view.1,
+                );
+            }
+            was[me] = bird.centre;
+        }
+    }
+    for (me, bird) in flock.iter().enumerate() {
+        if let Some((_, frames, at)) = run[me] {
+            println!("STILL-END bird {me} at x≈{at:.0} for {frames} frames, {}", say(bird));
+        }
+        println!(
+            "bird {me} ends at x={:.0} state={} wait={:.2} swoop={} levelled={}",
+            bird.centre,
+            say(bird),
+            bird.flock_wait,
+            bird.eagle_swooping,
+            bird.eagle_levelled,
+        );
+    }
+    println!("run done t={:.0}s view=({:.0},{:.0})", tick as f32 * PHYS_DT, view.0, view.1);
+}
+
 /// The air is the level's record, once: the span its ceilings cover.
 /// A level that wrote no ceiling wrote no sky-line, and the engine
 /// says so by giving none (`the_air_the_level_authors`).
@@ -3265,6 +3364,83 @@ fn the_levels_own_bird_fights_the_fight_his_own_leaf_writes() {
     }
     assert!(bird.leaving_his_fight(), "and at the length the engine states, his OWN leaving word is raised");
     assert!(!bird.fight_bomb_due(), "…and a bird that is going is not still dropping");
+}
+
+/// A LIFE SPENT MID-STAGE STARTS THE STAGE'S CLOCK AGAIN (the user's word
+/// on this same boss, 2026-12-10: "fail during boss fight should reset
+/// timer of waiting to boss fly away"). The stage's length is the player's
+/// UNBROKEN try — `fought` counts from the frame the rising begins and
+/// the leaving word is raised at `BOSS_FIGHT_SECONDS` — and a life spent
+/// at the map's floor or of his energy wakes the lion again at the spot
+/// the level stands him: a bird already two-thirds through his circle
+/// would fly out seconds into the new life, ending a stage the player
+/// never fought. `Creature::stand_down_to_his_stone` is that law, and
+/// this asks it of the record's own length: a bird flown HALF a stage
+/// and stood down must still hold the WHOLE one from the restart — the
+/// same `boss_fight_seconds + 1` of steps that ends any other stage
+/// finds him leaving — while his body went back to the stone the level
+/// seated him on and his machine waits on its one word again, exactly
+/// as at the load. What is NOT called back: a bird already in his
+/// leaving states finished his stage on his own terms, and no lost life
+/// takes a won stage back (the thirty-first word's paid crown stands).
+#[test]
+fn a_life_spent_mid_stage_starts_the_birds_clock_again() {
+    let manifest = ran();
+    let object = manifest.objects.iter().find(|object| object.kind == "SEP_RAN").expect("RAN.01 places its own bird");
+    let index = manifest.objects.iter().position(|other| std::ptr::eq(other, object)).expect("the level placed it");
+    let run_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
+    let sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run_index].sheet).expect("its art is baked");
+    let rest = &sheet.frames[rest_frame(object)];
+    let air = crate::level_build::the_air_the_level_authors(&manifest);
+    let props = Tunables::default();
+    let far = (18_000.0, 900.0);
+    let steps = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as u64;
+    let mut bird = Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), props, air)
+        .expect("the bird is an actor");
+    bird.sit_his_stone(14_800.0, 237.0); // the stone and line RAN.01 seats its bird at (its load law, `seat_the_levels_own_bird`)
+
+    // HALF A STAGE, THEN THE LIFE. The machine runs, nowhere near its
+    // leaving — and then `lose_a_life` asks what it asks of every body.
+    bird.start_his_fight();
+    for _ in 0..steps(props.boss_fight_seconds * 0.5) {
+        bird.step_fight(PHYS_DT, far);
+    }
+    assert!(bird.fighting() && !bird.leaving_his_fight(), "mid-stage: running, and not yet going");
+    let flown = (bird.centre, bird.foot_line);
+    bird.stand_down_to_his_stone();
+    assert!(!bird.fighting(), "the spent life stops his machine");
+    assert!(bird.fight_waits(), "…and it waits again as at the load, on the one word its rest state answers");
+    assert!(
+        (bird.centre - 14_800.0).abs() < 1.0 && (bird.foot_line - 237.0).abs() < 1.0,
+        "his body is back on the stone, not the air it reached: ({:.0},{:.0}) → ({:.0},{:.0})",
+        flown.0,
+        flown.1,
+        bird.centre,
+        bird.foot_line,
+    );
+
+    // THE CLOCK, ASKED OF THE RECORD'S OWN LENGTH: from the restart he
+    // still holds the whole stage. A bird never stood down is LEAVING
+    // at `boss_fight_seconds + 1` of steps (the pin above); this one,
+    // asked at its HALF plus a minute, is not — and at the whole
+    // length from the restart it is.
+    bird.start_his_fight();
+    for _ in 0..steps(props.boss_fight_seconds * 0.5 + 1.0) {
+        bird.step_fight(PHYS_DT, far);
+    }
+    assert!(!bird.leaving_his_fight(), "the clock ran from the restart, not from the first rising");
+    for _ in 0..steps(props.boss_fight_seconds * 0.5 + 1.0) {
+        bird.step_fight(PHYS_DT, far);
+    }
+    assert!(bird.leaving_his_fight(), "…and at the whole length from the restart, his own leaving word is raised");
+
+    // A STAGE ALREADY GOING IS NOT TAKEN BACK.
+    bird.stand_down_to_his_stone();
+    assert!(
+        bird.leaving_his_fight() && bird.fighting(),
+        "a finished stage keeps its leaving states: the prize was paid"
+    );
 }
 
 /// THE STAGE MACHINE ASKS THE WORDS ITS OWN FLIGHT ROWS WRITE, AT THE MOMENT THE

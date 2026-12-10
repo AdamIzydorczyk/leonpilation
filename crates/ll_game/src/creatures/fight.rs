@@ -625,6 +625,44 @@ impl Creature {
         self.running_fight = None;
     }
 
+    /// A LIFE SPENT MID-STAGE PUTS HIS STAGE BACK TO ITS FIRST SECOND
+    /// (the user's word of 2026-12-10, at RAN.01: "fail during boss
+    /// fight should reset timer of waiting to boss fly away"). The
+    /// stage's length is the player's UNBROKEN try — `fought` counts
+    /// from the frame his rising begins and the record's `AC_TIME` edge
+    /// answers it at `BOSS_FIGHT_SECONDS` (the eleventh word's "after a
+    /// while", roadmap Pass J) — and a life spent at the map's floor or
+    /// of his energy breaks that try: the lion wakes at the spot the
+    /// level stands him, and a bird already two-thirds through his
+    /// circle would fly out seconds into the new life, ending a stage
+    /// the player never fought. So the machine goes back to waiting:
+    /// no running state, and his body back on the stone his level
+    /// seated him on — `sit_his_stone`'s post, kept there as `spawn` —
+    /// which is where the next rise begins from, the arena's ride-stop
+    /// or the lion's own body raising `K_GEN1` again exactly as at the
+    /// first attempt. CITED, NOT DROPPED: a bird already in his leaving
+    /// states is NOT called back — that stage finished on its own
+    /// terms, the prize its end pays was paid (the thirty-first word),
+    /// and no lost life takes a won stage back. The wait before the
+    /// rising is the record's and unchanged; only the running stage's
+    /// clock is wound back, with the lion.
+    pub fn stand_down_to_his_stone(&mut self) {
+        if self.running_fight.is_none() || self.fight_stage_over || self.leaving_his_fight() {
+            return;
+        }
+        log::info!(
+            "the lion's life is spent: the level's own bird at ({:.0},{:.0}) stands down to his stone \
+             and starts his stage again from its first second",
+            self.spawn.0,
+            self.spawn.1,
+        );
+        self.running_fight = None;
+        self.centre = self.spawn.0;
+        self.foot_line = self.spawn.1;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
+    }
+
     /// Start his fight by raising its own first edge: the rest state's
     /// `K_GEN1 → A_START_FLY`. The raiser says which word reached him
     /// — the ride set down in his arena, or the lion's own body — and

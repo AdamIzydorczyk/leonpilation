@@ -1168,9 +1168,24 @@ invisible way IN; this is the same question at the end every pass walks
 out to. So: NO pass of a bird — a hunt included — is drawn, and none
 re-arms, unless the whole picture stands inside the sky its record
 authored: the sky's west end at or west of `left − body`, the very line
-this stream parks every off-picture bird behind. No new number. The
-bird's own walk still holds it at its strip's west end; what is no
-longer drawn there is the pass. (Pinned, with the sitting-out below, by
+this stream parks every off-picture bird behind. No new number. THE
+REFUSAL HOLDS AS WELL AS BLINDS — the user's standing word of
+2026-12-10 ("birds still can stuck, especialy in last stage") was the
+other half of the same frame at the last stage's resume: the gate
+stopped the PASSES, but the bird's own walk still clamped it to its
+strip, and measured on the shipped level all five eastern birds stood at
+x=16 200 — their sky's west end, inside the picture, walking in place —
+for 2.2 s while the drive reached its sky (`creatures::tests::the_last_-
+stage_flock_prints_every_frame_it_stands_in_the_picture`, a probe: it
+prints those spans; the pin beside it refuses them). So a bird this gate
+refuses is HELD at that same park line, `left − body`, one body clear of
+the picture's west edge, for exactly as long as the view sits outside
+its sky — and it is drawn into its flow at the entry line the frame the
+gate opens, one line and one number the stream already owned. CITED,
+NOT DROPPED: the strip law stands for every PASS — no flight of the
+bird leaves the record's strip; what waits outside it is a body no view
+sees, kept there by the picture's own bounds the way every wait of this
+stream already is. (Pinned, with the sitting-out below, by
 `creatures::tests::a_bird_of_the_flock_never_stands_still_inside_the_-
 picture`.)
 
@@ -2278,6 +2293,33 @@ from the creature loop (`lib::say_a_bird_that_has_flown_out`) — the body
 is asked nothing else, and its stage being over is what
 `mark_fight_gone` records. A run that never had the bird at all
 (`--no-creatures`) says that on its own line instead.
+
+A STAGE WAITS FOR THE LION, NOT FOR A CLOCK HE IS NOT STANDING IN: A
+LIFE SPENT MID-STAGE PUTS THE STAGE BACK TO ITS FIRST SECOND (the user's
+word at this same boss, 2026-12-10: "fail during boss fight should reset
+timer of waiting to boss fly away"). `boss_fight_seconds` is the player's
+UNBROKEN try — his engine counts it from the frame the bird's rising
+begins, and this repository's own anchors priced what the clock ignores:
+a lion carried back to a checkpoint with the bird still circling was met
+by a stage already two-thirds spent, flying out seconds into the new
+life and ending a fight he never fought. So the life law
+(`lose_a_life`, asked the same way for the pit, the emptied energy and
+the spent shell) now asks every body of the level: a bird whose leaf
+writes a stage and whose machine runs stands down to the stone his level
+seated him on — his machine back to `fight_waits`, his body back to that
+post, its speeds zeroed (`Creature::stand_down_to_his_stone`) — and the
+new life's ride-stop or walk raises the rest state's own `K_GEN1` again,
+exactly as at the first attempt. CITED, NOT DROPPED: a bird already in
+his LEAVING states is not called back — that stage finished on its own
+terms and the part it pays was paid (the thirty-first word), and no lost
+life takes a won stage back; the record's states, edges, and the 150 ms
+of its leaving are untouched, and no new number is added — the clock is
+the same `boss_fight_seconds`, only wound with the lion. (Pinned by
+`creatures::tests::a_life_spent_mid_stage_starts_the_birds_clock_again`,
+asked of the record's own length — half a stage paid, then the WHOLE one
+still standing after the restart — and carried end to end by the
+`ran-01-ride` recipe, whose keys fail the stage at energy 0 and play the
+second one out.)
 
 THE ARENA'S CROWN STANDS WHERE THE LEVEL STOOD IT, AND ITS STAGE'S END
 PAYS ITS PRIZE. A `KORONA` that stands inside `boss_arena_px` of a bird
