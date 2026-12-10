@@ -740,9 +740,9 @@ post and never thrown by this engine yet (roadmap Pass E); and `vulture.wav`
 the shipped leaf). `RUST_LOG=debug` names every row a run's own records reach
 (`Sound::play_row_word`), which is how that census is read.
 
-## AN ANIMAL'S OWN CALL IS ITS OWN VOICE, asked at its own action, for as long as that action, and again at the next one
+## AN ANIMAL'S OWN CALL IS ITS OWN VOICE, asked at its own attack, for that attack and the re-arm after it, carried on by the next bite, and ended by the death of the one that holds it
 
-(Three words, all 2026-12-10, all about the flock of the same sky stage. The
+(Five words, all 2026-12-10, all about the flock of the same sky stage. The
 first: "currently sounds of birds sounds like looped" — and asked what should
 replace it, the user chose individual birds calling and named the density,
 "Sparingly": each bird its own 20…45 s, at most two copies of one call at a
@@ -750,7 +750,15 @@ time. The second, one pass later: "mayby better sync sounds with animation of
 attack". The third, the pass after that: "currently sounds like long loop after
 first attack and long silence event when apperas new attacks" — and asked which
 of the two dials to move, the user chose the bite's own window for the LENGTH
-and every bite asking, with only the 2-voice cap, for the RATE.)
+and every bite asking, with only the 2-voice cap, for the RATE. The fourth:
+"seems that only it works on hit not on attack animation" — and at the options,
+the whole attack animation, not the armed window. The fifth, which is the shape
+this section describes now:
+
+> 1. bird sound starts at attack and is continued bit longer after that
+> 2. if other bird attack meantime continue bird sound
+> 3. dead bird, end of sound or continue if meantime appears attack
+)
 
 THE FILTER WAS BUILT FOR THE WRONG THING HERE. `play_row_word` answers a repeat
 by not starting the sample again; the mixer then let the one voice run out, and
@@ -780,54 +788,84 @@ SINCE THESE WORDS, AN ANIMAL IS AN INDIVIDUAL AND ITS CALL IS SOMETHING IT
 DOES — and a thing it does has a moment, a LENGTH, and an ending. The read is
 `creatures::the_call_it_carries`, taken once off the same rows the body is built
 on; the machinery is `Creature::{call_word, call_at, call_span, call_offset,-
-call_window, call_to_ask, call_is_an_event, age_the_call_clock, ready_to_-
-call, called_now}` and `Sound::{play_row_word_voice, play_row_word_window}`,
-drained in `combat::answer_the_animals_rows`:
+call_window, call_to_ask, call_is_an_event, take_the_call, drop_the_call_of,-
+the_call_a_dying_animal_takes_with_it, age_the_call_clock, ready_to_call,-
+called_now}` and `Sound::{play_row_word_voice, hold_row_word_window,-
+end_row_word}`, drained in `combat::answer_the_animals_rows`:
 
-* **the moment is the animal's action**: the call is asked at the second its own
-  blow goes out — the same second its art and its hit open, `strike_rows` and
-  `art_opens`, the moment `state_reads` already computes for the blow itself —
-  never on the attack's first row. The WORD is untouched and stays the record's:
-  the level-list row its running state names. That is an override of the record's
-  ask-MOMENT, cited here in the open, of the same kind as the storm's interval;
-  the record asked on a flight row and this engine asks at the bite.
-* **the length is the blow's own window**: the row of the level's list is played
-  for exactly as long as `ATC_ON…ATC_OFF` arms the blow — 1.1375 s for one
-  `GPTAK_RA` variant, 0.812 s for the other, measured through `RUST_LOG=debug` —
-  and no longer (`Sound::play_row_word_window`, `Creature::call_window`). The
-  level hands its whole flock ONE row: measured on the shipped `ptactwo.wav` the
-  same day, 10.75 s of continuous chorus with no silence inside it and no phrase
-  that repeats (its autocorrelation never reaches 0.03), asked by the level's
-  whole flock. Asked whole, that row outlives the event it belongs to and is
-  heard as a bed — which is the "long loop" of the word, and a second of asking
-  it cannot be told from one. A row SHORTER than the window is played whole: the
-  trim only ever bites the long ones. Measured over the staged data, every other
-  animal's call sample already is a short event — kara-07's frog 0.35 s,
-  ZARIA.02's crocodile 0.2 s, kadmar-07's cobra 0.85 s, tunga2-12's gorilla
-  1.86 s, ena-03's seagull 3.08 s — so for them this law changes nothing about
-  the length. Nothing is stretched and no audio is invented: the row is what the
-  level's list carries, cut at seconds the record itself writes.
-* **every bite asks, and the cap is the floor**: no per-animal wait stands
-  between two bites of the same bird (the user's choice of the dials, same day).
-  What keeps the flock from a wall is `animal_call_voices` — at most 2 copies of
-  one call at a time — and the record's own attack cadence. An animal the cap
-  refuses is not queued: its blow has had its ask, and it asks again at its
-  **next blow**, so a freed voice goes to whichever bird reaches its strike
-  first.
+* **the moment is the animal's attack state**: the call is asked at the row its
+  own `[A_ATAK]` opens on, so the sound is the attack the player sees, and not
+  the row its blow is armed on (`ATC_ON`). This is an override, named here in the
+  open, of two things: of the record's ask-MOMENT, which stands on a flight row —
+  the same kind of override as the storm's interval — and of the ear's ruling of
+  2026-11-30 that a sound leading an animation reads as a desync, which was about
+  a word written BEFORE its animation and still rules every attack word a record
+  writes itself (`ask_at_strike`, the frog and the crocodile). The WORD is
+  untouched and stays the record's: the level-list row its running state names.
+  Why the animation and not the armed window, measured on the shipped records the
+  same day: this one record's four attack variants arm their blows 0.09, 0.06,
+  0.44 and 0.31 s into attacks of 1.23, 0.88, 0.70 and 0.50 s — the armed window
+  is 93%, 93%, 37% and 38% of the animation, so a law about the window makes two
+  of four birds chirp at the hit and the picture disagrees with the sound. One
+  rule, the animation, is what the fourth word asked for and what makes four
+  birds of one flock behave alike.
+* **the length is that attack and the re-arm after it**: the row of the level's
+  list is played for the seconds `[A_ATAK]` runs, first row to last, PLUS
+  `attack_cooldown` — 0.8 s, the clock the animal's own body waits before it may
+  strike again (`run_attack_gesture`, named in `config/game.ron`) — and no longer
+  (`Creature::call_window`, `Sound::hold_row_word_window`). Measured through
+  `RUST_LOG=debug`: 2 025 ms and 1 675 ms of the level's one 10.75 s recording,
+  which is 1 225 + 800 and 875 + 800 — the two `GPTAK_RA` variants this level
+  places. That is the "continued bit longer after that" of the fifth word, with
+  no invented number in it: the tail is the engine's own shipped re-arm, the same
+  interval after which the next bite may come. The row itself, for contrast, is
+  10.75 s of continuous chorus with no silence inside it and no phrase that
+  repeats (its autocorrelation never reaches 0.03) and is handed to the level's
+  WHOLE flock: asked whole it outlives the event it belongs to and is heard as a
+  bed, which is the "long loop" of the third word. A row SHORTER than the window
+  is played whole: the trim only ever bites the long ones. Measured over the
+  staged data, every other animal's call sample already is a short event —
+  kara-07's frog 0.35 s, ZARIA.02's crocodile 0.2 s, kadmar-07's cobra 0.85 s,
+  tunga2-12's gorilla 1.86 s, ena-03's seagull 3.08 s — so for them this law
+  changes nothing about the length. Nothing is stretched and no audio is invented:
+  the row is what the level's list carries, cut at seconds the record and the
+  engine's own clocks write.
+* **one voice, and the next bite carries it on**: a bite that lands while that
+  row's call is sounding starts nothing — it moves the voice's END to its own
+  (`Sound::hold_row_word_window` answers `Started` or `Carried`), so the flock
+  calls as one voice for as long as it keeps attacking, and the voice ends on its
+  own when the attacking stops. That is point 2 of the fifth word, and it
+  supersedes the two-copies cap of the first word for this class: the cap counted
+  overlapping copies of one call, and here none overlap. The cap —
+  `animal_call_voices` (2) — stays for the class below whose record gives no
+  attack to ride, and nothing about `config/game.ron` moved.
+* **the sound ends with the animal that holds it**: one animal at a time holds a
+  row's call — the one whose bite opened it, or the one whose bite last carried
+  it on (`Creature::{take_the_call, drop_the_call_of}`, the hand-off in
+  `combat::answer_the_animals_rows`) — and when THAT animal's own death rows
+  begin, the voice is taken down (`Sound::end_row_word`, cut at the read
+  position: the same hard end every window has, no invented fade). A bird whose
+  call another bird's bite carried on no longer holds it, so its death is silent:
+  that is point 3, "or continue if meantime appears attack", and it is why the
+  hold lives on the animal and not in the mixer. An animal that leaves the level
+  while it holds a call is not reached by this: its window's own end is the last
+  word it said.
 * **each bird sits at its own place in the recording**: the first frame of the
   window is drawn ONCE per animal from `creatures::CallDraw` and kept
   (`call_offset`), so four birds of one record answering one meeting are four
   birds, not one bird four times. The draw is a place, not a length, and it is
-  clamped so the window never runs past the end of the row.
-* **the per-animal gap is only the class with no blow to catch.** A call asked at
-  a strike is an event and needs no wait of its own; the wait —
+  clamped so the window never runs past the end of the row. A carry does not move
+  it: the voice another bird carries on is still read from where it started,
+  because the flock is one recording and not four jumping between them.
+* **the per-animal gap is only the class with no attack to ride.** A call asked
+  at an attack state is an event and needs no wait of its own; the wait —
   `tunables.animal_call_gap_seconds` and `tunables.animal_call_gap_rand_seconds`
   (20 and 25, named in `config/game.ron`) drawn from the same seeded stream —
   still runs for a record whose running state asks a word with no `ATC_ON` row
   anywhere near it, because there the row's own cycle IS the clock and, unchecked,
   it is the tape loop again. A new animal of that class starts with its gap UP, so
   a flock announces its arrival;
-* **an animal the record gives no strike to catch keeps asking at the row its
+* **an animal the record gives no attack to ride keeps asking at the row its
   record names** — `ask_at_strike`'s own fallback, stated and not assumed away;
 * **an animal whose attack writes a word of its own gets no call on top**: one
   blow, one sound (the frog and the crocodile, and no other record in the data);
@@ -848,47 +886,65 @@ seagulls, cobra and crocodile named above are the same class of record in every
 bundle — because one rule applied the same way in every case that meets it is
 the engine's.
 
-MEASURED AFTER THIS THIRD WORD, the same route, the same seed (`--seed 0`,
+MEASURED AFTER THESE LAST TWO WORDS, the same route, the same seed (`--seed 0`,
 `ran-01-sky`, 21 000 steps): the level's flock still sends **44 attacks** at the
-lion across its 14 s of encounters, and **17** of them start a bird's own copy of
-the call, with **5** refused at the cap. Before this pass it was 4 starts and 14
-refusals — which is the long silence the word named, and its size: the gap, not
-the trigger, was the floor. Every one of the 17 starts is in the same second as
-the attack that asked it, and no start-to-start gap is longer than 2 s. The
-voices are windows: `RUST_LOG=debug` says "1137 ms of it, from 3686 ms" and
-"812 ms of it, from 8317 ms" — the two `GPTAK_RA` variants of this level's
-flocks, at two places of the one 10.75 s recording, each bird keeping its own.
+lion across its 14 s of encounters, and **22** of them reach the mixer — **19**
+start the row's voice and **3** carry one on, with **0** refused: the cap does not
+gate this class any more. (The pass before this one: 17 starts and 5 refusals; the
+pass before that: 4 and 14.) The windows the mixer is asked for are
+"2025 ms of it, from 3336 ms" and "1675 ms of it, from 7575 ms" — 1 225 + 800 and
+875 + 800, which is the two `GPTAK_RA` variants' own attack rows plus the shipped
+0.8 s re-arm, at two places of the one 10.75 s recording, each bird keeping its
+own. **19** of those voices were taken down by the death of the animal holding
+them: on this route the balloon kills birds as fast as they bite, so the tail is
+cut short often, and what a player hears is the flock stopping when the flock
+dies, which is the third point asked for. The three carries read "to 9250 ms,
+0 ms further" — a carrying bird whose own window ends no later than the live one
+holds the call without moving its end, which is what `max` of the two ends is. The
+same 22 asks of 44 attacks as the pass before: the rest are refused by the picture
+gate or belong to birds that died before their rows came round.
 Nothing else about the level's sound moved: the placed chains ask their rows
 exactly as before (row 0 thirteen times, row 11 six, row 3 three) and the
 vulture's take-off word (`row 9`, a state's own word asked as its state begins,
 not a call) is one start, as it was — the pass that moved the call to the bite
 swallowed it for one run, which is why the drain is what that pin walks. The sky
 is otherwise silent, which is what the first word asked for, and a clean cook and
-a clean run carry no warn line. `RUST_LOG=debug` names both halves apart —
-"an animal starts its own copy of row N … N ms of it, from N ms" and "the call
-of row N already sounds N times — this animal stays quiet" — which is how that
-census is read; starts and their windows are what a `--seed` run measures, which
-copy the mixer was still hearing at a given instant never is.
+a clean run carry no warn line. `RUST_LOG=debug` names the three lines apart —
+"an animal starts its own copy of row N … N ms of it, from N ms", "another bird's
+bite carries row N's call on — to N ms, N ms further", and "the bird that held
+row N's call is gone — <row.wav> ends with it" — which is how this census is
+read; starts, carries and ends at a named seed are what a `--seed` run measures,
+which voice the mixer was hearing at a given instant never is.
 
 Pinned by `the_flocks_call_is_read_from_its_record_and_asked_at_its_own_bite` —
-the read itself (`call_word = 1` off `[A_RUN]`, `call_at` inside the record's own
-`ATC_ON…ATC_OFF` window and not on its first row, `call_span` equal to that
-window's length and never running past the animation), the sequence on the
-animal's own attack clock (wind-up silent, strike asks, once per blow, a new blow
-opened through its own step asks again), and the crocodile's record getting its
-own word and no call — and by `a_flock_that_only_flies_is_silent_and_a_bird_that_-
+the read itself (`call_word = 1` off `[A_RUN]`, `call_at` at the first row of its
+own `[A_ATAK]`, `call_span` the whole animation, and the window the mixer is
+asked for that animation plus `attack_cooldown` and never past the row), the
+sequence on the animal's own attack clock (the ask at the state's opening, once
+per attack, nothing for the rest of its rows, a new attack opened through its own
+step asking again), and the crocodile's record getting its own word and no call —
+and by `a_flock_that_only_flies_is_silent_and_a_bird_that_-
 bites_calls` on the shipped records: ten seconds in which the level's own call
 row is the picture for two whole rows of its cycle and the mix stays empty, then
-one voice at the bird's own attack art, shorter than the row it was cut from and
-never longer than the bird's own animation. The density is the test under it,
-`three_birds_of_one_flock_ask_at_every_bite_up_to_two_voices`: three birds of the
-one placement biting through twelve seconds, never more than `animal_call_voices`
-copies in the mix and two of them always sounding, and the first freed voice taken
-at a bite — inside the flock's own cadence, and a window of the row again. `each_bird_of_one_recording_sits_at_its_own_-
-place_in_it` holds the place in the recording: the window never runs past the row, a
-row shorter than the blow is taken whole, four birds do not start at one place,
+one voice at the very tick its attack art opens, shorter than the row it was cut
+from, at least as long as that animation and never more than it plus the re-arm.
+The shape of the fifth word is the test under it,
+`a_flock_carries_one_call_on_and_a_dead_bird_ends_it`: three birds of the one
+placement biting through twelve seconds, never more than one live voice of the row
+in the mix, one place in the recording across all of ≥6 bites and most of them
+answered by carrying that voice on; and of those three birds exactly one answers
+`the_call_a_dying_animal_takes_with_it`, the other two die with the call still
+sounding, and the taking-down of the holder's voice is what ends it. At the mixer
+itself, `a_flock_bite_carries_the_call_on_and_the_bird_that_holds_it_ends_it`:
+the carry moves the END and never the place, `end_row_word` leaves nothing
+sounding, a call nothing carries on plays out at its own window and is gone (the
+long loop, pinned as a refusal), and a window that has read itself out is opened
+again rather than carried. `each_bird_of_one_recording_sits_at_its_own_-
+place_in_it` holds the place and the hold: the window never runs past the row, a
+row shorter than the call is taken whole, four birds do not start at one place,
 the same seed is the same flock, one bird keeps its own place across its next
-blow, and the class with no rows to arm a blow gets no window at all.
+attack, one animal at a time holds a row's call, and the class with no attack to
+ride gets no window at all.
 `the_flock_draws_its_call_gaps_inside_the_numbers_and_the_same_ones_for_a_-
 named_seed` holds the numbers of the wait that is left, for that class only. And
 `the_levels_own_bird_asks_the_-

@@ -74,8 +74,13 @@ pub(crate) const MAX_VOICES: usize = 12;
 /// "sounds like looped"; asked what should replace it, the user chose
 /// individual birds, and named the density "Sparingly" — overlapping calls
 /// are the flock's texture, the seamless single wall is what was refused).
-/// The cap is on [`Sound::play_row_word_voice`] only: a PLACED chain's word
-/// keeps the one-voice law, and standing sounds their own.
+/// The cap is on [`Sound::play_row_word_voice`] — the class of record that
+/// asks its call at the rows of a running state. A call the engine catches at a
+/// BLOW is asked through [`Sound::hold_row_word_window`] and is never capped:
+/// the fourth word about the same sky (2026-12-10: "if other bird attack
+/// meantime continue bird sound") made that call one voice the flock carries on,
+/// and copies of it do not overlap to be counted. A PLACED chain's word keeps
+/// the one-voice law, and standing sounds their own.
 pub(crate) const ANIMAL_CALL_VOICES: f32 = 2.0;
 
 /// A standing sound is heard FULL within this many px of the water (or
@@ -122,12 +127,16 @@ struct Voice {
     /// Where this voice ENDS, in device frames — `usize::MAX` for every
     /// voice the level asks whole. Only an animal's call sets it: the record
     /// gives a flock one long chorus (RAN.01's `ptactwo.wav`, 10.75 s) and a
-    /// bird's bite is 1.14 s of it, so the engine plays a WINDOW of the row —
-    /// from `at` to here — and the sound is the length of the blow the player
-    /// sees (the user, 2026-12-10: "mayby better sync sounds with animation of
-    /// attack", and one pass later "currently sounds like long loop after first
-    /// attack and long silence event when apperas new attacks"). Every other
-    /// animal's call sample in the shipped data is already a short event
+    /// bird's attack is 1.23 s of rows plus its own 0.8 s of re-arm, so the
+    /// engine plays a WINDOW of the row — from `at` to here — and the sound is
+    /// as long as the blow the player sees and no longer (the user, 2026-12-10:
+    /// "mayby better sync sounds with animation of attack", then "currently
+    /// sounds like long loop after first attack and long silence event when
+    /// apperas new attacks", then "bird sound starts at attack and is continued
+    /// bit longer after that"). Another bird's bite moves this later — that is
+    /// the call being carried on — and the bird that holds it takes it down when
+    /// it dies (`Sound::hold_row_word_window`, `Sound::end_row_word`). Every
+    /// other animal's call sample in the shipped data is already a short event
     /// (0.2…3.1 s), so this only ever bites the long ones.
     until: usize,
     /// Where a STANDING voice starts again at its end. Zero is the raw
@@ -289,6 +298,26 @@ impl Mixer {
 struct Sample {
     name: String,
     data: Buffer,
+}
+
+/// WHAT ASKING FOR AN ANIMAL'S CALL DID — the three answers the fight has to
+/// know, because the third one is the one that moves the sound's end
+/// ([`Sound::hold_row_word_window`], the user's fourth word about the same sky,
+/// 2026-12-10: "bird sound starts at attack and is continued bit longer after
+/// that; if other bird attack meantime continue bird sound; dead bird, end of
+/// sound or continue if meantime appears attack"). A bird that CARRIES a call on
+/// is not a new copy: the fight records the carry, because the bird that started
+/// a call stops owning it — and a bird that no longer owns the call it started
+/// does not end it when it dies.
+pub enum CallVoice {
+    /// The level's list has no such row: nothing sounds, and no bird owns it.
+    Silent,
+    /// This bird's bite opened the row's voice, from its own place in the
+    /// recording, for as long as its own attack and its own re-arm run.
+    Started,
+    /// The voice was already sounding and this bird's bite moved its END
+    /// later, so the call goes on.
+    Carried,
 }
 
 /// The level's samples, ready to play. Two ways in: by the row index an
@@ -553,42 +582,89 @@ impl Sound {
         true
     }
 
-    /// AN ANIMAL'S CALL IS AS LONG AS ITS BLOW (the third word about the same
-    /// sky, 2026-12-10: "currently sounds like long loop after first attack and
-    /// long silence event when apperas new attacks"). The row of the level's list
-    /// is played as a WINDOW of it — `from_seconds..until_seconds` of its own
-    /// length. RAN.01's flock is given one 10.75 s chorus for its whole level
-    /// while a bird's blow is 1.14 s of rows; asked whole, that sound outlives the
-    /// event it belongs to and reads as a bed, which is the loop the word names.
-    /// Measured over the staged data, every other animal's call sample is already
-    /// a short event (kara-07's frog 0.35 s, zaria-02's crocodile 0.2 s,
-    /// kadmar-07's cobra 0.85 s, tunga2-12's gorilla 1.86 s, ena-03's gull
-    /// 3.08 s), so a window only ever bites the long one; a row shorter than the
-    /// window is played whole, as every ask above and below does it. The cap is
-    /// the same — `voices` copies of one call at a time — and that cap is where
-    /// the flock's density comes from now: every bite asks, at the user's word of
-    /// the same day, and only the cap answers.
-    pub fn play_row_word_window(&self, index: u32, voices: usize, from_seconds: f32, until_seconds: f32) -> bool {
+    /// THE FLOCK HOLDS ITS CALL: A BITE OPENS THE ROW'S VOICE, AND THE NEXT
+    /// BITE CARRIES IT ON (the fourth word about the same sky, 2026-12-10:
+    /// "1. bird sound starts at attack and is continued bit longer after that
+    /// 2. if other bird attack meantime continue bird sound 3. dead bird, end
+    /// of sound or continue if meantime appears attack"). The row of the level's
+    /// list is played as a WINDOW of it — `from_seconds..until_seconds` of its
+    /// own length, which is the bird's own attack rows and the re-arm interval
+    /// after them (`Creature::call_window`): the sound starts with the animation
+    /// the player sees and goes on past it, for as long as that bird could
+    /// strike again. RAN.01's flock is given ONE 10.75 s chorus for its whole
+    /// level while a bird's blow is 1.23 s of rows, and the whole flock meeting
+    /// runs 13.0 s; asked whole, that sound outlives the event it belongs to and
+    /// reads as a bed — the "long loop" of the word before this one. Every other
+    /// animal's call sample in the staged data is already a short event (kara-07's
+    /// frog 0.35 s, zaria-02's crocodile 0.2 s, kadmar-07's cobra 0.85 s,
+    /// tunga2-12's gorilla 1.86 s, ena-03's gull 3.08 s) and a row shorter than
+    /// the window is played whole, so the window bites the one long sample and
+    /// stretches nothing.
+    ///
+    /// A bird that strikes while the call is already sounding does not start a
+    /// second copy of it and is not refused: it moves the voice's END to its own,
+    /// which is what "continue bird sound" says — the flock calls as one voice
+    /// for as long as it keeps attacking, and the voice ends on its own when the
+    /// attacking stops. This path therefore has no voice cap (the cap of
+    /// [`Sound::play_row_word_voice`] counted copies that could overlap; here none
+    /// do, by construction) and no voice that has no frames left to play counts as
+    /// sounding: a bite then opens a fresh call from that bird's own place.
+    pub fn hold_row_word_window(&self, index: u32, from_seconds: f32, until_seconds: f32) -> CallVoice {
         let Some(sample) = self.by_index.get(&index) else {
             log::debug!("sound: this level has no sample {index}");
-            return false;
+            return CallVoice::Silent;
         };
+        let (from, until) = self.window_of(sample, from_seconds, until_seconds);
         if let Some(mixer) = &self.mixer {
-            let guard = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
-            let sounding = guard.voices.iter().filter(|voice| !voice.standing && voice.name == sample.name).count();
-            if sounding >= voices {
-                log::debug!("sound: the call of row {index} already sounds {sounding} times — this animal stays quiet");
-                return false;
+            let mut guard = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
+            let held = guard
+                .voices
+                .iter_mut()
+                .find(|voice| !voice.standing && voice.name == sample.name && voice.stops_at() > voice.at);
+            if let Some(voice) = held {
+                let was = self.ms_of(voice.stops_at());
+                voice.until = voice.until.max(until);
+                let now = self.ms_of(voice.stops_at());
+                log::debug!(
+                    "sound: another bird's bite carries row {index}'s call on — to {now} ms, {} ms further",
+                    now.saturating_sub(was)
+                );
+                return CallVoice::Carried;
             }
         }
-        let (from, until) = self.window_of(sample, from_seconds, until_seconds);
         log::debug!(
             "sound: an animal starts its own copy of row {index} of its list — {} ms of it, from {} ms",
             self.ms_of(until - from),
             self.ms_of(from)
         );
         self.start_window(sample, false, 1.0, 0, from, until);
-        true
+        CallVoice::Started
+    }
+
+    /// THE CALL ENDS WITH THE BIRD THAT HOLDS IT (the same word, point 3: "dead
+    /// bird, end of sound or continue if meantime appears attack"). Takes down the
+    /// live window of a row of the level's list: asked by the fight when the bird
+    /// that LAST carried that call stops standing. Whether a death ends a call is
+    /// the fight's law — a bird that started a call and had it carried on by
+    /// another bird's bite owns it no longer, and its death is silent — so this is
+    /// only the taking-down. Cut at the read position, the same hard end every
+    /// window has: the row's samples are what the level's list carries, and
+    /// nothing here invents a fade. Answers whether anything went.
+    pub fn end_row_word(&self, index: u32) -> bool {
+        let Some(name) = self.name_of(index) else {
+            return false;
+        };
+        let Some(mixer) = &self.mixer else { return false };
+        let mut mixer = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
+        let before = mixer.voices.len();
+        // A standing sound is never taken down here, and a voice of another row
+        // never is: only this row's one-shot call.
+        mixer.voices.retain(|voice| voice.standing || voice.name != name);
+        if mixer.voices.len() != before {
+            log::debug!("sound: the bird that held row {index}'s call is gone — {name} ends with it");
+            return true;
+        }
+        false
     }
 
     /// Seconds of a row → the device frames of that window, clamped to what the
@@ -632,7 +708,7 @@ impl Sound {
     /// `from`. `until` beyond the sample's own end is the whole row, which is
     /// what every other ask wants; only an animal's call cuts one, so that the
     /// sound is as long as the blow the player sees ([`Voice::until`],
-    /// [`Sound::play_row_word_window`]).
+    /// [`Sound::hold_row_word_window`]).
     fn start_window(&self, sample: &Arc<Sample>, standing: bool, gain: f32, loop_at: usize, from: usize, until: usize) {
         let Some(mixer) = &self.mixer else { return };
         {
@@ -1506,11 +1582,12 @@ pub(crate) mod tests {
     /// Its rows are [`STAGE_FRAMES`] frames at [`STAGE_RATE`] — four seconds
     /// of a row — where the bare [`bank`] holds eight. That length is the
     /// whole point for the animal-call law: the longest call window any
-    /// shipped record asks is RAN.01's flock at 1.1375 s of its own blow, and
-    /// a one-second row could never show a window being cut at all. The frames
+    /// shipped record asks is RAN.01's flock at 1.23 s of its own attack plus
+    /// its 0.8 s of re-arm, and a one-second row could never show a window
+    /// being cut or carried on at all. The frames
     /// are still whole seconds of the rate, so a window asked in seconds
     /// lands on whole frames and is countable
-    /// ([`Sound::play_row_word_window`], [`windows]).
+    /// ([`Sound::hold_row_word_window`], [`windows]).
     pub(crate) fn stage(names: &[&str]) -> Sound {
         let rows: Vec<Arc<Sample>> = names
             .iter()
@@ -1695,7 +1772,10 @@ pub(crate) mod tests {
     /// is the texture of birds calling over each other and the bound against
     /// a wall of them (the next word about the same sky, 2026-12-10: "currently sounds
     /// of birds sounds like looped"). `play_row_word_voice` answers whether
-    /// it started, and a refused ask leaves the mix exactly as it was.
+    /// it started, and a refused ask leaves the mix exactly as it was. This cap
+    /// is the class of record whose call stands on a RUNNING state's rows with no
+    /// attack to catch it; a call the engine catches at a bite is one voice the
+    /// flock carries on, and that is the test below.
     #[test]
     fn a_placed_word_stays_one_voice_while_an_animals_call_answers_two() {
         let desk = stage(&["ptactwo.wav"]);
@@ -1708,6 +1788,85 @@ pub(crate) mod tests {
         assert!(flock.play_row_word_voice(0, 2), "and another bird its own, over it");
         assert!(!flock.play_row_word_voice(0, 2), "a third is refused — two copies of one call at most");
         assert_eq!(sounding(&flock).len(), 2, "two birds' own copies, and the cap held");
+    }
+
+    /// THE FLOCK HOLDS ONE CALL: A BITE OPENS THE ROW'S VOICE AND THE NEXT BITE
+    /// CARRIES IT ON — one voice with its end moved later, never a second copy of
+    /// the sample (the user's fourth word about the same sky, 2026-12-10: "bird
+    /// sound starts at attack and is continued bit longer after that … if other
+    /// bird attack meantime continue bird sound … dead bird, end of sound or
+    /// continue if meantime appears attack"). And the call ends with the animal
+    /// that holds it: `end_row_word` takes the voice down at the read position,
+    /// the same hard end every window has. Which bird holds it is not the mix's
+    /// business — that is `creatures::Creature::the_call_a_dying_animal_takes_-
+    /// with_it`, and the fight between them is `combat::answer_the_animals_rows`.
+    #[test]
+    fn a_flock_bite_carries_the_call_on_and_the_bird_that_holds_it_ends_it() {
+        let flock = stage(&["ptactwo.wav"]);
+        // A bite opens the row's voice, from the place in the recording the bird
+        // asked from, for the seconds of its own attack plus its re-arm.
+        assert!(
+            matches!(flock.hold_row_word_window(0, 1.0, 2.0), CallVoice::Started),
+            "the first bite starts the call"
+        );
+        let (name, from, first_end) = windows(&flock).into_iter().next().expect("the voice that bite opened");
+        assert_eq!(
+            (name.as_str(), from, first_end),
+            ("ptactwo.wav", STAGE_RATE as usize, STAGE_RATE as usize * 2),
+            "…of the row, from the asked place, to the asked end, in frames of the stage's rate"
+        );
+        // A second bite while that voice is sounding starts nothing: it carries
+        // the same one on, for as long as its own attack and re-arm run.
+        assert!(
+            matches!(flock.hold_row_word_window(0, 2.0, 3.5), CallVoice::Carried),
+            "another bird's bite carries it on"
+        );
+        assert_eq!(sounding(&flock).len(), 1, "one voice, whatever the flock does — this path has no copies to count");
+        let (name, from, carried) = windows(&flock).into_iter().next().expect("the same voice");
+        assert_eq!(
+            (name.as_str(), from),
+            ("ptactwo.wav", STAGE_RATE as usize),
+            "…the same voice from the same place in the recording: a carry does not move where the call is read from"
+        );
+        assert_eq!(carried, STAGE_RATE as usize * 7 / 2, "…and its end has moved to the second bite's");
+        // A call that nothing carries on ENDS at its own window, by itself: the
+        // tail is the attack and its re-arm, never the row it was read from. This
+        // is the "long loop" of the word before this one, pinned at the mixer —
+        // asked once and left alone, the row is not still sounding.
+        let left_alone = stage(&["ptactwo.wav"]);
+        assert!(matches!(left_alone.hold_row_word_window(0, 1.0, 2.0), CallVoice::Started), "a bite opens it");
+        play_out_voices(&left_alone);
+        assert!(
+            sounding(&left_alone).is_empty(),
+            "…and it plays out and is gone: nothing in this engine loops a flock's row"
+        );
+
+        // The animal that holds the call dies: the sound ends with it.
+        assert!(flock.end_row_word(0), "the call the bird held is taken down");
+        assert_eq!(sounding(&flock).len(), 0, "nothing plays on out of an animal that is gone");
+        assert!(!flock.end_row_word(0), "and there is nothing to take down a second time");
+        // A window that has read all it has to say is not a call to carry on: a
+        // bite after it opens a fresh one. Asked on a desk whose mixer has been
+        // filled past that window, so the answer does not depend on which block
+        // the reaper takes the spent voice out on.
+        let spent = stage(&["ptactwo.wav"]);
+        assert!(
+            matches!(spent.hold_row_word_window(0, 0.0, 0.25), CallVoice::Started),
+            "a window of two frames of the row"
+        );
+        {
+            let mut out = [0.0f32; 16];
+            let mut live =
+                spent.mixer.as_ref().expect("the stage's mixer").lock().unwrap_or_else(|poison| poison.into_inner());
+            live.fill(&mut out);
+        }
+        assert!(windows(&spent).iter().all(|(_, at, stops)| stops <= at), "that window has read all of itself");
+        assert!(
+            matches!(spent.hold_row_word_window(0, 1.0, 2.0), CallVoice::Started),
+            "…so the next bite opens a fresh call rather than carrying a spent one"
+        );
+        // A row the level's list does not carry is silence, and owns nothing.
+        assert!(matches!(flock.hold_row_word_window(7, 0.0, 1.0), CallVoice::Silent), "no such row, no voice");
     }
 
     /// The end of a level's playing is the end of everything its world

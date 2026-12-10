@@ -394,8 +394,10 @@ strike since the ear's
 ruling of 2026-11-30 that a sound leading an animation reads as a desync. So an
 animal's call is asked at the second its own blow goes out
 (`Creature::call_to_ask`) — the WORD still the record's, the level-list row its
-running state names, and the moment the same one the hit and the art open on. An
-animal with no strike in its record asks at the row it wrote, exactly as
+running state names, and the moment the same one the hit and the art open on. (The two
+paragraphs below moved that moment to the animal's attack state opening and cut the
+length to that state and its re-arm; what did not move is the rest of this paragraph.)
+An animal with no strike in its record asks at the row it wrote, exactly as
 `ask_at_strike` falls back; an animal whose attack writes its own word gets no
 call on top. Every other word an animal's states write keeps its own row
 moment, and an animal with no call of his own still asks his states' words — the
@@ -408,33 +410,49 @@ number of that pass; the word after it moved the count, not the sync (below). Th
 law, why the gaps are drawn from a stream of their own, and the measurement are in
 `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
 
-THE CALL IS AS LONG AS THE BLOW, AND EVERY BLOW ASKS (the third word about the
-same sky, same day: "currently sounds like long loop after first attack and long
-silence event when apperas new attacks", and at the options: the bite's own window
-for the LENGTH, every bite asking with only the cap for the RATE). Both halves of
-the complaint were measured before anything was changed. The level gives its whole
-flock ONE row of its list: `ptactwo.wav` is 10.75 s of continuous chorus at 8-bit
-mono, with no silence inside it and no phrase that repeats — its autocorrelation
-never reaches 0.03 — so a single ask of it is a bed, and that is the "long loop".
-And the flock's own rhythm is short: the whole `ran-01-sky` flock meeting runs
-13.0 s and holds **44 attacks from 4 birds**, the same bird biting about once a
-second, so a per-bird 20…45 s wait answers every later bite with silence — that is
-the "long silence". So the row is played as a WINDOW of itself
-(`Sound::play_row_word_window`): from the second its own blow goes out, for as
-long as its own `ATC_ON…ATC_OFF` rows arm it — 1.1375 s for one `GPTAK_RA`
-variant of this level, 0.812 s for the other — and each animal starts it at a
-place of its own in the recording, drawn once from `creatures::CallDraw` and kept,
-so four birds of one file are four birds and not one bird four times. The wait is
-dropped for that class: every bite asks, and `animal_call_voices` = 2 is the only
-floor. A row SHORTER than the window is played whole, which is what every other
-animal's call in the shipped data already is — the longest of the others is
-ena-03's gull at 3.08 s, and the frog, crocodile, cobra and gorilla are 0.2…1.9 s
-— so the trim bites exactly the one long sample in the data, and nothing is
-stretched. Measured after, same route and seed: **17** starts and **5** cap
-refusals of the same 44 attacks, every start in the same second as its attack and
-no start-to-start gap over 2 s, the voices 1137 ms and 812 ms of the row from two
-different places in it; the placed chains (rows 0, 11, 3) and the vulture's
-take-off (row 9) unchanged, and no warn line. The law and its numbers:
+THE CALL IS THE ATTACK, AND THE FLOCK CARRIES IT ON (the words after that, same
+day: "currently sounds like long loop after first attack and long silence event
+when apperas new attacks", then "seems that only it works on hit not on attack
+animation", then "1. bird sound starts at attack and is continued bit longer after
+that 2. if other bird attack meantime continue bird sound 3. dead bird, end of
+sound or continue if meantime appears attack"). All three halves were measured
+before anything was changed. The level gives its whole flock ONE row of its list:
+`ptactwo.wav` is 10.75 s of continuous chorus at 8-bit mono, with no silence
+inside it and no phrase that repeats — its autocorrelation never reaches 0.03 — so
+a single ask of it is a bed, and that is the "long loop". Asking it at the row the
+blow is armed on was the next wrong quantity, measured on the shipped records the
+same day: this one record's four attack variants arm their blows 0.09, 0.06, 0.44
+and 0.31 s into attacks of 1.23, 0.88, 0.70 and 0.50 s, so two of four birds
+chirped for a fifth of a second at the end of their animation and the picture
+disagreed with the sound. So the row is played as a WINDOW of itself
+(`Sound::hold_row_word_window`): from the row its `[A_ATAK]` opens on, for the
+seconds that state runs, plus the animal's own `attack_cooldown` re-arm on top —
+2 025 ms and 1 675 ms of the 10.75 s recording for this level's two variants,
+which is 1 225 + 800 and 875 + 800. The sound therefore starts with the animation
+the player sees and is continued past it for exactly as long as that bird could
+strike again: the tail is an engine number the animal's own body waits on, not a
+new one. Each animal starts it at a place of its own in the recording, drawn once
+from `creatures::CallDraw` and kept, so four birds of one file are four birds and
+not one bird four times; and a bite that lands while the call sounds **carries
+that same voice on** — it moves the voice's end to its own and starts nothing, so
+the flock calls as one voice while it is attacking and the voice ends by itself
+when the attacking stops. That supersedes the two-copies cap of the earlier
+paragraph for this class: the cap counted overlapping copies, and these do not
+overlap; the cap and the drawn wait stay for the class whose record gives its call
+to a running state with no attack to ride. The last point is a hold: one animal at
+a time holds a row's call — the one whose bite opened it, or the one that last
+carried it — and the sound ends when THAT animal dies (`Sound::end_row_word`, cut
+at the read position, no invented fade), while the death of a bird whose call
+another bird carried on is silent. A row SHORTER than the window is played whole,
+which is what every other animal's call in the shipped data already is — the
+longest of the others is ena-03's gull at 3.08 s, and the frog, crocodile, cobra
+and gorilla are 0.2…1.9 s — so the trim bites exactly the one long sample in the
+data, and nothing is stretched. Measured after, same route and seed: of 44
+attacks, **22** reach the mixer — **19** start the voice and **3** carry it, **0**
+refused — and **19** of the voices are taken down by the death of the animal
+holding them, because on that route the balloon kills the flock as fast as it
+bites. The placed chains (rows 0, 11, 3) and the vulture's take-off (row 9) are
+unchanged and the run has no warn line. The law and its numbers:
 `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
 
 ### The Walkman law — the sit, the radio, and where a loop ends

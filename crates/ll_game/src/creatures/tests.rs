@@ -4797,25 +4797,30 @@ fn the_bird_the_record_carries_in_a_canvas_gets_its_bird_s_body() {
     assert!(spread < 60.0, "the flock shares its line, not a canvas of separation: {feet:?}");
 }
 
-/// THE FLOCK'S CALL IS READ FROM ITS OWN RECORD AND ASKED AT ITS OWN BITE, FOR
-/// AS LONG AS THAT BITE (the user, 2026-12-10: "mayby better sync sounds with
-/// animation of attack", and the word after it: "currently sounds like long loop
-/// after first attack and long silence event when apperas new attacks").
+/// THE FLOCK'S CALL IS READ FROM ITS OWN RECORD AND ASKED AT ITS OWN ATTACK, FOR
+/// AS LONG AS THAT ATTACK AND THE RE-ARM AFTER IT (the user, 2026-12-10: "mayby
+/// better sync sounds with animation of attack"; "currently sounds like long loop
+/// after first attack and long silence event when apperas new attacks"; "seems
+/// that only it works on hit not on attack animation"; and "bird sound starts at
+/// attack and is continued bit longer after that").
 /// RAN.01's `GPTAK_RA` is the class: `[A_RUN]` row 1 asks row 1 of the level's
 /// list (`ptactwo.wav`) on a cycle of pure flight, and `[A_ATAK]` — 14 rows,
 /// its blow armed at `ATC_ON`, its `contact` set — writes no word at all. So
-/// the WORD stays the record's and the MOMENT and the LENGTH move to the blow:
-/// the second its own animation strikes and the length its own rows arm it,
-/// which is where its hit and its art open (`strike_rows`, `art_opens`), the
-/// ruling `ask_at_strike` already gave an attack's own word after the ear's
-/// report of 2026-11-30. Each animal sits at its own place in the row, drawn
-/// once from the run's stream, so a flock is not one bird four times. What the
-/// record gives no strike to catch keeps asking at the row it wrote — the same
-/// fallback that law states. And an animal whose record DOES say what its bite
-/// sounds like — ZARIA.02's crocodile, `[A_ATAK]` row 30, one of only two in
-/// the shipped data — gets no call on top: one blow, one sound. The law and its
-/// measurement: `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN
-/// VOICE.
+/// the WORD stays the record's and the MOMENT and the LENGTH move to the animal's
+/// own attack state: its FIRST row, and its rows plus the `attack_cooldown` its
+/// own body waits on before it may strike again — measured on this record's four
+/// variants, the `ATC_ON…ATC_OFF` window is 1.14 s of a 1.23 s attack in one and
+/// 0.19 s of a 0.50 s one in another, which is why the window is not the
+/// animation the player sees. Asking at the state's first row names the override
+/// of the ear's 2026-11-30 desync ruling, and that ruling still stands for every
+/// attack word a record writes itself. Each animal sits at its own place in the
+/// row, drawn once from the run's stream, so a flock is not one bird four times.
+/// What the record gives no attack to ride keeps asking at the row it wrote — the
+/// same fallback that law states. And an animal whose record DOES say what its
+/// bite sounds like — ZARIA.02's crocodile, `[A_ATAK]` row 30, one of only two
+/// in the shipped data — gets no call on top: one blow, one sound. The law and
+/// its measurement: `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS
+/// OWN VOICE.
 #[test]
 fn the_flocks_call_is_read_from_its_record_and_asked_at_its_own_bite() {
     let manifest = ran();
@@ -4836,54 +4841,71 @@ fn the_flocks_call_is_read_from_its_record_and_asked_at_its_own_bite() {
         Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air)
             .expect("the generator's bird is an actor");
 
-    // WHAT THE READ CARRIES. The call is the running state's own word, and the
-    // moment is the record's own strike — with the strike INSIDE the animation,
-    // which is the whole point: asked at the state's first row the sound would
-    // lead the blow, and that is the desync the ear refused.
+    // WHAT THE READ CARRIES: the WORD is the record's, and the MOMENT AND THE
+    // LENGTH are the animal's own attack, first row to last — the animation the
+    // player sees, not the window the record arms its blow on. That is the user's
+    // word of 2026-12-10 ("seems that only it works on hit not on attack
+    // animation", and at the options the whole attack animation), and the
+    // measurement behind it, read off this one record's four variants the same
+    // day: `ATC_ON…ATC_OFF` is 1.14 s of a 1.23 s attack in one variant and
+    // 0.19 s of a 0.50 s one in another, so the armed window is not the
+    // animation, and the short birds' calls read as a chirp at the hit. Asking at
+    // the state's FIRST row is a named override of the ear's ruling of 2026-11-30
+    // that a sound leading an animation reads as a desync — cited at
+    // `the_call_it_carries`, and that ruling stands for every attack word a record
+    // writes itself, which is the crocodile at the end of this test.
     assert_eq!(bird.call_word, Some(1), "the animal carries the word its record gives its flight state");
-    let at = bird.call_at.expect("its record arms a blow, so there is a strike to catch");
-    let (opens, closes) = strike_rows(&object.anims[atk]).expect("…and the record writes the rows that arm it");
+    let at = bird.call_at.expect("its record arms an attack, so there is an attack to ride");
     let the_blow = anim_seconds(&object.anims[atk], 0.0);
+    let (opens, closes) = strike_rows(&object.anims[atk]).expect("…and this record does arm a blow");
+    assert_eq!(at, 0.0, "the call is asked at the row its own `[A_ATAK]` opens on");
     assert!(
-        at >= opens,
-        "the call is asked no earlier than the row its blow opens on ({at} s into a {the_blow} s animation, its rows arm at {opens} s)"
+        the_blow > 0.4,
+        "…a real animation, not a moment: {the_blow} s of rows, this variant arming its blow at {opens}…{closes} s. Measured on the shipped records the same day, this one record's four attack variants arm their blows 0.09, 0.06, 0.44 and 0.31 s into 1.23, 0.88, 0.70 and 0.50 s of animation — one rule, the animation, is what makes four birds of one flock behave alike"
     );
-    assert!(
-        at <= closes && at < the_blow,
-        "…and inside the window its own record arms: the sound and the animation are one event, not a lead"
-    );
-    assert!(at > 0.0, "…and not on the state's first row, which is the desync the ear refused in 2026-11-30");
+    let span = bird.call_span.expect("the same read that gives the moment gives the length");
+    assert_eq!(span, the_blow, "and the call is the length of that attack — first row to last, not the armed rows");
 
-    // THE LENGTH IS THE BLOW TOO — the word that followed (2026-12-10: "currently
-    // sounds like long loop after first attack and long silence event when
-    // apperas new attacks"). The level hands its whole flock ONE row of its list:
-    // measured on the shipped bundle that day, `ptactwo.wav` is 10.75 s of
-    // continuous chorus with no silence inside it, while the level's entire flock
-    // encounter runs 13.0 s. Asked whole, that row is a bed, not a call. The
-    // window the engine asks is the length its own record arms the blow on — the
-    // `ATC_ON…ATC_OFF` rows, from the second the art opens.
+    // THE WINDOW THE MIXER IS ASKED FOR is that animation PLUS the animal's own
+    // re-arm interval — the sound starts with the animation and goes on past it
+    // for exactly as long as this bird could strike again (the user, 2026-12-10:
+    // "bird sound starts at attack and is continued bit longer after that"). No
+    // invented number: `attack_cooldown` is the shipped clock the animal's own
+    // body waits on (`run_attack_gesture`), and the row of the level's list is
+    // what it is read from — measured on the shipped bundle, `ptactwo.wav` is
+    // 10.75 s of continuous chorus with no silence inside it while the level's
+    // whole flock encounter runs 13.0 s, so the window is what keeps that row a
+    // call rather than a bed.
     let row_seconds = 10.75_f32;
-    let armed_from = art_opens(&object.anims[atk]).unwrap_or(opens).max(opens);
-    let span = bird.call_span.expect("the same rows that give the moment give its length");
-    assert_eq!(span, closes - armed_from, "the call lasts exactly as long as the blow is armed");
-    assert!(at + span <= the_blow, "…and it ends with the animation, never past it ({at} + {span} ≤ {the_blow})");
+    let mut draw = CallDraw::new(Some(0));
+    let (from, until) =
+        bird.call_window(row_seconds, &mut draw).expect("this record arms an attack, so its call has a window");
+    let the_tail = Tunables::default().attack_cooldown;
+    assert!(
+        (until - from - (span + the_tail)).abs() < 1e-4,
+        "the call is the attack and its re-arm, and no more: {from}..{until}"
+    );
+    assert!(until <= row_seconds, "…and never past the row it is read from");
     assert!(
         span * 8.0 < row_seconds,
         "…which is a moment of the row this engine was handed, not the row: {} s of {} s",
-        span,
+        until - from,
         row_seconds
     );
 
-    // THE SEQUENCE, on the clock its own attack runs.
+    // THE SEQUENCE, on the clock its own attack runs: the ask belongs to the
+    // ANIMATION and it is asked once for it.
     let len = bird.attack_len;
     bird.attacking = true;
     bird.attack_timer = len;
-    assert_eq!(bird.call_to_ask(), None, "the wind-up asks nothing");
-    bird.attack_timer = len - at * 0.5;
-    assert_eq!(bird.call_to_ask(), None, "half-way to the blow, still nothing");
-    bird.attack_timer = len - at - PHYS_DT;
-    assert_eq!(bird.call_to_ask(), Some(1), "the blow goes out, and its bird's own call with it");
+    assert_eq!(
+        bird.call_to_ask(),
+        Some(1),
+        "the attack's first row asks the bird's own call — the sound and the animation open together"
+    );
     assert_eq!(bird.call_to_ask(), None, "asked once for that blow, never once a tick");
+    bird.attack_timer = len * 0.5;
+    assert_eq!(bird.call_to_ask(), None, "and nothing for the rest of it, however long its rows run");
     // A NEW BLOW, opened the way an animal opens one — through its own step at
     // a body it can reach — asks again: the once-per-blow latch is cleared when
     // the attack OPENS, not when the last one's clock runs out.
@@ -4897,9 +4919,11 @@ fn the_flocks_call_is_read_from_its_record_and_asked_at_its_own_bite() {
         }
     }
     assert!(bird.attacking, "the bird aims a new blow at a body standing in its reach");
-    assert_eq!(bird.call_to_ask(), None, "…and the new wind-up asks nothing");
-    bird.attack_timer = bird.attack_len - at - PHYS_DT;
-    assert_eq!(bird.call_to_ask(), Some(1), "…and its own strike asks its call again");
+    assert_eq!(
+        bird.call_to_ask(),
+        Some(1),
+        "…and that blow asks its call again, at its own first row — every bite asks"
+    );
     bird.attacking = false;
     assert_eq!(bird.call_to_ask(), None, "and a bird that is not biting asks nothing, however long its rows run");
 
@@ -4932,15 +4956,19 @@ fn the_flocks_call_is_read_from_its_record_and_asked_at_its_own_bite() {
 }
 
 /// FOUR BIRDS OF ONE RECORDING ARE FOUR BIRDS (`Creature::call_window`,
-/// `Sound::play_row_word_window`; the word, 2026-12-10: "currently sounds like
-/// long loop after first attack"). The row RAN.01 hands its whole flock is one
+/// `Sound::hold_row_word_window`; the words, 2026-12-10: "currently sounds like
+/// long loop after first attack", then "bird sound starts at attack and is
+/// continued bit longer after that … dead bird, end of sound or continue if
+/// meantime appears attack"). The row RAN.01 hands its whole flock is one
 /// 10.75 s chorus — measured on the shipped file that day, continuous, with no
 /// silence inside it — so four birds asking the whole of it is one bird four
 /// times over. Each animal sits at a place of its own in that recording, drawn
 /// ONCE from the run's seeded `CallDraw` and kept: the same bird's next blow is
 /// the same voice, and because a `--seed` run is a measurement the places are the
-/// same places twice. The last section is the other class: a record with no rows
-/// to arm a blow gets no window at all, and keeps the ask its own rows wrote.
+/// same places twice. The second section is the hold the fourth word asked for:
+/// one animal holds a row's call, a carry moves the hold, and only the holder's
+/// death ends the sound. The last section is the other class: a record with no
+/// attack to ride gets no window at all, and keeps the ask its own rows wrote.
 #[test]
 fn each_bird_of_one_recording_sits_at_its_own_place_in_it() {
     let manifest = ran();
@@ -4955,20 +4983,21 @@ fn each_bird_of_one_recording_sits_at_its_own_place_in_it() {
         Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air)
             .expect("the generator's bird is an actor")
     };
-    // The row's own length, measured on the shipped `ptactwo.wav` 2026-12-10,
-    // and the window this record arms its blow on.
+    // The row's own length, measured on the shipped `ptactwo.wav` 2026-12-10;
+    // the window this record asks is its attack and the re-arm after it.
     let row_seconds = 10.75_f32;
-    let span = a_bird().call_span.expect("this record arms a blow, so its call has a length");
+    let the_window = a_bird().call_span.expect("this record arms an attack, so its call has a length")
+        + Tunables::default().attack_cooldown;
 
     let the_places = |seed: Option<u64>| {
         let mut draw = CallDraw::new(seed);
         (0..4)
-            .map(|_| a_bird().call_window(row_seconds, &mut draw).expect("this record arms a blow").0)
+            .map(|_| a_bird().call_window(row_seconds, &mut draw).expect("this record arms an attack").0)
             .collect::<Vec<f32>>()
     };
     let places = the_places(Some(0));
     assert!(
-        places.iter().all(|from| (0.0..=row_seconds - span).contains(from)),
+        places.iter().all(|from| (0.0..=row_seconds - the_window).contains(from)),
         "no window runs past the row: {places:?}"
     );
     let mut distinct = places.clone();
@@ -4979,18 +5008,57 @@ fn each_bird_of_one_recording_sits_at_its_own_place_in_it() {
     assert_ne!(places, the_places(Some(11)), "a different seed is a different flock");
 
     // The place is the bird's OWN: the same animal asking its next blow is the
-    // same voice, not a fresh draw, and every ask of it is its blow's length.
+    // same voice, not a fresh draw, and every ask of it is its attack plus its
+    // re-arm — the sound starts with the animation and is continued past it (the
+    // user, 2026-12-10: "bird sound starts at attack and is continued bit longer
+    // after that"). A carry by another bird moves that END, never this place.
     let mut one_bird = a_bird();
     let mut draw = CallDraw::new(Some(0));
-    let first = one_bird.call_window(row_seconds, &mut draw).expect("its record arms a blow");
-    let again = one_bird.call_window(row_seconds, &mut draw).expect("its next blow");
+    let first = one_bird.call_window(row_seconds, &mut draw).expect("its record arms an attack");
+    let again = one_bird.call_window(row_seconds, &mut draw).expect("its next attack");
     assert_eq!(first, again, "one bird keeps its own place in the recording");
-    assert!((first.1 - first.0 - span).abs() < 1e-4, "and every ask of it is the length of its blow");
+    assert!((first.1 - first.0 - the_window).abs() < 1e-4, "and every ask of it is its attack and its re-arm");
 
     // A row SHORTER than the window is taken whole — nothing is stretched and
     // nothing invented, the row is what the level's list carries.
-    let short = one_bird.call_window(0.5, &mut draw).expect("its next blow at a shorter row");
-    assert_eq!(short, (0.0, 0.5), "a row shorter than the blow is the whole row");
+    let short = one_bird.call_window(0.5, &mut draw).expect("its next attack at a shorter row");
+    assert_eq!(short, (0.0, 0.5), "a row shorter than the call is the whole row");
+
+    // THE CALL IS HELD BY ONE ANIMAL, AND A DYING ONE TAKES ITS OWN HELD CALL
+    // WITH IT (the same word, point 3: "dead bird, end of sound or continue if
+    // meantime appears attack"). The fight moves the sound; what is pinned here is
+    // the state it moves the hold on — the hand-off the drain does after every
+    // carry (`combat::answer_the_animals_rows`) and the one question it asks of
+    // each animal every tick.
+    let mut opened_the_call = a_bird();
+    let mut carried_it_on = a_bird();
+    opened_the_call.take_the_call(1);
+    assert_eq!(
+        opened_the_call.the_call_a_dying_animal_takes_with_it(),
+        None,
+        "a standing animal takes nothing with it"
+    );
+    carried_it_on.take_the_call(1);
+    opened_the_call.drop_the_call_of(1);
+    opened_the_call.hit_by_lion(1, 1_000.0, LionBlow::Blade);
+    assert_eq!(opened_the_call.phase(), Phase::Dying, "the animal that OPENED the call is beaten");
+    assert_eq!(
+        opened_the_call.the_call_a_dying_animal_takes_with_it(),
+        None,
+        "…and its death is silent: another animal's bite carries that call"
+    );
+    carried_it_on.hit_by_lion(2, 1_000.0, LionBlow::Blade);
+    assert_eq!(carried_it_on.phase(), Phase::Dying, "the animal that LAST carried the call is beaten");
+    assert_eq!(
+        carried_it_on.the_call_a_dying_animal_takes_with_it(),
+        Some(1),
+        "…and its death takes the sound with it"
+    );
+    assert_eq!(
+        carried_it_on.the_call_a_dying_animal_takes_with_it(),
+        None,
+        "once, not on every tick of its dying rows"
+    );
 
     // THE CLASS WITH NO BLOW TO CATCH asks the whole row, as its record wrote it:
     // no window and no length, which is what leaves the row's own cycle and the

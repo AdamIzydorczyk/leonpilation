@@ -735,9 +735,21 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
     // never reach them. An animal the level said nothing about is silent
     // (its vultures have no death row: `no sepde` is the record, not an
     // oversight here).
-    for creature in creatures.iter_mut() {
+    let mut the_calls_taken: Vec<(usize, u32)> = Vec::new();
+    for (which, creature) in creatures.iter_mut().enumerate() {
         if let Some(row) = creature.just_asked() {
             sound.play_index(row);
+        }
+        // THE CALL ENDS WITH THE ANIMAL THAT HOLDS IT (the fourth word about
+        // this sky, point 3: "dead bird, end of sound or continue if meantime
+        // appears attack"). Asked before anything else this animal is asked,
+        // because the moment its own death rows begin is the moment its voice
+        // stops; and asked only of the one that LAST carried the call, because a
+        // bird whose call another bird's bite carried on no longer owns it and its
+        // death is silent. An animal that leaves the level while it holds a call
+        // is not reached here: its window's own end is the last word it said.
+        if let Some(row) = creature.the_call_a_dying_animal_takes_with_it() {
+            sound.end_row_word(row);
         }
         // …and the animal's own CALL — the word its running state's rows name,
         // asked at the second its own blow goes out, or at the row its record
@@ -764,39 +776,52 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
         if let Some(row) = creature.call_to_ask()
             && creature.stands_in_the_view(view.0, view.1)
         {
-            // AN ANIMAL'S CALL IS ITS OWN VOICE, ASKED AT ITS BLOW AND ONLY AS
-            // LONG AS IT. Three words about the same sky, 2026-12-10, and each
-            // moved one thing. The first: "currently sounds of birds sounds like
+            // THE FLOCK HOLDS ONE CALL, OPENED BY A BITE AND CARRIED ON BY THE
+            // NEXT ONE. Four words about the same sky, 2026-12-10, each moving
+            // one thing. The first: "currently sounds of birds sounds like
             // looped" — the one-voice filter fits a word said ABOUT A PLACED
             // STATE (52 lightnings are one thunder), but an animal is an
             // individual, and a flock run through that filter was one seamless
             // recording. The second: "mayby better sync sounds with animation of
             // attack" — `Creature::call_to_ask` moved the ask off the flight
-            // cycle and onto the strike, where the art and the blow open
-            // together, the ruling `ask_at_strike` gave an attack's own word on
-            // 2026-11-30. The third: "currently sounds like long loop after
-            // first attack and long silence event when apperas new attacks", and
-            // the census said why: the level's ONE call sample runs 10.75 s of
-            // continuous chorus while its whole flock encounter runs 13.0 s
-            // (44 bites from 4 birds), and a per-bird 20…45 s gap then answers
-            // every later bite with silence. So the row is played as a WINDOW as
-            // long as the animal's own blow is armed (`Creature::call_window`,
-            // `Sound::play_row_word_window`), each bird from its own place in
-            // the recording so four birds sound like four, and the gap is gone
-            // for this class: EVERY bite asks, and the cap — at most
-            // `animal_call_voices` copies of one call at a time — is the floor,
-            // at the user's own choice of the two dials. What stays: the
-            // per-animal gap for the class whose record gives no blow to catch
-            // (`call_is_an_event`), and the picture gate above. The law and the
-            // measurement: docs/engine-conventions.md, §AN ANIMAL'S OWN CALL IS
-            // ITS OWN VOICE.
-            let voices = props.animal_call_voices.max(1.0) as usize;
+            // cycle and onto the animal's own attack state, where the art the
+            // player sees opens. The third: "currently sounds like long loop
+            // after first attack and long silence event when apperas new
+            // attacks", and the census said why: the level's ONE call sample runs
+            // 10.75 s of continuous chorus while its whole flock encounter runs
+            // 13.0 s (44 bites from 4 birds), and a per-bird 20…45 s gap then
+            // answered every later bite with silence. And the fourth, which is
+            // the shape this branch runs now: "1. bird sound starts at attack and
+            // is continued bit longer after that 2. if other bird attack meantime
+            // continue bird sound 3. dead bird, end of sound or continue if
+            // meantime appears attack". So the row is played as a WINDOW of
+            // itself — the animal's own `[A_ATAK]` rows plus the `attack_cooldown`
+            // re-arm that follows them, no invented number — from the place in the
+            // recording that bird drew once, so four birds of one file are four
+            // birds; and `Sound::hold_row_word_window` makes it ONE voice: a bite
+            // that lands while the call sounds carries that voice on, moving its
+            // end to its own, instead of starting a second copy or being refused
+            // at a cap. So the flock calls for as long as it is attacking and
+            // stops when it stops, and the sound ends with the animal that last
+            // held it (above). What stays: the per-animal gap and the
+            // `animal_call_voices` cap for the class whose record gives no attack
+            // to ride (`call_is_an_event`) — RAN.01's own bird's take-off is that
+            // class — and the picture gate. The law and the measurement:
+            // docs/engine-conventions.md, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
             if creature.call_is_an_event() {
                 let (from, until) =
                     creature.call_window(sound.row_seconds(row).unwrap_or(0.0), call_draw).unwrap_or((0.0, 0.0));
-                sound.play_row_word_window(row, voices, from, until);
-            } else if creature.ready_to_call() && sound.play_row_word_voice(row, voices) {
-                creature.called_now(props, call_draw);
+                if matches!(
+                    sound.hold_row_word_window(row, from, until),
+                    sound::CallVoice::Started | sound::CallVoice::Carried
+                ) {
+                    the_calls_taken.push((which, row));
+                }
+            } else {
+                let voices = props.animal_call_voices.max(1.0) as usize;
+                if creature.ready_to_call() && sound.play_row_word_voice(row, voices) {
+                    creature.called_now(props, call_draw);
+                }
             }
         }
         // THE SAME ROWS ALSO SPEAK TO THE GAME. A `GEN <word>` written on
@@ -838,6 +863,22 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
                 "AC_XCHG_LEVEL" => *level_change_asked = true,
                 other => log::warn!("the {animal}'s rows write the level word {other}; nothing here answers it"),
             }
+        }
+    }
+    // ONE CALL, ONE HOLDER. The animal whose bite opened a call, or the one that
+    // last carried it on, is the only one that holds it: every other animal of
+    // that row lets go, so the death that ends the sound is that one and no
+    // other (the fourth word's third point again — "or continue if meantime
+    // appears attack"). Done after the walk because the hold is one and the walk
+    // holds every animal of the flock at once.
+    for (which, row) in the_calls_taken {
+        for (other, animal) in creatures.iter_mut().enumerate() {
+            if other != which {
+                animal.drop_the_call_of(row);
+            }
+        }
+        if let Some(holder) = creatures.get_mut(which) {
+            holder.take_the_call(row);
         }
     }
 }

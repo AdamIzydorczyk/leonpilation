@@ -10,6 +10,83 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the call is the attack and its re-arm, one voice the flock carries, and it ends with the bird that holds it
+
+The fourth and fifth words about the same sky: **"seems that only it works on hit
+not on attack animation"**, and then the numbered one — **"1. bird sound starts at
+attack and is continued bit longer after that 2. if other bird attack meantime
+continue bird sound 3. dead bird, end of sound or continue if meantime appears
+attack"**. Both were measured before anything was written, and the fourth word was
+right about the code: the window the entry above cut the call to was the record's
+`ATC_ON…ATC_OFF`, and read off the shipped records this level's four `GPTAK_RA`
+attack variants arm their blows 0.09, 0.06, 0.44 and 0.31 s into attacks of 1.23,
+0.88, 0.70 and 0.50 s — 93%, 93%, 37% and 38% of the animation. So two of four
+birds chirped for a fifth of a second at the end of their blow and the picture
+disagreed with the sound: the armed window is not the animation, and asking the
+window made the "only on hit" the word named. At the options the user chose the
+whole animation; the fifth word then named the shape around it.
+
+So the call is now `its_attack` — the animal's `[A_ATAK]` first row to last —
+asked at the row that state OPENS on, which is a named override of the ear's
+ruling of 2026-11-30 that a sound leading an animation reads as a desync (that
+ruling was about a word written BEFORE its animation, and `ask_at_strike` still
+rules every attack word a record writes itself: the frog, the crocodile). Its
+length is that animation **plus `attack_cooldown`** — the 0.8 s the animal's own
+body waits before it may strike again (`run_attack_gesture`, `config/game.ron`) —
+which is the "continued bit longer after that" with no invented number anywhere in
+it: the tail is the interval after which the next bite may come. Measured in the
+run's own log: 2 025 ms and 1 675 ms of the level's one 10.75 s recording, 1 225
++ 800 and 875 + 800, at two places of it (`call_offset`, unchanged from the entry
+above, and a carry never moves it).
+
+Point 2 made the call **one voice the flock carries on**: `Sound::hold_row_word_-
+window` either opens the row's voice or moves the live one's END to this bite's,
+and answers which (`CallVoice::{Started, Carried, Silent}`). A bite that lands on
+a sounding call therefore starts nothing and is refused by nothing: the flock calls
+as one voice for as long as it keeps attacking, and the voice ends by itself when
+the attacking stops. That supersedes the two-copies cap for this class — the cap
+counted overlapping copies and these do not overlap — while `animal_call_voices`
+and the drawn 20…45 s wait stay exactly as they were for the class whose record
+gives its call to a running state with no attack to ride, so `config/game.ron`
+did not move. Point 3 is a hold: one animal at a time holds a row's call — the one
+whose bite opened it, or the one that last carried it (`Creature::{take_the_call,-
+drop_the_call_of}`, the hand-off after the drain) — and when THAT animal's death
+rows begin, `Sound::end_row_word` takes the voice down at the read position, the
+hard end every window already has; the death of a bird whose call another bird
+carried on is silent. "…or continue if meantime appears attack" is that hand-off,
+and it is why the hold lives on the animal, which is the thing that dies, and not
+in the mixer.
+
+Measured after, same route and seed (`--seed 0`, `ran-01-sky`, 21 000 steps): the
+same **44 attacks**, and the same 22 of them that reach the mixer — now **19
+starts and 3 carries, 0 refused** (the pass above: 17 and 5; the one before, 4 and
+14). **19** of those voices end at the death of the animal holding them, because on
+this route the balloon kills the flock as fast as it bites — which is point 3
+working, and the thing to listen for. The three carries read "to 9250 ms, 0 ms
+further": a carrying bird whose own window ends no later than the live one holds
+the call open without moving its end, which is what `max` of the two ends means.
+The placed chains (rows 0, 11, 3), the level bird's take-off (row 9, the row-asked
+class), and the silence of the rest of the sky are unchanged, and the run has no
+warn line. Pinned by `the_flocks_call_is_read_from_its_record_and_asked_at_its_own_-
+bite` (the read, the window = animation + re-arm and never past the row, the ask at
+the state's opening once per attack), `a_flock_that_only_flies_is_silent_and_a_-
+bird_that_bites_calls` (silent flight; the voice at the tick the art opens, at
+least the animation long, never more than it plus the re-arm), the new
+`a_flock_carries_one_call_on_and_a_dead_bird_ends_it` (three birds, twelve
+seconds: one live voice, one place in the recording, most bites carries, and of the
+three only the holder's death answers `the_call_a_dying_animal_takes_with_it` —
+the others die with the call still sounding), and the new
+`a_flock_bite_carries_the_call_on_and_the_bird_that_holds_it_ends_it` at the mixer
+(the carry moves the end, never the place; `end_row_word` leaves nothing sounding;
+a call left alone plays out at its window, which is the long loop pinned as a
+refusal). The law: `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN
+VOICE, and `docs/audio.md`, §THE CALL IS THE ATTACK, AND THE FLOCK CARRIES IT ON.
+The human half stays, and it is bigger now: nineteen calls with 0.8 s tails across
+a 14 s flock, cut at deaths on this route, is the shape the word asked for on
+paper — whether it is the shape to hear, and whether a tail cut at a death reads
+as the flock stopping rather than as a stopped sound, is
+`cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-10 — the call is a window of the row, asked at every bite
 
 The third word about the same sky: **"currently sounds like long loop after first
