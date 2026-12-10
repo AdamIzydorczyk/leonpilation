@@ -2600,6 +2600,119 @@ fn a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on() {
     );
 }
 
+/// A HEALTH BALLOON A RIDE HE CALLED HIMSELF REACHES AT A FULL BAR STAYS
+/// HANGING (the user, 2026-12-10: "health restoring baloon shouldnt react
+/// when lion have full hp"). The two cases before it left one open: the
+/// meet refuses a drive at a full shell and a lion on foot at full energy,
+/// but it still popped for a ride HIS OWN CROWN called — and that is the
+/// ride he is in at the level's own crowns, so the balloon he flew into at
+/// a full bar burst, filled nothing, and (its `A_DEAD` landing word is that
+/// chain's only way out) set him down in the middle of the level's sky.
+/// The law is one line for every meet now: a balloon is asked ONLY where it
+/// has something to fill — his energy on foot, the ride's shell in the air.
+/// CITED, NOT DROPPED, the RAN.01 census answer 5: its reading ("a balloon
+/// he reaches pops whatever his energy", `docs/engine-conventions.md`) was
+/// kept because the chain ends only at that pop's word and a ride that
+/// cannot end is unplayable. Refusing the meet does not end the chain: the
+/// balloon is not spent, it hangs whole, and the same meet the next frame
+/// — with the shell hurt — does its act and raises the word. The second
+/// half below asks exactly that, on the same balloon, one blow apart.
+#[test]
+fn a_health_balloon_a_called_ride_reaches_at_a_full_shell_stays_hanging() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let props = Tunables::default();
+    let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, 400.0);
+    let (energy, full) = (props.energy_at_start, props.balloon_shell_energy);
+    let mut balloons = crate::entities::level_balloons(&manifest.objects);
+    // The band's own lifeline: the `BAL` the level hangs between its two
+    // crowns, the same placement the word above stands at.
+    let (from, until) = (12_760.0, 16_100.0);
+    let in_his_band = balloons
+        .iter()
+        .position(|balloon| balloon.centre > from && balloon.centre < until)
+        .expect("RAN.01 hangs its own lifeline between its own volcanoes");
+    let (want_x, want_line) = (balloons[in_his_band].centre, balloons[in_his_band].foot_line);
+
+    // THE STATE THE WORD STOOD AT: the chain his OWN turned crown opens,
+    // run from the plate the level moors its balloon over — the level's own
+    // records, and not `open_ride_in_air`, which is the drive.
+    let parked = manifest
+        .objects
+        .iter()
+        .position(|object| object.kind == "BAL_RAN")
+        .expect("RAN.01 moors its own balloon over its own plate");
+    let mount = object_picture_box(&level.manifest, &manifest.objects[parked]).expect("and its picture is placed");
+    let mut lion = Lion::new(14_570.0, 339.0, props);
+    for _ in 0..3 {
+        lion.step(&crate::lion::StepInput::default(), &terrain, 29_100.0);
+    }
+    assert!(lion.grounded(), "he stands on the level's own ground");
+    assert!(lion.call_balloon(&kit, mount, &[]), "the stand answers the crown he turned");
+    let mut aboard = false;
+    for _ in 0..4_000 {
+        lion.step(&crate::lion::StepInput::default(), &terrain, 29_100.0);
+        if matches!(lion.action(), lion::Action::BalloonFly) {
+            aboard = true;
+            break;
+        }
+    }
+    assert!(aboard, "his own chain carries him aboard");
+    assert!(lion.riding(), "he is in the balloon");
+    assert!(
+        !lion.ride_is_the_levels_own(),
+        "…and it is a ride HIS CROWN called, not the one the level opened — the case the meet still answered"
+    );
+    assert_eq!(lion.shell_energy(), full, "and every ride opens at a full shell");
+    assert_eq!(lion.energy(), energy, "…with his own bar full: that is the state the word stood at");
+
+    // FLOWN TO THE BALLOON ON HIS OWN KEYS, THE WAY THE LEVEL'S SKY IS
+    // STEERED, and asked there: nothing. The line comes first, then the
+    // x: the flight asks one of its states per tick, as every key of this
+    // game's does.
+    let mut steps = 0;
+    while ((lion.centre - want_x).abs() > 5.0 || (lion.foot_line - want_line).abs() > 2.0) && steps < 20_000 {
+        let mut input = crate::lion::StepInput::default();
+        if lion.foot_line > want_line + 2.0 {
+            input.up = true;
+        } else if lion.foot_line < want_line - 2.0 {
+            input.down = true;
+        } else if lion.centre > want_x {
+            input.push = -1;
+        } else {
+            input.push = 1;
+        }
+        lion.step(&input, &terrain, 29_100.0);
+        steps += 1;
+    }
+    assert!(
+        steps < 20_000,
+        "he reaches the level's health balloon at ({want_x},{want_line}): he stands at ({},{})",
+        lion.centre,
+        lion.foot_line
+    );
+    assert!(lion_body(&level, &lion, None).is_some(), "and his balloon's box is the one that meets it");
+    asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
+    assert!(
+        balloons[in_his_band].popped.is_none(),
+        "at a full bar the balloon does not react — nothing is taken, nothing is filled, and no word is raised"
+    );
+    assert_eq!(lion.shell_energy(), full, "…and the shell stands where it stood");
+    assert!(lion.riding(), "…and the ride goes on");
+
+    // THE SAME BALLOON, THE SHELL HURT: its act, and the landing word this
+    // chain ends at. Refusing a meet is not ending a ride.
+    assert!(lion.shell_blow(0.0, 33.0, 1), "a column of this level's own volcanoes spends the shell");
+    asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
+    assert_eq!(lion.shell_energy(), full, "the balloon he needs fills the shell back to full");
+    assert!(balloons[in_his_band].popped.is_some(), "and it does its one act");
+    assert!(
+        !balloons[in_his_band].pop_signals.is_empty(),
+        "…raising its `A_DEAD` landing word, which is how a ride his own crown called ends"
+    );
+}
+
 /// A BIRD THE LION WALKS INTO IS ENDED, AND IT COSTS ITS RECORD'S BLOW
 /// (the user, 2026-12-07: "bird on touch should die and give demage to
 /// lion"). Under the balloon this meet is `answer_the_balloon_meet`;

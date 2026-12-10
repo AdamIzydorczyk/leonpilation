@@ -2784,19 +2784,48 @@ at the clock of the pop's own row (`entities::pop_signal_delays`); the
 descent is `[A_START_LAD1]`'s `G=0,200` — to its level's own mooring
 where that arena moors one (above), and to the ground where none does.
 
-Two orders sit under it, both stated where they run. **CITED OVERRIDE**
-(the RAN.01 census answer 5): while the ride carries him a balloon he
-reaches pops whatever his energy — the class script answers the meet
-signal with `A_DEAD` ungated, the chain ends only at that pop's word,
-and the PR-536 energy gate would make a ride that cannot end
-unplayable; the heal still answers wherever it can. A blow does not
+Two orders sit under it, both stated where they run. **ONE GATE FOR EVERY
+MEET: A BALLOON IS ASKED ONLY WHERE IT HAS SOMETHING TO FILL** (the user,
+2026-12-10: "health restoring baloon shouldnt react when lion have full
+hp"). His energy on foot — the reference build's own pickup gate, PR-536,
+unchanged — and the RIDE's SHELL in the air: while a balloon carries him
+the bar the interface shows is that shell (§The hit surface of the ride is
+the whole balloon with the lion under it, and what a blow spends is the
+balloon's shell), so a full bar *is* a full shell, and a
+balloon that bursts while filling nothing is the reaction the word
+refuses. CITED, NOT DROPPED (the RAN.01 census answer 5, and the reading
+this repository kept for it: "while the ride carries him a balloon he
+reaches pops whatever his energy", because the class script answers the
+meet signal with `A_DEAD` ungated and the chain a crown called ends only
+at that pop's word): it was kept because a ride that cannot end is
+unplayable. Refusing the meet takes no ending away — the refused balloon is
+not spent, it hangs whole and is asked again the next frame, and the first
+blow that hurts the shell gets its act and its word; every ride this level
+has runs its volcano band, which spends the shell on its own columns (the
+accepted `ran-01-ride-edge` pays three before the level's far face). What
+the word was about, measured on the level's own `BAL` at (13 330,300)
+before anything changed: a ride HIS OWN CROWN called — the post-boss ride,
+and any ride called at one of the band's crowns — burst that balloon at a
+full shell and a full bar, filled nothing, and raised the landing word
+that chain ends at, setting him down in the middle of the sky. Same
+placement, same frame, one line of `present`'s belt apart: the LEVEL's own
+ride was already refused that meet. One rule now, every case that meets
+it. (Pinned by
+`combat::tests::a_health_balloon_a_called_ride_reaches_at_a_full_shell_
+stays_hanging`, run on the shipped chain from the arena's plate: nothing
+at the full shell, its act and its landing word one blow later.)
+
+The older half of that order still stands as cited: **while the ride
+carries him a balloon he reaches pops whatever his energy — where the
+shell has something to take it**, the chain ends only at that pop's word,
+and the heal answers wherever it can. A blow does not
 interrupt the ride (its counters tick, its cost is paid, no hit pose is
 drawn over the balloon) and death outranks it (the deflation runs
 above `step_ride`, the respawn drops the ride). A ride **the level
 opened** is a second case, cited against the same record: nothing in the
-lane takes that balloon away — a `BAL` placement it flies past is not met
-at all (`Lion::ride_driven`), because the drive has endings of its own
-(its shell, the level's edge) and the first pickup, at (3424,252), ended
+lane takes that balloon away — a `BAL` placement it flies past is met for
+the fill alone (`Lion::ride_driven`), because the drive has endings of its
+own (its shell, the level's edge) and the first pickup, at (3424,252), ended
 the flight 9.3 km short of the first crown. The pop stays the way a
 *crown-called* ride ends: it is the only ending that chain writes.
 

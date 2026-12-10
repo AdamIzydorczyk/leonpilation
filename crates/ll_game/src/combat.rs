@@ -1304,9 +1304,12 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         // him (the RAN.01 census answer 5, the §Q2 cycle), and measured on
         // the sky keys the first pickup at (3424,252) ended stage one 9.3
         // km short of its crown. That ending still stands for a ride a
-        // CROWN called: it is the only ending that chain has, and it is
-        // why the energy gate was overridden at all. What moved is that a
-        // drive the level opened has endings of its own — its shell spent,
+        // CROWN called: it is the only ending that chain has. What no
+        // longer stands is overriding the full-bar gate for it — the word
+        // of 2026-12-10 below, and the refused balloon stays whole to pay
+        // that word the moment the shell is hurt, so the ending is
+        // deferred, not taken away. What moved first is that a drive the
+        // level opened has endings of its own — its shell spent,
         // the level's own edge, the boss's stone — so its meet is the
         // heal, and the pop's landing word is not raised at it.
         let riding = lion.riding();
@@ -1316,17 +1319,36 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         // keys does not change that. Reading this off `ride_driven` did, and
         // the word at it is quoted at `lion::Lion::ride_is_the_levels_own`.
         let driven = lion.ride_is_the_levels_own();
-        // Full, and the balloon is left hanging: the original does not
-        // pop it, and it is there to be popped later. CITED OVERRIDE
-        // (the RAN.01 census answer 5, 2026-12-06): while a ride a CROWN
-        // called carries him, the meet pops it whatever his energy — the
-        // chain ends ONLY at a popped balloon's own word and a ride that
-        // cannot end is unplayable. A drive at a full shell is not that
-        // case: it has other endings, and its balloon waits.
+        // A BALLOON IS ASKED ONLY WHERE IT HAS SOMETHING TO FILL: his
+        // energy on foot, the ride's shell in the air (the user,
+        // 2026-12-10: "health restoring baloon shouldnt react when lion
+        // have full hp"). The first gate is the reference build's own
+        // pickup path (PR-536: at full energy the pickup is skipped
+        // outright, and the balloon is left whole to be picked up later).
+        // The second was written for the level's own drive and is now
+        // every ride's: while a balloon carries him the bar the interface
+        // shows IS this shell (`present`'s belt), so a full bar is a full
+        // shell, and a balloon that pops while filling nothing is exactly
+        // the reaction the word refuses — and for a ride his own crown
+        // called it is not only a picture, since that pop's landing word
+        // sets him down (`a_health_balloon_a_called_ride_reaches_at_a_
+        // full_shell_stays_hanging` measured it on RAN.01's own band
+        // balloon at a full shell: burst, filled nothing, landed him).
+        // CITED, NOT DROPPED (the RAN.01 census answer 5, 2026-12-06):
+        // its reading — a balloon a ride reaches pops whatever his energy,
+        // because the chain a CROWN called ends only at that pop's word
+        // and a ride that cannot end is unplayable — stood for a ride with
+        // no other way out. Refusing the meet takes none of that chain
+        // away: the refused balloon is not spent, it hangs whole and is
+        // asked again the next frame, and the first blow that hurts the
+        // shell gets its act and its word. Every ride of this level runs
+        // its volcano band, which spends the shell on its own columns (the
+        // accepted `ran-01-ride-edge` pays three of them before the
+        // level's far face).
         if !riding && lion.energy() >= ENERGY_AT_START {
             continue;
         }
-        if driven && lion.shell_energy() >= props.balloon_shell_energy {
+        if riding && lion.shell_energy() >= props.balloon_shell_energy {
             continue;
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
