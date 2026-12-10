@@ -243,12 +243,15 @@ pub const FLOCK_STREAM_SIZE: f32 = 5.0;
 /// px (2026-12-08, the twentieth word: "there should be some buffer on
 /// bottom and on top of level without birds 40px"). A pass may draw its
 /// line anywhere the level's framed world allows a whole body: its feet
-/// no higher than `world_height − this` and its head no lower than
-/// `this`. The authored spread alone can break it — RAN.01's third east
-/// member's post foot line is y=314, and `FLOCK_LINE_SPREAD` ± 150
-/// from it puts feet at 464, below the world's own 400 — and the top
-/// edge of a 31 px bird at feet y=50 sits 19 px into the sky. This
-/// clamps the drawn line; it never moves one the record could fly.
+/// no higher than `world_height − this` in the level's own y, and its
+/// head no lower than the line the level crowns its air at plus this
+/// (`the_skyline_over`, where the level wrote one) or `this` where it
+/// wrote none. The authored
+/// spread alone breaks that: RAN.01's members seat their feet at y≈230,
+/// and 300 px of air above that line reaches y=−70, clean out of the
+/// world, where a bird's head would be drawn past the top of the level.
+/// This measures the band in from whichever edge the level
+/// answers; it never moves a line the record could fly.
 pub const FLOCK_EDGE_BUFFER_PX: f32 = 40.0;
 
 /// The air two birds of one strip keep between them as one flies in
@@ -297,23 +300,36 @@ const EAGLE_LEVEL_AT: f32 = 8.0;
 /// come before the touch instead of at it.
 pub const FLOCK_NOTICE_PX: f32 = 150.0;
 
-/// How tall a band the flock's flight lines are drawn across, px. The
-/// ninth word asked it (2026-12-07: "apperas over a larger area"): the
-/// generator put ALL FIVE members at one post — (200,200) at RAN.01 —
+/// How tall an area the flock's flight lines are drawn across, px, and
+/// WHICH SIDE of the authored line that area stands on: ABOVE it. The
+/// ninth word asked the area (2026-12-07: "apperas over a larger area"):
+/// the generator put ALL FIVE members at one post — (200,200) at RAN.01 —
 /// so every bird of the stream first flew exactly one line, and the
 /// whole sky above and below it was empty. What would separate them is
 /// the group's own `offset=`/`time_rand=` words, which nothing
 /// downstream of the cook carries (the film reading, roadmap §C2) — the
 /// generator's word for a spread, cited and read here as this engine's
-/// band: every pass draws its flight line uniformly within
-/// `spawned line ± this/2`, at draw time like the wait. The band's
+/// area: every pass draws its flight line within `this` of the line its
+/// record placed it at, at draw time like the wait. The area's
 /// measure is the level's own playable sky: a ride flies foot lines
 /// 156 (`ran.suf`'s roof) to 416 (the bottom of `BAL_RAN`'s own
 /// mount, 62×206 at (14 520,210)), a bird's box reaches 100 px of
-/// that from its foot line — ±150 about the authored line is the band
-/// that can meet a balloon at EVERY line the level lets it fly, and no
-/// bird is ever drawn above the height its record placed it at by more
-/// than half the band.
+/// that from its foot line — 300 px of air above the authored line is
+/// the area that can meet a balloon at EVERY line the level lets it fly.
+///
+/// CITED, NOT DROPPED: the ninth word's area was read as CENTRED on the
+/// authored line — `± this/2`, which at RAN.01 reaches 150 px BELOW the
+/// post, into the level's ground band. Measured on that level's own
+/// opening ride (2026-12-10): 13 of 79 drawn lines at y≥300 — at and
+/// below the arena plate `ran.blk` lays at y=339 — and 18% of the
+/// flock's on-screen frames there. The user's own word refused that
+/// half (2026-12-10: "birds shouldnt spawn on the bottom of level, and
+/// should spawn at the top… i suggest to spawn less amount of them on
+/// the bottom to give more possiblity hide behind elements on first
+/// plane"): the area runs UP from the line the record drew, and that
+/// record's own line is the LOWEST line the stream may fly. The width
+/// the ninth word named is untouched; what moved is which side of the
+/// record's line it stands on.
 pub const FLOCK_LINE_SPREAD: f32 = 300.0;
 
 /// Whether a placement is a walking creature (vs a prop or static):
@@ -616,12 +632,15 @@ pub struct Creature {
     /// generator's bird ever holds a non-zero number here.
     flock_wait: f32,
     /// The line this bird's CURRENT pass flies: drawn, like the wait,
-    /// each time it is put into the stream — uniformly within
-    /// `FLOCK_LINE_SPREAD` of the height its record placed it at (the
-    /// user, 2026-12-07, ninth word: birds should appear "over a larger
-    /// area" — all five members share ONE authored post, and the group's
-    /// own `offset=`/`time_rand=` words, which would separate them, are
-    /// read by nothing downstream of the cook, roadmap §C2). Set at the
+    /// each time it is put into the stream — in the air ABOVE the height
+    /// its record placed it at and within `FLOCK_LINE_SPREAD` of it, the
+    /// low third of that air asked twice for the higher of the two lines
+    /// (the user, 2026-12-07, ninth word: birds should appear "over a
+    /// larger area" — all five members share ONE authored post, and the
+    /// group's own `offset=`/`time_rand=` words, which would separate
+    /// them, are read by nothing downstream of the cook, roadmap §C2; and
+    /// the same user on 2026-12-10: "should spawn at the top… less
+    /// amount of them on the bottom"). Set at the
     /// draw, held by the walk through the pass, never a jump mid-flight.
     flock_line: f32,
     /// Whether this bird still sits at the post its record placed it at,
@@ -2797,13 +2816,32 @@ pub(crate) fn words_at(anim: Option<&ObjectAnim>) -> Vec<(f32, String)> {
 /// sideways), so a drawn line is flown and never jumped mid-pass.
 fn draw_the_next_pass(creature: &mut Creature, props: &Tunables, draw: &mut FlockDraw) {
     creature.flock_wait = props.flock_return_seconds + draw.unit() * props.flock_return_rand_seconds;
-    let line = creature.spawn.1 - props.flock_line_spread * 0.5 + draw.unit() * props.flock_line_spread;
-    // …and only where the LEVEL frames a whole body: a line the level's
-    // sky cannot hold is clamped back into it, less the bird-free edge
-    // band (`FLOCK_EDGE_BUFFER_PX`, 2026-12-08: "there should be some
-    // buffer on bottom and on top of level without birds 40px").
+    // THE AREA RUNS UP FROM THE LINE THE RECORD DREW: the line this
+    // member's record placed — its post with its own art standing at it,
+    // `Creature::spawn` — is the LOWEST line the stream may fly, and the
+    // area reaches `FLOCK_LINE_SPREAD` above it, capped by the level's
+    // own framed sky. (The ninth word's area, 2026-12-07, was read as
+    // centred on that line and reached 150 px below it, into RAN.01's
+    // ground band; the user's own word refused that half — "birds
+    // shouldnt spawn on the bottom of level, and should spawn at the
+    // top… spawn less amount of them on the bottom to give more
+    // possiblity hide behind elements on first plane", 2026-12-10. §
+    // `FLOCK_LINE_SPREAD` cites both.)
     let (band_low, band_high) = creature.band_for_line(props.flock_edge_buffer_px);
-    creature.flock_line = line.clamp(band_low, band_high);
+    let above = (creature.spawn.1 - props.flock_line_spread).max(band_low);
+    let floor = creature.spawn.1.min(band_high);
+    // AND THE LOW AIR IS ASKED TWICE FOR THE HIGHER LINE: the line is
+    // drawn from two numbers of the stream and keeps the higher of the
+    // two, so the LOW third of the area goes from a third of passes to
+    // a ninth of them and the high third from a third to more than
+    // half. That is the same word's second order — "not to dense
+    // to cannot avoid them… less amount of them on the bottom" — with no
+    // number added: the area, the count and the spread are the records'
+    // and the tenth word's, and what changed is the SHAPE of the draw
+    // over that area. A level whose framed sky leaves no area at all —
+    // its own crown or floor inside the record's line — flies that
+    // line's edge, as the centred draw did before it.
+    creature.flock_line = if floor > above { above + (floor - above) * draw.unit().min(draw.unit()) } else { above };
     creature.foot_line = creature.flock_line;
 }
 
@@ -3016,8 +3054,14 @@ fn stream_one_flock_bird(
 /// bird whose authored strip does not meet this view is not in this part
 /// of the level, and the stream has no bird to place. Its `G=20,0` push,
 /// its `damage=20` and its states stay the record's; its height is drawn
-/// too, within `FLOCK_LINE_SPREAD` of the line its record placed it at
-/// — the ninth word, "apperas over a larger area" (2026-12-07).
+/// too, in the air ABOVE the line its record placed it at and within
+/// `FLOCK_LINE_SPREAD` of it — the ninth word, "apperas over a larger
+/// area" (2026-12-07), that area capped at the record's own line and its
+/// low part asked twice for the higher of the two lines by the
+/// user (2026-12-10: "birds shouldnt spawn on the bottom of
+/// level, and should spawn at the top… not to dense to cannot avoid
+/// them"). §`FLOCK_LINE_SPREAD` carries both readings and the numbers
+/// measured between them.
 ///
 /// HOW MANY BIRDS THE STREAM RUNS is the tenth word's number, not the
 /// placement list's (`FLOCK_STREAM_SIZE`, 2026-12-07: "density still is

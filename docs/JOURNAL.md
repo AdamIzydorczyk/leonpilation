@@ -10,6 +10,69 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the flock's air is the air, not the ground: a pass draws its line above the line its record placed it at
+
+The word, verbatim: "birds shouldnt spawn on the bottom of level, and
+should spawn at the top, also tune distribution of birds to not make
+situations where there are not avoidable (not to dense to cannot avoid
+them), i suggest to spawn less amount of them on the bottom to give more
+possiblity hide behind elements on first plane".
+
+IT STARTED AS A MEASUREMENT, AND THE MEASUREMENT FOUND THE DEFECT. A
+temporary census on the level's own accepted opening ride (`ran-01-sky`'s
+keys, the harness's `--seed 0`) asked what band the stream is offered and
+what it draws: the band was `164..360` — the world's floor less the
+twentieth word's bird-free band — and 13 of the run's 79 drawn flight
+lines stood at y≥300, below the line RAN.01 hangs its own balloons at
+(y=252), at or below the plate `ran.blk` lays at y=339. 18% of the
+flock's on-screen frames were down there, in the player's air and among
+his ground. The cause was the ninth word's reading, not its number:
+`flock_line_spread` was measured from the authored line in BOTH
+directions, ±150 px, and the lower half of that is the level's ground.
+
+THE TWO RULES, BOTH ASKED OF THE LEVEL'S OWN LINES. (a) THE RECORD'S LINE
+IS THE FLOOR. The area a pass draws in now stands ABOVE the line the
+member's record placed it at; the width the ninth word named (300 px)
+stands unchanged, upwards. The floor is not a number this engine picked:
+`ptaki.des` stands all five members at the post y=200 and, seated as
+`level_build::actors` seats them — the rest art's INK body through
+`creatures::spawn_pos` — their foot lines land at y=228…230. (b) THE LOW
+AIR IS ASKED TWICE FOR THE HIGHER LINE: each pass draws its line from
+two numbers of the run's own stream and keeps the higher, so the low
+third of the area falls from a third of passes to a ninth and the high
+third rises to more than half. No constant was added for this; the shape
+is the whole of the ask ("tune distribution… less amount of them on the
+bottom").
+
+THE SAME CENSUS, AFTER: no drawn line below y=215, 76% of the flock's
+frames above y=200, and 1% still at y≥300 — those are the orzel's hunts,
+which open at the picture's bottom corner by the twenty-fifth word's
+explicit order and are a hunt, not a spawn; that word stands untouched.
+The word's middle clause was measured as it asks it — for every frame
+carrying the flock, is there a foot line in the ride's playable range
+(156…416) where the balloon's 100 px flying box meets no bird? — and it
+went from 21 of 225 frames with no such line to 2 of 235, with the free
+band's median up from 112 px to 120 px. The tenth word's count (3± on a
+picture) and the twentieth word's entry clear were NOT touched: the same
+frames hold 0…4 birds before and 0…5 after, and the density pins pass at
+their numbers. What made the sky unavoidable was not how many birds fly
+it but where they fly.
+
+Pinned by `creatures::tests::the_flock_draws_each_pass_a_line_over_a_-
+larger_area` (the area, the shape over two hundred draws, no line below
+the record's own) and by the new
+`creatures::tests::the_shipped_flock_is_floored_by_its_own_record_and_-
+crowned_by_its_levels_air`, which reads both edges off the shipped
+bundle — the post, the seated body, `ran.suf`'s crown — and refuses a
+closed sky: the air between the crown's band and the record's line must
+be at least one whole body. The cloud-crown law of the same day and the
+edge band are untouched, and both still bound this area from above. The
+law is docs/engine-conventions.md §THE FLOCK'S AIR IS THE AIR, NOT THE
+GROUND, with the before/after numbers in it; roadmap Pass XV. Whether the
+new sky now reads as fair at the controls — can the lion really hide
+under a rock while the flock crosses over it — is the human's half, at
+`cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-10 — a flock meets the lion out of its art: the stream copies carried their bodies from the canvas, not the ink
 
 The word, verbatim: "veryfication of sync birds attack animation, and hiting,

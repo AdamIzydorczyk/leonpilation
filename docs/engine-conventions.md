@@ -673,7 +673,10 @@ word asked slower again (2026-12-08: "birds are bit to fast"), read as
 picture, closing on the 90 px/s ride in ~8.1 s — an object the player
 has TIME to steer around, at the word's own pace. (Both supersede numbers
 this same day wrote; that is the record of this sitting, and
-`config/game.ron` carries today's.) LARGER AREA is drawn, not given:
+`config/game.ron` carries today's.) LARGER AREA is drawn, not given (its
+WIDTH stands; which side of the authored line that area lies on was
+re-drawn by the user's word of 2026-12-10 — see §THE FLOCK'S AIR IS
+THE AIR, NOT THE GROUND):
 every pass draws its FLIGHT LINE as it draws its wait — uniformly
 within `flock_line_spread` px of the height the record placed the bird
 at, so the five birds of one shared post cross a band of sky, not one
@@ -742,13 +745,18 @@ one strip's listed members. The strip laws of 2026-12-07 are untouched:
 no west bird crosses the crown line, no east bird comes before the lava —
 only the skies are re-shared, never widened (pinned by
 `level_build::tests::the_flock_streams_every_model_over_every_strip_of_
-its_level`). (b) THE LEVEL'S SKY KEEPS A BIRD-FREE BAND AT ITS EDGES:
+its_level`). (b) THE LEVEL'S SKY KEEPS A BIRD-FREE BAND AT ITS EDGES,
+MEASURED IN FROM WHICHEVER EDGE THE LEVEL ANSWERS:
 flock_edge_buffer_px = 40, in `config/game.ron` like every named
 property — a drawn pass line, the flock's or the eagle's corner, is
 clamped so no whole body enters the top or bottom 40 px of the framed
-world. This was no imaginary overflow: the east `nowy` member's authored
-post foots at y=314 and the ninth word's ±150 spread put feet at 464,
-below the world's own 400. THE TOP OF THAT FRAME IS THE LINE THE LEVEL
+world. This was no imaginary overflow: read against the CANVAS at the
+time, the east `nowy` member's post footed at y=314 and the ninth word's
+±150 spread put feet at 464, below the world's own 400; the ink reading
+of §A body is its ink, not its canvas re-numbers that post to y≈230, and
+what still breaks the frame is the area's UPPER half — 300 px above it
+reaches y=−70, clean out of the world — which is what this band and the
+level's own sky-line, asked in the next sentences, cap. THE TOP OF THAT FRAME IS THE LINE THE LEVEL
 AUTHORS AS ITS SKY-LINE where the level wrote one: `level_build::
 the_skyline_over` asks the same `sufity=` record the ride's roof asks
 (`Lion::hold_his_ride_under_the_sky`) across the strip the bird flies,
@@ -788,6 +796,57 @@ moved the accepted routes' arithmetic — 62 meets end and 43 pay on
 members' authored 15, both tiers now flying the west sky), and
 `ran-01-ride-edge` arrives at the face with 1 910 of the 2 400 — which
 is why `config/levels.ron` says the shell it states.
+
+THE FLOCK'S AIR IS THE AIR, NOT THE GROUND ("birds shouldnt spawn on the
+bottom of level, and should spawn at the top, also tune distribution of
+birds to not make situations where there are not avoidable (not to dense
+to cannot avoid them), i suggest to spawn less amount of them on the
+bottom to give more possiblity hide behind elements on first plane", the
+user, 2026-12-10, on this sky). THE AREA A PASS
+DRAWS ITS LINE IN STANDS ABOVE THE LINE ITS RECORD PLACED THE BIRD AT.
+The ninth word's `flock_line_spread` measured that area from the authored
+line both ways, ±150 px; its lower half reaches into the level's ground.
+Measured on RAN.01's own opening ride (its accepted `ran-01-sky` keys at
+the harness's own `--seed 0`, 2026-12-10): the band the stream asked was
+`164..360` — the world's own floor less the twentieth word's band — and
+13 of its 79 drawn lines stood at y≥300, below the line the level hangs
+its own balloons at (y=252) and at or below the plate `ran.blk` lays at
+y=339; 18% of the flock's on-screen frames were down there. THE WORD'S
+FLOOR IS THE LEVEL'S OWN NUMBER, not one this engine picks: `ptaki.des`
+stands all five members at the post y=200, and seated as `level_build::
+actors` seats them — their rest art's INK body (`present::frame_body`)
+through `creatures::spawn_pos` — their foot lines land at y=228…230.
+That line is now the bottom of the draw, and the area runs `flock_line_-
+spread` up from it, capped by the level's crown exactly as before
+(pinned on the shipped bundle by `creatures::tests::the_shipped_flock_-
+is_floored_by_its_own_record_and_crowned_by_its_levels_air`). Over the
+same route afterwards, no drawn line stands below y=215 and 76% of the
+flock's on-screen frames are above y=200; the 1% still at y≥300 are the
+orzel's hunts, which open at the picture's BOTTOM corner by the
+twenty-fifth word's own order and are a hunt, not a spawn — that word
+stands unchanged.
+
+AND THE LOW AIR IS ASKED TWICE FOR THE HIGHER LINE: a pass draws its
+line from two numbers of the run's own stream and keeps the higher, so
+the low third of the area takes a ninth of the passes it used to take and
+the high third more than half. No number is added by this law — the
+area's width, the count, the waits and the crown stay the ninth and
+tenth words' and the records'; what moved is the SHAPE of the draw over
+that area, which is what the word asked for ("tune distribution… less
+amount of them on the bottom"). WHAT IT IS FOR is the word's middle
+clause, and it is measured as that clause asks: for every frame of that
+route on which the flock is on the picture, is there a foot line in the
+ride's own playable range (156…416, §The balloon ride) where the
+balloon's 100 px flying box meets no bird on that picture? Before: 21 of
+225 such frames had none, and where one existed the free band was 112 px
+at the median. After: 2 of 235, median 120 px. The count the tenth word
+gave is untouched — the same frames carry 0…4 birds before and 0…5 after,
+and the density pins at `a_strip_of_the_flock_keeps_the_picture_it_-
+crosses_busy` stand at their numbers — and the twentieth word's entry
+clear stands too. The answer to "cannot avoid them" was not fewer birds;
+it was birds out of the player's air. (Pinned by `creatures::tests::the_-
+flock_draws_each_pass_a_line_over_a_larger_area`, which measures the
+shape over two hundred draws and refuses any line below the record's own.)
 
 THE STREAM'S BODIES ARE IN THE PICTURE OR THE COUNT IS A LIE ("baloon not
 touching flying bird but demage was counted", 2026-12-08, the nineteenth
