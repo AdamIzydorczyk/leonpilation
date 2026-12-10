@@ -163,7 +163,9 @@ impl PaintedGround {
     /// `combat::answer_the_painted_faces` was read for (2026-12-07:
     /// "baloon shoudnt can land, in first phase should be can to block");
     /// the arena's plate is where that reading stops, and what bounds the
-    /// fight there is the plate's two ends. A face belongs to the plate
+    /// fight there is the pair of faces the level stands at that ground's
+    /// ends (`world::level_records::his_arena_bounds`). A face belongs to
+    /// the plate
     /// its own column stands on — the middle of its span, not its edge, so
     /// a face drawn across the plate's end keeps its claim on the world
     /// outside it.

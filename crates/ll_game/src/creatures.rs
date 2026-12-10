@@ -1368,6 +1368,25 @@ impl Creature {
         (self.centre + dir * self.half_width, top + (bottom - top) * 0.25)
     }
 
+    /// WHERE THE BODY LEAVES HIM WHEN HE OWNS NO THROW: his own column, at
+    /// the line his feet hang at — under him. `Thrown::dropped` is the one
+    /// way a body leaves the animal whose leaf writes a fight of its own,
+    /// and it is a let-go and nothing more: the body's record (`POCISK`,
+    /// `[A_RZUT] T=0,0 G=0,65`) states no `F` impulse at all, and the word
+    /// that asked the stage is "drop bombs on the lion walking on the
+    /// ground" (2026-12-07). `throwing_hand` above is the answer for the
+    /// animals that DO own a throw state — a gesture, a forelimb, an aim —
+    /// and asked of a bird whose picture is 58 px tall it stands an 8×22
+    /// grenade beside his head: measured at RAN.01, the bird's feet at
+    /// y=112 and the body let go at y=66, drawn across y=44..66 while his
+    /// own body hangs from y=45 down (the user, 2026-12-09: "bombs appears
+    /// above boss, not looks like he throw them"). His column, not the side
+    /// he faces: the body falls straight from under him, which is what the
+    /// record's `G=0,65` with no `F` says.
+    pub fn fight_drop_point(&self) -> (f32, f32) {
+        (self.centre, self.foot_line)
+    }
+
     /// The point the throw this animal is making is aimed at: the middle
     /// of the lion, as of the row the attack BEGAN on. Not where he is
     /// going — an animal that aims where its target is going cannot be

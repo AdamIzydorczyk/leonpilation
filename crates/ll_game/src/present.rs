@@ -1150,6 +1150,28 @@ pub(crate) fn death_cut_placement(
 /// `ll_render::SpriteMode::Outline` for what it does to the pixels. No
 /// level places a picture for it (ZARIA.01's roster has no power-up
 /// prop), so his own pixels are the only art there is to draw it with.
+/// THE POINT A BALLOON PICTURE HANGS FROM, as its own sheet states it:
+/// the anchor of the frame whose art is that balloon with NOTHING hanging
+/// below it — for RAN.01's `uj11` the 62 × 107 cell at (29,105): the
+/// envelope, the basket, and the lion standing in that basket. Every other
+/// cell of the sheet is the same balloon with more hanging under it — the
+/// rope and its anchor, the ladder, and him coming down the ladder — and
+/// none of that may move the balloon. The sheet says so itself: every cell
+/// keeps the envelope at row 0 and walks its stated anchor from 105 down to
+/// 198 to follow HIM, and its stated across from 29 to 68 as he steps right
+/// inside the art. So the per-frame anchor is where the LION stands in the
+/// picture, never where the balloon hangs — and drawing the frames at their
+/// own anchors moved the balloon up to 39 px left, twice in one set-down
+/// (the forty-third word, 2026-12-09: "first animation moving bit left").
+/// The same reading one row of the same drawing away is `parked_picture_-
+/// rows`, which cuts the moored balloon at its join for the same reason.
+/// Nothing here draws a row the sheet lacks.
+pub(crate) fn balloon_picture_hang(sheet: &ll_cook::manifest::SpriteSheet) -> Option<(i32, i32)> {
+    let rest = sheet.frames.iter().min_by_key(|frame| (frame.height, frame.width))?;
+    (rest.source_anchor.left != 0 || rest.source_anchor.top != 0)
+        .then_some((rest.source_anchor.left, rest.source_anchor.top))
+}
+
 pub(crate) fn lion_sprite(
     level: &LevelAssets,
     lion: &Lion,
@@ -1160,13 +1182,41 @@ pub(crate) fn lion_sprite(
     let sheet = lion_sheet(level, lion, held)?;
     let tex = level.sheets.get(&sheet.name)?;
     let frame = sheet.frames.get(frame_index.min(sheet.frames.len() - 1))?;
+    // HIS BALLOON'S PICTURE HANGS, HIS OWN ART STANDS: the states that run
+    // the balloon's own drawing are drawn from the point that drawing states
+    // for the balloon itself, AT THE PLACE THE LEVEL MOORS THAT BALLOON —
+    // the forty-third word, 2026-12-09, at this same balloon: "still anchor
+    // bring baloon down, and still animation of geting out of baloon
+    // [uj11] is executing to high", then "first animation moving bit left,
+    // second animation is below map". Measured before this: `[A_LADOW]`'s
+    // rows were drawn with the LADDER'S FOOT at his body, so the envelope
+    // sat 100 px above the line the flight's art and the moored placement
+    // both put it at and the rope's anchor ended in mid-air over the plate;
+    // the cells' own anchors then walked the balloon 39 px left as the lion
+    // stepped inside the art; and the boarding, which begins while his body
+    // is still walking up to the balloon on the level's ground, dragged the
+    // whole picture below that ground. Every other state keeps the foot
+    // line, which is what every accepted level stands on.
+    let hang = if lion.runs_his_balloons_picture(&sheet.name) { balloon_picture_hang(sheet) } else { None };
+    // The ACROSS he is drawn at is his own column while he is in the
+    // balloon — the flight's art is centred on him and the ride is held at
+    // the mooring by its own law — and the mooring's own column when he is
+    // outside it, which is the point `parked_balloon_sprite` draws the same
+    // placement at.
+    let (anchor, at) = match hang {
+        Some(hang) if lion.stands_outside_his_balloon() => {
+            (hang, lion.his_balloons_moor().unwrap_or((lion.centre, lion.foot_line)))
+        }
+        Some(hang) => (hang, (lion.centre, lion.foot_line)),
+        None => ((frame.anchor.left, frame.anchor.top), (lion.centre, lion.foot_line)),
+    };
     Some(
         Sprite::anchored(
             *tex,
             [frame.left, frame.top, frame.width, frame.height],
-            [frame.anchor.left, frame.anchor.top],
-            lion.centre,
-            lion.foot_line,
+            [anchor.0, anchor.1],
+            at.0,
+            at.1,
             lion_mirrored(&sheet.name, lion.facing),
         )
         .with_mode(mode),
@@ -2064,7 +2114,11 @@ pub(crate) fn lion_sheet<'a>(
 
 /// The lion's body as the world meets it: the frame his state draws,
 /// put where his position puts it, inset so a thrown-out arm or a
-/// machete is not a shoulder. ENGINE READING: the original measures
+/// machete is not a shoulder. His BODY, always: while his balloon's
+/// picture is running the drawn frame carries the envelope, the rope and
+/// the ladder too, and none of those are anything the world can hit —
+/// the same line `parked_balloon_sprite` draws scenery at and the body
+/// does not take (the forty-third word, 2026-12-09). ENGINE READING: the original measures
 /// shape boxes and never writes their numbers (its law is only "the
 /// enemy's shape box against the player's" — reference PR-139); the
 /// drawn frame is the only box the level actually states.
@@ -3306,5 +3360,100 @@ mod tests {
             no_ladder >= 100 && parked <= no_ladder,
             "a parked balloon ({parked} rows) is no taller than the level's own no-ladder rows ({no_ladder})"
         );
+    }
+
+    /// THE BALLOON HE GETS OUT OF HANGS FROM ITS OWN REST CELL, AT ITS
+    /// MOORING (the forty-third word, 2026-12-09, at this same boss: "still
+    /// anchor bring baloon down, and still animation of geting out of baloon
+    /// [uj11] is executing to high" — and, in play, "first animation moving
+    /// bit left, second animation is below map"). `uj11` is the balloon's
+    /// picture, run forwards by `[A_LADOW]` and back by `[A_GO_BALON]`: its
+    /// rest cell is 62 × 107 with its anchor at (29,105) — the envelope, the
+    /// basket, and the lion IN that basket — and every later cell keeps the
+    /// envelope at row 0 while it grows to 207 rows and walks its OWN anchor
+    /// to (68,198) to follow HIM down the ladder. So that anchor is where
+    /// the LION stands in the art, never where the BALLOON hangs, and the
+    /// foot anchor the cook derives is the rope's anchor symbol at the
+    /// picture's foot. Measured with the picture hung at his body: its top
+    /// at y=4, 101 px above the air the flight's art and the parked
+    /// placement both stand it in; the ladder's foot in mid-air over the
+    /// plate; the balloon slid up to 39 px sideways by the cells that show
+    /// him stepped out of the basket; and at the start of the boarding —
+    /// which opens while he is still walking to the balloon ON the level's
+    /// ground — the whole picture below that ground. Hung from its own rest
+    /// cell at the mooring the level states (`BAL_RAN` at (14 520,210), the
+    /// same y the arena takes as `Arena::moor_line`), the picture's foot is
+    /// y=312: the level's own 27 px above its plate at y=339, the gap the
+    /// forty-first word's law cites, and the balloon moves in neither axis
+    /// for the whole of both states.
+    #[test]
+    fn the_balloon_he_gets_out_of_hangs_from_its_own_rest_cell_at_its_mooring() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+        let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        let ride = crate::lion::load_balloon_ride(&manifest.animations)
+            .expect("RAN.01 is the lion whose states close the chain");
+        assert_eq!(ride.set_down.sheet, "uj11", "the set-down carries its own art word");
+        // The same drawing is the end of both boarding chains — which is
+        // all `Lion::runs_his_balloons_picture` asks of the records: the
+        // sheet the running state names, never a state name written here.
+        let boards = ride
+            .board_from_left
+            .iter()
+            .chain(ride.board_from_right.iter())
+            .filter(|state| state.sheet == ride.set_down.sheet)
+            .count();
+        assert!(boards > 0, "…and a boarding state names that same drawing");
+        for state in [&ride.wear, &ride.walk_left, &ride.walk_right, &ride.fly, &ride.land] {
+            assert_ne!(
+                state.sheet, ride.set_down.sheet,
+                "{} runs his body art, not the balloon's picture",
+                state.state
+            );
+        }
+        let sheet = manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name == "uj11")
+            .expect("the level carries the balloon's own picture");
+        let hang = balloon_picture_hang(sheet).expect("the sheet states the point its balloon hangs from");
+        assert_eq!(hang, (29, 105), "its rest cell: across at the basket, 105 rows below the envelope");
+        assert_eq!(
+            sheet.frames.iter().map(|frame| (frame.width, frame.height)).min(),
+            Some((62, 107)),
+            "and that is the one cell with nothing hanging below the basket"
+        );
+        // What the per-frame anchors do is exactly what the rule refuses:
+        // the cells walk with the LION inside the art.
+        let (down, across) = sheet.frames.iter().fold((0, 0), |walked, frame| {
+            (walked.0.max(frame.source_anchor.top - hang.1), walked.1.max((frame.source_anchor.left - hang.0).abs()))
+        });
+        assert!(
+            (90..=100).contains(&down) && (35..=45).contains(&across),
+            "{down} rows down and {across} px across of it — the too-high and the sideways slide the word names"
+        );
+        let mount = crate::level_build::the_mount_he_owns(&manifest).expect("RAN.01 places its lion's balloon");
+        let (moor_across, moor_line) =
+            (manifest.objects[mount].pos.left as f32, manifest.objects[mount].pos.top as f32);
+        assert_eq!(
+            (moor_across, moor_line),
+            (14_520.0, 210.0),
+            "the line the ride is set down AT is the placement's own"
+        );
+        let tallest = sheet.frames.iter().map(|frame| frame.height).max().unwrap_or(0);
+        assert_eq!(
+            moor_line - hang.1 as f32,
+            105.0,
+            "hung as the rule says, every cell's row 0 — the envelope's top — is at y=105"
+        );
+        assert_eq!(
+            moor_line - hang.1 as f32 + tallest as f32,
+            312.0,
+            "…and the rope's anchor at the picture's foot is y=312, 27 px above the level's own plate at y=339"
+        );
+        // Hung at his body instead — which is what this engine did — the
+        // same frames stand the balloon in the top of the view.
+        let feet = sheet.frames.iter().map(|frame| frame.anchor.top).max().unwrap_or(0);
+        assert_eq!(moor_line - feet as f32, 4.0, "at the foot anchor its top is 101 px above the air it is moored in");
     }
 }

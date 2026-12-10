@@ -789,6 +789,13 @@ pub struct Lion {
     /// placement, carried with the chain: the walk reaches it, and once
     /// he has boarded it is his art and not the world's picture.
     ride_mount: Option<(f32, f32, f32, f32)>,
+    /// THE PLACE THAT BALLOON IS MOORED — the placement's own anchor point,
+    /// carried with the chain the same way its picture box is. The chain
+    /// itself needs it (`stay_in_his_balloon_at_its_mooring`), and it asks
+    /// while `ride_records` is borrowed out of him (`Ride::Wearing` hands
+    /// them to the chain), so the line is taken once, at the ride's start.
+    /// The one record of it is `BalloonRide::moor`.
+    ride_moor: Option<(f32, f32)>,
     /// The roof the level's `sufity=` lines draw — `(left, right, top)`
     /// — asked only while the ride runs: the ride's top edge stops at
     /// them as the world's own walls stop its sides (the RAN.01 census
@@ -950,6 +957,18 @@ pub struct BalloonRide {
     /// `unlock,ldir`, set him down and hand him back to the stand.
     pub land: StateTimeline,
     pub set_down: StateTimeline,
+    /// THE PLACE THIS LEVEL MOORS THE BALLOON HIS CHAIN WALKS TO: the
+    /// anchor point of its `lions_own` placement (RAN.01: `BAL_RAN` at
+    /// (14 520,210)). `load_balloon_ride` reads the chain out of his states
+    /// and sees no objects, so it leaves this none; the load that has both
+    /// records in hand fills it (`world::level_records`), and his chain takes
+    /// the line at the boarding's first row and at its last, where the arena
+    /// has nothing to say: the arena is stated only while the level's bird
+    /// holds his stage, and the walk back to his balloon is after that stage
+    /// (the forty-third word, 2026-12-09). None for a level that moors no
+    /// balloon of its own — there the boarding ends at the picture's foot as
+    /// it always did.
+    pub moor: Option<(f32, f32)>,
 }
 
 /// The ride the lion's own states author, followed as ONE chain of
@@ -1030,6 +1049,10 @@ pub(crate) fn load_balloon_ride(anims: &[StateTimeline]) -> Option<BalloonRide> 
                 steer_right: steer_right.clone(),
                 land: land.clone(),
                 set_down: set_down.clone(),
+                // The chain is read out of his states alone; the place its
+                // balloon is moored is another record's, and the load that
+                // has it fills it in (`world::level_records`).
+                moor: None,
             });
         }
     }
@@ -2118,6 +2141,7 @@ impl Lion {
         let toward_left = (mount_box.0 + mount_box.2) * 0.5 < self.centre;
         self.ride_records = Some(kit.clone());
         self.ride_mount = Some(mount_box);
+        self.ride_moor = kit.moor;
         self.ride_roof = roof.to_vec();
         self.landing_asked = false;
         self.ride_steer = None;
@@ -2162,6 +2186,7 @@ impl Lion {
     ) {
         self.ride_records = Some(kit.clone());
         self.ride_mount = mount_box;
+        self.ride_moor = kit.moor;
         self.ride_roof = roof.to_vec();
         self.landing_asked = false;
         self.ride_steer = None;
@@ -2393,9 +2418,11 @@ impl Lion {
 
     /// Whether the lion's feet stand on the ground of the level's own
     /// bird's arena. There the stage is fought on foot — walk, strike and
-    /// throw — and no jump (the user, 2026-12-08: "lion shouldnt jump on
-    /// the ground"; read where it was said, at the volcano stage, which is
-    /// what `step_jump` cites).
+    /// throw — and no jump and no look (the user, 2026-12-08: "lion
+    /// shouldnt jump on the ground", and 2026-12-10: "lion during boss
+    /// fight shouldnt have possibility of jump and looking up and down";
+    /// read where they were said, at the volcano stage — the hop refuses
+    /// at `step_bodies`, the look keys at `step_climb`).
     pub(crate) fn stands_on_the_levels_arena(&self) -> bool {
         self.arena.is_some_and(|arena| arena.under_him)
     }
@@ -2423,6 +2450,44 @@ impl Lion {
             Action::Idle => self.idle_sheet.as_deref(),
             _ => None,
         }
+    }
+
+    /// Whether the picture running right now IS his balloon's own drawing
+    /// — the one the ride chain runs the balloon through: `[A_LADOW]`,
+    /// the set-down, and `[A_GO_BALON]`, the boarding state whose 46 rows
+    /// are the same drawing run backwards (`ride_playback`, and the forty-
+    /// second word's law at `present::parked_balloon_sprite`: "the ladder
+    /// is not part of a parked balloon: it is the thing that goes DOWN
+    /// when he leaves and comes back up when he boards, and both of those
+    /// are HIS states"). The two states name ONE sheet in the
+    /// level's own record (`RAN.01: uj11`), so the sheet the running state
+    /// carries answers it and no state name is written here. His own body
+    /// art — the flight's `A_FLY_WUL`, the crown, the walks to the
+    /// balloon — is not the balloon's picture and keeps the foot line.
+    pub(crate) fn runs_his_balloons_picture(&self, sheet: &str) -> bool {
+        self.ride.is_some()
+            && self
+                .ride_records
+                .as_ref()
+                .is_some_and(|records| !records.set_down.sheet.is_empty() && records.set_down.sheet == sheet)
+    }
+
+    /// Whether he is standing OUTSIDE his balloon while its picture runs.
+    /// The boarding chain — `[A_GO_BALON1]`, then `[A_GO_BALON]` — is the
+    /// half he walks to it on foot: its rows are counted while his feet are
+    /// still the level's plate, and the lift to the mooring either runs at
+    /// the ride's own pace or answers nothing at all, because the arena that
+    /// states the mooring stops being stated once the level's bird is down
+    /// (`lib::the_plate_the_levels_bird_waits_on` asks the bird's own stage,
+    /// measured: the boarding after his fight runs with no arena at all). The
+    /// balloon is not with him in those rows: it stands where the level
+    /// moored it — `Arena::moor_line` says that to the physics,
+    /// `assets::LevelAssets::balloon_moor` to the picture. So the balloon's
+    /// picture hangs at its mooring here, and hung at his feet instead it
+    /// drew the ladder and the rope's anchor inside the rock under him (the
+    /// forty-third word, 2026-12-09: "second animation is below map").
+    pub(crate) fn stands_outside_his_balloon(&self) -> bool {
+        matches!(self.ride, Some(Ride::Boarding { .. }))
     }
 
     /// The words the load resolved with his ground states — carried to
@@ -3149,6 +3214,7 @@ impl Lion {
             ride: None,
             ride_records: None,
             ride_mount: None,
+            ride_moor: None,
             ride_roof: Vec::new(),
             ride_boarded: false,
             ride_parked: false,
@@ -3261,6 +3327,7 @@ impl Lion {
             self.ride_parked |= self.ride.is_some();
             self.ride_records = None;
             self.ride_mount = None;
+            self.ride_moor = None;
             self.ride_roof = Vec::new();
         }
         self.ride = None;
@@ -3766,6 +3833,28 @@ impl Lion {
         // balloon: his own ride states are the only art that carries him.
         // The blow itself, and what it costs, `combat` answers.
         self.step_hit();
+        // IN HIS BALLOON HIS MODEL IS TURNED THE WAY ITS PICTURE IS
+        // DRAWN: right, whatever way he is going. His ride's states name
+        // ONE sheet for the hover and for both horizontal steers — at
+        // RAN.01 `A_FLY_WUL`, `A_LEFT_WUL` and `A_RIGHT_WUL` all read
+        // `uj01` (manifest.ron:12685,12949,12986) — the record carries no
+        // turned art of a balloon, and its picture has one reading: the
+        // direction of travel is carried by the motion, which the flight's
+        // own `F`/`G` rows state, and the engine's mirror would only flip
+        // a picture that was drawn to be read one way (the user, at
+        // RAN.01, the forty-third word, first "direction of model is wrong
+        // after back to air, lion is turn left" and then the law itself:
+        // "lion on air should always be turned right"). Asked of every
+        // phase whose art IS the balloon — the boarding, the flight, the
+        // landing and the set-down — because that is one picture and not
+        // four. The walk to it is on the level's ground and faces the way
+        // it walks (`ride_walk`), the crown he puts on to call it stands
+        // him as he came, and once his feet are back on the ground his own
+        // states turn him as anywhere else (`step_walk`): this is the ride
+        // and nothing else.
+        if matches!(phase, Ride::Boarding { .. } | Ride::Flying | Ride::Landing | Ride::GettingOff { .. }) {
+            self.facing = Facing::Right;
+        }
         match phase {
             Ride::Wearing { left, toward_left } => {
                 if left > 1 {
@@ -3925,15 +4014,18 @@ impl Lion {
     }
 
     /// THE LINE HIS FEET STAND AT WHILE HE IS IN HIS BALLOON: the line his
-    /// level moors that balloon at, when it moors one over its bird's
-    /// plate (`Arena::moor_line` — the placement's own `y`, the feet point
-    /// of its own art). Asked at the boarding's first row and at its last,
+    /// level moors that balloon at — its own `y`, the feet point of its own
+    /// art. Asked of the arena while the level's bird holds his stage
+    /// (`Arena::moor_line`), and of the chain's own balloon (`ride_moor`,
+    /// carried from `BalloonRide::moor` when the ride opens), which is the
+    /// half the arena never sees: the walk back to his balloon is after the
+    /// bird has flown out. Asked at the boarding's first row and at its last,
     /// so the body, its own art and the level's picture are the same
     /// balloon at the same place for the whole state. Answers `None` where
     /// no mooring is told — there the picture's foot answers, at the
     /// chain's end only, exactly as before.
     fn stay_in_his_balloon_at_its_mooring(&mut self) -> Option<f32> {
-        let line = self.balloon_mooring_line()?;
+        let line = self.balloon_mooring_line().or_else(|| self.his_balloons_moor().map(|(_, line)| line))?;
         self.foot_line = line;
         self.speed_down = 0.0;
         self.grounding = None;
@@ -3985,8 +4077,14 @@ impl Lion {
             // one line — the same line the set-down holds the balloon at
             // and the same line the boarding stood him at a state ago.
             // With no mooring told the picture's foot answers, as it did.
-            self.stay_in_his_balloon_at_its_mooring();
-            if self.balloon_mooring_line().is_none() {
+            // …and the foot of the picture answers ONLY where no mooring is
+            // told at all: the forty-third word, 2026-12-09, measured this
+            // engine standing him there at its own moored balloon, because
+            // the arena had stopped answering and the lift above had
+            // therefore done nothing. Where the lift answered, its line IS
+            // the answer — the line his level's placement states and the
+            // same rows his last frame draws the balloon at.
+            if self.stay_in_his_balloon_at_its_mooring().is_none() {
                 self.foot_line = bottom;
             }
         }
@@ -4395,6 +4493,22 @@ impl Lion {
     /// the boarding keeps the picture box's foot exactly as it always did.
     fn balloon_mooring_line(&self) -> Option<f32> {
         self.arena.and_then(|arena| arena.moor_line)
+    }
+
+    /// THE PLACE HIS LEVEL MOORS THE BALLOON HIS OWN CHAIN WALKS TO —
+    /// the `lions_own` placement's own anchor point, taken from the ride's
+    /// records when the chain opens (`BalloonRide::moor`; the arena answers
+    /// the same placement as `moor_line`). The arena
+    /// answers it only while the level's bird holds his stage, because that
+    /// is what an arena is; and his chain walks back to that balloon AFTER
+    /// the stage, where the arena says nothing at all. Measured at RAN.01
+    /// (the forty-third word, 2026-12-09): the boarding chain ran its 46 rows
+    /// with no mooring told, and its last word stood him at the foot of the
+    /// picture — y=314, 104 px below the line the same rows had just drawn
+    /// his balloon at — "baloon with lion when controls back is on the
+    /// ground, not in place where animation was finished".
+    pub(crate) fn his_balloons_moor(&self) -> Option<(f32, f32)> {
+        self.ride_moor
     }
 
     /// THE SAME CLAIM, ON THE LINE: when this arena moors its own balloon
@@ -4905,8 +5019,19 @@ impl Lion {
     /// grip actually moves.
     fn step_climb(&mut self, input: &StepInput, terrain: &Terrain) -> bool {
         self.climbing_moving = false;
-        self.up_intent = input.up;
-        self.down_intent = input.down;
+        // THE ARENA TAKES THE LOOK KEYS WITH THE HOP (the user,
+        // 2026-12-10, at the same stage: "lion during boss fight
+        // shouldnt have possibility of jump and looking up and down").
+        // The hop already refuses on his plate — the twentieth word's
+        // "lion shouldnt jump on the ground" (2026-12-08), cited at
+        // `step_bodies`; the look was the half left open. On the level's
+        // bird's ground up/down ask a pose and nothing else — no rope
+        // grips that ground, the stage reads what his body DOES, not
+        // which way he tilts it, and the camera there is the arena's,
+        // held. One condition, one rule, with the hop's.
+        let (up, down) = if self.stands_on_the_levels_arena() { (false, false) } else { (input.up, input.down) };
+        self.up_intent = up;
+        self.down_intent = down;
 
         // Ladder / rope climbing: the caller offers the rung column of
         // an extended gadget via `set_climb`. Grab it with up/down and

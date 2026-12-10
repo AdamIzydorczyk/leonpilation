@@ -563,3 +563,49 @@ fn the_opening_ride_belongs_to_the_opening_not_to_the_level() {
     assert!(log_contains(&log, read), "the crown can still call the chain: {log:?}");
     assert!(!log_contains(&log, opened), "a scenario begins where it says, on foot: {log:?}");
 }
+
+/// The mechanism the forty-third word asked for — "prepare of mechanism to
+/// make possible start level in prefered state/position to not every time
+/// start from begining" — pinned at the process boundary: `--aboard X,Y` is
+/// the level's OWN opening at an asked spot, nothing about the ride
+/// re-invented, and a level that authors no balloon ride says so and begins
+/// on foot where it was asked.
+#[test]
+fn a_run_asked_aboard_opens_on_the_levels_own_balloon_at_that_spot() {
+    if !has_display() {
+        eprintln!("skip: no display for the windowed harness");
+        return;
+    }
+    let read = "the lion's balloon ride is read from his states";
+    let opened = "the level opens on his own balloon";
+
+    // A level that authors its opening ride: the asked line stands, and the
+    // level's own records — its balloon line, its roof, its shell — come
+    // with the ride, because the run went through the level's own opening.
+    let out = run_game(&["--level", "ran-01", "--mute", "--aboard", "14200,150", "--steps", "300", "--script", "w2"]);
+    assert!(out.status.success(), "the asked run must exit clean");
+    let log = game_log(&out);
+    assert!(log_contains(&log, read), "the chain is read, or no ride runs: {log:?}");
+    assert!(
+        log_contains(&log, "--aboard: the ride opens at (14200,150) where the run asked"),
+        "the asked spot is the spot: {log:?}"
+    );
+    assert!(log_contains(&log, opened), "it is the level's own opening, not an invented one: {log:?}");
+
+    // A level whose lion states author no balloon ride: said at `warn`, and
+    // the run begins on foot where it asked — the same honest fallback as
+    // every other record this engine could not find.
+    let out = run_game(&["--level", "zaria-01", "--mute", "--aboard", "500,300", "--steps", "60", "--script", "i0.2"]);
+    assert!(out.status.success(), "the level without a ride must exit clean");
+    let log = game_log(&out);
+    assert!(
+        log_contains(&log, "--aboard was asked, and this level's lion states author no balloon ride"),
+        "a level with no balloon ride says so: {log:?}"
+    );
+    assert!(!log_contains(&log, opened), "and it begins on foot, where it asked: {log:?}");
+
+    // One run, one beginning: the two words refuse each other at the launch.
+    let out =
+        run_game(&["--level", "ran-01", "--mute", "--spawn", "14460,339", "--aboard", "14200,150", "--steps", "60"]);
+    assert!(!out.status.success(), "one run has one beginning");
+}

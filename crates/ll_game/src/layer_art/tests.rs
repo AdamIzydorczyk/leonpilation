@@ -286,3 +286,35 @@ fn the_painted_layer_lays_no_ground_for_a_lion_anywhere() {
         "and its widest arena is 500 px of authored plate, not a fragment of the picture"
     );
 }
+
+/// THE ARENA'S ENDS ARE ITS FACES, ITS MIDDLE IS SCENERY (the user,
+/// 2026-12-09, at RAN.01: "moving area should be between vulcano on left
+/// and high rock on right"). The same law as
+/// `Terrain::take_walls_inside_arenas`, of the painted faces: a face
+/// belongs to the arena by the middle of its span, so the faces the level
+/// stands at an arena's ends keep their claim on the world outside it and
+/// only what is drawn inside them goes.
+#[test]
+fn a_faces_middle_tells_which_arena_it_stands_on() {
+    let painted = PaintedGround {
+        for_a_ride: vec![
+            [14_420.0, 300.0, 14_480.0, 540.0],
+            [14_520.0, 300.0, 14_600.0, 540.0],
+            [14_900.0, 300.0, 14_990.0, 540.0],
+        ],
+        end_stage: None,
+    };
+    let (stands, inside) = painted.faces_outside_arenas(&[(14_500.0, 14_742.0)]);
+    assert_eq!(
+        inside.iter().map(|face| face[0]).collect::<Vec<_>>(),
+        [14_520.0],
+        "the face drawn on that ground is scenery there"
+    );
+    assert_eq!(stands.len(), 2, "the faces outside the arena's ground keep their claim on the ride");
+    // A face drawn ACROSS the arena's west end belongs to the world
+    // outside it: its middle, not its edge, is what is asked.
+    let straddling = PaintedGround { for_a_ride: vec![[14_450.0, 300.0, 14_540.0, 540.0]], end_stage: None };
+    let (stands, inside) = straddling.faces_outside_arenas(&[(14_500.0, 14_742.0)]);
+    assert!(inside.is_empty(), "its middle is west of the arena's own limit");
+    assert_eq!(stands.len(), 1);
+}

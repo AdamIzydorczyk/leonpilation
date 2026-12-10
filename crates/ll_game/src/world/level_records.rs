@@ -132,6 +132,19 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
     world.balloon_mount = the_mount_he_owns(&level.manifest);
     if let Some(mount) = world.balloon_mount {
         let balloon = &level.manifest.objects[mount];
+        // THE PLACE THAT BALLOON IS MOORED, carried with the records that
+        // walk to it: the placement's own anchor point. His chain asks for it
+        // at the boarding's first row and at its last, and the arena is no
+        // answer there — the arena is stated only while the level's bird
+        // holds his stage (`lib::the_plate_the_levels_bird_waits_on` asks
+        // him), so the walk back to his balloon after that fight ran the
+        // whole boarding chain with no mooring at all and left him at the
+        // foot of the picture: "baloon with lion when controls back is on
+        // the ground, not in place where animation was finished" (the
+        // forty-third word, 2026-12-09, at this same balloon).
+        if let Some(ride) = &mut world.balloon_ride {
+            ride.moor = Some((balloon.pos.left as f32, balloon.pos.top as f32));
+        }
         log::info!(
             "the lion's own balloon: {} at ({},{}) — his chain walks to it",
             balloon.kind,
@@ -352,8 +365,11 @@ pub(super) fn read_the_levels_props(world: &mut World, args: &Args, level: &Leve
     // ride re-opens at is this marked spot, so it carries the same line
     // the level opened on. The same exemption applies as to the opening
     // itself — a `--spawn` scenario begins and returns at the spot it
-    // named, and opens no ride (`world::load`).
+    // named, and opens no ride (`world::load`) — and to `--aboard`, which
+    // names its own sky and must be answered at that line, not at the
+    // level's, on the second try any more than the first.
     if args.spawn.is_none()
+        && args.aboard.is_none()
         && let Some(line) = world.balloon_line
     {
         world.checkpoint.1 = line;
@@ -744,7 +760,63 @@ pub(super) fn free_the_ground_of_his_arena(
     world: &mut World,
     terrain: &mut Terrain,
     painted: &crate::layer_art::PaintedGround,
+    level: &LevelAssets,
 ) {
+    // THE MOVING AREA IS BETWEEN THE FACES HIS LEVEL STANDS ON THAT GROUND,
+    // not between the ends of the polyline, where the level stands a face
+    // inside them (the user, 2026-12-09, at this arena: "boss trace seems
+    // be moved left, it throwing bombs out of arena", and the bounds in
+    // their own words — "moving area should be between vulcano on left and
+    // high rock on right", "rock is a place when sitting sep before
+    // fight"). RAN.01 stands both on its own plate: `ran.blk` writes a
+    // barrier record at `x=14500 y=280..380` — the face of the `DNGANI`
+    // volcano placed at (14 459,281) — and another at `x=14742 y=280..380`,
+    // the face of the rock its bird's rest state sits on at (14 800,230),
+    // the seat the load reads for him from the level's picture. Those two
+    // columns are what the level drew as the ends of this fight; its
+    // polyline runs 50 px further out at each end and nothing of the level's
+    // stands out there. CITED, NOT DROPPED: this step used to take the
+    // polyline's ends, reading the sixteenth word's "only limiting moving
+    // area" as the plate's ends and leaving the two faces out as the bushes
+    // they were read for (`Terrain::take_walls_inside_arenas`, below).
+    // Measured under that reading, at this arena: the circle's first leg
+    // carried him to x=14 450 — the plate's own west end, west of the
+    // volcano — and his bodies fell at x=14 439, outside his arena and on
+    // ground no part of it is. What those words asked against was a face
+    // standing in the middle of the lion's walk and cutting his ground into
+    // three short walks; here the two faces ARE the ends, so nothing stands
+    // inside the arena and the same word is answered, not reversed. Where a
+    // level stands no face on the ground under its bird, the polyline's ends
+    // answer exactly as they did.
+    for creature in world.creatures.iter_mut().filter(|creature| creature.has_own_fight()) {
+        let Some(ground) = creature.his_stage_ground() else { continue };
+        let kind = level.manifest.objects[creature.src_index].kind.to_ascii_lowercase();
+        match his_arena_bounds(ground, terrain.wall_faces()) {
+            // The westmost face is his west limit and the eastmost his east
+            // one. His own post sits EAST of the east face, because he sits
+            // ON the rock that face belongs to: the air he keeps his stage
+            // in is in front of it, which is the place the word names.
+            Some((left, right)) => {
+                creature.tell_of_his_stage_ground((left, ground.1, right));
+                log::info!(
+                    "the level's own {} keeps his stage between the faces its own records stand on that \
+                     ground: x={left:.0} and x={right:.0}, at the line y={:.0}",
+                    kind,
+                    ground.1
+                );
+            }
+            None => {
+                log::info!(
+                    "the level's own {} keeps his stage between that ground's own ends: x={:.0} and \
+                     x={:.0}, at the line y={:.0}",
+                    kind,
+                    ground.0,
+                    ground.2,
+                    ground.1
+                );
+            }
+        }
+    }
     world.arena_plates = world
         .creatures
         .iter()
@@ -776,6 +848,23 @@ pub(super) fn free_the_ground_of_his_arena(
             inside_his_pictures.len()
         );
     }
+}
+
+/// HIS ARENA IS BETWEEN THE FACES THE LEVEL STANDS ON ITS OWN GROUND. Given
+/// the walking ground his stage was read to be on — its two ends and its line
+/// (`Creature::his_stage_ground`) — and every wall face the level wrote, the
+/// two columns the level itself drew as the ends of that ground: the
+/// westmost and eastmost face standing strictly inside its polyline's ends.
+/// `None` says the level stands no such pair, and then the polyline's own
+/// ends bound his stage exactly as they always did. The words and the
+/// measured numbers are at `free_the_ground_of_his_arena`, where this is
+/// asked; RAN.01 answers x=14 500 (the face of its `DNGANI` volcano) and
+/// x=14 742 (the face of the rock its bird's rest state sits on).
+fn his_arena_bounds((west, _line, east): (f32, f32, f32), faces: impl Iterator<Item = f32>) -> Option<(f32, f32)> {
+    let inside: Vec<f32> = faces.filter(|face| *face > west && *face < east).collect();
+    let left = inside.iter().copied().reduce(f32::min)?;
+    let right = inside.into_iter().reduce(f32::max)?;
+    (left < right).then_some((left, right))
 }
 
 /// The level's machinery, built from the placements' boxes so the physics
@@ -973,7 +1062,7 @@ pub(super) fn read_throw(world: &mut World, level: &LevelAssets) {
 
 #[cfg(test)]
 mod tests {
-    use super::the_lava_bands_two_lines;
+    use super::{his_arena_bounds, the_lava_bands_two_lines};
     use crate::entities::level_crowns;
     use crate::level_build::the_volcanoes;
     use crate::tunables::Tunables;
@@ -1038,5 +1127,39 @@ mod tests {
             assert!(!crowns.is_empty(), "{slug} hangs crowns and still has no band — a crown alone is not a line");
             assert_eq!(the_lava_bands_two_lines(&class.solid, &class.burning, &crowns, left), (None, None));
         }
+    }
+
+    /// HIS MOVING AREA IS BETWEEN THE TWO FACES HIS LEVEL STOOD ON ITS OWN
+    /// GROUND (the user, 2026-12-09, at RAN.01: "moving area should be
+    /// between vulcano on left and high rock on right" and "rock is a place
+    /// when sitting sep before fight", after "boss trace seems be moved
+    /// left, it throwing bombs out of arena"). The numbers are the level's
+    /// own: its plate runs x=14 450…14 950 and its four barrier records
+    /// stand at x=-1, 14 500, 14 742 and 28 880 — the volcano's face and
+    /// the face of the rock its `SEP_RAN` sits on. Asked at its bird, that
+    /// plate bounds his stage at 14 500…14 742, the 242 px of fight the
+    /// level drew; under the earlier reading (the polyline's own ends, the
+    /// sixteenth word) his circle reached x=14 450 — west of the volcano —
+    /// and his bodies fell at x=14 439, outside the arena. Where a level
+    /// stands nothing on the ground under its bird, its ends answer exactly
+    /// as they did.
+    #[test]
+    fn the_arena_is_the_faces_the_level_stands_at_its_birds_ground() {
+        let ran = cooked("ran-01");
+        let faces: Vec<f32> = ran.walls.iter().map(|wall| wall.left as f32).collect();
+        assert_eq!(faces, [-1.0, 14_500.0, 14_742.0, 28_880.0], "RAN.01 writes four barrier records");
+        assert_eq!(
+            his_arena_bounds((14_450.0, 339.0, 14_950.0), faces.iter().copied()),
+            Some((14_500.0, 14_742.0)),
+            "the volcano's face and the rock its bird sits on are the arena's ends"
+        );
+        // The world's own two faces and any of the level's ground outside a
+        // plate answer with the ends, untouched.
+        // A ground spanning the whole world still answers with the faces the
+        // level stands INSIDE it: the world's own two faces are its ends, not
+        // an arena's, and the level's bird is fenced by its volcano and rock.
+        assert_eq!(his_arena_bounds((-1.0, 300.0, 28_880.0), faces.iter().copied()), Some((14_500.0, 14_742.0)));
+        assert_eq!(his_arena_bounds((12_926.0, 314.0, 13_102.0), faces.iter().copied()), None);
+        assert_eq!(his_arena_bounds((14_450.0, 339.0, 14_950.0), std::iter::empty()), None);
     }
 }

@@ -304,9 +304,11 @@ impl Terrain {
 
     /// THE ARENA'S OWN GROUND IS NOT FENCED BY THE PICTURE ON IT. Takes
     /// out of this terrain every wall that stands INSIDE the ground of one
-    /// of the level's own stage arenas — the plates its fight-writing bird
-    /// was seated on, the same polylines his circle and his ride are
-    /// bounded by — and returns what it took, in the order the level wrote
+    /// of the level's own stage arenas — strictly inside it, since the faces
+    /// AT its two ends are the arena's limits, the columns the level drew
+    /// its fight between (`world::level_records::free_the_ground_of_his_
+    /// arena`, where the bird's own stage bounds are read from those very
+    /// faces) — and returns what it took, in the order the level wrote
     /// them. The user's sixteenth word asked it twice over (2026-12-08):
     /// "bushes should be penetrable", at the lion stopped against a low
     /// bush in the boss's arena, and then the shape of the answer in their
@@ -316,23 +318,25 @@ impl Terrain {
     ///
     /// CITED, NOT DROPPED: RAN.01's `ran.blk` does write two barrier
     /// records standing ON its arena plate — `14500,280,100` and
-    /// `14742,280,100`, each a standing body's height, at the two columns
-    /// where the level's first layer paints a low branching bush in front
-    /// of blue rock. As walls they cut the 500 px the level drew into
-    /// three walks of 50, 212 and 208 px, and the lion set down between
-    /// them never reaches the bird the fight is against. What bounds such a
-    /// fight instead is the plate's two ends, which the level itself drew
-    /// and the arena law already reads (`World::arena_plates`,
-    /// `lib::the_plate_the_levels_bird_waits_on`): the limits stay the
-    /// level's, and only the picture's faces go. Every other wall stands as
-    /// it did — the world's faces at x=-1 and x=28 880, and any face
+    /// `14742,280,100`. Read as bushes they cut the 500 px the level drew
+    /// into three walks of 50, 212 and 208 px and the lion set down between
+    /// them never reached the bird the fight is against, which is what the
+    /// sixteenth word refused; that is why this file took them out and the
+    /// polyline's ends stood as the limits. What the same word asked for —
+    /// "only limiting moving area" — is what they are: the level's own two
+    /// faces are where it ends that ground on each side (the volcano's face
+    /// and the rock its bird sits on), and the forty-third word (2026-12-09)
+    /// named them as the arena: "moving area should be between vulcano on
+    /// left and high rock on right". So they stand, as its ends; only a face
+    /// strictly inside an arena's walking ground goes. Every other wall stands
+    /// as it did — the world's faces at x=-1 and x=28 880, and any face
     /// outside an arena's ground.
     pub fn take_walls_inside_arenas(&mut self, arena_plates: &[(f32, f32)]) -> Vec<Wall> {
         let (kept, inside_his_arena) = self
             .walls
             .iter()
             .cloned()
-            .partition(|wall| !arena_plates.iter().any(|(west, east)| wall.face >= *west && wall.face <= *east));
+            .partition(|wall| !arena_plates.iter().any(|(west, east)| wall.face > *west && wall.face < *east));
         self.walls = kept;
         inside_his_arena
     }
@@ -509,9 +513,10 @@ mod tests {
     /// may not cross back over is x=14 450. The two walls this file puts
     /// ON the plate are read here because this is the terrain as the
     /// records write it; what the load builds is one step less — those
-    /// two faces stand inside an arena's own ground and are left out
-    /// (`Terrain::take_walls_inside_arenas`), so the plate's ends are its
-    /// limits. What this engine adds is only the reading.
+    /// two faces are the arena's OWN ends, and a face that stands strictly
+    /// inside an arena's ground is left out
+    /// (`Terrain::take_walls_inside_arenas`), so the level's two faces are
+    /// its limits. What this engine adds is only the reading.
     #[test]
     fn the_plate_the_levels_own_bird_waits_on_names_where_the_ride_is_set_down() {
         let mut arena = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
@@ -537,6 +542,47 @@ mod tests {
         assert_eq!(arena.first_wall_from(14_450.0, 339.0 - 56.0, 339.0), Some(14_500.0));
         assert_eq!(arena.first_wall_from(14_501.0, 339.0 - 56.0, 339.0), Some(14_742.0), "the next face on the plate");
         assert_eq!(arena.first_wall_from(14_450.0, 200.0, 260.0), None, "a body above the walls passes over them");
+    }
+
+    /// WHAT AN ARENA KEEPS OUT IS ONLY THE PICTURE INSIDE IT — not the two
+    /// faces its level stands at that ground's ends (the user, 2026-12-09,
+    /// at RAN.01: "moving area should be between vulcano on left and high
+    /// rock on right", "rock is a place when sitting sep before fight").
+    /// The level's own numbers: its plate runs x=14 450…14 950 and it
+    /// stands two faces on it, x=14 500 (its `DNGANI` volcano at
+    /// (14 459,281)) and x=14 742 (the rock its bird's rest state sits on
+    /// at (14 800,230)). Read as the bushes the sixteenth word named
+    /// ("bushes should be penetrable"), those two faces are scenery in the
+    /// middle of a walk; read as the arena's ends — which is where the
+    /// level put them, one at each end of its 242 px of fight — they stand.
+    /// So only a face STRICTLY inside an arena's ground goes; the ones at
+    /// its ends are what bound it (`world::level_records::his_arena_bounds`
+    /// reads those very faces as the bird's stage limits and the lion's
+    /// ground limits). CITED, NOT DROPPED: this test's first reading asked
+    /// with the plate's ends and took both faces out, because at that time
+    /// nothing else bounded the fight and the lion could not reach his bird.
+    #[test]
+    fn an_arena_keeps_its_own_ends_and_lets_go_only_what_stands_inside_them() {
+        let mut arena = Terrain::from_polylines(&[vec![pt(14_450, 339), pt(14_950, 339)]], 400.0);
+        arena.add_walls(&[
+            Wall { face: 14_500.0, top: 280.0, bottom: 380.0 },
+            Wall { face: 14_600.0, top: 300.0, bottom: 340.0 },
+            Wall { face: 14_742.0, top: 280.0, bottom: 380.0 },
+        ]);
+        // The arena as the level's faces draw it: its ends stand, the
+        // picture between them goes.
+        let inside_his_arena = arena.take_walls_inside_arenas(&[(14_500.0, 14_742.0)]);
+        assert_eq!(inside_his_arena.iter().map(|wall| wall.face).collect::<Vec<_>>(), vec![14_600.0]);
+        assert_eq!(
+            arena.wall_ahead(14_540.0, 14_760.0, 16.0, 300.0, 340.0),
+            Some(14_742.0),
+            "the rock stops a body walking east"
+        );
+        assert_eq!(
+            arena.wall_ahead(14_700.0, 14_480.0, 16.0, 300.0, 340.0),
+            Some(14_500.0),
+            "and the volcano stops him walking west"
+        );
     }
 
     #[test]

@@ -150,6 +150,25 @@ pub struct Args {
     /// with --script/--shot.
     #[arg(long, value_name = "X,Y", value_parser = parse_xy)]
     pub(crate) spawn: Option<(i32, i32)>,
+    /// Test aid: begin the run ABOARD his own balloon at this world
+    /// position (feet at y) instead of on foot at the level's opening
+    /// (asked 2026-12-09: "prepare of mechanism to make possible start
+    /// level in prefered state/position to not every time start from
+    /// begining"). This is the level's own opening, at a spot the run
+    /// names: `world::load` calls `Lion::open_ride_in_air` for it exactly
+    /// as the level's first frames do, so what comes with it is the
+    /// level's and unchanged — the ride's identity (`lion::load_balloon_ride`
+    /// and the `lions_own` placement it carries),
+    /// its records, its roof, its shell at the level's own number, the
+    /// mooring and set-down laws that hang off that identity. What this
+    /// asks is only WHERE the run begins, which is what `--spawn` asks on
+    /// foot; the asked line is taken as given and the level's own physics
+    /// answer from there. A level whose lion states author no balloon ride
+    /// says so at `warn` and begins on foot where asked, like every other
+    /// record this engine could not find. One run has one beginning, so
+    /// this and `--spawn` refuse each other at the launch.
+    #[arg(long, value_name = "X,Y", value_parser = parse_xy, conflicts_with = "spawn")]
+    pub(crate) aboard: Option<(i32, i32)>,
     /// Test aid: start the level holding these things (`stick`,
     /// `pickaxe`, `machete`, `watering can`, `packa`, `coconut`,
     /// comma separated). A mechanism the level only reaches after a
@@ -321,11 +340,15 @@ fn parse_item(asked: &str) -> Result<ItemKind, String> {
         .ok_or_else(|| format!("unknown tool {asked}"))
 }
 
-/// Where the lion starts: the `--spawn` override (scenario tests
-/// begin at the spot under test — no need to replay the opening
-/// chain) or the authored level spawn.
+/// Where the lion starts: the spot the run named — `--spawn`, on foot,
+/// or `--aboard`, in his balloon (`world::load` opens the ride there) —
+/// scenario tests begin at the spot under test instead of replaying the
+/// opening chain — or the authored level spawn. Both words name ONE spot:
+/// a ride carries him, so the position of the run and the position of the
+/// balloon are the same question, which is why the launch refuses to be
+/// asked two of them.
 pub(crate) fn spawn_point(args: &Args, level: &LevelAssets) -> (f32, f32) {
-    args.spawn.map_or_else(
+    args.spawn.or(args.aboard).map_or_else(
         || {
             let spawn = &level.manifest.level.spawn;
             (spawn.left as f32, spawn.top as f32)

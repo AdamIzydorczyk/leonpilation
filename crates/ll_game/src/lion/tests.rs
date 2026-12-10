@@ -740,7 +740,13 @@ fn the_arena_plate_is_walked_end_to_end_and_its_pictures_are_not_walls() {
     // written, the 500 px of ground the level drew is three walks of 50,
     // 212 and 208 px and the lion set down between the two faces never
     // reaches the bird he is fighting. `Terrain::take_walls_inside_arenas`
-    // is what leaves those two out and keeps the world's own faces.
+    // is what leaves those two out and keeps the world's own faces — asked
+    // with the PLATE's ends, as this test asks it. The load no longer asks
+    // that way: it first reads those two faces as the arena's own ends
+    // (`world::level_records::his_arena_bounds`) and asks with them, so
+    // they stand and only a face strictly inside them goes
+    // (`terrain::tests::an_arena_keeps_its_own_ends_and_lets_go_only_what_stands_inside_them`,
+    // the forty-third word, 2026-12-09).
     let plate = vec![pt(14_450, 339), pt(14_950, 339)];
     let records = vec![
         Wall { face: -1.0, top: 0.0, bottom: 450.0 },
@@ -2299,6 +2305,45 @@ fn the_arena_of_the_levels_own_bird_refuses_him_a_hop() {
         off_the_plate.step(&press, &ground, 2_000.0);
     }
     assert!(off_the_plate.in_jump(), "…the plate is the one place it is closed");
+}
+
+/// THE SAME ARENA TAKES THE LOOK KEYS WITH THE HOP (the user, 2026-12-10,
+/// at the same stage: "lion during boss fight shouldnt have possibility of
+/// jump and looking up and down"). Asked standing still on the plate, walking
+/// is not the point; up and down on the plate draw no look pose, and the
+/// same keys off the plate still do — the pose is the record's (`A_LOOKUP`),
+/// the arena is the one place the player closed it.
+#[test]
+fn the_arena_of_the_levels_own_bird_takes_his_look_keys_too() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2_000, 600)]], 700.0);
+    let arena = Arena { begin: 0.0, west: 0.0, east: 2_000.0, ground_line: 600.0, under_him: true, moor_line: None };
+    let look = |up: bool, down: bool| StepInput { up, down, ..StepInput::default() };
+
+    for (pressed_up, pressed_down, name) in [(true, false, "up"), (false, true, "down")] {
+        let mut on_the_plate = Lion::new(300.0, 600.0, Tunables::default());
+        for _ in 0..10 {
+            on_the_plate.tell_of_the_arena(Some(arena));
+            on_the_plate.step(&look(pressed_up, pressed_down), &ground, 2_000.0);
+        }
+        assert!(on_the_plate.grounded(), "he stands on the level's plate looking {name}");
+        assert!(
+            !matches!(on_the_plate.action(), Action::LookUp | Action::LookDown),
+            "and the plate refuses the {name} look: {:?}",
+            on_the_plate.action()
+        );
+
+        // Anywhere else the same key is his own `A_LOOKUP` pose.
+        let mut off_the_plate = Lion::new(300.0, 600.0, Tunables::default());
+        for _ in 0..10 {
+            off_the_plate.tell_of_the_arena(None);
+            off_the_plate.step(&look(pressed_up, pressed_down), &ground, 2_000.0);
+        }
+        assert!(
+            matches!(off_the_plate.action(), Action::LookUp | Action::LookDown),
+            "…the plate is the one place it is closed, got {:?}",
+            off_the_plate.action()
+        );
+    }
 }
 
 /// THE ARENA HOLDS HIS WALK TO ITS TWO ENDS (the user, 2026-12-08, at

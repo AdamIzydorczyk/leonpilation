@@ -1846,7 +1846,7 @@ fn step_animal_throws(
         let Some(record) = ammo.get(&creature.src_index) else {
             continue;
         };
-        let (hand_across, hand_line) = creature.throwing_hand();
+        let (hand_across, hand_line) = if let_go { creature.fight_drop_point() } else { creature.throwing_hand() };
         let id = *next_id;
         *next_id += 1;
         if let_go {
@@ -1959,6 +1959,48 @@ struct ThePlateTheLevelsBirdWaitsOn {
     moor_line: Option<f32>,
 }
 
+/// THE PLACE THE RIDE IS SET DOWN AT IS A PLACE THE LEVEL'S GROUND IS FREE
+/// TO STAND A BODY ON. One rule, asked of any place the reading reaches for
+/// — the beginning of a plate or a crown's own column: while one of the
+/// level's own faces runs through the standing body (`lion::BODY_HALF` each
+/// side of its anchor, `lion::BODY_TOP` tall), that face's own face with a
+/// body's half added is the place, and the walk stops at the first place
+/// that leaves nothing to stand in. It is asked never past the bird the
+/// arena belongs to, so a level whose faces crowd its bird can never have
+/// its lion set down beyond him.
+///
+/// WHY ASKED AT ALL: the forty-third word (2026-12-09, at RAN.01) named the
+/// two columns its `ran.blk` writes as the lion's own ground path — "moving
+/// area should be between vulcano on left and high rock on right, also lion
+/// should be limited to that path on ground" — and those faces are that
+/// arena's ends (`world::level_records::free_the_ground_of_his_arena`), so
+/// they stand. RAN.01's crown sits at x=14 520, 20 px east of the volcano's
+/// face at x=14 500: a lion set down at that exact column is set down INSIDE
+/// the volcano, and measured walking west from there he walked out of the
+/// arena through the very face the word names as its end, into the lava
+/// channel at (14 459,281). CITED, NOT DROPPED: the twenty-ninth word's
+/// "before boss fight lion should land exacly in place where is crown check
+/// point" (2026-12-08) — the crown's own place, wherever the level's ground
+/// is free to stand a body on it; where one of its faces runs through that
+/// place, the first place that face leaves free is the same place, 12 px
+/// along the same ground.
+fn a_place_the_ground_is_free_to_stand_at(terrain: &Terrain, asked: f32, ground_line: f32, never_past: f32) -> f32 {
+    let mut place = asked;
+    loop {
+        let Some(face) = terrain.first_wall_from(place - lion::BODY_HALF, ground_line - lion::BODY_TOP, ground_line)
+        else {
+            break place;
+        };
+        // Nothing of the body stands in that face, or moving clear of it
+        // would pass the bird or stand us back where we were: asked and
+        // answered.
+        if face >= place + lion::BODY_HALF || face + lion::BODY_HALF >= never_past || face + lion::BODY_HALF <= place {
+            break place;
+        }
+        place = face + lion::BODY_HALF;
+    }
+}
+
 fn the_plate_the_levels_bird_waits_on(
     lion: &Lion,
     creatures: &[Creature],
@@ -2005,19 +2047,17 @@ fn the_plate_the_levels_bird_waits_on(
         bird_foot_line,
         bird_foot_line + creatures[bird].surface_search_reach(),
     )?;
-    // The beginning of that plate — its own west end, with a standing
-    // body's half so no body is set down hanging off the ground the level
-    // drew — moved clear of any of the level's own walls that still
-    // stands on it, and never past the bird the arena belongs to. The
-    // faces that stood INSIDE such a plate are not built at all
-    // (`Terrain::take_walls_inside_arenas`), so on RAN.01 this is the
-    // plate's own beginning, which is what the thirteenth word asked for.
-    let mut begin = plate_west + lion::BODY_HALF;
-    if let Some(face) = terrain.first_wall_from(plate_west, plate_line - lion::BODY_TOP, plate_line)
-        && face + lion::BODY_HALF < bird_centre
-    {
-        begin = face + lion::BODY_HALF;
-    }
+    // The beginning of that plate — its own west end, with a standing body's
+    // half so no body is set down hanging off the ground the level drew —
+    // asked at the one rule above. The faces that stand STRICTLY INSIDE such
+    // a plate are not built at all (`Terrain::take_walls_inside_arenas`);
+    // the ones at its ends are its ENDS and stand
+    // (`world::level_records::free_the_ground_of_his_arena`), so on RAN.01
+    // this is the volcano's own face with a body's half added, x=14 532 —
+    // the first place the level's ground is walkable, which is what the
+    // thirteenth word asked for.
+    let mut begin =
+        a_place_the_ground_is_free_to_stand_at(terrain, plate_west + lion::BODY_HALF, plate_line, bird_centre);
     // …AND WHEN THE LEVEL STOOD A CROWN ON ITS OWN PLATE, THE PLACE THE
     // RIDE IS SET DOWN AT IS THAT CROWN'S OWN PLACE, EXACTLY (the user,
     // 2026-12-08, at RAN.01: "before boss fight lion should land exacly
@@ -2030,7 +2070,13 @@ fn the_plate_the_levels_bird_waits_on(
     // beginning, at the place that word was reaching for; its reading
     // stands, and the placement now names it.
     if let Some(at_crown) = entities::stage_crown_across(objects, src_index, plate_west, bird_centre, &props) {
-        begin = at_crown;
+        // …AND THAT PLACE IS ASKED AT THE SAME RULE, so a crown standing
+        // where one of the level's own faces runs through a standing body is
+        // met at the first place that face leaves free (the forty-third
+        // word, 2026-12-09: "also lion should be limited to that path on
+        // ground" — RAN.01's crown stands 20 px east of its volcano's face,
+        // and a lion set down at that exact column was set down inside it).
+        begin = a_place_the_ground_is_free_to_stand_at(terrain, at_crown, plate_line, bird_centre);
     }
     // THE TWO QUESTIONS THE ARENA ASKS, both answered off the same
     // polyline, because a level's plate is itself and not another piece of
@@ -2094,15 +2140,19 @@ fn the_plate_the_levels_bird_waits_on(
 /// platform", "lion shouldnt jump on the ground". Every one of those is
 /// answered off the same record — RAN.01's `ran.blk` puts the plate at
 /// x=14 450…14 950 at y=339, 500 px wide, its own bird at its middle —
-/// and none of them is a number this engine had to invent. Where a wall
-/// of the level's own still stands on such a plate, the place he is let
-/// out at moves to the first place it leaves free, flush at the face
-/// (`Terrain::first_wall_from`, the same face `step_move` stops a body
-/// at): a body is never set down behind a wall it could not walk through.
-/// The wall records the level wrote INSIDE such a plate are not built at
-/// all — the arena's limits are its two ends, which is what the
-/// sixteenth word asked of the bushes in it (`Terrain::take_walls_inside_-
-/// arenas`, docs/engine-conventions.md).
+/// and none of them is a number this engine had to invent. The place he is
+/// let out at is a place the level's ground is FREE to stand a body on —
+/// moved clear of any of its own faces that would stand through that body,
+/// flush at the face (`a_place_the_ground_is_free_to_stand_at`, the same
+/// faces `step_move` stops a body at): a body is never set down behind a
+/// wall it could not walk through, and a crown's own column is met at the
+/// first place the faces leave free. The wall records the level wrote
+/// STRICTLY INSIDE such a plate are not built at all — its two faces are its
+/// ends, which is what the sixteenth word asked of the bushes in it and the
+/// forty-third word made the lion's own ground path
+/// (`Terrain::take_walls_inside_arenas`,
+/// `world::level_records::free_the_ground_of_his_arena`,
+/// docs/engine-conventions.md).
 ///
 /// What happens at that place is two records' own words, and this engine
 /// only asks them there: the flight's own landing word
@@ -3225,5 +3275,44 @@ mod tests {
         assert!(waiting.is_empty(), "nothing is left waiting");
         assert!(hidden.is_empty(), "and nothing is left hidden");
         assert!(balloons.windows(2).all(|pair| pair[0].src_index < pair[1].src_index), "in the level's own order");
+    }
+
+    /// The set-down's place is a place the level's ground is free to stand a
+    /// body on — asked once, of every place the reading reaches for. Built
+    /// from RAN.01's own records: its `ran.blk` plate at x=14 450…14 950
+    /// y=339 and the two barrier rows standing on it, `14500,280,100` (the
+    /// volcano's face) and `14742,280,100` (the rock its bird sits on), and
+    /// the crown the level stood at x=14 520 (the forty-third word,
+    /// 2026-12-09: "also lion should be limited to that path on ground").
+    #[test]
+    fn a_body_is_never_set_down_inside_the_levels_own_face() {
+        let point = |across: i32, line: i32| ll_cook::manifest::PointI32 { left: across, top: line };
+        let mut arena = Terrain::from_polylines(&[vec![point(14_450, 339), point(14_950, 339)]], 400.0);
+        arena.add_walls(&[
+            crate::terrain::Wall { face: 14_500.0, top: 280.0, bottom: 380.0 },
+            crate::terrain::Wall { face: 14_742.0, top: 280.0, bottom: 380.0 },
+        ]);
+        let bird = 14_800.0;
+        let free = |asked| a_place_the_ground_is_free_to_stand_at(&arena, asked, 339.0, bird);
+        // The plate's own beginning: its west end with a body's half stands
+        // inside the volcano's face, so the first free place is asked for —
+        // x=14 532, which is that walk's west end as well.
+        assert_eq!(free(14_482.0), 14_532.0, "the volcano's face with a body's half");
+        // The crown's exact column, 20 px east of that same face: a standing
+        // body reaches 32 px each side of its anchor, so the crown is met at
+        // the first place its own face leaves free, 12 px along the ground.
+        assert_eq!(free(14_520.0), 14_532.0, "the crown is met where the level's ground is free");
+        // A place no face touches answers itself — the middle of the arena is
+        // walkable ground, and the rule does not move a body that is clear.
+        assert_eq!(free(14_600.0), 14_600.0, "free ground answers itself");
+        // The rock's face stops a body the same way from the east side…
+        assert_eq!(free(14_720.0), 14_774.0, "and the rock's face leaves the same place free");
+        // …and the bird is the limit: asked never past him, a place by the
+        // rock is left exactly where it was rather than set down past him.
+        assert_eq!(
+            a_place_the_ground_is_free_to_stand_at(&arena, 14_720.0, 339.0, 14_742.0),
+            14_720.0,
+            "never past the bird the arena belongs to"
+        );
     }
 }

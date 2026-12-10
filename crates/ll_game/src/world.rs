@@ -689,7 +689,25 @@ impl World {
         // (the chain, the far face on foot) stopped meaning anything. The
         // chain a crown calls is how a scenario gets a balloon; the ride's
         // records stay read and armed either way (`read_the_lions_rows`).
-        if let Some(kit) = wd.balloon_ride.clone().filter(|_| args.spawn.is_none()) {
+        //
+        // `--aboard` is THAT opening at an asked spot (the user,
+        // 2026-12-09: "prepare of mechanism to make possible start level
+        // in prefered state/position to not every time start from
+        // begining"). It goes through this same call, not a second one,
+        // because the whole point of the mechanism is that nothing about
+        // the ride is different: it carries `lion::load_balloon_ride`'s
+        // identity, and with
+        // it the mooring law (`Arena::moor_line`, `Lion::levels_moor_
+        // line`), the roof, the set-down the level asks over its own
+        // bird, and the walk-back chain that follows — all of which a
+        // hand-built "just put him in a balloon" would have had to invent
+        // and would not have matched. What the word asks is the spot: the
+        // line it gives is taken as given, exactly as `--spawn` takes an
+        // asked spot, and the level's own physics answer from there. The
+        // level's own balloon line is still corrected and still read
+        // (`raise_the_opening_line_above_the_painted_ground`) — the run
+        // simply does not stand him on it.
+        if let Some(kit) = wd.balloon_ride.clone().filter(|_| args.spawn.is_none() || args.aboard.is_some()) {
             let mount = wd
                 .balloon_mount
                 .and_then(|index| crate::object_picture_box(&level.manifest, &level.manifest.objects[index]));
@@ -703,10 +721,24 @@ impl World {
             // stand on the corrected line: `read_the_lions_fight` marks the
             // checkpoint from this same value.
             level_records::raise_the_opening_line_above_the_painted_ground(&mut wd, &level, lion.centre);
-            if let Some(line) = wd.balloon_line {
-                lion.foot_line = line;
+            match args.aboard {
+                // …except where the run asked for its own spot: his feet
+                // are already at the line it named (`config::spawn_point`
+                // answers both words as one spot).
+                Some((left, top)) => log::info!(
+                    "--aboard: the ride opens at ({left},{top}) where the run asked, not at the level's own opening line"
+                ),
+                None => {
+                    if let Some(line) = wd.balloon_line {
+                        lion.foot_line = line;
+                    }
+                }
             }
             lion.open_ride_in_air(&kit, mount, &wd.balloon_roof);
+        } else if args.aboard.is_some() {
+            log::warn!(
+                "--aboard was asked, and this level's lion states author no balloon ride: the run begins on foot where it asked"
+            );
         }
         level_records::read_the_lions_tools(&mut wd, &level);
         level_records::read_the_lions_fight(&mut wd, &level);
@@ -729,7 +761,7 @@ impl World {
         // records standing inside it are taken back out of the terrain
         // (`level_records::free_the_ground_of_his_arena`, the user,
         // 2026-12-08, at the lion stopped against a bush in that arena).
-        level_records::free_the_ground_of_his_arena(&mut wd, &mut terrain, &level.painted_ground);
+        level_records::free_the_ground_of_his_arena(&mut wd, &mut terrain, &level.painted_ground, &level);
         every_level::catch_the_buried_bodies(&mut wd, &terrain);
         level_records::build_the_levels_machinery(&mut wd, args, &level, &terrain);
         level_records::split_what_the_water_holds(&mut wd, &level);
