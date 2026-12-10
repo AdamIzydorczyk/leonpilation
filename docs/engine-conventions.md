@@ -1146,6 +1146,34 @@ waits`, `a_beaten_sky_bird_comes_back_through_the_stream`, and the strip
 boundary by `the_generators_bird_flys_the_view_inside_the_strip_its_-
 record_authored`.)
 
+A SKY IS STREAMED ONLY TO A VIEW THAT STANDS INSIDE IT (the user's
+twenty-sixth word, 2026-12-10: "that eagle should appears on last stage
+of level (after lavel scrolling back after boss fight and erupting
+vulcano segment checkpoint)m also sometimes that
+bird is stucked on plane 1 texture"). The word's premise — the eagle
+belongs to the level's last stage — is the record's already: RAN.01's
+eastern sky is drawn from x=16 200, past the band's east crown where the
+level's own drive resumes, and the hunt was already arriving in that
+stage thirteen times on the accepted route. What was broken is the west
+end. `fly_between` asks only whether some part of the strip lies within
+the view's reach, so a view STANDING WEST of a sky streamed it anyway:
+measured at the band's held view (15 472, 16 112), an orzel was placed
+at that picture's corner (16 438) and walked west against the sky's own
+west end at 16 200 — 238 px of hunt over the stage before the sky
+begins, and once the view's left edge passed that end, a bird standing
+visibly at the end of its own sky: that word's stuck bird, its first
+half and second half the same frame. The east end already had this
+answer above — where the strip ends inside the view there is no
+invisible way IN; this is the same question at the end every pass walks
+out to. So: NO pass of a bird — a hunt included — is drawn, and none
+re-arms, unless the whole picture stands inside the sky its record
+authored: the sky's west end at or west of `left − body`, the very line
+this stream parks every off-picture bird behind. No new number. The
+bird's own walk still holds it at its strip's west end; what is no
+longer drawn there is the pass. (Pinned, with the sitting-out below, by
+`creatures::tests::a_bird_of_the_flock_never_stands_still_inside_the_-
+picture`.)
+
 THE SAME SITTING'S NINTH WORD SET THE STREAM'S THREE NUMBERS AND ADDED
 A FOURTH ("density appeard birds should be higher, should be slower, and
 apperas over a larger area", 2026-12-07). DENSITY is the wait: drawn
@@ -1456,17 +1484,37 @@ the stream's, both real, both seen: the drawn WAIT parked the eagle at
 beaten eagle's re-arm drew it an ordinary flock LINE — no corner, no
 swoop — so it crossed level at the balloon's height in its walk, which
 is the animation and the motion of the word's second half. So: the
-eagle waits `right + body`, wholly clear of the edge,
-like every other bird of the stream (the eighth word's "never a bird
-standing visibly" law, which this had quietly broken); when the wait
+eagle waits wholly clear of the picture, like every other bird of the
+stream (the eighth word's "never a bird standing visibly" law, which
+this had quietly broken); when the wait
 runs out the stream PLACES it at its corner and opens the swoop there —
 entry, not draw, because the draw can be seconds away; the
 re-arm branch asks the same question the
 draw branch asks — `eagle_hunt` answers `draw_the_eagles_pass`. The
 tenth word's "seen from its first frame" now means exactly that: the
-first frame is the corner, and nothing before it is on screen. (Pinned
+first frame is the corner, and nothing before it is on screen. The
+twenty-sixth word (2026-12-10, "sometimes that bird is stucked on plane
+1 texture") closed the one exception this law still carried — "waits
+`right + body`" was unconditional, and NO OVERFLOW held there: at a
+strip's last hundred pixels the walk's clamp dragged the waiting bird
+back to the strip's east end and kept it INSIDE the picture, standing
+and flapping while the view slid past it (measured on the shipped
+level's final stretch: 186 frames frozen at x≈28 595, view (28 000,
+28 640)). The wait now sits out on the invisible side exactly as the
+shared park chooses — east of the right edge while the bird's own sky
+reaches past it, capped at that sky's east end, and its sky's WEST end
+once the view has passed the east one; and the corner entry is capped
+the same way (`east_end − half_width`): entered east of its own sky,
+the walk's clamp holds the hunt at that end, the stream reads an exit,
+and the wait re-draws — a one-frame flash at the edge, and at the west
+strip's east end it was the difference between a flock that churned
+there and the hunts that now cross the balloon's line whole (why
+`ran-01-sky`'s anchor moved along its whole length that day). Neither
+cap can put a hunt west of a picture the sky gate says stands wholly
+inside that sky. (Pinned
 by the corner test's pumped wait and
-`creatures::tests::a_beaten_eagle_comes_back_to_its_hunt`.)
+`creatures::tests::a_beaten_eagle_comes_back_to_its_hunt`, and both
+caps by `a_bird_of_the_flock_never_stands_still_inside_the_picture`.)
 
 THE HUNT'S PICTURE IS THE TWO PHASES ITS OWN SHEETS NAME (the user,
 2026-12-08, the twenty-fifth word, its two sheets pasted: "The

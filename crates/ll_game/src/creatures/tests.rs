@@ -2307,6 +2307,73 @@ fn a_beaten_eagle_comes_back_to_its_hunt() {
     assert!(bird.foot_line == 920.0, "at the picture's bottom corner, always: {}", bird.foot_line);
 }
 
+/// A bird the player can see never stands still inside the picture — the
+/// second half of the user's twenty-sixth word (2026-12-10, "sometimes
+/// that bird is stucked on plane 1 texture"). The numbers are the shipped
+/// level's own: the band's eastern sky `(16 200, 28 600)` and its final
+/// stretch of camera, whose view `(27 960, 28 880)` holds that strip's
+/// east end INSIDE the picture. Measured before the fix, the wait parked
+/// the orzel at the right edge and the walk's clamp dragged it back to
+/// the strip's east end and held it there — 186 frames running at x≈28
+/// 595, foot-line frozen, wings cycling in place. The word's first half
+/// is the same picture at the strip's other end: measured at the band's
+/// held view `(15 472, 16 112)`, a view standing WEST of that sky was
+/// streaming it anyway — a hunt placed at the corner and walked west
+/// against the sky's own west end, 238 px of it, over the stage before
+/// the sky begins. Both are the stream and the walk disagreeing about
+/// where the invisible side is; this pins the two halves of the answer:
+/// a view outside a sky streams nothing of it, and a wait is always sat
+/// out on the invisible side of the view.
+#[test]
+fn a_bird_of_the_flock_never_stands_still_inside_the_picture() {
+    let mut object = eagle_bird(); // the orzel's art: its sheets are what make this a hunt
+    object.pos = PointI32 { left: 200, top: 200 }; // the authored post, the level verbatim
+    object.bounds = Some([16_200, 28_600]); // the band's eastern sky, verbatim
+    let terrain = flat();
+    let mut draw = creatures::FlockDraw::new(Some(7));
+
+    // The held view before the sky: the walk may hold the bird at the
+    // sky's west end — it is off that picture — but the stream may not
+    // know it there: no wait drawn, no hunt armed, not one frame of it
+    // inside the view.
+    let mut bird =
+        Creature::from_placed(392, &object, FRAME, Tunables::default(), None).expect("the orzel is an actor");
+    assert!(bird.eagle_hunt, "the orzel's sheets make this a hunt");
+    for _ in 0..120 {
+        flow(std::slice::from_mut(&mut bird), (15_472.0, 16_112.0), &mut draw);
+        bird.step(PHYS_DT, &terrain, (15_800.0, 200.0), LionStance::Standing, 700.0);
+        assert!(
+            bird.flock_wait <= 0.0 && !bird.eagle_swooping && bird.unstreamed,
+            "this view stands west of that sky: the stream has drawn nothing of this bird"
+        );
+        assert!(
+            bird.centre < 15_472.0 || bird.centre > 16_112.0,
+            "and nothing of it stands inside that picture: x={}",
+            bird.centre
+        );
+    }
+
+    // The level's final stretch, sliding east at the ride's own pace
+    // (0.75 px per tick) to the world's edge: the strip ends inside
+    // these views. Count every frame that shows a bird NOT moving —
+    // the frozen, flapping statue of the word. Before the fix this
+    // segment measured 186 of them; no passage of the flock, armed or
+    // waiting, may add one.
+    let mut view = (27_960.0f32, 28_880.0f32);
+    let mut stood_still = 0;
+    let mut was = bird.centre;
+    for _ in 0..1_300 {
+        flow(std::slice::from_mut(&mut bird), view, &mut draw);
+        bird.step(PHYS_DT, &terrain, (28_400.0, 200.0), LionStance::Standing, 700.0);
+        if (bird.centre - was).abs() < 0.5 && bird.centre > view.0 && bird.centre < view.1 {
+            stood_still += 1;
+        }
+        was = bird.centre;
+        view = (view.0 + 0.75, 28_880.0);
+    }
+    assert_eq!(stood_still, 0, "no frame holds a bird inside the picture and still");
+}
+
 /// The air is the level's record, once: the span its ceilings cover.
 /// A level that wrote no ceiling wrote no sky-line, and the engine
 /// says so by giving none (`the_air_the_level_authors`).

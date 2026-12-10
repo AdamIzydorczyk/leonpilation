@@ -3322,6 +3322,36 @@ fn stream_one_flock_bird(
     // law is at the stream's own doc, and `enters_east` is the whole
     // test for it.
     let enters_east = east_end - creature.half_width >= right;
+    // THE PASS WALKS OUT OF THE PICTURE INSIDE ITS OWN SKY, OR IS NOT
+    // DRAWN. `enters_east` above already asks this of the east end — where
+    // the strip ends inside this view there is no invisible way IN. This is
+    // the same question at the west end, which is the end every pass of
+    // this flock walks out to: where the strip's WEST end stands inside
+    // the view, a bird would walk to a halt at the end of its own sky in
+    // front of the player and be snatched back by the stream — the stop-
+    // and-go, standing-on-the-ground bird of the word of 2026-12-10
+    // ("sometimes that bird is stucked on plane 1 texture"); and the same
+    // corner of one stage's sky painted into the stage before it — that
+    // word's other half ("that eagle should appears on last stage of level
+    // (after level scrolling back after boss fight and erupting volcano
+    // segment checkpoint)") is the RECORD's, which starts this eastern sky
+    // at x=16 200, past the band's east crown at 16 100 where the level's
+    // own drive resumes: what was broken was only that a view standing
+    // short of the strip streamed its birds through anyway, measured on the
+    // shipped level at the band's held view: the orzel was placed at the
+    // picture's corner 16 438, walked west against its own west end at
+    // 16 200 — 238 px of hunt, over the volcano stage, and stopped there
+    // visibly. So NO pass — a hunt included — is drawn, and none re-arms,
+    // unless the whole picture stands inside this bird's authored sky: its
+    // west end at or west of `left − body`, the very line this function
+    // parks every off-picture bird behind. No new number.
+    let skies_the_picture = creature.authored_bounds.is_none_or(|(from, _)| from <= left - body);
+    if !skies_the_picture {
+        // A view standing west of this bird's authored sky: its record
+        // keeps the bird, and no pass of it is drawn over the stage
+        // before the sky begins.
+        return;
+    }
     // The very first time the flow sees this bird, treat it as out of
     // the picture even if its authored post happens to sit inside this
     // view — the level parked all five at (200,200), and no bird of
@@ -3363,15 +3393,30 @@ fn stream_one_flock_bird(
         creature.centre = park;
         creature.foot_line = creature.flock_line;
         if creature.eagle_hunt {
-            // The eagle waits OUT of the picture's right edge, wholly
-            // clear of it, like every other bird of the stream (the
-            // eighth word's law: never a bird standing visibly in its
-            // sky). Its corner is where its PASS starts, not where it
-            // waits — a bird standing AT the corner while it waits, and
-            // cycling its dive pose there, is the “appears for a moment,
-            // animation is executed in place” the user's twenty-second
-            // word reported (2026-12-08).
-            creature.centre = right + body;
+            // The eagle waits OUT of the picture — as invisibly as every
+            // other bird of the stream (the eighth word's law: never a
+            // bird standing visibly in its sky), which means on the
+            // invisible side: east of the right edge while its strip
+            // reaches past it, and its strip's WEST end when the strip
+            // ends inside this view — exactly what the shared `park`
+            // above chooses. Its corner is where its PASS starts, not
+            // where it waits — a bird standing AT the corner while it
+            // waits, and cycling its dive pose there, is the “appears
+            // for a moment, animation is executed in place” of the
+            // user's twenty-second word (2026-12-08). It used to park
+            // at the right edge unconditionally, and the walk's clamp
+            // held the over-flow there: at a strip's last hundred
+            // pixels the clamp dragged the waiting bird back to the
+            // strip's east end and kept it INSIDE the picture, standing
+            // and flapping — measured on the shipped level at the band's
+            // final stretch, 186 frames frozen at x≈28 595 with the view
+            // at (28 000,28 640): the “stuck on plane 1 texture” of the
+            // user's twenty-sixth word (2026-12-10). Parked on the
+            // invisible side instead, the hunt after the wait still
+            // starts at the corner — the corner needs no strip of its
+            // own, since the sky gate above says any view that draws a
+            // hunt already stands wholly inside one.
+            creature.centre = if enters_east { (right + body).min(east_end - creature.half_width) } else { west_end };
             if creature.flock_wait <= 0.0 {
                 // The wait is spent: the hunt APPEARS AT its corner —
                 // its first frame inside the picture, at the picture's
@@ -3382,7 +3427,16 @@ fn stream_one_flock_bird(
                 // the diagonal, the straight `A_RUN1` of the level —
                 // are the walk's to wear, and the walk is the one
                 // that knows where the line runs.
-                creature.centre = right - EAGLE_CORNER_INSET;
+                // …and the corner stands inside the bird's own sky: at a
+                // view whose right edge has passed the strip's east end,
+                // the corner IS that end — entered east of it, the walk's
+                // clamp would hold the hunt at the end and the stream
+                // would read it as an exit and re-draw the wait, the
+                // one-frame flash of the word of 2026-12-10. The sky
+                // gate above says the view that arms this hunt stands
+                // wholly inside the strip, so this line is never west
+                // of the picture either.
+                creature.centre = (right - EAGLE_CORNER_INSET).min(east_end - creature.half_width);
                 creature.foot_line = creature.flock_line;
                 creature.eagle_swooping = true;
                 creature.eagle_levelled = false;
