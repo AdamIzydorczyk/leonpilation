@@ -340,7 +340,9 @@ things follow that the name law could not say: a word a placed state asks
 is ONE VOICE, not one voice per placement (`Sound::play_row_word` beside the
 one-voice-per-event `Sound::play_index` — 52 lightnings placed at no offset
 from one another are one thunder, not fifty-two), and it is asked only in
-the picture that holds the thing running it. The law, its measured numbers
+the picture that holds the thing running it. An ANIMAL's call is the excep-
+tion to the first of those two (`Sound::play_row_word_voice`, two paragraphs
+below). The law, its measured numbers
 and the rows it still leaves unsaid are in `docs/engine-conventions.md`,
 §A STATE'S ROW WORD IS ASKED AT THE ROW ITS RECORD NAMES IT; the census of
 a level's whole list is read from a run's own log at `RUST_LOG=debug`, which
@@ -360,6 +362,27 @@ in its 175 s where the picture gate alone had left 367. The light the bolt bring
 (`present::the_storms_light`) belongs to the picture, not the mix; both halves
 and their numbers are in `docs/engine-conventions.md`, §THE LEVEL'S OWN
 LIGHTNING IS NOT THERE BETWEEN ITS FLASHES.
+
+ONE CALL PER BIRD, AND THE FLOCK AT ITS OWN RHYTHM (the word after that, same
+day and same stage: "currently sounds of birds sounds like looped" — and, at the
+options, individual birds at their own 20…45 s, "Sparingly", at most two copies
+of a call at once). The row-word law as first shipped answered the flock with the
+same filter that makes one thunder out of 52 lightnings, and on a bird that is a
+tape loop: `GPTAK_RA [A_RUN]` is a 2.45 s cycle of seven rows, its row 1 asks the
+level's 10.7 s `ptactwo.wav`, and with any bird in the picture some bird
+re-asked it within 2.45 s of its end, forever. So an animal's ask starts its own
+voice (`Sound::play_row_word_voice`) when its OWN drawn gap is up
+(`creatures::CallDraw`, `tunables.animal_call_gap_seconds` = 20 plus
+`tunables.animal_call_gap_rand_seconds` = 25 in `config/game.ron`), up to
+`animal_call_voices` = 2 copies of one call at a time, and an animal the cap
+refuses stays ready rather
+than queued. The ASK is untouched — the row, the picture gate, the census lines —
+so the row-word census above still holds; what the mix hears is different: on the
+measured route the birds' row is asked 59 times by animals whose clock is up, 4
+of them start their own copy, 55 are refused, and between those the sky is
+silent. A new animal's gap starts UP, so a flock announces its arrival. The law,
+why the gaps are drawn from a stream of their own, and the measurement are in
+`docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
 
 ### The Walkman law — the sit, the radio, and where a loop ends
 

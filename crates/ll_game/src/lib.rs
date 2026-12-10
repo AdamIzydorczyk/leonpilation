@@ -1141,6 +1141,7 @@ impl Game {
                 hidden: &mut self.world.hidden_objects,
                 left_behind: &mut self.world.left_behind,
                 level_change_asked: &mut self.world.level_change_asked,
+                call_draw: &mut self.world.call_draw,
                 crown_parts: &mut self.world.crown_parts,
                 crown_won_at: &mut self.world.crown_won_at,
                 phys_steps: self.phys_steps,

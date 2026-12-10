@@ -517,6 +517,11 @@ pub(crate) struct FightState<'a> {
     /// the level ending itself from inside its records, where no lion
     /// departs (the ZARIA.02 census, docs/roadmap, 2026-12-03).
     pub(crate) level_change_asked: &'a mut bool,
+    /// THE ANIMALS' OWN CHANCE for calling: one stream per run, seeded like
+    /// every other chance, drawn only when an animal starts its own call
+    /// (`creatures::CallDraw` — why it is a stream of its own is stated
+    /// there). `World::call_draw`.
+    pub(crate) call_draw: &'a mut crate::creatures::CallDraw,
     /// The run's crown pieces, raised by a `GEN AC_SHOW_CROWN` written on
     /// the rows of a dying animal — ZARIA.02's crocodile, and the level's
     /// own word for the crown its belt draws (see
@@ -704,8 +709,11 @@ fn answer_the_lions_blow(lion: &mut Lion, state: &mut FightState<'_>) {
     }
 }
 
-/// /// What an animal sounds like and what its rows signal: asked on the
-/// /// clock its own art plays, the `GEN` words answered by name here.
+/// What an animal sounds like and what its rows signal: asked on the
+/// clock its own art plays, the `GEN` words answered by name here, and an
+/// animal's own running-state word started as that animal's own voice at its
+/// own drawn gaps (§AN ANIMAL'S OWN CALL IS ITS OWN VOICE, in
+/// `docs/engine-conventions.md`).
 fn answer_the_animals_rows(state: &mut FightState<'_>) {
     let creatures = &mut *state.creatures;
     let sound = state.sound;
@@ -714,6 +722,8 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
     let crown_parts = &mut *state.crown_parts;
     let (crown_won_at, step) = (&mut *state.crown_won_at, state.phys_steps);
     let level_change_asked = &mut *state.level_change_asked;
+    let call_draw = &mut *state.call_draw;
+    let props = state.props;
     let view = (state.view_left, state.view_right);
     // What an animal sounds like is written on its own state: `sample=`
     // names a row of the level's list and `smpauto` on one of the state's
@@ -748,10 +758,29 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
         // from its first tick to its last, with the birds nowhere in sight. The
         // EVENTS above are not gated: an animal biting, being hit or dying is
         // already a thing happening to the lion.
+        creature.age_the_call_clock(PHYS_DT);
         if let Some(row) = creature.just_asked_row_word()
             && creature.stands_in_the_view(view.0, view.1)
         {
-            sound.play_row_word(row);
+            // AN ANIMAL'S CALL IS ITS OWN VOICE, at its own drawn gaps. The
+            // one-voice filter fits a word said ABOUT A PLACED STATE — 52
+            // lightnings are one thunder — but an animal is an individual, and
+            // run through that filter a flock was one seamless recording: the
+            // call is 10.7 s, its row asks every 2.45 s, and some bird
+            // re-asked the moment it ended, forever while a bird stood in the
+            // picture. The next word about this sky refused that (2026-12-10:
+            // "currently sounds of birds sounds like looped") and named the
+            // pace ("Sparingly" — each bird its own 20…45 s, at most two
+            // copies of a call at once). An animal the cap refuses stays
+            // ready and asks again at its next row — a freed voice goes to
+            // whichever bird reaches its row first, which is what keeps the
+            // hand-off from becoming a queue. The law, the numbers and the
+            // measurement: docs/engine-conventions.md, §AN ANIMAL'S OWN CALL
+            // IS ITS OWN VOICE.
+            let voices = props.animal_call_voices.max(1.0) as usize;
+            if creature.ready_to_call() && sound.play_row_word_voice(row, voices) {
+                creature.called_now(props, call_draw);
+            }
         }
         // THE SAME ROWS ALSO SPEAK TO THE GAME. A `GEN <word>` written on
         // a state's rows is the level signalling from inside an animation

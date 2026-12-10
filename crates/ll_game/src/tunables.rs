@@ -154,6 +154,9 @@ pub struct Tunables {
     // The animals (creatures.rs).
     pub melee_reach: f32,
     pub attack_cooldown: f32,
+    pub animal_call_gap_seconds: f32,
+    pub animal_call_gap_rand_seconds: f32,
+    pub animal_call_voices: f32,
     pub throw_range: f32,
     pub fallback_state_seconds: f32,
     pub strike_start: f32,
@@ -261,6 +264,9 @@ impl Default for Tunables {
             branch_hold_ticks: gadgets::BRANCH_HOLD_TICKS,
             melee_reach: creatures::MELEE_REACH,
             attack_cooldown: creatures::ATTACK_COOLDOWN,
+            animal_call_gap_seconds: creatures::ANIMAL_CALL_GAP_SECONDS,
+            animal_call_gap_rand_seconds: creatures::ANIMAL_CALL_GAP_RAND_SECONDS,
+            animal_call_voices: sound::ANIMAL_CALL_VOICES,
             throw_range: creatures::THROW_RANGE,
             fallback_state_seconds: creatures::FALLBACK_STATE_SECONDS,
             strike_start: creatures::STRIKE_START,
@@ -305,6 +311,9 @@ impl Default for Tunables {
 static TABLE: &[(&str, char)] = &[
     ("air_accel", 'f'),
     ("air_intent", 'f'),
+    ("animal_call_gap_rand_seconds", 'f'),
+    ("animal_call_gap_seconds", 'f'),
+    ("animal_call_voices", 'f'),
     ("apex_hang", 'f'),
     ("apex_threshold", 'f'),
     ("attack_cooldown", 'f'),
@@ -679,6 +688,13 @@ pub const LEVELS_FILE: &str = "config/levels.ron";
 /// The one door every layer walks: a name the table does not carry,
 /// or a value of the kind the name does not take, is an error out
 /// loud — refused, never guessed past.
+///
+/// One match by choice: splitting a table this size into functions hides the
+/// shape the `--tune` flag and both properties files see, and every name the
+/// TABLE carries has an arm in both this function and the dump path below —
+/// which panics on a name its arms do not carry, so a new property cannot be
+/// added to one and missed in the other.
+#[allow(clippy::too_many_lines)]
 pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Result<(), String> {
     let kind = TABLE
         .iter()
@@ -688,6 +704,9 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
     match (kind, name) {
         ('f', "air_accel") => props.air_accel = value.as_f32(),
         ('f', "air_intent") => props.air_intent = value.as_f32(),
+        ('f', "animal_call_gap_rand_seconds") => props.animal_call_gap_rand_seconds = value.as_f32(),
+        ('f', "animal_call_gap_seconds") => props.animal_call_gap_seconds = value.as_f32(),
+        ('f', "animal_call_voices") => props.animal_call_voices = value.as_f32(),
         ('f', "apex_hang") => props.apex_hang = value.as_f32(),
         ('f', "apex_threshold") => props.apex_threshold = value.as_f32(),
         ('f', "attack_cooldown") => props.attack_cooldown = value.as_f32(),
@@ -1015,6 +1034,9 @@ mod tests {
                     let current_value = match name {
                         "air_accel" => props.air_accel,
                         "air_intent" => props.air_intent,
+                        "animal_call_gap_rand_seconds" => props.animal_call_gap_rand_seconds,
+                        "animal_call_gap_seconds" => props.animal_call_gap_seconds,
+                        "animal_call_voices" => props.animal_call_voices,
                         "apex_hang" => props.apex_hang,
                         "apex_threshold" => props.apex_threshold,
                         "attack_cooldown" => props.attack_cooldown,

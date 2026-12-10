@@ -230,6 +230,10 @@ pub(crate) struct World {
     /// The flock's own chance: when the next sky bird flies in behind the
     /// view's right edge (see `creatures::FlockDraw`, same seed law).
     pub(crate) flock_draw: creatures::FlockDraw,
+    /// The animals' own chance for calling: when each may start its own copy
+    /// of its running state's word again (see `creatures::CallDraw`, same
+    /// seed law, kept a stream apart from the flock's on purpose).
+    pub(crate) call_draw: creatures::CallDraw,
     /// The storm: when one of the level's lightnings may appear, and how much
     /// light it still has to give the picture (`level_build::Storm`, drawn from
     /// the same seed). Empty levels' storms ask for nothing.
@@ -541,6 +545,7 @@ impl World {
             surprises: Vec::new(),
             draw: Draw::new(args.power, args.seed),
             flock_draw: creatures::FlockDraw::new(args.seed),
+            call_draw: creatures::CallDraw::new(args.seed),
             storm: Storm::new(args.seed),
             powers: Powers::default(),
             crowns: Vec::new(),

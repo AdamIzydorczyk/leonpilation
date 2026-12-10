@@ -881,6 +881,7 @@ fn the_storm_asks_for_one_bolt_at_a_time_at_the_nearest_and_lights_the_screen() 
     let mut powers = Powers::default();
     let mut object_anims = Vec::new();
     let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
     let mut state = FightState {
         props: &Tunables::default(),
         creatures: &mut creatures,
@@ -903,6 +904,7 @@ fn the_storm_asks_for_one_bolt_at_a_time_at_the_nearest_and_lights_the_screen() 
         hidden: &mut Vec::new(),
         left_behind: &mut Vec::new(),
         level_change_asked: &mut asked,
+        call_draw: &mut the_call_draw,
         crown_parts: &mut crown_parts,
         crown_won_at: &mut crown_won_at,
         phys_steps: 0,
@@ -1019,6 +1021,204 @@ fn the_storm_draws_its_gaps_inside_the_numbers_and_the_same_ones_for_a_named_see
     assert!((12.0..=18.0).contains(&spread), "and drawn, not alternating: the mean of 20 gaps was {spread} s");
 }
 
+/// AN ANIMAL'S CALL IS ITS OWN VOICE, AT ITS OWN DRAWN GAPS — and a flock is
+/// a set of individuals, never one seamless recording (the user, 2026-12-10,
+/// of RAN.01's flock: "currently sounds of birds sounds like looped"). The
+/// record gives the ASK and nothing else: row 1 of `GPTAK_RA`'s `[A_RUN]`
+/// names `ptactwo.wav` — 10.7 s of bird call — on a 2.45 s row cycle. The
+/// mixer's one-voice filter, built against 52 lightnings thundering at once,
+/// answered that ask by re-starting the call the instant it ended, forever,
+/// which is exactly the loop the word refused. Since the word: each bird's
+/// ask starts its own voice when its own gap (20…45 s, the user's
+/// "Sparingly") is up, at most two copies of one call sound at once, and a
+/// bird the cap refused stays READY — so a freed voice goes to whichever bird
+/// reaches its row first, which is not a queue. The law, the numbers and the
+/// measurement: `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS
+/// OWN VOICE.
+// A route, not a unit: the pin walks the flock's whole first minute of sky,
+// and the same kind of test carries the same allowance in this file
+// (`a_cloud_the_balloon_meets_is_paint_and_takes_nothing`).
+#[allow(clippy::too_many_lines)]
+#[test]
+fn an_animals_call_is_its_own_voice_and_a_flock_is_not_one_loop() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let (object_index, member) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "GPTAK_RA")
+        .expect("RAN.01 generates birds");
+    let run = member.anims.iter().position(|anim| anim.state == "A_RUN").expect("and they fly");
+    assert_eq!(
+        member.anims[run].sound.as_ref().map(|(sample, rows)| (*sample, rows.clone())),
+        Some((1, vec![1])),
+        "the record: row 1 of `[A_RUN]` asks row 1 of the level's list, `ptactwo.wav`"
+    );
+    let sheet =
+        manifest.sheets.iter().find(|s| s.name == member.anims[run].sheet).expect("their flight sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(member)];
+    let object = &manifest.objects[object_index];
+    let a_bird = || {
+        Creature::from_placed(
+            object_index,
+            member,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            member.bounds,
+        )
+        .expect("the generator's bird is an actor")
+    };
+    // Three birds of the one placement, so the ask-clocks start in phase —
+    // exactly how the level writes its flock ("at no offset between them").
+    let mut creatures = vec![a_bird(), a_bird(), a_bird()];
+    let centre = creatures[0].centre;
+    let (view_left, view_right) = (centre - 320.0, centre + 320.0);
+
+    // The stage carries the level's own positions: row 0 is its thunder and
+    // row 1 its birds, and the record addresses them by those numbers.
+    let desk = sound::tests::stage(&["grzmot.wav", "ptactwo.wav"]);
+    let mut asked = false;
+    let mut lives = 5;
+    let mut checkpoint = (0.0, 0.0);
+    let mut crown_parts = 0;
+    let mut crown_won_at = None;
+    let mut active = None;
+    let mut draw = Draw::new(None, Some(0));
+    let mut powers = Powers::default();
+    let mut object_anims = Vec::new();
+    let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
+    let mut state = FightState {
+        props: &Tunables::default(),
+        creatures: &mut creatures,
+        volcanoes: &mut [],
+        lava: &mut [],
+        lightning: &mut [],
+        storm: &mut the_storm,
+        view_left,
+        view_right,
+        painted_walls: &[],
+        fight: None,
+        active: &mut active,
+        balloons: &mut [],
+        surprises: &mut [],
+        draw: &mut draw,
+        powers: &mut powers,
+        crowns: &mut [],
+        inventory: &mut Inventory::default(),
+        object_anims: &mut object_anims,
+        hidden: &mut Vec::new(),
+        left_behind: &mut Vec::new(),
+        level_change_asked: &mut asked,
+        call_draw: &mut the_call_draw,
+        crown_parts: &mut crown_parts,
+        crown_won_at: &mut crown_won_at,
+        phys_steps: 0,
+        lives: &mut lives,
+        checkpoint: &mut checkpoint,
+        departure_ticks: 0,
+        death_ticks: 0,
+        sound: &desk,
+        level: &level,
+        ride: None,
+        mount: None,
+        roof: &[],
+        states_its_own_end: false,
+    };
+    let ticks = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as usize;
+    let sounding = || sound::tests::sounding(&desk).len();
+    let run_a_tick = |state: &mut FightState| {
+        for bird in state.creatures.iter_mut() {
+            bird.advance_playback(object, PHYS_DT);
+        }
+        answer_the_animals_rows(state);
+    };
+
+    // FIRST ROW, THREE VOICES IN ONE TICK: the birds are in phase, all reach
+    // row 1 together, and a new bird's gap is up — a flock announces itself.
+    let mut at = 0usize;
+    while sounding() == 0 && at < ticks(3.0) {
+        run_a_tick(&mut state);
+        at += 1;
+    }
+    assert_eq!(sounding(), 2, "two birds' own copies start; the third is refused: two at most");
+    assert!(!state.creatures[0].ready_to_call(), "the bird that called draws its 20…45 s gap");
+    assert!(!state.creatures[1].ready_to_call(), "…and so does the second");
+    assert!(state.creatures[2].ready_to_call(), "the bird the cap refused stays ready, it is not queued");
+
+    // THE GAP HOLDS: for eight more seconds the row keeps asking — the call
+    // adds nothing, and the refused bird changes nothing while both stand are
+    // up. This is the half a loop could never pass: silence is allowed.
+    while at < ticks(11.0) {
+        run_a_tick(&mut state);
+        at += 1;
+    }
+    assert_eq!(sounding(), 2, "eight seconds of asks and not one new voice");
+
+    // A VOICE COMES FREE: play both out and let the clock run — the freed
+    // voice goes to the bird that has been ready (the one the cap refused),
+    // at the next row its own clock reaches, and not to anything else.
+    sound::tests::play_out_voices(&desk);
+    assert_eq!(sounding(), 0, "the mixer has let both go");
+    let mut handed_off_at = None;
+    while sounding() == 0 && at < ticks(14.0) {
+        run_a_tick(&mut state);
+        at += 1;
+        if sounding() == 1 {
+            handed_off_at = Some(at);
+        }
+    }
+    assert!(handed_off_at.is_some(), "within a row cycle of the voice freeing, the ready bird's own call starts");
+    assert!(!state.creatures[2].ready_to_call(), "and it was the third bird: its own gap is now drawn too");
+
+    // THE GAP IS THE GAP: no bird of this flock may call again until at
+    // least 20 s after its own last call — no bird called after the hand-off
+    // (t≈11 s) or before t≈20.4 s, so through t = 20 s the silence holds.
+    while at < ticks(20.0) {
+        run_a_tick(&mut state);
+        at += 1;
+    }
+    assert_eq!(sounding(), 1, "nineteen seconds of asks and not one new voice — a loop would have been ten");
+
+    // AND THE GAP IS ONLY A GAP: every bird is drawn inside 20…45 s, so by
+    // t = 48.5 s (45 s of gap plus a row cycle of slack) the sky has another
+    // call in it.
+    while at < ticks(48.5) {
+        run_a_tick(&mut state);
+        at += 1;
+    }
+    assert_eq!(sounding(), 2, "the storm of birds keeps its own rhythm — drawn, never periodic, never one loop");
+}
+
+/// THE CALL GAPS ARE DRAWN — inside the user's numbers, from the run's own
+/// stream. Same law as the storm's gaps
+/// (`the_storm_draws_its_gaps_inside_the_numbers_and_the_same_ones_for_a_named_seed`):
+/// a `--seed` run is a measurement, so the flock's rhythm has to be the same
+/// rhythm twice; and it is a stream apart from `FlockDraw` on purpose, or
+/// every bird that ever called would shift which pass the sky streams next.
+#[test]
+fn the_flock_draws_its_call_gaps_inside_the_numbers_and_the_same_ones_for_a_named_seed() {
+    let props = Tunables::default();
+    assert_eq!(props.animal_call_gap_seconds, 20.0, "the user's floor, chosen as \"Sparingly\"");
+    assert_eq!(props.animal_call_gap_rand_seconds, 25.0, "…and 25 s of room above it");
+    assert_eq!(props.animal_call_voices, 2.0, "…with at most two copies of one call sounding at once");
+    let the_gaps = |seed: Option<u64>| {
+        let mut draw = crate::creatures::CallDraw::new(seed);
+        (0..30)
+            .map(|_| props.animal_call_gap_seconds + draw.unit() * props.animal_call_gap_rand_seconds)
+            .collect::<Vec<f32>>()
+    };
+    let first = the_gaps(Some(7));
+    assert!(first.iter().all(|gap| (20.0..=45.0).contains(gap)), "every gap is between the two numbers: {first:?}");
+    let mut sorted = first.clone();
+    sorted.sort_by(f32::total_cmp);
+    sorted.dedup();
+    assert!(sorted.len() >= 25, "drawn, not a metronome: 30 gaps held {} different values", sorted.len());
+    assert_ne!(first, the_gaps(Some(11)), "a different seed is a different flock");
+    assert_eq!(first, the_gaps(Some(7)), "the same seed is the same flock — a `--seed` run is a measurement");
+}
+
 /// Stand a lion at `across` in that level and ask the ending pass —
 /// with no animal, no balloon and no ending state anywhere near him,
 /// which is exactly the question: does the level end at its face?
@@ -1045,6 +1245,7 @@ fn asked_at_the_face(level: &LevelAssets, across: f32) -> (bool, f32) {
     // The storm this run's sky runs, at the shipped numbers. A test that wants
     // a bolt at a moment of its own draws the gap on its own properties.
     let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
     let mut state = FightState {
         props: &Tunables::default(),
         creatures: &mut creatures,
@@ -1067,6 +1268,7 @@ fn asked_at_the_face(level: &LevelAssets, across: f32) -> (bool, f32) {
         hidden: &mut hidden,
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
+        call_draw: &mut the_call_draw,
         crown_parts: &mut crown_parts,
         crown_won_at: &mut crown_won_at,
         phys_steps: 0,
@@ -1145,6 +1347,7 @@ fn ask_this_class_of_ground(
     // The storm this run's sky runs, at the shipped numbers. A test that wants
     // a bolt at a moment of its own draws the gap on its own properties.
     let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
     let mut state = FightState {
         props: &Tunables::default(),
         creatures: &mut creatures,
@@ -1167,6 +1370,7 @@ fn ask_this_class_of_ground(
         hidden: &mut hidden,
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
+        call_draw: &mut the_call_draw,
         crown_parts: &mut crown_parts,
         crown_won_at: &mut crown_won_at,
         phys_steps: 0,
@@ -1287,6 +1491,7 @@ fn only_the_painted_faces(level: &LevelAssets, lion: &mut Lion, walls: &[crate::
     // The storm this run's sky runs, at the shipped numbers. A test that wants
     // a bolt at a moment of its own draws the gap on its own properties.
     let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
     let mut state = FightState {
         props: &Tunables::default(),
         creatures: &mut creatures,
@@ -1309,6 +1514,7 @@ fn only_the_painted_faces(level: &LevelAssets, lion: &mut Lion, walls: &[crate::
         hidden: &mut hidden,
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
+        call_draw: &mut the_call_draw,
         crown_parts: &mut crown_parts,
         crown_won_at: &mut crown_won_at,
         phys_steps: 0,
@@ -1743,6 +1949,7 @@ fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
             // The storm this run's sky runs, at the shipped numbers. A test that wants
             // a bolt at a moment of its own draws the gap on its own properties.
             let mut the_storm = crate::level_build::Storm::new(Some(0));
+            let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
             let mut state = FightState {
                 props: &Tunables::default(),
                 creatures: &mut creatures,
@@ -1765,6 +1972,7 @@ fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
                 hidden: &mut hidden,
                 left_behind: &mut left_behind,
                 level_change_asked: &mut asked,
+                call_draw: &mut the_call_draw,
                 crown_parts: &mut crown_parts,
                 crown_won_at: &mut crown_won_at,
                 phys_steps: 0,
@@ -1855,6 +2063,7 @@ fn asked_about_them(
     // The storm this run's sky runs, at the shipped numbers. A test that wants
     // a bolt at a moment of its own draws the gap on its own properties.
     let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
     let mut state = FightState {
         props: &Tunables::default(),
         creatures,
@@ -1877,6 +2086,7 @@ fn asked_about_them(
         hidden: &mut hidden,
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
+        call_draw: &mut the_call_draw,
         crown_parts: &mut crown_parts,
         crown_won_at: &mut crown_won_at,
         phys_steps: 0,
@@ -1923,6 +2133,7 @@ fn asked_about_a_balloon(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<B
     // The storm this run's sky runs, at the shipped numbers. A test that wants
     // a bolt at a moment of its own draws the gap on its own properties.
     let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
     let mut state = FightState {
         props,
         creatures: &mut creatures,
@@ -1945,6 +2156,7 @@ fn asked_about_a_balloon(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<B
         hidden: &mut hidden,
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
+        call_draw: &mut the_call_draw,
         crown_parts: &mut crown_parts,
         crown_won_at: &mut crown_won_at,
         phys_steps: 0,
@@ -2327,6 +2539,7 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
             // The storm this run's sky runs, at the shipped numbers. A test that wants
             // a bolt at a moment of its own draws the gap on its own properties.
             let mut the_storm = crate::level_build::Storm::new(Some(0));
+            let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
             let mut state = FightState {
                 props: &Tunables::default(),
                 creatures: &mut creatures,
@@ -2349,6 +2562,7 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
                 hidden: &mut hidden,
                 left_behind: &mut left_behind,
                 level_change_asked: &mut asked,
+                call_draw: &mut the_call_draw,
                 crown_parts: &mut crown_parts,
                 crown_won_at: &mut crown_won_at,
                 phys_steps: 0,
@@ -2414,6 +2628,7 @@ fn asked_at_the_crown(level: &LevelAssets, at_across: i32, at_line: i32) -> (u32
     // The storm this run's sky runs, at the shipped numbers. A test that wants
     // a bolt at a moment of its own draws the gap on its own properties.
     let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
     let mut state = FightState {
         props: &props,
         creatures: &mut creatures,
@@ -2436,6 +2651,7 @@ fn asked_at_the_crown(level: &LevelAssets, at_across: i32, at_line: i32) -> (u32
         hidden: &mut hidden,
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
+        call_draw: &mut the_call_draw,
         crown_parts: &mut crown_parts,
         crown_won_at: &mut crown_won_at,
         phys_steps: 0,
@@ -2577,6 +2793,7 @@ fn crown_pass_asked(
     // The storm this run's sky runs, at the shipped numbers. A test that wants
     // a bolt at a moment of its own draws the gap on its own properties.
     let mut the_storm = crate::level_build::Storm::new(Some(0));
+    let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
     let mut state = FightState {
         props: &props,
         creatures,
@@ -2599,6 +2816,7 @@ fn crown_pass_asked(
         hidden: &mut hidden,
         left_behind: &mut left_behind,
         level_change_asked: &mut asked,
+        call_draw: &mut the_call_draw,
         crown_parts,
         crown_won_at,
         phys_steps: step,

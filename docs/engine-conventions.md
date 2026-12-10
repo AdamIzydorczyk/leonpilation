@@ -711,8 +711,12 @@ volcanoes is 191 asks for `bulgoty` and 199 for `wulkan2` ungated against 3 and
 That is not weather and not a flock, it is a wall of noise, so a word that is
 already sounding is not asked again; the same reasoning `stand`/`stand_index`
 already state for the level's running sounds, the difference being only that
-these records end. Pinned by `a_rows_word_is_one_voice_and_is_asked_again_once_-
-it_has_ended`, and by the last paragraph of
+these records end. **This is the law for a word said ABOUT A PLACED STATE** —
+the volcano, the thunder, the crown. An ANIMAL's own call is not that: it is
+below, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE. Pinned by
+`a_rows_word_is_one_voice_and_is_asked_again_once_it_has_ended` and by
+`a_placed_word_stays_one_voice_while_an_animals_call_answers_two`, and by the
+last paragraph of
 `the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder`.
 
 WHAT THIS LEAVES UNSAID, SAID OUTRIGHT — of RAN.01's twelve rows, seven are now
@@ -726,6 +730,71 @@ post and never thrown by this engine yet (roadmap Pass E); and `vulture.wav`
 (his circle is `[A_FLY_L] → [A_FLY_TR] → [A_FLY_R] → [A_FLY_TL]`, measured on
 the shipped leaf). `RUST_LOG=debug` names every row a run's own records reach
 (`Sound::play_row_word`), which is how that census is read.
+
+## AN ANIMAL'S OWN CALL IS ITS OWN VOICE, at its own drawn gaps
+
+(The user, 2026-12-10, of the flock of the same sky stage: "currently sounds of
+birds sounds like looped". Asked what should replace it, they chose individual
+birds calling, and named the density: "Sparingly" — each bird its own 20…45 s,
+at most two copies of one call at a time.)
+
+THE FILTER WAS BUILT FOR THE WRONG THING HERE. `play_row_word` answers a repeat
+by not starting the sample again; the mixer then let the one voice run out, and
+the next animal to reach the row started it again. Read as a law about a state
+that is right; read as a law about a flock it is a tape loop: RAN.01's
+`GPTAK_RA [A_RUN]` is a 2.45 s cycle of seven rows and row 1 asks the level's
+10.7 s `ptactwo.wav`, so with any bird at all in the picture some bird re-asked
+the call within at most 2.45 s of its ending, forever. Measured on the shipped
+`ran-01-sky` route (2026-12-10): the row was asked 92 times, the mix held one
+voice at a time, and the level's birdsong was one unbroken wall from the first
+flock's entry to the last — which is exactly what the word named.
+
+SINCE THIS WORD, AN ANIMAL IS AN INDIVIDUAL. The ASK is the record's and does
+not move: the row, the picture gate, and the debug census line that names every
+ask are the same as above. What changed is what an animal's ask DOES
+(`Sound::play_row_word_voice`, `Creature::{age_the_call_clock, ready_to_call,-
+called_now}`, drained in `combat::answer_the_animals_rows`):
+
+* the animal's OWN clock: a call draws its next gap between
+  `tunables.animal_call_gap_seconds` and that plus `tunables.animal_call_gap_rand_seconds`
+  (20 and 25, named in `config/game.ron` beside the flock's own numbers) from
+  `creatures::CallDraw` — the same seeded stream as every other chance in a
+  run, deliberately a stream apart from `FlockDraw`, because reading the gaps
+  out of the flock's stream would move every flock's passes and entry waits
+  whenever a bird happened to call. A new animal starts with its gap UP, so a
+  flock announces its arrival;
+* at most `animal_call_voices` copies of one call sounding at once (2) —
+  overlapping calls are the flock's texture, the single seamless wall is what
+  was refused;
+* an animal the cap refuses stays READY and asks again at its next row, so a
+  freed voice goes to whichever bird reaches its row first rather than to a
+  queue.
+
+Nothing in the shipped records says anything about silence, so the gaps are this
+engine's authored numbers at the user's words, cited the same way the storm's
+interval is (the paragraph above §THE LEVEL'S OWN LIGHTNING IS NOT THERE BETWEEN
+ITS FLASHES). The law covers EVERY animal's running-state word — the frogs,
+seagulls, cobra and crocodile named above call the same way — because one rule
+applied the same way in every case that meets it is the engine's, and this class
+of record is the same class in every bundle.
+
+MEASURED AFTER, same route and seed: the birds' row is asked 59 times by animals
+whose own clock is up, **4** of them start their own copy and **55** are refused
+at the cap — the mix holds at most two copies, and between them the sky is
+silent, which a loop could never do. The vulture's take-off word (`row 9`, a
+state's word asked as its state begins) is one animal's one call, unchanged in
+count. `RUST_LOG=debug` names both halves apart — "an animal starts its own copy
+of row N" and "the call of row N already sounds N times — this animal stays
+quiet" — which is how that census is read, and starts are what a `--seed` run
+measures; which copy the mixer was still hearing at a given instant never is.
+
+Pinned by `an_animals_call_is_its_own_voice_and_a_flock_is_not_one_loop` — three
+in-phase birds of the one record: two voices and one refusal in the same tick,
+eight seconds of asks with nothing new, the freed voice handed to the bird that
+was refused, and no bird of the flock calling again inside its own 20 s — and by
+`the_flock_draws_its_call_gaps_inside_the_numbers_and_the_same_ones_for_a_named_-
+seed`. The record itself is pinned inside the first of them: row 1 of
+`[A_RUN]` really does write `sample=1` on row 1.
 
 ## PAINTED SCENERY TAKES NOTHING, and one stage's danger is what its level puts in it
 

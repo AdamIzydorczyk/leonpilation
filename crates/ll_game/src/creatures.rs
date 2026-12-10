@@ -239,6 +239,26 @@ pub const FLOCK_RETURN_RAND_SECONDS: f32 = 4.0;
 /// picture that waits and one the level carries.
 pub const FLOCK_STREAM_SIZE: f32 = 5.0;
 
+/// The shortest wait between one animal's own calls, seconds (the next word
+/// about the same sky, 2026-12-10: "currently sounds of birds sounds like
+/// looped").
+/// The record gives the ask — row 1 of the flock's `[A_RUN]` names the bird
+/// call every 2.45 s cycle — and says nothing about silence, so with the
+/// one-voice filter one seamless 10.7 s call ran while any bird was in
+/// the picture: a loop. The gaps are the user's own numbers, chosen when
+/// the options were put ("Sparingly" — about every 20–45 s per bird): each
+/// animal draws its own wait between `ANIMAL_CALL_GAP_SECONDS` and that
+/// plus [`ANIMAL_CALL_GAP_RAND_SECONDS`], from its own stream
+/// ([`CallDraw`]). The law and the measurement are
+/// `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
+pub const ANIMAL_CALL_GAP_SECONDS: f32 = 20.0;
+
+/// How much wider than `ANIMAL_CALL_GAP_SECONDS` that wait may be drawn:
+/// 25 s of room, so one bird's calls land 20…45 s apart and the birds of a
+/// flock never come back into step with one another — which is what a loop
+/// is, and what the word refused.
+pub const ANIMAL_CALL_GAP_RAND_SECONDS: f32 = 25.0;
+
 /// The bird-free band a level's sky keeps clear at its top and bottom,
 /// px (2026-12-08, the twentieth word: "there should be some buffer on
 /// bottom and on top of level without birds 40px"). A pass may draw its
@@ -901,6 +921,13 @@ pub struct Creature {
     /// record writes it on, and taken once (`just_asked_row_word`). A
     /// different slot from `asked` for the reason stated there.
     row_word: Option<u32>,
+    /// Seconds until this animal may start its own call again — its own
+    /// countdown, aged on the simulation's clock and redrawn from
+    /// [`CallDraw`] when it calls (`called_now`, asked in
+    /// `combat::answer_the_animals_rows`). This is what stops a flock's call
+    /// reading as one bird looping a recording; the word and the numbers are
+    /// at [`ANIMAL_CALL_GAP_SECONDS`].
+    call_gap_left: f32,
     asked_state: u8,
     asked_done: bool,
     /// The `GEN …` words these same three states write on their rows, at
@@ -1255,6 +1282,9 @@ impl Creature {
             ask_death: reads.ask_death,
             asked: None,
             row_word: None,
+            // A bird that has just arrived may call at its first row: a flock
+            // announces itself. After that the gap is its own (`called_now`).
+            call_gap_left: 0.0,
             asked_state: u8::MAX,
             asked_done: false,
             words_attack: reads.words_attack,
@@ -2180,16 +2210,39 @@ impl Creature {
     }
 
     /// The word this animal's RUNNING state asks on one of its rows — the
-    /// flock's call, the level's bird rising — taken once by the fight pass,
-    /// which asks it through `Sound::play_row_word`. Kept apart from
-    /// [`Creature::just_asked`] on purpose: that slot is what an animal's
-    /// attack, hurt and death states say about an EVENT, and one event is one
-    /// voice; this slot is a word about a STATE of the level, which the level
-    /// places many times and which must not be stacked on itself
-    /// (`docs/engine-conventions.md`, §A STATE'S ROW WORD IS ASKED AT THE ROW
-    /// ITS RECORD NAMES IT).
+    /// flock's call, the level's bird rising — taken once by the fight pass.
+    /// Kept apart from [`Creature::just_asked`] on purpose: that slot is what
+    /// an animal's attack, hurt and death states say about an EVENT, and one
+    /// event is one voice; this slot is a word about a STATE the level places
+    /// many times. What to DO with the ask is the pass's law, and since the
+    /// word about this sky (2026-12-10) that law is not the placed-chain law:
+    /// a PLACED chain's word (volcano, thunder) stays one voice per sample,
+    /// while an ANIMAL'S call is its own voice at its own gaps
+    /// ([`Creature::ready_to_call`], [`Sound::play_row_word_voice`]) —
+    /// `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
     pub(crate) fn just_asked_row_word(&mut self) -> Option<u32> {
         self.row_word.take()
+    }
+
+    /// Ages this animal's call clock by one fixed step, run by the same pass
+    /// that drains its word. Off-picture animals age too: the bird that flies
+    /// in is ready, which is what makes a flock announce its arrival.
+    pub(crate) fn age_the_call_clock(&mut self, dt: f32) {
+        self.call_gap_left = (self.call_gap_left - dt).max(0.0);
+    }
+
+    /// Whether this animal may start its own call this moment: its gap is up.
+    pub(crate) fn ready_to_call(&self) -> bool {
+        self.call_gap_left <= 0.0
+    }
+
+    /// This animal's call started: its next gap is drawn between
+    /// [`ANIMAL_CALL_GAP_SECONDS`] and that plus [`ANIMAL_CALL_GAP_RAND_SECONDS`],
+    /// from the run's own [`CallDraw`] — the user's "Sparingly" (2026-12-10),
+    /// why the record's own ask says nothing about silence
+    /// ([`ANIMAL_CALL_GAP_SECONDS`]).
+    pub(crate) fn called_now(&mut self, props: &Tunables, draw: &mut CallDraw) {
+        self.call_gap_left = props.animal_call_gap_seconds + draw.unit() * props.animal_call_gap_rand_seconds;
     }
 
     /// One fixed physics tick, same cadence and terrain laws as the
@@ -3307,6 +3360,38 @@ impl FlockDraw {
 
     /// A number in [0,1), from the stream.
     fn unit(&mut self) -> f32 {
+        self.state ^= self.state << 13;
+        self.state ^= self.state >> 7;
+        self.state ^= self.state << 17;
+        ((self.state >> 40) as f32) / (1u64 << 24) as f32
+    }
+}
+
+/// When one animal may call its running state's word again is its own draw
+/// from this stream — the same xorshift64 as `FlockDraw` and `powerups::Draw`,
+/// seeded the same way, but kept a stream of its own on purpose: reading the
+/// call gaps out of `FlockDraw` would move every flock's passes and entry
+/// waits whenever a bird happened to call. `combat::answer_the_animals_rows`
+/// draws the gaps; the law and its numbers are
+/// `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
+#[derive(Clone, Debug)]
+pub(crate) struct CallDraw {
+    state: u64,
+}
+
+impl CallDraw {
+    pub(crate) fn new(seed: Option<u64>) -> Self {
+        Self {
+            state: seed.unwrap_or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0x9e37, |elapsed| elapsed.as_nanos() as u64)
+            }) | 1,
+        }
+    }
+
+    /// A number in [0,1), from the stream.
+    pub(crate) fn unit(&mut self) -> f32 {
         self.state ^= self.state << 13;
         self.state ^= self.state >> 7;
         self.state ^= self.state << 17;

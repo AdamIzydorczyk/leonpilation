@@ -10,6 +10,55 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the flock's call is individual birds, not a loop
+
+The next word about the same sky, and the shortest: "currently sounds of birds
+sounds like looped". The cause was measured before anything was changed, and it
+was this engine's law, not a bad sample: `GPTAK_RA [A_RUN]` is seven rows of
+350 ms — a 2.45 s cycle — whose row 1 writes `sample=1`, the level's 10.7 s
+`ptactwo.wav`. The previous word's one-voice filter (`Sound::play_row_word`,
+built to answer 52 lightnings asking one thunder) answers a repeat by not
+starting the sample again; with any bird in the picture, therefore, some bird
+re-asked the call within at most 2.45 s of its ending, forever, and the level's
+birdsong was one unbroken wall from a flock's entry to its last. The record
+writes the ASK and nothing about silence, so the shape of the silence is this
+engine's, and it was asked for rather than guessed: what should replace the
+loop — one bird at a time, a thin scatter, or individual birds calling over each
+other — and how often. The answer was individual birds, and the pace
+"Sparingly": each bird its own 20…45 s, at most two copies of one call at once.
+
+So an animal stopped being a placement in this one respect and became an
+individual: the ASK does not move (the row, the picture gate, the debug census
+lines are exactly as the last two words left them), and what the ask DOES
+changed — `Sound::play_row_word_voice` starts the animal's own voice when its
+own clock is up (`Creature::{age_the_call_clock, ready_to_call, called_now}`,
+gaps drawn from `creatures::CallDraw`, 20 + 25 s in `config/game.ron` beside the
+flock's own numbers), at most `animal_call_voices` = 2 copies of one call at a
+time, and an animal the cap refuses stays READY, so a freed voice goes to
+whichever bird reaches its row next rather than to a queue. `CallDraw` is a
+stream of its own on purpose: reading the gaps out of `FlockDraw` would move
+every flock's passes and entry waits whenever a bird happened to call, and those
+are the anchors the accept recipes stand on. The law and the measurement are in
+`docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE, and the
+flock's rhythm is stated next to the storm's in `docs/audio.md`.
+
+Measured on the same `ran-01-sky` route at `--seed 0` as the storm's numbers:
+the birds' row is asked by animals whose own clock is up **59** times, **4** of
+them start their own copy and **55** are refused at the cap — the mix holds at
+most two copies and, between them, says nothing, which is the half a loop could
+never pass. The take-off word (`row 9`, one stage bird) is one call, unchanged.
+Nothing else in the census moved (row 0 ×13, row 3 ×3, row 11 ×6) and the run
+has no warn line. Pinned by `an_animals_call_is_its_own_voice_and_a_flock_is_-
+not_one_loop` (three in-phase birds of the one record: two voices and one
+refusal in one tick, eight seconds of asks and nothing new, the freed voice
+handed to the refused bird, and no bird calling again inside its own 20 s),
+`the_flock_draws_its_call_gaps_inside_the_numbers_and_the_same_ones_for_a_-
+named_seed`, and `a_placed_word_stays_one_voice_while_an_animals_call_answers_-
+two` — the same word, both laws, in one mix. Whether four calls in the sky's
+whole 175 s is the right amount of birdsong, and whether it reads as birds rather
+than as a sparse recording, is the human half: `cargo run -q -p ll_game --
+--level ran-01`.
+
 ## 2026-12-10 — the storm: one bolt at a time, near the lion, and the sky lit with it
 
 The word was one sentence about the level the last three words were working on:

@@ -10,6 +10,9 @@
 {
     "air_accel": 812.5,
     "air_intent": 140,
+    "animal_call_gap_rand_seconds": 25,
+    "animal_call_gap_seconds": 20,
+    "animal_call_voices": 2,
     "apex_hang": 0.5,
     "apex_threshold": 196,
     "attack_cooldown": 0.8,

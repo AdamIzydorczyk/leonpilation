@@ -69,6 +69,15 @@ pub(crate) const MASTER: f32 = 0.55;
 /// may raise the mixer's own bound.
 pub(crate) const MAX_VOICES: usize = 12;
 
+/// How many copies of one CALL — an animal's own row-word — may sound at
+/// once (the next word about the same sky, 2026-12-10: the flock's call
+/// "sounds like looped"; asked what should replace it, the user chose
+/// individual birds, and named the density "Sparingly" — overlapping calls
+/// are the flock's texture, the seamless single wall is what was refused).
+/// The cap is on [`Sound::play_row_word_voice`] only: a PLACED chain's word
+/// keeps the one-voice law, and standing sounds their own.
+pub(crate) const ANIMAL_CALL_VOICES: f32 = 2.0;
+
 /// A standing sound is heard FULL within this many px of the water (or
 /// whatever made it), and not at all past this many. ENGINE LAW, and the
 /// most invented number in this engine: nothing in the shipped data — no
@@ -472,7 +481,11 @@ impl Sound {
     /// on the one voice, never a second one"); the difference is only that these
     /// records end. An EVENT ask — the lion's own states, a crown met, an
     /// animal hit — does not go through here and keeps its one voice per event,
-    /// because that is a thing that happened.
+    /// because that is a thing that happened. Neither does an ANIMAL's own
+    /// call: that is [`Sound::play_row_word_voice`], and
+    /// `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE
+    /// says why five birds are not one placed state.
+    /// The paragraph above is the law for a word said about a PLACED STATE.
     pub fn play_row_word(&self, index: u32) {
         // Named at debug: the census of a level's own list (2026-12-10) was read
         // from a run this way, and any future one is read the same way.
@@ -488,6 +501,39 @@ impl Sound {
             }
         }
         self.start(sample, false, 1.0, 0);
+    }
+
+    /// AN ANIMAL'S CALL IS ITS OWN VOICE (the next word about the same sky,
+    /// 2026-12-10: "currently sounds of birds sounds like looped"). The
+    /// one-voice filter
+    /// above fits a word said ABOUT A PLACED STATE — 52 lightnings are one
+    /// thunder — but an animal is an individual, and a flock of them calling
+    /// through that one filter was one seamless recording: the bird call is
+    /// 10.7 s, its row asks it every 2.45 s, and some bird always re-asked
+    /// the moment the sample ended. So this path starts the ask as its own
+    /// voice, up to `voices` copies of the sample sounding at once; WHEN each
+    /// animal asks is its own drawn gap (`Creature::called_now`). Answers
+    /// whether the voice started: an animal the cap refused stays ready and
+    /// asks again at its next row, which is what hands a freed voice to
+    /// another bird rather than queueing one. Named at debug for the same
+    /// reason as the ask above — the census of a level's call is read from
+    /// a run this way.
+    pub fn play_row_word_voice(&self, index: u32, voices: usize) -> bool {
+        let Some(sample) = self.by_index.get(&index) else {
+            log::debug!("sound: this level has no sample {index}");
+            return false;
+        };
+        if let Some(mixer) = &self.mixer {
+            let guard = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
+            let sounding = guard.voices.iter().filter(|voice| !voice.standing && voice.name == sample.name).count();
+            if sounding >= voices {
+                log::debug!("sound: the call of row {index} already sounds {sounding} times — this animal stays quiet");
+                return false;
+            }
+        }
+        log::debug!("sound: an animal starts its own copy of row {index} of its list");
+        self.start(sample, false, 1.0, 0);
+        true
     }
 
     /// The name a row of the level's list answers to — so what was
@@ -1333,6 +1379,19 @@ pub(crate) mod tests {
         })
     }
 
+    /// Plays the stage's one-shot voices out: the bank's samples are eight
+    /// frames, and `Mixer::fill` lets a played-out voice go on its next
+    /// block — two blocks is the end. A test that asks what happens when a
+    /// voice frees (an animal's call ending, the next one's turn) ends the
+    /// voices this way, with no sound card behind it.
+    pub(crate) fn play_out_voices(desk: &Sound) {
+        let Some(mixer) = &desk.mixer else { return };
+        let mut out = vec![0.0f32; 16];
+        let mut mixer = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
+        mixer.fill(&mut out);
+        mixer.fill(&mut out);
+    }
+
     /// The same bank with a mixer behind it, and with the list's own
     /// positions: a cooked level's `sample=N` addresses its list BY INDEX,
     /// so a stage that answers a word by index needs the same table the
@@ -1489,6 +1548,27 @@ pub(crate) mod tests {
         desk.play_index(0);
         let live = desk.mixer.as_ref().unwrap().lock().unwrap();
         assert_eq!(live.voices.iter().filter(|voice| voice.name == "grzmot.wav").count(), 3, "an event is an event");
+    }
+
+    /// THE SAME WORD, TWO LAWS: what a PLACED STATE says is one voice
+    /// (`play_row_word`, the pin above), and what an ANIMAL says is its own
+    /// voice — up to `ANIMAL_CALL_VOICES` copies of one call at once, which
+    /// is the texture of birds calling over each other and the bound against
+    /// a wall of them (the next word about the same sky, 2026-12-10: "currently sounds
+    /// of birds sounds like looped"). `play_row_word_voice` answers whether
+    /// it started, and a refused ask leaves the mix exactly as it was.
+    #[test]
+    fn a_placed_word_stays_one_voice_while_an_animals_call_answers_two() {
+        let desk = stage(&["ptactwo.wav"]);
+        for _ in 0..50 {
+            desk.play_row_word(0);
+        }
+        assert_eq!(sounding(&desk).len(), 1, "fifty asks for a placed state's word are one voice");
+        let flock = stage(&["ptactwo.wav"]);
+        assert!(flock.play_row_word_voice(0, 2), "a bird may start its own copy");
+        assert!(flock.play_row_word_voice(0, 2), "and another bird its own, over it");
+        assert!(!flock.play_row_word_voice(0, 2), "a third is refused — two copies of one call at most");
+        assert_eq!(sounding(&flock).len(), 2, "two birds' own copies, and the cap held");
     }
 
     /// The end of a level's playing is the end of everything its world
