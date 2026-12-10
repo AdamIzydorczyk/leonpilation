@@ -739,8 +739,10 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
         if let Some(row) = creature.just_asked() {
             sound.play_index(row);
         }
-        // …and the word a state of its own asks on a row that simply RUNS — the
-        // flock's call, the level's bird rising (`Creature::just_asked_row_word`,
+        // …and the animal's own CALL — the word its running state's rows name,
+        // asked at the second its own blow goes out, or at the row its record
+        // names when its record gives no blow to catch
+        // (`Creature::call_to_ask`, `Creature::just_asked_row_word`,
         // `creatures::fight::FightState::word`). A different slot on purpose: an
         // event is one thing that happened and gets one voice, while these are
         // words about a state the level places many times and repeats, and they
@@ -759,24 +761,27 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
         // EVENTS above are not gated: an animal biting, being hit or dying is
         // already a thing happening to the lion.
         creature.age_the_call_clock(PHYS_DT);
-        if let Some(row) = creature.just_asked_row_word()
+        if let Some(row) = creature.call_to_ask()
             && creature.stands_in_the_view(view.0, view.1)
         {
-            // AN ANIMAL'S CALL IS ITS OWN VOICE, at its own drawn gaps. The
-            // one-voice filter fits a word said ABOUT A PLACED STATE — 52
-            // lightnings are one thunder — but an animal is an individual, and
-            // run through that filter a flock was one seamless recording: the
-            // call is 10.7 s, its row asks every 2.45 s, and some bird
-            // re-asked the moment it ended, forever while a bird stood in the
-            // picture. The next word about this sky refused that (2026-12-10:
-            // "currently sounds of birds sounds like looped") and named the
-            // pace ("Sparingly" — each bird its own 20…45 s, at most two
-            // copies of a call at once). An animal the cap refuses stays
-            // ready and asks again at its next row — a freed voice goes to
-            // whichever bird reaches its row first, which is what keeps the
-            // hand-off from becoming a queue. The law, the numbers and the
-            // measurement: docs/engine-conventions.md, §AN ANIMAL'S OWN CALL
-            // IS ITS OWN VOICE.
+            // AN ANIMAL'S CALL IS ITS OWN VOICE, asked at the thing the
+            // animal is DOING. The one-voice filter fits a word said ABOUT A
+            // PLACED STATE — 52 lightnings are one thunder — but an animal is
+            // an individual, and run through that filter a flock was one
+            // seamless recording: the call is 10.7 s, `[A_RUN]` asks it every
+            // 2.45 s, and some bird re-asked the moment it ended, forever
+            // while a bird stood in the picture (2026-12-10: "currently
+            // sounds of birds sounds like looped"). Since the word after it,
+            // the ask is tied to the attack animation instead of to the flight
+            // cycle ("mayby better sync sounds with animation of attack") —
+            // `Creature::call_to_ask` asks it at the strike, where the art and
+            // the blow open together, the same ruling `ask_at_strike` gave an
+            // attack's own word in 2026-11-30. Each animal's own gap and the
+            // cap keep 44 attacks from becoming a wall; an animal the cap
+            // refuses stays ready and asks at its next blow, which is what
+            // keeps the hand-off from becoming a queue. The law, the numbers
+            // and the measurement: docs/engine-conventions.md, §AN ANIMAL'S
+            // OWN CALL IS ITS OWN VOICE.
             let voices = props.animal_call_voices.max(1.0) as usize;
             if creature.ready_to_call() && sound.play_row_word_voice(row, voices) {
                 creature.called_now(props, call_draw);

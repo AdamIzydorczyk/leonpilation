@@ -3214,6 +3214,14 @@ fn the_levels_own_bird_fights_the_fight_his_own_leaf_writes() {
 /// (`[A_FLY_L] → [A_FLY_TR] → [A_FLY_R] → [A_FLY_TL]`, measured on the shipped
 /// leaf 2026-12-10) — so `vulture.wav` is a row of this level's list that no
 /// state any run of it reaches, named here rather than worked around.
+///
+/// IT WALKS THE DRAIN THE GAME USES (`Creature::call_to_ask`), not the slot
+/// under it, because that is where the law about the flock's call (docs
+/// engine-conventions.md, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE) could have
+/// taken this word away: this bird has no call of his own, and a drain that
+/// asked only a call would leave his take-off silent. It did exactly that for
+/// one pass, the same day, and the run's own census caught it — `row 9` went
+/// from one start to none.
 #[test]
 fn the_levels_own_bird_asks_the_words_his_flight_rows_write() {
     let manifest = ran();
@@ -3227,7 +3235,13 @@ fn the_levels_own_bird_asks_the_words_his_flight_rows_write() {
     let mut bird =
         Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air)
             .expect("the bird is an actor");
-    let the_word = |bird: &mut Creature| bird.just_asked_row_word();
+    let the_word = |bird: &mut Creature| bird.call_to_ask();
+    // The DRAIN, not the slot: `combat::answer_the_animals_rows` asks an
+    // animal's words through `call_to_ask`, and this bird has no CALL — its
+    // running state names no sample — so a drain that returned early on that
+    // would swallow his take-off. (It did, for one pass, 2026-12-10.)
+    assert_eq!(bird.call_word, None, "no word of his run state, so no call of his own to move to a blow");
+    assert_eq!(bird.call_at, None, "…and no strike carrying one");
     let far = (18_000.0, 900.0);
     let steps = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as u64;
 
@@ -4781,4 +4795,114 @@ fn the_bird_the_record_carries_in_a_canvas_gets_its_bird_s_body() {
     let lines = feet.iter().map(|(_, line)| *line).collect::<Vec<_>>();
     let spread = lines.iter().fold(0.0f32, |wide, line| wide.max(line - lines[0]));
     assert!(spread < 60.0, "the flock shares its line, not a canvas of separation: {feet:?}");
+}
+
+/// THE FLOCK'S CALL IS READ FROM ITS OWN RECORD AND ASKED AT ITS OWN BITE (the
+/// user, 2026-12-10: "mayby better sync sounds with animation of attack").
+/// RAN.01's `GPTAK_RA` is the class: `[A_RUN]` row 1 asks row 1 of the level's
+/// list (`ptactwo.wav`) on a cycle of pure flight, and `[A_ATAK]` — 14 rows,
+/// its blow armed at `ATC_ON`, its `contact` set — writes no word at all. So
+/// the WORD stays the record's and the MOMENT moves to the blow: the second its
+/// own animation strikes, which is the same second its hit and its art open
+/// (`strike_rows`, `art_opens`), the ruling `ask_at_strike` already gave an
+/// attack's own word after the ear's report of 2026-11-30. What the record
+/// gives no strike to catch keeps asking at the row it wrote — the same fallback
+/// that law states. And an animal whose record DOES say what its bite sounds
+/// like — ZARIA.02's crocodile, `[A_ATAK]` row 30, one of only two in the
+/// shipped data — gets no call on top: one blow, one sound. The law and its
+/// measurement: `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN
+/// VOICE.
+#[test]
+fn the_flocks_call_is_read_from_its_record_and_asked_at_its_own_bite() {
+    let manifest = ran();
+    let object = manifest.objects.iter().find(|object| object.kind == "GPTAK_RA").expect("RAN.01 generates birds");
+    let index = manifest.objects.iter().position(|other| std::ptr::eq(other, object)).expect("the level placed it");
+    let run = object.anims.iter().position(|anim| anim.state == "A_RUN").expect("they fly");
+    let atk = object.anims.iter().position(|anim| anim.state == "A_ATAK").expect("they bite");
+    assert_eq!(
+        object.anims[run].sound.as_ref().map(|(sample, rows)| (*sample, rows.clone())),
+        Some((1, vec![1])),
+        "the call is the record's: row 1 of `[A_RUN]` names row 1 of the level's list"
+    );
+    assert_eq!(object.anims[atk].sound, None, "and its own attack names nothing");
+    let sheet = manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run].sheet).expect("its art is baked");
+    let rest = &sheet.frames[rest_frame(object)];
+    let air = object.bounds;
+    let mut bird =
+        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air)
+            .expect("the generator's bird is an actor");
+
+    // WHAT THE READ CARRIES. The call is the running state's own word, and the
+    // moment is the record's own strike — with the strike INSIDE the animation,
+    // which is the whole point: asked at the state's first row the sound would
+    // lead the blow, and that is the desync the ear refused.
+    assert_eq!(bird.call_word, Some(1), "the animal carries the word its record gives its flight state");
+    let at = bird.call_at.expect("its record arms a blow, so there is a strike to catch");
+    let (opens, closes) = strike_rows(&object.anims[atk]).expect("…and the record writes the rows that arm it");
+    let the_blow = anim_seconds(&object.anims[atk], 0.0);
+    assert!(
+        at >= opens,
+        "the call is asked no earlier than the row its blow opens on ({at} s into a {the_blow} s animation, its rows arm at {opens} s)"
+    );
+    assert!(
+        at <= closes && at < the_blow,
+        "…and inside the window its own record arms: the sound and the animation are one event, not a lead"
+    );
+    assert!(at > 0.0, "…and not on the state's first row, which is the desync the ear refused in 2026-11-30");
+
+    // THE SEQUENCE, on the clock its own attack runs.
+    let len = bird.attack_len;
+    bird.attacking = true;
+    bird.attack_timer = len;
+    assert_eq!(bird.call_to_ask(), None, "the wind-up asks nothing");
+    bird.attack_timer = len - at * 0.5;
+    assert_eq!(bird.call_to_ask(), None, "half-way to the blow, still nothing");
+    bird.attack_timer = len - at - PHYS_DT;
+    assert_eq!(bird.call_to_ask(), Some(1), "the blow goes out, and its bird's own call with it");
+    assert_eq!(bird.call_to_ask(), None, "asked once for that blow, never once a tick");
+    // A NEW BLOW, opened the way an animal opens one — through its own step at
+    // a body it can reach — asks again: the once-per-blow latch is cleared when
+    // the attack OPENS, not when the last one's clock runs out.
+    bird.attacking = false;
+    let height = manifest.level.world_size.height as f32;
+    let ground = Terrain::from_polylines(&manifest.ground.polylines, height);
+    for _ in 0..(6.0 / f64::from(PHYS_DT)).round() as u32 {
+        bird.step(PHYS_DT, &ground, (bird.centre + 40.0, bird.foot_line), LionStance::Standing, height);
+        if bird.attacking {
+            break;
+        }
+    }
+    assert!(bird.attacking, "the bird aims a new blow at a body standing in its reach");
+    assert_eq!(bird.call_to_ask(), None, "…and the new wind-up asks nothing");
+    bird.attack_timer = bird.attack_len - at - PHYS_DT;
+    assert_eq!(bird.call_to_ask(), Some(1), "…and its own strike asks its call again");
+    bird.attacking = false;
+    assert_eq!(bird.call_to_ask(), None, "and a bird that is not biting asks nothing, however long its rows run");
+
+    // THE ANIMAL WHOSE RECORD SAYS WHAT ITS BITE SOUNDS LIKE gets no call on
+    // top of its own word. ZARIA.02's crocodile is that record: `[A_ATAK]`
+    // names row 30 of its level's list and `[A_RUN]` names row 29.
+    let zaria02 = zaria02();
+    let croc = zaria02.objects.iter().find(|object| object.kind == "CROCODIL").expect("ZARIA.02 places its crocodile");
+    let croc_index = zaria02.objects.iter().position(|other| std::ptr::eq(other, croc)).expect("the level placed it");
+    let croc_atk = croc.anims.iter().position(|anim| anim.state == "A_ATAK").expect("it bites");
+    let croc_run = croc.anims.iter().position(|anim| anim.state == "A_RUN").expect("it walks");
+    assert_eq!(croc.anims[croc_atk].sound.as_ref().map(|(sample, _)| *sample), Some(30), "its bite names its own word");
+    assert_eq!(
+        croc.anims[croc_run].sound.as_ref().map(|(sample, _)| *sample),
+        Some(29),
+        "…and its flight state names its call"
+    );
+    let sheet = zaria02.sheets.iter().find(|sheet| sheet.name == croc.anims[croc_run].sheet).expect("its art is baked");
+    let rest = &sheet.frames[rest_frame(croc)];
+    let ground = None;
+    let croc =
+        Creature::from_placed(croc_index, croc, (rest.width as i32, rest.height as i32), Tunables::default(), ground)
+            .expect("the crocodile is an actor");
+    assert_eq!(
+        croc.ask_attack.map(|(sample, _)| sample),
+        Some(30),
+        "its bite is asked at its own strike, as that record writes it"
+    );
+    assert_eq!(croc.call_word, None, "…and nothing else is asked for that one blow");
 }

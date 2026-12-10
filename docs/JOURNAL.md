@@ -10,6 +10,68 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the flock's call is asked at the bite, not along the flight rows
+
+The word was eight words about the sound the entry below had just shipped:
+**"mayby better sync sounds with animation of attack"**. It asks for a thing this
+engine already has a law for — the attack sound belongs to the moment the attack
+animation attacks (`ask_at_strike`, from the ear's report of 2026-11-30) — and
+the census said the original's own authors thought the same way: across every
+staged bundle, exactly two animals write a word on their attack, kara-07's frog
+(list row 28) and ZARIA.02's crocodile (list row 30), and both are already
+asked at the strike. Every other animal that has a call at all — RAN.01's flock,
+ena-03's gull, kadmar-07's cobra, tunga2-12's gorilla — puts it on its
+**running** state and nothing on its bite. The user's instinct names the shape
+the records use; the flock's record simply never wrote it. RAN.01's `[A_ATAK]`
+is 14 rows with its blow armed on its `ATC_ON` row and its `contact` set, and no
+sound word at all.
+
+So an animal now carries its call and the moment of its blow: `call_word` is the
+level-list row its running state's rows name (the record's, unchanged), and
+`call_at` is the second its own blow goes out — the same second the hit and the
+art open on, the number `state_reads` already computes for the blow itself.
+`Creature::call_to_ask` asks the call there and nowhere else: silent through the
+wind-up, asked once per blow, asked again by a new blow; an animal whose record
+gives no strike to catch keeps asking at the row it wrote, which is
+`ask_at_strike`'s own fallback; and an animal whose attack writes a word of its
+own — the frog, the crocodile — gets no call on top of it, because one blow is
+one sound. The gap, the cap and the per-animal voice from the entry below are
+untouched. The record's ask sits on row 1 of `[A_RUN]`, a cycle of seven rows of
+nothing but flight; asking at the bite overrides that ask's MOMENT and that is
+cited in the code comment, the way the storm's interval is. The law and its
+measurement: `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN
+VOICE, and `docs/audio.md`, §THE CALL IS ASKED AT THE BITE, NOT ALONG THE FLIGHT
+ROWS.
+
+Measured on the same `ran-01-sky` route at `--seed 0`: the trigger is the level's
+own fights — **44 attacks**. Of the asks they send to the mix's door, **4** start
+a bird's own copy of the call and **14** are refused at the cap; the rest never
+reach it, because that bird drew its own 20…45 s or its body was out of the
+picture. **Every one of the four starts in the same second as the attack
+that asked it**, at the strike row and not at the wind-up. The count is the same
+four the previous word produced, which says plainly that the per-bird gap, not
+the trigger, is the floor: what changed is where the calls land — on a bite the
+player can see. One thing this pass took away by accident and put back: the first
+version of the drain asked the CALL and nothing else, so the level bird's
+take-off word (`[A_START_FLY]`, `vulstart.wav`) went from one start in the
+census to none. The law was always that a state's own word is asked at its own
+row; the drain now says so, and `the_levels_own_bird_asks_the_words_his_flight_-
+rows_write` walks the drain instead of the slot under it, which is the half that
+was broken. Nothing else moved: the placed chains ask rows 0, 11 and 3 exactly as
+before, and the run has no warn line. Pinned by
+`the_flocks_call_is_read_from_its_record_and_asked_at_its_own_bite` (the read
+itself, the sequence on the animal's own attack clock, and the crocodile getting
+its own word and nothing more) and by
+`a_flock_that_only_flies_is_silent_and_a_bird_that_bites_calls` on the shipped
+records: ten seconds in which the level's own call row stands for two whole rows
+of its cycle and the mix stays empty, then one voice at the bird's own attack
+art, a second bird's copy over it, a third refused and still ready, and the
+freed voice taken at the next strike. Whether four calls in the sky, each one at
+a bite, is the right amount of birdsong — and whether the birds that are shot
+down without ever biting being silent reads as a bird that did not call rather
+than as a missing sound — stays the human half: `cargo run -q -p ll_game --
+--level ran-01`.
+
 ## 2026-12-10 — the flock's call is individual birds, not a loop
 
 The next word about the same sky, and the shortest: "currently sounds of birds

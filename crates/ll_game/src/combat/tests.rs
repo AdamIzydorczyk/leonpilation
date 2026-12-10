@@ -1021,28 +1021,30 @@ fn the_storm_draws_its_gaps_inside_the_numbers_and_the_same_ones_for_a_named_see
     assert!((12.0..=18.0).contains(&spread), "and drawn, not alternating: the mean of 20 gaps was {spread} s");
 }
 
-/// AN ANIMAL'S CALL IS ITS OWN VOICE, AT ITS OWN DRAWN GAPS — and a flock is
-/// a set of individuals, never one seamless recording (the user, 2026-12-10,
-/// of RAN.01's flock: "currently sounds of birds sounds like looped"). The
-/// record gives the ASK and nothing else: row 1 of `GPTAK_RA`'s `[A_RUN]`
-/// names `ptactwo.wav` — 10.7 s of bird call — on a 2.45 s row cycle. The
-/// mixer's one-voice filter, built against 52 lightnings thundering at once,
-/// answered that ask by re-starting the call the instant it ended, forever,
-/// which is exactly the loop the word refused. Since the word: each bird's
-/// ask starts its own voice when its own gap (20…45 s, the user's
-/// "Sparingly") is up, at most two copies of one call sound at once, and a
-/// bird the cap refused stays READY — so a freed voice goes to whichever bird
-/// reaches its row first, which is not a queue. The law, the numbers and the
+/// A FLOCK THAT ONLY FLIES IS SILENT, AND A BIRD THAT BITES CALLS — the call
+/// is asked at the attack animation, not along the flight rows (the user,
+/// 2026-12-10: "mayby better sync sounds with animation of attack"). RAN.01's
+/// `GPTAK_RA` writes its call on row 1 of `[A_RUN]` — a 2.45 s cycle of
+/// nothing but flight, with no event in it to hear — and gives its `[A_ATAK]`
+/// **no word at all**: 14 rows, its blow armed, its `contact` set, silent.
+/// Asked along the flight rows that call is a bed the level never asked for;
+/// asked at the bite it is the sound of the thing the bird is doing. The exact
+/// second and the once-per-blow are pinned in `creatures`, where the state's
+/// own clock is visible; this is the seam pin — the record's row comes round
+/// and the mix stays empty, and the first sound of the level's bird call is at
+/// the bird's own blow, with its own attack art on screen. The law and its
 /// measurement: `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS
 /// OWN VOICE.
-// A route, not a unit: the pin walks the flock's whole first minute of sky,
-// and the same kind of test carries the same allowance in this file
-// (`a_cloud_the_balloon_meets_is_paint_and_takes_nothing`).
+// A route through the level's own record — its flight rows, its bite, and three
+// birds of the one placement; the same kind of test carries the same allowance
+// in this file (`a_cloud_the_balloon_meets_is_paint_and_takes_nothing`).
 #[allow(clippy::too_many_lines)]
 #[test]
-fn an_animals_call_is_its_own_voice_and_a_flock_is_not_one_loop() {
+fn a_flock_that_only_flies_is_silent_and_a_bird_that_bites_calls() {
     let level = records_only("ran-01");
     let manifest = &level.manifest;
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
     let (object_index, member) = manifest
         .objects
         .iter()
@@ -1050,16 +1052,18 @@ fn an_animals_call_is_its_own_voice_and_a_flock_is_not_one_loop() {
         .find(|(_, object)| object.kind == "GPTAK_RA")
         .expect("RAN.01 generates birds");
     let run = member.anims.iter().position(|anim| anim.state == "A_RUN").expect("and they fly");
+    let atk = member.anims.iter().position(|anim| anim.state == "A_ATAK").expect("and they bite");
     assert_eq!(
         member.anims[run].sound.as_ref().map(|(sample, rows)| (*sample, rows.clone())),
         Some((1, vec![1])),
         "the record: row 1 of `[A_RUN]` asks row 1 of the level's list, `ptactwo.wav`"
     );
+    assert_eq!(member.anims[atk].sound, None, "…and its own attack writes no word of its own");
     let sheet =
         manifest.sheets.iter().find(|s| s.name == member.anims[run].sheet).expect("their flight sheet is baked");
     let rest = &sheet.frames[creatures::rest_frame(member)];
     let object = &manifest.objects[object_index];
-    let a_bird = || {
+    let mut creatures = vec![
         Creature::from_placed(
             object_index,
             member,
@@ -1067,13 +1071,11 @@ fn an_animals_call_is_its_own_voice_and_a_flock_is_not_one_loop() {
             Tunables::default(),
             member.bounds,
         )
-        .expect("the generator's bird is an actor")
-    };
-    // Three birds of the one placement, so the ask-clocks start in phase —
-    // exactly how the level writes its flock ("at no offset between them").
-    let mut creatures = vec![a_bird(), a_bird(), a_bird()];
-    let centre = creatures[0].centre;
-    let (view_left, view_right) = (centre - 320.0, centre + 320.0);
+        .expect("the generator's bird is an actor"),
+    ];
+    let where_it_stands = creatures[0].centre;
+    let its_foot = creatures[0].foot_line;
+    let (view_left, view_right) = (where_it_stands - 320.0, where_it_stands + 320.0);
 
     // The stage carries the level's own positions: row 0 is its thunder and
     // row 1 its birds, and the record addresses them by those numbers.
@@ -1128,67 +1130,120 @@ fn an_animals_call_is_its_own_voice_and_a_flock_is_not_one_loop() {
     };
     let ticks = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as usize;
     let sounding = || sound::tests::sounding(&desk).len();
-    let run_a_tick = |state: &mut FightState| {
+    let run_one_tick = |state: &mut FightState, lion: (f32, f32)| {
         for bird in state.creatures.iter_mut() {
             bird.advance_playback(object, PHYS_DT);
+            bird.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_height);
         }
         answer_the_animals_rows(state);
     };
 
-    // FIRST ROW, THREE VOICES IN ONE TICK: the birds are in phase, all reach
-    // row 1 together, and a new bird's gap is up — a flock announces itself.
-    let mut at = 0usize;
-    while sounding() == 0 && at < ticks(3.0) {
-        run_a_tick(&mut state);
-        at += 1;
+    // TEN SECONDS OF SKY, NO LION IN REACH. The record's flight cycle is 2.45 s
+    // long, so these are four cycles of the row its call is written on — the
+    // very asks that used to start the loop. The pin first proves that row really
+    // was the picture here, then asks for a sound: nothing may sound, because the
+    // bird is only flying.
+    let call_row_frame = member.anims[run].timeline[1].0;
+    let one_row_of_it = (f64::from(member.anims[run].timeline[1].1) / 1000.0 / f64::from(PHYS_DT)).ceil() as usize;
+    let mut passes_of_the_call_row = 0;
+    let lion = (where_it_stands - 3000.0, its_foot);
+    for _ in 0..ticks(10.0) {
+        if state.creatures[0].current_frame(object).1 == call_row_frame {
+            passes_of_the_call_row += 1;
+        }
+        run_one_tick(&mut state, lion);
     }
-    assert_eq!(sounding(), 2, "two birds' own copies start; the third is refused: two at most");
-    assert!(!state.creatures[0].ready_to_call(), "the bird that called draws its 20…45 s gap");
-    assert!(!state.creatures[1].ready_to_call(), "…and so does the second");
-    assert!(state.creatures[2].ready_to_call(), "the bird the cap refused stays ready, it is not queued");
+    assert!(
+        passes_of_the_call_row >= 2 * one_row_of_it,
+        "the call row of the record's `[A_RUN]` was the picture for {passes_of_the_call_row} ticks, a whole row of its own is {one_row_of_it}"
+    );
+    assert_eq!(state.creatures[0].active_anim(), run, "and the bird only ever flew");
+    assert_eq!(sounding(), 0, "ten seconds of the record's own call row and not one voice — flight is not an event");
 
-    // THE GAP HOLDS: for eight more seconds the row keeps asking — the call
-    // adds nothing, and the refused bird changes nothing while both stand are
-    // up. This is the half a loop could never pass: silence is allowed.
-    while at < ticks(11.0) {
-        run_a_tick(&mut state);
-        at += 1;
-    }
-    assert_eq!(sounding(), 2, "eight seconds of asks and not one new voice");
-
-    // A VOICE COMES FREE: play both out and let the clock run — the freed
-    // voice goes to the bird that has been ready (the one the cap refused),
-    // at the next row its own clock reaches, and not to anything else.
-    sound::tests::play_out_voices(&desk);
-    assert_eq!(sounding(), 0, "the mixer has let both go");
-    let mut handed_off_at = None;
-    while sounding() == 0 && at < ticks(14.0) {
-        run_a_tick(&mut state);
-        at += 1;
-        if sounding() == 1 {
-            handed_off_at = Some(at);
+    // THE BITE. The lion stands where the bird's own `attack_dist=` reaches —
+    // recomputed as the bird travels, since a bird of this record flies — and
+    // the bird opens its `A_ATAK`: the art its own level armed its blow on.
+    // The call may not start before that, and must start while it is drawn.
+    let mut opened_at = None;
+    let mut called_at = None;
+    for step in 0..ticks(5.0) {
+        let here = (state.creatures[0].centre + 40.0, state.creatures[0].foot_line);
+        run_one_tick(&mut state, here);
+        if opened_at.is_none() && state.creatures[0].active_anim() == atk {
+            opened_at = Some(step);
+        }
+        if sounding() > 0 {
+            called_at = Some(step);
+            break;
         }
     }
-    assert!(handed_off_at.is_some(), "within a row cycle of the voice freeing, the ready bird's own call starts");
-    assert!(!state.creatures[2].ready_to_call(), "and it was the third bird: its own gap is now drawn too");
+    let opened_at = opened_at.expect("the bird aims its own attack at a body that stands in its reach");
+    let called_at = called_at.expect("the bird's own call starts at its own attack");
+    assert!(
+        called_at > opened_at,
+        "…and not on the attack's first row: the wind-up stays silent ({called_at} > {opened_at})"
+    );
+    assert_eq!(sounding(), 1, "one voice, the bird's own");
+    assert_eq!(
+        state.creatures[0].active_anim(),
+        atk,
+        "its attack art is on screen as the call starts — the sound and the animation are one event"
+    );
+    assert!(!state.creatures[0].ready_to_call(), "and that bird draws its own 20…45 s before it calls again");
 
-    // THE GAP IS THE GAP: no bird of this flock may call again until at
-    // least 20 s after its own last call — no bird called after the hand-off
-    // (t≈11 s) or before t≈20.4 s, so through t = 20 s the silence holds.
-    while at < ticks(20.0) {
-        run_a_tick(&mut state);
-        at += 1;
+    // TWO COPIES AND A REFUSAL. Two more birds of the same placement come into
+    // the sky — the level places its flock from one record, at no offset — and
+    // each is led to its own bite. The second bird's copy starts over the
+    // first; the third is refused: two copies of one call at a time, the
+    // density the user named ("Sparingly", 2026-12-10). The refused bird is not
+    // queued — it stays READY for its next blow.
+    let a_bird = || {
+        Creature::from_placed(
+            object_index,
+            member,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            member.bounds,
+        )
+        .expect("the generator's bird is an actor")
+    };
+    state.creatures.push(a_bird());
+    state.creatures.push(a_bird());
+    let lead_to_its_bite = |state: &mut FightState, which: usize, for_ticks: usize| {
+        for _ in 0..for_ticks {
+            let here = (state.creatures[which].centre + 40.0, state.creatures[which].foot_line);
+            run_one_tick(state, here);
+        }
+    };
+    for _ in 0..ticks(6.0) {
+        if sounding() == 2 {
+            break;
+        }
+        lead_to_its_bite(&mut state, 1, 1);
     }
-    assert_eq!(sounding(), 1, "nineteen seconds of asks and not one new voice — a loop would have been ten");
+    assert_eq!(sounding(), 2, "a second bird starts its own copy over the first — two at a time, no more");
+    lead_to_its_bite(&mut state, 2, ticks(6.0));
+    assert_eq!(sounding(), 2, "a third bird reaches its own strike and is refused");
+    assert!(
+        state.creatures[2].ready_to_call(),
+        "…and nothing is queued: the refused bird stays ready for its next blow"
+    );
 
-    // AND THE GAP IS ONLY A GAP: every bird is drawn inside 20…45 s, so by
-    // t = 48.5 s (45 s of gap plus a row cycle of slack) the sky has another
-    // call in it.
-    while at < ticks(48.5) {
-        run_a_tick(&mut state);
-        at += 1;
+    // THE FREED VOICE GOES TO THE BIRD THAT WAS READY — at its next bite. The
+    // two copies play out, and of the three birds only the refused one may
+    // call: the other two drew their own 20…45 s.
+    sound::tests::play_out_voices(&desk);
+    assert_eq!(sounding(), 0, "both copies have played out");
+    let mut handed_off = false;
+    for _ in 0..ticks(12.0) {
+        lead_to_its_bite(&mut state, 2, 1);
+        if sounding() == 1 {
+            handed_off = true;
+            break;
+        }
     }
-    assert_eq!(sounding(), 2, "the storm of birds keeps its own rhythm — drawn, never periodic, never one loop");
+    assert!(handed_off, "the next bird to reach its own strike takes the freed voice");
+    assert!(!state.creatures[2].ready_to_call(), "and it was the refused bird: its own gap is drawn from now");
 }
 
 /// THE CALL GAPS ARE DRAWN — inside the user's numbers, from the run's own

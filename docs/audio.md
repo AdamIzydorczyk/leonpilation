@@ -341,8 +341,9 @@ is ONE VOICE, not one voice per placement (`Sound::play_row_word` beside the
 one-voice-per-event `Sound::play_index` — 52 lightnings placed at no offset
 from one another are one thunder, not fifty-two), and it is asked only in
 the picture that holds the thing running it. An ANIMAL's call is the excep-
-tion to the first of those two (`Sound::play_row_word_voice`, two paragraphs
-below). The law, its measured numbers
+tion to the first of those two (`Sound::play_row_word_voice`, asked by the law
+at §THE CALL IS ASKED AT THE BITE, NOT ALONG THE FLIGHT ROWS below). The law,
+its measured numbers
 and the rows it still leaves unsaid are in `docs/engine-conventions.md`,
 §A STATE'S ROW WORD IS ASKED AT THE ROW ITS RECORD NAMES IT; the census of
 a level's whole list is read from a run's own log at `RUST_LOG=debug`, which
@@ -375,13 +376,31 @@ voice (`Sound::play_row_word_voice`) when its OWN drawn gap is up
 (`creatures::CallDraw`, `tunables.animal_call_gap_seconds` = 20 plus
 `tunables.animal_call_gap_rand_seconds` = 25 in `config/game.ron`), up to
 `animal_call_voices` = 2 copies of one call at a time, and an animal the cap
-refuses stays ready rather
-than queued. The ASK is untouched — the row, the picture gate, the census lines —
-so the row-word census above still holds; what the mix hears is different: on the
-measured route the birds' row is asked 59 times by animals whose clock is up, 4
-of them start their own copy, 55 are refused, and between those the sky is
-silent. A new animal's gap starts UP, so a flock announces its arrival. The law,
-why the gaps are drawn from a stream of their own, and the measurement are in
+refuses stays ready rather than queued. A new animal's gap starts UP, so a flock
+announces its arrival.
+
+THE CALL IS ASKED AT THE BITE, NOT ALONG THE FLIGHT ROWS (the word after that,
+same day again: "mayby better sync sounds with animation of attack"). That
+flight cycle is seven rows of nothing but flying, and the same record's
+`[A_ATAK]` — 14 rows, blow armed on its `ATC_ON` row, `contact` set — writes no
+word at all; the two animals in the shipped data whose authors DID want a bite to
+sound like something (kara-07's frog names its level's list row 28, ZARIA.02's
+crocodile row 30) put it there, and `ask_at_strike` already asks those at the
+strike since the ear's
+ruling of 2026-11-30 that a sound leading an animation reads as a desync. So an
+animal's call is asked at the second its own blow goes out
+(`Creature::call_to_ask`) — the WORD still the record's, the level-list row its
+running state names, and the moment the same one the hit and the art open on. An
+animal with no strike in its record asks at the row it wrote, exactly as
+`ask_at_strike` falls back; an animal whose attack writes its own word gets no
+call on top. Every other word an animal's states write keeps its own row
+moment, and an animal with no call of his own still asks his states' words — the
+first pass of this drained the call only and swallowed RAN.01's own bird's
+take-off, which the run's own census caught (`row 9`: one start, then none). On
+the measured route the trigger is the level's own fights: 44 attacks, **4**
+starting a bird's own copy and **14** refused at the cap — and every one of those
+four starts in the same second as the attack that asked it. The law, why the gaps
+are drawn from a stream of their own, and the measurement are in
 `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
 
 ### The Walkman law — the sit, the radio, and where a loop ends

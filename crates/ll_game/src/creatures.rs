@@ -928,6 +928,18 @@ pub struct Creature {
     /// reading as one bird looping a recording; the word and the numbers are
     /// at [`ANIMAL_CALL_GAP_SECONDS`].
     call_gap_left: f32,
+    /// The word this animal's own record gives its RUNNING state — its call
+    /// (`state_reads`). None for an animal whose attack writes a word of its
+    /// own, and for one whose running state writes none.
+    call_word: Option<u32>,
+    /// The second in its own attack at which the call is asked — the moment
+    /// its blow and its art open together. None when its record gives no
+    /// strike to catch it, which is the case [`Creature::call_to_ask`] asks
+    /// the call at the authored row for, exactly as [`ask_at_strike`] does.
+    call_at: Option<f32>,
+    /// Whether this attack has already had its call. Cleared when a new
+    /// attack opens, so one blow is one call at most.
+    call_asked_this_attack: bool,
     asked_state: u8,
     asked_done: bool,
     /// The `GEN …` words these same three states write on their rows, at
@@ -1003,6 +1015,13 @@ pub struct Creature {
 struct StateReads {
     attack_len: f32,
     strike_at: Option<(f32, f32)>,
+    /// THE CALL and the second it is asked at: the word this record gives the
+    /// animal's RUNNING state, and the moment its own blow goes out. Read
+    /// here, once, on the same rows the body is built on; the law is
+    /// [`Creature::call_to_ask`] and
+    /// `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
+    call_word: Option<u32>,
+    call_at: Option<f32>,
     ask_attack: Option<(u32, f32)>,
     ask_hurt: Option<(u32, f32)>,
     ask_death: Option<(u32, f32)>,
@@ -1014,11 +1033,43 @@ struct StateReads {
     dead_len: f32,
 }
 
+/// THE CALL THIS ANIMAL CARRIES, AND THE SECOND IT ASKS IT — the one reading of
+/// that rule, next to the rest of the state reads so the two cannot disagree.
+///
+/// The WORD is the record's and nothing here changes it: the row of the level's
+/// list that the animal's RUNNING state names (RAN.01's flock:
+/// `GPTAK_RA [A_RUN] sample=1`, `ptactwo.wav`). The MOMENT moves, at the user's
+/// word (2026-12-10: "mayby better sync sounds with animation of attack"): it is
+/// the second the animal's own blow goes out — `strike_at`, the same second the
+/// art and the hit open on — because that cycle of seven rows is nothing but
+/// flight and has no event in it to hear, while this same record's `[A_ATAK]`
+/// writes **no word at all**. An animal whose attack DOES write a word of its own
+/// — kara-07's frog (its level's list row 28), ZARIA.02's crocodile (list row
+/// 30), the only two in the shipped data — carries no call: its bite already
+/// speaks, and asking both would be two sounds for one blow. With no strike to
+/// catch it, `call_at` is None and [`Creature::call_to_ask`] asks at the authored
+/// row instead, which is [`ask_at_strike`]'s own fallback. The record that is
+/// overridden — an ask written on row 1 of `[A_RUN]` — is named here and at the
+/// place it is overridden, never quietly dropped.
+fn the_call_it_carries(
+    object: &PlacedObject,
+    run_anim: usize,
+    attack_anim: Option<usize>,
+    strike_at: Option<f32>,
+) -> (Option<u32>, Option<f32>) {
+    if attack_anim.is_some_and(|anim_index| object.anims[anim_index].sound.is_some()) {
+        return (None, None);
+    }
+    (ask_at(Some(&object.anims[run_anim])).map(|(row, _)| row), strike_at)
+}
+
 /// The reads above, taken off the record's own three states. A state the
 /// record does not write reads as nothing — the fallback length only
-/// where the engine has always used one.
+/// where the engine has always used one. `run_anim` is the state the animal
+/// wears while it travels, which is the state that carries its call.
 fn state_reads(
     object: &PlacedObject,
+    run_anim: usize,
     attack_anim: Option<usize>,
     hurt: Option<usize>,
     death: Option<usize>,
@@ -1029,12 +1080,16 @@ fn state_reads(
             anim_seconds(&object.anims[anim_index], props.fallback_state_seconds)
         })
     };
+    let strike_at = attack_anim.and_then(|anim_index| {
+        strike_rows(&object.anims[anim_index])
+            .map(|(from, to)| (art_opens(&object.anims[anim_index]).unwrap_or(from).max(from), to))
+    });
+    let (call_word, call_at) = the_call_it_carries(object, run_anim, attack_anim, strike_at.map(|(from, _)| from));
     StateReads {
         attack_len: seconds(attack_anim),
-        strike_at: attack_anim.and_then(|anim_index| {
-            strike_rows(&object.anims[anim_index])
-                .map(|(from, to)| (art_opens(&object.anims[anim_index]).unwrap_or(from).max(from), to))
-        }),
+        strike_at,
+        call_word,
+        call_at,
         // What its own states say they sound like, at the second in the
         // state their own row asks — the ATTACK caught up to its own
         // strike (`ask_at_strike`), the reactions as written.
@@ -1109,7 +1164,7 @@ impl Creature {
         // write. One reading of one set of rows, taken beside the body it
         // builds (`state_reads`; the reads stay in one place so no two of
         // them can be read on different clocks).
-        let reads = state_reads(object, atk_anim, hit_base, dead_anim, &props);
+        let reads = state_reads(object, run_anim, atk_anim, hit_base, dead_anim, &props);
         let mut scope_across = object.scope.first().copied().unwrap_or(0) as f32;
         let mut scope_down = object.scope.get(1).map_or(scope_across, |value| *value as f32);
         // The rhinoceros is the one animal whose authored notice box is
@@ -1285,6 +1340,9 @@ impl Creature {
             // A bird that has just arrived may call at its first row: a flock
             // announces itself. After that the gap is its own (`called_now`).
             call_gap_left: 0.0,
+            call_word: reads.call_word,
+            call_at: reads.call_at,
+            call_asked_this_attack: false,
             asked_state: u8::MAX,
             asked_done: false,
             words_attack: reads.words_attack,
@@ -2129,7 +2187,8 @@ impl Creature {
         if self.stage_pictures_himself(object) {
             return;
         }
-        let anim = &object.anims[self.active_anim()];
+        let anim_i = self.active_anim();
+        let anim = &object.anims[anim_i];
         let feed = if anim.by_x {
             std::mem::take(&mut self.moved) / 1000.0
         } else {
@@ -2163,8 +2222,19 @@ impl Creature {
         // lands in `row_word` and not in the event slot `asked`, and is drained
         // once per tick by `combat::answer_the_animals_rows` into
         // `Sound::play_row_word`; why the two slots are separate is stated at
-        // [`Creature::just_asked_row_word`].
-        if self.entry != before
+        // [`Creature::just_asked_row_word`]. ONE MOVEMENT, the second word about
+        // this sky (2026-12-10: "mayby better sync sounds with animation of
+        // attack"): when the word this row asks IS this animal's call and its
+        // record arms a blow, the row does not ask it — `Creature::call_to_ask`
+        // asks that one word at the strike instead, where the art and the blow
+        // open together. The record asked it on a row of `[A_RUN]`, and the row
+        // is named at the place that overrides it, `state_reads`. Every other
+        // state's word — RAN.01's own bird asks his take-off on
+        // `[A_START_FLY]` and his `[A_FLY_R1]` word on its own rows — keeps
+        // asking at its own row, where it is written.
+        let its_call_rides_its_blow = self.call_at.is_some() && self.call_word.is_some() && anim_i == self.run_anim;
+        if !its_call_rides_its_blow
+            && self.entry != before
             && self.owned_state_running() == u8::MAX
             && let Some(sample) = rows::the_sample_this_row_asks(anim, self.entry)
         {
@@ -2209,8 +2279,12 @@ impl Creature {
         (anim_i, frame, authored_mirror)
     }
 
-    /// The word this animal's RUNNING state asks on one of its rows — the
-    /// flock's call, the level's bird rising — taken once by the fight pass.
+    /// The word this animal's current state asks on one of its rows — the
+    /// level's bird rising, a take-off — taken once by the fight pass. An
+    /// animal's CALL usually does NOT come this way: its word is asked at its
+    /// own blow (`call_to_ask`), and the row that wrote it is held back
+    /// (`advance_playback`); a record with no strike to catch asks it here,
+    /// which is that law's own fallback.
     /// Kept apart from [`Creature::just_asked`] on purpose: that slot is what
     /// an animal's attack, hurt and death states say about an EVENT, and one
     /// event is one voice; this slot is a word about a STATE the level places
@@ -2234,6 +2308,38 @@ impl Creature {
     /// Whether this animal may start its own call this moment: its gap is up.
     pub(crate) fn ready_to_call(&self) -> bool {
         self.call_gap_left <= 0.0
+    }
+
+    /// THE CALL THIS ANIMAL IS ASKING NOW, if it is asking one: at the second
+    /// in its own attack when the blow goes out — the same second the art and
+    /// the hit open (`strike_rows`) — never at the wind-up. The user asked for
+    /// this plainly (2026-12-10: "mayby better sync sounds with animation of
+    /// attack"), and it is the ruling this engine already applies to an
+    /// attack's own word: `ask_at_strike`, from the ear's report of 2026-11-30
+    /// that a sound leading the animation reads as a desync. RAN.01's flock is
+    /// the class this reaches: `[A_ATAK]` writes no word of its own — 14 rows,
+    /// its blow armed, its `contact` set, and silent — while `[A_RUN]` row 1
+    /// asks the level's bird call on a cycle that has no action in it at all.
+    /// The record's ask is cited here, not dropped: the WORD and the level's
+    /// list row stay the record's, only the moment moves to the thing the
+    /// animal is doing. An animal the record gives no strike to catch asks at
+    /// the row its record names, which is `ask_at_strike`'s own fallback; and
+    /// one blow asks its call at most once. A word another of its states asks
+    /// on its own rows — a take-off, a fly-around — is not its call and keeps
+    /// its own moment (`state_reads`, `advance_playback`).
+    pub(crate) fn call_to_ask(&mut self) -> Option<u32> {
+        let at_its_blow = match (self.call_word, self.call_at) {
+            (Some(word), Some(at))
+                if self.attacking && !self.call_asked_this_attack && self.elapsed_in_state(0) >= at =>
+            {
+                self.call_asked_this_attack = true;
+                Some(word)
+            }
+            // No call of its own, or no strike to catch it: the row clock the
+            // record wrote IS the moment, exactly as `ask_at_strike` falls back.
+            _ => None,
+        };
+        at_its_blow.or_else(|| self.just_asked_row_word())
     }
 
     /// This animal's call started: its next gap is drawn between
@@ -2467,6 +2573,9 @@ impl Creature {
             // is standing next to bites him, it does not throw at him.
             let (from, to) = self.strike_bounds();
             self.attacking = true;
+            // A new attack may ask its call once — at its own strike, which
+            // this second opens fresh ([`Creature::call_to_ask`]).
+            self.call_asked_this_attack = false;
             // A new attack is a new blow asked: whatever the last one
             // did to the lion is spent with it, and this gesture's
             // budget starts open because its count is new (see
