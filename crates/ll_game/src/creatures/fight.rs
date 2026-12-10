@@ -14,10 +14,10 @@
 //! runs are the same rows the animal's picture draws, and the animal's
 //! own fields are what it runs them from.
 
-use super::{Creature, Facing, anim_seconds};
+use super::{Creature, Facing, Phase, anim_seconds};
 use crate::combat::boxes_hit;
 use crate::lion::{BODY_HALF, BODY_TOP};
-use ll_cook::manifest::ObjectAnim;
+use ll_cook::manifest::{ObjectAnim, PlacedObject};
 use std::collections::BTreeMap;
 
 /// How long a scripted boss fight runs before the engine raises the
@@ -152,6 +152,306 @@ pub(super) struct FightScript {
     /// caps (the same reading of `F`/`T`/`G` a ride's states get), and
     /// its transitions by word — `K_GEN1`, `K_GEN2`, `AC_BREAK_NEXT`.
     pub(super) states: BTreeMap<usize, FightState>,
+    /// The stage's own picture: the way in and his flight cycle
+    /// (`StagePicture`).
+    picture: StagePicture,
+}
+
+/// One row of a stage's picture: the sheet's frame, its authored row-ms,
+/// and the authored mirror flag.
+#[derive(Clone, Copy)]
+struct PictureRow {
+    frame: usize,
+    ms: u32,
+    mirrored: bool,
+    /// Which way the bird this row draws is pointed — read off the record by
+    /// `StagePicture::the_round`, where it is only asked to find the two
+    /// poses the round begins at; `None` on the take-off's rows, which are
+    /// the way into his picture and stand no way.
+    stands: Option<Facing>,
+}
+
+impl PictureRow {
+    /// Its length in this engine's seconds — the same ÷`TIME_FEED_SCALE`
+    /// row clock every other state in this game runs at.
+    fn seconds(&self) -> f32 {
+        self.ms as f32 / crate::rows::TIME_FEED_SCALE / 1000.0
+    }
+
+    /// Does this row draw a picture at all? An authored pacing row
+    /// (`NO_ART_FRAME`) holds the previous picture instead, and a cycle
+    /// this engine walks on its own has no way to hold one.
+    fn plays(&self) -> bool {
+        self.frame != ll_cook::manifest::NO_ART_FRAME
+    }
+}
+
+/// A STAGE PICTURES ITS OWN ANIMATION, ONCE — AND WHERE IT HAS ONLY A POSE
+/// IT BORROWS THE WING, TURNED THE WAY ITS BODY FLIES (the user, 2026-12-09
+/// and 2026-12-10, at this boss, in thirteen words at one picture: "animation
+/// also seems be stuck … i see only one freezed frame of animation"; "that
+/// animation including rotating"; "now model continously spinning, whithout
+/// relation of move direction"; "does not flap its wings while flying"; "now
+/// boss spining, still not flapping"; "still not using this animation on
+/// straight fly" — with the animation attached, six frames that measure out as
+/// this record's frames 8…13; "The boss has animations that make it look like
+/// he's constantly turning, even when he's flying straight"; "animations still
+/// dont works … somwhere is bug, animation of flapping wings never appears";
+/// "use same animation like on start when boss is on air"; "still boss looks
+/// like spinning, not flying during throwing bombs/pocisk, use animation of
+/// fly with flapping like on vegining"; and, once the flap read, the last
+/// word asked for what had been refused: "now i dont see animation of
+/// rotating when boss change direction". Their word on what the record is
+/// worth here: "in orginal game it was bugged". His art is one sheet, frames
+/// 0…20 of `sep_ran_uj01`; read it at
+/// `assets_cooked/ran-01/sheets/sep_ran_uj01.png`.)
+///
+/// THE RECORD, AS IT LITERALLY WRITES IT: `[A_START_FLY]` = eight rows
+/// 0…7 at 250 ms under `F=+110,0` and `G=-50,-40` — he climbs and his
+/// row-end hands him to `[A_FLY_L]` on `AC_BREAK_NEXT`. `[A_FLY_L]` is one
+/// row `(8,400)` under `G=-290,0` — the west pose, flown west — and
+/// `[A_FLY_R]` one row `(15,400)` under `G=+290,0`, the east pose; the two
+/// states between write NO force on that axis and carry six frames and five:
+/// `[A_FLY_TR]` = 9…14, `[A_FLY_TL]` = 16…20. His own edges walk that order
+/// (`K_GEN2` walks L→TR→R→TL and `A_FLY_TL` closes the circle on its own
+/// row-end), and his LEAVING states name the pose per direction outright:
+/// `[A_ODLOT_L]` draws frame 8 at `G=-60,-20`, `[A_ODLOT_R]` frame 15 at
+/// `G=+60,-20`. Read as four states each looping its own rows, two of them
+/// loop ONE frame — and this engine holds a flight state until the burst of a
+/// body he let go raises `K_GEN2`, ~2 s later. That is the frozen picture the
+/// first word saw. The PHYSICS of all of that stands unchanged, below,
+/// exactly as written; only the picture law is this engine's to decide.
+///
+/// WHAT HIS ART IS, MEASURED OFF THE PACKED PIXELS — TWO DIFFERENT
+/// ANIMATIONS, AND THE STATES NAME WHICH IS WHICH. Frames 0…7: his head sits
+/// WEST of his own ground point on EVERY row (−14 … −53 px, steadily over his
+/// left foot) while his whole silhouette RISES AND FALLS around it — 58, 65,
+/// 91, 77, 58, 55, 76, 49 px tall: wings up at row 2, wings down at row 7,
+/// and row 7 ends exactly where his own edge's west pose begins. That is a
+/// wing beating — the only one his sheet holds. Frames 8…20 are the other
+/// thing: his height stays small (27…57 px, wings nearly folded) while his
+/// ink and head ROCK across his ground point — west at 8…10, over it at 11,
+/// east at 12…16, over it at 17, 18, west again at 19, 20. That arc is his
+/// BODY going from the west pose to the east pose and back: a TURN. His own
+/// states put each animation at its own moment — the rise and its rows, the
+/// turns `[A_FLY_TR]`/`[A_FLY_TL]` and their arcs, and the straight flights
+/// with ONE posed frame each. Walking the arc on a STRAIGHT leg moved his
+/// body where his states said it should hold, and that is what his words
+/// named: "constantly turning", "looks like spinning, not flying".
+///
+/// SO EACH STATE PICTURES ITS OWN ANIMATION, FROM ITS OWN BEGINNING. A state
+/// that carries rows that CHANGE (more than one row, more than one frame, no
+/// authored pacing hold) pictures THOSE rows: once through, at their own
+/// lengths, holding the last while the state holds — for this bird that is
+/// his rise and exactly his two turns, walked at the moments his own machine
+/// turns him ("now i dont see animation of rotating when boss change
+/// direction"). Their art turns inside itself: it is never flipped. A state
+/// whose rows are ONE POSED FRAME borrows the wing instead — the take-off's
+/// rows, at their own lengths, forward and never reversed, round after round
+/// from the moment that state began, the take-off itself being the first
+/// round, so the animation at the start IS the animation in the air (the
+/// user's sentence made literal: "use same animation like on start when boss
+/// is on air"). What keeps the borrowed wing pointed is the mirror: a row is
+/// flipped whenever the way IT STANDS is the way his body is NOT flying
+/// (`row_mirror`). And which way those rows stand is his record's own saying
+/// at its strongest: the take-off's row-end hands him to `[A_FLY_L]`, whose
+/// force flies him WEST — its art faces west on every row, matching. CITED,
+/// NOT DROPPED: that same state's own `F=+110` pushes him EAST, contradicting
+/// its art and its own hand-off inside one state — the record argues with
+/// itself there, this record the user calls bugged; the picture follows the
+/// hand-off and the art, the body follows `F`, as ever. One clock per state:
+/// `RunningFight::state_seconds`, reset at every state's beginning; his
+/// states' own row clocks are not consulted.
+///
+/// CITED, NOT DROPPED, the readings refused on the way here, each named
+/// rather than quietly dropped: the states' own rows looping forever (one row
+/// looped is a frozen pose — the "stuck" word); a cycle on a clock with no
+/// relation to which way he flies (the "spinning, whithout relation of move
+/// direction" word); one pose held per leg (no flap in it at all); the
+/// frames that stand one way walked FORWARD as a loop (kept on the sheet of
+/// options; the user refused its jump-cut at the pose); the same frames
+/// walked THERE AND BACK, shipped for a day and refused — a wave that
+/// reverses is not a wave; the flight arc 8…20 as one forward mirrored wave,
+/// which this engine shipped the same day as the fifty-first word and which
+/// the fifty-second refused — that arc walked on a straight leg is the
+/// rocking that reads as spinning, above; the take-off rows as his ONLY
+/// picture, shipped minutes later the same day, refused by the last word for
+/// what it left out, not for what it drew — the flap it found stands, and it
+/// is kept as the borrowed wing; and a hand-written frame table of which rows
+/// face which way, refused by this repository's own invariant — the standing
+/// comes from the record (a state's force, or the state its row-end hands him
+/// to) and the packed pixels are its asserted corroboration, never its
+/// author. Their licence is the user's own words, quoted above, at moving
+/// pictures, on a record they call bugged.
+///
+/// A stage this cannot be read from keeps its states' own rows exactly as
+/// they were: `StagePicture::read` answers a picture that changes nothing
+/// when the states do not all draw one sheet, when the take-off writes no
+/// rows or an authored pacing hold (`NO_ART_FRAME`), or when its row-end edge
+/// leads no state that flies him.
+pub(super) struct StagePicture {
+    /// His one wave: the take-off's own rows, at their authored lengths,
+    /// walked FORWARD, round after round, for as long as his stage runs — the
+    /// take-off itself being the first round, so the animation at the start is
+    /// the animation in the air (the user, 2026-12-10: "use same animation
+    /// like on start when boss is on air"). Every row stands the way the state
+    /// his row-end edge hands him to flies him (see [`row_mirror`]).
+    round: Vec<PictureRow>,
+    /// The states that carry their OWN animation — and for this bird those
+    /// are precisely his TURNS: `[A_FLY_TR]` 9…14 and `[A_FLY_TL]` 16…20 are
+    /// the record drawing his body round at exactly the moments its own
+    /// states turn him, and `[A_START_FLY]` is the rise. Each one's rows,
+    /// walked ONCE from the moment the state begins, its last row held while
+    /// the state holds. Their art turns inside itself: it is never flipped.
+    /// ("now i dont see animation of rotating when boss change direction",
+    /// 2026-12-10 — the word that asked for these back, having refused the
+    /// arc as a STRAIGHT-FLY picture, which stands.)
+    turns: BTreeMap<usize, Vec<PictureRow>>,
+    /// The sheet every one of those rows draws. Said because the animal is
+    /// asked at whichever state its machine happens to be in: a state that
+    /// draws another sheet has no claim on these frames.
+    sheet: String,
+}
+
+/// The mirror of a row of his picture: the authored flag, OR the flip that
+/// turns the row's own standing onto the way his body is flying. A row's
+/// standing is the record's own saying, never a frame table written by hand:
+/// his take-off's rows stand the way of flying its row-end edge hands him to
+/// (`AC_BREAK_NEXT → A_FLY_L`, whose force flies him west — its art faces
+/// west on every row, and the test measures that off the packed pixels as
+/// corroboration). CITED, NOT DROPPED: the general law is that a stage's art
+/// is never flipped toward the lion, because his frames carry the turn inside
+/// themselves — that is what the forty-third word's "direcion of boss is not
+/// synced with animation" asked for, and it still holds for a body flying the
+/// way the art stands. What the fifty-first word added is the other half: the
+/// same picture must fly both ways, so the flip is asked of the row's standing
+/// against his body, and the wave is allowed to travel.
+fn row_mirror(row: &PictureRow, flying: Option<Facing>) -> bool {
+    row.mirrored
+        || matches!(
+            (row.stands, flying),
+            (Some(art), Some(body)) if art != body
+        )
+}
+
+impl StagePicture {
+    /// Read the picture off the record: the take-off's own rows — its state,
+    /// its lengths, its order — standing the way its row-end edge hands him to.
+    /// `creatures::tests::the_levels_own_birds_picture_is_the_way_he_flies`
+    /// pins every part of that from the record and measures the standing off
+    /// his art's pixels: the proof the wave and its way are the record's and
+    /// not this engine's.
+    fn read(anims: &[ObjectAnim], rise: usize, fly: &[usize], states: &BTreeMap<usize, FightState>) -> Self {
+        let nothing = Self { round: Vec::new(), turns: BTreeMap::new(), sheet: String::new() };
+        let on_his_sheet = |at: usize| anims[at].sheet == anims[rise].sheet;
+        if !fly.iter().chain(std::iter::once(&rise)).all(|at| on_his_sheet(*at)) {
+            return nothing;
+        }
+        let rows = &anims[rise].timeline;
+        if rows.is_empty() {
+            return nothing;
+        }
+        // A state that carries an animation carries a PICTURE — his turns,
+        // above. Asked only of states on this sheet, and only of rows that
+        // actually change: rows that hold one frame are a pose, and a pose
+        // borrows the wing; rows an authored pacing hold splits are no
+        // picture at all.
+        let turns: BTreeMap<usize, Vec<PictureRow>> = states
+            .keys()
+            .filter(|at| on_his_sheet(**at))
+            .filter_map(|at| {
+                let rows: Vec<PictureRow> = anims[*at]
+                    .timeline
+                    .iter()
+                    .map(|(frame, ms, mirrored)| PictureRow {
+                        frame: *frame,
+                        ms: *ms,
+                        mirrored: *mirrored,
+                        stands: None,
+                    })
+                    .collect();
+                let animated = rows.len() >= 2
+                    && rows.iter().all(PictureRow::plays)
+                    && rows.iter().any(|row| row.frame != rows[0].frame);
+                animated.then_some((*at, rows))
+            })
+            .collect();
+        // WHICH WAY THOSE ROWS STAND — the way of flying his take-off hands
+        // him to at its own row-end. CITED, NOT DROPPED: that same state's
+        // `F` pushes him the other way; its art and its own edge agree with
+        // each other and with the pose they name, and this record is the one
+        // the user calls bugged (see the law above).
+        let Some((_, handed_to)) = states[&rise].edges.iter().find(|(word, _)| word == "AC_BREAK_NEXT") else {
+            return nothing;
+        };
+        let stands = match states[handed_to].accel[0] + states[handed_to].gravity[0] {
+            force if force > 0.0 => Some(Facing::Right),
+            force if force < 0.0 => Some(Facing::Left),
+            _ => return nothing,
+        };
+        let round: Vec<PictureRow> = rows
+            .iter()
+            .map(|(frame, ms, mirrored)| PictureRow { frame: *frame, ms: *ms, mirrored: *mirrored, stands })
+            .collect();
+        if round.iter().any(|row| !row.plays()) {
+            return nothing;
+        }
+        Self { round, turns, sheet: anims[rise].sheet.clone() }
+    }
+
+    /// Whether this record gave a picture to walk at all.
+    pub(super) fn walks_nothing(&self) -> bool {
+        self.round.is_empty()
+    }
+
+    /// What a state's own animation draws `seconds` after that state began:
+    /// its rows, at their lengths, ONCE — past the last row the picture holds
+    /// it, exactly as a held state holds its last row. This is his turn: it
+    /// is walked once, at the one moment his own machine turns him.
+    fn at_row_once(rows: &[PictureRow], seconds: f32) -> &PictureRow {
+        let mut at = seconds.max(0.0);
+        for row in rows {
+            let length = row.seconds();
+            if at < length {
+                return row;
+            }
+            at -= length;
+        }
+        rows.last().expect("a state with a picture has rows")
+    }
+
+    /// What his wave draws `seconds` into it: its rows, at their own lengths,
+    /// FORWARD and never reversed, round after round, from the beginning of
+    /// the state that borrows it. A wave that reverses at its ends is a shiver, not a flap
+    /// ("animation of flapping wings never appears", 2026-12-10 — see the law
+    /// above and docs/JOURNAL.md for the day).
+    fn at_row(rows: &[PictureRow], seconds: f32) -> &PictureRow {
+        let all: f32 = rows.iter().map(PictureRow::seconds).sum();
+        let mut at = if all > 0.0 { seconds.max(0.0) % all } else { 0.0 };
+        for row in rows {
+            let length = row.seconds();
+            if at < length {
+                return row;
+            }
+            at -= length;
+        }
+        rows.last().expect("a picture that walks something has a last row")
+    }
+}
+
+/// The way his BODY is actually flying — the same ±1 px/s line
+/// `fly_his_body` turns his body by, asked here because his picture follows
+/// it (the user, 2026-12-09: "without relation of move direction"). `None`
+/// is his record's own "no force on this axis": a hold is not a direction,
+/// and the picture holds its answer through it.
+pub(super) fn flying_his_body(speed_across: f32) -> Option<Facing> {
+    if speed_across > 1.0 {
+        Some(Facing::Right)
+    } else if speed_across < -1.0 {
+        Some(Facing::Left)
+    } else {
+        None
+    }
 }
 
 pub(super) struct FightState {
@@ -224,7 +524,8 @@ impl FightScript {
                 },
             );
         }
-        Some(Self { stay, rise, states })
+        let picture = StagePicture::read(anims, rise, &fly, &states);
+        Some(Self { stay, rise, states, picture })
     }
 }
 
@@ -240,6 +541,15 @@ pub(super) struct RunningFight {
     pub(super) left: f32,
     pub(super) fought: f32,
     pub(super) since_bomb: f32,
+    /// Seconds since the state his machine is in BEGAN — the clock his
+    /// picture plays on: that state's own animation once, if it has one, or
+    /// the wing loop from its first row, if its rows are only a pose
+    /// (`StagePicture`). Every state begins its picture at its beginning.
+    pub(super) state_seconds: f32,
+    /// Which way his BODY has been flying: his picture asks his art's own
+    /// heading against it (`row_mirror`) and holds its answer through his
+    /// record's own "no force on this axis" states.
+    pub(super) picture_facing: Option<Facing>,
     /// The line his feet end the rise at: where he was seated, less
     /// `BOSS_FLIGHT_LIFT_PX`. Set once when his stage starts, and the
     /// rise state's rows are the clock that carries him there
@@ -327,6 +637,8 @@ impl Creature {
             left: seconds,
             fought: 0.0,
             since_bomb: 0.0,
+            state_seconds: 0.0,
+            picture_facing: None,
             lift_to,
             gen1: false,
             gen2: false,
@@ -349,6 +661,56 @@ impl Creature {
                 _ => {}
             }
         }
+    }
+
+    /// What his picture draws at this moment: (a frame of the sheet his
+    /// machine's states name, the authored mirror). HIS PICTURE IS THE ONE
+    /// ROUND HIS OWN FLIGHT STATES SPELL — the whole law and the record it
+    /// cites are at [`StagePicture`]. It answers only while his machine runs
+    /// and his body is in it: a hit or a dying bird draws its own state's
+    /// rows, as every other animal does, and a stage whose record does not
+    /// spell a flight cycle draws its states' rows exactly as it always did.
+    ///
+    /// The mirror is the ROW'S, never the facing: his own frames carry the
+    /// way he stands — the bird is drawn standing west in frames 8…11 and
+    /// 19, 20 and standing east in 12…18 — so a stage's picture is never
+    /// flipped toward the lion. CITED, NOT DROPPED: the animal's facing is the
+    /// walking class' rule and `Creature::step` still turns him, and
+    /// `fly_his_body` still turns him with the leg he flies; what does not
+    /// follow that facing is a body whose art already stands the way he flies,
+    /// which is the forty-third word's "direcion of boss is not synced with
+    /// animation" (2026-12-09).
+    pub(crate) fn his_stages_picture(&self, object: &PlacedObject) -> Option<(usize, bool)> {
+        let (Some(script), Some(fight)) = (&self.fight_script, &self.running_fight) else {
+            return None;
+        };
+        if self.phase != Phase::Alive
+            || script.picture.walks_nothing()
+            || object.anims[self.active_anim()].sheet != script.picture.sheet
+        {
+            return None;
+        }
+        // WHAT THIS STATE PICTURES: if it carries an animation, that
+        // animation, ONCE, from the moment the state began — for this bird
+        // those states ARE his turns and his rise, the record's own drawing
+        // of his body going round ("now i dont see animation of rotating
+        // when boss change direction", 2026-12-10). A state whose rows are
+        // one frozen pose borrows his wing instead: the take-off's loop from
+        // its first row, round after round while the state runs, the mirror
+        // asking its standing against the way his body flies.
+        if let Some(rows) = script.picture.turns.get(&fight.state) {
+            let row = StagePicture::at_row_once(rows, fight.state_seconds);
+            return Some((row.frame, row.mirrored));
+        }
+        let row = StagePicture::at_row(&script.picture.round, fight.state_seconds);
+        Some((row.frame, row_mirror(row, fight.picture_facing)))
+    }
+
+    /// Whether his stage's own picture — its take-off's way in and its flight
+    /// cycle — and not his states' rows is what his picture draws right now;
+    /// asked by the playback path so one animal is never fed by two clocks.
+    pub(crate) fn stage_pictures_himself(&self, object: &PlacedObject) -> bool {
+        self.his_stages_picture(object).is_some()
     }
 
     /// Whether the state his machine is running now is one of his
@@ -525,6 +887,14 @@ fn run_his_state(
     fight.fought += dt;
     fight.since_bomb += dt;
     fight.left -= dt;
+    fight.state_seconds += dt;
+    // HIS PICTURE IS ASKED OF THAT BODY, at the speed it actually has after its
+    // state's force and the arena's ends have had their say on it. A hold is not
+    // a direction: his record's carrying states write no force on this axis, and
+    // his picture keeps the facing it had.
+    if let Some(flying) = flying_his_body(*body.speed_across) {
+        fight.picture_facing = Some(flying);
+    }
     fly_his_body(state, body, carry, dt);
     // THE GROUND HIS LEVEL LAID UNDER HIM IS THE LINE HIS STAGE DOES NOT
     // CROSS (the user, 2026-12-07, on where this stage belongs: "fight
@@ -557,8 +927,10 @@ fn run_his_state(
     if let Some((_, target)) = state.edges.iter().find(|(edge, _)| edge == word).cloned() {
         fight.state = target;
         // The new state's own rows are its own length; a state the record
-        // gives no rows of its own holds until the next word.
+        // gives no rows of its own holds until the next word. Its PICTURE
+        // begins at its beginning too (`StagePicture`).
         fight.left = script.states.get(&target).map_or(0.0, |next| next.seconds);
+        fight.state_seconds = 0.0;
     }
     fight.gen1 = false;
     fight.gen2 = false;
@@ -618,10 +990,8 @@ fn fly_his_body(state: &FightState, body: &mut HisBody<'_>, carry: Option<(f32, 
     if let Some((line, px_per_s)) = carry {
         *body.foot_line = (*body.foot_line - px_per_s * dt).max(line);
     }
-    if *body.speed_across > 1.0 {
-        *body.facing = Facing::Right;
-    } else if *body.speed_across < -1.0 {
-        *body.facing = Facing::Left;
+    if let Some(flying) = flying_his_body(*body.speed_across) {
+        *body.facing = flying;
     }
 }
 

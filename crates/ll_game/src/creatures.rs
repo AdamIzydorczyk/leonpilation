@@ -2017,6 +2017,13 @@ impl Creature {
     /// keeps strides synced at any speed and freezes the pose at rest;
     /// time-fed states play on the real clock.
     pub fn advance_playback(&mut self, object: &PlacedObject, dt: f32) {
+        // A bird whose own record writes a stage is fed by that stage's
+        // cycle, on the simulation clock (`creatures::fight::StagePicture`
+        // — the word and the record it cites are there). One animal, one
+        // clock: the animator stands down while his machine runs.
+        if self.stage_pictures_himself(object) {
+            return;
+        }
         let anim = &object.anims[self.active_anim()];
         let feed = if anim.by_x {
             std::mem::take(&mut self.moved) / 1000.0
@@ -2042,6 +2049,13 @@ impl Creature {
     /// pose: face left and it draws unflipped, face right flips it.
     pub fn current_frame(&self, object: &PlacedObject) -> (usize, usize, bool) {
         let anim_i = self.active_anim();
+        // A stage draws its own cycle, and the mirror is the row's: his
+        // frames carry the turn, so nothing here flips them toward the
+        // lion (`creature::fight::StagePicture`; the forty-third word,
+        // 2026-12-09: "direcion of boss is not synced with animation").
+        if let Some((frame, mirrored)) = self.his_stages_picture(object) {
+            return (anim_i, frame, mirrored);
+        }
         let anim = &object.anims[anim_i];
         // The row → picture resolve is the component's (clamp the
         // cursor, hold the picture across `NO_ART` pacing rows).

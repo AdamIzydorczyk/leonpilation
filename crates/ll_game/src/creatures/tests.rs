@@ -2889,6 +2889,374 @@ fn the_levels_own_bird_fights_the_fight_his_own_leaf_writes() {
     assert!(!bird.fight_bomb_due(), "…and a bird that is going is not still dropping");
 }
 
+/// A STAGE PICTURES ITS OWN ANIMATION, ONCE — AND WHERE IT HAS ONLY A POSE
+/// IT BORROWS THE WING, TURNED THE WAY THE BODY FLIES (the user, 2026-12-09
+/// and 2026-12-10, at this same boss, in thirteen words at one picture,
+/// ending with the answer named outright: "use same animation like on start
+/// when boss is on air"; "use animation of fly with flapping like on
+/// vegining"; and "now i dont see animation of rotating when boss change
+/// direction". Their word on what the record is worth: "in orginal game it
+/// was bugged". The law and every refused reading are at
+/// `super::fight::StagePicture`; what is pinned here are the record's own
+/// words that law is read from.)
+///
+/// PINNED FROM THE RECORD AND HIS ART: the take-off rows and the way his
+/// row-end edge hands him to flying — the way every row of the wing loop
+/// stands, corroborated OFF HIS PACKED PIXELS (his head west on every
+/// take-off row while his silhouette rises and falls: the only beating wing
+/// the sheet holds); which of his states carry an animation and which carry
+/// one posed frame — for this bird the animated ones are exactly his turns,
+/// `[A_FLY_TR]` and `[A_FLY_TL]`, and the posed ones are his straight
+/// flights. Then eight seconds of his stage is asked of the engine: a posed
+/// state draws the wing from its first row, forward, round after round,
+/// never a held row or a reversed step, flipped exactly when his body flies
+/// the way it does not stand; a turning state draws its own arc through,
+/// once, never flipped, ending on the pose it reaches. The rocking arc seen
+/// as a STRAIGHT-FLY picture stays refused — it is his turn that wants it,
+/// at the moments his own states turn him.
+#[test]
+#[allow(clippy::too_many_lines)]
+fn the_levels_own_birds_picture_is_the_way_he_flies() {
+    let manifest = ran();
+    let object = manifest.objects.iter().find(|object| object.kind == "SEP_RAN").expect("RAN.01 places its own bird");
+    let his_state = |state: &str| {
+        object.anims.iter().find(|anim| anim.state == state).unwrap_or_else(|| panic!("his leaf writes [{state}]"))
+    };
+    let frames_of = |state: &str| his_state(state).timeline.iter().map(|(frame, _, _)| *frame).collect::<Vec<_>>();
+    let ms_of = |state: &str| his_state(state).timeline.iter().map(|(_, ms, _)| *ms).collect::<Vec<_>>();
+    assert_eq!(frames_of("A_START_FLY"), (0..=7).collect::<Vec<_>>(), "the way in is the take-off's own rows");
+    assert_eq!(frames_of("A_FLY_L"), [8], "the west pose, named by one state");
+    assert_eq!(frames_of("A_FLY_TR"), (9..=14).collect::<Vec<_>>(), "the way from it to the east pose");
+    assert_eq!(frames_of("A_FLY_R"), [15], "the east pose, named by one state");
+    assert_eq!(frames_of("A_FLY_TL"), (16..=20).collect::<Vec<_>>(), "and the way back");
+    let drives = |state: &str| his_state(state).physics.as_ref().map_or(0.0, |p| p.accel[0] + p.gravity[0]);
+    assert!(drives("A_FLY_L") < 0.0 && drives("A_FLY_R") > 0.0, "the poses' states drive him the way their names say");
+    assert!(
+        ["A_FLY_TR", "A_FLY_TL"].iter().all(|state| drives(state) == 0.0),
+        "and the states between drive him nowhere — they carry his body, they do not fly it"
+    );
+    let (west_pose, east_pose) = (8usize, 15usize);
+    // His cycle, in the order his own states write it — the order his sheet
+    // lays his frames too, which is the proof nothing here is invented.
+    let cycle: Vec<usize> =
+        ["A_FLY_L", "A_FLY_TR", "A_FLY_R", "A_FLY_TL"].iter().flat_map(|state| frames_of(state)).collect();
+    assert_eq!(cycle, (8..=20).collect::<Vec<_>>(), "his states' rows are his sheet's own order");
+
+    let run_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
+    let rest_sheet =
+        manifest.sheets.iter().find(|s| s.name == object.anims[run_index].sheet).expect("its art is baked");
+    let flight_sheet =
+        manifest.sheets.iter().find(|s| s.name == his_state("A_FLY_L").sheet).expect("his flight art is baked");
+    let index = manifest.objects.iter().position(|other| std::ptr::eq(other, object)).expect("the level placed it");
+
+    // WHICH WAY EACH OF HIS PICTURES STANDS, measured off the packed PNG and
+    // not read by eye: how far his HEAD — the one red part of him — sits from
+    // the anchor the frame is placed by. Negative is west of his own ground
+    // point, and that is what a player reads as the way the bird is pointed.
+    let pixels = crate::assets::decode_png(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01").join(&flight_sheet.png),
+    )
+    .expect("his flight sheet is baked");
+    let leans = |frame: usize| -> (i32, i32) {
+        let art = &flight_sheet.frames[frame];
+        let (mut sum, mut inked, mut head, mut heads) = (0i64, 0i64, 0i64, 0i64);
+        for dy in 0..art.height {
+            for dx in 0..art.width {
+                let px = pixels.get_pixel(art.left + dx, art.top + dy);
+                if px[3] == 0 {
+                    continue;
+                }
+                sum += i64::from(dx);
+                inked += 1;
+                if i32::from(px[0]) > 140 && i32::from(px[1]) < 90 && i32::from(px[2]) < 90 {
+                    head += i64::from(dx);
+                    heads += 1;
+                }
+            }
+        }
+        let ink = (sum / inked.max(1)) as i32 - art.anchor.left;
+        let beak = (head / heads.max(1)) as i32 - art.anchor.left;
+        (ink, beak)
+    };
+    let (west_ink, west_head) = leans(west_pose);
+    let (east_ink, east_head) = leans(east_pose);
+    assert!(
+        west_ink < -20 && east_ink > 20 && west_head < 0 && east_head > 0,
+        "his two poses are the ends of one rock across his own ground point: {} px of ink and {} px of head, {} px and {} px",
+        west_ink,
+        west_head,
+        east_ink,
+        east_head
+    );
+    let (mid_west, mid_east) = (leans(11), leans(17));
+    assert!(
+        mid_west.0.abs() < 4 && mid_east.0.abs() < 4,
+        "and the frames between pass back over his ground point, wings sweeping — {} px at 11, {} px at 17: one arc, not two animations",
+        mid_west.0,
+        mid_east.0
+    );
+    // THE ARC HIS RECORD'S FLIGHT STATES DRAW — measured, and cited, because
+    // it is what his words named as turning and spinning, and it is what this
+    // engine no longer walks. His states keep only its physics. Its two ends
+    // are unmistakable, and the frames at its middle are his wings straight
+    // over his own body: 8…10 sit west of his ground point,
+    // 12…16 sit east of it, and 11, 17, 18 sit ON it, wings overhead. Said
+    // plainly because it is what the art shows — where a mid-arc frame belongs
+    // is not something his art settles, and this engine follows his own states,
+    // which do: a state that carries him from one pose to the other splits at
+    // the row nearest their middle.
+    let head_of = |frame: usize| leans(frame).1;
+    assert!(
+        [8, 9, 10, 19, 20].iter().all(|frame| head_of(*frame) < -25)
+            && [12, 13, 14, 15, 16].iter().all(|f| head_of(*f) > 20),
+        "the ends of his arc are not where his art puts them: {:?}",
+        (8..=20).map(|frame| (frame, head_of(frame))).collect::<Vec<_>>()
+    );
+    assert!(
+        [11, 17, 18].iter().all(|frame| head_of(*frame).abs() < 30),
+        "his mid-arc frames are his wings overhead, not a third pose: {:?}",
+        [11, 17, 18].iter().map(|frame| (frame, head_of(*frame))).collect::<Vec<_>>()
+    );
+
+    // HIS ROWS ARE AUTHORED, NOT INVENTED. His wave is walked at the
+    // take-off's own lengths and no others.
+    assert_eq!(ms_of("A_START_FLY"), [250; 8], "his take-off is eight authored rows of 250 ms");
+    assert_eq!(ms_of("A_FLY_L"), [400], "the west pose is one authored row of 400 ms");
+    assert_eq!(ms_of("A_FLY_TR"), [200; 6], "and the leg it carries him through is six of 200 ms");
+
+    // AND HIS TAKE-OFF HANDS HIM WEST at its own row-end — that hand-off is
+    // the way every row of his wave stands. CITED, NOT DROPPED: the same
+    // state's own `F` pushes him east, contradicting its art and its own
+    // edge inside one state; the body follows `F` (the arena's own test
+    // watches him fly), the picture follows the edge and the art.
+    let handed = his_state("A_START_FLY")
+        .transitions
+        .iter()
+        .find(|(_, word)| word == "AC_BREAK_NEXT")
+        .map(|(to, _)| to.as_str())
+        .expect("his take-off closes on its own row-end");
+    assert_eq!(handed, "A_FLY_L", "and it hands him to the west state");
+    assert!(drives(handed) < 0.0, "which flies him west — so his take-off's rows stand west");
+
+    // AND THE TWO POSES OF THAT ARC ARE THE FRAMES HIS OWN STATES NAME: the
+    // west-leaning end is `[A_FLY_L]`'s single row and the frame his own west
+    // way OFF the arena draws, the east-leaning end is `[A_FLY_R]`'s and his
+    // east way out. The record itself says which end of the arc is which way.
+    assert_eq!(frames_of("A_ODLOT_L"), [west_pose], "his west way out of the picture draws the west pose");
+    assert_eq!(frames_of("A_ODLOT_R"), [east_pose], "and his east way out draws the east pose");
+
+    let rest = &rest_sheet.frames[rest_frame(object)];
+    let air = crate::level_build::the_air_the_level_authors(&manifest);
+    let props = Tunables::default();
+    let mut bird = Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), props, air)
+        .expect("the bird is an actor");
+    let far = (18_000.0, 900.0);
+    let steps = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as u64;
+    let dedup = |frames: &[usize]| -> Vec<usize> {
+        frames.iter().copied().fold(Vec::new(), |mut kept, frame| {
+            if kept.last() != Some(&frame) {
+                kept.push(frame);
+            }
+            kept
+        })
+    };
+
+    // WHAT HIS TAKE-OFF ROWS ARE, MEASURED OFF THE PACKED PIXELS: a wing
+    // beating. His head sits WEST of his own ground point on EVERY row, and
+    // his silhouette RISES AND FALLS around it — wings up at one row, wings
+    // down at the next-to-last, and that last row ends where the west pose
+    // his own edge names begins. It is the only beating wing his sheet holds;
+    // the rocking arc above, which moves his body and not his wings, is what
+    // "looks like spinning, not flying" refused.
+    let heads: Vec<i32> = (0..=7).map(head_of).collect();
+    assert!(heads.iter().all(|lean| *lean < -10), "his take-off faces west on every row: {heads:?}");
+    let tallest = (0..=7).map(|frame| flight_sheet.frames[frame].height).max().expect("rows");
+    let shortest = (0..=7).map(|frame| flight_sheet.frames[frame].height).min().expect("rows");
+    assert!(
+        tallest >= 85 && shortest <= 55,
+        "his own height rising and falling around that west-sited head IS the wing going up and down: {tallest} px over {shortest} px"
+    );
+
+    // HIS WING IS THE TAKE-OFF ITSELF — the same rows the record gives
+    // `[A_START_FLY]`: 0…7 at 250 ms, no filter, no reordering, no second
+    // table. What his record calls the BEGINNING of the flight is its
+    // straight flight ("use same animation like on start when boss is on
+    // air"; "use animation of fly with flapping like on vegining").
+    let wave = frames_of("A_START_FLY");
+    assert_eq!(wave, (0..=7).collect::<Vec<_>>(), "his wave is his take-off's rows, in their own order");
+
+    // WHICH OF HIS STATES CARRY AN ANIMATION AND WHICH CARRY ONLY A POSE —
+    // asked of the record's own rows. The animated ones are exactly his
+    // turns, and they picture themselves, once; the posed ones borrow the
+    // wing. ("now i dont see animation of rotating when boss change
+    // direction" — the arc the previous word refused as a straight-fly
+    // picture is his TURN, asked at the moments his own states turn him.)
+    let is_pose = |state: &str| {
+        let rows = frames_of(state);
+        !(rows.len() >= 2 && rows.iter().any(|f| *f != rows[0]))
+    };
+    assert!(
+        is_pose("A_FLY_L") && is_pose("A_FLY_R"),
+        "his straight-flight states carry ONE posed frame — they borrow the wing"
+    );
+    for turning in ["A_FLY_TR", "A_FLY_TL", "A_START_FLY"] {
+        assert!(!is_pose(turning), "{turning} carries its own picture — it is drawn once, at its own moment");
+    }
+
+    // WHAT HE ACTUALLY DRAWS, over eight seconds of his stage: (the state
+    // his machine is in, the frame, the mirror, the way his BODY is flying).
+    // His circle is walked as the game walks it — one state per body he
+    // lets go, at `boss_bomb_seconds` — the same convention the arena's own
+    // test uses.
+    bird.start_his_fight();
+    type Tick = (usize, usize, bool, Option<Facing>);
+    type TickTail = (usize, bool, Option<Facing>);
+    let seen: Vec<Tick> = (0..steps(8.0))
+        .map(|tick| {
+            if tick % steps(props.boss_bomb_seconds) == 0 {
+                bird.fight_signal("K_GEN2");
+            }
+            bird.step_fight(PHYS_DT, far);
+            let state = bird.running_fight.as_ref().expect("his machine runs").state;
+            let (_, frame, mirrored) = bird.current_frame(object);
+            (state, frame, mirrored, super::fight::flying_his_body(bird.speed_across))
+        })
+        .collect();
+    let mut stretches: Vec<(usize, Vec<TickTail>)> = Vec::new();
+    for (state, frame, mirrored, flying) in &seen {
+        match stretches.last_mut() {
+            Some((at, runs)) if *at == *state => runs.push((*frame, *mirrored, *flying)),
+            _ => stretches.push((*state, vec![(*frame, *mirrored, *flying)])),
+        }
+    }
+    let state_name = |at: usize| object.anims[at].state.as_str();
+    let own_seconds = |state: &str| {
+        object
+            .anims
+            .iter()
+            .find(|a| a.state == state)
+            .expect("a state he draws")
+            .timeline
+            .iter()
+            .map(|(_, ms, _)| f64::from(*ms) / 1000.0 / f64::from(crate::rows::TIME_FEED_SCALE))
+            .sum::<f64>() as f32
+    };
+    let drawn_of = |runs: &[TickTail]| -> Vec<usize> { dedup(&runs.iter().map(|(f, _, _)| *f).collect::<Vec<_>>()) };
+
+    // EVERY STATE PICTURES ITS OWN THING, FROM ITS OWN BEGINNING. A posed
+    // state borrows the wing from its first row, forward, round after
+    // round — never a held row, never a reversed step, never a foreign
+    // frame. A state that carries an animation carries his TURN: its rows,
+    // in their order, once, then held at the last while the state holds —
+    // and NEVER MIRRORED, because this art turns inside itself.
+    for (at, runs) in &stretches {
+        let name = state_name(*at);
+        if is_pose(name) {
+            let drawn = drawn_of(runs);
+            assert!(
+                drawn.iter().enumerate().all(|(i, f)| *f == wave[i % wave.len()]),
+                "{name} did not borrow the wing from its first row, forward: {drawn:?}"
+            );
+        } else {
+            let own = frames_of(name);
+            let drawn = drawn_of(runs);
+            assert!(
+                drawn.len() <= own.len() && drawn.iter().enumerate().all(|(i, f)| *f == own[i]),
+                "{name} did not draw its own picture through, once, never reversed or skipped: {drawn:?} vs {own:?}"
+            );
+            assert!(
+                runs.iter().all(|(_, mirrored, _)| !mirrored),
+                "{name}'s picture is his art's own turn — it is never flipped"
+            );
+            if runs.len() >= steps(own_seconds(name)) as usize {
+                assert_eq!(
+                    drawn.last(),
+                    own.last(),
+                    "{name} did not end and HOLD the pose its rows reach: {drawn:?} vs {own:?}"
+                );
+            }
+        }
+    }
+    assert!(
+        stretches.iter().any(|(at, runs)| { is_pose(state_name(*at)) && drawn_of(runs).len() >= 2 * wave.len() }),
+        "no straight-flight state of his walked the wing loop twice over — no flap, only a pose"
+    );
+
+    // AND BOTH TURNS HAPPEN, FULLY, IN EIGHT SECONDS of the circle as the
+    // game walks it: west round to east, east round to west. That is the
+    // rotation this word asked to SEE, and it is the record's own drawing
+    // at the moments its own states turn him.
+    for turning in ["A_FLY_TR", "A_FLY_TL"] {
+        let own = frames_of(turning);
+        assert!(
+            stretches.iter().any(|(at, runs)| state_name(*at) == turning && drawn_of(runs) == own),
+            "he never turned the {turning} way through his own arc: {:?}",
+            stretches.iter().map(|(at, _)| state_name(*at)).collect::<Vec<_>>()
+        );
+    }
+
+    // THE WING'S MIRROR IS ASKED OF HIS BODY, not of his state and not of
+    // the lion: a loop row is flipped exactly when the way IT STANDS is the
+    // way his body is NOT flying. The whole loop stands one way — west, the
+    // way his own row-end edge hands him to, measured off his art above —
+    // so flying west draws it exactly as authored and flying east mirrors it
+    // whole; he is never pointed away from where he is going, and the wing
+    // beats the same either way. The engine asks that at the START of each
+    // tick, from the speed the previous tick left him with — which is also
+    // the only way this test can ask it, and it is stated here so the two
+    // orders cannot drift. A hold is not a direction: his record's carrying
+    // states write no force, and the picture keeps the facing it had. Turns
+    // are excluded — they are never flipped, and were asserted so above.
+    // CITED, NOT DROPPED: the general law is that a stage's art is never
+    // flipped toward the lion, because his frames carry the turn inside
+    // themselves (the forty-third word's "direcion of boss is not synced
+    // with animation", 2026-12-09); the flip here is its other half, asked
+    // of a wave that must fly both ways.
+    let stands = if drives(handed) < 0.0 { Facing::Left } else { Facing::Right };
+    let mut held = None;
+    let mut prev_flying = None;
+    let mut wrong_mirror = Vec::new();
+    for (state, frame, mirrored, flying) in &seen {
+        if let Some(toward) = prev_flying {
+            held = Some(toward);
+        }
+        prev_flying = *flying;
+        if !is_pose(state_name(*state)) {
+            continue;
+        }
+        let wants = matches!((stands, held), (art, Some(body)) if art != body);
+        if *mirrored != wants {
+            wrong_mirror.push((*frame, *mirrored, held));
+        }
+    }
+    assert!(
+        wrong_mirror.is_empty(),
+        "his art was drawn the wrong way round for his body: {:?}",
+        &wrong_mirror[..wrong_mirror.len().min(12)]
+    );
+    assert!(
+        seen.iter().any(|(_, _, mirrored, _)| *mirrored) && seen.iter().any(|(_, _, mirrored, _)| !mirrored),
+        "…and that is asked of a body that did fly both ways, so both halves of the rule ran"
+    );
+
+    // HIS OWN FRAMES CARRY HIS BODY AND HIS WINGS, and his leaf asks for no
+    // flip anywhere in them: every authored row of his take-off and his wave is
+    // unmirrored. So the ONLY flip on this picture is the one the engine asks
+    // of his body above — never one the record typed, never one toward the
+    // lion. CITED, NOT DROPPED: `fly_his_body` still turns his BODY with the
+    // leg he is flying — the walking class' facing, unchanged — and the
+    // forty-third word's "direcion of boss is not synced with animation"
+    // (2026-12-09) is what refused to let that facing flip art that already
+    // turns inside its own frames; the fifty-first word's flip is the same rule
+    // kept while the wing's travel is restored.
+    assert!(
+        ["A_START_FLY", "A_FLY_L", "A_FLY_TR", "A_FLY_R", "A_FLY_TL"]
+            .iter()
+            .flat_map(|state| his_state(state).timeline.iter())
+            .all(|(_, _, mirrored)| !mirrored),
+        "his leaf's rows are all authored unmirrored"
+    );
+}
 /// HIS STAGE IS FOUGHT OVER THE GROUND HIS LEVEL LAID UNDER HIM (the
 /// user, 2026-12-07, on where this stage belongs: "fight with sep should
 /// be in the middle of vulcans with lava"; and 2026-12-08, on what stops
