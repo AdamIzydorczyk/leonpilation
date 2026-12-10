@@ -1131,16 +1131,29 @@ pub const RIDE_FORWARD_BOOST_PX: f32 = 90.0;
 /// of a second, so the only thing the player's vertical keys own today
 /// is a 90 px/s wall — and the twenty-seventh word refused it (the
 /// user, 2026-12-08, at RAN.01: "should be possible to faster move up
-/// and down"). This engine's answer mirrors the forward boost above —
-/// the same named number, the same doubling: 90 makes a held vertical
-/// key worth twice its state's cap, 180 px/s. CITED, NOT DROPPED:
+/// and down"). This engine's answer mirrored the forward boost above —
+/// the same named number, the same doubling: 90 made a held vertical key
+/// worth twice its state's cap, 180 px/s. That doubling was refused in
+/// its turn (the user, 2026-12-10, at the same sky: "fying up and down
+/// should be faster"), and the measure it is re-chosen against is the
+/// level's own: the rider's line is held between y=96 (`flock_edge_-
+/// buffer_px` plus his body's top, §THE SKY HAS THIS ENGINE'S OWN
+/// CEILING — and its floor since the same sitting) and RAN.01's ground at
+/// y=339, which is 243 px of sky; and that sky's danger is answered on
+/// the volcano class's own row clock, rows of 500 ms
+/// (§ONE CLOCK FOR THE PICTURE AND THE BODY). At 180 px/s the whole sky
+/// takes 1.35 s and one row of that clock buys 90 px of movement; at 270
+/// the sky takes 0.90 s and the row buys 135 px. THE NUMBER IS STILL THE
+/// RECORD'S, not an invented one: 180 is this level's own vertical cap
+/// twice over (`T=90` × 2), so a held key runs at three times its
+/// state's cap while the state itself keeps `T=90`. CITED, NOT DROPPED:
 /// `T=90` stays the cap of the states themselves and of everything the
 /// LEVEL asks them for — a driven climb, a dive, an eagle's pass
 /// crossing this same sky — and only a key the player holds in the
 /// vertical direction rises above it, exactly as the forward key does
 /// (`ride_fly`). Playability over the literal record (AGENTS.md
 /// invariants), at the word's own axis.
-pub const RIDE_VERTICAL_BOOST_PX: f32 = 90.0;
+pub const RIDE_VERTICAL_BOOST_PX: f32 = 180.0;
 
 /// The arena of a level whose own bird writes a fight of his own, as the
 /// caller said it for this tick (`Lion::arena`, set by

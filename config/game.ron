@@ -81,7 +81,7 @@
     "ride_forward_boost_px": 90,
     "ride_ground_reach_px": 400,
     "ride_shell_energy": 100,
-    "ride_vertical_boost_px": 90,
+    "ride_vertical_boost_px": 180,
     "roll_speed": 130,
     "rope_bounce": 300,
     "run_speed": 100,

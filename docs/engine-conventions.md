@@ -3051,14 +3051,28 @@ under `T=(·,90)`, a cap their own thrust reaches in a tenth of a second,
 so on that axis a held key owned nothing but the 90 px/s wall — the same
 dead key the fifteenth word refused sideways. The answer is this engine's
 own forward-boost law, mirrored, with the same shape: a named property,
-`lion::RIDE_VERTICAL_BOOST_PX` (90), paid only to a key the PLAYER holds
+`lion::RIDE_VERTICAL_BOOST_PX`, paid only to a key the PLAYER holds
 (`Lion::caps_his_own_keys_ask`, which raises both axes the same way), and
 the state's `T` left as the cap of the STATE — a driven climb, a dive, an
 unheld ride keep the records' numbers, which
 `lion::tests::the_rides_keys_answer_with_the_records_own_thrust_and_caps`
 still pins with the property at 0. (Pinned by
 `lion::tests::a_held_up_or_down_key_rises_above_the_cap_of_the_state_it_-
-re_runs`.) "mayby it is possible to fly higher and extend up spawn area of
+re_runs`.) THE NUMBER WAS REFUSED IN ITS TURN — "fying up and down should
+be faster" (2026-12-10, the same ride): the 90 the first word bought made
+a held key worth twice its state's cap, 180 px/s, and the sky that pace
+crosses is the level's own measure — the rider's line is held between
+y=96 (the edge band plus his body's top, below) and RAN.01's ground at
+y=339, 243 px of sky, while the danger in it is answered on the volcano
+class's own row clock, rows of 500 ms (§ONE CLOCK FOR THE PICTURE AND
+THE BODY). 180 px/s takes that sky in 1.35 s and buys 90 px inside one
+row; the property now states 180, which is the level's own vertical cap
+twice over (`T=90` × 2) — a held key runs at 270 px/s, the same sky in
+0.90 s and 135 px inside a row. The number is still the record's, twice
+told rather than once; what the state is — its `T` — is untouched, and
+every golden anchor of this sky checked ok across the change, none
+re-recorded: the routes hold their vertical keys to the sky's own edge,
+which both paces end at. "mayby it is possible to fly higher and extend up spawn area of
 birds?" (the twenty-eighth word, the same sitting) asked the height, and
 the height it names is already in the level: every drawn flight line of
 every level is clamped inside the picture less the bird-free edge band
