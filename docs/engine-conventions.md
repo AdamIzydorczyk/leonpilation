@@ -577,8 +577,9 @@ round again — 500 ms is the record's, not this engine's.
 THE FLASH AND ITS THUNDER ARE ONE RECORD: the bolt's state writes
 `sample=0`, and row 0 of this level's `sound.des` is `grzmot.wav`. The ask
 belongs at the row the chain comes to, so the row clock calls back at every
-boundary it crosses and `combat::the_sample_its_row_asks` reads that state's
-`sample=`; a chain does not ask for the state it was LOADED standing in, only
+boundary it crosses and `rows::the_sample_this_row_asks` reads that state's
+`sample=` (the one reader, and the law of it is the section below); a chain
+does not ask for the state it was LOADED standing in, only
 for the rows and hand-offs after it. Measured on the day of the word, the
 whole 175 s flight of `ran-01-sky` asked two samples in all — `surprise.wav`
 twice and `korona.wav` once.
@@ -591,10 +592,93 @@ inside the picture asks (`combat::answer_the_lightning`, gated by the camera
 in `FightState::view_left`/`view_right`; a run with no camera has the whole
 level in its picture). That is the same question the level's own end-guard
 bird asks (`Creature::in_the_picture`) and the same reason its standing sounds
-are carried by distance (`sound::carry`). Measured: 350 thunder asks ungated
-over that same route, and none at the arena's own plate — the picture its
-mooring frames (14 380…15 020) holds no lightning, because its nearest
-neighbours stand at x=14 230 and x=15 130.
+are carried by distance (`sound::carry`). Measured on the same route over the
+same 175 s (`ran-01-sky`, 2026-12-10, counted at `RUST_LOG=debug`): **17 330
+thunder asks with the gate off, 367 with it on**, and none at the arena's own
+plate — the picture its mooring frames (14 380…15 020) holds no lightning,
+because its nearest neighbours stand at x=14 230 and x=15 130.
+
+## A STATE'S ROW WORD IS ASKED AT THE ROW ITS RECORD NAMES IT
+
+(the third ask of the user's sixty-second word, 2026-12-10: "also check that
+all level sounds are used". RAN.01's list has twelve rows; seven had been heard
+and five had never been asked at all.)
+
+THE LAW IS ONE SENTENCE, AND EVERY MACHINERY THAT RUNS ROWS OBEYS IT: a state
+that writes `sample=N` asks row N of the level's list **at the row its own
+record names** — the rows carrying `smpauto`, and a state that names a sample
+and writes no such row asks it at its FIRST row (the reading `ll_cook` already
+states for the lion's own states, `StateTimeline::sound`). `rows::the_sample_-
+this_row_asks` is the one reader of that word, so no two machineries can
+disagree about WHEN a level's sound is said. It is not this engine's guess: the
+word is on the row, and the row is a clock this engine already runs.
+
+WHAT ASKS, AND WHERE:
+
+* **a placed state chain** — `combat::answer_the_volcanoes` and
+  `combat::answer_the_lightning` both run their rows through
+  `advance_the_placements_chain`, which calls back at every row boundary; the
+  callback is `combat::ask_the_rows_word`. RAN.01 is the level that shows this:
+  its 133 `DNGANI` write `sample=3` (`bulgoty.wav`) on row 0 of their quiet
+  `[A_RUN…]` states — a vent bubbling — and `sample=11` (`wulkan2.wav`) on row
+  0 of their eruption states; the 71 lightning rows ask `grzmot.wav`. Before
+  this word, the class's only sound was the blow a vent costs a body that came
+  through it.
+* **an animal's own states** — `Creature::advance_playback` IS that state's row
+  clock, so the word belongs there. The three states that answer an EVENT
+  (`A_ATAK`/`A_DOSTAL`/`A_DEAD`) stay on the path that asks them at the event
+  (`sound_of_the_running_state`, `ask_at`, `ask_at_strike`) — one law, and
+  nothing is asked twice. What was never asked at all is a word written on a
+  row of a state that merely RUNS: RAN.01's flock (`GPTAK_RA [A_RUN] sample=1`,
+  `ptactwo.wav`), and the same shape in every bundle staged here — the frog of
+  kara-07 writes it on `[A_RUN]` rows 6 and 20, the seagull of ena-03 on rows 0
+  and 15, the cobra of kadmar-07, the gorilla of tunga2-12 and the crocodile of
+  zaria-02 on their first row.
+* **the stage machine** (`creatures::fight`) has no row-indexed clock at all —
+  its picture is its own, and `StagePicture` states why — so what it can honour
+  is the word a state asks **as it begins**, which is what both of RAN.01's
+  records write: `[A_START_FLY] sample=9` (`vulstart.wav`, the take-off) and
+  `[A_FLY_R1] sample=10`. A stage state that asked a word on a LATER row is a
+  record this engine would have to read further before it could be asked at its
+  moment; that limit is stated, not assumed away.
+
+ASKED IN THE PICTURE. A word about a STATE is asked only where the level's
+picture holds the thing that runs it: a placement by the camera's span
+(`ask_the_rows_word`), an animal by its own body (`Creature::stands_in_the_-
+view`, drained in `combat::answer_the_animals_rows`). This engine runs every
+animal the level placed on every tick, so an ungated word is heard the whole way
+across the level: measured 2026-12-10, the flock's call came 593 times over the
+`ran-01-sky` route with the birds mostly off-screen, and 92 times gated. An
+EVENT ask is not gated — an animal biting, being hit or dying is already a thing
+happening to the lion.
+
+ONE VOICE PER WORD, NOT ONE PER PLACEMENT (`Sound::play_row_word`, set beside
+`Sound::play_index` which keeps one voice per event): a word a placed chain asks
+is about a STATE, and a level places the same state many times at the same
+offset. RAN.01 places 52 lightnings with nothing written between them, so every
+one of them reaches its bolt on the same tick — asked as separate voices, the
+picture gate alone still says a 1.6 s thunder 367 times in the 175 s of its own
+flight route, and with the gate off 17 330 times; the same arithmetic on its
+volcanoes is 191 asks for `bulgoty` and 199 for `wulkan2` ungated against 3 and
+6 in the picture, and on its flock a 10.7 s bird call started 593 times.
+That is not weather and not a flock, it is a wall of noise, so a word that is
+already sounding is not asked again; the same reasoning `stand`/`stand_index`
+already state for the level's running sounds, the difference being only that
+these records end. Pinned by `a_rows_word_is_one_voice_and_is_asked_again_once_-
+it_has_ended`, and by the last paragraph of
+`the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder`.
+
+WHAT THIS LEAVES UNSAID, SAID OUTRIGHT — of RAN.01's twelve rows, seven are now
+asked (thunder, birds, bubbling, crown, surprise, take-off, eruption) and five
+are not, each for a reason in the record: `balon.wav` (row 2) and the duplicate
+`grzmot.wav` (row 4) are named by no record in the bundle at all, so no reading
+reaches them; `swist.wav` and `trzas.wav` (rows 7 and 8) belong to the `POCISK,
+jajo` eggs at (14 800,230) — the level's bird's own ammunition, placed at his
+post and never thrown by this engine yet (roadmap Pass E); and `vulture.wav`
+(row 10) is asked by `[A_FLY_R1]`, a state his own `K_GEN2` circle never walks
+(his circle is `[A_FLY_L] → [A_FLY_TR] → [A_FLY_R] → [A_FLY_TL]`, measured on
+the shipped leaf). `RUST_LOG=debug` names every row a run's own records reach
+(`Sound::play_row_word`), which is how that census is read.
 
 ## PAINTED SCENERY TAKES NOTHING, and one stage's danger is what its level puts in it
 

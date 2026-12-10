@@ -326,6 +326,26 @@ his verbs and the water — is asked by the row's authored name; a level
 whose list does not carry that word is silent for that event, so a
 different level's list changes what is heard and nothing else.
 
+THE SAME LAW, RUN BY EVERY MACHINERY THAT RUNS ROWS (the user's
+sixty-second word, 2026-12-10: "also check that all level sounds are
+used"). The ask is one reading — `rows::the_sample_this_row_asks`: the rows
+carrying `smpauto`, and a state that names a `sample=` and writes no such
+row asks it at its first row — and it is asked by whatever runs those
+rows: `combat::ask_the_rows_word` for a placed state chain (so the level's
+volcanoes bubble on their `[A_RUN]` rows and roar on their eruption rows,
+and its lightning thunders on the bolt's), `Creature::advance_playback` for
+an animal's own state that merely RUNS (so RAN.01's flock calls on row 1 of
+its `[A_RUN]`), and the stage machine at the moment its state begins. Two
+things follow that the name law could not say: a word a placed state asks
+is ONE VOICE, not one voice per placement (`Sound::play_row_word` beside the
+one-voice-per-event `Sound::play_index` — 52 lightnings placed at no offset
+from one another are one thunder, not fifty-two), and it is asked only in
+the picture that holds the thing running it. The law, its measured numbers
+and the rows it still leaves unsaid are in `docs/engine-conventions.md`,
+§A STATE'S ROW WORD IS ASKED AT THE ROW ITS RECORD NAMES IT; the census of
+a level's whole list is read from a run's own log at `RUST_LOG=debug`, which
+names every row its records reach.
+
 ### The Walkman law — the sit, the radio, and where a loop ends
 
 The Walkman is what the `metal` row is for. `[A_DRAP]` — the lion's

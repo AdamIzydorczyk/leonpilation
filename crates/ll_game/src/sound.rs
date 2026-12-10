@@ -452,6 +452,44 @@ impl Sound {
         }
     }
 
+    /// Asks a word a PLACED STATE CHAIN wrote on one of its own rows: the
+    /// level's volcanoes and their bubbling, its own lightning and its thunder,
+    /// its flock and their calling (`combat::ask_the_rows_word`,
+    /// `Creature::advance_playback`). One-shot, at full level — these records
+    /// write `smpauto`, not `smp_loop`, so they are not standing sounds; the
+    /// water IS one and keeps its own path (`stand`).
+    ///
+    /// ONE VOICE PER SAMPLE, and it is not a number: a word a placed chain asks
+    /// is said about a STATE of the level, and a level places the same state
+    /// many times. RAN.01 places 52 lightnings at no offset from each other, so
+    /// every one of them reaches its bolt on the same tick, and it places its
+    /// birds from one record; asked as separate voices the thunder came twice a
+    /// second and the birds' own call — 10.7 s of it — started 593 times in the
+    /// 175 s of the level's own flight route, which is not weather or a flock,
+    /// it is a wall of noise. If the sample is already sounding, this ask adds
+    /// nothing to it. That is the same reasoning `stand` and `stand_index`
+    /// already state for the level's running sounds ("re-asking is a gain update
+    /// on the one voice, never a second one"); the difference is only that these
+    /// records end. An EVENT ask — the lion's own states, a crown met, an
+    /// animal hit — does not go through here and keeps its one voice per event,
+    /// because that is a thing that happened.
+    pub fn play_row_word(&self, index: u32) {
+        // Named at debug: the census of a level's own list (2026-12-10) was read
+        // from a run this way, and any future one is read the same way.
+        log::debug!("sound: a state of this level asks row {index} of its list");
+        let Some(sample) = self.by_index.get(&index) else {
+            log::debug!("sound: this level has no sample {index}");
+            return;
+        };
+        if let Some(mixer) = &self.mixer {
+            let guard = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
+            if guard.voices.iter().any(|voice| !voice.standing && voice.name == sample.name) {
+                return;
+            }
+        }
+        self.start(sample, false, 1.0, 0);
+    }
+
     /// The name a row of the level's list answers to — so what was
     /// started by index can be taken away by name.
     pub fn name_of(&self, index: u32) -> Option<&str> {
@@ -1032,7 +1070,7 @@ impl Game {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::tunables::Tunables;
 
@@ -1285,11 +1323,36 @@ mod tests {
         }
     }
 
-    /// The same bank with a mixer behind it: the questions about what
-    /// stands and what is taken away.
-    fn stage(names: &[&str]) -> Sound {
+    /// How many voices a desk is holding, and of what: what a placed state's word
+    /// did to the mix, which the combat tests ask too. A free function because
+    /// `mixer` is the module's own — no production code ever reads it back.
+    pub(crate) fn sounding(desk: &Sound) -> Vec<String> {
+        desk.mixer.as_ref().map_or_else(Vec::new, |mixer| {
+            let mixer = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
+            mixer.voices.iter().map(|voice| voice.name.clone()).collect()
+        })
+    }
+
+    /// The same bank with a mixer behind it, and with the list's own
+    /// positions: a cooked level's `sample=N` addresses its list BY INDEX,
+    /// so a stage that answers a word by index needs the same table the
+    /// level has. Stands for the combat tests too — which ask what a placed
+    /// state's word does to the mix and need this same bank of eight-frame
+    /// samples with no sound card behind it.
+    pub(crate) fn stage(names: &[&str]) -> Sound {
         let bank = bank(names);
-        Sound { by_name: bank.by_name, mixer: Some(Arc::new(Mutex::new(Mixer::new(1)))), ..Sound::default() }
+        Sound {
+            by_name: bank.by_name.clone(),
+            by_index: names
+                .iter()
+                .enumerate()
+                .map(|(index, name)| {
+                    (index as u32, bank.by_name.get(*name).expect("the bank holds its own row").clone())
+                })
+                .collect(),
+            mixer: Some(Arc::new(Mutex::new(Mixer::new(1)))),
+            ..Sound::default()
+        }
     }
 
     /// What the level's water is worth at a distance: full at the water,
@@ -1369,6 +1432,63 @@ mod tests {
         desk.stand_off("wodospad.wav");
         desk.stand_off("wodospad.wav");
         assert!(desk.mixer.as_ref().unwrap().lock().unwrap().voices.iter().all(|voice| !voice.standing));
+    }
+
+    /// A WORD A PLACED STATE ASKS ON ITS ROWS IS ONE VOICE, NOT ONE VOICE PER
+    /// PLACEMENT (`Sound::play_row_word`; the law: `docs/engine-conventions.md`,
+    /// §A STATE'S ROW WORD IS ASKED AT THE ROW ITS RECORD NAMES IT). The level
+    /// places the same state many times and at the same offset: RAN.01 writes
+    /// `sample=0 smpauto` on the rows of 71 of its lightning and places 52 of
+    /// them along its 28 800 px with nothing written between them, so on the tick
+    /// a bolt begins every one of them that is in the picture asks the same 1.6 s
+    /// thunder at the same moment — and its two flocks write `sample=1 smpauto` on
+    /// a row of `[A_RUN]`, a row their run states come round to three times a
+    /// second. Asked as separate voices that is not weather and not a flock, it is
+    /// a wall of noise, so a word that is already sounding is not asked again. An
+    /// EVENT ask (`play_index`) is not this: one thing that happened is one voice.
+    #[test]
+    fn a_rows_word_is_one_voice_and_is_asked_again_once_it_has_ended() {
+        // The stage's list carries its positions, exactly as a cooked level's
+        // does: row 0 of RAN.01's list is its thunder, row 1 its birds, and its
+        // records address them by those numbers.
+        let desk = stage(&["grzmot.wav", "ptactwo.wav"]);
+        // The in-phase placements, all reaching their bolt on one tick.
+        for _ in 0..50 {
+            desk.play_row_word(0);
+        }
+        {
+            let live = desk.mixer.as_ref().unwrap().lock().unwrap();
+            assert_eq!(live.voices.len(), 1, "fifty asks for a word that is sounding are one voice");
+            assert_eq!(live.voices[0].name, "grzmot.wav");
+            assert!(!live.voices[0].standing, "and it ends: these records write `smpauto`, not `smp_loop`");
+        }
+        // A different sample asked at the same moment is not silenced by it.
+        desk.play_row_word(1);
+        assert_eq!(desk.mixer.as_ref().unwrap().lock().unwrap().voices.len(), 2, "different words, different voices");
+        // Play both samples out and ask again: the word has been heard, so the
+        // next ask is a new one. The weather keeps its own rhythm, not one clap.
+        let mut out = vec![0.0f32; 16];
+        {
+            let mut mixer = desk.mixer.as_ref().unwrap().lock().unwrap();
+            mixer.fill(&mut out);
+            assert!(mixer.voices.iter().all(|voice| voice.at >= voice.frames()), "both have been played out");
+            // A real callback outlives the frames a voice ends in, and the next
+            // block is what lets it go (`Mixer::fill`'s first line).
+            mixer.fill(&mut out);
+            assert!(mixer.voices.is_empty(), "and the mixer has let them go");
+        }
+        desk.play_row_word(0);
+        assert_eq!(
+            desk.mixer.as_ref().unwrap().lock().unwrap().voices.len(),
+            1,
+            "asked after its end, the word is heard again"
+        );
+        // And the event law still holds next to it: two things that happened are
+        // two voices of the same sample.
+        desk.play_index(0);
+        desk.play_index(0);
+        let live = desk.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(live.voices.iter().filter(|voice| voice.name == "grzmot.wav").count(), 3, "an event is an event");
     }
 
     /// The end of a level's playing is the end of everything its world

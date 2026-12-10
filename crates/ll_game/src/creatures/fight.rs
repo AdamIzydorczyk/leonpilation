@@ -468,6 +468,17 @@ pub(super) struct FightState {
     /// True for the `A_FLY_*` states and the rise: the states from
     /// which the bird carries the body its record wrote him.
     pub(super) armed: bool,
+    /// The sample this state's OWN ROWS ask — read once at the build, from
+    /// this state's `sample=` word (`rows::the_sample_this_row_asks`). RAN.01's
+    /// `SEP.MOV` writes two: `[A_START_FLY]` asks `vulstart.wav` and
+    /// `[A_FLY_R1]` asks `vulture.wav`, both on their first row. This machine
+    /// has no row-indexed clock — its picture is its own (`StagePicture`, and
+    /// the reason is there) — so what it can honour is the word a state asks as
+    /// it BEGINS, which is what both of these records write. A stage state that
+    /// asked a word on a later row would be the record this engine has to read
+    /// further before it can be asked at the moment; that is stated, not assumed
+    /// away.
+    pub(super) word: Option<u32>,
 }
 
 /// Whether one placement's leaf writes the whole fight machine — asked of
@@ -521,6 +532,7 @@ impl FightScript {
                         .collect(),
                     leaving: leaving.contains(&at),
                     armed: at == rise || fly.contains(&at),
+                    word: crate::rows::the_sample_this_row_asks(anim, 0),
                 },
             );
         }
@@ -556,6 +568,12 @@ pub(super) struct RunningFight {
     /// (`fly_his_body`); after that his circle states write no force on y
     /// and hold it (`run_his_state`).
     pub(super) lift_to: f32,
+    /// The word of the state this machine has just ENTERED, waiting to be handed
+    /// to the animal's row-word slot (`Creature::row_word`), which the fight
+    /// pass asks through `Sound::play_row_word`. Set when a state begins, asked
+    /// once,
+    /// and never again for that entry (`FightState::word`).
+    word: Option<u32>,
     gen1: bool,
     gen2: bool,
 }
@@ -640,6 +658,10 @@ impl Creature {
             state_seconds: 0.0,
             picture_facing: None,
             lift_to,
+            // THE RISE BEGINS WITH THE WORD ITS OWN ROWS ASK (`FightState::
+            // word`): his take-off is `[A_START_FLY]`, and that record writes a
+            // `sample=` on its first row — on RAN.01, row 9, `vulstart.wav`.
+            word: script.states[&rise].word,
             gen1: false,
             gen2: false,
         });
@@ -836,6 +858,14 @@ impl Creature {
             carry,
             dt,
         );
+        // HIS STATE'S WORD, handed to the row-word slot: a word about a state of
+        // the level, not about an event, so it is asked through
+        // `Sound::play_row_word` and never stacked on itself. Drained once per
+        // tick by `combat::answer_the_animals_rows`.
+        let word = fight.word.take();
+        if let Some(sample) = word {
+            self.row_word = Some(sample);
+        }
         true
     }
 
@@ -931,6 +961,9 @@ fn run_his_state(
         // begins at its beginning too (`StagePicture`).
         fight.left = script.states.get(&target).map_or(0.0, |next| next.seconds);
         fight.state_seconds = 0.0;
+        // …and the new state's own word is asked at the moment it begins, once
+        // (`FightState::word`).
+        fight.word = script.states.get(&target).and_then(|next| next.word);
     }
     fight.gen1 = false;
     fight.gen2 = false;

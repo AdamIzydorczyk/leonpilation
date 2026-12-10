@@ -191,6 +191,27 @@ pub(crate) fn object_row_start_seconds(anim: &ObjectAnim, row: usize, feed: f32)
     seconds_of_ms(anim.timeline.iter().take(row).map(|(_, hold, _)| *hold as f32).sum(), feed)
 }
 
+/// THE SAMPLE THIS ROW ASKS, if this row of a placed state chain asks one.
+/// `sample=N` names a row of the level's own sound list; the rows that ask it
+/// are the ones the record writes (`smpauto`), and a state that names a sample
+/// and writes no such row asks it at its FIRST row — the reading the manifest
+/// already states for the lion's own states (`StateTimeline::sound`), applied
+/// here to a placement's.
+///
+/// Every machinery in this engine that runs a placed state chain asks through
+/// this one function — `combat::answer_the_lightning`,
+/// `combat::answer_the_volcanoes`, `Creature::advance_playback` and the stage
+/// machine in `creatures::fight` — so no two of them can disagree about WHEN a
+/// word the level wrote is said. What they ask is the same `just_asked` →
+/// `Sound::play_index` path the animals' attacks, hurts and deaths already use.
+pub(crate) fn the_sample_this_row_asks(anim: &ObjectAnim, row: usize) -> Option<u32> {
+    let (sample, rows) = anim.sound.as_ref()?;
+    if rows.is_empty() {
+        return (row == 0).then_some(*sample);
+    }
+    rows.contains(&row).then_some(*sample)
+}
+
 /// The rows a looping state repeats: the ones its own row named — from the
 /// row its jump returns to, up to and including the row that carries the
 /// jump — and never the rows before them or after it. The reading the

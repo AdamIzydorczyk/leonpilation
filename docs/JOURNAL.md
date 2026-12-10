@@ -10,6 +10,59 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the level's rows ask their own words: the sounds, counted
+
+The third ask of the sixty-second word: "also check that all level sounds are
+used". Asked of the shipped records rather than of the ear first, because the
+question has a count. RAN.01's `sound.des` list has twelve rows; before this
+sitting, seven were heard and five had never been asked by anything. The reason
+was not that the samples were missing — it is that the `sample=` word written on
+a state's rows was read by one machinery (the animals' attack, hurt and death,
+and the gadgets) and not by the others that also run authored rows: the volcano
+chain, the lightning chain just added, an animal's ordinary `[A_RUN]`, the stage
+machine. The fix is one reading and one ask path, not three patches.
+
+The census, read from the bundles (`assets_cooked/*/manifest.ron`, 2026-12-10):
+982 anim-level `sample=` words across every staged bundle, 127 of them in
+RAN.01 — 71 lightning rows (`grzmot.wav`), 50 volcano rows (25 `[A_RUN…]`
+asking `bulgoty.wav`, 25 `[A_HIGH…]`/`[A_MIDDLE…]` asking `wulkan2.wav`), 2
+flock rows (`ptactwo.wav`), the take-off (`vulstart.wav`), the bird's unused
+flight state (`vulture.wav`) and the eggs at his post (`swist.wav`, `trzas.wav`).
+
+What moved: `rows::the_sample_this_row_asks` is now the one reader of the row
+word (the `smpauto` rows; a state naming a sample with no such row asks at its
+first row), and every machinery that runs rows calls it — `combat::ask_the_rows_-
+word` on the row boundaries of the volcano and lightning chains,
+`Creature::advance_playback` on an animal's own row clock (the three event
+states stay where they were asked, so nothing is asked twice), and
+`creatures::fight` at the moment its state begins, the only moment that machine
+has. Two consequences had to be thought about before the sound was bearable:
+a word a placed state asks is about a STATE the level places many times, so it
+is one voice, not one per placement (`Sound::play_row_word`, beside the
+one-per-event `play_index`), and it is asked only where the picture holds the
+thing running it. Without the second of those, RAN.01's flock call came 593
+times over its own flight route with the birds off-screen; with it, 92. The
+law, the numbers and the rows that stay unsaid are in `docs/engine-conventions.-
+md`, §A STATE'S ROW WORD IS ASKED AT THE ROW ITS RECORD NAMES IT.
+
+Named, not quietly kept: five of the level's twelve rows are still silent, and
+each silence is the record's. `balon.wav` and the duplicate `grzmot.wav` are
+named by no record in the bundle; `swist.wav` and `trzas.wav` belong to the
+`POCISK,jajo` eggs the level's bird has never thrown in this engine (Pass E);
+and `vulture.wav` is asked by `[A_FLY_R1]`, a state his own `K_GEN2` circle
+does not walk.
+
+Pinned: `a_rows_word_is_one_voice_and_is_asked_again_once_it_has_ended` (fifty
+asks of a sounding word are one voice, and a new ask after its end is heard);
+`a_state_that_only_runs_asks_its_word_at_the_row_it_reaches` (the word is asked
+at the very tick its row is DRAWN at, once per crossing — the same row cursor
+the picture uses); `the_levels_own_bird_asks_the_words_his_flight_rows_write`
+(the take-off's word once, and nothing for the states the circle walks); and
+the ask paragraph appended to `the_levels_own_lightning_flashes_on_its_own_rows_-
+and_asks_its_thunder` (three seconds of bolts out of the picture ask nothing,
+in it six crossings are one thunder). The level's whole-list census is now
+readable from a run: `Sound::play_row_word` names each row at `RUST_LOG=debug`.
+
 ## 2026-12-10 — the cloud wall plays its own rows: the plane pass had never asked who walks them
 
 The first of the sixty-second word's three asks (the lightnings follow in

@@ -668,6 +668,7 @@ fn records_only(slug: &str) -> LevelAssets {
 /// the whole level asked two samples, `surprise.wav` twice and `korona.wav`
 /// once, in the 175 s of its own flight route.
 #[test]
+#[allow(clippy::too_many_lines)]
 fn the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder() {
     let level = records_only("ran-01");
     let manifest = &level.manifest;
@@ -743,12 +744,16 @@ fn the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder() {
     // The ask: the row the bolt begins on is the row that asks this level's
     // thunder, and a row that asks nothing asks nothing.
     assert_eq!(
-        the_sample_its_row_asks(&object.anims[1], 0),
+        crate::rows::the_sample_this_row_asks(&object.anims[1], 0),
         Some(0),
         "the bolt's first row asks row 0 of the level's list"
     );
-    assert_eq!(the_sample_its_row_asks(&object.anims[1], 1), None, "its blank row asks nothing");
-    assert_eq!(the_sample_its_row_asks(&object.anims[0], 0), None, "and the blank state of its own chain asks nothing");
+    assert_eq!(crate::rows::the_sample_this_row_asks(&object.anims[1], 1), None, "its blank row asks nothing");
+    assert_eq!(
+        crate::rows::the_sample_this_row_asks(&object.anims[0], 0),
+        None,
+        "and the blank state of its own chain asks nothing"
+    );
 
     // Asked IN THE PICTURE: the level places 52 of them along 28 800 px with no
     // offset written between them, so every one of them reaches its bolt on the
@@ -770,6 +775,45 @@ fn the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder() {
         .filter(|across| (13_910.0..=14_550.0).contains(&(*across as f32)))
         .collect();
     assert_eq!(in_view, vec![14_230], "and one stands in the picture west of it");
+
+    // …AND ASKED FOR REAL, through a level's mixer. Out of the picture the word
+    // is not asked at all; in the picture the bolt's row asks it — and a
+    // hundred crossings of one 1.6 s thunder are still one voice, because a word
+    // a placed state asks is about a STATE the level places fifty-two times, not
+    // about a thing that happened (`Sound::play_row_word`, and the reason for it
+    // is stated there).
+    let here = object.pos.left as f32;
+    let desk = crate::sound::tests::stage(&["grzmot.wav"]);
+    let sounding = || crate::sound::tests::sounding(&desk).len();
+    for _ in 0..ticks(3.0) {
+        advance_the_placements_chain(
+            object,
+            &mut flash.state,
+            &mut flash.row,
+            &mut flash.clock,
+            PHYS_DT,
+            false,
+            |state, row| ask_the_rows_word(&desk, object, (here + 5_000.0, here + 5_640.0), state, row),
+        );
+    }
+    assert_eq!(sounding(), 0, "the chain ran a whole three seconds out of the picture and asked nothing");
+    for _ in 0..ticks(3.0) {
+        advance_the_placements_chain(
+            object,
+            &mut flash.state,
+            &mut flash.row,
+            &mut flash.clock,
+            PHYS_DT,
+            false,
+            |state, row| ask_the_rows_word(&desk, object, (here - 320.0, here + 320.0), state, row),
+        );
+    }
+    assert_eq!(sounding(), 1, "six bolts' worth of crossings in the picture are one thunder, not six");
+    assert_eq!(
+        crate::sound::tests::sounding(&desk),
+        vec!["grzmot.wav".to_string()],
+        "and it is the row this level's record names"
+    );
 }
 
 /// Stand a lion at `across` in that level and ask the ending pass —

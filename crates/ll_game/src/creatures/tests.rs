@@ -914,6 +914,72 @@ fn an_animal_the_level_says_nothing_about_makes_nothing() {
     }
 }
 
+/// A WORD WRITTEN ON A ROW OF A STATE THAT ONLY RUNS IS ASKED AT THAT ROW, AND
+/// IT IS NOT AN EVENT (`Creature::advance_playback`, `Creature::row_word`; the
+/// law: `docs/engine-conventions.md`, §A STATE'S ROW WORD IS ASKED AT THE ROW
+/// ITS RECORD NAMES IT). The three tests above are an animal talking about a
+/// thing happening to it — `[A_ATAK]`, `[A_DOSTAL]`, `[A_DEAD]`. RAN.01's two
+/// flocks write the same kind of word on a row of a state that merely runs:
+/// `[GPTAK_RA] [A_RUN] sample=1`, `smpauto` on row 1, `ptactwo.wav` — and the
+/// same shape is in every other bundle staged here (the frog of kara-07 writes
+/// it on `[A_RUN]` rows 6 and 20, the seagull of ena-03 on `[A_RUN]` row 0 and
+/// 15, the cobra of kadmar-07 and the crocodile of zaria-02 on `[A_RUN]` with
+/// no row named, which is their first row). Nothing asked any of them: the bird
+/// that flies had no call. Asked here, on the state's own row clock, it is
+/// asked once per row REACHED — never once per tick — and in a slot apart from
+/// the event slot, because a running state reaching one of its own rows is not
+/// something that happened to the lion (`Sound::play_row_word`'s one-voice law
+/// and the reason for it are stated there).
+#[test]
+fn a_state_that_only_runs_asks_its_word_at_the_row_it_reaches() {
+    // `GPTAK_RA`'s shape: a flying animal's `[A_RUN]` is time-fed — it has no
+    // distance of its own to feed a stride — six rows of 200 ms at the ÷4 row
+    // clock, so one round of it is 0.30 s of this engine's time and its second
+    // row begins 0.05 s in.
+    let placed = || {
+        let mut flock = worm();
+        flock.kind = "GPTAK_RA".into();
+        flock.anims[0].timeline = (0..6).map(|frame_index| (frame_index as usize, 200, true)).collect();
+        flock.anims[0].by_x = false;
+        flock.anims[0].sound = Some((1, vec![1]));
+        flock
+    };
+    let object = placed();
+    let mut animal = Creature::from_placed(0, &object, FRAME, Tunables::default(), None).expect("the bird is an actor");
+    let terrain = flat();
+    let mut asked: Vec<u32> = Vec::new();
+    let mut reached_row_1: Vec<u32> = Vec::new();
+    let mut was_on_row_1 = false;
+    for tick in 0..80_u32 {
+        animal.step(PHYS_DT, &terrain, (5_000.0, 680.0), LionStance::Standing, 700.0);
+        animal.advance_playback(&object, PHYS_DT);
+        assert_eq!(animal.just_asked(), None, "a state reaching its own row is no event for the lion");
+        // What the state's OWN row clock reached this tick, next to what it
+        // asked: the picture and the word have to be at the same row.
+        let on_row_1 = animal.its_rows_picture(&object).1 == 1;
+        if on_row_1 && !was_on_row_1 {
+            reached_row_1.push(tick);
+        }
+        was_on_row_1 = on_row_1;
+        if let Some(row) = animal.just_asked_row_word() {
+            assert_eq!(row, 1, "row 1 of the level's list is `ptactwo`, the row its record names");
+            asked.push(tick);
+        }
+    }
+    assert!(!asked.is_empty(), "the flock's call is asked at all");
+    assert_eq!(
+        asked, reached_row_1,
+        "asked at the very tick its row is DRAWN at, once per crossing — never a \
+         row early or late, never once per tick"
+    );
+    assert!(asked.len() >= 3, "and it comes round with the state: {asked:?}");
+    let cycle = (0.30 / f64::from(PHYS_DT)).round() as u32;
+    for pair in asked.windows(2) {
+        let gap = pair[1] - pair[0];
+        assert!(gap.abs_diff(cycle) <= 1, "the word comes round with its state: {gap} ticks, the cycle is {cycle}");
+    }
+}
+
 #[test]
 fn mirror_flag_tracks_facing_against_the_authored_sign() {
     let object = worm();
@@ -3132,6 +3198,76 @@ fn the_levels_own_bird_fights_the_fight_his_own_leaf_writes() {
     }
     assert!(bird.leaving_his_fight(), "and at the length the engine states, his OWN leaving word is raised");
     assert!(!bird.fight_bomb_due(), "…and a bird that is going is not still dropping");
+}
+
+/// THE STAGE MACHINE ASKS THE WORDS ITS OWN FLIGHT ROWS WRITE, AT THE MOMENT THE
+/// STATE BEGINS (`creatures::fight::FightState::word`, `RunningFight::word`; the
+/// law: `docs/engine-conventions.md`, §A STATE'S ROW WORD IS ASKED AT THE ROW
+/// ITS RECORD NAMES IT). RAN.01's `SEP_RAN` leaf writes two: `[A_START_FLY]`
+/// `sample=9` with `smpauto` on its first row — `vulstart.wav`, the take-off —
+/// and `[A_FLY_R1]` `sample=10` on its first row — `vulture.wav`. This machine
+/// has no row-indexed clock, its picture is its own (`StagePicture`, and the
+/// reason is there), so what it can honour is the word a state asks AS IT BEGINS,
+/// which is what both of these records write. Asked once per entry, never per
+/// tick. And the honest half of this pin: nothing further is asked for walking
+/// his circle, because `[A_FLY_R1]` is no state the `K_GEN2` circle walks
+/// (`[A_FLY_L] → [A_FLY_TR] → [A_FLY_R] → [A_FLY_TL]`, measured on the shipped
+/// leaf 2026-12-10) — so `vulture.wav` is a row of this level's list that no
+/// state any run of it reaches, named here rather than worked around.
+#[test]
+fn the_levels_own_bird_asks_the_words_his_flight_rows_write() {
+    let manifest = ran();
+    let object = manifest.objects.iter().find(|object| object.kind == "SEP_RAN").expect("RAN.01 places its own bird");
+    let index = manifest.objects.iter().position(|other| std::ptr::eq(other, object)).expect("the level placed it");
+    let run_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
+    let sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run_index].sheet).expect("its art is baked");
+    let rest = &sheet.frames[rest_frame(object)];
+    let air = crate::level_build::the_air_the_level_authors(&manifest);
+    let mut bird =
+        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air)
+            .expect("the bird is an actor");
+    let the_word = |bird: &mut Creature| bird.just_asked_row_word();
+    let far = (18_000.0, 900.0);
+    let steps = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as u64;
+
+    // THE RECORD, read the way this engine reads it: the two states that name a
+    // sample are the take-off and `[A_FLY_R1]`, and both name it on row 0.
+    let names_a_sample = |state: &str| object.anims.iter().find(|anim| anim.state == state)?.sound.clone();
+    assert_eq!(
+        names_a_sample("A_START_FLY").as_ref().map(|(sample, rows)| (*sample, rows.clone())),
+        Some((9, vec![0]))
+    );
+    assert_eq!(names_a_sample("A_FLY_R1").as_ref().map(|(sample, rows)| (*sample, rows.clone())), Some((10, vec![0])));
+
+    // THE TAKE-OFF'S WORD, at the moment its state begins and once.
+    bird.start_his_fight();
+    assert_eq!(the_word(&mut bird), None, "the word waits for the tick its state begins on");
+    bird.step_fight(PHYS_DT, far);
+    assert_eq!(
+        the_word(&mut bird),
+        Some(9),
+        "row 9 of the level's list is `vulstart.wav`, the row its `[A_START_FLY]` names"
+    );
+    assert_eq!(the_word(&mut bird), None, "one ask for the state, not one per tick");
+    for _ in 0..steps(2.0) + 4 {
+        bird.step_fight(PHYS_DT, far);
+        assert_eq!(the_word(&mut bird), None, "…and nothing further while its rows run");
+    }
+
+    // WALKING HIS CIRCLE ASKS NOTHING: none of the states the `K_GEN2` circle
+    // walks names a sample, and the one flight state that does — `[A_FLY_R1]` —
+    // is not among them.
+    for next in ["A_FLY_TR", "A_FLY_R", "A_FLY_TL"] {
+        bird.fight_signal("K_GEN2");
+        bird.step_fight(PHYS_DT, far);
+        assert_eq!(
+            object.anims[bird.running_fight.as_ref().expect("his machine runs").state].state.as_str(),
+            next,
+            "K_GEN2 walks the circle his own states wrote"
+        );
+        assert_eq!(the_word(&mut bird), None, "and the state it leads into asks no word of the level's list");
+    }
 }
 
 /// A STAGE PICTURES ITS OWN ANIMATION, ONCE — AND WHERE IT HAS ONLY A POSE

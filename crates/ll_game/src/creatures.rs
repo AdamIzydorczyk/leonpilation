@@ -897,6 +897,10 @@ pub struct Creature {
     /// keep it to one ask per state — the animal's states are one shot
     /// each, and `smpauto` is written once in them.
     asked: Option<u32>,
+    /// The word of the state that is simply RUNNING, asked at the row its
+    /// record writes it on, and taken once (`just_asked_row_word`). A
+    /// different slot from `asked` for the reason stated there.
+    row_word: Option<u32>,
     asked_state: u8,
     asked_done: bool,
     /// The `GEN …` words these same three states write on their rows, at
@@ -1250,6 +1254,7 @@ impl Creature {
             ask_hurt: reads.ask_hurt,
             ask_death: reads.ask_death,
             asked: None,
+            row_word: None,
             asked_state: u8::MAX,
             asked_done: false,
             words_attack: reads.words_attack,
@@ -2111,7 +2116,30 @@ impl Creature {
         // `docs/engine-conventions.md`, §Loop words).
         let cycles = rows::span_loop(&timeline);
         self.animator.set_timeline(&timeline, cycles);
+        let before = self.entry;
         self.entry = self.animator.advance_entry(feed);
+        // THE WORD THIS ROW ASKS. An animal's ordinary states name samples of
+        // the level's list exactly as its attack, hurt and death states do.
+        // RAN.01's flock writes `sample=1` on row 1 of `[A_RUN]` (`ptactwo.wav`,
+        // the birds); the same shape is in every other bundle staged here — a
+        // frog's `[A_RUN]` rows 6 and 20 (`KZABA`, kara-07), a seagull's
+        // `[A_RUN]` row 0 (`KOTWICA`, ena-03), a cobra's and a gorilla's
+        // `[A_RUN]` (`KOBRA`, kadmar-07; `GORYL`, tunga2-12), a crocodile's
+        // `[A_RUN]` row 0 (`CROCODIL`, zaria-02). Those three event states are
+        // already asked at their events (`sound_of_the_running_state`, `ask_at`,
+        // `ask_at_strike`) and stay there, so nothing is asked twice; what was
+        // never asked at all is a word written on a row of a state that simply
+        // RUNS. This IS that state's row clock, so the word belongs here. It
+        // lands in `row_word` and not in the event slot `asked`, and is drained
+        // once per tick by `combat::answer_the_animals_rows` into
+        // `Sound::play_row_word`; why the two slots are separate is stated at
+        // [`Creature::just_asked_row_word`].
+        if self.entry != before
+            && self.owned_state_running() == u8::MAX
+            && let Some(sample) = rows::the_sample_this_row_asks(anim, self.entry)
+        {
+            self.row_word = Some(sample);
+        }
     }
 
     /// What to draw right now: (anim index, frame index, mirror flag).
@@ -2149,6 +2177,19 @@ impl Creature {
         let anim = &object.anims[anim_i];
         let (frame, authored_mirror) = playback::held_frame(anim, self.entry);
         (anim_i, frame, authored_mirror)
+    }
+
+    /// The word this animal's RUNNING state asks on one of its rows — the
+    /// flock's call, the level's bird rising — taken once by the fight pass,
+    /// which asks it through `Sound::play_row_word`. Kept apart from
+    /// [`Creature::just_asked`] on purpose: that slot is what an animal's
+    /// attack, hurt and death states say about an EVENT, and one event is one
+    /// voice; this slot is a word about a STATE of the level, which the level
+    /// places many times and which must not be stacked on itself
+    /// (`docs/engine-conventions.md`, §A STATE'S ROW WORD IS ASKED AT THE ROW
+    /// ITS RECORD NAMES IT).
+    pub(crate) fn just_asked_row_word(&mut self) -> Option<u32> {
+        self.row_word.take()
     }
 
     /// One fixed physics tick, same cadence and terrain laws as the
