@@ -660,6 +660,74 @@ taking area damage, not only directing"; pinned by
 `thrown::tests::the_birds_burst_reaches_the_lion_where_the_ground_took_it`, which asks the burst
 three ways at the arena plate's own line — inside it, clear of it, and met in the air.)
 
+## A PLANE'S PICTURES MOVE THROUGH THEIR FRAMES, NOT ALONG THE PLANE
+
+(the user, 2026-12-10, at the same sky: "clouds should be animated". RAN.01's
+184-picture cloud wall had never once moved: it stood as one still picture for
+as long as you looked at it.)
+
+WHAT STANDS ON A PLANE. `plany=` says which parallax plane a placement cell
+belongs to, and `rides_a_plane` answers which plane a placement rides — only a
+plane that actually scrolls; `[100,100]` is the world's own pace and rides
+nothing. The plane pass (`present::backdrop_sprites`) draws those placements
+with their plane's art, at the authored post shifted by `plane_shift`, and the
+main object pass skips them. ZARIA.01's background snake and web (`ANI3.DES`)
+were the first case. RAN.01's `chmury.des` wall is the second, and its 184
+pictures are also `ZWIERZ` animals — so the level's own read stands a body of
+this engine behind every one of them (`level_build::actors`), and then puts
+them in the picture rather than the melee (`Creature::sit_in_the_picture`, the
+section above).
+
+THE BUG IS ONE QUESTION ASKED TWICE, DIFFERENTLY. The bodies' row clocks
+already ran: `Creature::advance_playback` is called for these placements as for
+any other animal, and their rows walk — measured on the day of the word, the
+wall's first picture walked frames 1,2,3,5,6,7,… at its record's 500 ms per
+row. The DRAW never asked: `level_build::object_animator` answers no animator
+for a placement an animal owns (their own state machines drive them), and the
+plane pass fell through to its fallback — the first state's still frame —
+forever. Everywhere else in this engine a placement with a body is drawn
+through that body; the plane pass was the one place that did not ask it.
+
+ONE QUESTION, ONE ANSWER — `present::the_plane_pictures_frame`. A plane-riding
+placement shows the frame the machinery that owns it walked to: the body when
+the level placed an animal there, the generic placed-object animator when it
+placed scenery with no animal behind it, and the first state's still frame when
+there is neither — that last being the fallback that caused this, kept and
+pinned as the fallback it is, not dropped. The mirror is the ROW's own flag:
+a picture that never moves has no direction to be facing along. Measured on
+these same records, whose rows carry both flags, the animal answer
+(`Creature::current_frame`) is `authored == facing_right`, so a body built
+facing its art's natural way — left, `creatures::from_placed`'s own default —
+would have answered the negation of the record's flag on every row. `Creature::
+its_rows_picture` is the row's answer, and the pin asserts the two really
+differ for this placement.
+
+THE WALL STAYS WHERE THE LEVEL HUNG IT — a cited reading, not a shortcut. The
+obvious next step was to draw each cloud where its body now stands, and the
+records refuse that: all 184 write the same `bounds=40,6550` with
+`[A_RUN] control=BY_TIME F=-10,0 T=5,5` (why those words give these bodies a
+gait at all is the "gait arm" paragraph of §Layer order, above), so a body's x
+is a drift inside one shared strip 6 510 px wide. Measured over this level's
+own flight route: the picture at post x=200 had its body at x=758, and the one
+at post x=28 300 had its body at x=27 439. Those are not patrols of their
+posts — that is the plane's pace, which the level already draws with
+`plane_shift`. So the POSITION is the authored post plus the plane's drift,
+exactly as it has always been drawn, and only the FRAMES move. The same
+measurement is why the cloud bodies are not a per-cloud patrol for anything
+else either; their physics exists because their record wrote one, and the wall
+is the level's picture.
+
+(Pinned by `present::tests::the_clouds_the_level_hung_on_its_plane_play_their_
+own_rows`: the placement rides plane 1 at scroll (70,70); its `[A_RUN]` names
+21 frames over 22 rows at 500 ms; the frozen fallback answers one frame 200
+times in a row; the body's rows reach all but two of the frames that record
+names, and every frame it draws is one it names, mirrored as its row authored;
+and the fighting animal's mirror is asserted to be the other one. No anchor
+picture or log moved — the headless `--shot` path draws no plane objects, and a
+windowed anchor's log cannot see a frame index — so whether the wall now reads
+as weather stays the human half at the controls: `cargo run -q -p ll_game --
+--level ran-01`.)
+
 ## A LEVEL'S STAGES ARE WHAT ITS OWN RECORDS SEPARATE
 
 (The user, 2026-12-07, on the same level: "after crown before stage with

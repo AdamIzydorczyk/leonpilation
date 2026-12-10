@@ -1918,7 +1918,7 @@ fn step_the_volcano_cycle(
 ///
 /// `AC_TIME` is the state's clock run out and is the edge this follows; a state
 /// that names no such edge keeps the last row it drew, because the level wrote
-/// no next picture for it — unless `loop_while_it_waits`, which is the volcano
+/// no next picture for it — unless `may_loop` says otherwise, which is the volcano
 /// class's answer for a state whose only way out is the meeting (`K_GEN1`).
 ///
 /// `crossed` is called for every `(state, row)` the chain COMES TO: the first
@@ -1932,7 +1932,7 @@ fn advance_the_placements_chain(
     row: &mut usize,
     clock: &mut f32,
     dt: f32,
-    loop_while_it_waits: bool,
+    may_loop: bool,
     mut crossed: impl FnMut(usize, usize),
 ) {
     let Some(rows) = object.anims.get(*state).map(|anim| &anim.timeline) else {
@@ -1973,7 +1973,7 @@ fn advance_the_placements_chain(
     // rows are a loop while it waits — the same loop the level's smoke and
     // bat pictures run on (`object_animator`'s `LegacyLoop`), applied to the
     // one class whose playback the physics owns.
-    if loop_while_it_waits && names_only_the_meeting(object, *state) {
+    if may_loop && names_only_the_meeting(object, *state) {
         *row = 0;
         *clock = 0.0;
     }

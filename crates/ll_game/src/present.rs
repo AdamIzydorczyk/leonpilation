@@ -18,7 +18,7 @@
 //! `impl Game` block here, at `Game`'s own module distance from
 //! `state.rs`; the frame loop still calls them from the root.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use ll_cook::manifest::{BakedLayer, HudItem, PlacedObject, StateTimeline};
 use ll_render::{Camera, Lens, Sprite, SpriteMode, TexId};
@@ -118,33 +118,80 @@ pub(crate) fn volcano_sprite(
     object_state_sprite(level, object, state_index, frame_index, mirrored)
 }
 
-/// An object that rides one of the level's parallax planes, drawn where
-/// that plane puts it: its own first state at its authored pacing, the
-/// same picture the main object pass draws, shifted by the plane's
-/// drift. Nothing of the level's behaviour runs on another plane —
-/// the original's own collision pass refuses an object whose plane is
-/// not the mover's — which is why only `raw`-free scenery (the
-/// background snake, the web) is ever reached here.
+/// THE LEVEL'S OWN LIGHTNING, drawn at the row its own chain reached — the same
+/// shape as [`volcano_sprite`], because it is the same kind of record: a state
+/// chain, not a strip to loop. A row of a frame the level drew with NO ink in
+/// it is no sprite at all: the level left that column empty, and the lightning
+/// is not there between its flashes (`level_build::Lightning`). The clock is
+/// `combat::answer_the_lightning`, so the picture and the thunder the same row
+/// asks cannot drift apart.
+pub(crate) fn lightning_sprite(
+    level: &LevelAssets,
+    object: &PlacedObject,
+    flash: &crate::level_build::Lightning,
+) -> Option<Sprite> {
+    let (state_index, frame_index, mirrored) = flash.shown_picture(object, &level.manifest)?;
+    object_state_sprite(level, object, state_index, frame_index, mirrored)
+}
+
+/// An object that rides one of the level's parallax planes, drawn where that
+/// plane puts it, with the picture its own rows reached. Two machineries walk
+/// those rows, and this asks whichever of them owns the placement: a body of
+/// this engine, for a placement the level placed as an animal on a plane
+/// (RAN.01's 184 cloud pictures — `level_build::actors` and `Creature::
+/// sit_in_the_picture`), and the generic placed-object animator for the
+/// scenery no animal stands behind (ZARIA.01's background snake and web,
+/// `ANI3.DES`). WHAT NEVER MOVES is WHERE it is drawn: the authored post,
+/// shifted by the plane's drift. A picture the level hung on a plane stays
+/// where the level hung it, and only its frames change (the user, 2026-12-10:
+/// "clouds should be animated"; see the measured drift in the law,
+/// docs/engine-conventions.md §A PLANE'S PICTURES MOVE THROUGH THEIR FRAMES,
+/// NOT ALONG THE PLANE). Nothing of the level's behaviour runs on another
+/// plane — the original's own collision pass refuses an object whose plane is
+/// not the mover's — which is why only `raw`-free scenery is ever reached
+/// here.
 pub(crate) fn plane_object_sprite(
     level: &LevelAssets,
     object: &PlacedObject,
     anim: &mut Option<Animator>,
+    body: Option<&creatures::Creature>,
     dt: f32,
     shift: (f32, f32),
 ) -> Option<Sprite> {
-    let (frame, mirrored) = match anim.as_mut() {
-        Some(animator) => {
-            let rows = object.anims.first()?;
-            let entry = animator.advance_entry(dt).min(rows.timeline.len().saturating_sub(1));
-            let (frame, _, mirror_flag) = rows.timeline.get(entry).or(rows.timeline.first())?;
-            (*frame, *mirror_flag)
-        }
-        None => (object.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false),
-    };
+    let (frame, mirrored) = the_plane_pictures_frame(object, anim, body, dt)?;
     let mut sprite = object_sprite(level, object, frame, mirrored)?;
     sprite.dst[0] += shift.0;
     sprite.dst[1] += shift.1;
     Some(sprite)
+}
+
+/// WHICH PICTURE a plane-riding placement shows, and mirrored how — the
+/// question asked separately from the sprite so that it can be answered of the
+/// records, with no textures loaded. See [`plane_object_sprite`] for the whole
+/// law. With no body and no animator the answer is the first state's still
+/// frame: that is the fallback that left RAN.01's 184-picture cloud wall
+/// standing frozen, and it is pinned below as what it is, not dropped.
+pub(crate) fn the_plane_pictures_frame(
+    object: &PlacedObject,
+    anim: &mut Option<Animator>,
+    body: Option<&creatures::Creature>,
+    dt: f32,
+) -> Option<(usize, bool)> {
+    if let Some(body) = body {
+        // A body of this engine walks this placement's rows: ask it what its
+        // rows reached. The position stays the plane's (the caller's `shift`
+        // of the authored post) — the level hung the picture where it hung it,
+        // and only its frames move (`Creature::its_rows_picture`).
+        let (_, frame, mirrored) = body.its_rows_picture(object);
+        return Some((frame, mirrored));
+    }
+    if let Some(animator) = anim.as_mut() {
+        let rows = object.anims.first()?;
+        let entry = animator.advance_entry(dt).min(rows.timeline.len().saturating_sub(1));
+        let (frame, _, mirror_flag) = rows.timeline.get(entry).or(rows.timeline.first())?;
+        return Some((*frame, *mirror_flag));
+    }
+    Some((object.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false))
 }
 
 /// Splits the column's scroll into the pieces to draw: `(first source
@@ -1509,12 +1556,22 @@ impl Game {
                 // read as props floating in the air (`plane_shift`).
                 let shift = plane_shift(layer, camera);
                 if layer.scroll != [100, 100] {
+                    // Who walks this plane's pictures' rows. The level's own
+                    // animals hung on a plane have bodies of this engine
+                    // standing behind them (`level_build::actors`), and their
+                    // rows are their records' timelines; everything else on a
+                    // plane is drawn by the generic placed-object animator
+                    // below. Named once per plane here, because the answer is
+                    // per placement, not per frame.
+                    let bodies: HashMap<usize, usize> =
+                        self.world.creatures.iter().enumerate().map(|(at, animal)| (animal.src_index, at)).collect();
                     for (index, object) in level.manifest.objects.iter().enumerate() {
                         if object.plane != Some(position) || object.raw || self.world.hidden_objects.contains(&index) {
                             continue;
                         }
+                        let body = bodies.get(&index).map(|at| &self.world.creatures[*at]);
                         let anim = &mut self.world.object_anims[index];
-                        if let Some(sprite) = plane_object_sprite(level, object, anim, sim_dt, shift) {
+                        if let Some(sprite) = plane_object_sprite(level, object, anim, body, sim_dt, shift) {
                             sprites.push(sprite);
                         }
                     }
@@ -1575,17 +1632,11 @@ impl Game {
                 }
                 continue;
             }
-            // The level's own lightning is a state chain, not a strip to loop:
-            // what it shows is the row its chain reached, and a row of a frame
-            // the level drew with no ink in it draws NOTHING — the level drew
-            // that column empty, and the lightning is not there between its
-            // flashes (`level_build::Lightning`; the clock is `combat::
-            // answer_the_lightning`, so the picture and the thunder the same
-            // row asks cannot drift apart).
+            // THE LEVEL'S OWN LIGHTNING is drawn at the row its own chain
+            // reached, and a row the level drew with no ink in it draws
+            // nothing (`lightning_sprite`).
             if let Some(flash) = self.world.lightning.iter().find(|flash| flash.object == object_index) {
-                if let Some((state_index, frame, mirrored)) = flash.shown_picture(object, &level.manifest)
-                    && let Some(sprite) = object_state_sprite(level, object, state_index, frame, mirrored)
-                {
+                if let Some(sprite) = lightning_sprite(level, object, flash) {
                     sprites.push(sprite);
                 }
                 continue;
@@ -2158,7 +2209,7 @@ pub(crate) fn lion_body(level: &LevelAssets, lion: &Lion, held: Option<ItemKind>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lion::ENERGY_AT_START;
+    use crate::lion::{ENERGY_AT_START, PHYS_DT};
     use crate::tunables::Tunables;
 
     use crate::attached_pictures;
@@ -2174,6 +2225,122 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// The other bundle this pin needs: the cloud wall is RAN.01's.
+    fn ran_01() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// THE CLOUD WALL PLAYS THE ROWS ITS OWN RECORD WRITES (the user,
+    /// 2026-12-10: "clouds should be animated"). RAN.01 hangs 184 `chmury.des`
+    /// pictures on its `plan2` plane — scroll (70,70) — and the level's own
+    /// read stands a body of this engine behind every one of them
+    /// (`level_build::actors`, then `Creature::sit_in_the_picture`), which both
+    /// takes them out of the melee and walks their rows. But the draw asked
+    /// `world.object_anims`, and `level_build::object_animator` answers `None`
+    /// for an Actor-owned placement — so the plane pass fell to its fallback,
+    /// the first frame of the first state, and the level's whole cloud wall
+    /// stood frozen at frame 0 for as long as you looked at it: 184 placements
+    /// whose records write 21 rows (90 of them 12 rows) at 500 ms each, drawn
+    /// as one still picture.
+    ///
+    /// WHAT THIS PINS is the question `the_plane_pictures_frame` answers, and
+    /// both of its readings: the frozen one, kept as the cited fallback it is,
+    /// and the rows. The picture's POSITION is not in question here and does
+    /// not move: the wall stays where the level hung it, at the authored post
+    /// plus the plane's own drift, because the records' own bounds say the
+    /// drift is the plane's, not each cloud's (see the law,
+    /// docs/engine-conventions.md §A PLANE'S PICTURES MOVE THROUGH THEIR
+    /// FRAMES, NOT ALONG THE PLANE).
+    #[test]
+    fn the_clouds_the_level_hung_on_its_plane_play_their_own_rows() {
+        let manifest = ran_01();
+        let (object_index, cloud) = manifest
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, object)| object.kind == "ZWIERZ" && object.plane == Some(1))
+            .expect("RAN.01 hangs its cloud wall on its `plan2` plane");
+        assert_eq!(crate::rides_a_plane(&manifest.layers, cloud), Some(1), "and the engine agrees it rides that plane");
+        assert_eq!(manifest.layers[1].scroll, [70, 70], "whose own scroll is the wall's pace");
+        let rows = cloud.anims.get(crate::creatures::run_anim_index(cloud)).expect("the cloud's own state");
+        assert!(
+            rows.timeline.len() > 1 && rows.timeline.iter().any(|(_, ms, _)| *ms > 0),
+            "the record is a run of rows, not a still picture: {} rows",
+            rows.timeline.len()
+        );
+        let named: Vec<usize> = rows.timeline.iter().map(|(frame, _, _)| *frame).collect();
+        assert!(named.iter().any(|frame| *frame != named[0]), "and they name more than one frame: {named:?}");
+
+        // THE FROZEN PATH, cited rather than dropped: with no body and no
+        // animator the answer is the first state's still frame, forever. This
+        // is what every one of the 184 drew before the word.
+        let mut no_animator = None;
+        for _ in 0..200 {
+            assert_eq!(the_plane_pictures_frame(cloud, &mut no_animator, None, PHYS_DT), Some((named[0], false)));
+        }
+
+        // THE ROWS. The body the level's own read stands behind the placement
+        // (`level_build::actors` builds it from this same record), walked on
+        // the one call the game and the headless sim both use for it.
+        let sheet = manifest
+            .sheets
+            .iter()
+            .find(|baked| baked.name == rows.sheet)
+            .expect("the cloud's sheet is baked into the bundle");
+        let rest = &sheet.frames[crate::creatures::rest_frame(cloud)];
+        let mut animal = crate::creatures::Creature::from_placed(
+            object_index,
+            cloud,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            None,
+        )
+        .expect("a cloud the level placed is an actor, and the level put it in its picture");
+        animal.sit_in_the_picture();
+        let mut seen: Vec<usize> = Vec::new();
+        let mut asked: Vec<(usize, bool)> = Vec::new();
+        for _ in 0..rows.timeline.len() * 40 {
+            animal.advance_playback(cloud, PHYS_DT);
+            let (frame, mirrored) =
+                the_plane_pictures_frame(cloud, &mut no_animator, Some(&animal), PHYS_DT).expect("the wall draws");
+            if !seen.contains(&frame) {
+                seen.push(frame);
+            }
+            asked.push((frame, mirrored));
+        }
+        assert!(
+            seen.len() >= rows.timeline.len() - 2,
+            "the wall walks its record's frames, not one of them: {} of {} seen",
+            seen.len(),
+            rows.timeline.len()
+        );
+        for (frame, mirrored) in &asked {
+            let on_row = rows.timeline.iter().find(|(named_frame, _, _)| *named_frame == *frame);
+            assert!(on_row.is_some(), "the wall draws {} which its record never names", frame);
+            // The row's OWN mirror flag, not the body's travel: the picture
+            // never moves, so there is no direction for it to face along.
+            assert_eq!(*mirrored, on_row.expect("the row again, just asked").2, "mirrored as the row authored it");
+        }
+
+        // THE DIFFERENCE THAT MATTERS, pinned so it cannot be "tidied" back:
+        // the same body asked the way a fighting animal is asked
+        // (`current_frame`) mirrors by which way it travels, and a cloud built
+        // facing its art's natural way — left, `creatures::from_placed`'s own
+        // default — would answer the OPPOSITE mirror on every row this record
+        // leaves unflipped. The wall would have spent the game facing the way
+        // the level did not draw it.
+        let (drawn_frame, drawn_mirror) =
+            the_plane_pictures_frame(cloud, &mut no_animator, Some(&animal), PHYS_DT).expect("the wall draws");
+        let (_, body_frame, body_mirror) = animal.current_frame(cloud);
+        assert_eq!(body_frame, drawn_frame, "the frames are the body's, either way");
+        assert_ne!(
+            body_mirror, drawn_mirror,
+            "and the mirror is not: the animal's is its travel ({body_mirror}), the wall's is its row ({drawn_mirror})"
+        );
     }
 
     /// THE PICTURE STANDS ON THE BIRD, NOT ON THE CANVAS AROUND IT (the

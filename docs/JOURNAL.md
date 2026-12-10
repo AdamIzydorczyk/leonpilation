@@ -10,6 +10,66 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the cloud wall plays its own rows: the plane pass had never asked who walks them
+
+The first of the sixty-second word's three asks (the lightnings follow in
+their own entry, the sound census in theirs): "clouds should be animated".
+RAN.01's cloud wall had never moved — 184 pictures standing as one still image
+for as long as anyone looked at them.
+
+The census first: `chmury.des` writes 184 `ZWIERZ` placements, all at y=80
+along the level, every one with `plane=1` — the `plan2` layer, whose scroll is
+(70,70) — and their art is `zwierz_chmura1`, 21 frames across a 2214×45 sheet.
+Their timelines are 21 rows × 500 ms (90 of the wall writes 12). So the wall
+was never meant to stand still: its record is a run of frames on a clock.
+
+The cause was one question asked two ways. The bodies exist and their clocks
+run: `level_build::actors` stands a `Creature` behind every Actor-owned
+placement, the game loop calls `advance_playback` for them like any other
+animal, and their rows advance — measured at the window with a temporary probe,
+the picture at post (200,80) walked frames 1, 2, 3, 5, 6, 7, 9 … through its
+record's rows. The DRAW never asked: `level_build::object_animator` answers no
+animator for a placement an animal owns, and `present::plane_object_sprite` fell
+through to its fallback — the first state's still frame — and drew that forever.
+The engine already draws a placement with a body through that body everywhere
+else; the plane pass was the one place that had not been asked.
+
+So ONE QUESTION, ONE ANSWER: `present::the_plane_pictures_frame` answers which
+picture a plane-riding placement shows — the body when the level placed an
+animal on the plane, the generic placed-object animator for scenery with no
+animal behind it (ZARIA.01's snake and web, the first case this pass ever drew,
+untouched), and the still frame when there is neither, which is kept as the
+cited fallback it is and pinned as one.
+
+Two decisions are in this, and both are records-first:
+
+- **THE WALL STAYS WHERE THE LEVEL HUNG IT.** Drawing each cloud at its body's
+  position was the obvious move and the records refuse it: all 184 write the same
+  `bounds=40,6550`, and measured over the level's own flight route the body
+  behind the picture at post x=200 stood at x=758 while the one behind post
+  x=28 300 stood at x=27 439 — one shared strip, not a patrol of each post. The
+  plane's own drift is the motion the level authored (`plane_shift`), so the
+  position is unchanged and only the frames move.
+- **THE MIRROR IS THE ROW'S, NOT THE TRAVEL'S.** These timelines carry both
+  mirror flags, so which one applies is a real question. `Creature::
+  current_frame` mirrors by `authored == facing_right`; a body built facing its
+  art's natural way (left — `creatures::from_placed`'s default) answers the
+  NEGATION of the record's flag on every row. A picture that never moves has no
+  direction to face along, so `Creature::its_rows_picture` answers the row's own
+  flag, and the pin asserts the two answers really differ for this placement.
+
+Pinned by `present::tests::the_clouds_the_level_hung_on_its_plane_play_their_
+own_rows` — the placement rides plane 1 at (70,70), its record names 21 frames
+over 22 rows at 500 ms, the frozen fallback answers one frame 200 times in a
+row, the body's rows reach all but two of those frames and every frame it draws
+is one the record names, mirrored as its row authored. Every golden and accept
+anchor checked byte-identical: the headless `--shot` path draws no plane
+objects, and a windowed anchor's log cannot see a frame index, which is an
+honest limit worth naming — the wall's motion is not anchored by anything this
+harness can see. The law is docs/engine-conventions.md §A PLANE'S PICTURES MOVE
+THROUGH THEIR FRAMES, NOT ALONG THE PLANE. The human half stays at the controls
+(`cargo run -q -p ll_game -- --level ran-01`).
+
 ## 2026-12-10 — the level's own lightning is not there between its flashes: the blank opening row is the reading
 
 The sixty-second word, at the same sky: "ok, so clouds should be animated

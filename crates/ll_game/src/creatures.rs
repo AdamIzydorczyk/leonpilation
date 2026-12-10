@@ -484,7 +484,7 @@ fn its_script_speaks_flight(object: &PlacedObject) -> bool {
 }
 
 /// Which of an object's baked states is its locomotion state.
-fn run_anim_index(object: &PlacedObject) -> usize {
+pub(crate) fn run_anim_index(object: &PlacedObject) -> usize {
     object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0)
 }
 
@@ -2134,6 +2134,21 @@ impl Creature {
         // the fish itself; there is no travel direction to sync to.
         let mirrored = !self.swimmer && playback::draw_mirror(authored_mirror, self.facing == Facing::Right);
         (anim_i, frame, mirrored)
+    }
+
+    /// THE PICTURE ITS ROWS REACHED, mirrored as the ROW authored it and not
+    /// as its body travels. This is for a placement the level hung on one of
+    /// its drifting planes: its frames are still the ones its record's
+    /// timeline writes — that is what a timeline IS — but the picture never
+    /// moves, so there is no travel direction for it to be drawn facing, and
+    /// the row's own mirror flag is the only mirror the record wrote.
+    /// (`present::plane_object_sprite`; the user, 2026-12-10: "clouds should
+    /// be animated".)
+    pub(crate) fn its_rows_picture(&self, object: &PlacedObject) -> (usize, usize, bool) {
+        let anim_i = self.active_anim();
+        let anim = &object.anims[anim_i];
+        let (frame, authored_mirror) = playback::held_frame(anim, self.entry);
+        (anim_i, frame, authored_mirror)
     }
 
     /// One fixed physics tick, same cadence and terrain laws as the
