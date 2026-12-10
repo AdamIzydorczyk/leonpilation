@@ -230,6 +230,15 @@ pub struct Thrown {
     flight: usize,
     smoke: Option<usize>,
     smoke_seconds: f32,
+    /// Whether this body's BURST — the `A_DEAD` its own record draws at
+    /// the spot the ground took it — may still ask its area meet. Armed
+    /// when the ground ends the flight of a body whose record draws a
+    /// burst and an animal threw it; spent at its first reach of the lion.
+    /// (`step_throws` states the law.)
+    blast_armed: bool,
+    /// Whether that burst has already asked — reached or not, it asks
+    /// once, the same one-meet order as a direct hit.
+    blast_paid: bool,
     /// The flight state's own `G` force, when the body is let go of with
     /// no impulse at all and that force is all its record states. `None`
     /// for every thrown body of every other record of this set: those
@@ -398,6 +407,8 @@ impl Thrown {
             flight: record.flight,
             smoke: record.smoke,
             smoke_seconds: record.smoke_seconds,
+            blast_armed: false,
+            blast_paid: false,
             own_force: None,
             id,
             damage,
@@ -455,6 +466,14 @@ impl Thrown {
     /// Whether the caller still has to draw it.
     pub fn alive(&self) -> bool {
         self.alive
+    }
+
+    /// Whether this body's record draws a burst at all — an `A_DEAD` with
+    /// rows, like RAN.01's `POCISK` on `pocisk_wybuch`. A record with its
+    /// smoke rows commented out (a `JAJO.MOV` of one level of this set)
+    /// draws nothing, and nothing can hurt anyone from nothing.
+    pub fn explodes(&self) -> bool {
+        self.smoke.is_some()
     }
 
     /// This body met an animal (or the lion) and is spent: the smoke of
@@ -734,6 +753,14 @@ pub(crate) fn step_throws(
                      nothing, so this engine does"
                 );
             } else {
+                // THE GROUND IS WHERE A BURST BECOMES AN AREA. Only the
+                // ground ending an ANIMAL's throw arms one: a body that
+                // ended on the lion or an animal already paid its direct
+                // meet there, and the lion's own fruit never hurts him
+                // ("his own fruit cannot hurt him", unchanged).
+                if item.explodes() && item.thrower().is_some() {
+                    item.blast_armed = true;
+                }
                 // The ground stopping the lion's own fruit makes no
                 // sound: no state and no placement names a row for an
                 // impact, and the fruit's row played here was this
@@ -759,6 +786,58 @@ pub(crate) fn step_throws(
                 && let Some(bird) = creatures.iter_mut().find(|bird| bird.src_index == who)
             {
                 bird.fight_signal("K_GEN2");
+            }
+        }
+        // THE BURST THE RECORD DREW IS THE AREA THE BODY DAMAGES (the
+        // user, 2026-12-10, at RAN.01's vulture: "explosion after pocisk
+        // hit ground should taking area damage, not only directing"). The
+        // record already draws it — `[A_DEAD]` on `pocisk_wybuch`, seven
+        // rows of 200 ms, sample 8 — and this engine already plays that
+        // picture and sound where the ground took the body; what it paid
+        // there was nothing. From now the PICTURE is the danger: the area
+        // is the burst's own frame as drawn, at the spot it stands — no
+        // invented radius, the same law as `thrown_box` ("what the record
+        // draws is what can be met"), asked at every tick the burst is
+        // drawn and paid ONCE per burst: a meet that reaches the lion is
+        // spent whether his powers take it or not, exactly as a direct
+        // meet is, and his own grace keeps one puff from hitting him
+        // twice ("spiders and sep can do double hit", 2026-11-30). Same
+        // authored damage, same shield ask while a ride carries him
+        // (`Lion::shell_blow`), same cry. CITED, NOT DROPPED: what the
+        // word's "not only direct hits" keeps stands — the direct meet
+        // above is unchanged; a body that ENDED on him or an animal does
+        // not arm (it paid that meet already); the lion's own fruit
+        // stays his, and silent, as the paragraph above it says; and a
+        // record whose burst rows are commented out never arms, as it
+        // never puffs.
+        if item.blast_armed && !item.blast_paid && item.alive() {
+            let burst = thrown_box(level, item);
+            if let Some(lb) = lion_box
+                && item.damage() > 0.0
+                && boxes_hit(burst, lb)
+            {
+                let struck = powers.takes_damage()
+                    && if lion.riding() {
+                        lion.shell_blow(item.pos().0, item.damage(), hit_len)
+                    } else {
+                        lion.hit_from(item.pos().0, item.damage(), hit_len)
+                    };
+                if struck {
+                    sound.play("au.wav");
+                    log::info!(
+                        "the burst of the thrown {what} reaches the lion at ({:.0},{:.0}): energy {:.0}",
+                        item.pos().0,
+                        item.pos().1,
+                        lion.energy()
+                    );
+                } else {
+                    log::debug!(
+                        "the burst of the thrown {what} reaches the lion at ({:.0},{:.0}) and takes nothing",
+                        item.pos().0,
+                        item.pos().1
+                    );
+                }
+                item.blast_paid = true;
             }
         }
     }
@@ -788,6 +867,109 @@ mod tests {
     use ll_cook::manifest::Manifest;
     use ll_cook::manifest::PointI32;
     use std::path::Path;
+
+    /// The bundle, held for a physics question with no picture in it:
+    /// the manifest and empty texture maps — `thrown_box` reads frame
+    /// META from the manifest, never pixels, so this is enough.
+    fn level_records(slug: &str) -> LevelAssets {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked").join(slug);
+        let text = std::fs::read_to_string(dir.join("manifest.ron"))
+            .unwrap_or_else(|_| panic!("cooked {slug} manifest (test needs it)"));
+        let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        LevelAssets {
+            manifest,
+            layers: Default::default(),
+            sheets: Default::default(),
+            screens_art: Default::default(),
+            unclaimed: Default::default(),
+            rope_pictures: Default::default(),
+            plant_pictures: Default::default(),
+            plant_throws: Default::default(),
+            painted_ground: Default::default(),
+        }
+    }
+
+    /// THE BURST THE RECORD DREW IS THE AREA THE BODY DAMAGES (the user,
+    /// 2026-12-10: "explosion after pocisk hit ground should taking area
+    /// damage, not only direct hits"). The record is RAN.01's own: the
+    /// vulture carries a `POCISK` whose `A_DEAD` draws `pocisk_wybuch`
+    /// for seven rows of 200 ms. Asked three ways, at the arena plate's
+    /// own line: a lion standing INSIDE the drawn burst pays the authored
+    /// damage once and only once — no second pay from later frames of
+    /// the same burst; a lion well clear of it pays nothing; and a bomb
+    /// that meets him in the air pays its direct hit once, its puff
+    /// asking nothing further. The area asked is the burst's own frame
+    /// box, frame by frame — no radius this engine invented.
+    #[test]
+    fn the_birds_burst_reaches_the_lion_where_the_ground_took_it() {
+        let level = level_records("ran-01");
+        let bird_index = level.manifest.objects.iter().position(|o| o.kind == "SEP_RAN").expect("the level's own bird");
+        let bird = &level.manifest.objects[bird_index];
+        let props = Tunables::default();
+        let record = ThrowRecord::carried_by(&level.manifest.objects, "POCISK", bird.pos, &props)
+            .expect("the body his own record carries");
+        assert!(record.smoke.is_some(), "and that record draws its burst: [A_DEAD] on `pocisk_wybuch`");
+        assert!(record.smoke_seconds > 0.0, "for the full length of its own rows");
+
+        let terrain = Terrain::from_polylines(&[vec![pt(0, 339), pt(20_000, 339)]], 800.0);
+        let quiet = sound::Sound::default();
+        let powers = Powers::default();
+        let damage = 20.0;
+        let drop_x = 1_000.0;
+
+        // His drop, walked as the game walks it — `Thrown::dropped` under
+        // the body's own `G=0,65`, asked every tick through `step_throws`
+        // — until the burst is over. Returns the energy the lion lost.
+        let walk = |lion_x: f32| -> f32 {
+            let mut in_air =
+                vec![Thrown::dropped(&record, (drop_x, 240.0), Facing::Left, 11, bird_index, damage, props)];
+            let mut lion = Lion::new(lion_x, 339.0, props);
+            // The body that meets the burst is the frame his own ground
+            // states name — the words the load hands him, read here from
+            // this level's records, not typed by hand.
+            let (walk, stand) = crate::playback::walked_and_standing(&level.manifest.animations)
+                .expect("RAN's lion spells his own ground states");
+            lion.set_ground_picture(Some(&walk.sheet), Some(&stand.sheet));
+            let before = lion.energy();
+            let mut ticks = 0;
+            while !in_air.is_empty() && ticks < 2000 {
+                let where_he_stands = crate::present::lion_body(&level, &lion, None);
+                step_throws(
+                    &mut in_air,
+                    &mut [],
+                    &mut lion,
+                    where_he_stands,
+                    1,
+                    &powers,
+                    &level,
+                    &terrain,
+                    &quiet,
+                    &props,
+                    0.0,
+                );
+                ticks += 1;
+            }
+            assert!(ticks < 2000, "the bomb and its burst finished inside the run");
+            before - lion.energy()
+        };
+
+        // INSIDE the drawn flame: the burst pays, once.
+        let inside = walk(drop_x + 24.0);
+        assert!(
+            (inside - damage).abs() < 0.01,
+            "a lion inside the drawn burst pays its authored damage exactly once, not {inside:.1}"
+        );
+        // CLEAR of it: his energy is his own.
+        let clear = walk(drop_x + 300.0);
+        assert!((clear - 0.0).abs() < 0.01, "a lion a screen-arm clear of the burst pays nothing, not {clear:.1}");
+        // MET IN THE AIR: the direct hit pays once, and the puff that
+        // starts at that spot does not ask him again.
+        let met = walk(drop_x);
+        assert!(
+            (met - damage).abs() < 0.01,
+            "a direct meet is one pay — the burst of the same body never doubles it, got {met:.1}"
+        );
+    }
 
     fn pt(left: i32, top: i32) -> PointI32 {
         PointI32 { left, top }
