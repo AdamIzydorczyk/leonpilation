@@ -72,6 +72,8 @@ pub(crate) fn one(left: usize, top: usize, width: usize, height: usize, anchor: 
         top: top as u32,
         width: width as u32,
         height: height as u32,
+        // A whole bitmap is its cell: there is no smaller art to claim.
+        ink: None,
         source_anchor: anchor,
         anchor,
         water_line: None,

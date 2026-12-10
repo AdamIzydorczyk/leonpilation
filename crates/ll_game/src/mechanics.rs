@@ -1196,6 +1196,7 @@ mod tests {
                     top: 0,
                     width: water,
                     height,
+                    ink: None,
                     anchor: Point { left: (water / 2) as i32, top: height as i32 - 1 },
                     source_anchor: Point { left: 0, top: 0 },
                     water_line: None,

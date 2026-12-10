@@ -989,8 +989,9 @@ fn state_reads(
 }
 
 impl Creature {
-    /// Spawn an actor. `rest_frame` is the size of `rest_frame()`'s
-    /// sprite frame (from the sheet): its height places the foot, its
+    /// Spawn an actor. `rest_frame` is the size of the art `rest_frame()`
+    /// paints (`present::frame_body`: the frame's ink, which is its cell
+    /// for every frame baked tight): its height places the foot, its
     /// width bounds the body the lion can be stopped by. `air` is the
     /// span the level's `sufity=` ceilings cover — the medium of a
     /// flying body whose record authored no box (see `is_actor`).

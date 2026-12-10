@@ -222,8 +222,7 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
             else {
                 return Vec::new();
             };
-            let Some(mut animal) =
-                Creature::from_placed(object_index, object, (frame.width as i32, frame.height as i32), props, air)
+            let Some(mut animal) = Creature::from_placed(object_index, object, present::frame_body(frame), props, air)
             else {
                 return Vec::new();
             };

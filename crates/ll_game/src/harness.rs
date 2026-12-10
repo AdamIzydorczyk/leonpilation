@@ -21,7 +21,9 @@ use crate::level_build::{
 };
 use crate::lion::{Lion, PHYS_DT};
 use crate::present::backdrop_tiles;
-use crate::present::{actor_sprite, build_water_tracks, lion_sprite, object_sprite, sheet_frame, swimmer_sprites};
+use crate::present::{
+    actor_sprite, build_water_tracks, frame_body, lion_sprite, object_sprite, sheet_frame, swimmer_sprites,
+};
 use crate::terrain;
 use crate::tunables::Tunables;
 use crate::{Game, creature_states, draw_order, is_decor};
@@ -194,13 +196,13 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
                 None => {
                     let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
                     let frame = creatures::rest_frame(object);
-                    let frame_height =
-                        sheet_frame(&level, &object.anims[anim_index].sheet, frame).map_or(0, |listed| listed.height);
+                    let body_height = sheet_frame(&level, &object.anims[anim_index].sheet, frame)
+                        .map_or(0, |listed| frame_body(listed).1);
                     // Rest pose faces left (the authored `-n` natural
                     // pose): drawn unflipped. Swimmers draw as
                     // authored, never flipped.
                     let mirrored = !creatures::is_swimmer(object) && !object.anims[anim_index].mirrored;
-                    let foot = object.pos.top as f32 + frame_height as f32;
+                    let foot = object.pos.top as f32 + body_height as f32;
                     (anim_index, frame, mirrored, object.pos.left as f32, foot)
                 }
             };

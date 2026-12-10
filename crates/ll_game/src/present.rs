@@ -405,14 +405,37 @@ pub(crate) fn actor_sprite(
     foot_line: f32,
 ) -> Option<Sprite> {
     let frame = sheet_frame(level, sheet_name, frame_index)?;
+    // A BODY IS ITS INK, NOT ITS CANVAS. The picture hangs from the foot
+    // of the art it paints, not of the rectangle that carries it: a
+    // `.SEQ` element can declare a canvas bigger than its creature —
+    // RAN.01's `gptak_ra_nowy01` frames are 200×151 with a 45×30 bird
+    // inside — and hanging THAT from the body put the bird 66 px to one
+    // side and 73 px above it, so the animal jumped a fifth of the screen
+    // every time it turned or struck (`ll_cook::manifest::FrameInk`; the
+    // law: `docs/engine-conventions.md`, "A body is its ink, not its
+    // canvas"). A frame baked tight — every lion, boss and animal of this
+    // game except four `.SEQ` records of RAN.01 — answers its own cell,
+    // and its picture stands where it always stood.
     Some(Sprite::anchored(
         *level.sheets.get(sheet_name)?,
         [frame.left, frame.top, frame.width, frame.height],
-        [(frame.width / 2) as i32, frame.height as i32],
+        art_anchor(frame),
         centre,
         foot_line,
         mirrored,
     ))
+}
+
+/// The point of a frame that stands on the body: the foot-centre of the
+/// art it paints (`None` ink is a whole picture, so its cell is its
+/// art). `Sprite::anchored` mirrors across the frame width, which mirrors
+/// this point with it — so the animal's picture is centred on its body
+/// whichever way it faces. `frame_body` reads the same rectangle for the
+/// body itself; the two are one law in two directions.
+fn art_anchor(frame: &ll_cook::manifest::SpriteFrame) -> [i32; 2] {
+    let (left, top, width, height) =
+        frame.ink.map_or((0, 0, frame.width, frame.height), |ink| (ink.left, ink.top, ink.width, ink.height));
+    [(left + width / 2) as i32, (top + height) as i32]
 }
 
 /// One water-line track per sheet any swimmer object draws from.
@@ -589,6 +612,17 @@ pub(crate) fn sheet_frame<'a>(
 ) -> Option<&'a ll_cook::manifest::SpriteFrame> {
     let sheet = level.manifest.sheets.iter().find(|sheet| sheet.name == sheet_name)?;
     sheet.frames.get(frame_index.min(sheet.frames.len() - 1))
+}
+
+/// The size of the creature a frame paints — its ink, not its cell
+/// (`ll_cook::manifest::FrameInk`, and the law this serves:
+/// `docs/engine-conventions.md`, "A body is its ink, not its canvas").
+/// A frame baked tight answers its own cell, so every animal the game
+/// has always stood on its art keeps the body it has always had; the
+/// four RAN.01 `.SEQ` sheets that carry a bird inside an element canvas
+/// stop being bodies four times the size of the bird drawn in them.
+pub(crate) fn frame_body(frame: &ll_cook::manifest::SpriteFrame) -> (i32, i32) {
+    frame.ink.map_or((frame.width as i32, frame.height as i32), |ink| (ink.width as i32, ink.height as i32))
 }
 
 /// The interface, exactly as authored. The level's `belka.des`
@@ -2072,6 +2106,81 @@ mod tests {
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
+
+    /// THE PICTURE STANDS ON THE BIRD, NOT ON THE CANVAS AROUND IT (the
+    /// user, 2026-12-10: "animation of red bird is broken
+    /// ([gptak_ra_nowy01.png] probably that)"). `gptak_ra_nowy01`'s rest
+    /// frame is a 200×151 element canvas painting a 45×30 bird at
+    /// (144,48): hanging the CELL from the body put that bird 66 px east
+    /// of the body it fights with — and 66 px WEST of it the moment the
+    /// frame mirrored, a fifth of the screen of jump every time the animal
+    /// turned. `art_anchor` hangs the art instead, which is the same
+    /// picture as every frame baked around its creature. Asked with the
+    /// renderer's own placement maths, so the pin is the rectangle that
+    /// reaches the screen.
+    #[test]
+    fn the_painted_bird_stands_on_its_body_whichever_way_it_faces() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+        let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        let canvas = manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name == "gptak_ra_nowy01")
+            .and_then(|sheet| sheet.frames.get(3))
+            .expect("the red bird's rest frame is baked");
+        let ink = canvas.ink.expect("the bake walked its own pixels");
+        let (centre, foot_line) = (4000.0f32, 240.0f32);
+
+        for mirrored in [false, true] {
+            let sprite = Sprite::anchored(
+                TexId::zero(),
+                [canvas.left, canvas.top, canvas.width, canvas.height],
+                art_anchor(canvas),
+                centre,
+                foot_line,
+                mirrored,
+            );
+            // Where the frame's cell landed…
+            let (left, right) = if sprite.dst[2] < 0.0 {
+                (sprite.dst[0] + sprite.dst[2], sprite.dst[0])
+            } else {
+                (sprite.dst[0], sprite.dst[0] + sprite.dst[2])
+            };
+            // …and where the bird inside it is, flipped with the cell.
+            let (art_x, art_y, art_w, art_h) = (ink.left as f32, ink.top as f32, ink.width as f32, ink.height as f32);
+            let (art_left, art_right) =
+                if mirrored { (right - art_x - art_w, right - art_x) } else { (left + art_x, left + art_x + art_w) };
+            // The law, in whole pixels: the bird's box is SYMMETRIC about
+            // the body's centre line and its feet are on the body's line.
+            // The anchor is a whole pixel, so a 45-px bird can sit one px
+            // off true centre; the symmetry is what the break destroyed —
+            // before it the box hung 66 px to one side, and jumped 133 px
+            // when the frame mirrored.
+            let off_centre = (art_left + art_right - 2.0 * centre).abs();
+            assert!(
+                off_centre <= 1.0 && art_right - art_left == art_w && sprite.dst[1] + art_y + art_h == foot_line,
+                "the bird, mirrored={mirrored}, stands centred on its body with its feet on its line; it sat {off_centre} px off centre and {art_w}×{art_h} with its feet at {}",
+                sprite.dst[1] + art_y + art_h
+            );
+        }
+
+        // The frame baked around its art is unchanged by the law: its ink
+        // IS its cell, so its anchor is the cell's foot-centre it has
+        // always used.
+        let tight = manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name == "gptak_ra_uj01")
+            .and_then(|sheet| sheet.frames.get(3))
+            .expect("the other member's rest frame is baked");
+        let as_cell = art_anchor(&ll_cook::manifest::SpriteFrame { ink: None, ..tight.clone() });
+        let hangs = art_anchor(tight);
+        assert!(
+            hangs[0].abs_diff(as_cell[0]) <= 1 && hangs[1].abs_diff(as_cell[1]) <= 1,
+            "a frame baked within a pixel of its art hangs where it always hung: {hangs:?} against {as_cell:?}"
+        );
+    }
     /// The second half of a spent life's cut travels, at a real pace, and
     /// it starts when the air goes out. The user, at the black screen
     /// (2026-11-30): "second part of animation shouldnt be centred, lion
@@ -2291,12 +2400,17 @@ mod tests {
         assert!(!lion_mirrored("dry", Facing::Left), "the way out: as authored, facing left");
         assert!(lion_mirrored("dry", Facing::Right), "the way out: mirrored if he faces right");
     }
+
+    /// A water-line track's test frame: a ring row (`water_line=Some`) or a
+    /// frame with no ring (`None`), `frame_height` tall, its art filling its
+    /// cell — the shape `build_water_tracks` reads off a swimmer's sheet.
     fn wf(water_line: Option<i32>, frame_height: u32) -> ll_cook::manifest::SpriteFrame {
         ll_cook::manifest::SpriteFrame {
             left: 0,
             top: 0,
             width: 10,
             height: frame_height,
+            ink: None,
             anchor: ll_cook::manifest::PointI32 { left: 5, top: frame_height as i32 },
             source_anchor: ll_cook::manifest::PointI32 { left: 5, top: 5 },
             water_line,

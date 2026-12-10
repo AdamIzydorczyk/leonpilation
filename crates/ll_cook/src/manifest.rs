@@ -144,7 +144,7 @@ use serde::{Deserialize, Serialize};
 /// invented, `A_*_WUL` are ordinary states with `F`/`T`/`G`"). The
 /// lion's states the engine already runs keep their tuned numbers;
 /// the word is carried, read by the ride.
-pub const FORMAT_VERSION: u32 = 43;
+pub const FORMAT_VERSION: u32 = 44;
 
 /// How a level runs the engine's generic machines — the law a level authors
 /// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
@@ -304,6 +304,26 @@ pub struct PropsSheet {
     pub props: Vec<PropRect>,
 }
 
+/// The pixels a frame actually paints, inside its own cell. A `.SEQ`
+/// element is baked at its declared canvas (`pipeline::bake_sheet`), and
+/// the canvas is not always the art: RAN.01's `GPTAK_RA` members carry a
+/// 45×30 bird inside the full 200×151 element canvas, while the same
+/// bird's other members are baked tight. This is the difference the
+/// engine cannot guess — a cell is a rectangle of the PNG, an art is a
+/// creature.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FrameInk {
+    /// Rectangle inside the frame's own cell.
+    #[serde(rename = "x")]
+    pub left: u32,
+    #[serde(rename = "y")]
+    pub top: u32,
+    #[serde(rename = "w")]
+    pub width: u32,
+    #[serde(rename = "h")]
+    pub height: u32,
+}
+
 /// One frame inside a sprite-sheet PNG.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SpriteFrame {
@@ -327,6 +347,19 @@ pub struct SpriteFrame {
     /// must not use the normalized foot anchor.
     #[serde(default)]
     pub source_anchor: PointI32,
+    /// The art inside this frame, walked off the mask at bake time —
+    /// `None` says the cell IS the art (a whole bitmap, a frame that
+    /// paints nothing, or a bake that never saw a mask). An engine that
+    /// stands a creature on its picture stands it on THIS rectangle: the
+    /// body it fights with and the picture it shows are one shape, and a
+    /// frame whose canvas is bigger than its creature stops being a body
+    /// four times the size of the animal drawn in it (`FrameInk`; the
+    /// law: `docs/engine-conventions.md`, "A body is its ink, not its
+    /// canvas"). A frame baked tight — every lion, boss and animal of
+    /// this game except four `.SEQ` records of RAN.01 — answers the whole
+    /// cell, and nothing about it moves.
+    #[serde(default)]
+    pub ink: Option<FrameInk>,
     /// Water-life frames only: the row of the bright-teal surface ring
     /// the art carries at the pond line (topmost row of the ring,
     /// detected at cook time). A frame packed around a leap keeps its

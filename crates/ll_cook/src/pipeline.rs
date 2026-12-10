@@ -26,9 +26,9 @@ use crate::cook::{
     CookError, decode_text, find_leaf_record, find_record, owning_leaf, payload, read_file, write_bytes,
 };
 use crate::manifest::{
-    self, BakedLayer, Blockade, Ceiling, FILM_GAME_END, FILM_LEVEL_END, Film, Ground, LevelInfo, Manifest, MusicTrack,
-    ObjectAnim, ObjectPhysics, PlacedObject, PointI32, PowerUp, Region, SizeU32, SoundEvent, SoundFormat, SpriteFrame,
-    SpriteSheet, StateTimeline, TitleCard,
+    self, BakedLayer, Blockade, Ceiling, FILM_GAME_END, FILM_LEVEL_END, Film, FrameInk, Ground, LevelInfo, Manifest,
+    MusicTrack, ObjectAnim, ObjectPhysics, PlacedObject, PointI32, PowerUp, Region, SizeU32, SoundEvent, SoundFormat,
+    SpriteFrame, SpriteSheet, StateTimeline, TitleCard,
 };
 use crate::objects;
 
@@ -2123,6 +2123,7 @@ fn bake_hud(
                 top: 0,
                 width: pane.width as u32,
                 height: pane.height as u32,
+                ink: ink_box(&pane.mask, pane.width, pane.height),
                 anchor: PointI32 { left: 0, top: 0 },
                 source_anchor: PointI32 { left: 0, top: 0 },
                 water_line: None,
@@ -2147,6 +2148,40 @@ fn bake_hud(
 /// Render one SEQ blob into a horizontal strip PNG (one full source canvas
 /// per frame, so anchor and mirror math stay exact). Art is looked up in
 /// the CD tree first, then the HD tree.
+/// The box of pixels a baked frame paints, walked off its own mask —
+/// `None` when the frame paints nothing at all, which is the honest
+/// answer for an element that declares a canvas and carries no shape
+/// (`LINA.SEQ`, `FAKE.SEQ`: their geometry is real and nothing else may
+/// claim a smaller one). This is the only place the difference between a
+/// cell and an art is known: the mask is in the bake's hand and never
+/// reaches the game, which reads PNGs. The `.SEQ` records that carry
+/// their art inside a bigger element canvas — RAN.01's four `GPTAK_RA`
+/// sheets are 200×151 and 252×151 canvases with a 45×30 and a 64×33
+/// bird in them — are what this answers for; every frame baked tight
+/// answers its own cell, and the engine reading of this field changes
+/// nothing for them.
+fn ink_box(mask: &[u8], width: usize, height: usize) -> Option<FrameInk> {
+    let (mut left, mut top) = (width, height);
+    let (mut right, mut bottom) = (0usize, 0usize);
+    for row in 0..height {
+        for column in 0..width {
+            if mask[row * width + column] == 0 {
+                continue;
+            }
+            left = left.min(column);
+            top = top.min(row);
+            right = right.max(column + 1);
+            bottom = bottom.max(row + 1);
+        }
+    }
+    (right > left && bottom > top).then(|| FrameInk {
+        left: left as u32,
+        top: top as u32,
+        width: (right - left) as u32,
+        height: (bottom - top) as u32,
+    })
+}
+
 /// Bake one `.SEQ` into a sheet PNG. `poses` collects, per baked frame,
 /// the ink of that frame as offsets from its own anchor — the pose the
 /// object draws there, which is what `contact_row` below compares. Only
@@ -2287,6 +2322,7 @@ fn bake_sheet(
             top: 0,
             width: picture.width as u32,
             height: picture.height as u32,
+            ink: ink_box(&picture.mask, picture.width, picture.height),
             anchor: PointI32 { left: anchor_across, top: foot_row as i32 + 1 },
             source_anchor: frame
                 .anchor

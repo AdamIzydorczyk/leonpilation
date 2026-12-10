@@ -2877,6 +2877,7 @@ mod tests {
             top: 0,
             width: 94,
             height: 104,
+            ink: None,
             anchor: ll_cook::manifest::PointI32 { left: 47, top: 52 },
             source_anchor: ll_cook::manifest::PointI32 { left: -6, top: -12 },
             water_line: None,

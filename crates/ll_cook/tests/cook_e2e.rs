@@ -1379,3 +1379,79 @@ fn the_screens_the_level_defines_ride_its_manifest() {
     let plate = ask.entries.iter().find(|cause| cause.kind == "static").expect("a plate stands behind the ask");
     assert_eq!(plate.file.as_deref(), Some("powrot.seq"), "and it is the record's own plate");
 }
+/// THE BAKE SAYS WHERE THE ART IS INSIDE THE CANVAS IT WAS GIVEN. A
+/// `.SEQ` element declares a canvas and draws on part of it, and the
+/// two are not the same thing: RAN.01's flock carries the same red bird
+/// two ways — `gptak_ra_uj01` baked cell-by-cell around the creature,
+/// `gptak_ra_nowy01` baked as 25 full 200×151 element canvases with a
+/// 45×30 bird painted inside each — and nothing in the manifest said so.
+/// The game stands its actors on the picture it is told is there, so it
+/// gave the second member a body four times the size of the bird and
+/// hung that bird off the body: the break the user pointed at
+/// ("animation of red bird is broken ([gptak_ra_nowy01.png] probably
+/// that", 2026-12-10). The mask exists only in the bake, so the bake is
+/// the one place this can be written down (`FrameInk`; the law the game
+/// reads it under: `docs/engine-conventions.md`, "A body is its ink, not
+/// its canvas"). The PNG this test's sheet is drawn into is byte-for-byte
+/// what it was: the ink is a reading, never a re-crop.
+#[test]
+fn the_bake_carries_the_art_inside_a_frame_s_canvas() {
+    let Some((manifest, _)) = cooked("RAN.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let sheet = |name: &str| {
+        manifest
+            .sheets
+            .iter()
+            .find(|listed| listed.name == name)
+            .unwrap_or_else(|| panic!("{name} is baked"))
+            .frames
+            .clone()
+    };
+    let canvas = sheet("gptak_ra_nowy01");
+    let rest = canvas.get(3).expect("the flight state's rest frame");
+    assert_eq!((rest.width, rest.height), (200, 151), "the element's whole canvas");
+    let ink = rest.ink.expect("the bake walked its own pixels");
+    assert_eq!(
+        (ink.left, ink.top, ink.width, ink.height),
+        (144, 48, 45, 30),
+        "and the bird it paints, where the artist put it"
+    );
+    assert!(
+        canvas.iter().all(|frame| frame.ink.is_some()),
+        "every frame that paints answers its ink — a per-frame reading, not a per-sheet guess"
+    );
+
+    // A frame baked around its creature answers its own cell, to the
+    // pixel: nothing about the animals this game has always stood on
+    // their art moves.
+    let tight = sheet("gptak_ra_uj01");
+    for frame in tight.iter().take(6) {
+        let ink = frame.ink.expect("a frame that paints answers its ink");
+        assert!(
+            ink.left <= 1
+                && ink.top <= 1
+                && ink.width.abs_diff(frame.width) <= 2
+                && ink.height.abs_diff(frame.height) <= 2,
+            "{}×{} painted {}×{} at ({},{})",
+            frame.width,
+            frame.height,
+            ink.width,
+            ink.height,
+            ink.left,
+            ink.top
+        );
+    }
+
+    // A frame that declares a canvas and paints NOTHING keeps no ink: its
+    // geometry is real and nothing may claim a smaller one — the same
+    // reading the bake already refuses for the ropes of ENA2 and the light
+    // holders of KADMAR2. RAN.01 carries such frames in its own art: the
+    // plume's first frame and its lightning's.
+    for name in ["dngani_niet1", "pior_ran_piorun1"] {
+        let frames = sheet(name);
+        let blank = frames.iter().filter(|frame| frame.width > 0 && frame.height > 0 && frame.ink.is_none()).count();
+        assert!(blank >= 1, "{name} paints nothing on at least one of its frames and says so");
+    }
+}

@@ -3931,3 +3931,105 @@ fn the_rhino_s_armour_is_authored_inside_the_rhino() {
         "one image and the two bodies the level's birds carry — nothing else re-parented"
     );
 }
+
+/// THE SAME BIRD, CARRIED TWO WAYS, GETS ONE BODY (the user, 2026-12-10:
+/// "animation of red bird is broken ([gptak_ra_nowy01.png] probably
+/// that)"). RAN.01's flock draws the same red bird from two records:
+/// `gptak_ra_uj01` is baked cell-by-cell around the creature, and
+/// `gptak_ra_nowy01` carries its art inside the element's whole 200×151
+/// canvas — its rest frame paints a 45×30 bird at x=144..189, y=48..78
+/// inside that canvas. Standing an actor on its CELL gave the second
+/// member a body 184 px wide and 147 px tall around a bird 45 px across,
+/// hung its picture 66 px to one side and 73 px above the body it belongs
+/// to — so every time that bird turned or struck, its picture jumped a
+/// fifth of the screen — and set its feet 121 px below the line its own
+/// record placed it on, flying it through the ground its flock flies over.
+///
+/// One law answers both readings: A BODY IS ITS INK, NOT ITS CANVAS
+/// (`ll_cook::manifest::FrameInk`, `docs/engine-conventions.md`). Asked
+/// here on the shipped records, because the difference is in the baked art
+/// and in no hand-written number: the two members' bodies come out equal,
+/// and neither is a canvas.
+#[test]
+fn the_bird_the_record_carries_in_a_canvas_gets_its_bird_s_body() {
+    let manifest = ran();
+    let flock = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .filter(|(_, object)| object.kind == "GPTAK_RA")
+        .map(|(index, object)| {
+            let run_index = object.anims.iter().position(|anim| anim.state == "A_RUN").expect("a flight state");
+            let sheet = &object.anims[run_index].sheet;
+            let rest = creatures::rest_frame(object);
+            let frame = manifest
+                .sheets
+                .iter()
+                .find(|listed| &listed.name == sheet)
+                .and_then(|listed| listed.frames.get(rest))
+                .unwrap_or_else(|| panic!("{sheet} frame {rest} is baked"));
+            (index, object, sheet.clone(), frame)
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(flock.len(), 5, "the level's flock is five members strong");
+
+    let tight = flock.iter().find(|(_, _, sheet, _)| sheet == "gptak_ra_uj01").expect("baked around its art");
+    let canvas = flock.iter().find(|(_, _, sheet, _)| sheet == "gptak_ra_nowy01").expect("baked in its canvas");
+    assert_eq!(
+        (canvas.3.width, canvas.3.height),
+        (200, 151),
+        "the record that broke is the one whose canvas is not its bird"
+    );
+    let ink = canvas.3.ink.expect("the bake walked its own pixels");
+    assert_eq!(
+        (ink.left, ink.top, ink.width, ink.height),
+        (144, 48, 45, 30),
+        "and what it paints inside that canvas is the bird, off-centre as the artist drew it"
+    );
+    let own = tight.3.ink.expect("every baked frame answers its ink");
+    assert!(
+        own.width.abs_diff(tight.3.width) <= 2
+            && own.height.abs_diff(tight.3.height) <= 2
+            && own.left <= 2
+            && own.top <= 2,
+        "the member baked around its art answers its own cell, to the pixel: its ink is {}×{} at ({},{}) in {}×{}",
+        own.width,
+        own.height,
+        own.left,
+        own.top,
+        tight.3.width,
+        tight.3.height
+    );
+
+    // One body for one bird: the two readings stand on the same creature,
+    // and the body is the bird, never the canvas it was drawn in.
+    let tight_body = crate::present::frame_body(tight.3);
+    let canvas_body = crate::present::frame_body(canvas.3);
+    assert_eq!(tight_body, canvas_body, "the same bird, one body");
+    assert!(
+        canvas_body.0 as u32 * 4 <= canvas.3.width && canvas_body.1 as u32 * 4 <= canvas.3.height,
+        "and that body is the bird, not its canvas: {canvas_body:?} inside {}×{}",
+        canvas.3.width,
+        canvas.3.height
+    );
+
+    // And the flock starts on one line. The generator places all five
+    // members at one post (200,200), so their feet stand at their own
+    // art: what may differ between them is what their birds are, never
+    // how big a canvas the artist happened to draw one of them in — 121
+    // px of empty canvas is what it was before, and that bird flew the
+    // level with its feet in the ground.
+    let props = Tunables::default();
+    let air = level_build::the_air_the_level_authors(&manifest);
+    let feet = flock
+        .iter()
+        .map(|(index, object, sheet, frame)| {
+            let animal = Creature::from_placed(*index, object, crate::present::frame_body(frame), props, air)
+                .unwrap_or_else(|| panic!("{sheet} is an actor"));
+            (sheet.as_str(), animal.foot_line)
+        })
+        .collect::<Vec<_>>();
+    let lines = feet.iter().map(|(_, line)| *line).collect::<Vec<_>>();
+    let spread = lines.iter().fold(0.0f32, |wide, line| wide.max(line - lines[0]));
+    assert!(spread < 60.0, "the flock shares its line, not a canvas of separation: {feet:?}");
+}
