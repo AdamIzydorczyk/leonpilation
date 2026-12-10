@@ -2264,6 +2264,141 @@ fn the_walk_back_to_his_balloon_boards_it_at_its_mooring_at_its_levels_feed_cloc
     assert!(!lion.grounded(), "and in the air, not on the plate");
 }
 
+/// THE RIDE IS FLOORED — BY THE GROUND ITS LEVEL PUT UNDER IT, AND BY THE
+/// FRAME IT IS DRAWN INSIDE (the user, 2026-12-10: "it is possible to fly
+/// below map"). Asked on the shipped level at the line its own ride opens
+/// at, over every x that drive reaches. The probe below printed what this
+/// refuses: y=1 094 after ten seconds of a held DOWN key — the frame's own
+/// bottom at y=400 passed at 2.2 s, this level's ground at y=339…399 met
+/// as if it were paint, the level's death line at y=900 answering far
+/// below the picture. CITED, NOT DROPPED: the ride is not clamped
+/// whole-body the way the flock's birds are — the level places its own
+/// balloon with its ladder drawn through the ground it moors it over, so
+/// the line the player steers is what stays inside, and the set-down, the
+/// descent and the mooring keep their own lines (the second half below
+/// asks that a held ride is never ended by its floor).
+#[test]
+fn the_ride_is_floored_by_the_ground_its_level_put_under_it() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let (width, height) = (manifest.level.world_size.width as f32, manifest.level.world_size.height as f32);
+    let props = Tunables::default();
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, height);
+    let kit = ran_chain_as_the_bundle_writes_it();
+    // The framed sky, the same bottom every drawn flight line of this
+    // level is held inside (`Creature::band_for_line`).
+    let frame = terrain.world_bottom() - props.flock_edge_buffer_px;
+    // The same column query the engine asks: the highest ground of the
+    // column, from the top of the sky the ride is let into.
+    let ground_at = |x: f32| terrain.surface_below(x, props.flock_edge_buffer_px, f32::MAX).map(|(_, line)| line);
+    let down = StepInput { down: true, ..StepInput::default() };
+
+    let mut lion = Lion::new(4_000.0, 210.0, props);
+    lion.open_ride_in_air(&kit, None, &[]);
+    for _ in 0..1_800 {
+        lion.step(&down, &terrain, width);
+        // THE LAW, every frame of a flight that runs 30 s and 2 700 px
+        // east: the balloon stands at or above both of the level's lines.
+        if let Some(under) = ground_at(lion.centre) {
+            assert!(
+                lion.foot_line <= under + 0.01,
+                "the balloon stands under the level's own ground at x={}: y={} of its {under}",
+                lion.centre,
+                lion.foot_line
+            );
+        }
+        assert!(
+            lion.foot_line <= frame + 0.01,
+            "the balloon has left the picture the level frames at x={}: y={} of the frame's {frame}",
+            lion.centre,
+            lion.foot_line
+        );
+    }
+    let floor = frame.min(ground_at(lion.centre).expect("this level's ground stands under its own sky"));
+    assert!(
+        (lion.foot_line - floor).abs() < 0.01,
+        "a held DOWN key stands the balloon ON its floor: y={} of the level's {floor}",
+        lion.foot_line
+    );
+    assert!(lion.speed_down <= 0.0, "…and the sink is answered, not carried under it");
+    assert!(lion.riding(), "the ride is held, not ended: the set-down stays the landing's own law");
+
+    // THE GAP: the column at the level's far face, and the step in its
+    // plates near x=4 530 where the ground runs out for a few dozen px —
+    // the probe prints both. Nothing stands under such a ride, and the
+    // frame is what holds it: the pit law is not what answers a ride of
+    // this engine's sky.
+    let gap = 28_800.0;
+    assert!(ground_at(gap).is_none(), "the level's ground does not answer at its far face");
+    let mut lion = Lion::new(gap, 210.0, props);
+    lion.open_ride_in_air(&kit, None, &[]);
+    let death = manifest.level.death_line as f32;
+    for _ in 0..1_800 {
+        lion.step(&down, &terrain, width);
+        assert!(!lion.fell_out_of_the_world(death), "a ride of this sky never falls out of the world");
+        assert!(lion.foot_line <= frame + 0.01, "…it is held at the frame's own bottom: y={}", lion.foot_line);
+    }
+    assert!((lion.foot_line - frame).abs() < 0.01, "held at the frame's bottom, y={} of {frame}", lion.foot_line);
+}
+
+/// PROBE — a probe answers, a pin refuses. The word of 2026-12-10 ("it is
+/// possible to fly below map") is a picture question, and the picture
+/// answers in two parts: where the level's own ground stands under the
+/// ride's line, every 100 px of the level, and how far a held DOWN key
+/// carries the balloon when nothing stops it. Printed, not asserted; the
+/// pin beside it refuses what this prints.
+#[test]
+#[ignore]
+fn the_floor_under_a_ride_and_the_distance_a_held_down_key_gives_it() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let (width, height) = (manifest.level.world_size.width as f32, manifest.level.world_size.height as f32);
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, height);
+    let mut no_ground = 0;
+    let mut lowest = f32::MIN;
+    let mut x = 0.0;
+    while x < width {
+        match terrain.surface_below(x, 210.0, f32::MAX) {
+            Some((_, line)) => {
+                let topmost = terrain.surface_below(x, 0.0, f32::MAX).map(|(_, l)| l);
+                if topmost.is_some_and(|l| l < 210.0) {
+                    eprintln!("PROBE ground above the ride's own line at x={x}: y={:?}", topmost);
+                }
+                lowest = lowest.max(line);
+                if line > height {
+                    eprintln!("PROBE ground below the frame at x={x}: y={line}");
+                }
+            }
+            None => {
+                no_ground += 1;
+                eprintln!("PROBE no ground under x={x}");
+            }
+        }
+        x += 100.0;
+    }
+    eprintln!(
+        "PROBE the frame ends at y={height}; the level's ground under y=210 answers at every x but {no_ground} \
+         sampled columns, its lowest answer is y={lowest}"
+    );
+    let kit = load_balloon_ride(&manifest.animations).expect("RAN's chain is read from the shipped bundle");
+    let mut lion = Lion::new(4_000.0, 210.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    let down = StepInput { down: true, ..StepInput::default() };
+    for second in 1..=20 {
+        for i in 0..60 {
+            lion.step(&down, &terrain, width);
+            if i % 20 == 0 {
+                let under = terrain.surface_below(lion.centre, lion.foot_line - 2.0, f32::MAX);
+                eprintln!("PROBE at x={:.0} y={:.2} surface_below={:?}", lion.centre, lion.foot_line, under);
+            }
+        }
+        eprintln!("PROBE {} s of a held DOWN key: the balloon stands at y={}", second, lion.foot_line);
+    }
+    eprintln!("PROBE the level's own death line is y={}", manifest.level.death_line);
+}
+
 /// RAN.01's chain exactly as the shipped bundle writes it, for the test
 /// that needs the record's own row counts and not this file's shape
 /// fixture. The same reading the picture test above makes of the same file.

@@ -3079,6 +3079,44 @@ ABOVE the edge is moot rather than respected: nothing this game frames, no
 bird and no rider, flies outside the band. (Pinned by
 `lion::tests::the_ride_is_ceiled_by_the_sky_edge_when_the_levels_roof_-
 sits_below_it`, and by the two ride chains' own tops.)
+
+THE SAME SKY HAS A FLOOR, AND IT IS THE LEVEL'S OWN GROUND. The sentence
+the last paragraph ends on — nothing this game frames flies outside the
+band — was only ever asked of the top. The user's word of 2026-12-10
+("it is possible to fly below map") is the bottom of the same frame, and
+the probe that answers it (`lion::tests::the_floor_under_a_ride_and_the_
+distance_a_held_down_key_gives_it`) printed the picture as it stood: a
+held DOWN key carried the balloon from its own line at y=210 past the
+frame's bottom at y=400 in 2.2 s and on to y=1 094 after ten seconds,
+through this level's ground (its plates stand at y=339…399) as if that
+ground were paint, until the level's own `death_line` at y=900 answered
+far below anything the player can see. So `Lion::hold_his_ride_on_his_
+levels_ground` holds the flight at the lower of two lines the level
+already states, and adds no number of its own: **the surface of its own
+column** — the same `surface_below` query `Ride::Landing` and
+`[A_START_LAD1]`'s descent already ask, made from the top of the sky the
+ride is let into, so it answers the highest ground of that column and the
+balloon never flies inside a hill (RAN.01 has no ground above its ride's
+own line at any x — the probe says so) — and **the frame's bottom less
+the bird-free edge band** (`creatures::FLOCK_EDGE_BUFFER_PX`), the exact
+sky every
+drawn flight line is already clamped inside (`Creature::band_for_line`).
+The second line is not decoration: this level's ground runs out for a few
+dozen px near x=4 530 where its plates step down, and a ride over a gap
+has no surface to stand on. CITED, NOT DROPPED, twice. The rider is
+clamped at its LINE, not whole-body: the birds are clamped whole, but
+this level places its own balloon with its ladder drawn down through the
+ground it moors it over (§THE ARENA IS THE PLATE THE LEVEL LAID UNDER HIS
+STONE — y=210 over ground at y=339), so art past the frame's bottom is
+the level's own picture and what must not leave the frame is the body the
+player steers. And the clamp is asked of the FLIGHT only: the descent, the
+set-down and the mooring keep their lines, and the pit law
+(`fell_out_of_the_world` at the record's own `death_line`) stands
+untouched for everything that is not a ride. No state's `F`/`T` is
+touched either: this is a wall at the level's surface, not a slower
+descent. (Pinned by
+`lion::tests::the_ride_is_floored_by_the_ground_its_level_put_under_it`,
+run 30 s and 2 700 px of the level's own drive with the key held.)
 **The hit surface of the ride is the whole balloon with the lion under
 it, and what a blow spends is the balloon's shell** — his own energy
 keeps what it had (the user, 2026-12-07): `Lion::shell_blow` keeps

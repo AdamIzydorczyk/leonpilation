@@ -61,6 +61,13 @@ pub struct Wall {
 pub struct Terrain {
     segs: Vec<Segment>,
     walls: Vec<Wall>,
+    /// The bottom of the frame this level states (`world_size.h`), kept
+    /// from the height the terrain was built at. The segments fully below
+    /// it were dropped at the read — under the world a fall is death and
+    /// not a landing — and the line itself is asked by the one body of
+    /// this level that is never allowed to leave the frame it is drawn
+    /// in (`lion::Lion::hold_his_ride_on_his_levels_ground`).
+    world_bottom: f32,
 }
 
 impl Terrain {
@@ -80,7 +87,14 @@ impl Terrain {
                 segs.push(Segment { from_across, from_line, to_across, to_line, laid: false });
             }
         }
-        Self { segs, walls: Vec::new() }
+        Self { segs, walls: Vec::new(), world_bottom: world_height }
+    }
+
+    /// The bottom of the picture this level frames, the `world_size.h` its
+    /// own descriptor states. No frame is stated by a terrain built for
+    /// nothing, which answers the height it was given.
+    pub fn world_bottom(&self) -> f32 {
+        self.world_bottom
     }
 
     /// Ground that appears during play: the top of a boulder that has

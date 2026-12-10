@@ -3870,7 +3870,7 @@ impl Lion {
             Ride::Boarding { from_left, index, left } => {
                 self.ride_board(&records, from_left, index, left, world_width);
             }
-            Ride::Flying => self.ride_fly(&records, input, world_width),
+            Ride::Flying => self.ride_fly(&records, input, terrain, world_width),
             Ride::Landing => self.ride_land(&records, input, terrain, world_width),
             Ride::GettingOff { left, held } => {
                 self.speed_across = 0.0;
@@ -4203,7 +4203,7 @@ impl Lion {
     /// flight itself has `G=0,0`: the balloon neither falls nor slows on
     /// its own; the landing word, latched from the popped balloon's own
     /// `A_DEAD` row 6, is the only way out of the sky.
-    fn ride_fly(&mut self, records: &BalloonRide, input: &StepInput, world_width: f32) {
+    fn ride_fly(&mut self, records: &BalloonRide, input: &StepInput, terrain: &Terrain, world_width: f32) {
         // The arena's claim on this balloon's x, read once: `(the place it
         // is taken to and set down at, the line it does not cross back
         // over)`. It decides two things below — whether nothing-held is
@@ -4363,6 +4363,53 @@ impl Lion {
         self.centre = (self.centre + self.speed_across * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
         self.foot_line += self.speed_down * PHYS_DT;
         self.hold_his_ride_under_the_sky();
+        self.hold_his_ride_on_his_levels_ground(terrain);
+    }
+
+    /// THE SKY HAS A FLOOR AS WELL AS ITS CEILING (the user, 2026-12-10:
+    /// "it is possible to fly below map"). Measured on the shipped level
+    /// before this word, with the probe
+    /// `lion::tests::the_floor_under_a_ride_and_the_distance_a_held_down_
+    /// key_gives_it`: a held DOWN key carried the balloon from its own
+    /// line at y=210 to y=1 094 in ten seconds — through the bottom of the
+    /// picture the level frames (y=400) at 2.2 s, and through the level's
+    /// own ground (which stands at y=339…399 under every sampled column of
+    /// this level but one) as if that ground were paint, until the level's
+    /// own death line at y=900 answered it. THE FLOOR IS THE LEVEL'S, not
+    /// a number of this engine's: it is the SURFACE OF ITS OWN COLUMN —
+    /// the same `surface_below` query `Ride::Landing` and
+    /// `[A_START_LAD1]`'s descent already ask, made from the top of the
+    /// sky the ride is let into, so it answers the HIGHEST ground of that
+    /// column and the balloon never flies inside a hill — AND the
+    /// FRAME'S OWN BOTTOM (`world_size.h`, carried by the terrain built
+    /// from it) less the bird-free edge band `creatures::FLOCK_EDGE_
+    /// BUFFER_PX`: the
+    /// exact sky every drawn flight line of this level is already clamped
+    /// inside (`Creature::band_for_line`, the user's own "there should be
+    /// some buffer on bottom and on top of level without birds 40px"). The
+    /// second line is not decoration: this level's ground runs out for a
+    /// few dozen px near x=4 530, where its plates step down, and a ride
+    /// over a gap has no surface to stand on — the frame is what keeps it
+    /// in the picture. Asked of the flight only: the descent, the set-down
+    /// and the mooring keep their own lines, the arena's mooring at y=210
+    /// above this level's ground at y=339 exactly as §THE ARENA IS THE
+    /// PLATE THE LEVEL LAID UNDER HIS STONE states. CITED, NOT DROPPED:
+    /// this clamps the rider's LINE, not the whole balloon — the birds are
+    /// clamped whole-body and this body is not, because the level itself
+    /// places its balloon with its ladder drawn down through the ground it
+    /// moors it over, so art past the frame's bottom is the level's own
+    /// picture and what must not leave the frame is the body the player
+    /// steers. And every state keeps its own `F`/`T`: this is a clamp at
+    /// the level's surface, not a slower descent.
+    fn hold_his_ride_on_his_levels_ground(&mut self, terrain: &Terrain) {
+        let mut floor = terrain.world_bottom() - self.props.flock_edge_buffer_px;
+        if let Some((_, under)) = terrain.surface_below(self.centre, self.props.flock_edge_buffer_px, f32::MAX) {
+            floor = floor.min(under);
+        }
+        if self.foot_line > floor {
+            self.foot_line = floor;
+            self.speed_down = self.speed_down.min(0.0);
+        }
     }
 
     /// THE CAPS HIS OWN KEYS ASK FOR, on both axes. A HELD forward key is
