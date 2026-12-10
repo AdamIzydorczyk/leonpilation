@@ -1910,7 +1910,35 @@ fn step_the_volcano_cycle(
         volcano.state = next;
         volcano.row = 0;
         volcano.clock = 0.0;
+        return;
     }
+    // THE ERUPTION KEEPS ERUPTING WHILE IT WAITS FOR THE MEETING. A state
+    // whose only way out is the meeting (`K_GEN1`) has no way out on the
+    // clock, and holding its last row left the level's own ground standing
+    // stiff: RAN.01's five channels of `lawa` and its nine `gejzer`/`kamole`
+    // machines each write one such state — `[A_MIDDLE]`, eight rows of
+    // eruption at 500 ms, hand-ing only `[A_RUN1]=K_GEN1` — so a plume the
+    // balloon never reached froze at its last eruption frame indefinitely
+    // (the user, 2026-12-10: "red lava sometimes stucking without animation
+    // until touch"). The meeting still owns the way out: the touch asks
+    // `end_the_eruption_the_lion_ends` at the moment of the meet, which is
+    // the earlier path whenever the lion is there, and the price stays one
+    // price (`volcano.burned`). What this says is only that a state's own
+    // rows are a loop while it waits — the same loop the level's smoke and
+    // bat pictures run on (`object_animator`'s `LegacyLoop`), applied to the
+    // one class whose playback the physics owns.
+    if names_only_the_meeting(object, volcano.state) {
+        volcano.row = 0;
+        volcano.clock = 0.0;
+    }
+}
+
+/// True when this state names a way out and every way out it names is the
+/// meeting (`K_GEN1`): the clock has nothing to take, so the state waits.
+fn names_only_the_meeting(object: &ll_cook::manifest::PlacedObject, state: usize) -> bool {
+    object.anims.get(state).is_some_and(|anim| {
+        !anim.transitions.is_empty() && anim.transitions.iter().all(|(_, condition)| condition == "K_GEN1")
+    })
 }
 
 /// The state this one hands to when its rows have run: its own

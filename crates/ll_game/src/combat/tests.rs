@@ -2345,3 +2345,95 @@ fn the_crown_a_stage_waits_on_marks_its_spot_and_pays_nothing() {
     assert_eq!(marked, (12_760.0, 200.0), "and marks its spot the same way");
     assert_eq!(parts, 0, "and restores nothing: its level's word is what asks for a part");
 }
+/// THE RED LAVA KEEPS ERUPTING WHILE IT WAITS TO BE TOUCHED (the user,
+/// 2026-12-10: "red lava sometimes stucking without animation until
+/// touch"). RAN.01's five channels of colourful `lawa` and nine
+/// `gejzer`/`kamole` machines each write one state whose only way out is the
+/// meeting — `[A_MIDDLE]` of `dngani_lawa`, eight rows at 500 ms, hand-ing
+/// only `[A_RUN1]=K_GEN1` — and the cycle held that state's LAST row
+/// indefinitely: a plume the balloon never reached stopped moving in the
+/// middle of its eruption. The record's rows are an eruption; the row it
+/// stops on is the artist's last picture, not a rest. Asked here on the
+/// shipped records: the frames that appear while it waits, and the meeting
+/// that still owns the way out.
+#[test]
+fn the_lava_that_waits_for_the_meeting_keeps_erupting() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let class = crate::level_build::the_volcanoes(manifest);
+    let waits_for_the_meeting = |state: &ll_cook::manifest::ObjectAnim| {
+        !state.transitions.is_empty() && state.transitions.iter().all(|(_, condition)| condition == "K_GEN1")
+    };
+    let index = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| class.burning.iter().any(|asked| asked.object == *index))
+        .find(|(_, object)| {
+            object.anims.iter().any(|anim| anim.sheet == "dngani_lawa")
+                && object.anims.iter().any(waits_for_the_meeting)
+        })
+        .map(|(index, _)| index)
+        .expect("the level's colourful lava waits on a touch");
+    let object = &manifest.objects[index];
+    let state = object.anims.iter().position(waits_for_the_meeting).expect("asked for it");
+    let rows = &object.anims[state].timeline;
+    let distinct = {
+        let mut frames = rows.iter().map(|(frame, ..)| *frame).collect::<Vec<_>>();
+        frames.sort_unstable();
+        frames.dedup();
+        frames.len()
+    };
+    assert!(
+        rows.len() >= 8 && distinct >= 2,
+        "the record's waiting state is a run of {} rows drawing {distinct} pictures, not one still frame",
+        rows.len()
+    );
+
+    // Play the chain with nobody near it: it walks its timed edges, reaches
+    // the state that waits, and keeps its rows moving.
+    let mut asked = only_this_class(&level, &[index]);
+    let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
+    let mut lion = Lion::new(object.pos.left as f32 - 900.0, 252.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &[]);
+    let mut while_it_waits: Vec<usize> = Vec::new();
+    for _ in 0..1_400 {
+        ask_this_class_of_ground(&level, &mut lion, &mut asked.solid, &mut asked.burning);
+        if let Some((shown_state, frame, _)) = asked.burning[0].shown_picture(object)
+            && shown_state == state
+        {
+            while_it_waits.push(frame);
+        }
+    }
+    let held = {
+        let mut seen = while_it_waits.clone();
+        seen.sort_unstable();
+        seen.dedup();
+        seen.len()
+    };
+    assert!(!while_it_waits.is_empty(), "the chain reaches the state that waits (it showed {held} frame)");
+    let last_row = rows.last().expect("the record wrote rows").0;
+    let reached_it = while_it_waits.iter().position(|frame| *frame == last_row);
+    assert!(reached_it.is_some(), "and it runs the state's own rows to their end");
+    let after = &while_it_waits[reached_it.expect("asked for it") + 1..];
+    assert!(
+        !after.is_empty() && after.iter().any(|frame| *frame != last_row),
+        "the eruption comes round again instead of standing at its last picture: {} sightings after it",
+        after.len()
+    );
+    assert!(
+        after.contains(&rows[0].0),
+        "…by playing its own rows from the top, the pictures the record drew ({})",
+        rows[0].0
+    );
+
+    // The meeting still owns the way out, and takes it at once: that is the
+    // record's `K_GEN1` edge, unchanged.
+    let target = object.anims[state].transitions[0].0.clone();
+    asked.burning[0].state = state;
+    end_the_eruption_the_lion_ends(&mut asked.burning[0], object);
+    assert_eq!(
+        object.anims[asked.burning[0].state].state, target,
+        "the touch ends the eruption it reaches, and that is the only way this state leaves"
+    );
+}
