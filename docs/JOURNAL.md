@@ -10,6 +10,56 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the arena is asked at the record's post: the stage holds while its bird is in the air
+
+The word, verbatim: "jumping, and looking up still works during boss
+fight". A third word at the same stage, after the twentieth's hop and the
+fifty-fourth's look had been closed there.
+
+THE ARENA HAD BEEN GOING QUIET MID-STAGE. Probed at an on-foot scenario
+spawned on RAN.01's own plate (`--spawn 14700,339`, 3 000 steps): the
+bird's take-off rows carried him 100+ px above the plate within seconds of
+his stage's start, the plate is asked `ground_extent_below` at two of the
+bird's own heights, and the ask was made at wherever he stood THIS tick —
+so from the second he rose the question found no plate, `answer_the_ground_
+the_levels_bird_waits_on` returned none, and the arena was told no more for
+1 902 of those 3 000 steps. With no arena told, `stands_on_the_levels_
+arena` was false on the lion's own plate and both refusals — the hop at
+`step_jump`, the look at `step_climb` — lapsed: 156 LookUp frames, 31
+LookDown, and 427 airborne ones, most of them the player's own repeated
+presses answering a stage that had stopped refusing. This also silently
+lapsed the thirtieth word's walk-hold for those same ticks, which the
+level's own standing faces happened to hide.
+
+THE READING, WHICH THE LAW ALREADY WROTE. "THE ARENA IS THE PLATE THE
+LEVEL LAID UNDER HIS STONE" says the polyline is "asked at the post the
+sitting above stands him on" — the code had drifted to asking it at the
+bird's live position instead. `Creature::his_post` is the record's seat
+(`sit_his_stone` keeps it; "the record's own post is its stage, and the
+record wins"), and the plate is now asked there, at the same reach, in the
+same words the load's own seating ask uses — the two readers of his post
+find the same polyline because it is one ask at one place. Nothing else
+moved: the reach (`surface_search_reach`), the position question about the
+lion, the two ends, the mooring, the set-down and its one-tick window all
+stand as written.
+
+MEASURED, SAME SCENARIO. The arena goes quiet for zero ticks now; the
+look keys produce no pose on his plate during the stage (0 LookUp,
+0 LookDown, from 156+31); the scripted jump presses at ticks ~79 and ~168
+produce nothing at all; the 140 airborne frames left are the volcano
+bodies' own knockbacks, which answer the stage, not the keys. All three
+stage anchors (`ran-01-ride`, `ran-01-ride-edge`, `ran-01-sky`) re-check
+byte-identical — their scripts press no hop or look key inside a live
+stage — so this is a fix no anchor could see and only the controls could.
+
+Pinned by `tests::the_arena_of_the_levels_own_bird_holds_while_he_is_in_
+the_air`, at the shipped bundle: it builds RAN.01's `SEP_RAN`, opens his
+stage, walks his own rows six seconds above the reach, and asserts the
+lion standing on his plate is still in his arena. The law's paragraph is
+in docs/engine-conventions.md §A LEVEL'S STAGES ARE WHAT ITS OWN RECORDS
+SEPARATE, under "THE ARENA IS THE PLATE THE LEVEL LAID UNDER HIS STONE".
+
+
 ## 2026-12-10 — the flock's air is the level's whole frame: its record's line is where the draw bends, not the floor
 
 The word, verbatim, sent with the level's own window marked up in red and

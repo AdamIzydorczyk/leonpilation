@@ -508,7 +508,17 @@ log_routes=(
     # the ground", 2026-12-08 — because `step_jump` asks the arena and says
     # no (`lion::tests::the_arena_of_the_levels_own_bird_refuses_him_a_hop`;
     # ZARIA's stone-hops and their goldens are untouched: the refusal is the
-    # arena's, not the ground's). This anchor therefore carries no blow from
+    # arena's, not the ground's). The refusal now holds for the whole 30 s
+    # of the stage, not its first seconds: the plate is asked at the record's
+    # post, `Creature::his_post`, and not wherever the bird stands — asked
+    # live it stopped answering the moment his take-off rows lifted him past
+    # its reach, the arena went quiet for 1 902 of 3 000 steps of a probed
+    # on-foot scenario at this plate, and the hop and the look were open
+    # again ("jumping, and looking up still works during boss fight",
+    # 2026-12-10); at the same scenario with those keys now: no look pose
+    # at all and two jump presses that ask nothing, pinned by
+    # `tests::the_arena_of_the_levels_own_bird_holds_while_he_is_in_the_air`.
+    # This anchor therefore carries no blow from
     # that channel: the key is simply not in the script, and its absence is
     # measured. What the walk DOES pay is the level's own ground: the
     # volcano at (14 459,281) burns him for its authored 33 as he stands on

@@ -1819,6 +1819,18 @@ impl Creature {
         self.stage_ground
     }
 
+    /// The post his level placed him at: the x its own placement names
+    /// and the line he was seated on there (`sit_his_stone` keeps it; the
+    /// tenth word's law cited there — "the record's own post is its
+    /// stage, and the record wins"). Asked by the arena law, which reads
+    /// the ground his stage is fought over off that post and not off
+    /// wherever his own machine has since carried him (the user,
+    /// 2026-12-10: "jumping, and looking up still works during boss
+    /// fight").
+    pub(crate) fn his_post(&self) -> (f32, f32) {
+        self.spawn
+    }
+
     /// Whether this animal is in the level at all, given how far the view
     /// has come: everything always is. This is where the sitting's sixth
     /// word held the level's own bird out before its end stage; the

@@ -1265,6 +1265,21 @@ in wrong place should at begining of platfrom" … "boss should fly into
 air after lion will be on platform" … "lion shouldnt jump on the
 ground"):
 
+That ask is made AT THE POST, and not wherever the bird stands this tick.
+Measured on 2026-12-10 it had been asked live: seconds into his 30 s stage
+his own take-off rows carry him above the reach his ground is asked at (his
+own bird-heights, two of them, and the plate stood 100+ px below his feet),
+the live ask found no plate, and the whole arena went quiet mid-stage —
+1 902 of 3 000 steps of an on-foot scenario at the plate ran with no arena
+told at all, the lion on his own ground had his hop and his look back
+("jumping, and looking up still works during boss fight", the sixty-first
+word, 2026-12-10), and the walk-hold below lapsed with it. The record's
+post is his stage and the record wins (`sit_his_stone`): a stage does not
+end because the bird left the ground it names. (Pinned by
+`tests::the_arena_of_the_levels_own_bird_holds_while_he_is_in_the_air`,
+which walks the bird's own rows into the air over the plate and asks the
+whole reading at the lion standing on it.)
+
  * **the plate's west end** is the farthest back the level's ride may be
    steered while it flies over it, and the line the ride is held at once
    it is over his plate (`Lion::arena_claims_his_ride`, held by
