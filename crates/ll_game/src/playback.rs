@@ -408,31 +408,80 @@ pub(crate) fn offered_climb_pace(manifest: &Manifest, timeline: &StateTimeline, 
 /// never stretched: the balloon lets down at a pace its rows can hold and
 /// the cut ends when its music does, instead of being seen to stop in the
 /// middle of it (the user, 2026-11-30: the cut "seems be cutted, and
-/// music is longer than animation"). A level with no such tune, or a
-/// state with no tail loop of its own, is left exactly as the record
-/// wrote it. The holding is capped at one minute of rows: a longer cue
-/// belongs to a screen this engine does not have yet.
+/// music is longer than animation"). A level with no such tune is left
+/// exactly as the record wrote it. The holding is capped at one minute of
+/// rows: a longer cue belongs to a screen this engine does not have yet.
+///
+/// THE LAST TURN IS CUT WHERE THE TUNE ENDS. Whole turns only, and the
+/// cut always ran past the tune by up to a whole turn of the loop — the
+/// shipped numbers were 151 rows over 15.1 s against a tune of 14.0 s —
+/// and the tune, which stands, loops at its first frame: the death
+/// jingle started again under its own picture (the user, 2026-12-10:
+/// "death animation have wrong sound"). A jingle is one play; taking the
+/// last turn only as far as the tune reaches — the loop's own rows in
+/// the record's own order, its final row ending on the tune's last
+/// frame — lands the two together instead. Nothing is added to reach the
+/// tune beyond the state's own rows, and no row runs slower than the pace
+/// the record wrote it at.
+///
+/// A STATE THAT WRITES NO LOOP OF ITS OWNS holds its LAST picture, which
+/// is what its own record does: RAN.01's `[A_DEAD]` runs 63 rows at
+/// 250 ms and its last one at 1 220 ms — five rows' length spent on the
+/// settled frame. That is where this state's cut is held to the tune, and
+/// it is the same cut in both shapes: what the player sees is the balloon
+/// done settling, and what they hear is one play of the jingle.
 #[must_use]
 pub(crate) fn stretch_deflation(timeline: &StateTimeline, tune_seconds: f32) -> StateTimeline {
-    const HELD_MS: u32 = 60_000;
+    const HELD_MS: u64 = 60_000;
     let mut stretched = timeline.clone();
-    let loop_at = rows::tail_loop_start(timeline);
-    if loop_at == 0 {
-        return stretched;
-    }
-    let tail: Vec<(usize, u32)> = stretched.timeline.iter().skip(loop_at).copied().collect();
-    let tail_ms: u32 = tail.iter().map(|(_, row_ms)| *row_ms).sum();
-    if tail_ms == 0 {
-        return stretched;
-    }
     // Row-ms at the ÷4 state clock: what `rows::state_ticks` turns into ticks.
-    let written: u32 = stretched.timeline.iter().map(|(_, row_ms)| *row_ms).sum();
-    let want_ms = (f64::from(tune_seconds) * 1_000.0 * f64::from(rows::TIME_FEED_SCALE)) as u64;
-    let extra = want_ms.saturating_sub(u64::from(written)).div_ceil(u64::from(tail_ms));
-    for _ in 0..extra.min(u64::from(HELD_MS / tail_ms)) {
+    let written: u64 = stretched.timeline.iter().map(|(_, row_ms)| u64::from(*row_ms)).sum();
+    let missing = tune_row_ms(tune_seconds).saturating_sub(written).min(HELD_MS);
+    if missing == 0 {
+        return stretched;
+    }
+    let loop_at = rows::tail_loop_start(timeline);
+    // `tail_loop_start` answers 0 for a state that writes no loop of its
+    // own, which is not the same as a loop starting at row 0: asked as a
+    // tail, it is no tail at all.
+    let tail: Vec<(usize, u32)> = if loop_at == 0 { Vec::new() } else { stretched.timeline[loop_at..].to_vec() };
+    let tail_ms: u64 = tail.iter().map(|(_, row_ms)| u64::from(*row_ms)).sum();
+    if tail_ms == 0 {
+        if let Some(last) = stretched.timeline.last_mut() {
+            last.1 = last.1.saturating_add(u32::try_from(missing).unwrap_or(u32::MAX));
+        }
+        return stretched;
+    }
+    let turns = missing / tail_ms;
+    for _ in 0..turns {
         stretched.timeline.extend_from_slice(&tail);
     }
+    // …and the turn that would pass the tune is taken only as far as the
+    // tune reaches: its rows in the record's order, the last of them
+    // ending on the tune's last frame. That is what keeps the jingle to
+    // one play.
+    let rest = (missing - turns * tail_ms) as u32;
+    let mut spent = 0_u32;
+    for &(frame, row_ms) in &tail {
+        let take = row_ms.min(rest - spent);
+        if take == 0 {
+            break;
+        }
+        stretched.timeline.push((frame, take));
+        spent += take;
+        if spent >= rest {
+            break;
+        }
+    }
     stretched
+}
+
+/// The row-ms one play of a tune needs at the ÷4 state clock — the number
+/// `stretch_deflation` lands the cut on, and the number a test checks the
+/// cut against so the tune cannot be seen to start again.
+#[must_use]
+pub(crate) fn tune_row_ms(tune_seconds: f32) -> u64 {
+    (f64::from(tune_seconds) * 1_000.0 * f64::from(rows::TIME_FEED_SCALE)) as u64
 }
 
 /// One of an object's own authored states as an animator timeline: the
@@ -557,6 +606,15 @@ mod tests {
     /// then goes on settling until the tune ends. A level with no such
     /// tune, or a state with no loop of its own, keeps exactly the rows
     /// it wrote.
+    ///
+    /// AND THE CUT ENDS ON THE TUNE, NOT PAST IT. The tune STANDS — it
+    /// loops at its first frame like the level's own tune does — so a cut
+    /// that runs past one play of it hears that play start again: held to
+    /// whole turns of its loop, the shipped deflation ran 151 rows over
+    /// 15.1 s against a tune of 14.0 s, and the death jingle restarted
+    /// under its own picture (the user, 2026-12-10: "death animation have
+    /// wrong sound"). The last turn is taken only as far as the tune
+    /// reaches, which lands the two on the same frame.
     #[test]
     fn the_deflation_is_held_to_the_length_of_its_own_tune() {
         let rows = attack_rows(31, &[], &[(30, 27)]);
@@ -568,22 +626,76 @@ mod tests {
         let held = stretch_deflation(&rows, 14.8);
         assert!(held.timeline.len() > rows.timeline.len(), "the cut outlasts its own rows");
         assert_eq!(&held.timeline[..31], &rows.timeline[..], "its own rows come first");
-        let tail = &rows.timeline[27..];
         let extra = &held.timeline[31..];
-        assert_eq!(extra.len() % tail.len(), 0, "whole turns of its own loop, never part of one");
-        assert!(extra.chunks(tail.len()).all(|chunk| chunk == tail), "and each turn is the record's rows");
-        assert!(held.timeline.iter().all(|(_, row_ms)| *row_ms == 400), "no row is stretched");
+        let tail = &rows.timeline[27..];
+        assert_eq!(
+            extra.iter().map(|(_, row_ms)| u64::from(*row_ms)).sum::<u64>(),
+            tune_row_ms(14.8) - u64::from(rows.timeline.iter().map(|(_, row_ms)| *row_ms).sum::<u32>()),
+            "the cut runs to the tune's length and no further"
+        );
+        assert!(
+            extra.len() >= tail.len() && extra[..extra.len() - 1].chunks(tail.len()).all(|chunk| chunk == tail),
+            "the turns added are the record's own loop rows, in its own order"
+        );
+        assert!(
+            extra.last().expect("the held rows end somewhere") <= tail.last().expect("so does the record's loop"),
+            "only the row the tune ends on is shorter, and never longer, than the record wrote it"
+        );
         let seconds = rows::state_ticks(&held, rows::TIME_FEED_SCALE) as f32 * PHYS_DT;
         assert!(
-            seconds >= 14.8 && seconds - 14.8 < 0.4,
-            "the cut ends with the tune, within one turn of its loop: {seconds} s"
+            seconds < 14.8 + 0.1,
+            "one play of the tune, never a second: the cut ends on its last frame, {seconds} s"
         );
         // A minute of held rows is the most this carries: a longer cue
         // belongs to a screen this engine does not have yet.
-        let capped = stretch_deflation(&rows, 600.0).timeline.len();
-        assert_eq!(capped, 31 + 4 * (60_000 / 1_600));
+        let capped = stretch_deflation(&rows, 600.0).timeline;
+        let held_ms: u32 = capped.iter().skip(31).map(|(_, row_ms)| *row_ms).sum();
+        assert_eq!(held_ms, 60_000, "and the cap is reached on whole rows, not past it");
         // A state with no loop of its own has no more of itself to hold.
         assert_eq!(stretch_deflation(&attack_rows(9, &[], &[]), 14.8).timeline.len(), 9);
+    }
+    /// ONE PLAY, MEASURED ON THE SHIPPED FILES. The tune a lost life is
+    /// heard with STANDS — it loops at its first frame, like the level's
+    /// own tune does — so the cut may only touch its end by landing
+    /// there. Held to whole turns of the state's loop, the shipped
+    /// deflation ran 151 rows over 15.1 s against this file's 14 s, and
+    /// the jingle started again under the picture it belongs to (the
+    /// user, 2026-12-10: "death animation have wrong sound"). Every
+    /// number here is the bundle's: ZARIA.01's `[A_DEAD]` rows, and the
+    /// `death.mod` its manifest names for a spent life.
+    #[test]
+    fn the_held_deflation_ends_where_one_play_of_the_shipped_tune_ends() {
+        let manifest = zaria();
+        let rows = manifest.animations.iter().find(|listed| listed.state == "A_DEAD").expect("the deflation's rows");
+        let track = manifest.death_music.as_ref().expect("the bundle carries the tune a lost life plays");
+        let bytes =
+            std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01").join(&track.file))
+                .expect("the tune the manifest names is in the bundle");
+        let module = ll_format::modmusic::Module::parse(&bytes).expect("the shipped tune parses");
+        let song = ll_format::modmusic::render(&module);
+        let tune_seconds = song.samples.len() as f32 / 2.0 / ll_format::modmusic::RATE as f32;
+        assert!(tune_seconds > 10.0, "the jingle a lost life plays is {tune_seconds} s of music, not a blip");
+
+        let want = tune_row_ms(tune_seconds);
+        let written: u64 = rows.timeline.iter().map(|(_, row_ms)| u64::from(*row_ms)).sum();
+        assert!(written < want, "the state's own rows are shorter than its tune — that is why the cut is held");
+        let tail_ms: u64 =
+            rows.timeline[rows::tail_loop_start(rows)..].iter().map(|(_, row_ms)| u64::from(*row_ms)).sum();
+        assert!(tail_ms > 0, "and the state writes a tail loop of its own to hold on");
+
+        let held = stretch_deflation(rows, tune_seconds);
+        let held_ms: u64 = held.timeline.iter().map(|(_, row_ms)| u64::from(*row_ms)).sum();
+        assert_eq!(held_ms, want, "the cut runs to the tune's last frame, to the row-ms, and no further");
+        // The measure of the change: whole turns of the loop would have
+        // carried the cut past the tune by up to a turn of it, and the
+        // standing tune would have begun again inside the picture.
+        let whole_turns = written + (want - written).div_ceil(tail_ms) * tail_ms;
+        assert!(
+            whole_turns > want,
+            "whole turns would run {} ms of cut past the tune's {} ms — the restart this replaces",
+            whole_turns,
+            want
+        );
     }
     /// ONE PACE, end to end. The second half of a spent life's cut runs
     /// at the same tempo as its first: the user, at the running game
@@ -606,9 +718,14 @@ mod tests {
         assert!(held.timeline.len() > timeline.timeline.len(), "the cut is still held to the length of its tune");
         let one = held.timeline[0].1;
         assert!(one > 0, "the record's rows have a length");
-        for (row, (_, row_ms)) in held.timeline.iter().enumerate() {
+        let (last, to_the_last) = held.timeline.split_last().expect("the cut has rows");
+        for (row, (_, row_ms)) in to_the_last.iter().enumerate() {
             assert_eq!(*row_ms, one, "row {row} runs at the cut's one pace");
         }
+        assert!(
+            last.1 > 0 && last.1 <= one,
+            "and only the row the tune's last frame falls on runs short — never long, never slower"
+        );
         // The deflated half included — it is the half that was slowed.
         let deflated = held
             .timeline
@@ -616,9 +733,55 @@ mod tests {
             .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
             .expect("the deflation has its deflated half");
         assert!(
-            held.timeline[deflated..].iter().all(|(_, row_ms)| *row_ms == one),
+            held.timeline[deflated..].iter().all(|(_, row_ms)| *row_ms <= one),
             "the settled half keeps the pace of the puffing half"
         );
+    }
+    /// A CUT THAT WRITES NO LOOP OF ITS OWN IS HELD ON ITS LAST PICTURE.
+    /// RAN.01's `[A_DEAD]` is 63 rows at 250 ms and a last one at
+    /// 1 220 ms, and no `loops` line at all: the record itself ends by
+    /// sitting on the settled frame. Left alone, that cut runs 4.2 s and
+    /// the 14 s jingle it is heard with was cut off in the middle of its
+    /// first play (the user, 2026-12-10: "death animation have wrong
+    /// sound") — so the state's own last row carries the rest of it,
+    /// which is the same holding the levels that DO write a loop get, in
+    /// the shape their own records use.
+    #[test]
+    fn a_state_that_writes_no_loop_is_held_on_its_own_last_picture() {
+        let manifest = ran_01();
+        let rows = manifest.animations.iter().find(|listed| listed.state == "A_DEAD").expect("RAN's deflation rows");
+        assert!(rows.loops.is_empty(), "the record writes no loop of its own");
+        let (settled, settled_ms) = *rows.timeline.last().expect("its rows end somewhere");
+        assert_eq!(
+            (settled, settled_ms),
+            (63, 1_220),
+            "and it ends by holding its settled frame, its own record's shape"
+        );
+        let track = manifest.death_music.as_ref().expect("RAN's bundle carries the tune a lost life plays");
+        let bytes =
+            std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01").join(&track.file))
+                .expect("the tune the manifest names is in the bundle");
+        let module = ll_format::modmusic::Module::parse(&bytes).expect("the shipped tune parses");
+        let song = ll_format::modmusic::render(&module);
+        let tune_seconds = song.samples.len() as f32 / 2.0 / ll_format::modmusic::RATE as f32;
+        let written: u64 = rows.timeline.iter().map(|(_, row_ms)| u64::from(*row_ms)).sum();
+        assert!(written < tune_row_ms(tune_seconds), "the state's own rows run out before its tune does");
+        let held = stretch_deflation(rows, tune_seconds);
+        assert_eq!(
+            held.timeline.len(),
+            rows.timeline.len(),
+            "no rows invented: the state's own rows, one of them longer"
+        );
+        let (last, head) = held.timeline.split_last().expect("the held cut has rows");
+        assert_eq!(
+            head,
+            &rows.timeline[..rows.timeline.len() - 1],
+            "every row before the last keeps the ms it was written with"
+        );
+        assert_eq!(last.0, settled, "and the cut waits on the settled frame the record ends on");
+        assert!(last.1 > settled_ms, "held past the record's own 1 220 ms — a hold this state writes for itself");
+        let held_ms: u64 = held.timeline.iter().map(|(_, row_ms)| u64::from(*row_ms)).sum();
+        assert_eq!(held_ms, tune_row_ms(tune_seconds), "to the tune's last frame, and no further");
     }
     /// The cooked level, read the way the game reads it: a crown's
     /// contract is its own record, not this engine's invention, so the
@@ -626,6 +789,13 @@ mod tests {
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+    /// RAN.01 the same way: the level whose lion script spells its
+    /// deflation without a loop line, asked off its own shipped bundle.
+    fn ran_01() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
     /// A state's row list of `row_count` rows of 400 ms (exactly 5 ticks each),

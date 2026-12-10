@@ -1215,10 +1215,12 @@ impl Game {
             self.death_music = deflating;
             if deflating {
                 // The cut is heard with a tune of its own, so its rows
-                // are given as much of their own loop as that tune needs
-                // — the picture and the music end together, and every row
-                // keeps the duration it was written with. Without a tune
-                // the cut is the state's rows and nothing changes.
+                // are given as much of their own loop as that ONE PLAY
+                // needs — the picture and the music end on the same
+                // frame, every row keeps the duration it was written
+                // with, and the jingle, which stands, is never left to
+                // start again inside its own picture. Without a tune the
+                // cut is the state's rows and nothing changes.
                 if let Some(rows) = self.world.death_rows.clone() {
                     let tuned = stretch_deflation(&rows, self.world.sound.death_seconds().unwrap_or(0.0));
                     if tuned.timeline.len() > rows.timeline.len() {
