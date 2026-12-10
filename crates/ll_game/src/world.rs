@@ -351,6 +351,13 @@ pub(crate) struct World {
     /// smoke_over_the_figure`, the user, 2026-12-07: "balloon with lion
     /// should fly in back of smog/dym from volcanno not foreground").
     pub(crate) volcano_smoke: Vec<usize>,
+    /// THE LEVEL'S OWN LIGHTNING: the placements whose state chains open on a
+    /// row the level drew with no art in it, so they are NOT there between
+    /// their flashes, and which ask their thunder at the flash
+    /// (`level_build::Lightning`, `combat::answer_the_lightning`). Empty for a
+    /// level that places none: measured over every bundle this cook carries,
+    /// only RAN.01 does, 52 times.
+    pub(crate) lightning: Vec<crate::level_build::Lightning>,
     /// `--no-creatures`: the launch left the level's animals out, so
     /// their placements draw nothing and no body of the engine has an
     /// animal to answer. A test word — it is never a property and never
@@ -562,6 +569,7 @@ impl World {
             volcanoes: Vec::new(),
             lava: Vec::new(),
             volcano_smoke: Vec::new(),
+            lightning: Vec::new(),
             no_creatures: false,
             waiting_creatures: Vec::new(),
             gadgets: Vec::new(),

@@ -377,6 +377,12 @@ itself and is the earlier path whenever the lion is there, and the price
 stays one price (`Volcano::burned`). Pinned by
 `the_lava_that_waits_for_the_meeting_keeps_erupting`.
 
+The clock this runs on is `combat::advance_the_placements_chain` — the one
+row clock every placed state chain in this engine walks, so the volcano and
+the level's own lightning (the next section) cannot drift apart. The helper
+also calls back at every row boundary the chain crosses, which is where a
+state's own `sample=` belongs.
+
 WHAT THE STATE IS TELLING, the level's own art says: `the_volcano` reads
 the TALLEST picture each state names; the state whose top is shortest is
 the placement's vent, its `cone`, and every state above that line is an
@@ -410,18 +416,17 @@ chain's own rows are the interval, and on the states whose record names
 `K_GEN1` the eruption that reached him ENDS at that touch
 (`combat::end_the_eruption_the_lion_ends`), so the record itself says a
 throw that landed is a throw spent. The accept anchors keep the
-arithmetic: `ran-01-sky` pays five burns of 33 to fly the band at the top
-of the sky the level frames — (12 930), (13 105), (13 290), (13 605) and
-(14 175), two of them machines standing west of the line where the level's
-drive ends, crossed there on the player's own forward key — and the columns
-that pay nothing are ones whose chains were not
-showing a column as that ride passed them; `ran-01-ride-edge` pays four at
-the arena's own mooring — the balloon standing where its level moors it
-reaches the channel at (14 459,281), which since the forty-second word the
-walk-back leaves him in instead of running him along the plate for 18.4 s —
-and four more on the same line in the band's east half; `ran-01-ride`
-pays only those four at the mooring, and (14 459,281) also burns the lion
-ON FOOT while his stage is fought, before he boards. A ride flown
+arithmetic: `ran-01-sky` pays six burns of 33 to fly the band at the top
+of the sky the level frames — (12 930), (13 105) and (14 175) once each, and
+(13 605) three times, the machine that stands under the point where the
+level's drive ends and the script holds the ride: three separate eruptions of
+it reached that hold, each a new cone — and the columns that pay nothing are
+ones whose chains were not showing a column as that ride passed them;
+`ran-01-ride-edge` pays nine at seven machines along the band's line, the
+channel at (14 459,281) among them, which since the forty-second word the
+walk-back leaves him moored at instead of running along the plate for 18.4 s;
+`ran-01-ride` pays eight, six of them the same (13 605) while the ride held
+at its mooring. No anchor carries an on-foot burn at that channel today. A ride flown
 UNDER the band, below every placement's post, pays nothing; a ride flown at
 the framed edge pays what the columns are showing where it crosses them,
 which is what moved these counts when the twenty-eighth word's line was
@@ -534,6 +539,62 @@ read literally, these cones are scenery and a balloon may pass through
 them, which is what the build did. The order that overrides it is this
 engine's standing one, playability over the literal record (AGENTS.md
 invariants), the same order the two sections above state.
+
+## THE LEVEL'S OWN LIGHTNING IS NOT THERE BETWEEN ITS FLASHES
+
+(the user, 2026-12-10, in the same word as the clouds: "should appears
+lightings". RAN.01's sky had no lightning in it at all, and its thunder had
+never been asked.)
+
+WHAT THE RECORDS ARE — the class is the SHAPE of a record, not a kind word:
+a placement that names no physics and no collision box, whose every state
+hands off to another of its own states and by no edge but `AC_TIME` (its
+clock run out — no meeting, no key, no distance), and whose first state
+OPENS on a row whose frame the bake found NO ink in. A frame with no ink is
+nothing on the screen: `ll_cook::pipeline::ink_box` writes no `ink` box for a
+frame with no untransparent pixel, and a picture the level drew empty at the
+opening of its own chain is a thing that is NOT there between its
+appearances. Measured over every bundle this cook carries (2026-12-10): 52
+placements in `ran-01` — 33 with two states, 19 with four — and NONE in any
+other level. They are the game's own `PIOR_RAN` (`piorun1/2/3.ani`), hung at
+y=0 from x=130 to x=28 630, and `RAN.DES` names no list for them, so nothing
+but this reading reaches them. `level_build::the_levels_lightning` is the
+read; `world.lightning` is its list.
+
+WHY IT NEVER FLASHED: the generic playback of a placement runs its FIRST
+state's rows and loops them (`level_build::object_animator`), and frame 0 of
+these is empty — so the level's lightning drew nothing, forever, and the
+state that draws the bolt never ran at all. A state chain whose only edges
+are its own clock is not a strip to loop; that is the reading the volcano
+class carries above, and this asks the same clock. The draw asks the same
+chain (`level_build::Lightning::shown_picture`), and a row of a frame with no
+ink in it is NO sprite, so the picture and the sound cannot disagree. Pinned
+by `the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder`,
+which quotes the two-state chain from the shipped bundle and walks the clock:
+blank for the record's 100 ms, the bolt for 100 ms, blank for its 300 ms, and
+round again — 500 ms is the record's, not this engine's.
+
+THE FLASH AND ITS THUNDER ARE ONE RECORD: the bolt's state writes
+`sample=0`, and row 0 of this level's `sound.des` is `grzmot.wav`. The ask
+belongs at the row the chain comes to, so the row clock calls back at every
+boundary it crosses and `combat::the_sample_its_row_asks` reads that state's
+`sample=`; a chain does not ask for the state it was LOADED standing in, only
+for the rows and hand-offs after it. Measured on the day of the word, the
+whole 175 s flight of `ran-01-sky` asked two samples in all — `surprise.wav`
+twice and `korona.wav` once.
+
+ASKED IN THE PICTURE, NOT ALONG THE WHOLE LEVEL: the 52 are placed every few
+hundred px with no offset written between them, so all of them reach their
+bolt on the same tick; asked everywhere at once the level would thunder twice
+a second from end to end — a machine, not weather. Only a placement standing
+inside the picture asks (`combat::answer_the_lightning`, gated by the camera
+in `FightState::view_left`/`view_right`; a run with no camera has the whole
+level in its picture). That is the same question the level's own end-guard
+bird asks (`Creature::in_the_picture`) and the same reason its standing sounds
+are carried by distance (`sound::carry`). Measured: 350 thunder asks ungated
+over that same route, and none at the arena's own plate — the picture its
+mooring frames (14 380…15 020) holds no lightning, because its nearest
+neighbours stand at x=14 230 and x=15 130.
 
 ## PAINTED SCENERY TAKES NOTHING, and one stage's danger is what its level puts in it
 

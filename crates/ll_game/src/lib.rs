@@ -1118,6 +1118,15 @@ impl Game {
                 // level's own end-guard bird asks before it is in its
                 // picture at all (`Creature::in_the_picture`).
                 view_left: self.world.camera.as_ref().map_or(0.0, |camera| camera.left),
+                // …and its eastern edge. A run with no camera has no picture
+                // to be inside, so the level's own width is the picture and
+                // everything the level placed is in it.
+                view_right: self
+                    .world
+                    .camera
+                    .as_ref()
+                    .map_or_else(|| world_size(level).0, |camera| camera.left + camera.view_width),
+                lightning: &mut self.world.lightning,
                 painted_walls: &self.world.ride_faces,
                 fight: self.world.fight.as_ref(),
                 active: &mut self.world.active_fight,

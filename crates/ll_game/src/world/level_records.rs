@@ -28,8 +28,8 @@ use crate::entities::{
 use crate::items::{self};
 use crate::kind_of;
 use crate::level_build::{
-    actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
-    palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors,
+    Lightning, actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
+    palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_levels_lightning,
     the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes, throw_state_ticks,
 };
 use crate::lion::{PHYS_DT, load_balloon_ride};
@@ -517,6 +517,9 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
             class.not_volcanoes
         );
     }
+    // THE LEVEL'S OWN LIGHTNING. The same reading as the class above, one
+    // step further, kept in its own function: `read_the_levels_lightning`.
+    read_the_levels_lightning(world, level);
     // PAINTED SCENERY — the placements the level rides on one of its
     // drifting planes belong to its picture, not to its melee, and take
     // nothing from anybody who comes into them (`Creature::sit_in_the_
@@ -588,6 +591,54 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
             object.anims.len()
         );
     }
+}
+
+/// THE LEVEL'S OWN LIGHTNING, read and stood up. These placements' pictures
+/// are state chains, not strips to loop, so their animator slot is taken away
+/// here and the draw asks the row their chain reached; `level_build::
+/// Lightning` names the records and the measurements, and `combat::
+/// answer_the_lightning` runs the clock. The load says what it found, with the
+/// sample their own states ask named as this level named it — the flash and
+/// its thunder are one record.
+fn read_the_levels_lightning(world: &mut World, level: &LevelAssets) {
+    world.lightning = the_levels_lightning(&level.manifest)
+        .into_iter()
+        .map(|object| Lightning { object, state: 0, row: 0, clock: 0.0 })
+        .collect();
+    for flash in &world.lightning {
+        if let Some(slot) = world.object_anims.get_mut(flash.object) {
+            *slot = None;
+        }
+    }
+    if world.lightning.is_empty() {
+        return;
+    }
+    let posts: Vec<i32> = world.lightning.iter().map(|flash| level.manifest.objects[flash.object].pos.left).collect();
+    let asked: Vec<String> = world
+        .lightning
+        .iter()
+        .flat_map(|flash| level.manifest.objects[flash.object].anims.iter())
+        .filter_map(|anim| anim.sound.as_ref())
+        .map(|(sample, _)| {
+            level
+                .manifest
+                .sounds
+                .iter()
+                .find(|row| row.index == *sample)
+                .map_or_else(|| format!("row {sample} of the level's list"), |row| row.name.clone())
+        })
+        .collect::<std::collections::HashSet<_>>()
+        .into_iter()
+        .collect();
+    log::info!(
+        "the level's own lightning: {} placements at y={} from x={} to x={}, blank at the opening of their own \
+         chains and asking {} at the flash",
+        world.lightning.len(),
+        level.manifest.objects[world.lightning[0].object].pos.top,
+        posts.iter().min().unwrap_or(&0),
+        posts.iter().max().unwrap_or(&0),
+        if asked.is_empty() { "nothing".to_string() } else { asked.join(" and ") }
+    );
 }
 
 /// THE TWO LINES OF A LEVEL'S OWN VOLCANO BAND: where it hands its drive

@@ -656,6 +656,122 @@ fn records_only(slug: &str) -> LevelAssets {
     }
 }
 
+/// THE LEVEL'S OWN LIGHTNING FLASHES, AND THE FLASH ASKS ITS THUNDER (the
+/// user, 2026-12-10: "clouds should be animated and should appears lightings,
+/// also check that all level sounds are used"). Asked of the shipped bundle:
+/// RAN.01 places 52 `PIOR_RAN` at y=0 along its whole width, and every one of
+/// them opens its own state chain on a row whose frame the bake found NO ink in
+/// — the level drew that column empty. The generic playback loops a placement's
+/// FIRST state, so the level's lightning drew nothing, forever, and `[A_RUN1]`,
+/// the state that draws the bolt, never ran: its `sample=0` (this level's row 0
+/// is `grzmot.wav`, thunder) was never asked. Measured on the day of the word:
+/// the whole level asked two samples, `surprise.wav` twice and `korona.wav`
+/// once, in the 175 s of its own flight route.
+#[test]
+fn the_levels_own_lightning_flashes_on_its_own_rows_and_asks_its_thunder() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let placed = crate::level_build::the_levels_lightning(manifest);
+    assert_eq!(placed.len(), 52, "every `PIOR_RAN` the level places, and no other placement");
+    assert_eq!(
+        manifest.objects.iter().filter(|object| object.kind == "PIOR_RAN").count(),
+        52,
+        "the class is the whole of the level's own lightning, and no other placement of this level is in it"
+    );
+
+    // The record, quoted: the chain is two states, `[A_RUN]` one blank row of
+    // 100 ms, `[A_RUN1]` the bolt for 100 ms and the blank frame for 300 ms,
+    // each handing to the other by `AC_TIME`; and the bolt's state asks row 0
+    // of the level's list.
+    let object = &manifest.objects[placed[0]];
+    assert_eq!(object.pos.top, 0, "hung at the top of the world");
+    assert_eq!(object.anims.len(), 2, "the blank and the bolt");
+    assert_eq!(object.anims[0].state, "A_RUN");
+    assert_eq!(object.anims[0].timeline, vec![(0, 100, false)], "one row, and it is the blank one");
+    assert_eq!(object.anims[1].state, "A_RUN1");
+    assert_eq!(object.anims[1].timeline, vec![(1, 100, false), (0, 300, false)], "the bolt, then the blank");
+    assert_eq!(object.anims[1].sound, Some((0, Vec::new())), "and the bolt asks row 0 of the level's list");
+    assert_eq!(
+        manifest.sounds.iter().find(|row| row.index == 0).map(|row| row.name.as_str()),
+        Some("grzmot.wav"),
+        "which is this level's thunder"
+    );
+
+    // The clock. One pass of the chain, at the physics step the engine runs
+    // every placed state chain on: it is blank, it is the bolt, it is blank
+    // again — and the picture follows the same rows, so the flash is what is
+    // on screen and no row of the record is skipped.
+    let mut flash = crate::level_build::Lightning { object: placed[0], state: 0, row: 0, clock: 0.0 };
+    let mut crossed: Vec<(usize, usize)> = Vec::new();
+    let ticks = |seconds: f32| (f64::from(seconds) / f64::from(PHYS_DT)).round() as usize;
+    let mut run = |seconds: f32, flash: &mut crate::level_build::Lightning| {
+        for _ in 0..ticks(seconds) {
+            advance_the_placements_chain(
+                object,
+                &mut flash.state,
+                &mut flash.row,
+                &mut flash.clock,
+                PHYS_DT,
+                false,
+                |state, row| crossed.push((state, row)),
+            );
+        }
+    };
+    assert_eq!(
+        flash.shown_picture(object, manifest),
+        None,
+        "at its opening the level's lightning is NOT on the screen: the row it opens on draws no ink"
+    );
+    run(0.15, &mut flash);
+    assert_eq!((flash.state, flash.row), (1, 0), "100 ms of blank, then the bolt's state");
+    assert_eq!(
+        flash.shown_picture(object, manifest).map(|(state, frame, _)| (state, frame)),
+        Some((1, 1)),
+        "and the bolt is drawn"
+    );
+    run(0.15, &mut flash);
+    assert_eq!((flash.state, flash.row), (1, 1), "then the blank row of the same state, for the level's own 300 ms");
+    assert_eq!(flash.shown_picture(object, manifest), None, "which is nothing on the screen");
+    run(0.25, &mut flash);
+    assert_eq!(
+        (flash.state, flash.row),
+        (0, 0),
+        "and the chain comes round again — 500 ms is the record's, not this engine's"
+    );
+    assert_eq!(crossed, vec![(1, 0), (1, 1), (0, 0)], "the boundaries the chain crossed, in order");
+
+    // The ask: the row the bolt begins on is the row that asks this level's
+    // thunder, and a row that asks nothing asks nothing.
+    assert_eq!(
+        the_sample_its_row_asks(&object.anims[1], 0),
+        Some(0),
+        "the bolt's first row asks row 0 of the level's list"
+    );
+    assert_eq!(the_sample_its_row_asks(&object.anims[1], 1), None, "its blank row asks nothing");
+    assert_eq!(the_sample_its_row_asks(&object.anims[0], 0), None, "and the blank state of its own chain asks nothing");
+
+    // Asked IN THE PICTURE: the level places 52 of them along 28 800 px with no
+    // offset written between them, so every one of them reaches its bolt on the
+    // same tick — the level would thunder twice a second end to end. Measured at
+    // the shipped level: with the view over its middle the level asks no thunder
+    // at all, because no lightning stands in the picture there (the nearest are
+    // at x=14 230 and x=15 130, and the view at the arena's own plate spans
+    // 14 380…15 020); with the view over x=14 230 it asks it once per cycle.
+    let (west, east) = (14_380.0, 15_020.0);
+    let in_view: Vec<i32> = placed
+        .iter()
+        .map(|index| manifest.objects[*index].pos.left)
+        .filter(|across| (west..=east).contains(&(*across as f32)))
+        .collect();
+    assert!(in_view.is_empty(), "the arena's own picture holds no lightning: {in_view:?}");
+    let in_view: Vec<i32> = placed
+        .iter()
+        .map(|index| manifest.objects[*index].pos.left)
+        .filter(|across| (13_910.0..=14_550.0).contains(&(*across as f32)))
+        .collect();
+    assert_eq!(in_view, vec![14_230], "and one stands in the picture west of it");
+}
+
 /// Stand a lion at `across` in that level and ask the ending pass —
 /// with no animal, no balloon and no ending state anywhere near him,
 /// which is exactly the question: does the level end at its face?
@@ -684,7 +800,9 @@ fn asked_at_the_face(level: &LevelAssets, across: f32) -> (bool, f32) {
         creatures: &mut creatures,
         volcanoes: &mut [],
         lava: &mut [],
+        lightning: &mut [],
         view_left: 0.0,
+        view_right: 0.0,
         painted_walls: &[],
         fight: None,
         active: &mut None,
@@ -778,7 +896,9 @@ fn ask_this_class_of_ground(
         creatures: &mut creatures,
         volcanoes,
         lava,
+        lightning: &mut [],
         view_left: 0.0,
+        view_right: 0.0,
         painted_walls: &[],
         fight: None,
         active: &mut None,
@@ -914,7 +1034,9 @@ fn only_the_painted_faces(level: &LevelAssets, lion: &mut Lion, walls: &[crate::
         creatures: &mut creatures,
         volcanoes: &mut [],
         lava: &mut [],
+        lightning: &mut [],
         view_left: 0.0,
+        view_right: 0.0,
         painted_walls: walls,
         fight: None,
         active: &mut None,
@@ -1364,7 +1486,9 @@ fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
                 creatures: &mut creatures,
                 volcanoes: &mut [],
                 lava: &mut [],
+                lightning: &mut [],
                 view_left: 0.0,
+                view_right: 0.0,
                 painted_walls: &[],
                 fight: None,
                 active: &mut None,
@@ -1470,7 +1594,9 @@ fn asked_about_them(
         creatures,
         volcanoes,
         lava,
+        lightning: &mut [],
         view_left: 0.0,
+        view_right: 0.0,
         painted_walls: walls,
         fight: None,
         active: &mut None,
@@ -1532,7 +1658,9 @@ fn asked_about_a_balloon(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<B
         creatures: &mut creatures,
         volcanoes: &mut [],
         lava: &mut [],
+        lightning: &mut [],
         view_left: 0.0,
+        view_right: 0.0,
         painted_walls: &[],
         fight: None,
         active: &mut None,
@@ -1927,7 +2055,9 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
                 creatures: &mut creatures,
                 volcanoes: &mut [],
                 lava: &mut [],
+                lightning: &mut [],
                 view_left: 0.0,
+                view_right: 0.0,
                 painted_walls: &[],
                 fight: None,
                 active: &mut None,
@@ -2008,7 +2138,9 @@ fn asked_at_the_crown(level: &LevelAssets, at_across: i32, at_line: i32) -> (u32
         creatures: &mut creatures,
         volcanoes: &mut [],
         lava: &mut [],
+        lightning: &mut [],
         view_left: 0.0,
+        view_right: 0.0,
         painted_walls: &[],
         fight: None,
         active: &mut None,
@@ -2165,7 +2297,9 @@ fn crown_pass_asked(
         creatures,
         volcanoes: &mut [],
         lava: &mut [],
+        lightning: &mut [],
         view_left: 0.0,
+        view_right: 0.0,
         painted_walls: &[],
         fight: None,
         active: &mut None,

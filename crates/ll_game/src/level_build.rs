@@ -786,6 +786,102 @@ const BURNING_VOLCANO_ELEMENTS: [&str; 1] = ["lawa"];
 /// The element that is gas: the class's own word `dym`, "smoke".
 const SMOKE_ELEMENT: &str = "dym";
 
+/// THE LEVEL'S OWN LIGHTNING — a picture the level drew BLANK at the start of
+/// its own chain, which flashes on that chain's clock and asks its thunder at
+/// the flash.
+///
+/// The class is the record's SHAPE, not a kind word: a placement that names no
+/// physics and no collision box, whose every state hands off to another of its
+/// own states and by no edge but `AC_TIME` — its clock run out, no meeting, no
+/// key, no distance — and whose first state opens on a row whose frame the bake
+/// found NO ink in. A picture the level drew empty at the opening of its own
+/// chain is a thing that is NOT there between its appearances; what follows on
+/// the clock is what it shows.
+///
+/// Measured over every bundle this cook carries (2026-12-10): 52 placements in
+/// RAN.01 — 33 with two states, 19 with four — and none in any other level.
+/// They are the game's own `PIOR_RAN` (`piorun1/2/3.ani`), placed at the top
+/// of the world, y=0, every 600 px along its 28 800; `RAN.DES` names no list
+/// for them, so nothing but this reading reaches them. The two-state chain,
+/// verbatim from the shipped bundle: `[A_RUN]` one blank row of 100 ms,
+/// `AC_TIME` → `[A_RUN1]` the bolt for 100 ms then blank for 300 ms, `AC_TIME`
+/// back. `[A_RUN1]` also writes `sample=0`, and row 0 of this level's
+/// `sound.des` is `grzmot.wav` — THUNDER. The flash and its sound are one
+/// record.
+///
+/// WHY IT NEVER FLASHED: the generic playback of a placement runs its FIRST
+/// state's rows and loops them (`object_animator`), and frame 0 of these is
+/// empty — so the level's lightning drew nothing, forever, and the thunder its
+/// second state asks was never asked. A state chain whose edges are all its own
+/// clock is not a strip to loop; that is the same reading the volcano class
+/// already carries (`Volcano`'s own comment, `combat::step_the_volcano_cycle`),
+/// and this uses the same clock.
+pub(crate) struct Lightning {
+    /// The placement, by index in `manifest.objects`.
+    pub object: usize,
+    /// Where its own chain has reached — the only clock it has, and the draw
+    /// and the sound both read it (`combat::answer_the_lightning`).
+    pub state: usize,
+    pub row: usize,
+    pub clock: f32,
+}
+
+impl Lightning {
+    /// The picture its chain has reached: `(state, frame, mirrored)`. A row of
+    /// a frame the level drew with no ink in it is NO picture: the answer is
+    /// `None` and the draw draws nothing, which is what the level drew there.
+    pub(crate) fn shown_picture(&self, object: &PlacedObject, manifest: &Manifest) -> Option<(usize, usize, bool)> {
+        let anim = object.anims.get(self.state)?;
+        let (frame, _, mirrored) = *anim.timeline.get(self.row).or_else(|| anim.timeline.first())?;
+        draws_any_ink(manifest, &anim.sheet, frame).then_some((self.state, frame, mirrored))
+    }
+}
+
+/// The placements of this class, read off the shipped records — see
+/// [`Lightning`] for the reading and its measured extent. A level that places
+/// none of them has no lightning, and nothing here moves its picture.
+pub(crate) fn the_levels_lightning(manifest: &Manifest) -> Vec<usize> {
+    manifest
+        .objects
+        .iter()
+        .enumerate()
+        .filter(|(_, object)| opens_its_own_chain_blank(object, manifest))
+        .map(|(index, _)| index)
+        .collect()
+}
+
+/// The class test, in the order the records can be asked: no body of any kind,
+/// a chain of its own clock only, and an opening row that draws nothing.
+fn opens_its_own_chain_blank(object: &PlacedObject, manifest: &Manifest) -> bool {
+    if object.raw
+        || object.physics.is_some()
+        || !object.collision.is_empty()
+        || object.anims.len() < 2
+        || !object
+            .anims
+            .iter()
+            .all(|anim| !anim.transitions.is_empty() && anim.transitions.iter().all(|(_, word)| word == "AC_TIME"))
+    {
+        return false;
+    }
+    let first = &object.anims[0];
+    let opened_on = first.timeline.first().map_or(first.frame as usize, |(frame, _, _)| *frame);
+    !draws_any_ink(manifest, &first.sheet, opened_on)
+}
+
+/// Whether the frame this sheet carries at `index` puts any ink on the screen
+/// at all — the question the cook answered when it wrote the frame's `ink` box
+/// (`ink_box` finds none for a frame with no untransparent pixel). A sheet or
+/// frame the bundle does not carry draws nothing, so it is answered `false`.
+fn draws_any_ink(manifest: &Manifest, sheet: &str, index: usize) -> bool {
+    manifest
+        .sheets
+        .iter()
+        .find(|baked| baked.name == sheet)
+        .and_then(|baked| baked.frames.get(index))
+        .is_some_and(|frame| frame.ink.is_some())
+}
+
 /// The walls this level's physics asks of every mover: the records of the
 /// file its own `blokady=` entry names (`zar.blk` for ZARIA.01 — the
 /// world's two faces, one wall inside the third waterfall's column from

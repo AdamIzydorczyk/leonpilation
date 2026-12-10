@@ -10,6 +10,74 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the level's own lightning is not there between its flashes: the blank opening row is the reading
+
+The sixty-second word, at the same sky: "ok, so clouds should be animated
+and should appears lightings, also check that all level sounds are used".
+Three asks, one level. This entry is the second of them; the first and third
+follow in their own commits.
+
+RAN.01's sky had no lightning in it at all, and the level's thunder
+(`grzmot.wav`) had never once been asked. The record census: 52 `PIOR_RAN`
+placements, hung at y=0 from x=130 to x=28 630, and `RAN.DES` names no
+container for them, so nothing but a reading of their shape reaches them.
+Their shape: no physics, no collision box, every state handing to another of
+its own states by no edge but `AC_TIME`, and the FIRST state opening on a row
+whose frame the bake found no ink in — a picture the level drew empty. The
+three sheets carry one bolt frame each (`pior_ran_piorun1/2/3`, 128×200 and
+215×200) and one empty frame; the `unclaimed/piorun*.png` frames belong to no
+level that is cooked here. Measured across the twelve staged bundles: 52 of
+them in `ran-01` — 33 two-state, 19 four-state — and none anywhere else, so
+this class cannot move another level's anchors.
+
+The cause was the generic playback: it runs a placement's FIRST state and
+loops it, and frame 0 of these is empty — so the level's lightning drew
+nothing, forever, and the state that draws the bolt (and writes `sample=0`,
+which is this level's row 0, thunder) never ran. So THE BLANK OPENING ROW IS
+THE READING: a state chain whose only edges are its own clock is not a strip
+to loop, and what the level drew empty at the opening of the chain is the
+thing that is NOT there between its appearances. `level_build::the_levels_
+lightning` reads the class off the shipped records; `world.lightning` walks
+the same row clock the level's volcanoes already walk (`combat::advance_the_
+placements_chain`, now one helper for both, so the two cannot drift), and the
+draw asks that same chain (`Lightning::shown_picture`) — a row of a frame with
+no ink in it is no sprite. The same clock calls back at each row boundary it
+crosses, and that is where the bolt's `sample=` is asked: the flash and its
+thunder are one record.
+
+One authored decision is in this, and it is a sound rule, not a number: the
+52 are placed every few hundred px with NO offset written between them, so all
+of them reach their bolt on the same tick. Asked everywhere at once the level
+thunders twice a second from end to end — a machine, not weather. So only a
+placement standing inside the picture asks, which is the same question the
+level's own end-guard bird asks (`Creature::in_the_picture`) and the same
+reason its standing sounds are carried by distance (`sound::carry`).
+Measured both ways over the 175 s of `ran-01-sky`: 350 thunder asks ungated,
+and none at the arena's own mooring, whose framed picture (14 380…15 020)
+holds no lightning — its nearest neighbours stand at x=14 230 and x=15 130.
+Nothing was invented: the cycle is the record's rows (blank 100 ms, bolt 100
+ms, blank 300 ms, back), and no interval, rate or count was added.
+
+The word also caught stale arithmetic in the volcano law, which the same
+helper rewrite made me re-read: the anchors pay six burns at four machines on
+`ran-01-sky`, nine at seven on `ran-01-ride-edge`, eight at three on
+`ran-01-ride`; the doc said five/four/four and named a machine
+((13 290)) that pays nothing today. The paragraph now quotes the measured
+counts, and the on-foot burn at (14 459,281) it claimed is no longer carried
+by any anchor, so it is stated as not carried.
+
+Pinned by `combat::tests::the_levels_own_lightning_flashes_on_its_own_rows_
+and_asks_its_thunder`: the class count and that it is exactly the level's
+`PIOR_RAN`, the two-state chain quoted verbatim, the clock walked row by row
+with the picture asked at each stop, the sample asked at the bolt's first row
+and not at its blank rows, and the two picture gates measured at the shipped
+level. Every golden anchor's picture is byte-identical and its log differs by
+exactly one new line — the load's census — which is also the proof that the
+shared-clock rewrite changed no volcano's behaviour. The law is
+docs/engine-conventions.md §THE LEVEL'S OWN LIGHTNING IS NOT THERE BETWEEN
+ITS FLASHES. The human half stays at the controls: whether the sky now reads
+as weather (`cargo run -q -p ll_game -- --level ran-01`).
+
 ## 2026-12-10 — the sixty-first word's half at the controls, closed at the controls
 
 The same stage as the entry below. Asked to play it after the arena was put

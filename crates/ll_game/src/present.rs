@@ -1575,6 +1575,21 @@ impl Game {
                 }
                 continue;
             }
+            // The level's own lightning is a state chain, not a strip to loop:
+            // what it shows is the row its chain reached, and a row of a frame
+            // the level drew with no ink in it draws NOTHING — the level drew
+            // that column empty, and the lightning is not there between its
+            // flashes (`level_build::Lightning`; the clock is `combat::
+            // answer_the_lightning`, so the picture and the thunder the same
+            // row asks cannot drift apart).
+            if let Some(flash) = self.world.lightning.iter().find(|flash| flash.object == object_index) {
+                if let Some((state_index, frame, mirrored)) = flash.shown_picture(object, &level.manifest)
+                    && let Some(sprite) = object_state_sprite(level, object, state_index, frame, mirrored)
+                {
+                    sprites.push(sprite);
+                }
+                continue;
+            }
             // A picture the level authored inside an animal's own record
             // (the rhino's armour, `PICT,panc.seq` under `NOSOROG`) is
             // not a thing standing at the coordinates it names, and it is

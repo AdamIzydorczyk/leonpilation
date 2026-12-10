@@ -463,6 +463,11 @@ pub(crate) struct FightState<'a> {
     /// level's geysers and rock (`World::volcanoes`, `level_build::
     /// the_volcanoes`). Empty for every level but the RAN ones.
     pub(crate) volcanoes: &'a mut [crate::level_build::Volcano],
+    /// THE LEVEL'S OWN LIGHTNING — the placements whose state chains open on a
+    /// row with no art in it, which flash on their own clock and ask their
+    /// thunder at the flash (`level_build::Lightning`). `World::lightning`;
+    /// empty for every level that places none of them.
+    pub(crate) lightning: &'a mut [crate::level_build::Lightning],
     /// The level's BURNING volcano placements — its `lawa` pictures. Never
     /// a wall: a ride flies through colourful lava and the SHELL pays the
     /// class's authored `damage=` (`answer_the_volcanoes`, the user,
@@ -475,6 +480,11 @@ pub(crate) struct FightState<'a> {
     /// is on screen. One thing asks it — whether the level's own end-guard
     /// bird is in its picture yet (`Creature::in_the_picture`).
     pub(crate) view_left: f32,
+    /// …and the eastern edge of it. The level's own lightning asks its sound
+    /// of the picture it is in, not of the whole level (`answer_the_lightning`
+    /// says why). A run with no camera has no picture, so its launch passes
+    /// the level's own width and the whole level is "in the picture".
+    pub(crate) view_right: f32,
     /// The walls the level's painted first layer stands — its drawn
     /// ground, read at load (`LevelAssets::painted_ground`,
     /// `layer_art`). Asked of a ride only (`answer_the_painted_faces`);
@@ -573,6 +583,11 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     // and it pays its authored damage once, not every touch (`answer_the_
     // volcanoes`). Asked right after the animals' bodies were asked.
     answer_the_volcanoes(lion, state);
+    // The level's own lightning, on the same clock as its volcanoes: their
+    // chains open on a row with no art in it, so they are absent between their
+    // flashes, and the flash is what asks the level's thunder (`answer_the_
+    // lightning`). No body of the lion's is in this; it runs every tick.
+    answer_the_lightning(state);
     // …and the ground the level painted, which stops a ride and is laid
     // for a walking lion at the load, never here (`answer_the_painted_-
     // faces`).
@@ -1891,25 +1906,56 @@ fn step_the_volcano_cycle(
     object: &ll_cook::manifest::PlacedObject,
     dt: f32,
 ) {
-    let Some(rows) = object.anims.get(volcano.state).map(|anim| &anim.timeline) else {
+    // The one row clock every placed state chain runs on. The volcano class
+    // asks nothing of the rows it crosses — its sound is the meet, below — and
+    // its states whose only way out is the meeting loop while they wait.
+    advance_the_placements_chain(object, &mut volcano.state, &mut volcano.row, &mut volcano.clock, dt, true, |_, _| {});
+}
+
+/// Advances one placement's own state chain by one physics step — the one clock
+/// every placed state chain in this engine runs on (`step_the_volcano_cycle`
+/// and `answer_the_lightning` both call it, so the two cannot drift).
+///
+/// `AC_TIME` is the state's clock run out and is the edge this follows; a state
+/// that names no such edge keeps the last row it drew, because the level wrote
+/// no next picture for it — unless `loop_while_it_waits`, which is the volcano
+/// class's answer for a state whose only way out is the meeting (`K_GEN1`).
+///
+/// `crossed` is called for every `(state, row)` the chain COMES TO: the first
+/// row of a state it hands to, and every later row of the state it is on. A
+/// state's own words — the `sample=` its rows ask — belong at that moment, and
+/// this is the only place that knows it. A chain does not ask for the state it
+/// was loaded standing in: only for the rows and hand-offs after it.
+fn advance_the_placements_chain(
+    object: &ll_cook::manifest::PlacedObject,
+    state: &mut usize,
+    row: &mut usize,
+    clock: &mut f32,
+    dt: f32,
+    loop_while_it_waits: bool,
+    mut crossed: impl FnMut(usize, usize),
+) {
+    let Some(rows) = object.anims.get(*state).map(|anim| &anim.timeline) else {
         return;
     };
     if rows.is_empty() {
         return; // a state that names one still frame holds it, as written
     }
-    volcano.row = volcano.row.min(rows.len() - 1);
-    volcano.clock += dt;
-    while volcano.row + 1 < rows.len() && volcano.clock >= rows[volcano.row].1 as f32 / 1_000.0 {
-        volcano.clock -= rows[volcano.row].1 as f32 / 1_000.0;
-        volcano.row += 1;
+    *row = (*row).min(rows.len() - 1);
+    *clock += dt;
+    while *row + 1 < rows.len() && *clock >= rows[*row].1 as f32 / 1_000.0 {
+        *clock -= rows[*row].1 as f32 / 1_000.0;
+        *row += 1;
+        crossed(*state, *row);
     }
-    if volcano.row + 1 < rows.len() || volcano.clock < rows[volcano.row].1 as f32 / 1_000.0 {
+    if *row + 1 < rows.len() || *clock < rows[*row].1 as f32 / 1_000.0 {
         return;
     }
-    if let Some(next) = the_states_own_hand_off(object, volcano.state) {
-        volcano.state = next;
-        volcano.row = 0;
-        volcano.clock = 0.0;
+    if let Some(next) = the_states_own_hand_off(object, *state) {
+        *state = next;
+        *row = 0;
+        *clock = 0.0;
+        crossed(next, 0);
         return;
     }
     // THE ERUPTION KEEPS ERUPTING WHILE IT WAITS FOR THE MEETING. A state
@@ -1927,10 +1973,74 @@ fn step_the_volcano_cycle(
     // rows are a loop while it waits — the same loop the level's smoke and
     // bat pictures run on (`object_animator`'s `LegacyLoop`), applied to the
     // one class whose playback the physics owns.
-    if names_only_the_meeting(object, volcano.state) {
-        volcano.row = 0;
-        volcano.clock = 0.0;
+    if loop_while_it_waits && names_only_the_meeting(object, *state) {
+        *row = 0;
+        *clock = 0.0;
     }
+}
+
+/// THE LEVEL'S OWN LIGHTNING FLASHES. Each of them runs its own state chain on
+/// the fixed step, and the row of a state that asks a sample of the level's
+/// list ASKS IT — `level_build::Lightning` names the class and quotes what its
+/// records write: `[A_RUN]` is one blank row of 100 ms, `AC_TIME` hands to
+/// `[A_RUN1]`, which draws the bolt for 100 ms, writes `sample=0`, and hands
+/// back; and row 0 of this level's list is `grzmot.wav` — THUNDER. The flash
+/// and its thunder are one record, so one clock answers both: the draw asks the
+/// same chain (`present`, through `Lightning::shown_picture`) and a row with no
+/// art in it is both no picture and the row the sound belongs to.
+///
+/// ASKED IN THE PICTURE, NOT ALONG THE WHOLE LEVEL. The records place 52 of
+/// them, every 600 px of a 28 800 px level, with no offset written between them
+/// — so all 52 reach their bolt on the same tick, and asked everywhere at once
+/// the level would thunder twice a second from end to end: a machine, not
+/// weather. What the player is looking at is what the level is saying at the
+/// moment; that is the same question the level's own end-guard bird asks
+/// (`Creature::in_the_picture`) and the same reason its standing sounds are
+/// carried by distance (`sound::carry`). Measured the same day: with no such
+/// gate, 350 thunder asks in the 175 s of this level's own flight route.
+fn answer_the_lightning(state: &mut FightState<'_>) {
+    if state.lightning.is_empty() {
+        return;
+    }
+    let objects = &state.level.manifest.objects;
+    let sound = state.sound;
+    let (west, east) = (state.view_left, state.view_right);
+    for flash in &mut *state.lightning {
+        let Some(object) = objects.get(flash.object) else {
+            continue;
+        };
+        let in_the_picture = (west..=east).contains(&(object.pos.left as f32));
+        advance_the_placements_chain(
+            object,
+            &mut flash.state,
+            &mut flash.row,
+            &mut flash.clock,
+            PHYS_DT,
+            false,
+            |state_index, row| {
+                if !in_the_picture {
+                    return;
+                }
+                if let Some(sample) = object.anims.get(state_index).and_then(|anim| the_sample_its_row_asks(anim, row))
+                {
+                    sound.play_index(sample);
+                }
+            },
+        );
+    }
+}
+
+/// The sample this state asks at the row the chain just came to. `sample=N`
+/// names a row of the level's own list; the rows that ask it are the ones the
+/// record writes, and a state that names a sample and writes no such row asks
+/// it at its first row — the reading the manifest states for the lion's own
+/// states (`StateTimeline::sound`), here applied to a placement's.
+fn the_sample_its_row_asks(anim: &ll_cook::manifest::ObjectAnim, row: usize) -> Option<u32> {
+    let (sample, rows) = anim.sound.as_ref()?;
+    if rows.is_empty() {
+        return (row == 0).then_some(*sample);
+    }
+    rows.contains(&row).then_some(*sample)
 }
 
 /// True when this state names a way out and every way out it names is the
