@@ -73,7 +73,7 @@ use harness::{run_shot, sim_target};
 use items::ItemKind;
 use keymap::{KeyAction, KeyMap, Pad};
 use level_build::{death_line, world_size};
-use lion::{Action, Facing, Lion, PHYS_DT, StepInput};
+use lion::{Action, BODY_HALF, Facing, Lion, PHYS_DT, StepInput};
 use mechanics::{Boulder, Supply, Waterfall};
 use playback::stretch_deflation;
 use powerups::steer_input;
@@ -1450,25 +1450,31 @@ impl Game {
         // its own foot work has always done.
         camera.keep_his_ground(lion.stands_in_his_levels_lava().unwrap_or(false));
         camera.update(sim_dt, lion.centre, lion.foot_line, lion.speed_across, look, world_width, world_height);
-        // THE RIDE IS NOT LEFT BEHIND BY THE VIEW, AND IT IS NOT PINNED
-        // TO IT EITHER (the user, 2026-12-07: "it shouldn't be possible to
-        // stop the camera simply by placing a balloon at the left edge of
-        // the screen — the character should then be pushed"; and
-        // 2026-12-08: "control should give possibility move forward and
-        // back (still with auto move camera)"). Only while the LEVEL
-        // drives the ride, and only while the level is not the one
-        // holding it: a ride the level's own ground holds is where the
-        // view stops, and nothing is pushed through a face of that
-        // ground. What the ride is kept from passing is the picture's own
-        // left edge — `follow::RIDE_BACK_EDGE_VIEW` — not the carry line,
-        // which is where the VIEW comes to a ride the LEVEL is holding
-        // (`follow::RIDE_CARRY_VIEW`). Between the two the balloon's keys
-        // are the player's, and the picture runs its own pace either way.
-        if let Some((_, held_by_the_level)) = lion.ride_drive() {
-            let back_line = camera.ride_back_line();
-            if !held_by_the_level && let Some(lion) = &mut self.world.lion {
-                lion.centre = lion.centre.max(back_line).min(world_width);
-            }
+        // THE PICTURE'S LEFT EDGE IS HIS WEST FACE, IN EITHER HAND. Two words
+        // stand behind this line and neither is dropped by the other. The
+        // first (the user, 2026-12-07: "it shouldn't be possible to stop the
+        // camera simply by placing a balloon at the left edge of the screen —
+        // the character should then be pushed"; and 2026-12-08: "control
+        // should give possibility move forward and back (still with auto move
+        // camera)") is the ride the LEVEL drives: it is not left behind by the
+        // view and not pinned to it, and what it is kept from passing is the
+        // picture's own left edge — `follow::RIDE_BACK_EDGE_VIEW` — not the
+        // carry line, which is where the VIEW comes to a ride the LEVEL is
+        // HOLDING (a ride the level's own ground holds is where the view
+        // stops; nothing is pushed through a face of that ground). The second
+        // (the user, 2026-12-10: "when autoscroll is off shouldnt be possible
+        // go out of map on left edge") is the same sky with the drive off:
+        // there the view is told to hold its ground and the ride is his own
+        // four keys, and measured on that route a held back key carried the
+        // balloon 2 352 px west of the picture's edge — out of the map as
+        // anything the player can see. ONE question answers both, and it is the
+        // view's: `FollowCam::his_pictures_west_face`. A view that follows
+        // both ways answers nothing, and there the map's own edge is the face
+        // as it always was. A body is held at the face it meets FIRST — this
+        // line only ever tightens a wall's face or an arena's end — and the
+        // `max(BODY_HALF)` keeps the world's own face the harder one.
+        if let Some(west_face) = camera.his_pictures_west_face() {
+            lion.centre = lion.centre.max(west_face.max(BODY_HALF)).min(world_width);
         }
     }
 

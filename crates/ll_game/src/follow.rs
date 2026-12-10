@@ -295,11 +295,47 @@ impl FollowCam {
     /// The line a ride the level drives may be STEERED back to and no
     /// further — the view's left edge plus its back margin (see
     /// [`RIDE_BACK_EDGE_VIEW`], and [`Self::ride_carry_line`] for the
-    /// line it is carried at when the LEVEL is the one holding it). Asked
-    /// by the frame loop while a drive is running and the level is not
-    /// holding the ride.
+    /// line it is carried at when the LEVEL is the one holding it). The
+    /// frame loop asks it through [`Self::his_pictures_west_face`], which
+    /// says for whom this line answers at all.
     pub fn ride_back_line(&self) -> f32 {
         self.left + self.view_width * self.tunables.ride_back_edge_view
+    }
+
+    /// THE PICTURE'S LEFT EDGE IS A FACE OF THE MAP WHEN THE VIEW NEVER
+    /// GIVES GROUND BACK (the user, 2026-12-10: "when autoscroll is off
+    /// shouldnt be possible go out of map on left edge"). Measured at the
+    /// shipped level the same day, on its own sky route: inside the volcano
+    /// band the view is told to hold its ground (`keep_his_ground`) and the
+    /// ride is the player's four keys, so nothing anywhere held him — a held
+    /// back key carried the balloon from x=13 472 to x=11 089, 2 352 px WEST
+    /// of the picture's left edge, standing on ground nobody could see. A
+    /// view that may not run west has no west face for its target except the
+    /// world's own edge, which in that sky is eleven thousand px away; the
+    /// picture's edge is the only west face the player can SEE, and a limit
+    /// two thousand px behind it is not a limit, it is a lost balloon.
+    ///
+    /// So the line this engine already holds a ride the LEVEL drives at —
+    /// `ride_back_line`, the edge plus the 30/640 of the picture the player
+    /// owns, measured for that case and unchanged here — is asked of the same
+    /// view WHOEVER holds the body's keys: one line, both hands. It answers
+    /// for the two views that never give ground back and for no other: a view
+    /// that follows both ways (every level's ordinary foot work, and every
+    /// level that throws no lava) comes with him and the map's own edge stays
+    /// the face, exactly as it always was.
+    ///
+    /// CITED, NOT DROPPED: the driven case keeps its exact answer — the face
+    /// is asked while the level drives and is NOT holding the ride, and a
+    /// drive the level holds still stops at a face of its own ground instead
+    /// of pushing a ride through rock. And this line only ever TIGHTENS the
+    /// faces the level's own ground asks: a body is at the line it meets
+    /// first, as `lion::step_move` holds it at a standing wall's face and
+    /// `lion::held_to_his_arena` at an arena's two ends while its bird's
+    /// stage runs; the caller keeps it off anything inside a body's half, so
+    /// the world's own edge stays the harder face.
+    pub fn his_pictures_west_face(&self) -> Option<f32> {
+        let driven_and_not_held = self.levels_drive.is_some_and(|(_, held_by_the_level)| !held_by_the_level);
+        (driven_and_not_held || self.holds_his_ground).then(|| self.ride_back_line())
     }
 
     #[allow(clippy::unused_self)]
@@ -763,6 +799,97 @@ mod tests {
             room
         );
         assert!(at_back >= view, "…and a ride at that line is still inside the picture: x={at_back} at view {view}");
+    }
+
+    /// THE PICTURE'S LEFT EDGE IS THE MAP'S WEST FACE WHEN THE VIEW GIVES NO
+    /// GROUND BACK (the user, 2026-12-10: "when autoscroll is off shouldnt be
+    /// possible go out of map on left edge"). Measured at the shipped level
+    /// before anything was changed, on its own sky route inside its volcano
+    /// band: the view stood at x=13 441 holding its ground, the ride was the
+    /// player's four keys, and a held back key carried the balloon to x=11 089
+    /// — 2 352 px WEST of the picture's left edge, on ground no player could
+    /// see. `his_pictures_west_face` is the one ask that answers this, and
+    /// what this pins is its three answers: the line the driven case already
+    /// asks, for a view that may not run west, whoever holds the body's keys;
+    /// nothing for a view that gives ground back, which is every level's
+    /// ordinary foot work; and nothing while the LEVEL holds the ride, which is
+    /// a face of the level's own ground and not the picture's business.
+    #[test]
+    fn a_view_that_holds_its_ground_keeps_him_inside_its_left_edge() {
+        let (dt, pace, world) = (1.0 / 60.0, 90.0, 28_880.0);
+        // THE FRAME LOOP'S ORDER for a sky the level no longer drives: no
+        // drive is named, the view is told whether it holds its ground, the
+        // body backs at the ride's own cap, and the face it is held at is
+        // asked of the view. `unheld` is where the same 30 s of back key took
+        // him while nothing answered — the shape of the word, measured.
+        let run = |holds_his_ground: bool| -> (f32, f32, f32) {
+            let mut cam = FollowCam::new(3_000.0, 300.0, 640.0, 360.0, world, 400.0, Tunables::default());
+            let (mut centre, mut unheld) = (3_400.0, 3_400.0);
+            for _ in 0..(30.0 / dt) as i64 {
+                centre -= pace * dt;
+                unheld -= pace * dt;
+                cam.set_levels_drive(None);
+                cam.keep_his_ground(holds_his_ground);
+                cam.update(dt, centre, 300.0, -pace, 0, world, 400.0);
+                if let Some(west) = cam.his_pictures_west_face() {
+                    centre = centre.max(west);
+                }
+            }
+            (cam.left, centre, unheld)
+        };
+        // A VIEW THAT GIVES GROUND BACK names no face and needs none: it comes
+        // with him, so 30 s of backing leaves him framed and the map's own edge
+        // is the west face, exactly as it has always been in every level's foot
+        // work. `run` starts him at 3 400 and the view where it follows him;
+        // both have run west 2 700 px by the end.
+        let (foot_view, foot_x, _) = run(false);
+        assert!(foot_view < 3_400.0 - 2_000.0, "the view ran west with him, as a following view does: {foot_view}");
+        assert!(
+            foot_x > foot_view && foot_x < foot_view + 640.0,
+            "…and he stayed framed: x={foot_x} at view {foot_view}"
+        );
+        // A VIEW THAT HOLDS ITS GROUND answers the face — the same line the
+        // driven case asks, one line for both hands — and holds him inside the
+        // picture instead of letting him out of the map.
+        let (view, at_face, unheld) = run(true);
+        assert!(
+            (at_face - (view + 640.0 * RIDE_BACK_EDGE_VIEW)).abs() < 1.0,
+            "the face is the picture's left edge plus the back margin, the driven case's own line: x={at_face} at view {view}"
+        );
+        assert!(at_face > view, "…and it is not the bare edge: the back key keeps its {} px of room", at_face - view);
+        assert!(
+            at_face - unheld > 1_500.0,
+            "…and this face, not the world, is what stopped him: with nothing answering, the same 30 s of back key leaves him at x={unheld} — {at_face} px west of where the picture's edge stands, and still inside the world, so no other face was anywhere near"
+        );
+        // CITED, NOT DROPPED — the driven case answers exactly as it did, in
+        // both of its halves: a drive the LEVEL holds names no face, because
+        // that is a ride against a face of the level's own ground and nobody is
+        // pushed through the rock; a drive the level does not hold answers the
+        // line the word of 2026-12-08 asked for.
+        let mut driven = FollowCam::new(3_000.0, 300.0, 640.0, 360.0, world, 400.0, Tunables::default());
+        driven.set_levels_drive(Some((pace, true)));
+        assert!(
+            driven.his_pictures_west_face().is_none(),
+            "a ride the level holds is at its own ground, not at the picture's edge"
+        );
+        driven.set_levels_drive(Some((pace, false)));
+        assert_eq!(
+            driven.his_pictures_west_face(),
+            Some(driven.ride_back_line()),
+            "…and a drive it does not hold answers the line it always answered"
+        );
+        // A WORLD NARROWER THAN THE PICTURE is centred, so its view's left
+        // edge stands outside the world; the caller keeps the world's own face
+        // the harder one and this line only ever TIGHTENS a face, which is the
+        // order `step_move` and `held_to_his_arena` already hold a body at.
+        let mut narrow = FollowCam::new(250.0, 300.0, 640.0, 360.0, 500.0, 400.0, Tunables::default());
+        narrow.keep_his_ground(true);
+        let face =
+            narrow.his_pictures_west_face().expect("a view that holds its ground answers a face in a narrow world too");
+        assert!(
+            face < 0.0,
+            "…and its line can fall west of the world's own edge, which is why the caller takes the max: {face}"
+        );
     }
 
     #[test]

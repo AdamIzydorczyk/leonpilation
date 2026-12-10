@@ -10,6 +10,78 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — a view that never gives ground back owes its body a west face: the picture's own edge
+
+The word, at the same sky stage as the entries below: **"when autoscroll is off
+shouldnt be possible go out of map on left edge"**. It was measured first, on the
+level's own sky route with a probe on the frame loop: inside the volcano band the
+view is told to hold its ground (`follow::FollowCam::keep_his_ground`, the word of
+2026-12-08 — "camera that following character shouldnt allow move camera back")
+and the ride is the player's four keys, so **nothing anywhere held him going
+west**. The view stood at x=13 441; thirty seconds of a held back key carried the
+balloon to x=11 089 — **2 352 px west of the picture's left edge**, invisible,
+still moving, on ground no player could see — and the map's own face, the world's
+`x=BODY_HALF`, sat eleven thousand px further west. The ride a crown called,
+`ran-01-ride`, spent its `a16` leg flying west out of a picture parked at
+x≈14 419 and paid the band's two western columns at (14 175) and (13 605) five
+times over — ground 800 px west of the frame, met by a balloon no one was
+looking at.
+
+So the frame loop asks the view ONE question, `FollowCam::his_pictures_west_face`,
+and where it answers, the body is held there: `lion.centre.max(face)` with
+`max(BODY_HALF)` under it. It answers for the two views that never give ground
+back — the level's own drive that is not holding its ride, which is the pushed
+balloon of 2026-12-07 and is unchanged to the px, and the band's view that holds
+its ground — and for no other. The line is the same one in both hands,
+`ride_back_line`: the edge plus `RIDE_BACK_EDGE_VIEW` (30/640), the room the word
+of 2026-12-08 measured for a back key and no other number, so nothing was
+invented and the 30 px past the edge stay the player's either way. A view that
+gives ground back answers nothing: it comes with its target, the target stays
+framed, and the map's own edge is the west face exactly as it has always been in
+every level's foot work and every level that throws no lava.
+
+One line asked in both hands is also one order applied to every case that meets
+it, and the order is the one this engine already holds bodies at: **a body is at
+the face it meets FIRST**. This line only ever tightens the level's own faces and
+never loosens one — a standing wall's face (`step_move`), an arena's two ends
+(`held_to_his_arena`), the world's edge. Measured: during the boss stage the
+arena's own end is nearer than the picture's, so the plate's ends answer the walk
+as the thirtieth word asked; after that stage the ride a crown called still walks
+west through the arena's end (held at x=14 449, 33 px past `Arena::west` + a
+body's half) and the picture's face answers after that. CITED, NOT DROPPED, three
+things. The pushed balloon and the steered one of 2026-12-07/08 stand as they
+were. The two crowns' one-way reading stands and stays pinned whole by
+`lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_no_one` — what
+changed is reach: measured at the second the west crown at x=12 760 ends the
+drive, the face stands at x=12 768, so that crown's sky west of it is no longer a
+place this level's routes can go, because the map the player can see ends where
+its picture does. And the `a16` leg of `ran-01-ride` keeps its meaning — the
+arena is not a wall once its stage is over — now demonstrated against the picture
+instead of against the horizon.
+
+MEASURED AFTER. At the band, the same thirty seconds of a held back key ends at
+x=13 513, 30 px inside a picture whose left edge stands at 13 483 — 0 px of
+invisible map. `ran-01-sky`'s `a5` leg, which used to run west of the picture,
+now stops at that face, and its anchor loses one pass of the (13 605) lava column:
+five burns of the class's authored 33 instead of six, the same five columns paid
+once per eruption, and the passage through the band's west half still met going
+east. `ran-01-ride` pays its plate's column four times (which is what that
+paragraph already stated) and no western column at all. `ran-01-ride-edge` reaches
+its far face as it always did, `the lion stands at the level's far face at
+(28 848,96)`, with its east-half meets standing a few hundred px west of their
+old places and 17 of 21 paid instead of 19. No other level moves: the face is
+asked only where a level states a lava band, and every level that places none
+drives its whole sky or follows both ways. `cargo test --workspace` green,
+`cargo clippy --workspace --all-targets` clean, `scripts/golden.sh check` and
+`scripts/accept.sh check` green with those three anchors re-recorded,
+`scripts/refs-check.sh` clean. New pin:
+`follow::tests::a_view_that_holds_its_ground_keeps_him_inside_its_left_edge`. The
+law: docs/engine-conventions.md, §THE PICTURE'S LEFT EDGE IS A FACE OF THE MAP
+WHERE ITS VIEW GIVES NO GROUND BACK. The human half is a small one and it is
+about feel rather than correctness: backing into the left edge of the frame should
+read as the edge of the world, not as an invisible wall — `cargo run -q -p
+ll_game -- --level ran-01`, into the volcano band, back key held.
+
 ## 2026-12-10 — the call is the attack and its re-arm, one voice the flock carries, and it ends with the bird that holds it
 
 The fourth and fifth words about the same sky: **"seems that only it works on hit

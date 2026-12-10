@@ -443,6 +443,28 @@ shouldnt allow move camera back". Pinned by
 `follow::a_view_that_holds_its_ground_never_runs_west`, which asks both
 sides: held, it gives nothing back; not held, it does.)
 
+THE SAME VIEW THEN OWES ITS BODY A WEST FACE. A view that may not run west has
+no west limit for what it frames except the world's own edge, and in a map 28 880
+px wide that edge is nowhere near the picture: measured at the volcano band, the
+view stood at x=13 441 and a held back key carried the balloon to x=11 089, 2 352
+px west of a frame that would not follow it, out of the map as anything the player
+can see (the user, 2026-12-10: "when autoscroll is off shouldnt be possible go
+out of map on left edge"). So the frame loop asks one question of the view,
+`FollowCam::his_pictures_west_face`, and holds him at the answer where there is
+one: the left edge plus `RIDE_BACK_EDGE_VIEW`, the same `ride_back_line` the
+driven case above is held at, because the picture's edge is the same edge whoever
+holds the keys and the 30 px inside it stay the player's either way. It answers
+for a drive the level is not holding and for a view that holds its ground, and for
+no other; a view that gives ground back needs no face, since it comes with its
+target and the map's own edge answers. This line only ever tightens the level's
+own faces — a body is at the wall face or arena end it meets FIRST, and the
+caller keeps the line off anything inside a body's half — so the plate's ends
+still answer the walk during a stage, and the world's edge stays the harder face
+everywhere. (The law with its measurements and what it reaches:
+[Engine conventions](engine-conventions.md), §THE PICTURE'S LEFT EDGE IS A FACE OF
+THE MAP WHERE ITS VIEW GIVES NO GROUND BACK; pinned by
+`follow::tests::a_view_that_holds_its_ground_keeps_him_inside_its_left_edge`.)
+
 A view with nothing to follow stands: inside that band the level's pace is
 taken back (`Lion::ride_drive` answers `None`) and, since the thirty-seventh
 word, so is the ride's own drift — a ride no key holds stands in the sky, on

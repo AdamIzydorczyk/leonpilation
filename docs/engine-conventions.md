@@ -2083,7 +2083,10 @@ whole reading at the lion standing on it.)
    camera that following character shouldnt allow move camera back"). Named,
    never general: a view that is not told follows both ways, which is what
    every level's foot work does, and both halves are pinned by
-   `follow::tests::a_view_that_holds_its_ground_never_runs_west`.
+   `follow::tests::a_view_that_holds_its_ground_never_runs_west`. The west face
+   that same view owes the body it frames is the face of the map it may not walk
+   out through — docs/engine-conventions.md §THE PICTURE'S LEFT EDGE IS A FACE OF
+   THE MAP WHERE ITS VIEW GIVES NO GROUND BACK.
  * **the drive ends where the arena's claim arms**: `Lion::ride_drive`
    says `None` once the arena holds the ride — which is the moment the
    ride flies over his plate, i.e. at the plate's WEST END (RAN.01:
@@ -2816,7 +2819,10 @@ key at all, because its own drive can take it back exactly as far as the
 view pushes it forward there. While the LEVEL drives and its own ground
 does not hold the ride, the frame loop therefore keeps him from passing
 `FollowCam::ride_back_line`: the left edge plus `RIDE_BACK_EDGE_VIEW`
-(30/640), 90 px of a 640 px view that are the player's. `ride_carry_line`
+(30/640), 90 px of a 640 px view that are the player's. (The ask is one
+call today — `FollowCam::his_pictures_west_face`, the paragraph below, which
+answers the same line for a view the band has told to hold its ground.)
+`ride_carry_line`
 is what it was — the line the view comes to a ride the LEVEL is holding,
 where it stops and nobody is pushed through the rock — and CITED here, not
 dropped, because the same word of 2026-12-07 asked for both: the pushed
@@ -2856,6 +2862,57 @@ called it — one rule for every case that meets it. (Pinned by
 lags`, `follow::tests::a_ride_the_level_drives_keeps_the_room_its_back_-
 key_is_worth` and `lion::tests::the_balloon_takes_its_horizontal_keys_and_the_-
 level_keeps_the_pace`, which states the view's pace while the key is held.)
+
+THE PICTURE'S LEFT EDGE IS A FACE OF THE MAP WHERE ITS VIEW GIVES NO GROUND
+BACK (the user, 2026-12-10: "when autoscroll is off shouldnt be possible go out
+of map on left edge"). Measured on the shipped level's own sky route before
+anything was written: inside the volcano band that view stands still — x=13 441
+while the ride is the player's four keys — and a held back key carried the
+balloon from x=13 472 to x=11 089, 2 352 px WEST of a picture that would not
+follow it, on ground no player could see, with the world's own face eleven
+thousand px further west. A view that may not run west has no west limit for its
+target at all except the world's edge, and in a level whose map is 28 880 px
+that edge is nowhere near the picture: what the player is given is a body that
+leaves the map without ever meeting a face. So the frame loop asks ONE question
+of the view, `FollowCam::his_pictures_west_face`, and it answers for the two
+cases that never give ground back and for no other: while the LEVEL drives a ride
+it is not holding — the pushed balloon above, unchanged to the px — and while the
+band's `keep_his_ground` holds. The line is the same one in both hands:
+`ride_back_line`, the left edge plus `RIDE_BACK_EDGE_VIEW` (30/640), the room
+the word of 2026-12-08 measured for a back key. One rule, both hands, because the
+picture's edge is the same edge whoever holds the keys, and the 30 px past it are
+the player's either way. A view that gives ground back answers nothing and needs
+nothing: it comes with its target and the map's own edge is the face, which is
+every level's foot work and every level that throws no lava.
+* **This line only ever TIGHTENS the level's own faces, never loosens them.** A
+  body is at the line it meets FIRST — the order `lion::step_move` already holds
+  at a standing wall and `lion::held_to_his_arena` at an arena's two ends — and
+  the frame loop keeps the line off anything inside a body's half
+  (`max(BODY_HALF)`), so the world's edge stays the harder face and a world
+  narrower than the picture, which its own clamp centres, cannot be walked out
+  of. Where an arena's ends are nearer, they answer; where the picture's edge is
+  nearer, a player walking west stops at an edge he can SEE instead of at one
+  two thousand px behind it.
+* **CITED, NOT DROPPED — what this reaches.** The word of 2026-12-08 that won the
+  90 px of back room and the pushed balloon of 2026-12-07 stand unchanged; this
+  is the same line asked of one more hand. The two crowns' one-way reading
+  (§THE ARENA IS THE PLATE THE LEVEL LAID UNDER HIS STONE) is unchanged and still
+  pinned whole by `lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_-
+  no_one`; what changed is that RAN.01's own west crown at x=12 760 is no longer
+  reachable going west, because measured at the second that crown ends the drive
+  the face stands at x=12 768, 8 px east of it — the map the player can see ends
+  where its picture does. And the ride a turned crown called, after its stage,
+  still walks west through the arena's own end (measured: held at x=14 449, 33 px
+  past `Arena::west` + a body's half) — the arena is not a wall once its stage is
+  over — and it is the picture's face that answers after that.
+
+(Pinned by `follow::tests::a_view_that_holds_its_ground_keeps_him_inside_its_-
+left_edge`: no face for a view that gives ground back, and it follows him out
+west; the face for a view that holds its ground, at the edge plus the back
+margin, holding him framed where 30 s of back key alone would have left him 2 000
+px further west and still inside the world; the driven case answering its own line
+in both of its halves; and the narrow world's line falling west of the world's
+edge, which is why the caller takes the max.)
 
 THE SAME ASK ON THE OTHER AXIS, AND THE SKY IS THE SAME SKY HIS BIRDS
 FLY IN. "should be possible to faster move up and down" (2026-12-08, the

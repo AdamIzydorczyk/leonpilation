@@ -288,9 +288,14 @@ log_routes=(
     # shouldn't, lava should be penetrable, but eruptions should be with
     # some interval to not give demage every time and give oportunity to
     # move without hurt". The anchor keeps the passage through the band's
-    # WEST half TWICE over: six burns of the class's authored 33 — (12 930),
-    # (13 105), (13 605), then that same ground again at (13 605) twice more,
-    # and (14 175); the column at (13 290) is not paid at all on this route.
+    # WEST half over: FIVE burns of the class's authored 33 — (12 930),
+    # (13 105), (13 605) twice over, and (14 175); the column at (13 290) is
+    # not paid at all on this route. (It was SIX before the word of 2026-12-10
+    # at the picture's left edge: this route's `a5` leg used to run the ride
+    # 2 300 px west of a view that never follows it, out of the map as the
+    # player can see it, back over that ground a third time. The law's own
+    # reading of the west half is unchanged — the same five columns, paid once
+    # per eruption — and this route reaches them going east, as its keys do.)
     # The first two machines stand
     # in FRONT of the crown the level's drive ends at, and they are
     # paid because this ride crosses that ground on its own player's
@@ -384,10 +389,11 @@ log_routes=(
     # and thirty-ninth words, 2026-12-08/09: "still camera auto scrolling after
     # reach vulcanos with lava" and "i meaning when i stop pressing key baloon
     # moves up and down after press" / "when baloon touch left edge of screen
-    # autoscrolling seems be enabled as long as long it touching it". West of
-    # the band the legs stay `i` — the level drives that sky and the route
-    # rides it. East of the crown at x=12 760 the ride is the player's, and
-    # the legs say what that means:
+    # autoscrolling seems be enabled as long as long it touching it", and the
+    # word of 2026-12-10 at that same edge: "when autoscroll is off shouldnt be
+    # possible go out of map on left edge". West of the band the legs stay `i` —
+    # the level drives that sky and the route rides it. East of the crown at
+    # x=12 760 the ride is the player's, and the legs say what that means:
     #
     #   `w6`     forward held: his own key, at that key's worth, runs him into
     #            the band — no drive, no drift, the picture follows him;
@@ -398,14 +404,33 @@ log_routes=(
     #            `lion::ride_fly` now clamps each axis by that axis's own keys,
     #            so the balloon hangs at the height he climbed to and does not
     #            sail on from it;
-    #   `a5`     back, over the very crown where the level let go of this ride
-    #            — and nothing hands it back: the two lines are read ONE WAY
-    #            (`lion::stands_in_his_levels_lava` latches), because the view
-    #            that band arms never gives ground back, so the only way to
-    #            reach that water is to back up to the picture's left edge, and
-    #            an auto-scroll that restarted there was what the word named.
-    #            No `the crown past the level's own lava…takes this balloon
-    #            again` line may appear in this anchor, and none does;
+    #   `a5`     back. Measured before this leg changed (2026-12-10), a held
+    #            back key in this sky carried the balloon from x=13 472 to
+    #            x=11 089 over thirty seconds — 2 352 px WEST of the picture's
+    #            left edge, which stood still at x=13 441 because this band's
+    #            view is told to hold its ground: out of the map at the left
+    #            edge, on ground no player could see, with the world's own face
+    #            11 000 px further west. That is the word of 2026-12-10 ("when
+    #            autoscroll is off shouldnt be possible go out of map on left
+    #            edge") and this leg now ends at the face that answers it: he is
+    #            held at x=13 513, 30/640 of the frame inside the picture's left
+    #            edge — the same line the ride the LEVEL drives is held at
+    #            (`follow::FollowCam::his_pictures_west_face`, asked of a view
+    #            that never gives ground back). And
+    #            nothing hands the ride back while he is there: the two lines are
+    #            read ONE WAY (`lion::stands_in_his_levels_lava` latches) and no
+    #            `the crown past the level's own lava…takes this balloon again`
+    #            line may appear in this anchor, and none does. CITED, NOT
+    #            DROPPED: this leg used to run back OVER the west crown at
+    #            x=12 760, the picture sliding off ground the ride had crossed;
+    #            the face now answers first, and measured at the crown itself — a
+    #            back key asked there, at the second the drive ends — it holds
+    #            him at x=12 768, a px east of that line. The one-way reading of
+    #            the two crowns is unchanged and stays pinned whole by
+    #            `lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_-\
+    #            no_one`, which is the law; what moved is that no route of this
+    #            level's can reach that sky again, because the map the player can
+    #            see ends where its picture does.
     #   `w9`     forward again. The level takes the last ~400 px itself, the
     #            arena claiming the ride at x=14 100 and holding it at the
     #            crown at 14 520;
@@ -593,7 +618,17 @@ log_routes=(
     # (the pin
     # `lion::tests::the_ride_runs_the_chain_his_own_states_author`) — and the
     # arena holds nothing once its stage is over, so the limit that was his
-    # during the fight is not a wall afterwards. `u1`
+    # during the fight is not a wall afterwards: measured at 2026-12-10 the ride
+    # is held 33 px WEST of the line that arena answers at (`Arena::west` +
+    # a body's half, 14 482) — at x=14 449, which is the picture's own west
+    # face, 30/640 inside the frame (`follow::FollowCam::his_pictures_west_
+    # face`, the word of 2026-12-10: "when autoscroll is off shouldnt be
+    # possible go out of map on left edge"). Before that word this leg carried
+    # the ride west past the band's columns at (14 175) and (13 605), out of a
+    # view that never runs west, and it paid those two columns five times at
+    # ground the player could not
+    # see; those five burns are gone from this anchor and the plate's own column
+    # pays its four. `u1`
     # then `i4` are the climb and the settle, and the anchor keeps "the
     # inflation runs out and he is aboard". What runs between the crown's ask
     # and that line is the forty-second word's chain, 2026-12-09 ("still
@@ -805,23 +840,24 @@ log_routes=(
     # stale at it, and the correction is made here, at the word that
     # undid the closing. That word's NEXT word asked the top of the level
     # back for the flock, and the meets are back: TWENTY-ONE of them,
-    # EIGHTEEN paid — nine of these members at their authored 20 and nine
-    # at their authored 15 — 315 of shell, and with the nine eruption
-    # prices and the stage's own 20 the shell stands at 1 768 at the
-    # level's far end, of the 2 400 this level's balloon carries. Every
+    # SEVENTEEN paid — nine of these members at their authored 20 and eight
+    # at their authored 15 — 300 of shell, and with the EIGHT eruption
+    # prices this route now pays and the stage's own 20 the shell stands at
+    # 1 836 at the level's far end, of the 2 400 this level's balloon
+    # carries. Every
     # one of those meets stands between y=75 and y=118: only a line drawn
     # at the top of the air can meet a balloon that flies there. Twice the drive's pace outruns the drawn stream, and
     # that is what the numbers moved by: the density law (the tenth word)
     # is unchanged and still measured on the highest line the level has —
     # the east strip's birds, the first met at
-    # x=17 622 and the last at x=28 425, near but no longer AT the strip's
+    # x=17 591 and the last at x=28 068, near but no longer AT the strip's
     # own end: at the boosted pace the ride
     # overtakes the last entered bird before its corner line, and the
     # stream's remainder pays at the strip edge only to a walker who stands
     # there (the `ran-01-guard` paragraph above). An obstacle stream that
     # costs the way and
     # still ends at its own edge, not one that blocks it. (The count moved
-    # seven times, and each cause is this route's own law or its own keys:
+    # eight times, and each cause is this route's own law or its own keys:
     # from forty-seven when this script dropped its `j` — the arena refuses
     # a hop, so the key was a tick of nothing and the whole flight after it
     # shifted by that tick — from forty-four when the meet was made to end
@@ -860,7 +896,20 @@ log_routes=(
     # that balloon at — closes 13.8 s earlier, so the flight is 13.8 s longer
     # inside the same cap, and the four burns at the arena's own lava channel
     # `(14459,281)` come FIRST, before the band's east-half columns are met at
-    # all. The numbers are the route's
+    # all. And the word of 2026-12-10 at the picture's left edge ("when
+    # autoscroll is off shouldnt be possible go out of map on left edge") moved
+    # them again, at this route's own `a16`: sixteen seconds of held LEFT used
+    # to carry the ride out of a view that never runs west — out of the
+    # player's picture, west past the band's western columns at (14 175) and
+    # (13 605), five eruption prices of a flight no one could see — and the same
+    # key now ends at that view's west face, x=14 459, 30/640 of the frame
+    # inside the picture (`follow::FollowCam::his_pictures_west_face`). So those
+    # two western columns are not met on this route at all, the plate's own
+    # column stands at the face and pays four times, the east half's first meet
+    # stands at x=17 591 rather than 17 622, and the route's cap arrives at
+    # x=28 068 rather than 28 425 — a few hundred px of a ~14 000 px crossing,
+    # which is what a leg that only wasted time west of the picture is worth.
+    # The numbers are the route's
     # arithmetic; the law they anchor is the stream's.)
         'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 30000 --script a1.4,i2,a0.5,w0.2,i20,a16,u1,i4,u1.9,w55,w55,w55'
 )

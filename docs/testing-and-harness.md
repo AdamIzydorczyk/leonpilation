@@ -802,11 +802,18 @@ the ride in the player's hands and only the east crown hands it back, the
 latch being in the one reading the ride and the view share
 (`lion::Lion::stands_in_his_levels_lava`,
 `lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_no_one`) — and
-that is what this route's `a5` leg walks into the anchor for: it backs west
-over that crown, and NO `its drive takes this balloon again` line appears,
+that is what this route's `a5` leg walks into the anchor for: it backs west and
+NO `its drive takes this balloon again` line appears,
 because an auto-scroll that restarted at the picture's left edge was the next
 word's complaint ("when baloon touch left edge of screen autoscrolling seems
-be enabled as long as long it touching it", 2026-12-09). Its `u0.4,i3` pair
+be enabled as long as long it touching it", 2026-12-09). Since the word of
+2026-12-10 at that same edge ("when autoscroll is off shouldnt be possible go out
+of map on left edge") the leg ENDS at that edge — held at x=13 513, 30/640 of the
+frame inside it, by `follow::FollowCam::his_pictures_west_face` — so it no longer
+runs west OVER the crown at x=12 760 the way these keys once did; measured at the
+second that crown ends the drive, the face stands at x=12 768, 8 px east of it.
+The one-way reading of the two crowns is unchanged and stays pinned whole by
+`lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_no_one`. Its `u0.4,i3` pair
 is the other half of that word ("i meaning when i stop pressing key baloon
 moves up and down after press"): one press of UP, then nothing held, and the
 balloon hangs at the height it climbed to on both axes

@@ -157,8 +157,7 @@ the dngani at (12930,230) burns the balloon's shell for 33: 1492
 the dngani at (13105,221) burns the balloon's shell for 33: 1459
 the dngani at (13605,233) burns the balloon's shell for 33: 1426
 the dngani at (13605,233) burns the balloon's shell for 33: 1393
-the dngani at (13605,233) burns the balloon's shell for 33: 1360
-the dngani at (14175,238) burns the balloon's shell for 33: 1327
+the dngani at (14175,238) burns the balloon's shell for 33: 1360
 the level's own ground and its own bird are under the ride at (14532,96): the flight's own word K_GEN2 lands him
 the level's own ground begins at (14450,339) and its own sep_ran waits on that plate at (14800,237): the ride is held at the beginning of that ground (14532) and its own word lands him there
 the popped balloon's word lands him: A_START_LAD1
@@ -171,3 +170,4 @@ the thrown pocisk comes down at (14621,338), 2.63 s into its flight
 the sep_ran at (14500,112) lets go of the body its own record carries: a pocisk falls from it at (14500,112) under the force its own flight states, 20 off the lion
 the thrown pocisk comes down at (14500,338), 2.63 s into its flight
 the burst of the thrown pocisk reaches the lion at (14500,339): energy 80
+the sep_ran at (14610,112) lets go of the body its own record carries: a pocisk falls from it at (14610,112) under the force its own flight states, 20 off the lion
