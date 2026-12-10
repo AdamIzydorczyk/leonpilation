@@ -486,6 +486,14 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("config.DEFAULT_ENDING_BEAT", "already a launch knob (the launch file)"),
     ("sound.MASTER", "already a launch knob (the launch file's audio)"),
     ("sound.MAX_VOICES", "already a launch knob (the launch file's audio)"),
+    (
+        "sound.STAGE_RATE",
+        "the device rate of the tests' own sound desk: eight frames of its rows are one second of them, so a window asked in seconds lands on whole frames and the call law can be measured — a test rig, not a pace of a run",
+    ),
+    (
+        "sound.STAGE_FRAMES",
+        "how long a row of that same desk holds — four seconds of it, longer than the longest call window any shipped record asks (RAN.01's flock, 1.1375 s of its own blow), or a window could not be seen being cut: a test rig, not a length of the level's sound",
+    ),
     ("tunables.GAME_FILE", "the properties file's path — an input root, not a magnitude"),
     ("tunables.LEVELS_FILE", "the per-level properties file's path — an input root, not a magnitude"),
     ("config.DEFAULT_SAVE", "the map's memory file's path — an output root, not a magnitude (`--save` is its knob)"),

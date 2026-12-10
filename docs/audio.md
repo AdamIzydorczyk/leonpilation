@@ -377,7 +377,11 @@ voice (`Sound::play_row_word_voice`) when its OWN drawn gap is up
 `tunables.animal_call_gap_rand_seconds` = 25 in `config/game.ron`), up to
 `animal_call_voices` = 2 copies of one call at a time, and an animal the cap
 refuses stays ready rather than queued. A new animal's gap starts UP, so a flock
-announces its arrival.
+announces its arrival. (Two words the same day narrowed that gap: a call asked at
+a bite needs no wait of its own, and the wait is left to the class of record that
+has no blow to catch — see the last paragraph of this section.) (The gap is what the two passes below narrow: it is left to
+the class whose record gives it no blow to catch; a call asked at a bite needs no
+wait of its own.)
 
 THE CALL IS ASKED AT THE BITE, NOT ALONG THE FLIGHT ROWS (the word after that,
 same day again: "mayby better sync sounds with animation of attack"). That
@@ -399,8 +403,38 @@ first pass of this drained the call only and swallowed RAN.01's own bird's
 take-off, which the run's own census caught (`row 9`: one start, then none). On
 the measured route the trigger is the level's own fights: 44 attacks, **4**
 starting a bird's own copy and **14** refused at the cap — and every one of those
-four starts in the same second as the attack that asked it. The law, why the gaps
-are drawn from a stream of their own, and the measurement are in
+four starts in the same second as the attack that asked it. Those four are the
+number of that pass; the word after it moved the count, not the sync (below). The
+law, why the gaps are drawn from a stream of their own, and the measurement are in
+`docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
+
+THE CALL IS AS LONG AS THE BLOW, AND EVERY BLOW ASKS (the third word about the
+same sky, same day: "currently sounds like long loop after first attack and long
+silence event when apperas new attacks", and at the options: the bite's own window
+for the LENGTH, every bite asking with only the cap for the RATE). Both halves of
+the complaint were measured before anything was changed. The level gives its whole
+flock ONE row of its list: `ptactwo.wav` is 10.75 s of continuous chorus at 8-bit
+mono, with no silence inside it and no phrase that repeats — its autocorrelation
+never reaches 0.03 — so a single ask of it is a bed, and that is the "long loop".
+And the flock's own rhythm is short: the whole `ran-01-sky` flock meeting runs
+13.0 s and holds **44 attacks from 4 birds**, the same bird biting about once a
+second, so a per-bird 20…45 s wait answers every later bite with silence — that is
+the "long silence". So the row is played as a WINDOW of itself
+(`Sound::play_row_word_window`): from the second its own blow goes out, for as
+long as its own `ATC_ON…ATC_OFF` rows arm it — 1.1375 s for one `GPTAK_RA`
+variant of this level, 0.812 s for the other — and each animal starts it at a
+place of its own in the recording, drawn once from `creatures::CallDraw` and kept,
+so four birds of one file are four birds and not one bird four times. The wait is
+dropped for that class: every bite asks, and `animal_call_voices` = 2 is the only
+floor. A row SHORTER than the window is played whole, which is what every other
+animal's call in the shipped data already is — the longest of the others is
+ena-03's gull at 3.08 s, and the frog, crocodile, cobra and gorilla are 0.2…1.9 s
+— so the trim bites exactly the one long sample in the data, and nothing is
+stretched. Measured after, same route and seed: **17** starts and **5** cap
+refusals of the same 44 attacks, every start in the same second as its attack and
+no start-to-start gap over 2 s, the voices 1137 ms and 812 ms of the row from two
+different places in it; the placed chains (rows 0, 11, 3) and the vulture's
+take-off (row 9) unchanged, and no warn line. The law and its numbers:
 `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS ITS OWN VOICE.
 
 ### The Walkman law — the sit, the radio, and where a loop ends

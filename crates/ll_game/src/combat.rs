@@ -764,26 +764,38 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
         if let Some(row) = creature.call_to_ask()
             && creature.stands_in_the_view(view.0, view.1)
         {
-            // AN ANIMAL'S CALL IS ITS OWN VOICE, asked at the thing the
-            // animal is DOING. The one-voice filter fits a word said ABOUT A
-            // PLACED STATE — 52 lightnings are one thunder — but an animal is
-            // an individual, and run through that filter a flock was one
-            // seamless recording: the call is 10.7 s, `[A_RUN]` asks it every
-            // 2.45 s, and some bird re-asked the moment it ended, forever
-            // while a bird stood in the picture (2026-12-10: "currently
-            // sounds of birds sounds like looped"). Since the word after it,
-            // the ask is tied to the attack animation instead of to the flight
-            // cycle ("mayby better sync sounds with animation of attack") —
-            // `Creature::call_to_ask` asks it at the strike, where the art and
-            // the blow open together, the same ruling `ask_at_strike` gave an
-            // attack's own word in 2026-11-30. Each animal's own gap and the
-            // cap keep 44 attacks from becoming a wall; an animal the cap
-            // refuses stays ready and asks at its next blow, which is what
-            // keeps the hand-off from becoming a queue. The law, the numbers
-            // and the measurement: docs/engine-conventions.md, §AN ANIMAL'S
-            // OWN CALL IS ITS OWN VOICE.
+            // AN ANIMAL'S CALL IS ITS OWN VOICE, ASKED AT ITS BLOW AND ONLY AS
+            // LONG AS IT. Three words about the same sky, 2026-12-10, and each
+            // moved one thing. The first: "currently sounds of birds sounds like
+            // looped" — the one-voice filter fits a word said ABOUT A PLACED
+            // STATE (52 lightnings are one thunder), but an animal is an
+            // individual, and a flock run through that filter was one seamless
+            // recording. The second: "mayby better sync sounds with animation of
+            // attack" — `Creature::call_to_ask` moved the ask off the flight
+            // cycle and onto the strike, where the art and the blow open
+            // together, the ruling `ask_at_strike` gave an attack's own word on
+            // 2026-11-30. The third: "currently sounds like long loop after
+            // first attack and long silence event when apperas new attacks", and
+            // the census said why: the level's ONE call sample runs 10.75 s of
+            // continuous chorus while its whole flock encounter runs 13.0 s
+            // (44 bites from 4 birds), and a per-bird 20…45 s gap then answers
+            // every later bite with silence. So the row is played as a WINDOW as
+            // long as the animal's own blow is armed (`Creature::call_window`,
+            // `Sound::play_row_word_window`), each bird from its own place in
+            // the recording so four birds sound like four, and the gap is gone
+            // for this class: EVERY bite asks, and the cap — at most
+            // `animal_call_voices` copies of one call at a time — is the floor,
+            // at the user's own choice of the two dials. What stays: the
+            // per-animal gap for the class whose record gives no blow to catch
+            // (`call_is_an_event`), and the picture gate above. The law and the
+            // measurement: docs/engine-conventions.md, §AN ANIMAL'S OWN CALL IS
+            // ITS OWN VOICE.
             let voices = props.animal_call_voices.max(1.0) as usize;
-            if creature.ready_to_call() && sound.play_row_word_voice(row, voices) {
+            if creature.call_is_an_event() {
+                let (from, until) =
+                    creature.call_window(sound.row_seconds(row).unwrap_or(0.0), call_draw).unwrap_or((0.0, 0.0));
+                sound.play_row_word_window(row, voices, from, until);
+            } else if creature.ready_to_call() && sound.play_row_word_voice(row, voices) {
                 creature.called_now(props, call_draw);
             }
         }

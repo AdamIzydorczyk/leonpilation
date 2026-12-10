@@ -119,6 +119,17 @@ struct Voice {
     channels: usize,
     /// Read position, in device frames.
     at: usize,
+    /// Where this voice ENDS, in device frames — `usize::MAX` for every
+    /// voice the level asks whole. Only an animal's call sets it: the record
+    /// gives a flock one long chorus (RAN.01's `ptactwo.wav`, 10.75 s) and a
+    /// bird's bite is 1.14 s of it, so the engine plays a WINDOW of the row —
+    /// from `at` to here — and the sound is the length of the blow the player
+    /// sees (the user, 2026-12-10: "mayby better sync sounds with animation of
+    /// attack", and one pass later "currently sounds like long loop after first
+    /// attack and long silence event when apperas new attacks"). Every other
+    /// animal's call sample in the shipped data is already a short event
+    /// (0.2…3.1 s), so this only ever bites the long ones.
+    until: usize,
     /// Where a STANDING voice starts again at its end. Zero is the raw
     /// join every standing sound uses — the level authored a length,
     /// not loop points. Only the music sets it: the module renderer
@@ -149,6 +160,12 @@ impl Voice {
     /// How many device frames the buffer holds.
     fn frames(&self) -> usize {
         self.data.len() / self.channels.max(1)
+    }
+
+    /// The frame this voice is heard up to — its window's end, or its last
+    /// frame when nothing was asked over it (`until`).
+    fn stops_at(&self) -> usize {
+        self.frames().min(self.until)
     }
 }
 
@@ -215,7 +232,7 @@ impl Mixer {
     where
         T: cpal::Sample + cpal::FromSample<f32>,
     {
-        self.voices.retain(|voice| voice.standing || voice.at < voice.frames());
+        self.voices.retain(|voice| voice.standing || voice.at < voice.stops_at());
         for frame in out.chunks_mut(self.channels.max(1)) {
             // One sum per side of the image. A mono voice's sample joins
             // both, which is the level's sounds heard from one speaker
@@ -235,7 +252,7 @@ impl Mixer {
                 // the level authored a LENGTH, not loop points, so the
                 // join is the raw one (ENGINE LAW) and a running
                 // waterfall is heard as running, not as one clip.
-                if voice.at >= voice.frames() {
+                if voice.at >= voice.stops_at() {
                     if !voice.standing || voice.data.is_empty() {
                         continue;
                     }
@@ -536,6 +553,58 @@ impl Sound {
         true
     }
 
+    /// AN ANIMAL'S CALL IS AS LONG AS ITS BLOW (the third word about the same
+    /// sky, 2026-12-10: "currently sounds like long loop after first attack and
+    /// long silence event when apperas new attacks"). The row of the level's list
+    /// is played as a WINDOW of it — `from_seconds..until_seconds` of its own
+    /// length. RAN.01's flock is given one 10.75 s chorus for its whole level
+    /// while a bird's blow is 1.14 s of rows; asked whole, that sound outlives the
+    /// event it belongs to and reads as a bed, which is the loop the word names.
+    /// Measured over the staged data, every other animal's call sample is already
+    /// a short event (kara-07's frog 0.35 s, zaria-02's crocodile 0.2 s,
+    /// kadmar-07's cobra 0.85 s, tunga2-12's gorilla 1.86 s, ena-03's gull
+    /// 3.08 s), so a window only ever bites the long one; a row shorter than the
+    /// window is played whole, as every ask above and below does it. The cap is
+    /// the same — `voices` copies of one call at a time — and that cap is where
+    /// the flock's density comes from now: every bite asks, at the user's word of
+    /// the same day, and only the cap answers.
+    pub fn play_row_word_window(&self, index: u32, voices: usize, from_seconds: f32, until_seconds: f32) -> bool {
+        let Some(sample) = self.by_index.get(&index) else {
+            log::debug!("sound: this level has no sample {index}");
+            return false;
+        };
+        if let Some(mixer) = &self.mixer {
+            let guard = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
+            let sounding = guard.voices.iter().filter(|voice| !voice.standing && voice.name == sample.name).count();
+            if sounding >= voices {
+                log::debug!("sound: the call of row {index} already sounds {sounding} times — this animal stays quiet");
+                return false;
+            }
+        }
+        let (from, until) = self.window_of(sample, from_seconds, until_seconds);
+        log::debug!(
+            "sound: an animal starts its own copy of row {index} of its list — {} ms of it, from {} ms",
+            self.ms_of(until - from),
+            self.ms_of(from)
+        );
+        self.start_window(sample, false, 1.0, 0, from, until);
+        true
+    }
+
+    /// Seconds of a row → the device frames of that window, clamped to what the
+    /// row holds: a window reaching past the end stops at the end, and a row
+    /// shorter than the window is taken whole. Nothing here stretches or invents
+    /// audio — the row is what the level's list carries.
+    fn window_of(&self, sample: &Sample, from_seconds: f32, until_seconds: f32) -> (usize, usize) {
+        let frames = sample.data.len();
+        let at = |seconds: f32| -> usize {
+            let scaled = f64::from(seconds.max(0.0)) * f64::from(self.rate);
+            usize::try_from(scaled.floor() as i64).unwrap_or(0).min(frames)
+        };
+        let until = at(until_seconds);
+        (at(from_seconds).min(until), until)
+    }
+
     /// The name a row of the level's list answers to — so what was
     /// started by index can be taken away by name.
     pub fn name_of(&self, index: u32) -> Option<&str> {
@@ -556,6 +625,15 @@ impl Sound {
     }
 
     fn start(&self, sample: &Arc<Sample>, standing: bool, gain: f32, loop_at: usize) {
+        self.start_window(sample, standing, gain, loop_at, 0, usize::MAX);
+    }
+
+    /// Starts a WINDOW of a sample — the frames `from..until` of it, read from
+    /// `from`. `until` beyond the sample's own end is the whole row, which is
+    /// what every other ask wants; only an animal's call cuts one, so that the
+    /// sound is as long as the blow the player sees ([`Voice::until`],
+    /// [`Sound::play_row_word_window`]).
+    fn start_window(&self, sample: &Arc<Sample>, standing: bool, gain: f32, loop_at: usize, from: usize, until: usize) {
         let Some(mixer) = &self.mixer else { return };
         {
             // One thing owns the speakers at a time: while a deflation's
@@ -577,16 +655,18 @@ impl Sound {
                 None => return,
             };
         }
+        let frames = sample.data.len().min(until).saturating_sub(from);
         log::debug!(
             "sound: {} plays for {} ms at the asked rate{}",
             sample.name,
-            self.length_ms(&sample.data),
+            self.ms_of(frames),
             if standing { ", standing" } else { "" }
         );
         mixer.voices.push(Voice {
             name: sample.name.clone(),
             data: Arc::clone(&sample.data),
-            at: 0,
+            at: from,
+            until,
             channels: 1,
             loop_at,
             standing,
@@ -809,6 +889,7 @@ impl Sound {
             name: music.name.clone(),
             data: Arc::clone(&music.data),
             at: 0,
+            until: usize::MAX,
             channels: music.channels,
             loop_at: music.loop_at,
             standing: true,
@@ -853,6 +934,7 @@ impl Sound {
             name: format!("film:{name}"),
             data: Arc::from(data.into_boxed_slice()),
             at: 0,
+            until: usize::MAX,
             channels,
             loop_at: 0,
             standing: false,
@@ -900,15 +982,28 @@ impl Sound {
             .retain(|voice| !(voice.standing && voice.name == music.name));
     }
 
-    /// How long a loaded sample runs on this device: its frame count at
-    /// the rate the level asked for, which is NOT the length its own file
-    /// header says. The honesty check behind the log line.
-    fn length_ms(&self, data: &[f32]) -> u32 {
+    /// How long a run of sound is on this device: a frame count at the rate
+    /// the level asked for, which is NOT the length a file's own header says.
+    /// The honesty check behind the log lines, asked of whole samples and of
+    /// the windows the animal calls are cut from.
+    fn ms_of(&self, frames: usize) -> u32 {
         if self.rate == 0 {
             return 0;
         }
-        let ms = u64::try_from(data.len()).unwrap_or(0) * 1_000 / u64::from(self.rate);
+        let ms = u64::try_from(frames).unwrap_or(0) * 1_000 / u64::from(self.rate);
         u32::try_from(ms).unwrap_or(u32::MAX)
+    }
+
+    /// How long a row of the level's list runs, in seconds: what a caller
+    /// needs in order to ask for a window of it ([`Sound::call_window`]).
+    /// `None` for a row this level does not have.
+    #[must_use]
+    pub fn row_seconds(&self, index: u32) -> Option<f32> {
+        let sample = self.by_index.get(&index)?;
+        if self.rate == 0 {
+            return None;
+        }
+        Some((f64::from(self.ms_of(sample.data.len())) / 1_000.0) as f32)
     }
 }
 
@@ -1146,6 +1241,7 @@ pub(crate) mod tests {
             name: "t.wav".to_string(),
             data,
             at: 0,
+            until: usize::MAX,
             channels: 1,
             loop_at: 0,
             standing: false,
@@ -1158,6 +1254,7 @@ pub(crate) mod tests {
             name: "t.wav".to_string(),
             data,
             at: 0,
+            until: usize::MAX,
             channels: 1,
             loop_at: 0,
             standing: true,
@@ -1349,7 +1446,7 @@ pub(crate) mod tests {
         quiet.play_index(999);
         assert!(quiet.by_index.is_empty());
         assert!(quiet.mixer.is_none());
-        assert_eq!(quiet.length_ms(&[0.0f32; 441]), 0);
+        assert_eq!(quiet.ms_of(441), 0);
     }
 
     /// A bank of row NAMES with no device behind it: the level's naming
@@ -1379,39 +1476,77 @@ pub(crate) mod tests {
         })
     }
 
-    /// Plays the stage's one-shot voices out: the bank's samples are eight
-    /// frames, and `Mixer::fill` lets a played-out voice go on its next
-    /// block — two blocks is the end. A test that asks what happens when a
-    /// voice frees (an animal's call ending, the next one's turn) ends the
-    /// voices this way, with no sound card behind it.
+    /// Plays the stage's one-shot voices out: `Mixer::fill` lets a played-out
+    /// voice go on its next block, so the blocks are filled until the mix holds
+    /// nothing that is not standing. The bound is the test's own safety — a
+    /// voice that never ends is a mixer bug, and it fails here with a name
+    /// rather than as a hang. A test that asks what happens when a voice frees
+    /// (an animal's call ending, the next one's turn) ends the voices this way,
+    /// with no sound card behind it.
     pub(crate) fn play_out_voices(desk: &Sound) {
         let Some(mixer) = &desk.mixer else { return };
         let mut out = vec![0.0f32; 16];
         let mut mixer = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
-        mixer.fill(&mut out);
-        mixer.fill(&mut out);
+        for _ in 0..(STAGE_FRAMES / 16 + 2) {
+            mixer.fill(&mut out);
+            if mixer.voices.iter().all(|voice| voice.standing) {
+                return;
+            }
+        }
+        let still = mixer.voices.iter().map(|voice| voice.name.clone()).collect::<Vec<_>>();
+        panic!("the stage's one-shot voices never played out: {still:?}");
     }
 
     /// The same bank with a mixer behind it, and with the list's own
     /// positions: a cooked level's `sample=N` addresses its list BY INDEX,
     /// so a stage that answers a word by index needs the same table the
     /// level has. Stands for the combat tests too — which ask what a placed
-    /// state's word does to the mix and need this same bank of eight-frame
-    /// samples with no sound card behind it.
+    /// state's word does to the mix, with no sound card behind it.
+    ///
+    /// Its rows are [`STAGE_FRAMES`] frames at [`STAGE_RATE`] — four seconds
+    /// of a row — where the bare [`bank`] holds eight. That length is the
+    /// whole point for the animal-call law: the longest call window any
+    /// shipped record asks is RAN.01's flock at 1.1375 s of its own blow, and
+    /// a one-second row could never show a window being cut at all. The frames
+    /// are still whole seconds of the rate, so a window asked in seconds
+    /// lands on whole frames and is countable
+    /// ([`Sound::play_row_word_window`], [`windows]).
     pub(crate) fn stage(names: &[&str]) -> Sound {
-        let bank = bank(names);
+        let rows: Vec<Arc<Sample>> = names
+            .iter()
+            .map(|name| Arc::new(Sample { name: (*name).to_string(), data: Arc::from(vec![0.5f32; STAGE_FRAMES]) }))
+            .collect();
         Sound {
-            by_name: bank.by_name.clone(),
-            by_index: names
-                .iter()
-                .enumerate()
-                .map(|(index, name)| {
-                    (index as u32, bank.by_name.get(*name).expect("the bank holds its own row").clone())
-                })
-                .collect(),
+            by_name: rows.iter().map(|sample| (sample.name.clone(), Arc::clone(sample))).collect(),
+            by_index: rows.iter().enumerate().map(|(index, sample)| (index as u32, Arc::clone(sample))).collect(),
             mixer: Some(Arc::new(Mutex::new(Mixer::new(1)))),
+            rate: STAGE_RATE,
             ..Sound::default()
         }
+    }
+
+    /// The device rate of [`stage`]: eight frames of its rows are one second
+    /// of them. Named so a test asks for a window in seconds and reads whole
+    /// frames back.
+    pub(crate) const STAGE_RATE: u32 = 8;
+
+    /// The frames a row of [`stage`] holds: four seconds at [`STAGE_RATE`],
+    /// longer than any call window the shipped records ask.
+    pub(crate) const STAGE_FRAMES: usize = STAGE_RATE as usize * 4;
+
+    /// The one-shot voices a desk is holding, with the window each was asked
+    /// for — (name, first frame, the frame it ends at). The row-word tests ask
+    /// what was started; the call tests ask HOW MUCH of it was started.
+    pub(crate) fn windows(desk: &Sound) -> Vec<(String, usize, usize)> {
+        desk.mixer.as_ref().map_or_else(Vec::new, |mixer| {
+            let mixer = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
+            mixer
+                .voices
+                .iter()
+                .filter(|voice| !voice.standing)
+                .map(|voice| (voice.name.clone(), voice.at, voice.stops_at()))
+                .collect()
+        })
     }
 
     /// What the level's water is worth at a distance: full at the water,
@@ -1529,7 +1664,11 @@ pub(crate) mod tests {
         let mut out = vec![0.0f32; 16];
         {
             let mut mixer = desk.mixer.as_ref().unwrap().lock().unwrap();
-            mixer.fill(&mut out);
+            // The stage's rows are [`STAGE_FRAMES`] frames (see [`stage`]), so a
+            // row's own length is what plays a voice out — not two blocks.
+            for _ in 0..(STAGE_FRAMES / 16) {
+                mixer.fill(&mut out);
+            }
             assert!(mixer.voices.iter().all(|voice| voice.at >= voice.frames()), "both have been played out");
             // A real callback outlives the frames a voice ends in, and the next
             // block is what lets it go (`Mixer::fill`'s first line).

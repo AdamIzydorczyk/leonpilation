@@ -10,6 +10,66 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the call is a window of the row, asked at every bite
+
+The third word about the same sky: **"currently sounds like long loop after first
+attack and long silence event when apperas new attacks"**. Both halves were
+measured before anything was written. *The loop*: the level gives its whole flock
+ONE row of its list, and `ptactwo.wav` is 10.75 s of continuous 8-bit mono chorus
+— envelope read frame by frame, no internal silence, and no phrase of it repeats
+(its autocorrelation never reaches 0.03) — so one whole ask of it is a bed, not a
+call, and a second ask of it cannot be heard as a bird. *The silence*: the whole
+`ran-01-sky` flock meeting runs **13.0 s and 44 attacks from 4 birds**, the same
+bird biting about once a second, so the per-bird 20…45 s wait the entry below
+authored answers every later bite with nothing. Asked which of the two dials to
+move, the user chose **the bite's own window for the length** and **every bite
+asking, only the 2-voice cap, for the rate**.
+
+So a row of the level's list is now played as a WINDOW of itself:
+`Sound::play_row_word_window` reads `from..until` of it, and the window is the
+record's own — the second its blow goes out for `from`, and the length of its
+`ATC_ON…ATC_OFF` rows for the span (`the_call_it_carries` returns that pair,
+`Creature::{call_span, call_window}` carry it). Measured through the run's own
+log: 1137 ms and 812 ms of the 10.75 s row, the two `GPTAK_RA` variants of this
+level's flocks. Each bird starts it at a place of its own in the recording —
+`call_offset`, drawn once from `creatures::CallDraw` and kept, clamped so no
+window runs past the row's end — because four birds of one file asking the same
+first frame is one bird four times over, which is the complaint again in another
+form. That draw needed one fix of its own: a bare xorshift64 seeded with `--seed
+0` starts by returning small numbers, and the first three birds of a flock all
+drew frame 0; `CallDraw::new` now mixes its seed the way SplitMix64 does, while
+`FlockDraw` keeps its bare seeding, because its draws are waits and the acceptance
+anchors replay on them. A row shorter than the window is played whole, which is
+what every other animal's call in the shipped data already is — the longest of the
+others is ena-03's gull at 3.08 s, the frog, crocodile, cobra and gorilla are
+0.2…1.9 s — so the trim bites exactly one sample in the data and stretches
+nothing. For the class asked at a blow the per-bird wait is gone; it stays, with
+its two named numbers, for the class whose record has no `ATC_ON` row to catch,
+where the row's own cycle would otherwise be the tape loop again.
+
+Measured after, same route and seed: **17 starts and 5 cap refusals** of the same
+44 attacks (before: 4 and 14), every start in the same second as the attack that
+asked it, no start-to-start gap over 2 s, and two different places in the row for
+the birds that speak. The placed chains (rows 0, 11, 3) and the level bird's
+take-off (row 9) are unchanged and the run has no warn line. Pinned by
+`the_flocks_call_is_read_from_its_record_and_asked_at_its_own_bite` (the read and
+the length of it), by the new `each_bird_of_one_recording_sits_at_its_own_place_-
+in_it` (no window past the row, a short row taken whole, four birds at different
+places, the same seed the same flock, one bird keeping its own place, and the
+class with no blow to catch getting no window at all), by
+`a_flock_that_only_flies_is_silent_and_a_bird_that_bites_calls` — which now reads
+the window off the mixer, shorter than the row it came from and never longer than
+the record's own animation — and by the new
+`three_birds_of_one_flock_ask_at_every_bite_up_to_two_voices`, which holds the
+density: three birds of the one placement biting through twelve seconds, never more
+than two copies in the mix, and the first freed voice taken at a bite inside the
+flock's own cadence. That last one is the long silence the word named, and it may
+not come back. The law: `docs/engine-conventions.md`, §AN ANIMAL'S OWN CALL IS
+ITS OWN VOICE, and `docs/audio.md`, §THE CALL IS AS LONG AS THE BLOW, AND EVERY
+BLOW ASKS. The human half stays: seventeen one-second calls in fourteen seconds of
+flock, at a cap of two at a time, is the density the word asked for on paper —
+whether it is the density to hear is `cargo run -q -p ll_game -- --level ran-01`.
+
 ## 2026-12-10 — the flock's call is asked at the bite, not along the flight rows
 
 The word was eight words about the sound the entry below had just shipped:
