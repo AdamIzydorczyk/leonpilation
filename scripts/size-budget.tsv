@@ -73,7 +73,7 @@ crates/ll_game/src/items.rs	841	53	9
 crates/ll_game/src/keymap.rs	587	65	59
 crates/ll_game/src/layer_art.rs	309	32	9
 crates/ll_game/src/layer_art/tests.rs	320	30	3
-crates/ll_game/src/level_build.rs	1732	85	16
+crates/ll_game/src/level_build.rs	1828	59	11
 crates/ll_game/src/level_screens.rs	1755	51	16
 crates/ll_game/src/levels.rs	506	46	9
 crates/ll_game/src/lib.rs	3430	100	17

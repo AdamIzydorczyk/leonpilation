@@ -2380,8 +2380,11 @@ its strip's end, the exact picture the eighth word refused, produced here
 by the eagle's wait-hold against the walk's clamp.
 
 The strip-membership split is pinned by
-`level_build::tests::the_flock_streams_every_model_over_every_strip_of_
-its_level`, the density by the re-banded
+`level_build::tests::the_flock_streams_its_models_over_the_skies_their_-
+records_author` — the share this sitting drew, narrowed four sittings
+later by the user's own word of 2026-12-10 ("orzel still appears on
+begining, shouldnt"), which read the records' per-strip membership back
+into it, the density by the re-banded
 `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_-
 busy`. The laws are docs/engine-conventions.md §THE FLOCK'S DENSITY… and
 its twentieth-word paragraph, docs/testing-and-harness.md's re-measured

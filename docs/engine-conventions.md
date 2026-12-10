@@ -1147,7 +1147,7 @@ boundary by `the_generators_bird_flys_the_view_inside_the_strip_its_-
 record_authored`.)
 
 A SKY IS STREAMED ONLY TO A VIEW THAT STANDS INSIDE IT (the user's
-twenty-sixth word, 2026-12-10: "that eagle should appears on last stage
+word of 2026-12-10, at the level’s last stage: "that eagle should appears on last stage
 of level (after lavel scrolling back after boss fight and erupting
 vulcano segment checkpoint)m also sometimes that
 bird is stucked on plane 1 texture"). The word's premise — the eagle
@@ -1245,20 +1245,31 @@ ALL FOUR OF ITS ASKS ("that model of bird not appears, and now there to
 many birds after fix, there should be some buffor on bottom and on top of
 level without birds 40px, also birds shouldnt overlap", 2026-12-08). The
 nineteenth word's fix is why these asks could be seen at all: until it,
-one bird in ten had a picture. (a) EVERY MODEL OF A FLYS EVERY SKY OF A:
-`ptaki.des` lists its five members two-on-west, three-on-east, and a
+one bird in ten had a picture. (a) EVERY MODEL FLIES THE SKIES ITS RECORD
+DOES NOT REFUSE: `ptaki.des` lists its five members two-on-west,
+three-on-east, and a
 player who never crosses the arena never met the eastern three — the
 missing model of the word. What a strip runs was already this engine's
 share; WHICH of the flock's models carry it joins that share:
 `level_build::actors` reads the flock's whole membership
 (`flock_membership`) and streams `flock_stream_size` birds per strip
-shared over ALL its members, round-robin by placement order —
+shared over the members that answer it, by placement order —
 `slots_of_a_strip` replaces birds_of_a_strip, which shared only within
-one strip's listed members. The strip laws of 2026-12-07 are untouched:
+one strip's listed members. ANSWERING A SKY IS THE RECORD'S, WHERE THE
+RECORD SPEAKS: the user's word of 2026-12-10 ("orzel still appears on
+begining, shouldnt") is `ptaki.des` read, not overridden — its orzel
+member stands under the block whose strip begins at x=16 200, the
+level's last stage, so the corner-hunting model of the eastern sky is
+carried into no other member's sky, and the word-20 share stands for
+what the records leave unsaid: a member that names no `bounds=` of its
+own answers every sky of its flock. On RAN.01 the west strip is thus
+shared by its two western records (three birds and two) and the east by
+its three eastern ones (two, two and one) — the tenth word's count
+stands at five a strip either way. The strip laws of 2026-12-07 are untouched:
 no west bird crosses the crown line, no east bird comes before the lava —
 only the skies are re-shared, never widened (pinned by
-`level_build::tests::the_flock_streams_every_model_over_every_strip_of_
-its_level`). (b) THE LEVEL'S SKY KEEPS A BIRD-FREE BAND AT ITS EDGES,
+`level_build::tests::the_flock_streams_its_models_over_the_skies_their_-
+records_author`). (b) THE LEVEL'S SKY KEEPS A BIRD-FREE BAND AT ITS EDGES,
 MEASURED IN AT BOTH OF THE WORLD'S OWN EDGES:
 flock_edge_buffer_px = 40, in `config/game.ron` like every named
 property — a drawn pass line, the flock's or the eagle's corner, is
@@ -1493,7 +1504,7 @@ re-arm branch asks the same question the
 draw branch asks — `eagle_hunt` answers `draw_the_eagles_pass`. The
 tenth word's "seen from its first frame" now means exactly that: the
 first frame is the corner, and nothing before it is on screen. The
-twenty-sixth word (2026-12-10, "sometimes that bird is stucked on plane
+word of 2026-12-10 ("sometimes that bird is stucked on plane
 1 texture") closed the one exception this law still carried — "waits
 `right + body`" was unconditional, and NO OVERFLOW held there: at a
 strip's last hundred pixels the walk's clamp dragged the waiting bird

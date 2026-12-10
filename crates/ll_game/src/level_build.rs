@@ -229,8 +229,15 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
     // listed on it, and the three eastern models belong to a sky the
     // level's ride never reaches). Which models a strip carries is now
     // the engine's share too: every strip of a flock runs `FLOCK_STREAM_-
-    // SIZE` birds shared out over ALL the flock's members, round-robin by
-    // placement order. The strip laws of 2026-12-07 are untouched — no
+    // SIZE` birds shared out over the members that answer it. ANSWERING A
+    // SKY IS THE RECORD'S, THOUGH — the user's word of 2026-12-10
+    // ("orzel still appears on begining, shouldnt") read at `PTAKI.DES`
+    // itself, which stands the orzel's member under the block whose strip
+    // begins at x=16 200: a member whose own record authored a strip
+    // belongs to that sky and its art is carried into no other's; only a
+    // member that names no strip of its own is shared, which is the
+    // half of the twentieth word that answered the records being silent.
+    // The strip laws of 2026-12-07 are untouched — no
     // west bird crosses the crown line, no east bird comes before the
     // lava — only the skies are re-shared, never widened.
     let flock_of_kind = flock_membership(&level.manifest.objects);
@@ -304,7 +311,6 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
             }
             let mut animals = vec![animal];
             if animals[0].is_a_generated_flock_bird() {
-                let own = object.bounds.map(|[from, to]| (from as f32, to as f32));
                 // THE FLOCK'S AIR IS THE LEVEL'S WHOLE FRAMED AIR: the
                 // world's own top and floor, the bird-free edge band of
                 // the twentieth word measured in from BOTH of them
@@ -328,11 +334,8 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
                 // it bounds here is nothing, and a rider who flies at the
                 // top of this sky is no longer flying above his own flock.
                 animals[0].fly_within_the_levels_sky(world.0, world.1);
-                let (members, index) = flock_of_kind.get(&object.kind).map_or((1, 0), |(list, _)| {
-                    (list.len().max(1), list.iter().position(|m| *m == object_index).unwrap_or(0))
-                });
-                let strips = flock_of_kind.get(&object.kind).map(|(_, strips)| strips.clone()).unwrap_or_default();
-                let want = slots_of_a_strip(index, members, props.flock_stream_size);
+                let (members, strips) =
+                    flock_of_kind.get(&object.kind).cloned().unwrap_or_else(|| (vec![object_index], Vec::new()));
                 // A copy carries its member's BODY, not the canvas that
                 // carries its art: `present::frame_body` is the reading the
                 // original was built with, and a stream bird sized from
@@ -340,41 +343,98 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
                 // rectangle of empty canvas (§A body is its ink, not its
                 // canvas).
                 let body = present::frame_body(frame);
-                let fly = |object_index, object: &_, body: (i32, i32), props, air, strip: (f32, f32)| {
-                    let mut copy = Creature::from_placed(object_index, object, body, props, air)?;
-                    // …and the same framed air, asked the same way: the
-                    // sky a copy is sent to fly is never a taller one and
-                    // never a shorter one than the level's own.
-                    copy.fly_within_the_levels_sky(world.0, world.1);
-                    if Some(strip) != own {
-                        // This copy carries its member over ANOTHER of the
-                        // flock's strips — a different sky, never a wider one.
-                        copy.fly_this_strip(strip);
-                    }
-                    Some(copy)
-                };
-                if strips.is_empty() {
-                    for _ in 1..want.max(1) {
-                        if let Some(copy) = fly(object_index, object, body, props, air, (0.0, 0.0)) {
-                            animals.push(copy);
-                        }
-                    }
-                } else {
-                    for &strip in &strips {
-                        // The original stands for one of its own strip's
-                        // slots; the strip is filled out from there.
-                        let copies = if Some(strip) == own { want.saturating_sub(1) } else { want };
-                        for _ in 0..copies {
-                            if let Some(copy) = fly(object_index, object, body, props, air, strip) {
-                                animals.push(copy);
-                            }
-                        }
-                    }
-                }
+                let read = FlockRead { objects: &level.manifest.objects, body, props, air, world };
+                animals.extend(flock_stream_copies(&read, &members, &strips, object_index, object));
             }
             animals
         })
         .collect()
+}
+
+/// The level as the flock's copies are read from it: its placements, the
+/// copy's body (§A body is its ink, not its canvas), the tuning, the air
+/// the level authored, and the framed world every copy's sky is measured
+/// in. One bundle so the stream of a member reads as one call.
+struct FlockRead<'a> {
+    objects: &'a [PlacedObject],
+    body: (i32, i32),
+    props: Tunables,
+    air: Option<[i32; 2]>,
+    world: (f32, f32),
+}
+
+/// THE STREAM OF ONE FLOCK MEMBER: the copies that fill out the skies
+/// this member ANSWERS. WHICH MODELS A SKY RUNS — the record's, where
+/// the record speaks. A member whose OWN record authored a strip belongs
+/// to that sky, and its art is carried into no other member's: RAN.01's
+/// `PTAKI.DES` puts the orzel's member under the block whose strip
+/// begins at x=16 200 — the level's last stage — and the user's word of
+/// 2026-12-10 ("orzel still appears on begining, shouldnt") is that
+/// record read, not overridden: the corner-hunting model of the eastern
+/// sky had no business over the level's opening, and the engine's own
+/// re-share was putting it there. CITED, NOT DROPPED: the twentieth
+/// word's share stands for what the records leave unsaid — a member
+/// that names no strip of its own answers every sky of its flock, and
+/// no model is invisible to a sky its own record draws — and the tenth
+/// word's count stands entire: a strip still runs FLOCK_STREAM_SIZE
+/// birds to the bird, the split now asked over the members that sky's
+/// records placed (on RAN.01, two western records share the west strip
+/// three and two, three eastern ones the east two, two and one). The
+/// original stands for one of its own strip's slots; the strip is
+/// filled out from there.
+fn flock_stream_copies(
+    read: &FlockRead,
+    members: &[usize],
+    strips: &[(f32, f32)],
+    object_index: usize,
+    object: &PlacedObject,
+) -> Vec<Creature> {
+    let FlockRead { objects, body, props, air, world } = *read;
+    let own = object.bounds.map(|[from, to]| (from as f32, to as f32));
+    let fly = |object_index, object: &_, body: (i32, i32), props, air, strip: (f32, f32)| {
+        let mut copy = Creature::from_placed(object_index, object, body, props, air)?;
+        // …and the same framed air, asked the same way: the
+        // sky a copy is sent to fly is never a taller one and
+        // never a shorter one than the level's own.
+        copy.fly_within_the_levels_sky(world.0, world.1);
+        if Some(strip) != own {
+            // This copy carries its member over ANOTHER of the
+            // flock's strips — a different sky, never a wider one.
+            copy.fly_this_strip(strip);
+        }
+        Some(copy)
+    };
+    let mut copies = Vec::new();
+    if strips.is_empty() {
+        // No member of this flock names a strip: every member
+        // answers the one unwritten sky, as the tenth word asked.
+        let index = members.iter().position(|m| *m == object_index).unwrap_or(0);
+        let want = slots_of_a_strip(index, members.len().max(1), props.flock_stream_size);
+        for _ in 1..want.max(1) {
+            if let Some(copy) = fly(object_index, object, body, props, air, (0.0, 0.0)) {
+                copies.push(copy);
+            }
+        }
+        return copies;
+    }
+    for &strip in strips {
+        let allowed: Vec<usize> = members
+            .iter()
+            .copied()
+            .filter(|m| objects[*m].bounds.is_none_or(|[f, t]| (f as f32, t as f32) == strip))
+            .collect();
+        let Some(rank) = allowed.iter().position(|m| *m == object_index) else {
+            continue;
+        };
+        let want = slots_of_a_strip(rank, allowed.len(), props.flock_stream_size);
+        let take = if Some(strip) == own { want.saturating_sub(1) } else { want };
+        for _ in 0..take {
+            if let Some(copy) = fly(object_index, object, body, props, air, strip) {
+                copies.push(copy);
+            }
+        }
+    }
+    copies
 }
 
 /// The flock, read off the placements: every member of a `GPTAK…` kind
@@ -403,18 +463,22 @@ fn flock_membership(objects: &[PlacedObject]) -> FlockMembership {
 }
 
 /// How many birds of ONE MODEL a strip runs: the stream's size shared
-/// out over the flock's members, exactly — `total/members` for each and
+/// out over the members that ANSWER the strip, exactly — `total/members`
+/// for each and
 /// the remainder carried by the lowest-placed members, so the strip runs
 /// the stream's number to the bird and no member carries more than one
-/// more than an even split. RAN.01 writes five members across two
-/// strips, so at `FLOCK_STREAM_SIZE` 6 every strip runs all five models
-/// with one model twice — six birds where the level placed five (cited
-/// at `actors`; the sky those six keep is measured at
+/// more than an even split. Which members answer a strip is the
+/// record's: RAN.01's five members each name their own sky, so the
+/// west strip is shared by its two western records (three and two) and
+/// the east by its three eastern ones (two, two and one) — five birds
+/// where the level placed five, in the skies their records drew (cited
+/// at `actors`; the sky those birds keep is measured at
 /// `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_-
 /// busy`). This replaces birds_of_a_strip, which shared the stream only
 /// over the members a record listed on that one strip — the split the
 /// twentieth word re-shared so no model is invisible to the sky the
-/// player actually flies.
+/// player actually flies; the word of 2026-12-10 narrowed that share
+/// back to what the records leave unsaid.
 pub(crate) fn slots_of_a_strip(member_index: usize, members: usize, stream_size: f32) -> usize {
     let members = members.max(1);
     let total = stream_size.max(0.0) as usize;
@@ -1696,12 +1760,17 @@ mod tests {
     /// x=12 250, three under blocks whose strip begins at 16 200. CITED,
     /// NOT DROPPED: that five-entry list — the count over a strip is the
     /// engine's (`flock_stream_size`) and which of the flock's models
-    /// carry it is now the engine's too, so every model flies every
-    /// strip of its flock; the strips themselves stay the record's, and
-    /// no bird of one crosses into the other's sky (the 2026-12-07
-    /// strip law, untouched).
+    /// carry it is the engine's too WHERE THE RECORDS ARE SILENT, so a
+    /// model that names no strip answers every sky of its flock (the
+    /// twentieth word, unchanged for that half); where a record DOES name
+    /// one, that member belongs to that sky and its art is carried into
+    /// no other member's — the user's word of 2026-12-10, "orzel still
+    /// appears on begining, shouldnt", read at the block that stands the
+    /// orzel's member at x=16 200, the level's last stage. The strips
+    /// themselves stay the record's, and no bird of one crosses into the
+    /// other's sky (the 2026-12-07 strip law, untouched).
     #[test]
-    fn the_flock_streams_every_model_over_every_strip_of_its_level() {
+    fn the_flock_streams_its_models_over_the_skies_their_records_author() {
         let ran = {
             let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
             let text =
@@ -1715,18 +1784,45 @@ mod tests {
         strips.dedup();
         assert_eq!(strips, [[0, 12_250], [16_200, 28_600]], "two strips, disjoint");
         let props = Tunables::default();
-        // Every model flies every strip — no model is invisible to a sky
-        // the player flies — and the strip runs its stream size to the
-        // bird, the remainder carried by the lowest-placed members.
-        let slots: Vec<usize> =
-            (0..birds.len()).map(|index| slots_of_a_strip(index, birds.len(), props.flock_stream_size)).collect();
-        assert!(slots.iter().all(|each| *each >= 1), "every model of the flock flies every strip: {slots:?}");
-        let per_strip: usize = slots.iter().sum();
-        assert_eq!(per_strip, props.flock_stream_size as usize, "the strip runs its stream size exactly");
-        assert!(
-            slots.windows(2).all(|pair| pair[1] <= pair[0] && pair[0] - pair[1] <= 1),
-            "no member carries more than one more than an even split: {slots:?}"
-        );
-        assert_eq!(per_strip * strips.len(), 10, "five per strip over the level's two strips, where it placed five");
+        // A member answers exactly the strip its own record authored (and
+        // every sky of its flock, if it names none); each strip runs its
+        // stream size to the bird over exactly those members, the
+        // remainder carried by the lowest-placed of them.
+        for strip in strips {
+            let answers: Vec<usize> = birds
+                .iter()
+                .enumerate()
+                .filter(|(_, bird)| bird.bounds.is_none_or(|[f, t]| [f, t] == strip))
+                .map(|(i, _)| i)
+                .collect();
+            let slots: Vec<usize> =
+                (0..answers.len()).map(|rank| slots_of_a_strip(rank, answers.len(), props.flock_stream_size)).collect();
+            assert!(
+                slots.iter().all(|each| *each >= 1),
+                "every model answering that sky flies it: {strip:?} {slots:?}"
+            );
+            let per_strip: usize = slots.iter().sum();
+            assert_eq!(
+                per_strip, props.flock_stream_size as usize,
+                "the strip runs its stream size exactly: {strip:?}"
+            );
+            assert!(
+                slots.windows(2).all(|pair| pair[1] <= pair[0] && pair[0] - pair[1] <= 1),
+                "no member carries more than one more than an even split: {strip:?} {slots:?}"
+            );
+        }
+        // And the orzel of the record answers ONLY its own sky: the
+        // member whose art is `gptak_ra_orzel1`/`_orzel2` names the
+        // eastern strip, so the western strip answers to the two members
+        // its own blocks drew and the orzel carries no bird there — no
+        // corner-hunting model over the level's opening.
+        let orzel = birds
+            .iter()
+            .position(|bird| bird.anims.iter().any(|anim| anim.sheet.contains("orzel")))
+            .expect("the orzel member, named by its own art");
+        assert_eq!(birds[orzel].bounds.expect("the orzel's authored sky"), [16_200, 28_600]);
+        let west_answers: Vec<usize> = (0..birds.len()).filter(|i| birds[*i].bounds == Some([0, 12_250])).collect();
+        assert_eq!(west_answers, [0, 1], "the west strip answers to the two members its own records drew");
+        assert!(!west_answers.contains(&orzel), "the orzel's record draws no bird for the west sky");
     }
 }

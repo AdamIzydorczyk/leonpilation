@@ -3411,7 +3411,7 @@ fn stream_one_flock_bird(
             // and flapping — measured on the shipped level at the band's
             // final stretch, 186 frames frozen at x≈28 595 with the view
             // at (28 000,28 640): the “stuck on plane 1 texture” of the
-            // user's twenty-sixth word (2026-12-10). Parked on the
+            // user's word of 2026-12-10. Parked on the
             // invisible side instead, the hunt after the wait still
             // starts at the corner — the corner needs no strip of its
             // own, since the sky gate above says any view that draws a

@@ -216,12 +216,15 @@ log_routes=(
     # plate carries this ride and the lion's feet stand on that plate —
     # then his own record raises him, and this route ends with that stage
     # running (see below).
-    # anchor's arithmetic: the balloon ends 67 of the flock on this route
-    # and 55 of those meetings are paid — 18 at the members' authored 20
-    # and 37 at their authored 15, both tiers now flying this
-    # sky since the twentieth word re-shared the flock's models over all
-    # its strips — 915 of this level's 2 400-point shell, and the volcano
-    # band's five burns below bring it to 1 080: the shell stands at 1 320
+    # anchor's arithmetic: the balloon ends 59 of the flock on this route
+    # and 45 of those meetings are paid — all 45 at the members' authored
+    # 20: these are the two records the level itself drew on this strip,
+    # and since the word of 2026-12-10 at the flock's membership no
+    # eastern model — the orzel or any other — carries into this sky
+    # (the twentieth word's share still stands for members the records
+    # leave unstated) — 900 of this level's 2 400-point shell, and the
+    # volcano band's five burns below bring it to 1 065: the shell stands
+    # at 1 335
     # where the ride is held at the level's own ground, and nothing past
     # that line falls on the shell. The
     # two counts
@@ -259,11 +262,16 @@ log_routes=(
     # user's NEXT word, which asked the top of the level back for the flock
     # and made the framed air the area with the records' line as its bend —
     # the meets now run from y=65 down to y=225 (67/51: 22 at their 20,
-    # 29 at their 15); and again at that same user's twenty-sixth word, which
+    # 29 at their 15); and again at the word of 2026-12-10 at the level's last
+    # stage, which
     # refused a sky streamed from outside it and any bird standing at a strip's
     # end — the west band's churning corner entries became whole hunts and the
     # east entries phase differently (67/55: 18 east at their 20, 37 west at
-    # their 15). That is the shape the
+    # their 15); and again at the same day's word at the flock's membership,
+    # which reads `ptaki.des`'s own blocks for who answers which sky — the
+    # west strip now runs only its two western records, and no orzel of any
+    # sky crosses into it (59/45: 45 west at their authored 20, the eastern
+    # models gone from this route entirely). That is the shape the
     # word asked for, and it is read at the pictures, not at this route's
     # shell: over this route's own frames, a frame carrying the flock with NO
     # line the balloon could stand at went from 21 of 225 to 2 of 235, and
@@ -702,12 +710,13 @@ log_routes=(
     # and the anchor runs on to "the lion stands at the level's far face"
     # and the level's end played. That emptiness is itself the word of
     # 2026-12-10 ("sometimes that bird is stucked on plane 1 texture")
-    # measured at this end: before it this walk paid SIX meets at
-    # (28 600,360), five of them priced — 75 of his energy down to 25 —
-    # the east flock's birds parked at the picture's right
-    # edge by the twenty-second word's wait, dragged back to the strip's
-    # authored end by their own walk's clamp, standing at a walker's
-    # height and paying 60 of his energy as statues. That is the picture
+    # measured at this end: before the two words of that day this walk
+    # paid SIX meets at (28 600,360), five of them priced — 75 of his
+    # energy down to 25 — one and the same orzel, the only bird whose
+    # twenty-second word's wait parked at the picture's right edge,
+    # dragged back to the strip's authored end by its own walk's clamp,
+    # standing at a walker's height, dying to this walk and re-arming
+    # into the same statue. That is the picture
     # the word refused; the bird-on-touch law ("bird on touch should die
     # and give demage to lion", the user, 2026-12-07) now meets only
     # birds that CROSS — a hunt entered at the corner, capped inside the
@@ -862,7 +871,7 @@ log_routes=(
     # that is what the numbers moved by: the density law (the tenth word)
     # is unchanged and still measured on the highest line the level has —
     # the east strip's birds, the first met at
-    # x=17 178 and the last at x=28 418, near but no longer AT the strip's
+    # x=17 178 and the last at x=27 310, near but no longer AT the strip's
     # own end: at the boosted pace the ride
     # overtakes the last entered bird before its corner line, and what the
     # stream keeps at a strip's end inside a view is a wait sat out off the
@@ -923,14 +932,17 @@ log_routes=(
     # stands at x=17 591 rather than 17 622, and the route's cap arrives at
     # x=28 068 rather than 28 425 — a few hundred px of a ~14 000 px crossing,
     # which is what a leg that only wasted time west of the picture is worth.
-    # That same day's twenty-sixth word moved the east half again, with its
+    # The same day's word at the level's last stage moved the east half again, with its
     # own law: a sky is streamed only to a view that stands inside it, no bird
     # of the flock stands still inside the picture, and a hunt entered past a
     # sky's end is capped to that end — the churning corner entries became
-    # whole hunts and the east half re-phased: its first meet stands at
-    # x=17 178 and its last at x=28 418, 20 of the 21 met paid, the flock's
-    # 350 with the band's eight burns bringing the shell to 1 786 at the far
-    # face. The numbers are the route's
+    # whole hunts and the east half re-phased. The same day's word at the
+    # flock's membership then took the western models off this route's east
+    # half entirely — what meets it there now is the eastern sky's own three
+    # records: NINETEEN ends, SIXTEEN paid, every one at their authored 15,
+    # first at x=17 178 and last at x=27 310; the flock's 240 with the band's
+    # eight burns and the arena bird's authored 20 bring the shell to 1 876
+    # at the far face. The numbers are the route's
     # arithmetic; the law they anchor is the stream's.)
         'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 30000 --script a1.4,i2,a0.5,w0.2,i20,a16,u1,i4,u1.9,w55,w55,w55'
 )

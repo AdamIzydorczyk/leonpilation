@@ -2308,7 +2308,7 @@ fn a_beaten_eagle_comes_back_to_its_hunt() {
 }
 
 /// A bird the player can see never stands still inside the picture — the
-/// second half of the user's twenty-sixth word (2026-12-10, "sometimes
+/// second half of the user's word of 2026-12-10 ("sometimes
 /// that bird is stucked on plane 1 texture"). The numbers are the shipped
 /// level's own: the band's eastern sky `(16 200, 28 600)` and its final
 /// stretch of camera, whose view `(27 960, 28 880)` holds that strip's
