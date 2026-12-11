@@ -10,6 +10,62 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — a sky asks its boxes for what the player can see, and the sky's own anchor catches up
+
+The sixth and last word of the sitting: **"and in suprise question mark
+boxes shouldnt be invisibility and reverse key direction in that level"**,
+and when the two readings were put to it — this level only, or every
+level — **"Only RAN.01"**.
+
+MEASURED FIRST. Question-mark boxes ARE authored per box and the authoring
+is not readable: each `SURPRISE` placement writes `effects=` letters and the
+pick sends `letter - 'A'` as signal `0xb`, whose answer in the player's leaf
+has never been traced, so the pool has been this engine's reading of the
+instruction book since Pass I, said out loud in `powerups`'s header and
+pinned as such. The letters were then counted over every bundle here — 50
+boxes in twelve levels — and the count splits them: A(54) and C(51) stand in
+43 of the 50 boxes, and a box carrying one of the other four — E(9), F(14),
+G(14), H(1) — carries one of those two as well, KADMAR.07's single `H` box
+the one exception in the game, and `H` is a letter only KADMAR, the chapter
+the book says flight belongs to, ever writes. RAN.01's five boxes read `ACC`,
+`CEF`, `AAC`, `ACFG`, `CGG` and are also the game's only five writing
+`div=`. At the level's own accepted route, the two boxes it opens at
+(7 680,150) and (10 680,150) drew turned controls TWICE, 7 s of steering
+turned round in the middle of its sky.
+
+THE LAW. A level asks which of its own changes its boxes may hand over, cut
+along what the player can SEE working (`Effect::shows_itself`): the bar, the
+life digits, the armor drawn on him — against invisibility, which takes his
+picture away, and turned controls, which change nothing on screen at all.
+`BOX_EFFECTS_ARE_VISIBLE` (`powerups`) is the code's own 0 everywhere and an authored 1 in
+`config/levels.ron`'s `ran-01` section, which is the user's choice, not this
+engine's rule. CITED, NOT DROPPED three ways: the `effects=` letters stay
+carried and disbelieved (a pin names the level's word as what answers, not a
+letter); the two effects stay in the game, reachable at any level by name
+with `--power`/`--under`; and three effects remain, so no box is left with
+nothing to give. docs/gameplay-mechanics.md §Boxes and powers carries the
+law and the corrected census.
+
+THE SECOND HALF, FOUND WHILE CHECKING THE FIRST. This is the first Pass to
+run `./scripts/accept.sh check` on this sky, and the sky's anchor was stale:
+its earlier words' gates had cited `./scripts/golden.sh`, which runs no
+`ran-01` route but `-open`. Measured by bisection with the shipped script —
+unchanged since the anchor was last recorded — at the ride-floor commit
+(944e585) the route does not fly at all: 30 log lines, no flock meet, the
+lion down out of the world twice. At the vertical-keys commit (2fad989) it
+flies again, 160 lines and no life spent, 94 lines off the anchor, its meets
+a pixel or two along the ridges. The floor law stopped the ride at the
+level's ground and the faster key is what carries it over the ridges again:
+one change to this sky's flight, told in two commits, and its bullet claims
+in the roadmap are corrected there rather than here. The anchor is
+re-recorded once, and its recipe arithmetic now reads 54 ends / 42 paid /
+twelve ended at the lion's armor touch for nothing, the shell standing at
+1 395 where it stood at 1 335 — the ride is held at the level's own ground
+at the same place and the stage opens the same way. `ran-01-ride`,
+`-ride-edge`, `-open`, `-exit`, `-guard`, `-rest` and `-animals-off` did not
+move. From here on, a Pass that touches this sky runs
+`./scripts/accept.sh check`.
+
 ## 2026-12-10 — a health balloon ends no ride: the record's landing word, refused out loud
 
 The same sitting's next word, answered when the two readings were put to

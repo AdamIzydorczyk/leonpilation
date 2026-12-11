@@ -608,13 +608,16 @@ WHAT A BOX GIVES IS AUTHORED ON THE BOX, AND HALF OF IT IS NOT READABLE. The ros
 (`strlen × rand / 0x7fff`) and sends the player object `letter - 'A'`; that signal, id `0xb`, has exactly ONE sender in the whole EXE — this class — and the player's answer to it has not been traced.
 Across the shipped rosters the letters used are A(54) C(51) F(14) G(14) E(9) H(1): six of them — and six is exactly what the game's instruction book lists: health restoration, an additional life,
 invisibility, invincibility ("the predator's armor"), flight, inverted controls. Six counts is not a reading, so the engine draws from the book's list and carries the letters without believing them;
-naming them is open RE work. THE CHARGES ARE AUTHORED TOO, AND THE SHIPPED NUMBERS ARE SMALL: over all 50 `SURPRISE` placements, `count=1` ×44, `count=2` ×5, `count=3` ×1. The five are the
+naming them is open RE work. What the census DOES show is a split: A and C stand in 43 of the 50 boxes, and a box carrying one of the other four letters carries one of those two as well — KADMAR.07's
+single `H` box is the game's one exception, and `H` is the letter only KADMAR, the chapter the book says gives flight, ever writes (pinned by `powerups::tests::the_letters_the_boxes_carry_split_into_two_common_and_four_rare`).
+THE CHARGES ARE AUTHORED TOO, AND THE SHIPPED NUMBERS ARE SMALL: over all 50 `SURPRISE` placements, `count=1` ×44, `count=2` ×5, `count=3` ×1. The five are the
 `run1/2/3.mov` boxes of the RAN running level — also the game's only five writing `div=` (`3` ×4, `2` ×1), the book's "the same effect is shorter on the RAN level"; the three-pick box is `kad3.mov`
 (KADMAR.07). Nothing authors more than three picks: a box is not a dispenser.
 
 A LEVEL HONOURS ONLY WHAT ITS OWN ROSTER SUPPORTS (`power_effects`): flight belongs to a propeller the level has to place — `SMIGLO`, given by the shipped rosters to the KADMAR levels only, the book's
 "this effect is only accessible in KADMAR I". ZARIA.01 places no prop, so its boxes change the lion: his health, on the balloon law (the same +32, the same refusal at full energy — so at full energy a
-box is never a dud, it gives the other thing); one more of the lives the interface counts; invisibility; the predator's armor; or his controls turned round. THE THREE TIMED ONES ARE **ENGINE
+box is never a dud, it gives the other thing); one more of the lives the interface counts; invisibility; the predator's armor; or his controls turned round — unless the level has said which of those it refuses, which is the law below
+("A LEVEL ASKS WHICH OF ITS OWN CHANGES ITS BOXES MAY HAND OVER"). THE THREE TIMED ONES ARE **ENGINE
 NUMBERS**: the book's "approximately 7 seconds", since no readable word carries a duration — 840 steps of the world's clock. INVISIBILITY answers for animals only — their blows and bodies take
 nothing, their thrown bodies too — while the water, a fall and a pit still take him, exactly as the book says; while it runs he is DRAWN as the book says, his outline and nothing else. THE ARMOR goes
 both ways as the player confirmed: the animals never reach him, and his own body ends theirs — "defeats enemies just by touching them once" carries the animal's own authored life (the rhino's 60, the
@@ -624,6 +627,31 @@ applied ONCE, in `steer_input`, to the direction he steers with and the aim that
 where he pressed them, the tool key he holds stays held, and the up and down of the level's ladders and ropes are places, not directions, so untouched. **ENGINE LAW** in its extent: the book names the
 effect and no readable word says what it covers. Ask for one effect by name with `--power health|life|invisibility|armor|inverted`, fix the draw order with `--seed`, start the level under one with
 `--under` — what an effect DOES must be verifiable without finding a box first.
+
+A LEVEL ASKS WHICH OF ITS OWN CHANGES ITS BOXES MAY HAND OVER (the user,
+2026-12-10, at RAN.01: "in suprise question mark boxes shouldnt be
+invisibility and reverse key direction in that level"). The six are cut
+along WHAT THE PLAYER CAN SEE WORKING (`Effect::shows_itself`): the bar
+moving, the life digits moving, the armor drawn on him and ending animals
+at his touch — against invisibility, which takes his own picture away, and
+turned controls, which change nothing on screen at all (the open work above
+is exactly that: no anchor has ever been able to say how the original
+showed them). `BOX_EFFECTS_ARE_VISIBLE` is the level's word; `1` is in
+RAN.01's section of `config/levels.ron` and nowhere else, so its boxes
+hand over health, a life and the armor, and every other level keeps the
+book's list. CITED, NOT DROPPED, twice over: the level's five boxes DO say
+what they hold — `effects=ACC`, `CEF`, `AAC`, `ACFG`, `CGG`, with `count=2`
+and `div=3` on each, the game's only five writing `div=` — and those
+letters stay unread, so it is the player's word that answers, not a
+letter's; and the two effects are not removed from the game — they stay in
+the engine, reachable by name at any level with `--power` and `--under`,
+whose test-aid words are unchanged. Nothing is left with nothing to give:
+three effects stand, and the sky's accepted route now draws health and a
+life where it drew turned controls twice. Pinned by
+`powerups::tests::a_level_that_asks_for_what_is_seen_keeps_the_rest_of_the_book_for_everyone_else`
+(both sides: the cut, and the same boxes drawing the whole list at the
+code's own 0) and by `tunables::tests::the_shipped_files_are_the_codes_own_numbers`
+(that section, with that value, is authored and is the only one).
 
 A BOX SPENDS WHAT IT WAS AUTHORED, AND POPS BEFORE IT PICKS AGAIN. The box carries the level's `count=` as picks and the pick verb's own cycle: `A_IDLE` answers the meet signal `K_GEN1` with `A_WAIT`,
 and `A_WAIT` ends at the level's `time=350` and returns to `A_IDLE` — a box with a pick left is ready again 350 ms later, and one meet can never spend two. What the pop DRAWS is nothing of its own:

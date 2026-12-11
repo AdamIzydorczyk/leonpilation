@@ -2,9 +2,10 @@
 // picks by and the catalog's own word (docs/testing-and-harness.md).
 // A level with no section here runs exactly the global values above.
 //
-// ONE SECTION, AUTHORED (2026-12-07, docs/engine-conventions.md
-// §THE FIRST LAYER IS A WALL FOR A RIDE, and §PAINTED SCENERY TAKES
-// NOTHING). RAN.01's stage one is a balloon flight the level itself
+// TWO LAWS, AUTHORED (2026-12-07 and 2026-12-10; the first is
+// docs/engine-conventions.md §THE FIRST LAYER IS A WALL FOR A RIDE and
+// §PAINTED SCENERY TAKES NOTHING, the second is docs/gameplay-mechanics.md
+// §Boxes and powers). RAN.01's stage one is a balloon flight the level itself
 // drives, and what the level puts in it is its flock: five `GPTAK_RA`
 // members, the two WEST ones — the only ones whose strip reaches this
 // stage — authored `damage=20`, kept coming back by the flock's own flow
@@ -48,6 +49,34 @@
 // invariants).
 {
     "ran-01": {
+        // THE SKY ASKS ITS BOXES FOR WHAT THE PLAYER CAN SEE (2026-12-10,
+        // the user at this level: "in suprise question mark boxes shouldnt
+        // be invisibility and reverse key direction in that level"). `1`
+        // cuts the pool its question-mark boxes draw from to the effects
+        // whose working the player can see — the bar moves, the life
+        // digits move, the armor is drawn on him — and so refuses
+        // invisibility and turned controls AT THIS LEVEL ONLY: every other
+        // level holds the code's own 0 and the book's whole list, and the
+        // two effects themselves stay in the game, unchanged, reachable by
+        // `--power` and `--under` anywhere. CITED, NOT DROPPED: this
+        // level's five boxes DO say what they hold, each in its own
+        // roster record — `effects=ACC`, `CEF`, `AAC`, `ACFG`, `CGG` —
+        // and those letters are still carried without being believed,
+        // because the player's answer to the signal they are sent as was
+        // never traced. What the census of all 50 boxes in the game does
+        // show is much the shape the word cuts: A(54) and C(51) stand in
+        // 43 of the 50 boxes, and the other four — F(14), G(14), E(9),
+        // H(1) — only ever travel with one of those two (KADMAR.07's
+        // single `H` box is the game's one exception, and `H` is the
+        // letter only KADMAR, the chapter the book says gives flight,
+        // ever writes). These five boxes are also the game's only five
+        // writing `div=` — the book's "the same effect is shorter on the
+        // RAN level". The record's shape agrees with the word; the record
+        // is not what answers it. The law and its pins are
+        // `powerups::BOX_EFFECTS_ARE_VISIBLE` and docs/gameplay-mechanics.md
+        // §Boxes and powers; the letters are counted by
+        // `powerups::tests::the_letters_the_boxes_carry_split_into_two_common_and_four_rare`.
+        "box_effects_are_visible": 1,
         "ride_shell_energy": 2400,
     },
 }

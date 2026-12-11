@@ -111,6 +111,11 @@ pub struct Tunables {
     pub start_lives: u32,
     pub max_lives: u32,
     pub effect_seconds: f32,
+    /// Whether this level's question-mark boxes hand over only the
+    /// effects the player can see working: `0` is the code's own number
+    /// and the book's whole list, `1` refuses invisibility and turned
+    /// controls (the law, `powerups::BOX_EFFECTS_ARE_VISIBLE`).
+    pub box_effects_are_visible: i64,
     // Sound attenuation (sound.rs).
     pub heard_at: f32,
     pub heard_past: f32,
@@ -236,6 +241,7 @@ impl Default for Tunables {
             start_lives: powerups::START_LIVES,
             max_lives: powerups::MAX_LIVES,
             effect_seconds: powerups::EFFECT_SECONDS,
+            box_effects_are_visible: powerups::BOX_EFFECTS_ARE_VISIBLE,
             heard_at: sound::HEARD_AT,
             heard_past: sound::HEARD_PAST,
             dead_zone_view: follow::DEAD_ZONE_VIEW,
@@ -323,6 +329,7 @@ static TABLE: &[(&str, char)] = &[
     ("boss_flight_lift_px", 'f'),
     ("boss_bomb_seconds", 'f'),
     ("boss_fight_seconds", 'f'),
+    ("box_effects_are_visible", 'i'),
     ("ride_carry_view", 'f'),
     ("ride_back_edge_view", 'f'),
     ("ride_ground_reach_px", 'f'),
@@ -731,6 +738,7 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "ride_back_edge_view") => props.ride_back_edge_view = value.as_f32(),
         ('f', "ride_shell_energy") => props.balloon_shell_energy = value.as_f32(),
         ('i', "branch_hold_ticks") => props.branch_hold_ticks = value.as_i64()?,
+        ('i', "box_effects_are_visible") => props.box_effects_are_visible = value.as_i64()?,
         ('i', "buffer_ticks") => props.buffer_ticks = value.as_i64()?,
         ('f', "climb_mount_clear") => props.climb_mount_clear = value.as_f32(),
         ('f', "climb_mount_reach") => props.climb_mount_reach = value.as_f32(),
@@ -988,7 +996,12 @@ mod tests {
         assert_eq!(sections, ["ran-01"], "the shipped level file's sections are decisions, not drift");
         let sky = &layers["ran-01"];
         let names: Vec<&str> = sky.keys().map(String::as_str).collect();
-        assert_eq!(names, ["ride_shell_energy"], "the `{}` section reaches one property", "ran-01");
+        assert_eq!(
+            names,
+            ["box_effects_are_visible", "ride_shell_energy"],
+            "the `{}` section reaches two properties",
+            "ran-01"
+        );
         // MEASURED on this level's own accepted route at the density the
         // sixteenth word asked for (2026-12-08: "density of birds still
         // seems be too low"), `ran-01-sky --seed 0` with its keys run out:
@@ -1009,6 +1022,20 @@ mod tests {
             sky.get("ride_shell_energy"),
             Some(&PropValue::F(2400.0)),
             "the sky's shell is the measured flight, with room"
+        );
+        // THE SKY ASKS ITS BOXES FOR WHAT THE PLAYER CAN SEE (the user,
+        // 2026-12-10: "in suprise question mark boxes shouldnt be
+        // invisibility and reverse key direction in that level"). Asked
+        // and answered at this level only: every other level holds the
+        // code's own 0 and the book's whole list. The law, what the
+        // level's own boxes wrote (`effects=ACC`, `CEF`, `AAC`, `ACFG`,
+        // `CGG`) and why the letters are still not what answers this are
+        // stated in the file itself, in `powerups::BOX_EFFECTS_ARE_VISIBLE`
+        // and docs/gameplay-mechanics.md §Boxes and powers.
+        assert_eq!(
+            sky.get("box_effects_are_visible"),
+            Some(&PropValue::F(1.0)),
+            "and its boxes hand over no effect the player cannot see working"
         );
     }
 
@@ -1036,6 +1063,7 @@ mod tests {
                     "fight_buffer_ticks" => props.fight_buffer_ticks.to_string(),
                     "start_lives" => props.start_lives.to_string(),
                     "max_lives" => props.max_lives.to_string(),
+                    "box_effects_are_visible" => props.box_effects_are_visible.to_string(),
                     _ => panic!("unhandled int {name}"),
                 },
                 _ => {

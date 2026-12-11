@@ -54,6 +54,19 @@ launch flag of `ll-game`, mirroring `Args` in `crates/ll_game/src/config.rs`.
   window-verified feel, which stays a human judgement.
 - **The goldens** are `scripts/golden.sh record|check`; the pinned words
   and picture hashes live in `scripts/golden/`.
+- **Which script to run, and why it matters.** `golden.sh` carries the
+  zaria-01 opening chain, the zaria-02 set and `ran-01-open` — it is the
+  cheap gate, not the complete one. The level's own routes — RAN.01's sky,
+  its ride and its edge among them — are `accept.sh`'s, and a behaviour
+  that changes a route's flight or what its boxes hand over moves those
+  anchors and only those. Measured 2026-12-10: three Passes of RAN.01 work
+  cited `golden.sh check` and said its anchors were untouched, and the sky's
+  anchor was 94–133 lines off the run; the pair of words that floored the
+  ride and speeded its keys is what moved it (roadmap Pass XXVIII, the two
+  corrected bullets). So: **`DISPLAY=:0 ./scripts/accept.sh check` is part
+  of the gate for any change to a level's physics, its boxes or its animals**
+  — and re-record (`accept.sh record <slug>`) with the new arithmetic
+  restated in `scripts/recipes/<slug>.sh`, never quietly.
 
 The engine keeps quiet unless asked: set `RUST_LOG=info` to hear what a
 run says (every harness script does). `RUST_LOG=ll_game=debug` adds the
@@ -543,7 +556,7 @@ and the run's exit condition (`done`) — lives in
 | `--spawn X,Y` | level spawn | Start the lion at a world position (feet at y) — scenario tests begin at the mechanism under test instead of replaying the opening chain. |
 | `--aboard X,Y` | — | Start the run ABOARD his own balloon at a world position (feet at y) — the same opening the level's own first frames use (`Lion::open_ride_in_air`), at a place this run names, so a level's sky, its ride and anything that hangs off them are reachable from one command instead of ~21 000 steps of its opening. The asked line is taken as given and the level's own physics answer from there; a level whose lion states author no balloon ride says so at `warn` and begins on foot where asked. One run has one beginning, so this and `--spawn` refuse each other at the launch. |
 | `--give ITEM,…` *(hidden)* | none | Start with these in the kit: `stick`, `pickaxe`, `machete`, `packa`, `coconut` (comma separated). It joins the KIT and does not choose his hand — a scenario that needs it held presses the equipment key (`e`) first. |
-| `--power EFFECT` *(hidden)* | random draw | Fix what the question-mark boxes hand over instead of leaving it to the draw. Words: `health`, `life`, `invisibility`/`invisible`, `armor`/`invincibility`, `inverted`/`invert`/`controls`/`inversion`. |
+| `--power EFFECT` *(hidden)* | random draw | Fix what the question-mark boxes hand over instead of leaving it to the draw. Words: `health`, `life`, `invisibility`/`invisible`, `armor`/`invincibility`, `inverted`/`invert`/`controls`/`inversion`. A level may refuse effects from its boxes — `config/levels.ron`'s box_effects_are_visible (docs/gameplay-mechanics.md §Boxes and powers) — and a named one is still forced: this flag tests what a draw DOES, not what a level allows to be drawn. |
 | `--under EFFECT` *(hidden)* | — | Start the level under this effect (same words) instead of waiting for a box. Timed effects last 7.0 s. |
 | `--seed SEED` *(hidden)* | random | Fix the order the question-mark boxes draw in. The anchor harnesses always pass `--seed 0`: unseeded, the boxes' draw changes while the simulation is identical. |
 | `--energy ENERGY` *(hidden)* | level's (100) | Start the level with this much life (0…100), so the head's answers below full are a scenario and not an errand. |

@@ -22,6 +22,7 @@
     "boss_fight_seconds": 20,
     "boss_flight_lift_px": 225,
     "boss_stop_px": 350,
+    "box_effects_are_visible": 0,
     "branch_hold_ticks": 300,
     "buffer_ticks": 14,
     "climb_mount_clear": 13,

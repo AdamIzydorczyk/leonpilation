@@ -40,7 +40,11 @@
 //! the shipped rosters of the KADMAR levels only, which is the book's
 //! "this effect is only accessible in KADMAR I". ZARIA.01 places no
 //! power-up prop at all, so the effects it can honour are the ones
-//! that change the lion himself.
+//! that change the lion himself. One level has also said WHICH of
+//! those it asks for: RAN.01's boxes never hand over invisibility or
+//! turned controls (`BOX_EFFECTS_ARE_VISIBLE`, a section of
+//! `config/levels.ron`) — the player's word, cited against the
+//! letters the level's own boxes wrote.
 //!
 //! NOT YET HERE, and named as such: flight, which needs the `SMIGLO`
 //! prop and the KADMAR level that places it; and the meaning of the
@@ -133,15 +137,45 @@ impl Effect {
         }
     }
 
+    /// Whether the player can SEE this effect working on the lion: the
+    /// health bar moves, the life digits move, the armor is drawn on him
+    /// (and ends animals at his touch). The other two are felt and not
+    /// seen — invisibility takes his own picture away, and turned
+    /// controls change nothing on screen at all, which is why this
+    /// repository has never been able to say how the original showed
+    /// them. That is the line a level's boxes are cut along, so the
+    /// test is here rather than in a level's list: `BOX_EFFECTS_ARE_VISIBLE`
+    /// and docs/gameplay-mechanics.md §Boxes and powers.
+    pub fn shows_itself(self) -> bool {
+        match self {
+            Effect::Health | Effect::ExtraLife | Effect::Invincibility => true,
+            Effect::Invisibility | Effect::InvertedControls => false,
+        }
+    }
+
     /// The effects a level can honour. A level that places the flying
     /// prop asks for flight; every level that places a question-mark
     /// box gets the effects that change the lion rather than the world —
     /// his body, what reaches him, and which way his own keys point.
     /// No level asks for the prop yet: `SMIGLO` is KADMAR I's, and that
     /// level is a later milestone.
-    pub fn pool(flights: bool) -> Vec<Effect> {
+    ///
+    /// `visible_only` is the level's own word (`BOX_EFFECTS_ARE_VISIBLE`,
+    /// `config/levels.ron`): RAN.01 asks for the effects the player can
+    /// see working and refuses invisibility and turned controls (the user,
+    /// 2026-12-10: "in suprise question mark boxes shouldnt be
+    /// invisibility and reverse key direction in that level"). CITED, NOT
+    /// DROPPED, both of the records that stand under it: the box's own
+    /// `effects=` letters — RAN.01's five boxes read `ACC`, `CEF`, `AAC`,
+    /// `ACFG`, `CGG` — still cannot be read, so this refusal is the
+    /// player's word and not a letter's meaning, and it is stated in that
+    /// level's section and nowhere else; and the level's `count=`/`div=`
+    /// lines are untouched, still carried and still spent.
+    pub fn pool(flights: bool, visible_only: bool) -> Vec<Effect> {
         debug_assert!(!flights, "flight joins the pool with the prop itself");
-        vec![Effect::Health, Effect::ExtraLife, Effect::Invisibility, Effect::Invincibility, Effect::InvertedControls]
+        let all =
+            [Effect::Health, Effect::ExtraLife, Effect::Invisibility, Effect::Invincibility, Effect::InvertedControls];
+        all.into_iter().filter(|effect| !visible_only || effect.shows_itself()).collect()
     }
 
     /// Parse `--power` so a scenario names the effect it expects
@@ -312,15 +346,45 @@ pub(crate) const START_LIVES: u32 = 5;
 
 pub(crate) const MAX_LIVES: u32 = 9;
 
+/// Whether a level's question-mark boxes hand over only the effects the
+/// player can SEE working. `0` — every level's default and this engine's
+/// own number — is the book's whole list; `1` cuts the pool to
+/// health, a life and the armor, refusing invisibility and turned
+/// controls. Only one level asks for `1`, and it is an authored decision
+/// in `config/levels.ron`, not a rule for the rest of them (the user,
+/// 2026-12-10, at RAN.01: "in suprise question mark boxes shouldnt be
+/// invisibility and reverse key direction in that level"). What the cut
+/// leaves and what it takes is `Effect::shows_itself`, and the pool is
+/// `Effect::pool`.
+///
+/// CITED, NOT DROPPED: the boxes DO say what they hold — RAN.01's five
+/// write `effects=ACC`, `CEF`, `AAC`, `ACFG`, `CGG` — and those letters
+/// are still carried without being believed, because the player's answer
+/// to the signal they are sent as (`0xb`) has never been traced. Measured
+/// across all 50 boxes in the shipped rosters, though, the letters split
+/// much the way the word cuts them: A(54) and C(51) stand in 43 of the 50
+/// boxes, and the other four — F(14), G(14), E(9), H(1) — only ever
+/// travel with one of those two, KADMAR.07's single `H` box being the
+/// game's one exception (and `H` is the letter only KADMAR, the chapter
+/// the book says gives flight, ever writes). RAN's five boxes are also
+/// the game's only five writing `div=`, the book's "the same effect is
+/// shorter on the RAN level". So the record's shape agrees with the word;
+/// the record is not what answers it. Pinned by
+/// `powerups::tests::the_letters_the_boxes_carry_split_into_two_common_and_four_rare`.
+pub const BOX_EFFECTS_ARE_VISIBLE: i64 = 0;
+
 /// What a box may hand over HERE, read off the level's own roster:
 /// flight belongs to a propeller the level must place (`SMIGLO`, the
 /// class the game's book draws as a prop on his head), and the shipped
 /// rosters give that class to the KADMAR levels only — which is the
 /// book's "this effect is only accessible in KADMAR I". ZARIA.01 places
-/// no such prop, so its boxes change the lion and nothing else.
-pub(crate) fn power_effects(objects: &[PlacedObject]) -> Vec<Effect> {
+/// no such prop, so its boxes change the lion and nothing else. The
+/// level's own word about WHICH of those changes it asks for —
+/// `BOX_EFFECTS_ARE_VISIBLE` — is asked of its properties, which carry
+/// that level's section of `config/levels.ron`.
+pub(crate) fn power_effects(objects: &[PlacedObject], props: &Tunables) -> Vec<Effect> {
     let flights = objects.iter().any(|object| object.kind.eq_ignore_ascii_case("SMIGLO"));
-    Effect::pool(flights)
+    Effect::pool(flights, props.box_effects_are_visible != 0)
 }
 
 /// Hand one effect over. `false` is the refusal the level's balloons
@@ -403,13 +467,14 @@ mod tests {
 
     use crate::entities::{box_pop_seconds, level_surprises};
     use crate::lion::ENERGY_AT_START;
+    use crate::tunables::{PropValue, apply};
     use ll_cook::manifest::Manifest;
     use std::path::Path;
     #[test]
     fn the_same_seed_draws_the_same_effects() {
         let mut first_draw = Draw::new(None, Some(7));
         let mut second_draw = Draw::new(None, Some(7));
-        let pool = Effect::pool(false);
+        let pool = Effect::pool(false, false);
         let mut first_taken = Vec::new();
         let mut second_taken = Vec::new();
         for _ in 0..12 {
@@ -428,7 +493,7 @@ mod tests {
         // Refused at full energy, the way the level's balloons are left
         // hanging, the box still finds the effect the lion can take.
         let mut draw = Draw::new(None, Some(11));
-        let pool = Effect::pool(false);
+        let pool = Effect::pool(false, false);
         let got = draw.give(&pool, |effect| effect == Effect::ExtraLife);
         assert_eq!(got, Some(Effect::ExtraLife), "it does not stop at a no");
         let none = draw.give(&pool, |_| false);
@@ -438,12 +503,23 @@ mod tests {
     #[test]
     fn a_forced_effect_is_the_one_that_lands() {
         let mut draw = Draw::new(Some(Effect::Health), Some(3));
-        let pool = Effect::pool(false);
+        let pool = Effect::pool(false, false);
         assert_eq!(draw.give(&pool, |_| true), Some(Effect::Health), "--power names what the box hands over");
         assert_eq!(
             draw.give(&pool, |_| false),
             None,
             "and even a forced effect is refused when the lion cannot take it"
+        );
+        // A level's word about its boxes does not mute the flag: `--power`
+        // is how an effect's own behaviour is checked at any level, and what
+        // the level would have drawn is a separate question (the named
+        // property is `BOX_EFFECTS_ARE_VISIBLE`, docs/gameplay-mechanics.md
+        // §Boxes and powers).
+        let mut at_a_refusing_level = Draw::new(Some(Effect::InvertedControls), Some(3));
+        assert_eq!(
+            at_a_refusing_level.give(&Effect::pool(false, true), |_| true),
+            Some(Effect::InvertedControls),
+            "named, it lands even where the level's boxes would not draw it"
         );
     }
 
@@ -481,9 +557,10 @@ mod tests {
     #[test]
     fn a_box_offers_only_the_effects_that_level_supports() {
         assert_eq!(
-            Effect::pool(false).iter().map(|effect| effect.label()).collect::<Vec<_>>(),
+            Effect::pool(false, false).iter().map(|effect| effect.label()).collect::<Vec<_>>(),
             vec!["health", "an extra life", "invisibility", "the predator's armor", "inverted controls"],
-            "ZARIA.01 places no prop, so it offers no flight"
+            "ZARIA.01 places no prop and writes no word about refusing anything, so \
+             it offers the book's list and no flight"
         );
     }
 
@@ -556,7 +633,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "flight joins the pool with the prop itself")]
     fn a_level_cannot_ask_for_flight_until_the_prop_exists() {
-        Effect::pool(true);
+        Effect::pool(true, false);
     }
 
     /// The cooked level, read the way the game reads it: a crown's
@@ -566,6 +643,29 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
+    }
+    /// The sky level, the same way: its five boxes, its `SMIGLO` count
+    /// (none) and its `effects=` letters are read off its own shipped
+    /// bundle.
+    fn sky_boxes() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+    /// What every box in this manifest's own roster wrote, in the order
+    /// the level placed them — the letters, verbatim.
+    fn box_letters(manifest: &Manifest) -> Vec<String> {
+        level_surprises(&manifest.objects, false)
+            .iter()
+            .map(|placed_box| {
+                manifest.objects[placed_box.src_index]
+                    .power
+                    .as_ref()
+                    .expect("the level wrote its boxes")
+                    .effects
+                    .clone()
+            })
+            .collect()
     }
     /// What this level's question-mark boxes may hand over is what its
     /// own roster supports: the effects that change the lion, and no
@@ -582,9 +682,13 @@ mod tests {
             "the level places its two boxes at (680,450) and (1720,250)"
         );
         assert_eq!(
-            power_effects(&manifest.objects).iter().map(|effect| effect.label()).collect::<Vec<_>>(),
+            power_effects(&manifest.objects, &Tunables::default())
+                .iter()
+                .map(|effect| effect.label())
+                .collect::<Vec<_>>(),
             vec!["health", "an extra life", "invisibility", "the predator's armor", "inverted controls"],
-            "no SMIGLO prop on this level, so no flight"
+            "no SMIGLO prop on this level, so no flight, and this level writes no \
+             word about refusing anything either"
         );
 
         let mut lives = START_LIVES;
@@ -715,6 +819,46 @@ mod tests {
              he asks for and the ladders and ropes of the level itself"
         );
     }
+    /// A SKY LEVEL ASKS ITS BOXES FOR WHAT THE PLAYER CAN SEE (the user,
+    /// 2026-12-10: "in suprise question mark boxes shouldnt be
+    /// invisibility and reverse key direction in that level"). Read both
+    /// ways: the cut is the level's word, not this engine's rule — a level
+    /// that writes no such word, which is every other level in the game,
+    /// keeps the book's list — and what a cut level's boxes then hand
+    /// over is asked of that level's own cooked roster and its own
+    /// properties, the same two things the frame loop asks.
+    #[test]
+    fn a_level_that_asks_for_what_is_seen_keeps_the_rest_of_the_book_for_everyone_else() {
+        assert_eq!(
+            Effect::pool(false, true).iter().map(|effect| effect.label()).collect::<Vec<_>>(),
+            vec!["health", "an extra life", "the predator's armor"],
+            "the effects whose working the player can see: the bar moves, the life \
+             digits move, the armor is drawn on him and ends animals at his touch"
+        );
+        for effect in [Effect::Invisibility, Effect::InvertedControls] {
+            assert!(
+                !effect.shows_itself(),
+                "{} is felt and not seen — invisibility takes his own picture away, and \
+                 turned controls change nothing on screen, which is why no anchor here has ever \
+                 been able to say how the original showed them",
+                effect.label()
+            );
+        }
+        let mut sky = Tunables::default();
+        apply(&mut sky, "box_effects_are_visible", PropValue::I(1)).expect("the name is on the table");
+        assert_eq!(
+            power_effects(&sky_boxes().objects, &sky).iter().map(|effect| effect.label()).collect::<Vec<_>>(),
+            vec!["health", "an extra life", "the predator's armor"],
+            "at that level's boxes, with that level's properties, the two are gone"
+        );
+        assert_eq!(
+            power_effects(&sky_boxes().objects, &Tunables::default()).len(),
+            5,
+            "and at the code's own number the same boxes draw the whole list: the refusal is \
+             the level's section's, cited in config/levels.ron, not a rule for the rest"
+        );
+    }
+
     /// What a question-mark box holds is authored ON THE BOX: the four
     /// words the class's own property reader reads (`PowerUp`). ZARIA.01
     /// writes them under each of its two placements, in the same roster
@@ -762,28 +906,87 @@ mod tests {
     /// The cooked data is only half of it: nothing in the shipped levels
     /// says what those letters ARE, so what a box may hand over stays
     /// the instruction book's list (`powerups`), read off what the
-    /// level's roster supports and not off the letters.
+    /// level's roster supports — and, where the level has written a word
+    /// about it, off that word — and never off the letters.
     #[test]
     fn the_authored_letters_are_carried_and_not_yet_believed() {
         let manifest = zaria();
-        let letters: Vec<&str> = level_surprises(&manifest.objects, false)
-            .iter()
-            .map(|placed_box| {
-                manifest.objects[placed_box.src_index]
-                    .power
-                    .as_ref()
-                    .expect("the level wrote its boxes")
-                    .effects
-                    .as_str()
-            })
-            .collect();
-        assert_eq!(letters, vec!["CCA", "CAFG"], "what each box may pick, as the level wrote it");
+        let letters: Vec<String> = box_letters(&manifest);
         assert_eq!(
-            power_effects(&manifest.objects),
-            Effect::pool(false),
+            letters.iter().map(String::as_str).collect::<Vec<_>>(),
+            vec!["CCA", "CAFG"],
+            "what each box may pick, as the level wrote it"
+        );
+        assert_eq!(
+            power_effects(&manifest.objects, &Tunables::default()),
+            Effect::pool(false, false),
             "and the pool a box here draws from is the book's list, which is \
              what this level's roster supports — those six letters are carried \
              and not interpreted"
+        );
+        // The sky level wrote its letters too, and wrote a word about
+        // what it refuses. Both are carried; only the word answers.
+        let sky = sky_boxes();
+        assert_eq!(
+            box_letters(&sky).iter().map(String::as_str).collect::<Vec<_>>(),
+            vec!["ACC", "CEF", "AAC", "ACFG", "CGG"],
+            "RAN.01's five boxes, as its own roster wrote them"
+        );
+        let mut refused = Tunables::default();
+        apply(&mut refused, "box_effects_are_visible", PropValue::I(1)).expect("the name is on the table");
+        assert_eq!(
+            power_effects(&sky.objects, &refused).len(),
+            3,
+            "and what its boxes hand over comes from its word, not from those letters — \
+             which stay unread, exactly as the paragraph above says"
+        );
+    }
+
+    /// THE CENSUS OF THE LETTERS, AS A PIN (measured 2026-12-10, over
+    /// every bundle this repository carries — 50 boxes in twelve levels).
+    /// It is the shape the sky level's word cuts along, stated where a
+    /// reader can check it: A and C stand in 43 of the 50 boxes, and a
+    /// box that carries one of the other four letters carries one of
+    /// those two as well — KADMAR.07's single `H` box is the only
+    /// exception in the game. What the letters ARE is still unread, so
+    /// this is not a reading — it is the record's shape, and the word
+    /// that refused invisibility and turned controls at RAN.01 is the
+    /// player's. If a re-cook ever moves a letter, this names it.
+    #[test]
+    fn the_letters_the_boxes_carry_split_into_two_common_and_four_rare() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked");
+        let mut counts: std::collections::BTreeMap<char, usize> = std::collections::BTreeMap::new();
+        let mut boxes = 0;
+        let mut a_rare_without_a_common: Vec<String> = Vec::new();
+        for entry in std::fs::read_dir(&root).expect("the cooked tree is carried here") {
+            let dir = entry.expect("a bundle directory").path();
+            let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
+            let manifest: Manifest = ron::from_str(&text).expect("manifest.ron parses");
+            let level = dir.file_name().expect("a bundle name").to_string_lossy().into_owned();
+            for letters in box_letters(&manifest) {
+                boxes += 1;
+                let rare = letters.chars().any(|letter| !matches!(letter, 'A' | 'C'));
+                let common = letters.contains('A') || letters.contains('C');
+                if rare && !common {
+                    a_rare_without_a_common.push(format!("{level} {letters}"));
+                }
+                for letter in letters.chars() {
+                    *counts.entry(letter).or_insert(0) += 1;
+                }
+            }
+        }
+        assert_eq!(
+            counts.into_iter().collect::<Vec<_>>(),
+            [('A', 54), ('C', 51), ('E', 9), ('F', 14), ('G', 14), ('H', 1)],
+            "six letters over {boxes} boxes — and six is what the game's instruction book lists, \
+             which is why six counts is not a reading"
+        );
+        assert_eq!(
+            a_rare_without_a_common,
+            ["kadmar-07 H"],
+            "the four rare letters never travel without at least one of the two common ones, \
+             except that one box: the shape is what the sky level's word cuts along, and the \
+             H that breaks it is the game's one flight box, in the chapter the book says gives flight"
         );
     }
 }

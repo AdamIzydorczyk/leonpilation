@@ -1440,7 +1440,9 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
 }
 
 /// /// The question-mark boxes: their charges, the authored pop, and the
-/// /// effect drawn from what this level can honour.
+/// /// effect drawn from what this level can honour — its roster for the
+/// /// prop, its own properties for which of the lion's own changes it
+/// /// asks for.
 fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
     let props = state.props;
     let level = state.level;
@@ -1496,7 +1498,13 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
         if let Some(sample) = objects[surprise.src_index].sound {
             sound.play_index(sample);
         }
-        let pool = power_effects(objects);
+        // WHICH effects this box may hand over is asked of THIS level:
+        // its roster for the prop, and its own section of
+        // `config/levels.ron` for the word about what the player can see
+        // (`powerups::BOX_EFFECTS_ARE_VISIBLE` — RAN.01's boxes, and no
+        // others, hand over none of the two the player cannot see
+        // working).
+        let pool = power_effects(objects, props);
         let given = draw.give(&pool, |effect| grant(effect, lion, powers, lives, props));
         match given {
             Some(effect) => {

@@ -216,15 +216,15 @@ log_routes=(
     # plate carries this ride and the lion's feet stand on that plate —
     # then his own record raises him, and this route ends with that stage
     # running (see below).
-    # anchor's arithmetic: the balloon ends 59 of the flock on this route
-    # and 45 of those meetings are paid — all 45 at the members' authored
+    # anchor's arithmetic: the balloon ends 54 of the flock on this route
+    # and 42 of those meetings are paid — all 42 at the members' authored
     # 20: these are the two records the level itself drew on this strip,
     # and since the word of 2026-12-10 at the flock's membership no
     # eastern model — the orzel or any other — carries into this sky
     # (the twentieth word's share still stands for members the records
-    # leave unstated) — 900 of this level's 2 400-point shell, and the
-    # volcano band's five burns below bring it to 1 065: the shell stands
-    # at 1 335
+    # leave unstated) — 840 of this level's 2 400-point shell, and the
+    # volcano band's five burns below bring it to 165: the shell stands
+    # at 1 395
     # where the ride is held at the level's own ground, and nothing past
     # that line falls on the shell. The
     # two counts
@@ -271,7 +271,13 @@ log_routes=(
     # which reads `ptaki.des`'s own blocks for who answers which sky — the
     # west strip now runs only its two western records, and no orzel of any
     # sky crosses into it (59/45: 45 west at their authored 20, the eastern
-    # models gone from this route entirely). That is the shape the
+    # models gone from this route entirely). It moved again at the two words
+    # of 2026-12-10 that changed what this route flies through — the ride
+    # floored at the level's own ground and a held vertical key at 270 px/s
+    # (the line shifts a pixel or two at the ridges), and the sky's own word
+    # about its boxes (below): 54/42 now, 42 west members at their authored
+    # 20, and TWELVE of the stream ended by the lion's ARMOR instead of his
+    # balloon — an armor draw costs the shell nothing. That is the shape the
     # word asked for, and it is read at the pictures, not at this route's
     # shell: over this route's own frames, a frame carrying the flock with NO
     # line the balloon could stand at went from 21 of 225 to 2 of 235, and
@@ -386,12 +392,26 @@ log_routes=(
     # the question-mark boxes are the level's own five and the harness pins
     # their draw with `--seed 0`; each one is OPENED ONCE — the sixteenth
     # word's "question marks/suprise boxes should disappeard after collect"
-    # is `SurpriseBox::spend`, and the anchor keeps the three it meets
+    # is `SurpriseBox::spend`, and the anchor keeps the two it meets
     # saying `the question-mark box at (x,y) is spent and goes` — and each of them opens ONCE on this
     # route, one reward per crossing, the eleventh word's "suprise boxes
     # seems give rewards twice" (docs/gameplay-mechanics.md §Boxes and
     # powers, "THE PICK ANSWERS THE CROSSING, NOT THE TIME SPENT INSIDE
-    # IT"). The script is ~170 s of keys, and the cap is 21 000 PHYSICS steps
+    # IT"). WHAT THE TWO HAND OVER is the sky's own word now, not the
+    # whole book: this level's section of `config/levels.ron` asks its
+    # boxes for the effects the player can SEE working, so `--seed 0` draws
+    # the predator's armor at both — the anchor used to draw inverted
+    # controls at both, which is exactly the effect this level refuses
+    # (the user, 2026-12-10: "in suprise question mark boxes shouldnt be
+    # invisibility and reverse key direction in that level"). An armor draw
+    # ends the animals at his touch instead of paying their blows, and that
+    # is the whole of the count change above: twelve of the flock come down
+    # at his touch, the shell keeps their 20s, and the last of the band's
+    # five burns stands at 1 395 where it stood at 1 335. The level's five
+    # boxes still carry their authored `effects=` letters — `ACC`, `CEF`,
+    # `AAC`, `ACFG`, `CGG` — and those letters are still not what answers:
+    # see docs/gameplay-mechanics.md §Boxes and powers, and the two
+    # `powerups::tests` pins there. The script is ~170 s of keys, and the cap is 21 000 PHYSICS steps
     # = 175 s of the fixed 120 Hz clock (`--steps` counts physics steps, not
     # frames — `harness::sim_target` ends the run there whatever the script
     # asks; the last 5 s of that window is this route's last act, the stage

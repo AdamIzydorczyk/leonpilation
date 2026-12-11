@@ -54,7 +54,7 @@ crates/ll_format/tests/is.rs	116	12	2
 crates/ll_format/tests/zaria.rs	519	45	8
 crates/ll_game/src/answers.rs	808	61	18
 crates/ll_game/src/assets.rs	314	50	8
-crates/ll_game/src/combat.rs	2392	81	21
+crates/ll_game/src/combat.rs	2400	81	21
 crates/ll_game/src/combat/tests.rs	3464	175	11
 crates/ll_game/src/config.rs	757	29	7
 crates/ll_game/src/creatures/fight.rs	1089	47	11
@@ -90,7 +90,7 @@ crates/ll_game/src/menu.rs	120	0	0
 crates/ll_game/src/plant_art.rs	284	44	15
 crates/ll_game/src/plant_throw.rs	379	45	18
 crates/ll_game/src/playback.rs	969	38	9
-crates/ll_game/src/powerups.rs	789	61	6
+crates/ll_game/src/powerups.rs	992	65	8
 crates/ll_game/src/present.rs	3674	152	41
 crates/ll_game/src/rope_art.rs	256	46	14
 crates/ll_game/src/rows.rs	301	11	5
@@ -99,7 +99,7 @@ crates/ll_game/src/sound.rs	2227	52	14
 crates/ll_game/src/state.rs	446	17	7
 crates/ll_game/src/terrain.rs	679	31	13
 crates/ll_game/src/thrown.rs	1382	144	36
-crates/ll_game/src/tunables.rs	1227	113	105
+crates/ll_game/src/tunables.rs	1255	114	107
 crates/ll_game/src/view.rs	289	36	18
 crates/ll_game/src/world/every_level.rs	65	12	2
 crates/ll_game/src/world/level_records.rs	1228	88	11
