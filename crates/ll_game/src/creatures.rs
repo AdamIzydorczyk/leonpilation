@@ -1362,7 +1362,14 @@ impl Creature {
             top_off: (rest_frame.1 - 4).max(8) as f32,
             hp: object.energy.unwrap_or(20) as f32,
             authored_hp: object.energy.unwrap_or(20) as f32,
-            damage: object.damage.unwrap_or(0) as f32,
+            // What this body's `damage=` COSTS is the record's number at
+            // the level's scale — the same ask the volcano class makes of
+            // its own record (`combat::answer_the_volcanoes`), because it
+            // is one law for every body the level places, and what the
+            // records wrote stays in the bundle unchanged. The law and the
+            // one level that asks a scale other than 1.0:
+            // `combat::DAMAGE_PRICE_SCALE`.
+            damage: props.price_of(object.damage.unwrap_or(0) as f32),
             painted_scenery: false,
             phase: Phase::Alive,
             phase_seconds: 0.0,
@@ -1617,9 +1624,12 @@ impl Creature {
     }
 
     /// What its own attack would take off the lion: the authored
-    /// `damage=`, verbatim. Zero for a creature the level gave none,
-    /// which is the same as not attacking at all — and zero for one the
-    /// level painted on a drifting plane, which is scenery
+    /// `damage=` at the level's price scale (`Tunables::price_of`, armed
+    /// at `Creature::from_placed` — the record's own number wherever the
+    /// level has not asked a scale, which is every level but one). Zero
+    /// for a creature the level gave none, which is the same as not
+    /// attacking at all — and zero for one the level painted on a
+    /// drifting plane, which is scenery
     /// ([`Creature::sit_in_the_picture`]).
     pub fn attack_damage(&self) -> f32 {
         if self.painted_scenery { 0.0 } else { self.damage }

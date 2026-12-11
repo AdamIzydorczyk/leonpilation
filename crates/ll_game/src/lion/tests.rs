@@ -1735,29 +1735,31 @@ fn the_ride_is_ceiled_by_the_sky_edge_when_the_levels_roof_sits_below_it() {
 }
 
 /// The hit surface of the ride is the whole balloon with the lion under
-/// it, and what a blow spends is the balloon's shell — his own energy
-/// keeps what it had (the user, 2026-12-07). The window is unchanged:
-/// the same grace floor, one law, the balloon's ledger this time.
+/// it, and the price of a blow on it is the one health: the same energy
+/// `hit_from` spends, at the flock's authored 20 (the user, 2026-12-07,
+/// for the hit surface; 2026-12-11 for the ledger — "balloon shell and
+/// lion shouldnt have separated hp"). The window is unchanged: the same
+/// grace floor, one law, one number.
 #[test]
-fn a_blow_on_the_ride_spends_the_shell_not_the_lion() {
+fn a_blow_on_the_ride_spends_the_one_health_like_a_blow_on_foot() {
     let kit = ran_chain_running();
     let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
     let mut lion = Lion::new(40.0, 200.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
     let energy = lion.energy();
-    assert!((lion.shell_energy() - lion.props.balloon_shell_energy).abs() < 0.01, "the shell starts full");
+    assert!((lion.energy() - lion.props.energy_at_start).abs() < 0.01, "the run starts at its full");
     for graze in 1..=5 {
-        assert!(lion.shell_blow(lion.centre + 30.0, 20.0, 24), "graze {graze} lands");
-        assert!(!lion.shell_blow(lion.centre + 30.0, 20.0, 24), "the grace window takes the next");
+        assert!(lion.hit_in_the_air(lion.centre + 30.0, 20.0, 24), "graze {graze} lands");
+        assert!(!lion.hit_in_the_air(lion.centre + 30.0, 20.0, 24), "the grace window takes the next");
         for _ in 0..100 {
             lion.step(&StepInput::default(), &ground, 29100.0);
         }
     }
-    assert_eq!(lion.energy(), energy, "he took nothing — the balloon did");
-    assert!(lion.shell_spent(), "five authored 20s spent the authored 100");
+    assert_eq!(lion.energy(), energy - 100.0, "five of the flock's authored 20s came out of his own number");
+    assert!(lion.out_of_energy(), "five authored 20s spent the authored 100");
     // And the drive does not stop at a graze: the ride carries him
     // through the hit (no hit pose interrupts the ride — `step_ride`).
-    assert!(lion.riding(), "an empty shell is answered by the life law, not by a fall");
+    assert!(lion.riding(), "a run spent out is answered by the life law, not by a fall");
 }
 
 /// THE BALLOON TAKES ITS HORIZONTAL KEYS, AND THE LEVEL KEEPS THE PACE
@@ -2698,27 +2700,31 @@ fn the_arena_holds_his_walk_to_the_two_ends_of_its_own_plate() {
     assert!(lion.centre > 14_950.0 - BODY_HALF + 50.0, "no arena, no limit: {}", lion.centre);
 }
 
-/// A BLOW THE SHELL PAYS IS BLINKED LIKE ANY OTHER BLOW (the user,
+/// A BLOW A RIDE PAYS IS BLINKED LIKE ANY OTHER BLOW (the user,
 /// 2026-12-08, flying RAN.01: "lion in baloon blinking for some reason in
 /// intervals i should only when get demage" and, one word later,
 /// "blinking on hit not works"). The first sentence complained about a
 /// blow he could not see AS a blow; what was written then took the blink
-/// off every shell blow, and that is the second. One law answers both, and
-/// it is the order `shell_blow` already keeps for the window and the
+/// off every blow a ride paid, and that is the second. One law answers
+/// both, and it is the order `hit_in_the_air` keeps for the window and the
 /// sound: a meet the window keeps off pays nothing and writes nothing at
 /// all, and a meet that pays writes the blink for the window it armed —
-/// the same length, the same phase, as a blow he pays with his own energy
-/// (§the one window, 2026-11-30). The picture it hides is the whole ride,
-/// because `present::lion_sheet` draws the balloon and the lion in it as
-/// one frame; that IS the body his body is in.
+/// the same length, the same phase, as a blow he pays standing on his own
+/// feet (§the one window, 2026-11-30), and out of the same number
+/// (`Lion::pay_a_blow`). The picture it hides is the whole ride, because
+/// `present::lion_sheet` draws the balloon and the lion in it as one
+/// frame; that IS the body his body is in.
 #[test]
 fn a_blow_the_balloon_pays_is_blinked_like_any_other_blow() {
     let kit = ran_chain_running();
     let mut lion = Lion::new(2_000.0, 200.0, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
-    assert!(lion.shell_blow(lion.centre + 30.0, 33.0, 24), "the volcano's authored 33 lands on the balloon");
-    assert!(lion.shell_energy() < lion.props.balloon_shell_energy, "the shell paid it");
-    assert_eq!(lion.energy(), lion.props.energy_at_start, "his own energy paid nothing");
+    assert!(lion.hit_in_the_air(lion.centre + 30.0, 33.0, 24), "the volcano's authored 33 lands on the balloon");
+    assert!(lion.energy() < lion.props.energy_at_start, "the one health paid it");
+    assert!(
+        (lion.energy() - (lion.props.energy_at_start - 33.0)).abs() < 0.01,
+        "at the record's own price, not a scaled one"
+    );
     assert!(lion.blinking(), "…and the blow he paid is shown");
 
     // A body that takes nothing is not a blow at all: the window is not
@@ -2727,9 +2733,9 @@ fn a_blow_the_balloon_pays_is_blinked_like_any_other_blow() {
     // first sentence: no line in the log, no blink on the screen.
     let mut again = Lion::new(2_000.0, 200.0, Tunables::default());
     again.open_ride_in_air(&kit, None, &[]);
-    assert!(!again.shell_blow(again.centre + 30.0, 0.0, 24), "nothing to pay is not a blow");
+    assert!(!again.hit_in_the_air(again.centre + 30.0, 0.0, 24), "nothing to pay is not a blow");
     assert!(!again.blinking(), "and a meet that paid nothing is not blinked");
-    assert!(again.shell_blow(again.centre + 30.0, 33.0, 24), "…and the window was not spent on it");
+    assert!(again.hit_in_the_air(again.centre + 30.0, 33.0, 24), "…and the window was not spent on it");
     assert!(again.blinking(), "this one is");
 
     // The blink and the immunity are one length, on the ride as on foot:
@@ -2737,7 +2743,7 @@ fn a_blow_the_balloon_pays_is_blinked_like_any_other_blow() {
     // player seeing that window run.
     let mut same = Lion::new(2_000.0, 200.0, Tunables::default());
     same.open_ride_in_air(&kit, None, &[]);
-    assert!(same.shell_blow(same.centre + 30.0, 20.0, 24), "a bird's authored 20 lands");
+    assert!(same.hit_in_the_air(same.centre + 30.0, 20.0, 24), "a bird's authored 20 lands");
     let flat = Terrain::from_polylines(&[vec![pt(0, 400), pt(4_000, 400)]], 500.0);
     let mut ticks = 0;
     while same.blinking() {
@@ -2759,13 +2765,18 @@ fn a_blow_the_balloon_pays_is_blinked_like_any_other_blow() {
 
 /// THE BELT IS SHOWN THE HEALTH THE RUN IS ACTUALLY LOSING (the user,
 /// 2026-12-07, flying RAN.01: "taking damage seems not works or hud lion
-/// head to show health not works"). Measured on that level: the head
-/// read his own energy, and a ride never spends his energy — the run was
-/// losing its balloon and the meter never moved. `Lion::health_at_stake`
-/// is the one place that decides which of the two the interface is
-/// given, and it is asked as a PAIR with its own full, because the meter
-/// is a share of a full and the two fulls are separate tunables a
-/// scenario may move apart.
+/// head to show health not works" — measured then, the head read his own
+/// energy while the run was spending a balloon's, and never moved). What
+/// closed that gap is not a second reading: since the word of 2026-12-11
+/// ("balloon shell and lion shouldnt have separated hp") there is one
+/// health, so the belt and the run cannot disagree, in the sky or on the
+/// ground. `Lion::health_at_stake` is still the one place the interface
+/// is given its numbers, and it is still a PAIR with its full, because
+/// the meter is a share of a full and the full is a tunable a scenario
+/// may move (`--energy`). What the pair used to choose between — the
+/// shell's 1 357 at this level, nine steps of 11.1% on a ten-frame head,
+/// one bird's 20 at 1.47% of it — is cited at `config/levels.ron` and
+/// docs/JOURNAL.md, not kept.
 #[test]
 fn the_meter_is_shown_the_health_the_run_is_actually_losing() {
     let kit = ran_chain_running();
@@ -2779,22 +2790,22 @@ fn the_meter_is_shown_the_health_the_run_is_actually_losing() {
     lion.open_ride_in_air(&kit, None, &[]);
     assert_eq!(
         lion.health_at_stake(),
-        (props.balloon_shell_energy, props.balloon_shell_energy),
-        "on a ride it is the shell, against the shell's own full"
+        (props.energy_at_start, props.energy_at_start),
+        "on a ride it is the same number, against the same full — there is no other"
     );
-    assert!(lion.shell_blow(lion.centre + 30.0, 33.0, 24), "a volcano class's authored 33 lands on the balloon");
+    assert!(lion.hit_in_the_air(lion.centre + 30.0, 33.0, 24), "a volcano class's authored 33 lands on the balloon");
     let (shown, full) = lion.health_at_stake();
     assert!(
-        (shown - (props.balloon_shell_energy - 33.0)).abs() < 0.01,
+        (shown - (props.energy_at_start - 33.0)).abs() < 0.01,
         "and the number the belt is given moved with the blow: {shown}"
     );
-    assert_eq!(full, props.balloon_shell_energy, "…measured against its own full, never his");
+    assert_eq!(full, props.energy_at_start, "…measured against its own full, and it is one full");
 }
 
-/// A spent shell is a spent life, and the level's driven ride RE-OPENS
-/// at the spot he marked when the deflation's rows run out (the user,
-/// 2026-12-07; what the recordings show of this level — §Q2). The body
-/// half: `respawn` keeps the ride's records for exactly that; the
+/// A run spent out in the sky is a spent life, and the level's driven ride
+/// RE-OPENS at the spot he marked when the deflation's rows run out (the
+/// user, 2026-12-07; what the recordings show of this level — §Q2). The
+/// body half: `respawn` keeps the ride's records for exactly that; the
 /// `combat`/`lose_a_life` half runs the same path at the game level.
 #[test]
 fn the_driven_ride_reopens_at_the_spot_he_marked() {
@@ -2805,8 +2816,8 @@ fn the_driven_ride_reopens_at_the_spot_he_marked() {
     for _ in 0..60 {
         lion.step(&StepInput::default(), &ground, 29100.0);
     }
-    assert!(lion.shell_blow(lion.centre + 30.0, 100.0, 24), "one cloud's authored 100 empties it");
-    assert!(lion.shell_spent());
+    assert!(lion.hit_in_the_air(lion.centre + 30.0, 100.0, 24), "one cloud's authored 100 empties it");
+    assert!(lion.out_of_energy());
     lion.respawn(40.0, 200.0);
     lion.restore_energy();
     assert!(!lion.riding(), "the deflation runs on the ground first");
@@ -2816,9 +2827,9 @@ fn the_driven_ride_reopens_at_the_spot_he_marked() {
     }
     assert!(lion.riding() && matches!(lion.action(), Action::BalloonFly), "the sky takes him again");
     assert!(
-        (lion.shell_energy() - lion.props.balloon_shell_energy).abs() < 0.01,
-        "the next life starts with a full shell: {}",
-        lion.shell_energy()
+        (lion.energy() - lion.props.energy_at_start).abs() < 0.01,
+        "and the next life starts at its full: {}",
+        lion.energy()
     );
     for _ in 0..120 {
         lion.step(&StepInput::default(), &ground, 29100.0);
@@ -2843,7 +2854,7 @@ fn a_cut_skipped_with_a_key_still_ends_in_the_sky() {
     for _ in 0..60 {
         lion.step(&StepInput::default(), &ground, 29100.0);
     }
-    assert!(lion.shell_blow(lion.centre + 30.0, 100.0, 24), "the shell is spent");
+    assert!(lion.hit_in_the_air(lion.centre + 30.0, 100.0, 24), "the run is spent");
     lion.respawn(40.0, 200.0);
     lion.restore_energy();
     assert!(!lion.riding(), "the cut runs on the ground first");
@@ -2857,9 +2868,9 @@ fn a_cut_skipped_with_a_key_still_ends_in_the_sky() {
         "the key is the record's own way out of the cut, not a way out of the sky"
     );
     assert!(
-        (lion.shell_energy() - lion.props.balloon_shell_energy).abs() < 0.01,
-        "and the next life starts with a full shell: {}",
-        lion.shell_energy()
+        (lion.energy() - lion.props.energy_at_start).abs() < 0.01,
+        "and the next life starts at its full: {}",
+        lion.energy()
     );
 }
 
@@ -2876,7 +2887,7 @@ fn a_life_with_no_rows_to_deflate_gives_the_sky_back_at_once() {
     for _ in 0..60 {
         lion.step(&StepInput::default(), &ground, 29100.0);
     }
-    assert!(lion.shell_blow(lion.centre + 30.0, 100.0, 24), "the shell is spent");
+    assert!(lion.hit_in_the_air(lion.centre + 30.0, 100.0, 24), "the run is spent");
     lion.respawn(40.0, 200.0);
     lion.restore_energy();
     lion.start_deflating(0);

@@ -1588,6 +1588,20 @@ fn ask_this_class_of_ground(
     volcanoes: &mut [crate::level_build::Volcano],
     lava: &mut [crate::level_build::Volcano],
 ) {
+    ask_this_class_of_ground_at(level, &Tunables::default(), lion, volcanoes, lava);
+}
+
+/// The same ask at a level's OWN properties, which is what a run makes of
+/// it: the properties a level resolves at its load are what the class's
+/// authored `damage=` is priced at (`combat::DAMAGE_PRICE_SCALE`).
+#[allow(clippy::too_many_arguments)]
+fn ask_this_class_of_ground_at(
+    level: &LevelAssets,
+    props: &Tunables,
+    lion: &mut Lion,
+    volcanoes: &mut [crate::level_build::Volcano],
+    lava: &mut [crate::level_build::Volcano],
+) {
     let mut creatures: Vec<Creature> = Vec::new();
     let mut balloons = Vec::new();
     let mut surprises = Vec::new();
@@ -1613,7 +1627,7 @@ fn ask_this_class_of_ground(
     let mut the_storm = crate::level_build::Storm::new(Some(0));
     let mut the_call_draw = crate::creatures::CallDraw::new(Some(0));
     let mut state = FightState {
-        props: &Tunables::default(),
+        props,
         creatures: &mut creatures,
         volcanoes,
         lava,
@@ -1876,7 +1890,7 @@ fn the_painted_first_layer_blocks_a_ride_and_never_carries_it() {
 /// a run of the level meets it erupting. Asked on a row of the cone, the
 /// balloon on the level's own line (foot 252) is held out at its face, as a
 /// face of the level's ground, for nothing. Asked on a row of the column,
-/// the ride is not moved at all and its shell pays the class's authored 33
+/// the ride is not moved at all and the one health pays the class's authored 33
 /// — once, because that eruption's price is spent; and the next eruption
 /// asks its own, because the chain's own clock, not a timer of this
 /// engine's, is the interval. Every number here is the bundle's: the states,
@@ -1950,7 +1964,7 @@ fn the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt() {
     let mut asked = only_this_class(&level, &[vent]);
     pose_it_at(&mut asked.solid[0], &manifest.objects[vent], vent_state, rest_frame);
     let mut lion = on_the_levels_line(cone.0 + 5.0);
-    let (entered, shell) = (lion.centre, lion.shell_energy());
+    let (entered, before) = (lion.centre, lion.energy());
     ask_this_class_of_ground(&level, &mut lion, &mut asked.solid, &mut asked.burning);
     assert!(!boxes_hit(his_box(&lion), cone), "the quiet cone holds the balloon out of its picture");
     assert!(
@@ -1959,7 +1973,7 @@ fn the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt() {
         lion.centre
     );
     assert_eq!(lion.speed_across, 0.0, "a face of the level's ground is not a body that gives way");
-    assert_eq!(lion.shell_energy(), shell, "and standing against the rock costs nothing");
+    assert_eq!(lion.energy(), before, "and standing against the rock costs nothing");
 
     // ERUPTING — the same placement on a row of its column state: the ride
     // keeps its line and pays what the class states. This is the block the
@@ -1970,11 +1984,11 @@ fn the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt() {
     let mut asked = only_this_class(&level, &[vent]);
     pose_it_at(&mut asked.solid[0], &manifest.objects[vent], 0, opening);
     let mut lion = on_the_levels_line(column.0 + 5.0);
-    let (entered, shell) = (lion.centre, lion.shell_energy());
+    let (entered, before) = (lion.centre, lion.energy());
     ask_this_class_of_ground(&level, &mut lion, &mut asked.solid, &mut asked.burning);
     assert_eq!(lion.centre, entered, "the column is no wall: the ride keeps its line");
     assert_eq!(lion.speed_across, 90.0, "and its drive into it is not taken away");
-    assert_eq!(lion.shell_energy(), shell - 33.0, "and the class's authored `damage=` is what the eruption costs");
+    assert_eq!(lion.energy(), before - 33.0, "and the class's authored `damage=` is what the eruption costs");
 
     // ONE ERUPTION, ONE PRICE. Asked again with the same placement still
     // on the same row of its column state — a different lion, so this
@@ -1983,10 +1997,10 @@ fn the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt() {
     let mut asked_again = asked;
     pose_it_at(&mut asked_again.solid[0], &manifest.objects[vent], 0, opening);
     let mut another = on_the_levels_line(column.0 + 5.0);
-    let paid = another.shell_energy();
+    let paid = another.energy();
     ask_this_class_of_ground(&level, &mut another, &mut asked_again.solid, &mut asked_again.burning);
     assert_eq!(
-        (another.centre, another.shell_energy()),
+        (another.centre, another.energy()),
         (column.0 + 5.0, paid),
         "and one eruption is not paid twice, by anyone"
     );
@@ -1996,19 +2010,19 @@ fn the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt() {
     // state, not a timer — and the next eruption asks its own.
     pose_it_at(&mut asked_again.solid[0], &manifest.objects[vent], vent_state, rest_frame);
     let mut far = on_the_levels_line(column.0 - 3_000.0);
-    let stood = (far.centre, far.speed_across, far.shell_energy());
+    let stood = (far.centre, far.speed_across, far.energy());
     ask_this_class_of_ground(&level, &mut far, &mut asked_again.solid, &mut asked_again.burning);
     assert_eq!(
-        (far.centre, far.speed_across, far.shell_energy()),
+        (far.centre, far.speed_across, far.energy()),
         stood,
         "the ride standing 3 000 px from a quiet cone is asked nothing"
     );
     pose_it_at(&mut asked_again.solid[0], &manifest.objects[vent], 0, opening);
     let mut next = on_the_levels_line(column.0 + 5.0);
-    let before = next.shell_energy();
+    let before = next.energy();
     ask_this_class_of_ground(&level, &mut next, &mut asked_again.solid, &mut asked_again.burning);
     assert_eq!(
-        next.shell_energy(),
+        next.energy(),
         before - 33.0,
         "the next eruption asks its own price: the record's chain is the interval"
     );
@@ -2022,13 +2036,13 @@ fn the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt() {
     let stream = shows(channel, 0, the_frame_it_opens_on(&level, channel));
     assert!(stream.1 > 252.0, "the channel this one opens on stands below the balloon line");
     let mut high = on_the_levels_line((stream.0 + stream.2) * 0.5);
-    let stood = (high.centre, high.speed_across, high.shell_energy());
+    let stood = (high.centre, high.speed_across, high.energy());
     let mut whole = crate::level_build::the_volcanoes(manifest);
     ask_this_class_of_ground(&level, &mut high, &mut whole.solid, &mut whole.burning);
     assert_eq!(
-        (high.centre, high.speed_across, high.shell_energy()),
+        (high.centre, high.speed_across, high.energy()),
         stood,
-        "nothing below his foot line is in his way or on his shell: the ride flies over the whole field"
+        "nothing below his foot line is in his way or on his body: the ride flies over the whole field"
     );
 
     // And the rest of the class is not a body at all: every `dym` smoke and
@@ -2072,7 +2086,7 @@ fn the_levels_volcanoes_are_faces_while_quiet_and_lava_while_they_erupt() {
 /// window the order asks for, and it is the chain's own clock rather than
 /// any timer of this engine's. Put inside the column on a row of the column
 /// state, the same ride is still not moved — colourful lava is no wall at
-/// any row of its chain — and its shell pays the class's authored 33, once.
+/// any row of its chain — and the one health pays the class's authored 33, once.
 #[test]
 fn the_levels_lava_is_no_wall_at_any_row_and_its_eruption_is_paid_once() {
     let level = records_only("ran-01");
@@ -2107,7 +2121,7 @@ fn the_levels_lava_is_no_wall_at_any_row_and_its_eruption_is_paid_once() {
     };
 
     // AT ITS VENT — a channel of lava on the ground, drawn at its vent
-    // size, asks nobody anything: not the ride's line and not its shell.
+    // size, asks nobody anything: not the ride's line and not his health.
     let (vent_state, rest_frame) = the_picture_at_the_end_of_its_range(&level, &asked.burning[0], false);
     let stream =
         placed_picture_box(manifest, &manifest.objects[channel], vent_state, rest_frame).expect("the sheet carries it");
@@ -2115,10 +2129,10 @@ fn the_levels_lava_is_no_wall_at_any_row_and_its_eruption_is_paid_once() {
     let mut asked = only_this_class(&level, &[channel]);
     pose_it_at(&mut asked.burning[0], &manifest.objects[channel], vent_state, rest_frame);
     let mut lion = in_the_picture(stream);
-    let met = (lion.centre, lion.speed_across, lion.shell_energy());
+    let met = (lion.centre, lion.speed_across, lion.energy());
     ask_this_class_of_ground(&level, &mut lion, &mut asked.solid, &mut asked.burning);
     assert_eq!(
-        (lion.centre, lion.speed_across, lion.shell_energy()),
+        (lion.centre, lion.speed_across, lion.energy()),
         met,
         "the lava at its vent is neither a wall nor a price: that is the window to move through"
     );
@@ -2132,23 +2146,150 @@ fn the_levels_lava_is_no_wall_at_any_row_and_its_eruption_is_paid_once() {
     let mut asked = only_this_class(&level, &[channel]);
     pose_it_at(&mut asked.burning[0], &manifest.objects[channel], tall_state, tall_frame);
     let mut lion = in_the_picture(column);
-    let (entered, shell) = (lion.centre, lion.shell_energy());
+    let (entered, before) = (lion.centre, lion.energy());
     ask_this_class_of_ground(&level, &mut lion, &mut asked.solid, &mut asked.burning);
     assert_eq!(
         (lion.centre, lion.speed_across),
         (entered, 90.0),
         "the lava is no wall at any row of its chain: his line is his own"
     );
-    assert_eq!(lion.shell_energy(), shell - 33.0, "and the class's authored damage is what the eruption costs");
+    assert_eq!(lion.energy(), before - 33.0, "and the class's authored damage is what the eruption costs");
 
     // Once. The same eruption, asked again — with another ride put in the
     // same column, so this cannot be the first one's hit window answering —
     // is not a second price.
     let mut another = in_the_picture(column);
-    let paid = another.shell_energy();
+    let paid = another.energy();
     ask_this_class_of_ground(&level, &mut another, &mut asked.solid, &mut asked.burning);
-    assert_eq!(another.shell_energy(), paid, "one eruption is one blow, not one a tick or one a touch");
+    assert_eq!(another.energy(), paid, "one eruption is one blow, not one a tick or one a touch");
 }
+
+/// WHAT THIS LEVEL'S BODIES COST ITS RUN IS THIS LEVEL'S OWN WORD, AND
+/// EVERY OTHER LEVEL ASKS THE RECORD'S (the user, 2026-12-11, at this
+/// level's sky: "lion should have 100 HP, and demage should be adjusted to
+/// it"). The records keep their prices in the bundle — the two WEST
+/// `GPTAK_RA` members at `damage=20`, the three next at `damage=15`, the
+/// volcano columns and lava channels at `damage=33`, the 184 clouds at
+/// `damage=100` — and this level's section of `config/levels.ron` states
+/// what those ask of a run of 100. Measured at the records' own numbers
+/// this level cannot be crossed at all: 1 005 of authored damage on the
+/// accepted flight to its arena, 292 of answer between its opening and that
+/// arena, and a lost life re-opens the ride at the spot he marked — the
+/// first flock spends five lives at x≈1 744 (docs/JOURNAL.md, 2026-12-11).
+/// BOTH WAYS ARE ASKED HERE, AT THE SHIPPED RECORDS: armed at the code's
+/// own defaults the same placement asks the record's number, and armed at
+/// this level's own section it asks half of it, to the whole point —
+/// `damage=15` to 8 and `damage=33` to 16, the two numbers the word named,
+/// the tie going to the even whole because a half point asks nothing of a
+/// head that is ten frames (`Tunables::price_of`,
+/// `combat::DAMAGE_PRICE_SCALE`). THE CLOUDS ARE NOT MOVED BY ANY OF IT:
+/// they ride a drifting plane, they are scenery, and at this level's scale
+/// as at every other their ask is 0. The other half of the same section is
+/// asked too: a balloon of this level fills the bar, aboard or on foot,
+/// which is what its 11 `BAL` placements were hung along its sky line for.
+#[test]
+fn a_levels_own_section_prices_its_records_for_its_own_run() {
+    let level = records_only("ran-01");
+    let manifest = &level.manifest;
+    let code = Tunables::default();
+    // Resolved the way a run resolves it: the code's defaults, then this
+    // slug's shipped section, read from the repo root the way the property
+    // files are always read. Nothing below is a hand-typed scale.
+    let own = Tunables::the_level_asks("ran-01");
+    assert_eq!(code.damage_price_scale, DAMAGE_PRICE_SCALE, "and the code's own number leaves every record standing");
+    assert_eq!((own.price_of(15.0), own.price_of(33.0)), (8.0, 16.0), "…to the whole point, the tie to the even whole");
+
+    // THE RECORDS STAND, UNCHANGED, IN THE COOKED BUNDLE — the price is a
+    // reading asked at the load, never a rewrite of what the level wrote.
+    let authored = |want: i32| {
+        manifest.objects.iter().filter(|object| object.kind == "GPTAK_RA" && object.damage == Some(want)).count()
+    };
+    assert_eq!((authored(20), authored(15)), (2, 3), "two members at 20 and three at 15, as `ptaki.des` writes them");
+
+    // THE SAME PLACEMENT, ARMED BOTH WAYS.
+    let armed = |props: Tunables, want: i32| -> Creature {
+        let (index, bird) = manifest
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, object)| object.kind == "GPTAK_RA" && object.damage == Some(want))
+            .expect("this level writes both prices of its flock");
+        let run = bird.anims.iter().position(|anim| anim.state == "A_RUN").expect("and they fly");
+        let sheet =
+            manifest.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("their flight sheet is baked");
+        let rest = &sheet.frames[creatures::rest_frame(bird)];
+        Creature::from_placed(index, bird, (rest.width as i32, rest.height as i32), props, bird.bounds)
+            .expect("the member is an actor")
+    };
+    for (price, at_this_level) in [(20.0, 10.0), (15.0, 8.0)] {
+        assert_eq!(
+            armed(code, price as i32).attack_damage(),
+            price,
+            "at the code's own number a body asks exactly what its record priced it at"
+        );
+        assert_eq!(
+            armed(own, price as i32).attack_damage(),
+            at_this_level,
+            "and at this level's own section the same record asks half of it"
+        );
+    }
+
+    // THE VOLCANO CLASS, ASKED THE SAME TWO WAYS THROUGH ITS OWN ANSWER.
+    let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
+    let channel = manifest
+        .objects
+        .iter()
+        .position(|object| object.pos == PointI32 { left: 14459, top: 281 })
+        .expect("the level places its lava at the crown the ride is asked at");
+    let class = only_this_class(&level, &[channel]);
+    let (tall_state, tall_frame) = the_picture_at_the_end_of_its_range(&level, &class.burning[0], true);
+    let column = placed_picture_box(manifest, &manifest.objects[channel], tall_state, tall_frame)
+        .expect("its own states throw a column");
+    let what_one_eruption_takes = |props: Tunables| -> f32 {
+        let mut asked = only_this_class(&level, &[channel]);
+        pose_it_at(&mut asked.burning[0], &manifest.objects[channel], tall_state, tall_frame);
+        let mut lion = Lion::new((column.0 + column.2) * 0.5, column.3 - 7.0, props);
+        lion.open_ride_in_air(&kit, None, &[]);
+        lion.speed_across = 90.0;
+        assert!(
+            boxes_hit(lion_body(&level, &lion, None).expect("the ride's box"), column),
+            "the ride stands in the column it is asked about"
+        );
+        let before = lion.energy();
+        ask_this_class_of_ground_at(&level, &props, &mut lion, &mut asked.solid, &mut asked.burning);
+        before - lion.energy()
+    };
+    assert_eq!(what_one_eruption_takes(code), 33.0, "the class's authored 33, at the code's own number");
+    assert_eq!(what_one_eruption_takes(own), 16.0, "and half of it, to the even whole, at this level's");
+
+    // THE CLOUDS: 184 PLACEMENTS AUTHORED `damage=100`, AND NO ASK AT
+    // EITHER SCALE — scenery is scenery at any price.
+    let (cloud_index, cloud) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "ZWIERZ" && rides_a_plane(&manifest.layers, object).is_some())
+        .expect("RAN.01 places its cloud wall");
+    let run = cloud.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it drifts");
+    let sheet = manifest.sheets.iter().find(|s| s.name == cloud.anims[run].sheet).expect("the cloud sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(cloud)];
+    let mut painted = Creature::from_placed(cloud_index, cloud, (rest.width as i32, rest.height as i32), own, None)
+        .expect("the cloud is an actor");
+    painted.sit_in_the_picture();
+    assert_eq!(painted.attack_damage(), 0.0, "the level's read takes its ask away, at this level's scale as at any");
+
+    // AND THE OTHER HALF OF THE SAME SECTION: WHAT THE SKY ANSWERS BACK.
+    assert_eq!(
+        own.balloon_energy, own.energy_at_start,
+        "one of this level's balloons fills one whole run — the same amount on foot and aboard, `Lion::heal`"
+    );
+    assert_eq!(
+        code.balloon_energy,
+        crate::entities::BALLOON_ENERGY,
+        "and every other level's fills the pickup path's 32"
+    );
+}
+
 /// STAGE ONE OF THE SKY — the meet is answered back (the user,
 /// 2026-12-07: "birds shouldnt block ballon, they have animation of
 /// death after hit"). What being hit does to an animal is what ITS
@@ -2158,7 +2299,7 @@ fn the_levels_lava_is_no_wall_at_any_row_and_its_eruption_is_paid_once() {
 /// that paid for the blow ends the bird. The 184 clouds of
 /// `chmury.des` write `transitions: []` — the level states nothing
 /// happens to a cloud — so the same meet leaves a cloud hanging and
-/// takes its authored 100 out of the shell and nothing else. Asked
+/// takes its authored 100 out of the one health and nothing else. Asked
 /// on the shipped bundle: the bird, the cloud, and the ride's own
 /// line, which no body moves.
 #[test]
@@ -2188,7 +2329,7 @@ fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
     let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
     let mut lion = Lion::new(creatures[0].centre, creatures[0].foot_line, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
-    let (energy, shell, authored) = (lion.energy(), lion.shell_energy(), bird.damage.unwrap_or(0) as f32);
+    let (before, authored) = (lion.energy(), bird.damage.unwrap_or(0) as f32);
     assert!(authored > 0.0, "the member states what its blow costs");
 
     let mut asked = false;
@@ -2280,8 +2421,7 @@ fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
         bird.anims[run].sheet,
         "the burst sheet, not the flight sheet"
     );
-    assert!((shell - lion.shell_energy() - authored).abs() < 0.01, "the shell paid the authored {authored}");
-    assert_eq!(lion.energy(), energy, "the lion himself took nothing");
+    assert!((before - lion.energy() - authored).abs() < 0.01, "the one health paid the authored {authored}");
     assert!(lion.riding(), "and the ride goes on: the bird was never a wall");
 }
 
@@ -2375,7 +2515,7 @@ fn asked_about_them(
 /// `answer_the_balloons`, with nothing else in the state — no animals, no
 /// crowns, no volcano — so that what a meet does at a `BAL` is the only thing
 /// the run can answer. Both halves of that law are asked through it:
-/// `a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on` and
+/// `a_balloon_the_drive_reaches_fills_the_one_health_and_the_ride_flys_on` and
 /// `a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`.
 fn asked_about_a_balloon(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<Balloon>, level: &LevelAssets) {
     let mut creatures = Vec::new();
@@ -2438,56 +2578,57 @@ fn asked_about_a_balloon(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<B
     answer_the_balloons(lion, &mut state);
 }
 
-/// THE LEVEL'S BALLOONS FILL WHAT A RIDE SPENDS (the user, 2026-12-07:
+/// THE LEVEL'S BALLOONS FILL WHAT THE RUN SPENDS (the user, 2026-12-07:
 /// "balloons should restore hp"). A balloon's health IS its balloon: the
 /// `BAL` placements RAN.01 hangs along its sky line are the one thing in
-/// that stage that puts anything back, and the meet gives the SHELL a
-/// driven ride spends its blows on — not his energy, which a ride never
-/// pays (the same word that made the shell the ledger). Asked on the
-/// level's own placements: the first of them stands at (3 424,252), the
-/// one the sky route flies into. THREE halves are pinned here that the
+/// that stage that puts anything back, and the meet fills the one health —
+/// the same number a blow in the sky or on the ground takes out
+/// (2026-12-11: "balloon shell and lion shouldnt have separated hp"; what
+/// this test used to compare, a ride's shell against his energy, is cited
+/// at `config/levels.ron` and docs/JOURNAL.md and no longer exists). Asked
+/// on the level's own placements: the first of them stands at (3 424,252),
+/// the one the sky route flies into. THREE halves are pinned here that the
 /// same change must not disturb: a balloon fills the SAME amount aboard
-/// and on foot (2026-12-11, the same sitting that lowered this level's
-/// authored shell — one act, one amount), a drive at a FULL shell leaves
-/// the balloon hanging — it has endings of its own, its shell and the
-/// level's edge — and a lion ON FOOT is still healed the pickup path's
-/// +32, with the pop's landing word raised, which is what that record
-/// writes for a lion who has no ride for the word to end (no ride hears
-/// it: the half below). The band's own half of this law — where the level has handed its
+/// and on foot (2026-12-11, "one act, one amount" — the same words that
+/// ended the full refill), a ride at a FULL bar leaves the balloon hanging
+/// — it has endings of its own, a spent life and the level's edge — and a
+/// lion ON FOOT is still healed the pickup path's +32, with the pop's
+/// landing word raised, which is what that record writes for a lion who
+/// has no ride for the word to end (no ride hears it: the half below). The
+/// band's own half of this law — where the level has handed its
 /// ride to the player's four keys and `ride_driven` answers `false` while
 /// `ride_is_the_levels_own` does not — is
 /// `a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`.
 #[test]
-fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
+fn a_balloon_the_drive_reaches_fills_the_one_health_and_the_ride_flys_on() {
     let level = records_only("ran-01");
     let manifest = &level.manifest;
     let props = Tunables::default();
     let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
     let mut balloons = crate::entities::level_balloons(&manifest.objects);
     assert!(!balloons.is_empty(), "RAN.01 hangs its own lifeline: {} `BAL` placements", balloons.len());
-    let (energy, full) = (props.energy_at_start, props.balloon_shell_energy);
+    let full = props.energy_at_start;
     let posts: Vec<(f32, f32)> = balloons.iter().map(|balloon| (balloon.centre, balloon.foot_line)).collect();
     let at_a_balloon = |index: usize| -> Lion {
         let mut lion = Lion::new(posts[index].0, posts[index].1, props);
         lion.open_ride_in_air(&kit, None, &[]);
         lion
     };
-    // SPENT, THEN MET: the shell goes back by the pickup path's amount and
+    // SPENT, THEN MET: the number goes back by the pickup path's amount and
     // the flight goes on. The blow is the volcano class's own 33.
     let mut lion = at_a_balloon(0);
     assert!(lion.ride_driven(), "the level opened this ride itself: it is the drive, not a crown's call");
-    assert_eq!(lion.shell_energy(), full, "and it starts at full");
-    assert!(lion.shell_blow(0.0, 33.0, 1), "a blow spends the shell, not the lion");
-    let spent = lion.shell_energy();
+    assert_eq!(lion.energy(), full, "and it starts at full");
+    assert!(lion.hit_in_the_air(0.0, 33.0, 1), "a blow in the air pays the one health");
+    let spent = lion.energy();
     assert!(spent < full, "and it is spent: {spent} of {full}");
     assert!(lion_body(&level, &lion, None).is_some(), "the drive's box is what meets the balloon");
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
     assert_eq!(
-        lion.shell_energy(),
+        lion.energy(),
         spent + props.balloon_energy,
-        "the balloon the ride reached fills the shell by its own amount, no more"
+        "the balloon the ride reached fills by its own amount, no more"
     );
-    assert_eq!(lion.energy(), energy, "and nothing was moved on the lion's own ledger: a ride pays its shell");
     assert!(balloons[0].popped.is_some(), "the balloon did its one act");
     assert!(
         balloons[0].pop_signals.is_empty(),
@@ -2496,44 +2637,41 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
     assert!(lion.riding(), "and the ride goes on");
 
     // ONE BALLOON, ONE AMOUNT (the user, 2026-12-11: "demage should be
-    // tuned, currently lion almost not getting demage"). Aboard and on
-    // foot are two ledgers, not two prices: ask the same balloon of both
+    // tuned, currently lion almost not getting demage"). Aboard and on foot
+    // are the same act on the same number: ask the same balloon of both
     // from the same amount spent and the number moved is the same number.
     // This is the whole of what makes the sky cost anything: at a full
-    // refill one balloon was worth the ride's whole shell.
+    // refill one balloon was worth a whole ride.
     let mut aboard = at_a_balloon(0);
-    assert!(aboard.shell_blow(0.0, 66.0, 1), "two blows, for the numbers to tell apart");
-    let short = aboard.shell_energy();
+    assert!(aboard.hit_in_the_air(0.0, 66.0, 1), "two blows, for the numbers to tell apart");
+    let short = aboard.energy();
     let mut afoot = Lion::new(balloons[0].centre, balloons[0].foot_line, props);
     let (walk, stand) =
         crate::playback::walked_and_standing(&manifest.animations).expect("RAN's lion spells his own ground states");
     afoot.set_ground_picture(Some(&walk.sheet), Some(&stand.sheet));
-    afoot.set_energy(energy - 66.0);
+    afoot.set_energy(full - 66.0);
     for each in [&mut aboard, &mut afoot] {
         let mut its = crate::entities::level_balloons(&manifest.objects);
         asked_about_a_balloon(each, &props, &mut its, &level);
     }
     assert!(
-        (aboard.shell_energy() - short - props.balloon_energy).abs() < f32::EPSILON,
-        "aboard: filled by {} of the shell, not by the shell",
+        (aboard.energy() - short - props.balloon_energy).abs() < f32::EPSILON,
+        "aboard: filled by {} of the one health",
         props.balloon_energy
     );
     assert_eq!(
         afoot.energy(),
-        energy - 66.0 + props.balloon_energy,
+        full - 66.0 + props.balloon_energy,
         "on foot: the same {} — one act, one amount",
         props.balloon_energy
     );
-    assert!(
-        aboard.shell_energy() < full,
-        "and the ride is still short: a sky's blows now add up across its whole length"
-    );
+    assert!(aboard.energy() < full, "and the ride is still short: a sky's blows now add up across its whole length");
 
-    // FULL SHELL, SAME LINE: the balloon is left hanging, for the next
+    // A FULL BAR, SAME LINE: the balloon is left hanging, for the next
     // pass — the pickup path's law, kept.
     let mut lion = at_a_balloon(1);
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
-    assert!(balloons[1].popped.is_none(), "a drive at a full shell takes nothing it does not need");
+    assert!(balloons[1].popped.is_none(), "a ride at a full bar takes nothing it does not need");
 
     // AND THE LION ON FOOT IS STILL HEALED AS THE PICKUP PATH SAYS, with
     // the pop's landing word raised: that is what the record writes, and on
@@ -2571,15 +2709,15 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
 /// between the two crowns at x=12 760 and x=16 100 that
 /// `world::level_records::tests::the_volcano_band_is_fenced_by_the_crowns_at_its_ends`
 /// pins off the shipped bundle. Two halves, the drive's law unchanged at the
-/// new place: spent, the meet fills the shell and raises NO landing word;
-/// at a full shell, that balloon is left hanging for the next pass.
+/// new place: spent, the meet fills the one health and raises NO landing
+/// word; at a full bar, that balloon is left hanging for the next pass.
 #[test]
 fn a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on() {
     let level = records_only("ran-01");
     let manifest = &level.manifest;
     let props = Tunables::default();
     let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
-    let (energy, full) = (props.energy_at_start, props.balloon_shell_energy);
+    let full = props.energy_at_start;
     let (from, until) = (12_760.0, 16_100.0);
     let world_height = 400.0;
     let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
@@ -2614,19 +2752,18 @@ fn a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on() {
         "…and it is still the ride the LEVEL opened, which is the half it must read"
     );
 
-    // SPENT, THEN MET: the balloon fills the shell by its own amount and
-    // the flight goes on. The blow is this level's volcano class's own 33.
-    assert_eq!(lion.shell_energy(), full, "the ride opens at full");
-    assert!(lion.shell_blow(0.0, 33.0, 1), "a column spends the shell, not the lion");
-    let spent = lion.shell_energy();
+    // SPENT, THEN MET: the balloon fills the one health by its own amount
+    // and the flight goes on. The blow is this level's volcano class's own 33.
+    assert_eq!(lion.energy(), full, "the ride opens at full");
+    assert!(lion.hit_in_the_air(0.0, 33.0, 1), "a column of this level's own volcanoes spends the run");
+    let spent = lion.energy();
     assert!(spent < full, "and it is spent: {spent} of {full}");
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
     assert_eq!(
-        lion.shell_energy(),
+        lion.energy(),
         spent + props.balloon_energy,
-        "the health balloon he pressed DOWN to filled the shell by its own amount — the same amount it fills a lion on foot"
+        "the health balloon he pressed DOWN to filled by its own amount — the same amount it fills a lion on foot"
     );
-    assert_eq!(lion.energy(), energy, "and nothing moved on his own ledger: a ride pays its shell");
     assert!(balloons[in_his_band].popped.is_some(), "the balloon did its one act");
     assert!(
         balloons[in_his_band].pop_signals.is_empty(),
@@ -2634,35 +2771,36 @@ fn a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on() {
     );
     assert!(lion.riding(), "the lion is still in his balloon between the volcanoes — he does not go out of it");
 
-    // FULL SHELL, SAME PLACE: the balloon is left hanging, exactly as the
+    // A FULL BAR, SAME PLACE: the balloon is left hanging, exactly as the
     // drive's law says at every other x. Read off `ride_driven`, this
-    // balloon of the band popped at a full shell — the same defect, the
+    // balloon of the band popped at a full bar — the same defect, the
     // other way round.
     let mut balloons = crate::entities::level_balloons(&manifest.objects);
     let mut lion = at_the_bands_balloon();
-    assert_eq!(lion.shell_energy(), full, "a ride at this balloon starts full");
+    assert_eq!(lion.energy(), full, "a ride at this balloon starts full");
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
     assert!(
         balloons[in_his_band].popped.is_none(),
-        "a drive at a full shell takes nothing it does not need, not even here"
+        "a ride at a full bar takes nothing it does not need, not even here"
     );
 }
 
 /// A HEALTH BALLOON A RIDE HE CALLED HIMSELF REACHES AT A FULL BAR STAYS
 /// HANGING (the user, 2026-12-10: "health restoring baloon shouldnt react
 /// when lion have full hp"). The two cases before it left one open: the
-/// meet refuses a drive at a full shell and a lion on foot at full energy,
+/// meet refused a drive at a full bar and a lion on foot at full energy,
 /// but it still popped for a ride HIS OWN CROWN called — and that is the
 /// ride he is in at the level's own crowns, so the balloon he flew into at
 /// a full bar burst, filled nothing, and (its `A_DEAD` landing word is that
 /// chain's only way out) set him down in the middle of the level's sky.
 /// The law is one line for every meet now: a balloon is asked ONLY where it
-/// has something to fill — his energy on foot, the ride's shell in the air.
+/// has something to fill — the one health, on foot or in the air
+/// (`Lion::heal` is that one path).
 /// CITED, NOT DROPPED, the RAN.01 census answer 5: its reading ("a balloon
 /// he reaches pops whatever his energy", `docs/engine-conventions.md`) was
 /// kept because the chain was read to end only at that pop's word. The
 /// second half below is what measured the other reading: the same balloon,
-/// one blow apart, fills the shell, does its act — and raises NO word,
+/// one blow apart, fills, does its act — and raises NO word,
 /// because a health balloon ends no ride, not one the level opened and not
 /// one his own crown called (the user, asked which of the two readings to
 /// keep: "Never end the ride at a balloon"). The chain's endings are the
@@ -2670,13 +2808,13 @@ fn a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on() {
 /// `lion::Lion::ask_to_be_set_down` at the plate its bird waits on, and the
 /// crowns and the far face the accepted `ran-01-ride-edge` runs to.
 #[test]
-fn a_health_balloon_a_called_ride_reaches_at_a_full_shell_stays_hanging() {
+fn a_health_balloon_a_called_ride_reaches_at_a_full_bar_stays_hanging() {
     let level = records_only("ran-01");
     let manifest = &level.manifest;
     let props = Tunables::default();
     let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
     let terrain = Terrain::from_polylines(&manifest.ground.polylines, 400.0);
-    let (energy, full) = (props.energy_at_start, props.balloon_shell_energy);
+    let full = props.energy_at_start;
     let mut balloons = crate::entities::level_balloons(&manifest.objects);
     // The band's own lifeline: the `BAL` the level hangs between its two
     // crowns, the same placement the word above stands at.
@@ -2716,8 +2854,7 @@ fn a_health_balloon_a_called_ride_reaches_at_a_full_shell_stays_hanging() {
         !lion.ride_is_the_levels_own(),
         "…and it is a ride HIS CROWN called, not the one the level opened — the case the meet still answered"
     );
-    assert_eq!(lion.shell_energy(), full, "and every ride opens at a full shell");
-    assert_eq!(lion.energy(), energy, "…with his own bar full: that is the state the word stood at");
+    assert_eq!(lion.energy(), full, "and every ride opens at the run's own full — that is the state the word stood at");
 
     // FLOWN TO THE BALLOON ON HIS OWN KEYS, THE WAY THE LEVEL'S SKY IS
     // STEERED, and asked there: nothing. The line comes first, then the
@@ -2750,19 +2887,19 @@ fn a_health_balloon_a_called_ride_reaches_at_a_full_shell_stays_hanging() {
         balloons[in_his_band].popped.is_none(),
         "at a full bar the balloon does not react — nothing is taken, nothing is filled, and no word is raised"
     );
-    assert_eq!(lion.shell_energy(), full, "…and the shell stands where it stood");
+    assert_eq!(lion.energy(), full, "…and the bar stands where it stood");
     assert!(lion.riding(), "…and the ride goes on");
 
-    // THE SAME BALLOON, THE SHELL HURT: its act, its fill — and NO landing
+    // THE SAME BALLOON, THE RUN HURT: its act, its fill — and NO landing
     // word. Refusing a meet never ended the chain, and neither does paying
     // one: a health balloon ends no ride, called or driven.
-    assert!(lion.shell_blow(0.0, 33.0, 1), "a column of this level's own volcanoes spends the shell");
-    let hurt = lion.shell_energy();
+    assert!(lion.hit_in_the_air(0.0, 33.0, 1), "a column of this level's own volcanoes spends the run");
+    let hurt = lion.energy();
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
     assert_eq!(
-        lion.shell_energy(),
+        lion.energy(),
         hurt + props.balloon_energy,
-        "the balloon he needs fills the shell by its own amount, the same amount it fills him on foot"
+        "the balloon he needs fills by its own amount, the same amount it fills him on foot"
     );
     assert!(balloons[in_his_band].popped.is_some(), "and it does its one act");
     assert!(
@@ -2952,7 +3089,7 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
     let kit = lion::load_balloon_ride(&manifest.animations).expect("RAN's lion states the ride");
     let mut lion = Lion::new(creatures[0].centre, creatures[0].foot_line, Tunables::default());
     lion.open_ride_in_air(&kit, None, &[]);
-    let (energy, shell, authored) = (lion.energy(), lion.shell_energy(), cloud.damage.unwrap_or(0) as f32);
+    let (before, authored) = (lion.energy(), cloud.damage.unwrap_or(0) as f32);
     assert!(authored > 0.0, "the record does write a number: {authored}");
     let mut asked = false;
     let mut balloons = Vec::new();
@@ -3021,8 +3158,7 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
     let [creature] = creatures.as_slice() else { unreachable!("one cloud was placed") };
     assert_eq!(creature.phase(), Phase::Alive, "the cloud the balloon met is still standing where its plane put it");
     assert_eq!(lives, 5, "five seconds of flying through it costs nothing: paint is not a body");
-    assert_eq!(lion.shell_energy(), shell, "the shell was never asked, let alone spent");
-    assert_eq!(lion.energy(), energy, "and nothing at all was taken out of the lion");
+    assert_eq!(lion.energy(), before, "the one health was never asked, let alone spent");
     assert!(lion.riding(), "and the ride goes on through the cloud wall it was flown into");
 }
 

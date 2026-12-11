@@ -16,7 +16,7 @@ use crate::entities::{
 };
 use crate::items::{Inventory, ItemKind};
 use crate::level_build::world_size;
-use crate::lion::{self, Blow, ENERGY_AT_START, Facing, FightSpec, FightVariant, LION_CONTACT_DAMAGE, Lion, PHYS_DT};
+use crate::lion::{self, Blow, Facing, FightSpec, FightVariant, LION_CONTACT_DAMAGE, Lion, PHYS_DT};
 use crate::playback::Animator;
 use crate::powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use crate::{rows, sound};
@@ -26,11 +26,41 @@ use crate::{rows, sound};
 /// meeting is measured from where he got to.
 type LionBox<'a> = &'a dyn Fn(&Lion) -> Option<(f32, f32, f32, f32)>;
 
-/// The id of one meeting with the balloon's shell: the whole balloon is
+/// The id of one meeting with the balloon: the whole balloon with him in
 /// one hit surface and one meeting is one swing, so no animal is ended
 /// twice by it (`Creature::hit_by_lion`'s per-swing budget, the same
 /// shape `powerups::ARMOR_TOUCH` is). An id, not a magnitude.
 pub(crate) const BALLOON_MEET: u32 = u32::MAX;
+
+/// WHAT A BODY'S `damage=` COSTS THE ONE HEALTH, AT THIS LEVEL'S SCALE.
+/// The records price their bodies — RAN.01's flock is authored
+/// `damage=20`, its second strip `damage=15`, its volcano columns and its
+/// lava channels `damage=33` — and those numbers stay in the bundle, read
+/// here and cited there. What the run pays is the record's price at this
+/// level's `damage_price_scale`, to the whole point (`Tunables::price_of`
+/// is that arithmetic and the rounding's why). `1.0` is this engine's own
+/// number and every level's, so nothing moves anywhere that has not asked.
+///
+/// RAN.01 asks `0.5` at its own section of `config/levels.ron`, and the
+/// word is the user's, 2026-12-11: "lion should have 100 HP, and demage
+/// should be adjusted to it". Measured at the record's prices first, and
+/// this is the whole of the case for the scale: that level's accepted
+/// flight to its own arena pays 1 005 of them (42 blows of 20 through the
+/// flocks, five burns of 33 across the volcano band), one run of 100 plus
+/// every balloon the level hangs west of that arena (six at the pickup
+/// path's +32) is 292, and a lost life re-opens the ride at the spot he
+/// marked, where the first crown is 12.7 km east — so at the record's
+/// prices the first flock spends five lives and the level's boss stage,
+/// its volcano band and its whole east half cannot be reached at all.
+/// Half those prices ask 500 against the same sky with its balloons
+/// filling the bar, which is the course its own placements wrote. Asked
+/// which scale to hold, the first answer was the record's prices; the
+/// measurement above is what the second word changed, and it is cited at
+/// `config/levels.ron` and docs/JOURNAL.md, not dropped. What the two
+/// words agree on is what the scale buys: one blow is one frame of the
+/// belt's head, so every hit the player takes is one he can see ("on hud
+/// i dont see any demage when birds hit baloon with lion").
+pub const DAMAGE_PRICE_SCALE: f32 = 1.0;
 
 use crate::playback::{find_timeline, object_state_timeline};
 use crate::powerups::{grant, power_effects};
@@ -574,7 +604,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     answer_the_lions_blow(lion, state);
     answer_the_animals_rows(state);
     // The meet first: a balloon that pays for a touch is answered in the
-    // same tick, and the life an empty shell costs is spent by the tail
+    // same tick, and the life a run spent out costs is spent by the tail
     // of `answer_their_blows`, which every tick runs.
     answer_the_balloon_meet(lion, state);
     // …and the same meet on the ground: the bird whose own record answers
@@ -893,10 +923,11 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
 /// unhittable until it felt like biting. Three things, all of them the
 /// records':
 ///
-/// - the balloon's SHELL pays the animal's authored `damage=` — the
-///   shell, never the lion's energy (`Lion::shell_blow`, and an empty
-///   shell is the same life the pit and the gap pay, at the spot he
-///   marked: the driven ride re-opens there, `Lion::ride_owed`);
+/// - the one health pays the animal's authored `damage=` — the same
+///   ledger a blow on the ground pays, from the same number, in the air
+///   as on foot (`Lion::hit_in_the_air`; and a life spent in the sky is
+///   the same life the pit and the gap pay, at the spot he marked: the
+///   driven ride re-opens there, `Lion::ride_owed`);
 /// - what being met does to the animal is what ITS OWN states say it
 ///   does. The bird members of `ptaki.des` key an `AC_ENEMY…` word to
 ///   their `A_DEAD` — the feather burst the `gptak_ra_uj03`/`_uj014`/
@@ -909,8 +940,8 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
 /// - and no body is ever a wall to the ride: the push asks nothing of a
 ///   riding lion (`push_lion_off_bodies`).
 ///
-/// One `BALLOON_MEET` id and the shell's own grace window are what keep
-/// one continuous touch from spending the shell on every tick.
+/// One `BALLOON_MEET` id and the blow's own grace window are what keep
+/// one continuous touch from spending the same body on every tick.
 fn answer_the_balloon_meet(lion: &mut Lion, state: &mut FightState<'_>) {
     if !lion.riding() {
         return;
@@ -956,10 +987,10 @@ fn answer_the_balloon_meet(lion: &mut Lion, state: &mut FightState<'_>) {
             (balloon.3.min(body.3) - balloon.1.max(body.1)).max(0.0),
         );
         // What being met does to the animal is asked FIRST, and it is not
-        // the blow's question. The shell's grace window is there so one
-        // continuous touch does not spend the shell on every tick; it is
-        // no reason a bird the whole balloon has already touched goes on
-        // flying. The user's word at these five (2026-12-07): "if hit
+        // the blow's question. The blow's grace window is there so one
+        // continuous touch does not spend the same body on every tick; it
+        // is no reason a bird the whole balloon has already touched goes
+        // on flying. The user's word at these five (2026-12-07): "if hit
         // lion should reduce amount of lion health and dead" — the paid
         // blow and the ended life are one meet, and the meet stands on
         // its own. `answer_the_meets_on_foot` asks the same meet of a
@@ -995,34 +1026,36 @@ fn answer_the_balloon_meet(lion: &mut Lion, state: &mut FightState<'_>) {
             // Invisibility and the armor answer here too: the meet
             // reaches the balloon and takes nothing out of it.
             log::debug!(
-                "the {} meets the balloon at ({:.0},{:.0}) and the shell takes nothing",
+                "the {} meets the balloon at ({:.0},{:.0}) and the body takes nothing",
                 kind_of(objects, creature.src_index),
                 creature.centre,
                 creature.foot_line,
             );
             continue;
         }
-        // The shell pays, through the same window and the same
-        // one-blow budget a blow on foot spends (`answer_blow` asks
-        // `shell_blow` while a ride carries him).
+        // The blow lands on the one health, through the same window and
+        // the same one-blow budget a blow on foot spends (`answer_blow`
+        // asks `hit_in_the_air` while a ride carries him).
         if !answer_blow(creature, lion, dmg, hit_len) {
             continue;
         }
         sound.play("au.wav");
         log::info!(
-            "the {} hits the balloon's shell for {dmg:.0} at ({:.0},{:.0}): shell {:.0}",
+            "the {} hits the balloon and him for {dmg:.0} at ({:.0},{:.0}): energy {:.0}",
             kind_of(objects, creature.src_index),
             creature.centre,
             creature.foot_line,
-            lion.shell_energy(),
+            lion.energy(),
         );
     }
-    if lion.shell_spent() {
-        // The shell given out, where it was given out: the life law, at
-        // the spot he marked, and the driven ride re-opens there when the
-        // deflation's rows run out (the recordings of this level, the
-        // film reading §Q2: land, lose the ride, fly again seconds later).
-        lose_a_life(lives, lion, creatures, *checkpoint, "down with the balloon's shell spent", death_ticks);
+    if lion.out_of_energy() {
+        // Out of energy in the sky, where it was spent: the same life law
+        // the pit and the gap pay, at the spot he marked, and the driven
+        // ride re-opens there when the deflation's rows run out (the
+        // recordings of this level, the film reading §Q2: land, lose the
+        // ride, fly again seconds later). The ride does not end at an
+        // empty second pool, because there is no second pool.
+        lose_a_life(lives, lion, creatures, *checkpoint, "down with the balloon, out of energy", death_ticks);
     }
 }
 
@@ -1033,8 +1066,8 @@ fn answer_the_balloon_meet(lion: &mut Lion, state: &mut FightState<'_>) {
 /// lion's body coming into it on foot exactly as it is ended by the whole
 /// balloon, and plays its own `A_DEAD` rows; what the touch costs him is
 /// paid the way the balloon's meet pays it — through `answer_blow`, the
-/// one place a blow's window and budget live, which keeps the ledger the
-/// level's own (the shell for a ride, his energy on foot).
+/// one place a blow's window and budget live, which pays the one health
+/// whether a ride carries him or his own feet do.
 ///
 /// WHY THE SAME RULE FOR BOTH: this engine applies one rule to every case
 /// that meets it (AGENTS.md invariants). The meet that ends such an animal
@@ -1104,9 +1137,9 @@ fn answer_the_meets_on_foot(lion: &mut Lion, state: &mut FightState<'_>) {
 fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
     // A BALLOON carries him: the meeting with a body is not this loop's
     // business. `answer_the_balloon_meet` runs first, asks the whole
-    // balloon against the body, pays the shell and ends the animal whose
-    // own record says being met is its death — and an empty shell is
-    // answered there, beside the place it was spent (stage one of the
+    // balloon against the body, pays for it and ends the animal whose
+    // own record says being met is its death — and a run spent out there
+    // is answered there, beside the place it was spent (stage one of the
     // sky, the user, 2026-12-07). Their own gestures here would be a
     // second payment for one touch, and their bodies are never a wall to
     // a ride (`push_lion_off_bodies`).
@@ -1142,7 +1175,7 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
         // the two of them meet: `answer_the_balloon_meet` is the one law
         // of the whole balloon against a body (stage one of the sky, the
         // user, 2026-12-07), and a bite here would be a second payment
-        // for the same touch. The life an empty shell costs is still
+        // for the same touch. The life a run spent out costs is still
         // spent below, in one place, for a ride and for a lion on foot.
         let their_own_blows = !lion.riding();
         let view_left = state.view_left;
@@ -1346,23 +1379,24 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         // defect, quoted at `lion::Lion::ride_is_the_levels_own`.
         let driven = lion.ride_is_the_levels_own();
         // A BALLOON IS ASKED ONLY WHERE IT HAS SOMETHING TO FILL: his
-        // energy on foot, the ride's shell in the air (the user,
+        // energy — the one health, on foot or in the air (the user,
         // 2026-12-10: "health restoring baloon shouldnt react when lion
-        // have full hp"). The first gate is the reference build's own
-        // pickup path (PR-536: at full energy the pickup is skipped
-        // outright, and the balloon is left whole to be picked up later).
-        // The second was written for the level's own drive and is now
-        // every ride's: while a balloon carries him the bar the interface
-        // shows IS this shell (`present`'s belt), so a full bar is a full
-        // shell, and a balloon that pops while filling nothing is exactly
-        // the reaction the word refuses — and when this gate was written a
-        // ride his own crown called was losing more than a picture at that
-        // pop, since its landing word set him down (`a_health_balloon_a_
-        // called_ride_reaches_at_a_full_shell_stays_hanging` measured it on
-        // RAN.01's own band balloon at a full shell: burst, filled nothing,
-        // landed him). That ending is refused now, at every balloon and for
-        // every ride — the paragraph above, and the word that refused it is
-        // the user's, not this engine's guess.
+        // have full hp"). The gate is the reference build's own pickup
+        // path (PR-536: at full energy the pickup is skipped outright, and
+        // the balloon is left whole to be picked up later), and since the
+        // word of 2026-12-11 ("balloon shell and lion shouldnt have
+        // separated hp") it is ONE gate and not one per body: the bar the
+        // interface shows is the number a blow spends whatever is carrying
+        // him, so a full bar has always been a full everything, and a
+        // balloon that pops while filling nothing is exactly the reaction
+        // the word refuses — and when this gate was written a ride his own
+        // crown called was losing more than a picture at that pop, since
+        // its landing word set him down (`a_health_balloon_a_called_ride_
+        // reaches_at_a_full_bar_stays_hanging` measured it on RAN.01's
+        // own band balloon at a full bar: burst, filled nothing, landed
+        // him). That ending is refused now, at every balloon and for every
+        // ride — the paragraph above, and the word that refused it is the
+        // user's, not this engine's guess.
         // CITED, NOT DROPPED (the RAN.01 census answer 5, 2026-12-06):
         // its reading — a balloon a ride reaches pops whatever his energy,
         // because the chain a CROWN called ends only at that pop's word
@@ -1372,16 +1406,10 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         // they are the level's own. Refusing the meet takes none of that
         // chain away either: the refused balloon is not spent, it hangs
         // whole and is asked again the next frame, and the first blow that
-        // hurts the shell gets its act. Every ride of this level runs
-        // its volcano band, which spends the shell on its own columns (the
-        // accepted `ran-01-ride-edge` pays three of them before the
-        // level's far face).
-        if !riding && lion.energy() >= ENERGY_AT_START {
-            continue;
-        }
-        if riding && lion.shell_energy() >= props.balloon_shell_energy {
-            continue;
-        }
+        // costs him anything gets its act. Every ride of this level runs
+        // its volcano band, which spends that same energy on its own
+        // columns (the accepted `ran-01-ride-edge` pays three of them
+        // before the level's far face).
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
         let Some(picture) = object_picture_box(&level.manifest, &objects[balloon.src_index]) else {
             continue;
@@ -1389,21 +1417,22 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         if !boxes_hit(picture, lion_box) {
             continue;
         }
-        // ONE BALLOON, ONE AMOUNT, WHOEVER IS HOLDING THE KEYS: the same
-        // 32 the pickup path gives his energy fills the shell with (the
-        // user, 2026-12-11: "demage should be tuned, currently lion
-        // almost not getting demage" — a full refill made every sky
-        // weightless). The ride's ledger and his own still never mix:
-        // what is filled is the shell while a balloon carries him.
-        let filled = if riding { lion.fill_his_shell(props.balloon_energy) } else { lion.heal(props.balloon_energy) };
-        if !filled && !riding {
+        // ONE BALLOON, ONE AMOUNT, WHOEVER IS HOLDING THE KEYS AND
+        // WHATEVER IS CARRYING HIM: the pickup path is the only fill in
+        // the game, on foot and in the air alike — the same 32, the same
+        // never-past-full half of the PR-536 law, and one ledger for it
+        // to fill (2026-12-11: "balloon shell and lion shouldnt have
+        // separated hp"; and the day before, "demage should be tuned,
+        // currently lion almost not getting demage" — a full refill made
+        // every sky weightless).
+        if !lion.heal(props.balloon_energy) {
             continue;
         }
         balloon.popped = Some(balloon_pop_seconds(objects, balloon.src_index, props.fallback_state_seconds));
         // A RIDE NEVER ENDS AT A HEALTH BALLOON — its own or anyone's. The
         // word this balloon's `A_DEAD` writes on its row 6 is a LANDING
-        // word (`6,100,GEN K_GEN2`), and a balloon that has just filled a
-        // shell is not where this level's sky ends: the ride's endings are
+        // word (`6,100,GEN K_GEN2`), and a balloon that has just filled
+        // his bar is not where this level's sky ends: the ride's endings are
         // the level's chain, the plate its bird waits on, its crowns, its
         // far face (the word of 2026-12-10 above). That was already the law
         // for the drive the level owns; it is now the law for a ride his own
@@ -1434,13 +1463,12 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
             anim.set_timeline(tl, Tempo::LegacyHold);
             anim.restart();
         }
-        // The ledger named, and the number that was actually filled: the
-        // shell for a ride, his energy on foot.
-        let (what, left) = if riding { ("the shell", lion.shell_energy()) } else { ("energy", lion.energy()) };
+        // The number that was actually filled, whichever body reached it.
         log::info!(
-            "the balloon at ({:.0},{:.0}) pops and fills {what} by {amount:.0}: {left:.0}",
+            "the balloon at ({:.0},{:.0}) pops and fills energy by {amount:.0}: {:.0}",
             balloon.centre,
             balloon.foot_line,
+            lion.energy(),
             amount = props.balloon_energy,
         );
     }
@@ -1822,11 +1850,13 @@ fn answer_the_levels_edge(lion: &Lion, world_width: f32, states_its_own_end: boo
 /// "hitling lion during blinking(iframe) still invoke animation of
 /// getting hit and lion is pushable").
 pub(crate) fn answer_blow(creature: &mut Creature, lion: &mut Lion, damage: f32, hit_len: i64) -> bool {
-    // While a ride carries him the blow is the balloon's, not his: the
-    // same window, the same one-blow budget, the shell as the ledger
-    // (`Lion::shell_blow`; the user, 2026-12-07).
+    // The same health and the same price either way; what differs is the
+    // body. A ride keeps its drive — no throw-back, no hit pose between
+    // its states — and pays in the air (`Lion::hit_in_the_air`); a lion
+    // standing takes it as his own (`hit_from`). One ledger for both
+    // (2026-12-11: "balloon shell and lion shouldnt have separated hp").
     let landed = if lion.riding() {
-        lion.shell_blow(creature.centre, damage, hit_len)
+        lion.hit_in_the_air(creature.centre, damage, hit_len)
     } else {
         lion.hit_from(creature.centre, damage, hit_len)
     };
@@ -1996,8 +2026,8 @@ fn separate_from_body(
 ///   is never reached — that is the block the second order refused — the
 ///   drive keeps its line, the lion walks through it, and the class's
 ///   authored `damage=` is paid through the same blow path every other
-///   damaging body pays (`Lion::shell_blow` for a ride, `Lion::hit_from` on
-///   foot).
+///   damaging body pays (`Lion::hit_in_the_air` for a ride, `Lion::hit_-`
+///   `from` on foot).
 ///
 /// AND ONE ERUPTION BURNS ONCE: the placement carries a `burned` word, set
 /// when a blow of its lands and cleared when it is back at its vent. A ride
@@ -2074,35 +2104,33 @@ fn answer_the_volcanoes(lion: &mut Lion, state: &mut FightState<'_>) {
             if volcano.burned {
                 continue;
             }
-            let cost = object.damage.unwrap_or(0) as f32;
+            // What the eruption costs is the class's authored `damage=` at
+            // this level's price scale — the same ask `creatures::from_-
+            // placed` makes of an animal's record, because it is one law
+            // for every body the level places (`combat::DAMAGE_PRICE_-
+            // SCALE`).
+            let cost = state.props.price_of(object.damage.unwrap_or(0) as f32);
             if cost <= 0.0 || !powers.takes_damage() {
                 continue;
             }
-            // The ride's shell or the lion's own energy — `answer_blow`'s
-            // two branches with no animal to keep a per-swing budget,
-            // because this is not an animal: it is the level's ground, and
-            // the ground is paid for the touching.
+            // His energy, one ledger, whoever is carrying him — `answer_-
+            // blow`'s two branches with no animal to keep a per-swing
+            // budget, because this is not an animal: it is the level's
+            // ground, and the ground is paid for the touching.
             let landed = if lion.riding() {
-                lion.shell_blow((body.0 + body.2) * 0.5, cost, hit_len)
+                lion.hit_in_the_air((body.0 + body.2) * 0.5, cost, hit_len)
             } else {
                 lion.hit_from((body.0 + body.2) * 0.5, cost, hit_len)
             };
             if landed {
                 volcano.burned = true;
                 sound.play("au.wav");
-                // The log names the placement's own authored post and the
-                // ledger that was actually paid, because a ride and a lion
-                // on foot are answered from the same line.
-                let (what, left) = if lion.riding() {
-                    ("the balloon's shell", lion.shell_energy())
-                } else {
-                    ("the lion", lion.energy())
-                };
                 log::info!(
-                    "the {} at ({},{}) burns {what} for {cost:.0}: {left:.0}",
+                    "the {} at ({},{}) burns the lion for {cost:.0}: energy {:.0}",
                     kind_of(objects, volcano.object),
                     object.pos.left,
                     object.pos.top,
+                    lion.energy(),
                 );
             }
         }

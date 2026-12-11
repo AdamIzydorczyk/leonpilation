@@ -710,11 +710,13 @@ pub(crate) fn frame_body(frame: &ll_cook::manifest::SpriteFrame) -> (i32, i32) {
 /// it — and not eight separate arguments.
 /// `energy` is the health the run is spending RIGHT NOW, and `full` is
 /// what its full looks like: his own energy and the level's `energia_at_
-/// start` on foot, and THE BALLOON SHELL and its own 100 while a ride
-/// carries him (the user, 2026-12-07, at RAN.01: "taking damage seems not
-/// works or hud lion head to show health not works"). Asked as a pair,
-/// because the meter is a share: showing the shell against his own 100
-/// would be a second number, not the one at stake. `Lion::
+/// start` on foot and while a ride carries him, because it is the same
+/// number either way — there is no balloon's health apart from his
+/// (2026-12-11: "balloon shell and lion shouldnt have separated hp"; what
+/// the pair used to carry apart, this level's shell of 1 357, is cited at
+/// `config/levels.ron` and docs/JOURNAL.md). Asked as a pair, because the
+/// meter is a share: showing the number against a different full would be
+/// a second number, not the one at stake. `Lion::
 /// health_at_stake` is the one place that decides it.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct HudReading {
@@ -882,11 +884,12 @@ pub(crate) fn hud_sprites(
     // the meter itself — frame 0 is the whole face, and the sheet
     // walks to the bald head as the number goes to zero — so it reads
     // the live health straight across its frames. WHICH LIVE HEALTH is
-    // the pair `HudReading` carries: on foot his own energy, and while a
-    // ride carries him the shell the blows are spent on — that is the
-    // number the run is actually losing, and the user asked for the head
-    // to move with it (2026-12-07: "taking damage seems not works or hud
-    // lion head to show health not works"). Asked as a share of its own
+    // the pair `HudReading` carries: the one health the run is losing,
+    // whoever is holding the keys and whatever is carrying him — the user
+    // asked for the head to move with every blow (2026-12-07: "taking
+    // damage seems not works or hud lion head to show health not works",
+    // and 2026-12-11, at RAN.01's sky: "on hud i dont see any demage when
+    // birds hit baloon with lion"). Asked as a share of its own
     // full, never of a second constant. ENGINE READING: the original's
     // own step between frames is not in the readable data.
     if let Some(part) = head_part {
@@ -3200,6 +3203,61 @@ mod tests {
             with_fruit.iter().filter(|sprite| (sprite.dst[1] - cy).abs() < 0.01).count(),
             2,
             "the count is the zero-padded pair over the bowl, as on zaria-01"
+        );
+    }
+
+    /// ONE OF THE FLOCK'S AUTHORED BLOWS WALKS THE HEAD (the user,
+    /// 2026-12-11, at this level's sky: "on hud i dont see any demage when
+    /// birds hit baloon with lion"). Measured before that word: the belt
+    /// drew the run's share of a second full this level's section had
+    /// raised to 1 357, so one bird's authored `damage=20` was 1.47% of the
+    /// meter — and `hud/gotowe.png`, this belt's own head, is ten frames of
+    /// a lion's face, nine steps of 11.1%. At the accepted route the head
+    /// moved at blows 4, 12, 19, 27, 34 and 42 and not at the hit that had
+    /// just been taken. Asked now of this level's own belt art and its own
+    /// prices: the first frame at full, a further frame at one authored 20,
+    /// and the last frame at five of them. The arithmetic is the records';
+    /// the art is the level's; and it is one meter, whoever is carrying him
+    /// (`Lion::health_at_stake`).
+    #[test]
+    fn one_of_the_flocks_authored_blows_walks_the_head() {
+        let Some((_device, level)) = belt_bundle_at("ran-01") else {
+            eprintln!("skip: no GPU adapter for the belt art");
+            return;
+        };
+        let camera = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
+        let inv = Inventory::starting();
+        let head = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|sheet| sheet.name == "hud_gotowe")
+            .expect("this belt draws its head from its own `gotowe` strip");
+        assert_eq!(head.frames.len(), 10, "the level's own meter is ten frames of a face");
+        let frame_shown = |left: f32| -> usize {
+            let sprites = hud_sprites(
+                &inv,
+                &level,
+                &camera,
+                &a_belt_reading(left, ENERGY_AT_START, 5),
+                config::DEFAULT_HUD_SCALE,
+            );
+            sprites
+                .iter()
+                .position(|sprite| {
+                    head.frames.iter().any(|frame| sprite.src == [frame.left, frame.top, frame.width, frame.height])
+                })
+                .expect("the belt draws this level's head")
+        };
+        assert_eq!(frame_shown(ENERGY_AT_START), 0, "a full run is the sheet's first frame");
+        assert!(
+            frame_shown(ENERGY_AT_START - 20.0) > 0,
+            "one of this level's authored 20s moves the head — the whole point of the word"
+        );
+        assert_eq!(
+            frame_shown((ENERGY_AT_START - 5.0 * 20.0).max(0.0)),
+            head.frames.len() - 1,
+            "five of them is the last frame of the sheet"
         );
     }
 

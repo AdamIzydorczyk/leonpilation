@@ -407,7 +407,7 @@ that animation and HELD there — the climb re-arms a pass at its own `AC_RECT,K
 landed arms it, so a tool at nothing buys no immunity: at `A_KAMIEN_PR`/`A_KILOF_PR` or off the ground the reaction plays, blinks, and its window is its rows and no longer. The stick answers like the
 pickaxe although `[A_KAMIEN]` names an `A_DOSTAL` exit at row 1: the player's word over the two tools outranks that record and the boulder work goes on. Under water the window IS shown as a blink —
 down there nothing else would say the bite landed — the opposite answer from the rock and boulder, where the tool pose says the act itself. An animal already dying plays its `A_DEAD` whole with no
-blink — that art IS the answer to the blow that ended it — while its window keeps running. **ON A RIDE THE BLINK IS THE PICTURE OF THE SHELL'S BLOW**: while the balloon carries him, a blow that pays writes the blink for the window it armed, the same length and the same phase as a blow he pays with his own energy, and the picture it hides is the whole ride — `present::lion_sheet` draws the balloon and the lion inside it as one frame, and that is the body his body is IN (2026-12-08, two sentences of the same day: "lion in baloon blinking for some reason in intervals i should only when get demage", and "blinking on hit not works". The first refused a blow he could not see as a blow; what was written then took the blink off every paid shell blow, which is the second. What stands is the order `lion::Lion::shell_blow` already keeps: a meet the window keeps off pays NOTHING and writes nothing at all — no window, no blink, no sound — and a meet that pays writes its blink. Pinned by `lion::tests::a_blow_the_balloon_pays_is_blinked_like_any_other_blow`, which counts the blink out to the grace it armed.)
+blink — that art IS the answer to the blow that ended it — while its window keeps running. **ON A RIDE THE BLINK IS THE PICTURE OF THE BLOW THAT PAID**: while the balloon carries him, a blow that pays writes the blink for the window it armed, the same length and the same phase as a blow he pays with his own energy, and the picture it hides is the whole ride — `present::lion_sheet` draws the balloon and the lion inside it as one frame, and that is the body his body is IN (2026-12-08, two sentences of the same day: "lion in baloon blinking for some reason in intervals i should only when get demage", and "blinking on hit not works". The first refused a blow he could not see as a blow; what was written then took the blink off every paid blow a ride paid, which is the second. Since the word of 2026-12-11 there is one health to pay a blow from, so there is one order and no second ledger to branch on: what stands is the order `lion::Lion::hit_in_the_air` keeps, through `lion::Lion::pay_a_blow`: a meet the window keeps off pays NOTHING and writes nothing at all — no window, no blink, no sound — and a meet that pays writes its blink. Pinned by `lion::tests::a_blow_the_balloon_pays_is_blinked_like_any_other_blow`, which counts the blink out to the grace it armed.)
 
 AN ATTACK IS AIMED AT THE LION: an animal's body box is as wide as its drawn frame (the rhino's is 96 px) and the reach adds the 40 px the lion's own blow uses, so the rhino bites at 80 px — while its
 authored notice said 40. An animal must not play `A_ATAK` facing wherever its patrol happened to be going: **ENGINE LAW**, the first row of the attack state turns the animal to face what it attacks,
@@ -543,17 +543,50 @@ him into the terrace at (1427,180)–(1658,190), which catches him one body abov
 
 COLLECTING A FRUIT IS THE LION'S MODEL MEETING ITS PICTURE — ONE ASK, THE ONE THE ENGINE ALREADY RUNS (2026-12-05, later the same day, at this level's middle branch: two screenshots, the lion walking the branch and the red cluster that hung under it gone in the next frame — "lion collecting coconuts below platform, but shouldnt"; asked what rule he wanted, one phrase: ONLY by touching the fruit, the 2026-12-04 walk-collect with it. And the shape of the ask he asked for in his own words: "why coconuts cant be simply get only by touch (colision betwen coconut and lion model)"). `WorldItem::collect` is now that one question, the same one this engine has always asked of boxes, balloons and tools (§Boxes and powers): the lion's model — `lion::BODY_HALF` wide about his x, `lion::BODY_TOP` up from his feet — swept along the physics step he just took, against the box the item's OWN drawn frame says (`WorldItem::at`: placement minus `source_anchor` plus the frame's w,h). What went is the band that stood in between: a ±22 px / 34 px halo around a derived point, plus the branch-length second band of the struck law. The sweep is not decoration — `lion::PHYS_DT` is 1/120 s and a picture is 13 px tall, so an un-swept box test misses the fruit a fast body passed through; the halo was never honest anti-tunnelling either, it was 22 px of reach. The fruit's `A_WISI` state now carries no rule at all: `hangs_from`, `surface_over` and the second band are gone from `items`, and the load-time census of which fruit have ground over them lives only in the pin. A body ABOVE a picture never meets it, which IS the report: measured through the window, the walk that took five (`--level zaria-02 --spawn 122,383 --script 'w2.5'`) now takes none — his feet are the branch surface and his body is 56 up, while every cluster picture starts BELOW his feet: the two SEP coconuts 112 and 128 px down, and even the three whose draw anchors sit 1, 2 and 5 px under the line hang their 13 px pictures 12–18 px below it. Pinned by `items::tests::a_fruit_hanging_under_a_branch_is_not_collected_through_it` — walking the branch at the fruit's x, 140 px up, or past it asks nothing; the floor under it asks nothing (head stops at 634, the pair's pictures end at 516); a standing jump from that floor tops 9 px SHORT; and a body at the fruit's height, or dropping through the 500s, is on it, once. And it keeps the level playable the only way the report can mean: every one of ZARIA.02's five under-surface fruit is met by touching it — `--spawn 155,520 --steps 200` stands on the level's own ledge at (150,523)…(166,528) and takes the (192,512) coconut with his torso, the ledge under the tree cluster, and `--script 'j0.7'` from that ledge takes the cluster's other three. The (216,516) one hangs over open floor with no perch under it — it is the level's ask, met from a plant's throw or an arc. The zaria-02-climb anchor moved as asked: it no longer logs `collected coconut at (216,516)` on the branch walk and now takes `collected coconut at (243,189)` — the fruit on the SEP's ledge his body brushes at the top of the climb — with every other line of that route unchanged. The same model runs over ZARIA.01 and its anchors; runtime platforms are not special either way — a fruit under a grown plant is met by reaching it, as every other fruit is. What stays the window's: the feel of taking a hanging coconut by brushing it mid-hop, and of walking a branch over one and keeping it.
 
-A BALLOON A RIDE REACHES FILLS WHAT THE RIDE SPENDS, BY THE ONE AMOUNT A BALLOON FILLS (the user, 2026-12-07: "balloons should restore hp"). While a balloon carries him the health at stake is the ride's SHELL (docs/engine-conventions.md §The balloon ride runs as the chain of states the lion wrote), and the pickup answers THAT ledger — but at one price, not two: `Lion::fill_his_shell` puts in `props.balloon_energy`, the same 32 the pickup path gives his energy on foot, under the same never-past-full half of the PR-536 law. It used to fill the shell back to the level's `ride_shell_energy`, and that is what made a sky weightless: measured at RAN.01, one balloon was worth 2 400 aboard and 32 on foot, so the level's blows never added up and the user asked for the tuning by name (2026-12-11: "demage should be tuned, currently lion almost not getting demage"; asked which knob — the level's shell, the fill, or the records' prices — he chose the fill, and the shell came down with it because the two are one arithmetic). ONE ACT, ONE AMOUNT is the law; what a ride may spend is the level's own number, stated in its own records (`config/levels.ron`: that sky's measured price 1 005 — 42 of the flock's authored 20 and five of the volcano's authored 33 — plus the 352 its 11 `BAL` placements can hand back). A full shell leaves the balloon hanging, exactly as the original skips the pickup at full energy; and NO ride hears the pop's row-`6,100,GEN K_GEN2` landing word — neither the one the LEVEL opened, which has endings of its own, nor one his own crown called (the user, 2026-12-10, choosing between the record's reading and this engine's: "Never end the ride at a balloon"). A health balloon ends nothing: the chain's endings are the level's own, the plate its bird waits on (`Lion::ask_to_be_set_down`), its crowns, its far face. The word is still raised on foot, as the record writes it, and the pop still plays its rows, its art and its spend. Pinned
-by `combat::tests::a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on`
+A BALLOON A MEET REACHES FILLS WHAT THE RUN SPENDS, BY THE ONE AMOUNT A
+BALLOON FILLS (the user, 2026-12-07: "balloons should restore hp"). Since
+the word of 2026-12-11 there is ONE health in this game, so there is one
+ledger to fill and one amount to fill it with: `Lion::heal` takes
+`props.balloon_energy`, aboard or on foot, under the never-past-full half of
+the PR-536 law. WHAT THAT AMOUNT IS is a per-level property, and the
+reference build's pickup path — +32 — is the code's own number and every
+level's; RAN.01 states its own at its section of `config/levels.ron`, and
+there it is one full bar. That is not a record's number: no `BAL` of this
+level (or of any other) carries an `energy=` at all, so no record states a
+fill — the amount is this engine's authored decision, and the reason is the
+same word's measurement: the level hangs 11 balloons along a sky whose own
+accepted flight asks 282 of the one run before its arena even starts, at
+half of its records' prices
+(docs/engine-conventions.md §THE PRICE OF A BLOW IS THE RECORD'S NUMBER AT
+THE LEVEL'S SCALE). A level that hangs a balloon every 1 000–3 000 px of its
+own sky line means it as a lifeline. CITED, NOT KEPT: until 2026-12-11 this
+level's balloons filled a ride's SEPARATE shell back to `ride_shell_energy`
+and a foot pickup +32 — one balloon was worth 2 400 aboard and 32 on foot,
+which is what made that sky weightless and brought the tuning word by name
+("demage should be tuned, currently lion almost not getting demage",
+2026-12-11). ONE ACT, ONE AMOUNT is what survived that word: the amount is
+one number, asked of one bar, whoever is carrying him. A full bar leaves the
+balloon hanging, exactly as the original skips the pickup at full energy; and
+NO ride hears the pop's row-`6,100,GEN K_GEN2` landing word — neither the one
+the LEVEL opened, which has endings of its own, nor one his own crown called
+(the user, 2026-12-10, choosing between the record's reading and this
+engine's: "Never end the ride at a balloon"). A health balloon ends nothing:
+the chain's endings are the level's own, the plate its bird waits on
+(`Lion::ask_to_be_set_down`), its crowns, its far face. The word is still
+raised on foot, as the record writes it, and the pop still plays its rows,
+its art and its spend. Pinned
+by `combat::tests::a_balloon_the_drive_reaches_fills_the_one_health_and_the_ride_flys_on`
 — spent-then-met aboard, the same balloon asked of a body aboard and a body
-on foot from the same amount spent (the two ledgers, one amount), a drive at
-a full shell, and the on-foot `+32` with its landing word —
-and `combat::tests::a_health_balloon_a_called_ride_reaches_at_a_full_shell_stays_hanging`;
-no RECORDED RAN.01 route reaches a `BAL` at a spent shell, so its anchors
-carry no pop — that is the routes' arithmetic, not the law's, and the level
-hangs its balloon line at y=252…300 exactly where the sky stage's one
-lifeline is. The one run that does reach one is the probe this word's own
-picture asked for, quoted at the next paragraph and at
+on foot from the same amount spent (one health, one amount), a ride at a
+full bar, and the on-foot fill with its landing word —
+and `combat::tests::a_health_balloon_a_called_ride_reaches_at_a_full_bar_stays_hanging`;
+the amount a level asks is pinned off its own shipped section by
+`combat::tests::a_levels_own_section_prices_its_records_for_its_own_run`.
+No RECORDED RAN.01 route before 2026-12-11 reached a `BAL` at all — at a
+full second pool every meet was refused — so its old anchors carry no pop;
+that was the routes' arithmetic, not the law's, and the level hangs its
+balloon line at y=252…300 exactly where the sky stage's one lifeline is.
+The probe that does reach one is quoted at the next paragraph and at
 `scripts/recipes/ran-01.sh`.
 
 WHICH RIDE A BALLOON MAY END IS WHICH RIDE IT IS, NOT WHO HOLDS ITS KEYS
@@ -576,15 +609,19 @@ then a lost life; the new one logs the fill and the ride goes on.
 `lion::Lion::ride_is_the_levels_own` answers WHICH ride it is — the one
 `open_ride_in_air` opened in the level's own sky — for that ride's whole
 life, and it does not move at a crown: handing a ride to the player's keys
-ends the level's PACE, never the ride's identity. The same flag already
-gates the arena's claim, and it is the flag the meet must ask. CITED, NOT
-DROPPED: the ride a crown called ends at that word and nothing else, so at IT
-the meet still pops and still lands him — the on-foot half of the test above
+ends the level's PACE, never the ride's identity. The same flag gates the
+arena's claim, and it is the flag the meet's own log names when it refuses a
+record. CITED,
+NOT KEPT: the reading this engine held until 2026-12-10 — that the ride a
+crown called ends at that word and nothing else, so at IT
+the meet still had to pop and land him — is refused for every ride by the
+user's word ("Never end the ride at a balloon"). What survives it is the
+on-foot half of the test above
 (with its `GEN` word raised) and
 `combat::tests::the_end_of_his_stage_asks_him_back_to_his_own_balloon`, the
-cycle that walk-and-call, stand untouched; and a drive at a full shell still
+cycle that walk-and-call, stand untouched; and a ride at a full bar still
 leaves its balloon hanging, in the band as everywhere else, which under the
-old read it did NOT (the band's balloon popped at a full shell — the same
+old read it did NOT (the band's balloon popped at a full bar — the same
 defect with nothing spent). Pinned by
 `combat::tests::a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`,
 at the level's own band balloon with its two crowns told to the lion (x=12 760,
@@ -713,7 +750,7 @@ both recordings of RAN.01 draw a lion's head and a red lives digit at the bottom
 one font. Pinned by `every_belt_spelling_draws_its_head_and_its_lives_number` (three bundles, three spellings; on the tree with the name lists it fails at RAN.01's head line). As before, no `--shot` anchor
 moves: the belt is drawn only in play.
 
-THE HEAD SHOWS THE HEALTH THE RUN IS ACTUALLY LOSING (the user, 2026-12-07: "taking damage seems not works or hud lion head to show health not works"). The head's fill has always been a ratio; what was wrong is WHICH ledger it asked. `Lion::health_at_stake` is now the one decider — the shell while a ride carries him, his energy on foot — and `present::HudReading` carries the number AND the full it is a share of, so the belt draws the health that is being spent rather than the one sitting untouched underneath it. The complaint was not imaginary and neither was the damage: on RAN.01 every cloud is paint and every `dngani_dym` carries `damage=0`, so the flight's real costs are the flock's authored 20s and 15s and the volcano pictures' 33s — and every one of them was being paid out of a pool the interface did not show. Measured with the picture asked directly: `--tune ride_shell_energy=40` against the same run at a full shell moves 4 630 pixels of the bottom-left corner, where before the two pictures were identical. No new number is involved: at the code's own defaults both fulls are 100, and a level that raises its shell — RAN's 1 357 (`config/levels.ron`) — is drawn as its own full. Pinned by `lion::tests::the_meter_is_shown_the_health_the_run_is_actually_losing`.
+THE HEAD SHOWS THE HEALTH THE RUN IS ACTUALLY LOSING — AND SINCE 2026-12-11 THERE IS ONE OF IT (the user, 2026-12-07: "taking damage seems not works or hud lion head to show health not works"). The head's fill has always been a ratio; what was wrong is WHICH ledger it asked. `Lion::health_at_stake` is the one decider and `present::HudReading` carries the number AND the full it is a share of, so the belt draws the health that is being spent rather than the one sitting untouched underneath it. The complaint was not imaginary and neither was the damage: on RAN.01 every cloud is paint and every `dngani_dym` carries `damage=0`, so the flight's real costs are the flock's authored 20s and 15s and the volcano pictures' 33s — and every one of them was being paid out of a pool the interface did not show. Measured with the picture asked directly: `--tune ride_shell_energy=40` against the same run at a full shell moves 4 630 pixels of the bottom-left corner, where before the two pictures were identical. THAT SECOND POOL IS WHAT THE WORD OF 2026-12-11 ENDED — "balloon shell and lion shouldnt have separated hp" (docs/engine-conventions.md §THE HIT SURFACE OF THE RIDE IS THE WHOLE BALLOON WITH THE LION UNDER IT) — so `health_at_stake` now answers one pair, his energy against the full his level states, standing or riding, and the numbers that paragraph priced itself on — RAN's `ride_shell_energy: 1357`, the 2 400 and 1 000 one balloon was worth, the 1.47% step the head never showed — are cited at docs/JOURNAL.md and gone from `config/levels.ron`. What the pin asks now is that same complaint, one ledger narrower: the number the belt is given walks down with a blow landed on the balloon, against one full, aboard exactly as on foot. Pinned by `lion::tests::the_meter_is_shown_the_health_the_run_is_actually_losing`.
 
 THE BELT'S TWO COUNTERS ARE DRAWN IN ONE FONT (2026-12-06, the user, at the belt that had just started working: "hud in zaria 1 have other font of lives and coconut counter that zaria 2, zaria 2 should have
 like zaria 1"; asked how far to carry it, "every level, one rule"). The role law above made ZARIA.02 show its numbers; it drew them in another typeface, because the records hold no one typeface and their names

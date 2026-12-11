@@ -64,7 +64,7 @@ birds of every five met out of an empty rectangle: measured on the shipped recor
 stream body was a 184×147 box for a 45×30 bird, and its meet with the balloon landed at `x=2046` with
 the bird's picture still 78 px away (the box's edge, not the art's). Asking the same reading everywhere
 lands the meet on the picture: the same scripted flight now shares 1×26 px between the balloon's box and a
-28×26 bird before the shell pays (the user, 2026-12-10, asking for "veryfication of sync birds attack
+28×26 bird before the blow is paid (the user, 2026-12-10, asking for "veryfication of sync birds attack
 animation, and hiting, with including hitbox analysis"; pinned by
 `level_build::tests::the_flock_the_level_streams_carries_the_bodies_its_art_paints`, red without it by
 that sentence).
@@ -397,14 +397,14 @@ So ONE question, for every placement of the class:
   `separate_from_body` the animals' bodies answer, with the same
   exception (a surface at or under his feet is a thing he is above, not a
   thing in his way) and no damage asked — the user chose a wall for those
-  in his first order, and three touches of scenery would empty a
-  100-point shell. `lawa` at its vent is a channel on the ground and
+  in his first order, and three touches of scenery would spend a
+  100-point run. `lawa` at its vent is a channel on the ground and
   stops nobody: its own stage's word was that its lava is flown through.
 - **ERUPTING** it is lava, whatever its element was: `separate_from_body`
   is never reached — that is the block the second order refused — the
   drive keeps its line, and the class's authored `damage=33` is paid
   through the same blow path every other damaging body pays
-  (`Lion::shell_blow` for a ride, `Lion::hit_from` on foot).
+  (`Lion::hit_in_the_air` for a ride, `Lion::hit_from` on foot).
 
 AND ONE ERUPTION BURNS ONCE: the placement carries a `burned` word, set
 when a blow of its lands and cleared when it is back at its vent. A ride
@@ -991,7 +991,7 @@ the renderer, and `level_build::actors` asks it once at the read and marks
 the animal `painted_scenery`. From there `Creature::attack_damage()` is
 zero, which is the single question every meet asks — `answer_their_blows`
 for a lion on foot, `answer_the_balloon_meet` for a ride — so a picture
-cannot bite, be paid for, or empty a shell; it is drawn where its plane
+cannot bite, be paid for, or cost him anything; it is drawn where its plane
 carries it and nothing else. `bites_on_contact` asks the same number, so a
 picture is not even a body that is touched.
 
@@ -1008,19 +1008,22 @@ animals ride its drifting planes: painted scenery, they take nothing"), so
 a run through the cloud wall reads as one that knows the clouds are paint.
 
 CITED, NOT DROPPED: `chmury.des` authors each of those 184 placements
-`damage=100` and `energy=150`, and one of them is exactly the global
-balloon shell (`lion::RIDE_SHELL_ENERGY` = 100), so read literally the
-first five seconds of this sky end a life. What the level did with them —
+`damage=100` and `energy=150`, and one of them is exactly the life the game
+starts him with (`lion::ENERGY_AT_START` = 100), so read literally the
+first touch of this sky spends a run. What the level did with them —
 behind the sky it plays in, at its second plane's slower pace, in a wall
 184 deep — is what makes it scenery. The same order as the sections above
 (playability over the literal record), and the number is not hidden: it is
-in `docs/roadmap`'s census of the level, and `config/levels.ron`'s one
-section says what the first stage's cost is instead — the flock's
-authored 20 a blow, 660 of shell for the measured flight to the first
-crown (33 meets through a drawn stream of six, the last of them at
-x=11 005 and nothing of the flock east of its own strip line x=12 250),
-with this level's shell at 1000 for the room that leaves. (Pinned by
-`combat::tests::a_cloud_the_balloon_meets_is_paint_and_takes_nothing`.)
+in `docs/roadmap`'s census of the level, and the section below says what the
+first stage costs instead — the flock at half of its authored 20, 250 of it
+for the measured flight across the level's west strip (25 meets through a
+drawn stream, the first at x=577 and the last of them at x=11 669 and
+nothing of the flock east of its
+own strip line x=12 250), against one run of 100 and the five of the
+level's eleven balloons that flight meets. (Pinned by
+`combat::tests::a_cloud_the_balloon_meets_is_paint_and_takes_nothing` and,
+at the level's own scale, by
+`combat::tests::a_levels_own_section_prices_its_records_for_its_own_run`.)
 
 THE BURST A RECORD DRAWS IS AN AREA, AND IT ASKS ONCE. A thrown body that the GROUND takes
 ends its flight and plays, at that spot, the burst its own record draws — RAN.01's `POCISK`
@@ -1029,7 +1032,7 @@ ends its flight and plays, at that spot, the burst its own record draws — RAN.
 the burst's own frame as drawn, asked of `thrown_box` — the same sentence as a thrown body's
 direct meet ("what the record draws is what can be met"), so no radius is invented and the puff
 that reaches him costs the authored `damage=` through the same ask (`Lion::hit_from` on foot,
-`Lion::shell_blow` while a ride carries him) and the same cry. Three things bound it, all of them
+`Lion::hit_in_the_air` while a ride carries him) and the same cry. Three things bound it, all of them
 one-meet rules this engine already had: only the ground ending an ANIMAL's throw arms a blast (a
 body that ended on the lion or an animal paid that meet already; the lion's own fruit stays his,
 and silent); it is spent at its first reach whether his powers take it or not, exactly as a direct
@@ -1039,6 +1042,68 @@ puffs. (The user, 2026-12-10, at RAN.01's vulture: "explosion after pocisk hit g
 taking area damage, not only directing"; pinned by
 `thrown::tests::the_birds_burst_reaches_the_lion_where_the_ground_took_it`, which asks the burst
 three ways at the arena plate's own line — inside it, clear of it, and met in the air.)
+
+## THE PRICE OF A BLOW IS THE RECORD'S NUMBER AT THE LEVEL'S SCALE
+
+(The user, 2026-12-11, at RAN.01's sky, two sentences in one word: "lion
+should have 100 HP, and demage should be adjusted to it". The first half is
+§THE HIT SURFACE OF THE RIDE IS THE WHOLE BALLOON WITH THE LION UNDER IT:
+one health, 100, the reference build's own level-start number. This section
+is the second half.)
+
+ONE RULE, ASKED WHERE THE LEVEL'S RECORDS ARE READ. A body's price is the
+`damage=` its own record wrote, at that level's `damage_price_scale`, taken
+to the whole point — `Tunables::price_of` is that arithmetic, asked at
+`creatures::from_placed` for every animal and at
+`combat::answer_the_volcanoes` for the volcano class, so it is the same
+sentence for a bird, a vulture's thrown body, its burst, and a column of
+lava. A scale of `1.0` — the code's own number, `combat::DAMAGE_PRICE_-
+SCALE`, and every level's until it says otherwise — leaves the record's
+number standing exactly as written. The records are never rewritten: the
+cooked bundle still carries `damage=20`, `damage=15`, `damage=33` for
+RAN.01's flock and its lava, and the level's section states what those ask
+of its run.
+
+WHY A WHOLE POINT, AND NOT THE EXACT HALF. The belt's head is a ten-frame
+sheet — one frame is a tenth of the bar — so half a point asks the picture
+for nothing, and this whole word exists to make a blow visible as it is
+paid. A tie goes to the even whole, which is what holds the two numbers the
+word named: this level's `damage=15` asks 8 and its `damage=33` asks 16.
+
+WHY THIS LEVEL ASKS A SCALE AT ALL, MEASURED. Asked first, the answer was
+to keep the record's prices unchanged, and it was measured with one health
+before it was refused: the flight this repository's recipe carried when the
+scale was settled pays 1 005 of the one health at the records' own numbers
+(42 blows of the flock, 5 burns of the volcano band), one run of 100 plus
+every balloon the level hangs west of that arena at the reference build's
+pickup amount (six of +32) is 292, and a lost life re-opens the
+ride at the spot he marked — whose next mark is the crown 12.7 km east. So
+at the records' own prices the first flock spends all five lives at
+x≈1 744 and the arena, the volcano band and the east half of the level
+cannot be reached at all. Playability and consistency outrank the literal
+record (AGENTS.md), and the word's own second half already said what to do
+instead. This level therefore asks `0.5`. THE ROUTE THAT PRICES IT NOW is
+the one its recipe flies at these prices — re-piloted because a route that
+spends five lives before the level's own crown is not a route, and the
+first one did exactly that at these numbers. Measured at the anchor's own
+flags (`--seed 0 --steps 21000`, `scripts/golden/ran-01-sky.log`): 282 of
+the one health to its arena's ground — 25 meets of the level's west flock
+at 10 and two of the band's columns at 16 — met against FIVE of the
+level's eleven `BAL` placements, each one filling the bar, and the ride
+stands at the ground its own arena begins at with 28 of 100 left. That is
+what the level's own lifeline is for (`config/levels.ron`, and
+docs/gameplay-mechanics.md §Balloons).
+
+WHAT IT DOES NOT TOUCH. The animals' own `energy=` — their hit points — the
+lion's bite (`lion::LION_CONTACT_DAMAGE`), and the painted clouds, whose
+ask is 0 at any scale because the level rides them on a parallax plane
+(§PAINTED SCENERY TAKES NOTHING). And no other level: the scale is a
+per-level property, and `config/levels.ron` carries the one section. (Both
+halves pinned by
+`combat::tests::a_levels_own_section_prices_its_records_for_its_own_run`,
+which arms the same shipped placements at the code's own number and at this
+level's, and by `tunables::the_shipped_files_are_the_codes_own_numbers`,
+which pins the section's three names.)
 
 ## A PLANE'S PICTURES MOVE THROUGH THEIR FRAMES, NOT ALONG THE PLANE
 
@@ -1276,8 +1341,9 @@ EMPTY for 6.8% of the flight. So the three numbers moved together —
 ways, waiting and carried, at
 `creatures::tests::a_strip_of_the_flock_keeps_the_picture_it_crosses_busy`.
 On the level's own accepted routes the same flight meets 77 of them where
-it met 36; the price is the records' `damage=`, which is why this level's
-ride shell is what `config/levels.ron` states.
+it met 36; the price is the records' `damage=` at the level's own scale
+(§THE PRICE OF A BLOW IS THE RECORD'S NUMBER AT THE LEVEL'S SCALE), which
+is why `config/levels.ron` states what this level's bodies cost.
 
 THE TWENTIETH WORD WATCHES THE PICTURE THE NINETEENTH FIXED, AND SETTLES
 ALL FOUR OF ITS ASKS ("that model of bird not appears, and now there to
@@ -1362,17 +1428,27 @@ ten; drawn whole it is a swarm ("now there is to many birds"). At
 `flock_stream_size` 5 — every model once over every strip — the picture
 measures 3.54 birds waiting / 3.10 carried, at most five, empty 6.4%/6.3%
 of the time: the tenth word's "3+-", both ways again. The same thinning
-moved the accepted routes' arithmetic — 62 meets end and 43 pay on
+moved the accepted routes' arithmetic, as every later word's numbers did —
+measured that day, 62 meets end and 43 pay on
 `ran-01-sky` (16 at the west members' authored 20, 27 at the east
 members' authored 15, both tiers now flying the west sky), and
 `ran-01-ride-edge` arrives at the face with 1 910 of the 2 400 — which
-is why `config/levels.ron` says the shell it states. MEASURED AGAIN
-2026-12-11, at the word that made one balloon fill as much of a shell as
-it fills of the lion's energy (docs/gameplay-mechanics.md §Boxes and
-powers): that section's shell is now 1 357 — the sky's own measured price
-plus its own balloons — and the same route arrives at the face with 988
-of it. The numbers above are that day's own measurement and stay as it
-recorded them.
+is why `config/levels.ron` says what this level's bodies cost. MEASURED
+AGAIN ON 2026-12-11, at the word that made one balloon fill as much of the
+run as of anything else, and again the same day at the word that ended the
+second health and halved what this level's records price
+(§THE PRICE OF A BLOW IS THE RECORD'S NUMBER AT THE LEVEL'S SCALE above,
+and the balloon paragraph of docs/gameplay-mechanics.md §Boxes and
+powers): the second pool is
+gone and with it the 1 357 this section held — the sky's own measured
+price plus its own balloons — and a route that flies the lifeline the
+level hung in its own sky pays 282 of one 100-point run as far as its
+arena, five of the level's eleven `BAL` placements filling the bar on the
+way. The route that one replaced, run at the same flags at these prices,
+spends four lives and never reaches the level's own crown at x=12 760 —
+which is why it was re-piloted. The numbers above are that day's own
+measurement and stay as it recorded them; what this level's routes pay now
+is at `scripts/recipes/ran-01.sh` and its anchors.
 
 THE FLOCK'S AIR IS THE AIR, NOT THE GROUND ("birds shouldnt spawn on the
 bottom of level, and should spawn at the top, also tune distribution of
@@ -2333,8 +2409,9 @@ begins, and this repository's own anchors priced what the clock ignores:
 a lion carried back to a checkpoint with the bird still circling was met
 by a stage already two-thirds spent, flying out seconds into the new
 life and ending a fight he never fought. So the life law
-(`lose_a_life`, asked the same way for the pit, the emptied energy and
-the spent shell) now asks every body of the level: a bird whose leaf
+(`lose_a_life`, asked the same way for the pit and for the emptied energy
+— since the word of 2026-12-11 about the one health there is one emptied
+energy, on foot or in the air) now asks every body of the level: a bird whose leaf
 writes a stage and whose machine runs stands down to the stone his level
 seated him on — his machine back to `fight_waits`, his body back to that
 post, its speeds zeroed (`Creature::stand_down_to_his_stone`) — and the
@@ -2817,11 +2894,11 @@ where that arena moors one (above), and to the ground where none does.
 Two orders sit under it, both stated where they run. **ONE GATE FOR EVERY
 MEET: A BALLOON IS ASKED ONLY WHERE IT HAS SOMETHING TO FILL** (the user,
 2026-12-10: "health restoring baloon shouldnt react when lion have full
-hp"). His energy on foot — the reference build's own pickup gate, PR-536,
-unchanged — and the RIDE's SHELL in the air: while a balloon carries him
-the bar the interface shows is that shell (§The hit surface of the ride is
+hp"). His energy, on foot or in the air — the reference build's own pickup
+gate, PR-536, unchanged — and since the word of 2026-12-11 about the one
+health there is ONE energy to be full of (§The hit surface of the ride is
 the whole balloon with the lion under it, and what a blow spends is the
-balloon's shell), so a full bar *is* a full shell, and a
+lion's own energy), a full bar *is* a full health, and a
 balloon that bursts while filling nothing is the reaction the word
 refuses. CITED, NOT DROPPED (the RAN.01 census answer 5, and the reading
 this repository kept for it: "while the ride carries him a balloon he
@@ -2831,20 +2908,20 @@ end only at that pop's word): it was kept on that last clause alone. The
 clause is what the next word measured out — see **A HEALTH BALLOON ENDS NO
 RIDE** below. Refusing the meet takes no ending away in any case: the
 refused balloon is not spent, it hangs whole and is asked again the next
-frame, and the first blow that hurts the shell gets its act; every ride
-this level has runs its volcano band, which spends the shell on its own
-columns (the accepted `ran-01-ride-edge` pays three before the level's far
-face). What the word was about, measured on the level's own `BAL` at
+frame, and the first blow that hurts the health gets its act; every ride
+this level has runs its volcano band, which spends that health on its own
+columns (the accepted `ran-01-ride-edge` pays six). What the word was
+about, measured on the level's own `BAL` at
 (13 330,300) before anything changed: a ride HIS OWN CROWN called — the
 post-boss ride, and any ride called at one of the band's crowns — burst
-that balloon at a full shell and a full bar, filled nothing, and raised the
-landing word that chain was read to end at, setting him down in the middle
-of the sky. Same placement, same frame, one line of `present`'s belt apart:
+that balloon at a full bar, filled nothing, and raised the landing word
+that chain was read to end at, setting him down in the middle of the sky.
+Same placement, same frame, one line of `present`'s belt apart:
 the LEVEL's own ride was already refused that meet. One rule now, every
 case that meets it. (Pinned by
-`combat::tests::a_health_balloon_a_called_ride_reaches_at_a_full_shell_
+`combat::tests::a_health_balloon_a_called_ride_reaches_at_a_full_bar_-
 stays_hanging`, run on the shipped chain from the arena's plate: nothing at
-the full shell; one blow later, the fill, the pop, and no word.)
+the full bar; one blow later, the fill, the pop, and no word.)
 
 **A HEALTH BALLOON ENDS NO RIDE** (the user, 2026-12-10, asked which of the
 two readings to keep — the record's, or this engine's: "Never end the ride
@@ -2855,7 +2932,7 @@ restore baloon"). The word a popped balloon's `A_DEAD` writes on its row 6
 `[A_START_LAD1]`. It is raised at no lion who is riding, whether the ride
 is the one the level opened in its own sky or one his own crown called —
 one rule for every case that meets it, where the code used to branch on
-which ride it was. A balloon that has just filled a shell is not where this
+which ride it was. A balloon that has just filled the bar is not where this
 level's sky ends. CITED, NOT DROPPED, and the record keeps everything else
 it writes: the pop still plays its rows and its art and spends the
 placement, and on foot the word is raised exactly as the record reads it
@@ -2872,16 +2949,23 @@ record. The refusal says itself out loud once per balloon — `answer_the_
 balloons`'s `log::info!`, naming the word and which ride it was refused
 at.)
 
-The older half of that order still stands as cited: **while the ride
-carries him a balloon he reaches pops whatever his energy — where the
-shell has something to take it**, and the heal answers wherever it can. A blow does not
+The older half of that order is what the word of 2026-12-11 collapsed: the
+RAN.01 census answer 5 read the meet as popping **whatever his energy**,
+and with ONE health that is the same question as the on-foot gate — the
+two readings now ask one number, and there is no second pool a full bar
+could be hiding. What the census's reading keeps, untouched, is the rest
+of it: the heal answers wherever it can, and a balloon is asked only where
+the health
+has something to take it. A
+blow does not
 interrupt the ride (its counters tick, its cost is paid, no hit pose is
 drawn over the balloon) and death outranks it (the deflation runs
 above `step_ride`, the respawn drops the ride). A ride **the level
 opened** is a second case, cited against the same record: nothing in the
 lane takes that balloon away — a `BAL` placement it flies past is met for
 the fill alone (`Lion::ride_driven`), because the drive has endings of its
-own (its shell, the level's edge) and the first pickup, at (3424,252), ended
+own (the level's own ground under its own bird, the level's edge) and the
+first pickup, at (3424,252), ended
 the flight 9.3 km short of the first crown. That ending was read as the
 crown-called ride's only way out; the word of 2026-12-10 above refused it
 for every ride, and what ends that chain instead — the plate, the crowns,
@@ -2897,8 +2981,11 @@ unhittable, and its bite would be a second payment for one touch. The
 meet is the whole balloon's box against the body as it stands, and all
 three of its answers come from records:
 
-- the SHELL pays the member's authored `damage=` (never his energy;
-  `Lion::shell_blow`, the same grace window, one payment per continuous
+- the ONE HEALTH pays the member's authored `damage=` at the level's own
+  price scale (never his energy; `Lion::hit_in_the_air`, the same amount
+  and the same grace window as a blow on foot —
+  §The hit surface of the ride is the whole balloon with the lion under it;
+  one payment per continuous
   touch);
 - what being hit does to the animal is what ITS OWN states say: a member
   whose states answer an `AC_ENEMY…` word with its `A_DEAD` is ended by
@@ -3190,13 +3277,37 @@ descent. (Pinned by
 `lion::tests::the_ride_is_floored_by_the_ground_its_level_put_under_it`,
 run 30 s and 2 700 px of the level's own drive with the key held.)
 **The hit surface of the ride is the whole balloon with the lion under
-it, and what a blow spends is the balloon's shell** — his own energy
-keeps what it had (the user, 2026-12-07): `Lion::shell_blow` keeps
-`hit_from`'s window law — the same grace floor, no hit pose, no
-throw-back (the flight's own states ARE its physics), and the BLINK —
-and writes its price to the shell ledger, capacity `ride_shell_energy`
-(100 by default, the same scale as every authored `damage=`: a cloud's
-one touch is one shell, RAN's birds 20s are five).
+it, and the blow is paid from the one health the run has** — the same
+energy, at the authored price the body carries, whether a balloon is
+carrying him or his own feet are (the user, 2026-12-07, asked for the hit
+surface; the user, 2026-12-11, asked for the ledger: "balloon shell and
+lion shouldnt have separated hp", and one breath before it, at this same
+sky, "on hud i dont see any demage when birds hit baloon with lion").
+`Lion::hit_in_the_air` keeps `hit_from`'s window law — the same grace
+floor, no hit pose, no throw-back (the flight's own states ARE its
+physics), and the BLINK — and pays through `Lion::pay_a_blow`, the one
+place a price comes off, against the one full, `energia_at_start`.
+WHAT THAT RETIRES IS CITED, NOT DROPPED. From 2026-12-07 a ride carried
+its own second pool, `ride_shell_energy` (`lion::RIDE_SHELL_ENERGY` = 100,
+raised to 1 357 for RAN.01 by its own section), because the belt was
+drawing his energy while the run spent something else. No record ever
+stated a balloon's life: the level's own balloon, `BAL_RAN` at
+(14 520,210), is cooked with `energy: None`, and the claim that its record
+wrote `energy=100` was checked against the cooked placement on 2026-12-11
+and corrected at `config/levels.ron`. What the records DO state is one
+scale — the reference build lands the lion at energy 100 (PR-550) and its
+animals are authored `damage=20`/`15`/`33` against it — and the arithmetic
+that ended the second pool is that scale's own: a bird's 20 was 1.47% of a
+1 357 full, the belt's head is a ten-frame sheet, nine steps of 11.1%, and
+at the accepted route the head first moved at the fourth blow and never at
+the hit the player had taken (docs/gameplay-mechanics.md §Boxes and
+powers, the head-meter paragraph).
+
+**THE PRICE OF A BLOW IS THE RECORD'S NUMBER AT THE LEVEL'S SCALE**, and
+with one health that is the only reading a price has: `damage_price_scale`
+and `Tunables::price_of` are that section's law, and the hit surface here
+is where its consequence lives — one number, spent the same way whether a
+balloon carries him or his own feet do.
 
 THE BLINK IS THE PICTURE OF A BLOW THAT PAID, WHEREVER ITS PRICE IS
 PAID. Two sentences at the same controls, both 2026-12-08, and one law
@@ -3204,20 +3315,20 @@ answers both. The thirteenth word's "lion in baloon blinking for some
 reason in intervals i should only when get demage" refused a blow that was
 invisible AS a blow — measured then, every interval he saw was a paid meet
 or a completed eruption — and the answer written that day was the wrong
-one: it took the blink off every shell blow. That is the eighteenth word:
+one: it took the blink off every blow a ride paid. That is the eighteenth word:
 "blinking on hit not works". This engine's reading of the first sentence
 is therefore "only when he takes damage" — not "never while he rides" —
 and the two are the same order. What stands is
-the order `shell_blow` already keeps for the window and the sound: a meet
+the order `hit_in_the_air` keeps for the window and the sound: a meet
 the grace window keeps off pays NOTHING and writes nothing at all — no
-window, no blink, no `au.wav` — and a meet that pays the shell writes the
+window, no blink, no `au.wav` — and a meet that pays writes the
 blink for the window it armed, the same length and the same phase as a
-blow he pays with his own energy (§THE BLINK AND THE I-FRAME WINDOW). The
+blow he pays standing on his own feet (§THE BLINK AND THE I-FRAME WINDOW). The
 picture it hides is the whole ride, because `present::lion_sheet` draws
 the balloon and the lion in it as one frame: that is the body his body is
 IN, and the flicker reads as the balloon taking the hit. A `damage` of 0
-is not a blow at all and is asked of neither ledger
-(`lion::tests::a_blow_the_balloon_pays_is_blinked_like_any_other_blow`). An empty shell answers the life law — `answer_the_balloon_-
+is not a blow at all and is asked of nothing
+(`lion::tests::a_blow_the_balloon_pays_is_blinked_like_any_other_blow`). A run spent out in the sky answers the life law — `answer_the_balloon_-
 meet` spends it, at the spot he marked — and the driven ride re-opens
 there: what the
 recordings show of this level (land, lose the balloon, be flying again
@@ -3256,7 +3367,7 @@ group's `direction`/`offset`/`time_*` have no reading downstream and are
 cited at the law (sign: the user's word; the push: the member's stated
 `G=20`; its stated `T=5` is cited and overridden by `FLOCK_BIRD_SPEED`).
 Pinned by `lion::tests::the_level_opens_on_the_balloon_and_the_balloon_drives_itself`,
-`…a_blow_on_the_ride_spends_the_shell_not_the_lion`,
+`…a_blow_on_the_ride_spends_the_one_health_like_a_blow_on_foot`,
 `…the_driven_ride_reopens_at_the_spot_he_marked`,
 `creatures::tests::the_generators_bird_flys_west_and_holds_its_course_to_the_strips_end`
 and `the_flock_streams_in_from_the_right_edge_after_drawn_waits`,

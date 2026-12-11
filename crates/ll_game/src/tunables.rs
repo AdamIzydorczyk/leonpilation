@@ -40,7 +40,8 @@ use std::collections::BTreeMap;
 
 use crate::config::Launch;
 use crate::{
-    creatures, entities, follow, gadgets, level_build, lion, mechanics, playback, powerups, present, sound, thrown,
+    combat, creatures, entities, follow, gadgets, level_build, lion, mechanics, playback, powerups, present, sound,
+    thrown,
 };
 
 /// A property value as a file or a flag states it: a float, or a
@@ -106,7 +107,12 @@ pub struct Tunables {
     pub hit_impulse_up: f32,
     pub hit_grace_ticks: i64,
     pub balloon_energy: f32,
-    pub balloon_shell_energy: f32,
+    /// What the level's records price their bodies at stays theirs, in the
+    /// bundle; what a blow costs the one health is that price at this
+    /// scale, to the whole point. `1.0` is the code's own number and every
+    /// level's; the law, the one level that asks otherwise, and the
+    /// measurement are at `combat::DAMAGE_PRICE_SCALE`.
+    pub damage_price_scale: f32,
     // Lives and effects (powerups.rs).
     pub start_lives: u32,
     pub max_lives: u32,
@@ -237,7 +243,7 @@ impl Default for Tunables {
             hit_impulse_up: lion::HIT_IMPULSE_UP,
             hit_grace_ticks: lion::HIT_GRACE_TICKS,
             balloon_energy: entities::BALLOON_ENERGY,
-            balloon_shell_energy: lion::RIDE_SHELL_ENERGY,
+            damage_price_scale: combat::DAMAGE_PRICE_SCALE,
             start_lives: powerups::START_LIVES,
             max_lives: powerups::MAX_LIVES,
             effect_seconds: powerups::EFFECT_SECONDS,
@@ -309,6 +315,41 @@ impl Default for Tunables {
     }
 }
 
+impl Tunables {
+    /// WHAT A BLOW COSTS THE ONE HEALTH: the price the level's records
+    /// wrote, at this level's scale, to the whole point. Rounding is part
+    /// of the law and not a display choice: the belt's head is a ten-frame
+    /// sheet, one frame a tenth of the bar, so a half point asks the
+    /// picture for nothing; a tie goes to the even whole, which is what
+    /// keeps this level's `damage=15` at 8 and its `damage=33` at 16 —
+    /// the two numbers the word of 2026-12-11 named. The law, the scale
+    /// and the measurement are at `combat::DAMAGE_PRICE_SCALE`; every
+    /// level's default of `1.0` leaves the record's number standing.
+    pub(crate) fn price_of(&self, authored: f32) -> f32 {
+        (authored * self.damage_price_scale).round_ties_even()
+    }
+}
+
+#[cfg(test)]
+impl Tunables {
+    /// A test's way of asking what a level's OWN run resolves: the code's
+    /// defaults with that slug's shipped section of `config/levels.ron`
+    /// applied, read from the repository root (a unit test runs at the
+    /// crate's own directory, where the property files are not). Nothing a
+    /// test writes a scale by hand again.
+    pub(crate) fn the_level_asks(slug: &str) -> Self {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let text = std::fs::read_to_string(root.join(LEVELS_FILE)).expect("the repo carries config/levels.ron");
+        let layers: BTreeMap<String, BTreeMap<String, PropValue>> =
+            ron::from_str(&text).expect("the shipped level file reads");
+        let empty = BTreeMap::new();
+        let mut props = Tunables::default();
+        apply_layer(&mut props, layers.get(slug).unwrap_or(&empty))
+            .expect("the shipped section names only properties the table names");
+        props
+    }
+}
+
 /// The property names and their kinds ('f' a float, 'i' a whole
 /// number of ticks or counts), in one list — the field list every
 /// door refuses against, exactly as `ConfigFile`'s fields are the
@@ -324,6 +365,7 @@ static TABLE: &[(&str, char)] = &[
     ("apex_threshold", 'f'),
     ("attack_cooldown", 'f'),
     ("balloon_energy", 'f'),
+    ("damage_price_scale", 'f'),
     ("boss_arena_px", 'f'),
     ("boss_stop_px", 'f'),
     ("boss_flight_lift_px", 'f'),
@@ -335,7 +377,6 @@ static TABLE: &[(&str, char)] = &[
     ("ride_ground_reach_px", 'f'),
     ("ride_forward_boost_px", 'f'),
     ("ride_vertical_boost_px", 'f'),
-    ("ride_shell_energy", 'f'),
     ("branch_hold_ticks", 'i'),
     ("buffer_ticks", 'i'),
     ("climb_mount_clear", 'f'),
@@ -730,6 +771,7 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "apex_threshold") => props.apex_threshold = value.as_f32(),
         ('f', "attack_cooldown") => props.attack_cooldown = value.as_f32(),
         ('f', "balloon_energy") => props.balloon_energy = value.as_f32(),
+        ('f', "damage_price_scale") => props.damage_price_scale = value.as_f32(),
         ('f', "boss_arena_px") => props.boss_arena_px = value.as_f32(),
         ('f', "boss_stop_px") => props.boss_stop_px = value.as_f32(),
         ('f', "boss_flight_lift_px") => props.boss_flight_lift_px = value.as_f32(),
@@ -740,7 +782,6 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "boss_fight_seconds") => props.boss_fight_seconds = value.as_f32(),
         ('f', "ride_carry_view") => props.ride_carry_view = value.as_f32(),
         ('f', "ride_back_edge_view") => props.ride_back_edge_view = value.as_f32(),
-        ('f', "ride_shell_energy") => props.balloon_shell_energy = value.as_f32(),
         ('i', "branch_hold_ticks") => props.branch_hold_ticks = value.as_i64()?,
         ('i', "box_effects_are_visible") => props.box_effects_are_visible = value.as_i64()?,
         ('i', "buffer_ticks") => props.buffer_ticks = value.as_i64()?,
@@ -987,54 +1028,58 @@ mod tests {
         let text = std::fs::read_to_string(root.join(LEVELS_FILE)).expect("the repo carries config/levels.ron");
         let layers = parse_layers(&text).expect("the shipped level file reads");
         // Exactly the sections this repository has decided on, no more. One
-        // exists: RAN.01's balloon shell, 1000 — the number the measured
-        // flight to that level's first crown asks for (what the drawn
-        // stream costs across that stage is stated, with its own
-        // measurement, in the section's comment; a path that touches
-        // nothing else), with the measurement and the reason — the clouds of
-        // `chmury.des` are painted scenery and take nothing, the
-        // volcanoes belong to the stage past the first crown — written in
-        // the file itself and in docs/engine-conventions.md. A new section
-        // is a decision, and this pin is where it has to be made.
+        // exists, at three properties: RAN.01's boxes, which the player
+        // asked to see working (the paragraph on that property below), and
+        // the two the word of 2026-12-11 wrote — what its
+        // bodies cost and what its balloons fill. A new section is a
+        // decision, and this pin is where it has to be made.
         let sections: Vec<&str> = layers.keys().map(String::as_str).collect();
         assert_eq!(sections, ["ran-01"], "the shipped level file's sections are decisions, not drift");
         let sky = &layers["ran-01"];
         let names: Vec<&str> = sky.keys().map(String::as_str).collect();
         assert_eq!(
             names,
-            ["box_effects_are_visible", "ride_shell_energy"],
-            "the `{}` section reaches two properties",
+            ["balloon_energy", "box_effects_are_visible", "damage_price_scale"],
+            "the `{}` section reaches three properties",
             "ran-01"
         );
-        // MEASURED on this level's own accepted route at the density the
-        // sixteenth word asked for (2026-12-08: "density of birds still
-        // seems be too low"), `ran-01-sky --seed 0` with its keys run out:
-        // 42 blows of the flock at the members' authored 20 = 840, then
-        // five burns of the volcano's authored 33 = 165 — 1 005 from the
-        // opening to the lion's feet on the arena's plate, no life spent.
-        // (The counting is the one the eighteenth word made honest,
-        // 2026-12-08: "birds not die with animation after hit". A bird the
-        // balloon ends is out of the sky for its death rows and its wait,
-        // so it cannot pay the same touch twice.) The section states that
-        // flight plus exactly what this level's own balloons can hand back:
-        // 11 `BAL` placements at the pickup path's one amount, 32 — 352.
-        // The room is no longer a margin this engine chose: since the word
-        // of 2026-12-11 ("demage should be tuned, currently lion almost
-        // not getting demage") one balloon fills as much of the shell as it
-        // fills of the lion's energy, so the sky's blows add up across its
-        // length and the only thing that answers them is what the level
-        // placed. The machine's script never touches a balloon and lands at
-        // the arena with 352 left; eighteen more birds than that script
-        // threads spends the ride unless the pilot finds the eleven. The
-        // birds' price is the record's and did not move; the 2 400 that
-        // stood here until that word — this flight plus ~800 of
-        // unconditioned room, on a refill that reset the whole shell — is
-        // cited at the file itself and in the JOURNAL, not kept.
-        assert_eq!(
-            sky.get("ride_shell_energy"),
-            Some(&PropValue::F(1357.0)),
-            "the sky's shell is its measured flight plus its own balloons, and nothing else"
-        );
+        // WHAT THIS PIN USED TO HOLD, CITED AND NOT KEPT (2026-12-11). The
+        // section carried a second property, `ride_shell_energy`, and it
+        // moved three times while this engine kept a separate balloon's
+        // health: 1 000 for the measured flight to the first crown, then
+        // 2 400, then 1 357 — the accepted flight's measured price (42 blows
+        // of the flock at the members' authored 20 = 840, then five burns of
+        // the volcano's authored 33 = 165, `ran-01-sky --seed 0` with its
+        // keys run out, the counting the eighteenth word made honest) plus
+        // exactly what the level's own 11 `BAL` placements can hand back at
+        // the pickup path's one amount (352). The word that ended it was
+        // about the HUD ("on hud i dont see any demage when birds hit baloon
+        // with lion"), and the measurement behind it is arithmetic on those
+        // same numbers: a bird cost 1.47% of a full of 1 357, and the belt's
+        // head is a ten-frame sheet, nine steps of 11.1%, so the first
+        // notches came at blows 4, 12, 19, 27, 34 and 42 and no single hit
+        // could be seen. Asked what the sky should cost against one pool of
+        // 100, the first answer was the record's own prices ("Keep the
+        // record's prices") — the flock's 20 and 15, the volcano's 33,
+        // unchanged — and the second pool went: `Lion::hit_in_the_air` pays
+        // the same energy `hit_from` does. Nothing there stands between the
+        // player and the game now: 100 is the reference build's own
+        // level-start number (`lion::ENERGY_AT_START`, PR-536/PR-550) and
+        // the only health in the game. THEN THAT WORD WAS MEASURED, AND IT
+        // IS WHY THIS SECTION NOW HOLDS TWO MORE NAMES: at the record's
+        // prices the accepted flight pays 1 005, one run of 100 plus the six
+        // balloons this level hangs west of its own arena at the reference
+        // build's +32 is 292, and a lost life re-opens the ride at the spot
+        // he marked — so `--tune ride_shell_energy=100` over that route
+        // spent all five lives at x≈1 744, inside the first flock, and the
+        // arena, the volcano band and the whole east half of the level were
+        // out of reach. Playability outranks the literal reading (AGENTS.md
+        // invariants), and the same word's other half — "demage should be
+        // adjusted to it" — says what to do instead. The two names below
+        // are that: what this level's bodies cost
+        // (`combat::DAMAGE_PRICE_SCALE`, `Tunables::price_of`) and what its
+        // balloons fill. Both are this level's own; no other level's number
+        // moves.
         // THE SKY ASKS ITS BOXES FOR WHAT THE PLAYER CAN SEE (the user,
         // 2026-12-10: "in suprise question mark boxes shouldnt be
         // invisibility and reverse key direction in that level"). Asked
@@ -1048,6 +1093,20 @@ mod tests {
             sky.get("box_effects_are_visible"),
             Some(&PropValue::F(1.0)),
             "and its boxes hand over no effect the player cannot see working"
+        );
+        // WHAT ITS BODIES COST AND WHAT ITS BALLOONS FILL — the two names
+        // the word of 2026-12-11 wrote, stated here so the shipped file is
+        // the readable decision and the behaviour pins below ask THESE
+        // numbers, not hand-typed ones.
+        assert_eq!(
+            sky.get("damage_price_scale"),
+            Some(&PropValue::F(0.5)),
+            "half of what this level's records priced its bodies at"
+        );
+        assert_eq!(
+            sky.get("balloon_energy"),
+            Some(&PropValue::F(100.0)),
+            "and one full run from one of the balloons it hung along its sky line"
         );
     }
 
@@ -1099,10 +1158,10 @@ mod tests {
                         "boss_fight_seconds" => props.boss_fight_seconds,
                         "ride_carry_view" => props.ride_carry_view,
                         "ride_back_edge_view" => props.ride_back_edge_view,
-                        "ride_shell_energy" => props.balloon_shell_energy,
                         "climb_mount_clear" => props.climb_mount_clear,
                         "climb_mount_reach" => props.climb_mount_reach,
                         "climb_pace_fallback_px_per_s" => props.climb_pace_fallback_px_per_s,
+                        "damage_price_scale" => props.damage_price_scale,
                         "dead_zone_view" => props.dead_zone_view,
                         "deflation_carry_view" => props.deflation_carry_view,
                         "deflation_carry_view_per_s" => props.deflation_carry_view_per_s,

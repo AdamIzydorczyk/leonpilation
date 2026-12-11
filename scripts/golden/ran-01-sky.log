@@ -6,7 +6,7 @@ the lion's balloon ride is read from his states: A_MA_KORONE wears the turned cr
 the lion's own balloon: BAL_RAN at (14520,210) — his chain walks to it
 the level's balloon line: y=252 — a run that opens on the balloon opens there
 the balloon line the level states (y=252) stands inside the level's own painted ground (its highest face across the opening screen tops y=225); the ride opens at y=225
-the level opens on his own balloon: A_FLY_WUL runs driven, A_UP_WUL up and down steer him, and the shell carries 1357
+the level opens on his own balloon: A_FLY_WUL runs driven, A_UP_WUL up and down steer him, and his one health stands at 100
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's fight: this level's lion has no attack states
 the level's question-mark boxes: 5 wearing 2,2,2,2,2 — exactly what the level authored
@@ -26,155 +26,124 @@ creatures alive: 195, waiting in the water: 0, gadgets armed: 0, lake: none, wat
 pickables on the map: 0 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
-the balloon ends the gptak_ra at (690,223): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (690,223): shell 1337
-the balloon ends the gptak_ra at (780,210): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (780,210): shell 1317
-the balloon ends the gptak_ra at (897,220): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (897,220): shell 1297
-the balloon ends the gptak_ra at (1182,195): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1182,195): shell 1277
-the ride has answered no key for 9 s: his own wait opens on A_BORING
-his wait goes on: A_BORING2
-the balloon ends the gptak_ra at (1448,161): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1448,161): shell 1257
-the balloon ends the gptak_ra at (1534,155): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1534,155): shell 1237
-the wait ends: his A_BORING2 opens the ride state its record names
-the balloon ends the gptak_ra at (1888,121): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1888,121): shell 1217
-the balloon ends the gptak_ra at (1900,226): its own record answers being met with its death
-the balloon ends the gptak_ra at (1993,105): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (1993,105): shell 1197
-the balloon ends the gptak_ra at (2078,151): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2078,151): shell 1177
-the balloon ends the gptak_ra at (2486,137): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2486,137): shell 1157
-the balloon ends the gptak_ra at (2607,151): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2607,151): shell 1137
-the balloon ends the gptak_ra at (2704,184): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (2704,184): shell 1117
-the balloon ends the gptak_ra at (3147,115): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3147,115): shell 1097
-the balloon ends the gptak_ra at (3306,105): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3306,105): shell 1077
-the balloon ends the gptak_ra at (3792,176): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3792,176): shell 1057
-the balloon ends the gptak_ra at (3894,132): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (3894,132): shell 1037
-the balloon ends the gptak_ra at (3932,117): its own record answers being met with its death
-the balloon ends the gptak_ra at (4416,128): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4416,128): shell 1017
-the ride has answered no key for 9 s: his own wait opens on A_BORING
-his wait goes on: A_BORING1
-the balloon ends the gptak_ra at (4616,168): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4616,168): shell 997
-the balloon ends the gptak_ra at (4652,137): its own record answers being met with its death
-the balloon ends the gptak_ra at (4767,137): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (4767,137): shell 977
-the wait ends: A_BORING1 ends at any key
-the balloon ends the gptak_ra at (5204,96): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5204,96): shell 957
-the balloon ends the gptak_ra at (5231,99): its own record answers being met with its death
-the balloon ends the gptak_ra at (5688,95): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5688,95): shell 937
-the balloon ends the gptak_ra at (5765,114): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5765,114): shell 917
-the balloon ends the gptak_ra at (5769,180): its own record answers being met with its death
-the balloon ends the gptak_ra at (5917,206): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (5917,206): shell 897
-the balloon ends the gptak_ra at (5924,168): its own record answers being met with its death
-the balloon ends the gptak_ra at (6331,89): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6331,89): shell 877
-the balloon ends the gptak_ra at (6426,207): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6426,207): shell 857
-the balloon ends the gptak_ra at (6470,181): its own record answers being met with its death
-the balloon ends the gptak_ra at (6540,115): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6540,115): shell 837
-the balloon ends the gptak_ra at (6663,109): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6663,109): shell 817
-the balloon ends the gptak_ra at (6874,105): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6874,105): shell 797
-the balloon ends the gptak_ra at (6995,176): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (6995,176): shell 777
-the balloon ends the gptak_ra at (7198,106): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (7198,106): shell 757
-the ride has answered no key for 9 s: his own wait opens on A_BORING
-his wait goes on: A_BORING2
-the balloon ends the gptak_ra at (7552,182): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (7552,182): shell 737
-the question-mark box at (7680,150) opens: the predator's armor — energy 100, 5 lives
-the lion is under the predator's armor for 840 steps (7.0 s)
-the lion's armor ends the zwierz at (7683,105): it reached him
-the question-mark box at (7680,150) is spent and goes
-the lion's armor ends the zwierz at (7828,115): it reached him
-the lion's armor ends the gptak_ra at (7819,135): it reached him
-the lion's armor ends the gptak_ra at (7821,119): it reached him
-the lion's armor ends the zwierz at (7969,95): it reached him
-the wait ends: his A_BORING2 opens the ride state its record names
-the lion's armor ends the zwierz at (8110,115): it reached him
-the lion's armor ends the zwierz at (8252,105): it reached him
-the lion's armor ends the gptak_ra at (8270,97): it reached him
-the lion's armor ends the gptak_ra at (8330,142): it reached him
-the lion is no longer under the predator's armor
-the balloon ends the gptak_ra at (8418,107): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (8418,107): shell 717
-the balloon ends the gptak_ra at (8472,72): its own record answers being met with its death
-the balloon ends the gptak_ra at (8847,77): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (8847,77): shell 697
-the balloon ends the gptak_ra at (8908,148): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (8908,148): shell 677
-the balloon ends the gptak_ra at (8996,150): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (8996,150): shell 657
-the balloon ends the gptak_ra at (9028,186): its own record answers being met with its death
-the balloon ends the gptak_ra at (9508,133): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9508,133): shell 637
-the balloon ends the gptak_ra at (9586,77): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9586,77): shell 617
-the balloon ends the gptak_ra at (9644,152): its own record answers being met with its death
-the balloon ends the gptak_ra at (9671,119): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (9671,119): shell 597
-the balloon ends the gptak_ra at (9670,67): its own record answers being met with its death
-the balloon ends the gptak_ra at (10182,79): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (10182,79): shell 577
-the balloon ends the gptak_ra at (10238,135): its own record answers being met with its death
-the balloon ends the gptak_ra at (10269,139): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (10269,139): shell 557
-the balloon ends the gptak_ra at (10355,89): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (10355,89): shell 537
-the ride has answered no key for 9 s: his own wait opens on A_BORING
-his wait goes on: A_BORING1
-the balloon ends the gptak_ra at (10666,71): its own record answers being met with its death
-the gptak_ra hits the balloon's shell for 20 at (10666,71): shell 517
-the question-mark box at (10680,150) opens: the predator's armor — energy 100, 5 lives
-the lion is under the predator's armor for 840 steps (7.0 s)
-the lion's armor ends the zwierz at (10615,105): it reached him
-the lion's armor ends the zwierz at (10763,115): it reached him
-the question-mark box at (10680,150) is spent and goes
-the lion's armor ends the zwierz at (10905,95): it reached him
-the lion's armor ends the gptak_ra at (10920,85): it reached him
-the lion's armor ends the zwierz at (11047,115): it reached him
-the wait ends: A_BORING1 ends at any key
-the lion's armor ends the gptak_ra at (11152,115): it reached him
-the lion's armor ends the zwierz at (11190,105): it reached him
-the lion's armor ends the zwierz at (11332,115): it reached him
-the lion is no longer under the predator's armor
+the balloon ends the gptak_ra at (577,84): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (577,84): energy 90
+the balloon ends the gptak_ra at (839,97): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (839,97): energy 80
+the balloon ends the gptak_ra at (1682,107): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (1682,107): energy 70
+the balloon ends the gptak_ra at (1727,97): its own record answers being met with its death
+the balloon ends the gptak_ra at (2896,105): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (2896,105): energy 60
+the balloon ends the gptak_ra at (3348,84): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (3348,84): energy 50
+the balloon ends the gptak_ra at (3395,75): its own record answers being met with its death
+the balloon at (3424,252) wrote its landing word K_GEN2 and the ride keeps flying: a health balloon ends no ride — the word is the record's, cited not dropped, and this ride is the level's own
+the balloon at (3424,252) pops and fills energy by 100: 100
+the balloon ends the gptak_ra at (3485,183): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (3485,183): energy 90
+the balloon ends the gptak_ra at (3517,151): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (3517,151): energy 80
+the balloon ends the gptak_ra at (3920,114): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (3920,114): energy 70
+the balloon ends the gptak_ra at (4036,79): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (4036,79): energy 60
+the balloon ends the gptak_ra at (4070,103): its own record answers being met with its death
+the balloon at (4524,252) wrote its landing word K_GEN2 and the ride keeps flying: a health balloon ends no ride — the word is the record's, cited not dropped, and this ride is the level's own
+the balloon at (4524,252) pops and fills energy by 100: 100
+the balloon ends the gptak_ra at (4553,176): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (4553,176): energy 90
+the balloon ends the gptak_ra at (4602,116): its own record answers being met with its death
+the balloon ends the gptak_ra at (4625,132): its own record answers being met with its death
+the balloon ends the gptak_ra at (4709,82): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (4709,82): energy 80
+the balloon ends the gptak_ra at (4777,85): its own record answers being met with its death
+the balloon ends the gptak_ra at (6034,79): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (6034,79): energy 70
+the balloon ends the gptak_ra at (6205,98): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (6205,98): energy 60
+the balloon ends the gptak_ra at (6250,99): its own record answers being met with its death
+the balloon ends the gptak_ra at (6458,219): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (6458,219): energy 50
+the balloon at (6454,270) wrote its landing word K_GEN2 and the ride keeps flying: a health balloon ends no ride — the word is the record's, cited not dropped, and this ride is the level's own
+the balloon at (6454,270) pops and fills energy by 100: 100
+the balloon ends the gptak_ra at (6496,97): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (6496,97): energy 90
+the balloon ends the gptak_ra at (6612,114): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (6612,114): energy 80
+the balloon ends the gptak_ra at (7190,89): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (7190,89): energy 70
+the balloon ends the gptak_ra at (7491,207): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (7491,207): energy 60
+the balloon at (7554,270) wrote its landing word K_GEN2 and the ride keeps flying: a health balloon ends no ride — the word is the record's, cited not dropped, and this ride is the level's own
+the balloon at (7554,270) pops and fills energy by 100: 100
+the balloon ends the gptak_ra at (7682,113): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (7682,113): energy 90
+the balloon ends the gptak_ra at (7724,107): its own record answers being met with its death
+the balloon ends the gptak_ra at (8381,104): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (8381,104): energy 80
+the balloon ends the gptak_ra at (9158,119): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (9158,119): energy 70
+the balloon at (9574,282) wrote its landing word K_GEN2 and the ride keeps flying: a health balloon ends no ride — the word is the record's, cited not dropped, and this ride is the level's own
+the balloon at (9574,282) pops and fills energy by 100: 100
+the balloon ends the gptak_ra at (9687,141): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (9687,141): energy 90
+the balloon ends the gptak_ra at (9704,107): its own record answers being met with its death
+the balloon ends the gptak_ra at (9757,72): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (9757,72): energy 80
+the balloon ends the gptak_ra at (10448,77): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (10448,77): energy 70
+the balloon ends the gptak_ra at (11669,77): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 10 at (11669,77): energy 60
+the balloon ends the gptak_ra at (11724,67): its own record answers being met with its death
 the crown before the level's own volcanoes stands at x=12760: its drive ends here — the picture stays on this balloon and its four keys are the player's
-the dngani at (12930,230) burns the balloon's shell for 33: 484
-the dngani at (13105,221) burns the balloon's shell for 33: 451
-the dngani at (13605,233) burns the balloon's shell for 33: 418
-the dngani at (13605,233) burns the balloon's shell for 33: 385
-the dngani at (14175,238) burns the balloon's shell for 33: 352
+the dngani at (13290,238) burns the lion for 16: energy 44
+the dngani at (14175,238) burns the lion for 16: energy 28
 the level's own ground and its own bird are under the ride at (14532,96): the flight's own word K_GEN2 lands him
 the level's own ground begins at (14450,339) and its own sep_ran waits on that plate at (14800,237): the ride is held at the beginning of that ground (14532) and its own word lands him there
 the popped balloon's word lands him: A_START_LAD1
 the level's own balloon stands over this plate: the ride is set down AT its mooring and its ladder goes down to the ground: A_LADOW
 the lion stands on the level's own platform at (14532,339) — the ground its own sep_ran waits on at (14800,237), from x=14450 to x=14950: its rest state's own K_GEN1 rises — his fight begins
 the crown at (14520,300) turns: a lost life comes back there
-the sep_ran at (14621,112) lets go of the body its own record carries: a pocisk falls from it at (14621,112) under the force its own flight states, 20 off the lion
-the sep_ran at (14500,112) lets go of the body its own record carries: a pocisk falls from it at (14500,112) under the force its own flight states, 20 off the lion
+the sep_ran at (14621,112) lets go of the body its own record carries: a pocisk falls from it at (14621,112) under the force its own flight states, 10 off the lion
+the sep_ran at (14500,112) lets go of the body its own record carries: a pocisk falls from it at (14500,112) under the force its own flight states, 10 off the lion
 the thrown pocisk comes down at (14621,338), 2.63 s into its flight
-the sep_ran at (14500,112) lets go of the body its own record carries: a pocisk falls from it at (14500,112) under the force its own flight states, 20 off the lion
+the sep_ran at (14500,112) lets go of the body its own record carries: a pocisk falls from it at (14500,112) under the force its own flight states, 10 off the lion
 the thrown pocisk comes down at (14500,338), 2.63 s into its flight
-the burst of the thrown pocisk reaches the lion at (14500,339): energy 80
-the sep_ran at (14610,112) lets go of the body its own record carries: a pocisk falls from it at (14610,112) under the force its own flight states, 20 off the lion
+the burst of the thrown pocisk reaches the lion at (14500,339): energy 18
+the sep_ran at (14610,112) lets go of the body its own record carries: a pocisk falls from it at (14610,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14500,338), 2.63 s into its flight
+the sep_ran at (14580,112) lets go of the body its own record carries: a pocisk falls from it at (14580,112) under the force its own flight states, 10 off the lion
+the thrown pocisk reaches the lion at (14610,287): energy 8
+the sep_ran at (14500,112) lets go of the body its own record carries: a pocisk falls from it at (14500,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14580,338), 2.63 s into its flight
+the burst of the thrown pocisk reaches the lion at (14580,339): energy 0
+the lion is out of energy: 4 lives left
+the lion's life is spent: the level's own bird at (14800,237) stands down to his stone and starts his stage again from its first second
+the lion stands on the level's own platform at (14520,339) — the ground its own sep_ran waits on at (14800,237), from x=14450 to x=14950: its rest state's own K_GEN1 rises — his fight begins
+the thrown pocisk comes down at (14500,338), 2.63 s into its flight
+the burst of the thrown pocisk reaches the lion at (14500,339): energy 90
+the sep_ran at (14639,112) lets go of the body its own record carries: a pocisk falls from it at (14639,112) under the force its own flight states, 10 off the lion
+the sep_ran at (14639,112) lets go of the body its own record carries: a pocisk falls from it at (14639,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14639,338), 2.63 s into its flight
+the burst of the thrown pocisk reaches the lion at (14639,339): energy 80
+the sep_ran at (14742,112) lets go of the body its own record carries: a pocisk falls from it at (14742,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14639,338), 2.63 s into its flight
+the sep_ran at (14654,112) lets go of the body its own record carries: a pocisk falls from it at (14654,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14742,338), 2.63 s into its flight
+the sep_ran at (14597,112) lets go of the body its own record carries: a pocisk falls from it at (14597,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14654,338), 2.63 s into its flight
+the sep_ran at (14708,112) lets go of the body its own record carries: a pocisk falls from it at (14708,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14597,338), 2.63 s into its flight
+the burst of the thrown pocisk reaches the lion at (14597,339): energy 70
+the sep_ran at (14654,112) lets go of the body its own record carries: a pocisk falls from it at (14654,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14708,338), 2.63 s into its flight
+the sep_ran at (14597,112) lets go of the body its own record carries: a pocisk falls from it at (14597,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14654,338), 2.63 s into its flight
+the sep_ran at (14708,112) lets go of the body its own record carries: a pocisk falls from it at (14708,112) under the force its own flight states, 10 off the lion
+the thrown pocisk comes down at (14597,338), 2.63 s into its flight
+the burst of the thrown pocisk reaches the lion at (14597,339): energy 60
+the arena's own fight is over: its crown at (14520,300) restores a part of the level's crown: the run has won 1, which is what the interface stands at the middle of the view
+the turned crown asks his own record: A_MA_KORONE puts it on and calls the balloon on his right
+the thrown pocisk comes down at (14708,338), 2.63 s into its flight
+the inflation runs out and he is aboard: A_FLY_WUL

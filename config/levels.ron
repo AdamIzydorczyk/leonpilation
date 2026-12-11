@@ -2,63 +2,105 @@
 // picks by and the catalog's own word (docs/testing-and-harness.md).
 // A level with no section here runs exactly the global values above.
 //
-// TWO PROPERTIES, THREE LAWS BEHIND THEM (2026-12-07, 2026-12-10 and
-// 2026-12-11; the first is
-// docs/engine-conventions.md §THE FIRST LAYER IS A WALL FOR A RIDE and
-// §PAINTED SCENERY TAKES NOTHING, the second is docs/gameplay-mechanics.md
-// §Boxes and powers, the third — the number below — is
-// docs/gameplay-mechanics.md §Boxes and powers, the balloon paragraph).
-// RAN.01's stage one is a balloon flight the level itself drives, and what
-// the level puts in it is its flock: five `GPTAK_RA`
-// members, the two WEST ones — the only ones whose strip reaches this
-// stage — authored `damage=20`, kept coming back by the flock's own flow
-// (`creatures::keep_the_flock_in_the_view`). Its 184 cloud pictures of
-// `chmury.des` are painted on a drifting plane and take nothing at all,
-// and its volcanoes belong to the stage after the first crown.
-// The flock is a drawn stream (docs/engine-conventions.md §THE FLOCK IS
-// AN OBSTACLE STREAM, NOT A ROW OF PLACEMENTS), so its birds arrive at no
-// shared rhythm and none of them east of its own strip line x=12 250;
-// past the first crown the volcano columns cost one authored 33 per
-// eruption. MEASURED on this level's own accepted route, at the shipped
-// density and the level's own drive (`ran-01-sky`, `--seed 0`): 42 blows
-// of the flock, all 42 at the members' authored 20 — 840 — then five
-// burns of that 33 across the band to the arena — 165 more: 1 005 from
-// the opening to the lion's feet on the arena's plate, with no
-// life spent. The global shell is 100
-// (`lion::RIDE_SHELL_ENERGY`), so a first stage flown at the level's own
-// pace costs many times its shell, and an empty shell before that crown
-// sends the ride back to the level's opening.
-// THIS LEVEL'S RIDE CARRIES 1 357, and the number is its level's own two
-// numbers added: the measured flight — 1 005 — plus everything this level's
-// own balloons can hand back, its 11 `BAL` placements at the pickup path's
-// one amount of 32 = 352. That is the whole of the third law: since the
-// word of 2026-12-11 ("demage should be tuned, currently lion almost not
-// getting demage") a balloon fills as much of the shell as it fills of the
-// lion's energy, so a sky's blows now add up across its length and the
-// only thing that answers them is what the level placed. The machine's
-// script threads every bird and never touches a balloon, so it lands at the
-// arena with 352 left; a pilot who flies into eighteen more of the flock
-// than that script does spends the ride unless he finds the level's
-// balloons. The 2 400 this section carried until then was that same flight
-// plus ~800 of unconditioned room and a refill that put the whole shell
-// back — measured at the accepted route, one balloon was worth 2 400
-// aboard and 32 on foot, which is why nothing in the sky could be felt.
-// The birds' prices are the records' and did not move; what moved is this
-// engine's arithmetic of what a ride can spend. A number that only ever
-// moves with the machine's own routes is not a decision, and this one is
-// stated in the records' own two numbers instead.
+// THREE PROPERTIES, EVERY ONE OF THEM THIS LEVEL'S OWN WORD (2026-12-10,
+// 2026-12-11; docs/gameplay-mechanics.md §Boxes and powers, and its
+// balloon and head-meter paragraphs). Nothing here reaches another level:
+// every one of these names holds the code's own number everywhere else.
+//
+// WHAT USED TO STAND HERE IS CITED, NOT KEPT (2026-12-11). This section
+// carried a second property, `ride_shell_energy`: a health for the balloon
+// apart from the lion's, which this engine invented on 2026-12-07 because
+// the interface was drawing a number the run was not spending (the user,
+// flying this level: "taking damage seems not works or hud lion head to
+// show health not works"). THE RECORD THIS FILE CLAIMED FOR IT WAS WRONG
+// and is corrected here: it said `BAL_RAN.des` writes `energy=100`. It
+// does not. The level's own balloon — `lewran.des` places `BAL_RAN` at
+// (14 520,210), the one the level's leaf names — carries no `energy=` at
+// all, and is cooked as `energy: None`; the record that DOES write
+// `energy=` on this level writes it on its animals (the 184 cloud pictures
+// of `chmury.des` carry `damage=100 energy=150`), and the 100 the game
+// starts the lion at is the reference build's own level-start verb
+// (`lion::ENERGY_AT_START`, PR-550). So no record ever stated a balloon's
+// life, and there is no second health now: a blow in the air pays the same
+// energy as a blow on the ground (`Lion::hit_in_the_air` pays what
+// `Lion::hit_from` pays, and `Lion::health_at_stake` shows the belt the
+// one number either way).
+// WHY THE SECOND POOL COULD NOT BE SEEN, MEASURED. The flock is a drawn
+// stream (docs/engine-conventions.md §THE FLOCK IS AN OBSTACLE STREAM, NOT
+// A ROW OF PLACEMENTS) and its birds arrive at no shared rhythm, none east
+// of its own strip line x=12 250; at the density the sixteenth word asked
+// for (2026-12-08: "density of birds still seems be too low", measured by
 // `creatures::tests::a_strip_of_the_flock_keeps_the_-
-// picture_it_crosses_busy` is where that density is measured, and
-// `tunables::the_shipped_files_are_the_codes_own_numbers` pins this
-// section to its two properties.
-// The record for the balloon's own life is cited, not dropped: `BAL_RAN.des`
-// writes `energy=100` and `lion::ENERGY_AT_START` keeps that as the
-// lion's number; what is raised here is only this level's balloon shell,
-// by the user's order of the same day — "on first stage only birds
-// hurting" — and playability outranks the literal record (AGENTS.md
-// invariants).
+// picture_it_crosses_busy`), this level's own accepted route — `ran-01-sky
+// --seed 0`, keys run out — pays 42 blows of the flock (840) and then five
+// burns across the volcano band (165 more): 1 005 from the opening to the
+// lion's feet on the arena's plate. Against a shell raised to 1 357 for
+// that flight (its last value: the 1 005 plus the 352 this level's 11
+// `BAL` placements could hand back at the pickup path's one amount) one
+// bird was 1.47% of the full, and the belt's head is a ten-frame sheet —
+// nine steps of 11.1% — so the head moved at blows 4, 12, 19, 27, 34 and
+// 42 and never at the hit the player had just taken. That is the word that
+// ended the property: "on hud i dont see any demage when birds hit baloon
+// with lion", then "lion should have 100 HP, and demage should be adjusted
+// to it", then "balloon shell and lion shouldnt have separated hp". The
+// 1 000 and 2 400 this number held before that are cited at
+// docs/JOURNAL.md, not here.
+// THE SKY'S OWN PRICES, AND WHY THEY MOVED AFTER THEY WERE ASKED FOR.
+// Asked what the sky should cost against one pool of 100, the first answer
+// was the record's own prices — unchanged — and that answer is cited here
+// as it was given. It did not survive the measurement of the change it
+// came with: one run of 100 plus every balloon the level hangs west of its
+// arena (six, at the +32 of the reference build's pickup path) is 292
+// against those 1 005, and a lost life re-opens the ride at the spot he
+// marked, whose next mark is the crown 12.7 km east. At the record's
+// prices this level's first flock therefore spends all five lives at
+// x≈1 744 — measured over the sky route this file's recipe carried then,
+// at one health of the code's own starting number, by the probe
+// `--tune ride_shell_energy=100` that the same word then retired, and read
+// again at this section's own scale with no step cap: the fifth life goes
+// at the same x — and
+// its boss stage, its volcano band and the whole east half
+// of the level cannot be reached at all. Playability outranks the literal
+// record (AGENTS.md invariants), and the second half of the same word
+// already said what to do: "demage should be adjusted to it". So the
+// records keep their numbers and this level states what they cost —
+// `damage_price_scale`, `combat::DAMAGE_PRICE_SCALE` — which is one rule
+// applied the same way to every body this level places, and one blow is
+// exactly one frame of the belt's head. WHAT THAT PRICES: the flock's two
+// WEST members at their authored 20 ask 10, the three members authored 15
+// ask 8, the volcano columns and lava channels authored 33 ask 16, and the
+// clouds' authored 100 stays nothing, because they are painted scenery and
+// were never asked (`world::level_records`: they take nothing). THE PRICE OF
+// THE ROUTE THIS LEVEL'S RECIPE FLEYS, MEASURED AT `--seed 0` ON
+// 2026-12-11 (`scripts/golden/ran-01-sky.log`): 25 flock meets paid — 250 —
+// and two volcano columns — 32 — met against five of the level's eleven
+// balloons, each one filling the bar; the ride stands at its arena's ground
+// with 28 of the 100 left, and its stage spends those last 28 in three of
+// the bird's thrown bodies, a life, and the 40 the next life pays to end
+// the stage. That is what the level's own lifeline is
+// for: see `balloon_energy` below.
 {
     "ran-01": {
+        // THE LEVEL'S BALLOONS ARE THE LIFELINE IT HUNG IN ITS OWN SKY
+        // (2026-12-11, the same word as `damage_price_scale`: "balloons
+        // should restore hp", 2026-12-07, read against the measured course
+        // above). `balloon_energy` is the ONE amount a balloon fills, on
+        // foot or aboard — `Lion::heal` is that one path, and
+        // `powerups::grant`'s health box uses the same amount, so this
+        // level's question-mark boxes fill the bar too. Its value here is
+        // one full run: the level places 11 `BAL` along its sky line at
+        // 1 000–3 000 px of spacing, and the word that ended the second
+        // pool asks a course the player can cross. CITED, NOT KEPT: the
+        // reference build's pickup path fills +32 (`entities::BALLOON_-
+        // ENERGY`, PR-536) and that stays every other level's number;
+        // `energy=` is authored nowhere for a balloon of this level, so no
+        // record states a fill for it and this is this engine's authored
+        // decision, not a reading. What is NOT changed is the amount's
+        // one-ness: a balloon fills the same amount aboard and on foot,
+        // and a balloon is asked only where the bar has something to take
+        // (2026-12-10: "health restoring baloon shouldnt react when lion
+        // have full hp").
+        "balloon_energy": 100.0,
         // THE SKY ASKS ITS BOXES FOR WHAT THE PLAYER CAN SEE (2026-12-10,
         // the user at this level: "in suprise question mark boxes shouldnt
         // be invisibility and reverse key direction in that level"). `1`
@@ -87,26 +129,19 @@
         // §Boxes and powers; the letters are counted by
         // `powerups::tests::the_letters_the_boxes_carry_split_into_two_common_and_four_rare`.
         "box_effects_are_visible": 1,
-        // WHAT THIS SKY MAY SPEND, AND WHAT ANSWERS IT (the word of
-        // 2026-12-11: "demage should be tuned, currently lion almost not
-        // getting demage"). The code's own shell is 100
-        // (`lion::RIDE_SHELL_ENERGY`) and this sky's own records cost
-        // 1 005 of it — 42 blows of the flock at their authored 20 (840)
-        // and five burns of the volcano's authored 33 (165), measured at
-        // `ran-01-sky --seed 0`, the level's own accepted route, the same
-        // run that re-records its anchor. The number here is that flight
-        // plus this level's own answer to it and nothing else: its 11
-        // `BAL` placements at the one amount a balloon fills — 352. That
-        // law is what makes the number mean anything: since that word a
-        // balloon fills as much of the shell as it fills of the lion's
-        // energy (`Lion::fill_his_shell`, pinned by
-        // `combat::tests::a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on`),
-        // where before it filled the whole thing, so no sky could ever be
-        // felt. The bird and lava prices are the records' and did not
-        // move. The 2 400 that stood here was the same flight plus ~800 of
-        // unconditioned room, on a refill that reset everything — cited,
-        // not kept: it was this engine's reading of the 2026-12-07 word
-        // "balloons should restore hp", not a record's.
-        "ride_shell_energy": 1357,
+        // WHAT THIS LEVEL'S BODIES COST THE ONE HEALTH (2026-12-11, the
+        // user at this level's sky: "lion should have 100 HP, and demage
+        // should be adjusted to it"). The records' `damage=` stand in the
+        // bundle — 20, 15, 33, and 100 on the painted clouds — and this is
+        // what they ask of the run: the whole point of half of them, so a
+        // bird costs 10, the second strip's birds 8, and a volcano 16
+        // (`Tunables::price_of` is the arithmetic and the rounding's why).
+        // The law, the arithmetic, and the measurement that moved a first
+        // answer of "keep the record's prices" are at
+        // `combat::DAMAGE_PRICE_SCALE`; the arithmetic on this level's own
+        // route is in the paragraph above. Nothing else this level states
+        // is touched by it: the animals' own `energy=` (their hp) and the
+        // lion's own bite are other numbers and other laws.
+        "damage_price_scale": 0.5,
     },
 }

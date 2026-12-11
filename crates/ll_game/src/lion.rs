@@ -279,14 +279,6 @@ pub const BODY_HALF: f32 = 32.0;
 /// to be in the way. The same window the climbable grab uses.
 pub const BODY_TOP: f32 = 56.0;
 
-/// The balloon shell's capacity: what the balloon can take before it
-/// gives out, on the SAME scale as every authored `damage=` (a cloud is
-/// 100 — one touch is one shell; the birds of RAN.01 are 20 — five
-/// grazes). No record states a shell number; this is an authored
-/// decision, stated as a property (`balloon_shell_energy`, the user
-/// 2026-12-07) so the feel is tunable like every other number here.
-pub const RIDE_SHELL_ENERGY: f32 = 100.0;
-
 const NEVER: i64 = -1_000_000_000;
 
 /// No face is holding him — the value `Lion::walled_at` starts at and
@@ -885,14 +877,6 @@ pub struct Lion {
     /// How many waits this ride has opened, which is what decides which
     /// of the two the entry offers runs next (`step_bored_wait`).
     ride_bored_shown: usize,
-    /// The balloon shell: what a blow spends while a ride carries him,
-    /// instead of his own energy (the user, 2026-12-07: the hit target
-    /// is the balloon, and the whole balloon with the lion hanging under
-    /// it is one hit surface). It starts full with the ride, at the
-    /// property `balloon_shell_energy`; empty, the balloon gives out and
-    /// the law of a spent life answers — and the next life begins in the
-    /// sky again where it was marked (`ride_owed`).
-    ride_shell: f32,
     /// The word that a ride was running when the life went with it, so
     /// the next one re-opens it at the marked spot when the deflation's
     /// rows run out — what the recordings show (land, lose the ride,
@@ -2127,13 +2111,12 @@ impl Lion {
         if !self.ride_owed {
             return;
         }
-        // The level's driven ride re-opens at the spot he marked, its
-        // shell full again — the next life begins in the sky (what the
-        // recordings show of this level, the film reading §Q2). The
-        // records, the roof and the mount stayed with him through
-        // `respawn` for exactly this tick.
+        // The level's driven ride re-opens at the spot he marked, and the
+        // sky's cost goes on from the number the new life starts at — the
+        // next life begins in the sky (what the recordings show of this
+        // level, the film reading §Q2). The records, the roof and the
+        // mount stayed with him through `respawn` for exactly this tick.
         self.ride_owed = false;
-        self.ride_shell = self.props.balloon_shell_energy;
         self.ride_boarded = true;
         self.ride = Some(Ride::Flying);
         if let Some(kit) = &self.ride_records {
@@ -2287,7 +2270,6 @@ impl Lion {
         self.ride_idle_for = 0.0;
         self.ride_bored = None;
         self.ride_bored_shown = 0;
-        self.ride_shell = self.props.balloon_shell_energy;
         self.ride_owed = false;
         self.ride = Some(Ride::Wearing { left: rows::row_clock_ticks(&kit.wear).max(1), toward_left });
         // Standing still when the state opens, as every `_PR`-less
@@ -2334,7 +2316,6 @@ impl Lion {
         self.ride_idle_for = 0.0;
         self.ride_bored = None;
         self.ride_bored_shown = 0;
-        self.ride_shell = self.props.balloon_shell_energy;
         self.ride_owed = false;
         // His balloon is drawn by HIS art from the first tick, exactly
         // as it is from the arrival hitch of a walked chain.
@@ -2344,16 +2325,61 @@ impl Lion {
         self.grounding = None;
         self.ride = Some(Ride::Flying);
         log::info!(
-            "the level opens on his own balloon: {} runs driven, {} up and down steer him, and the shell carries {}",
+            "the level opens on his own balloon: {} runs driven, {} up and down steer him, and his one health stands at {}",
             kit.fly.state,
             kit.steer_up.state,
-            self.ride_shell as i64
+            self.energy as i64
         );
     }
 
-    /// A blow while a ride carries him spends the SHELL, not him (the
-    /// user, 2026-12-07). What it keeps of `hit_from` is the window:
-    /// the same grace floor — the ride's counters tick and no hit pose
+    /// The one place a blow's price comes off: his own energy. `hit_from`
+    /// pays here for a body he is standing in and `hit_in_the_air` for a
+    /// body a balloon is carrying, because there is ONE health in this
+    /// game and no second ledger to choose between (`Lion::health_at_-
+    /// stake` shows the same number to the belt either way).
+    fn pay_a_blow(&mut self, damage: f32) {
+        self.energy = (self.energy - damage).max(0.0);
+    }
+
+    /// A blow in the air pays the SAME health as a blow on the ground, at
+    /// the same price and the same window. THERE IS NO BALLOON'S HEALTH
+    /// (the user, 2026-12-11, at the belt of RAN.01: "on hud i dont see
+    /// any demage when birds hit baloon with lion", then "lion should have
+    /// 100 HP, and demage should be adjusted to it", then "balloon shell
+    /// and lion shouldnt have separated hp"). Measured at that level's own
+    /// accepted route before anything changed: 42 blows of the flock, each
+    /// one the record's own 20, off a second pool of 1 357 — 1.47% a
+    /// blow, and the belt's head is a ten-frame sheet, nine steps of
+    /// 11.1%. The head could not show a blow because the number it was
+    /// asked for was a thirteenth of the size of one.
+    ///
+    /// WHAT THAT ORDERS AWAY IS CITED, NOT DROPPED. This engine put a
+    /// second pool under a ride on 2026-12-07, at `lion::RIDE_SHELL_-
+    /// ENERGY` = 100 (`config/levels.ron` raised it here to 1 357 on this
+    /// level's own arithmetic), because the head was then drawing his
+    /// energy while the run spent something else (the user, same day:
+    /// "taking damage seems not works or hud lion head to show health not
+    /// works"). No record ever stated a balloon's life: RAN.01's own
+    /// balloon placement — `BAL_RAN` at (14 520,210), the one his leaf
+    /// names — carries no `energy=` and is cooked as `energy: None`. What
+    /// the records do state is one scale, and it is the one both bodies
+    /// pay on now: the reference build's level-start verb lands energy 100
+    /// (`ENERGY_AT_START`, PR-550).
+    ///
+    /// THE LEDGER DOES NOT MOVE; THE PRICE OF A BLOW DOES, AND ONLY WHERE
+    /// A LEVEL ASKS. Asked first what the sky should cost against one pool
+    /// of 100, the word was the record's prices unchanged; measured with
+    /// one pool, that answer spends the level — its accepted flight to its
+    /// own arena pays 1 005 of them and its own lifeline answers 292, so
+    /// the first flock ends five lives at x≈1 744 and the arena is never
+    /// reached. The same word's other half is what stands now: "demage
+    /// should be adjusted to it" — the records keep their `damage=` and
+    /// RAN.01 states what they cost its run, a bird 10 and a volcano 16,
+    /// one frame of the belt's head each. The law, the numbers and the
+    /// measurement are at `combat::DAMAGE_PRICE_SCALE`.
+    ///
+    /// What this keeps of `hit_from` is the payment and the window: the
+    /// same grace floor — the ride's counters tick and no hit pose
     /// interrupts it, as `step_ride` already states. What it drops,
     /// cited: the throw-back `hit_from` takes from the reaction record
     /// (`I -320,-250`) — the flight's own states ARE its physics, and a
@@ -2365,16 +2391,16 @@ impl Lion {
     /// blinking for some reason in intervals i should only when get
     /// demage", and "blinking on hit not works"). The first refused a blow
     /// that was invisible AS a blow; what was written then took the blink
-    /// off every shell blow, which is the second. The order this function
-    /// already keeps answers both: a meet the window keeps off pays
-    /// nothing and writes NOTHING — no window, no blink, no sound — and a
-    /// meet that pays the shell writes the blink for the window it armed,
-    /// as `hit_from` does for a body he pays for himself. Every blink
-    /// therefore answers to a line in the log where the shell really paid;
-    /// nothing else lights it. What the flicker hides is the one frame the
-    /// ride is drawn from — `present::lion_sheet` gives the balloon and
-    /// the lion in it as one picture — which is the body his body is IN.
-    pub fn shell_blow(&mut self, from_centre: f32, damage: f32, for_ticks: i64) -> bool {
+    /// off every blow a ride paid, which is the second. The order this
+    /// function already keeps answers both: a meet the window keeps off
+    /// pays nothing and writes NOTHING — no window, no blink, no sound —
+    /// and a meet that pays writes the blink for the window it armed, as
+    /// `hit_from` does. Every blink therefore answers to a line in the
+    /// log where the energy really paid; nothing else lights it. What the
+    /// flicker hides is the one frame the ride is drawn from —
+    /// `present::lion_sheet` gives the balloon and the lion in it as one
+    /// picture — which is the body his body is IN.
+    pub fn hit_in_the_air(&mut self, from_centre: f32, damage: f32, for_ticks: i64) -> bool {
         let _ = from_centre; // no throw-back: the drive keeps its line
         if self.hurt_cd > 0.0 || damage <= 0.0 {
             // A body that takes nothing is not a blow: no window spent and
@@ -2383,63 +2409,22 @@ impl Lion {
             // no blow).
             return false;
         }
-        self.ride_shell = (self.ride_shell - damage).max(0.0);
+        self.pay_a_blow(damage);
         self.hurt_cd = for_ticks.max(self.props.hit_grace_ticks).max(1) as f32 * PHYS_DT;
         self.blink_cd = self.hurt_cd;
         self.hit_ticks = for_ticks.max(1);
         true
     }
 
-    /// What the belt's head shows: WHICH health the run is spending and
-    /// what its full is. On foot that is his own energy and the level's
-    /// `energia_at_start`; while a ride carries him it is the SHELL and
-    /// its own full, because that is the number his blows are actually
-    /// paying (the user, 2026-12-07, flying RAN.01: "taking damage seems
-    /// not works or hud lion head to show health not works" — measured on
-    /// that level the head was drawing his energy, which a ride never
-    /// spends, so it never moved while the run was losing its balloon).
-    /// The pair, not one number: the meter is a share of ITS full, and
-    /// the two fulls are separate tunables that a scenario may move
-    /// apart (`--f` and `--energy`).
+    /// What the belt's head shows: the health the run is spending and its
+    /// full. One pair, from one number, whoever is holding the keys and
+    /// whatever is carrying him (`hit_in_the_air` pays the same ledger
+    /// `hit_from` does) — so the head moves for every blow the run pays,
+    /// which is what the word of 2026-12-11 asked for. The pair, not one
+    /// number: the meter is a share of ITS full, and the full is a
+    /// tunable a scenario may move (`--energy`, `--tune energy_at_start`).
     pub fn health_at_stake(&self) -> (f32, f32) {
-        if self.riding() {
-            (self.ride_shell, self.props.balloon_shell_energy)
-        } else {
-            (self.energy, self.props.energy_at_start)
-        }
-    }
-
-    /// What the balloon shell has left, and whether it has given out.
-    pub fn shell_energy(&self) -> f32 {
-        self.ride_shell
-    }
-
-    pub fn shell_spent(&self) -> bool {
-        self.ride.is_some() && self.ride_shell <= 0.0
-    }
-
-    /// A balloon the ride reaches puts `amount` back into the shell.
-    /// THE BALLOON'S HEALTH IS ITS BALLOON: a fresh one of the level's
-    /// own `BAL` placements is the only thing in a sky stage that puts
-    /// anything back, and the user asked for exactly that (2026-12-07:
-    /// "balloons should restore hp"). THE SAME ACT, THE SAME NUMBER: the
-    /// amount is the pickup path's — the same balloon fills as much of
-    /// the shell as it fills of his energy (`props.balloon_energy`, 32) —
-    /// which is what the word of 2026-12-11 asked for
-    /// ("demage should be tuned, currently lion almost not getting
-    /// demage"): at a full refill one balloon was worth 2 400 aboard and
-    /// 32 on foot, so nothing a sky stage spent could ever be felt. That
-    /// refill was this engine's reading of the 2026-12-07 word, not a
-    /// record's; CITED HERE, NOT DROPPED, and the ledger it protects
-    /// stands — the shell is still what a ride spends and the never-past-
-    /// full half of the PR-536 law still leaves a balloon hanging at a
-    /// full one. Returns whether the number moved.
-    pub fn fill_his_shell(&mut self, amount: f32) -> bool {
-        if self.ride.is_none() || self.ride_shell >= self.props.balloon_shell_energy {
-            return false;
-        }
-        self.ride_shell = (self.ride_shell + amount).min(self.props.balloon_shell_energy);
-        true
+        (self.energy, self.props.energy_at_start)
     }
 
     /// Whether the balloon ride is what carries him: the meet law of the
@@ -2453,7 +2438,7 @@ impl Lion {
     /// Whether the ride carrying him is one the LEVEL opened and drives —
     /// stage one of the sky (see `open_ride_in_air`). What that changes
     /// is who asks the forward word and what may end the ride: a driven
-    /// ride ends at its shell or the level's edge, never at a pickup it
+    /// ride ends at a spent life or the level's edge, never at a pickup it
     /// flies past.
     pub fn ride_driven(&self) -> bool {
         self.ride.is_some() && self.ride_auto
@@ -3196,7 +3181,7 @@ impl Lion {
         if self.hurt_cd > 0.0 {
             return false;
         }
-        self.energy = (self.energy - damage).max(0.0);
+        self.pay_a_blow(damage);
         // The IMMUNITY is the animation his body is IN: the reaction's
         // own rows when the reaction can play, and the rest of the climb
         // or the plunge when one of THOSE keeps the body — a pickaxe
@@ -3404,7 +3389,6 @@ impl Lion {
             ride_idle_for: 0.0,
             ride_bored: None,
             ride_bored_shown: 0,
-            ride_shell: 0.0,
             ride_owed: false,
             walk_sheet: None,
             idle_sheet: None,

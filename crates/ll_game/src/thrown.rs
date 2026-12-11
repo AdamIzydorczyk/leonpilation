@@ -714,11 +714,12 @@ pub(crate) fn step_throws(
                     // The body an animal threw is that animal's attack, so
                     // the same answer as its teeth: invisibility and the
                     // armor both take it, and it is spent either way.
-                    // While a ride carries him the blow is the balloon's,
-                    // not his (`Lion::shell_blow`, the user 2026-12-07).
+                    // While a ride carries him the body still costs him
+                    // the same — it is his one health either way, only
+                    // without the throw-back (`Lion::hit_in_the_air`).
                     let struck = powers.takes_damage()
                         && if lion.riding() {
-                            lion.shell_blow(item.pos().0, item.damage(), hit_len)
+                            lion.hit_in_the_air(item.pos().0, item.damage(), hit_len)
                         } else {
                             lion.hit_from(item.pos().0, item.damage(), hit_len)
                         };
@@ -732,10 +733,10 @@ pub(crate) fn step_throws(
                         sound.play("au.wav");
                         if lion.riding() {
                             log::info!(
-                                "the thrown {what} reaches the balloon's shell at ({:.0},{:.0}): shell {:.0}",
+                                "the thrown {what} reaches the balloon and him at ({:.0},{:.0}): energy {:.0}",
                                 item.pos().0,
                                 item.pos().1,
-                                lion.shell_energy()
+                                lion.energy()
                             );
                         } else {
                             log::info!(
@@ -853,7 +854,7 @@ pub(crate) fn step_throws(
         // meet is, and his own grace keeps one puff from hitting him
         // twice ("spiders and sep can do double hit", 2026-11-30). Same
         // authored damage, same shield ask while a ride carries him
-        // (`Lion::shell_blow`), same cry. CITED, NOT DROPPED: what the
+        // (`Lion::hit_in_the_air`), same cry. CITED, NOT DROPPED: what the
         // word's "not only direct hits" keeps stands — the direct meet
         // above is unchanged; a body that ENDED on him or an animal does
         // not arm (it paid that meet already); the lion's own fruit
@@ -868,7 +869,7 @@ pub(crate) fn step_throws(
             {
                 let struck = powers.takes_damage()
                     && if lion.riding() {
-                        lion.shell_blow(item.pos().0, item.damage(), hit_len)
+                        lion.hit_in_the_air(item.pos().0, item.damage(), hit_len)
                     } else {
                         lion.hit_from(item.pos().0, item.damage(), hit_len)
                     };

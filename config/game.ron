@@ -29,6 +29,7 @@
     "climb_mount_reach": 60,
     "climb_pace_fallback_px_per_s": 40,
     "coyote_ticks": 12,
+    "damage_price_scale": 1,
     "dead_zone_view": 0.15625,
     "deflation_carry_view": 0.6,
     "deflation_carry_view_per_s": 0.045,
@@ -81,7 +82,6 @@
     "ride_carry_view": 0.1875,
     "ride_forward_boost_px": 90,
     "ride_ground_reach_px": 400,
-    "ride_shell_energy": 100,
     "ride_vertical_boost_px": 180,
     "roll_speed": 130,
     "rope_bounce": 300,
@@ -103,4 +103,5 @@
     "walk_cycle_seconds": 0.5,
     "walk_eps": 5,
     "water_dive_damage": 10,
+
 }

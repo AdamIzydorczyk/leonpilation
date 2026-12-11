@@ -10,6 +10,84 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-11 — one health for the whole game: the balloon's separate shell is ended, the sky's prices are the level's own arithmetic, and its route is flown through the balloons it hangs
+
+The window word that opened the sitting: **"on hud i dont see any demage
+when birds hit baloon with lion"**. Asked what the level should cost
+against one pool, the user answered **"lion should have 100 HP, and demage
+should be adjusted to it"**; asked what the balloon's own health should be,
+**"balloon shell and lion shouldnt have separated hp"**. Asked which prices
+to strike, he named his own numbers: **"Scale the sky's prices down —
+birds 10, small birds 8, volcanoes 16"**.
+
+MEASURED FIRST, at the picture the report was about. Pass XXIX's
+`ride_shell_energy: 1357` was the whole of it: a bird's authored 20 is
+1.47% of that full, the belt's head is a ten-frame sheet — nine steps of
+11.1% — so the head first moved at the fourth blow and never at the hit
+the player had just taken. Checked against the records on the way: the
+claim written at `config/levels.ron` that `BAL_RAN.des` states
+`energy=100` for its balloon is wrong, the cooked placement at (14 520,210)
+carries `energy: None`; no `BAL` of any level writes a fill, and the file
+now says that instead. Then the price question was measured rather than
+argued: at the records' own numbers and one run of 100, this level's first
+flock spends all five lives at x≈1 744 — the arena, the volcano band and
+the east half of the map are unreachable. The entry of the same day above
+is the record of the 1 357 and the 1 005 it was derived from; both are
+retired here, and cited, not dropped.
+
+THE DECISION AND ITS LAW. (1) ONE HEALTH, ONE PAYMENT SITE — a blow spends
+the lion's `energy` whether a balloon carries him or his own feet do;
+`Lion::hit_in_the_air` keeps the ride's window law and pays through
+`Lion::pay_a_blow`, `Lion::health_at_stake` answers one pair to the belt,
+and `ride_shell_energy` is gone from the code, from `config/levels.ron`
+and from the laws. (2) THE RECORDS KEEP THEIR NUMBERS AND THE LEVEL STATES
+WHAT THEY COST — a per-level `damage_price_scale` applied by
+`Tunables::price_of`, to the nearest whole with the tie to the even whole,
+default 1.0 everywhere; RAN.01 states 0.5, which is the user's arithmetic:
+20 → 10, 15 → 8, 33 → 16, and the clouds' 100 stays nothing because painted
+scenery was never asked. (3) A LEVEL'S OWN LIFELINE IS FLYABLE, SO ITS
+RECORDED ROUTE FLIES IT — the accepted `ran-01-sky` route is re-piloted:
+it meets five of the level's eleven `BAL` placements, each of which now
+fills the whole bar, reaches the crown the level's own drive ends at
+(x=12 760), pays two of the band's columns at 16, and stands at its
+arena's ground with 28 of 100 left. The route it replaces, run at the same
+flags at these prices, spends four lives and never reaches that crown.
+docs/engine-conventions.md §THE HIT SURFACE OF THE RIDE IS THE WHOLE
+BALLOON WITH THE LION UNDER IT and §THE PRICE OF A BLOW IS THE RECORD'S
+NUMBER AT THE LEVEL'S SCALE carry the two laws; roadmap Pass XXX carries
+the arithmetic and the pins.
+
+TWO MEASUREMENTS THAT CORRECTED WHAT THIS REPOSITORY HAD BEEN ASSUMING
+about a ride's own keys, found while re-piloting: a capital `W` is the
+lion's run key and is not answered by a flight at all — the old route's
+`W` legs were pure slack while the level's drive ran — and a held `w`, the
+flight's forward key, freezes the vertical at the height the ride holds, so
+a DOWN asked after a forward leg arrives at the band's own balloon ~100 px
+too late; nine seconds with nothing asked opens the flight's idle chain
+above, and its rows swallow the keys asked during them.
+
+WHAT THE ANCHORS SAY. All six RAN.01 anchors re-recorded at the new
+arithmetic (open 28, sky 149, ride 65, exit 24, guard 28, ride-edge 166
+lines) and their notes rewritten with each route's arithmetic legible in
+it; the sky anchor's log is byte-identical across two runs at the anchor's
+flags. The sky route's own numbers: 35 of the flock ended, 25 paid at 10,
+two volcano columns at 16, five balloons filling, 28 standing at the
+arena's ground; the stage spends those 28 and one life, and the life after
+pays 40 and wins it. The `ran-01-ride-edge` flight, which does not fly the
+level's balloons, pays 42 meets of 8 and six burns of 16 and spends four
+lives before its steps run out — that is what the same sky costs a pilot
+who ignores the lifeline. The idle-chain entry above says the sky route
+holds thirteen-second `i` legs and opens five waits; the re-piloted route
+asks a key every second of its flight, so it opens none — the waits stay
+anchored in `ran-01-ride` and `ran-01-ride-edge`.
+
+HIS HALF, STILL OPEN: the window run of that sky at these prices — whether
+10 and 16 read as a sky with weight in it, whether one frame of the head
+per blow is legible at the controls, and whether a player meets those five
+balloons and not only a script. And the balloon the level hangs between its
+own erupting volcanoes at (13 330,300), which no recorded route of this
+level reaches at these prices yet.
+
 ## 2026-12-11 — the flight had an idle chain the whole time; the walkman's law now runs in the air too
 
 The third word of the same window run: **"uj06 animation should show up
