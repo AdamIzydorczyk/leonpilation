@@ -526,6 +526,17 @@ log_routes=(
     # standing on that plate, and the probe above is what shows this engine
     # now has ONE such set-down in that sky and no health balloon adds
     # another.
+    # THE THIRTEEN-SECOND `i` LEGS OF THIS ROUTE NOW SAY ONE MORE THING
+    # (Pass XXIX, the word of 2026-12-11: "uj06 animation should show up
+    # when lion is not pressing keys for a while"): five times across the
+    # flight this route leaves the keys for nine seconds or more, and the
+    # flight's own `AC_TIME` chain opens — `the ride has answered no key
+    # for 9 s: his own wait opens on A_BORING`, `his wait goes on: …`/
+    # `his wait hands on: …`, `the wait ends: …`. Those wait lines are ALL
+    # the anchor gained: with them masked out this log is byte-for-byte the
+    # route it was, the wait spends no shell and no life, and the arithmetic
+    # above stands untouched. `ran-01-ride` carries the same lines for the
+    # same reason.
     'ran-01-sky|--mute --assets $COOKED_BUNDLE --steps 21000 --script u0.07,i1.75,u0.06,i1.72,d0.08,i0.38,u0.01,i13.77,d0.05,i0.59,u0.01,i0.72,d0.065,i0.54,u0.01,i0.56,u0.265,i2.14,d0.275,i0.46,u0.06,i1.66,d0.07,i0.72,u0.01,i1.29,u0.06,i1.68,d0.045,i0.55,u0.01,i6.9,u0.07,i1.73,d0.08,i0.78,u0.01,i13.38,d0.045,i0.96,u0.01,i0.35,d0.06,i0.92,u0.01,i0.19,u0.265,i2.13,d0.28,i0.31,u0.01,i0.12,u0.06,i1.66,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.48,u0.01,i6.97,u0.06,i1.75,d0.08,i0.29,u0.01,i13.86,d0.05,i0.68,u0.01,i0.62,d0.065,i0.45,u0.01,i0.65,u0.265,i2.14,d0.275,i0.47,u0.06,i1.65,d0.07,i0.79,u0.01,i1.23,u0.06,i1.68,d0.045,i0.47,u0.01,i6.97,u0.06,i1.75,d0.08,i0.3,u0.01,i13.85,d0.05,i0.68,u0.01,i0.63,d0.065,i0.46,u0.01,i0.63,u0.265,i2.15,d0.275,i0.46,u0.06,i1.66,d0.07,i0.8,u0.01,i1.22,u0.06,i1.68,d0.045,i0.47,u0.01,i5.92,u0.5,w6,u0.4,i3,a5,w9,i6'
     # THE LEVEL'S OWN BOSS STAGE, RUN END TO END, AND THE CHAIN IT OPENS —
     # asked at the crown in the middle of the level's world, the cast armed.

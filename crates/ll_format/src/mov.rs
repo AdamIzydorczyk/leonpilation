@@ -41,7 +41,12 @@ pub struct MovState {
     /// itself, which one of its `TARGET(ROW)=AC_TIME` lines is written to
     /// act on. The unit is not readable from the shipped data — this is
     /// the only word in the scripts that is not frames, milliseconds or a
-    /// pixel count — so the value is carried, not interpreted here.
+    /// pixel count — so the value is carried, not interpreted here. The
+    /// pair form — a state writing two numbers, RAN.01's `[A_FLY_WUL]`
+    /// with `time=90,120` beside its idle edge — carries nothing: no u32
+    /// reads it, and the one engine reading of that word states its own
+    /// reading at the record it reads it from (`lion::RIDE_-
+    /// IDLE_WAIT_SECONDS`, docs/roadmap/v0.3-0.9.md Pass XXIX).
     pub time: Option<u32>,
     /// Transitions: `(target_state, authored start row or None, condition text)`.
     pub transitions: Vec<(String, Option<String>, String)>,

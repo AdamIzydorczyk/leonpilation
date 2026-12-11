@@ -1257,6 +1257,7 @@ fn the_states_of_the_ride_name_their_own_pictures_and_the_bundle_has_them() {
     ]
     .into_iter()
     .chain(kit.board_from_left.iter().chain(&kit.board_from_right))
+    .chain(kit.bored.as_ref().into_iter().flat_map(|b| std::iter::once(&b.entry).chain(b.branches.iter().flatten())))
     {
         assert!(
             manifest.sheets.iter().any(|sheet| sheet.name == state.sheet),
@@ -1265,6 +1266,169 @@ fn the_states_of_the_ride_name_their_own_pictures_and_the_bundle_has_them() {
             state.sheet
         );
     }
+}
+
+/// THE WAIT IS READ FROM THE FLIGHT'S OWN EDGE, not from a name typed
+/// here (the user, 2026-12-11: "uj06 animation should show up when lion
+/// is not pressing keys for a while"). RAN.01's `A_FLY_WUL` writes
+/// `A_BORING(1)=AC_TIME`; `[A_BORING]` answers `K_GEN1` with the
+/// `uj07` wait and `K_GEN2` with the `uj06` one, and the hand-offs are
+/// followed exactly as written — `AC_BREAK_NEXT` out of `[A_BORING1]`
+/// and `[A_BOR_1]`, and the one continuation `[A_BOR_HUS]` writes only
+/// on `|K_ANY`, into `[A_BOR_END]`. Both branches end at the flight.
+/// A flight that writes no `AC_TIME` edge — ZARIA's, and the synthetic
+/// chain here — gains no wait and rides exactly as it did.
+#[test]
+fn the_idle_wait_of_a_flight_is_read_from_its_own_ac_time_edge() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let kit = load_balloon_ride(&manifest.animations).expect("RAN's chain is read from the shipped bundle");
+    fn names(chain: &[StateTimeline]) -> Vec<&str> {
+        chain.iter().map(|s| s.state.as_str()).collect()
+    }
+    let bored = kit.bored.as_ref().expect("RAN's flight writes `A_FLY_WUL(1)=AC_TIME`");
+    assert_eq!(bored.entry.state, "A_BORING", "the entry is the state that edge names");
+    assert_eq!(
+        names(&bored.branches[0]),
+        ["A_BORING1", "A_BOR_1", "A_BOR_HUS", "A_BOR_END"],
+        "the `K_GEN1` branch walks its hand-offs as written"
+    );
+    assert_eq!(names(&bored.branches[1]), ["A_BORING2"], "and the `K_GEN2` branch is the one long `uj06` wait");
+    assert_eq!(bored.branches[1][0].sheet, "uj06", "the animation the word named is that state's own art");
+    assert_eq!(bored.branches[0][0].sheet, "uj07", "and the other wait is `uj07`'s");
+    // A flight with no such edge — the synthetic chain above, whose
+    // `A_FLY_WUL` answers only keys — has no wait at all.
+    let plain = load_balloon_ride(&ran_chain_states()).expect("that chain still reads whole");
+    assert!(plain.bored.is_none(), "no `AC_TIME` edge, no wait: the ride rides as it did");
+}
+
+/// The wait RAN.01's own flight writes, run by the game as the record
+/// writes it, at the shipped bundle's own numbers and art. THE FIRST
+/// THING THE RECORD SAID and this engine had not run: after nine seconds
+/// of nothing at the controls the flight's `AC_TIME` edge opens
+/// `[A_BORING]`, and the wait walks its states while the BODY keeps
+/// flying — a ride the level drives stays driven through it. The first
+/// wait a ride opens is the record's `K_GEN2` branch, `[A_BORING2]` on
+/// `uj06`, the animation the word of 2026-12-11 named; a held direction
+/// key ends it at that very tick into the state the record's key word
+/// names. The second wait is the `K_GEN1` branch, and its states honour
+/// keys exactly where they write them: `[A_BOR_1]` writes no word for
+/// any key, so nothing interrupts it; `[A_BOR_HUS]` writes `|K_ANY`
+/// into `[A_BOR_END]`, so a key there puts the wait away instead of
+/// cutting it; and `[A_BOR_END]` runs its rows out back to the flight.
+#[test]
+fn the_ride_that_answers_no_keys_walks_its_levels_own_idle_chain() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let kit = load_balloon_ride(&manifest.animations).expect("RAN's chain is read from the shipped bundle");
+    let bored = kit.bored.clone().expect("the wait read from the shipped bundle");
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(29000, 600)]], 29100.0);
+    let roof = [(20.0, 28820.0, 100.0)];
+    let mut lion = Lion::new(40.0, 225.0, Tunables::default());
+    lion.open_ride_in_air(&kit, None, &roof);
+    let state_of = |lion: &Lion| -> Option<String> {
+        match lion.ride_bored? {
+            Bored::Entering { .. } => Some(bored.entry.state.clone()),
+            Bored::Waiting { branch, at, .. } => Some(bored.branches[branch][at].state.clone()),
+        }
+    };
+    let quiet = StepInput::default();
+    // Nine seconds is the wait, to within a rounding of the fixed step:
+    // `RIDE_IDLE_WAIT_SECONDS` at `PHYS_DT`, nothing more and nothing less.
+    for _ in 0..((RIDE_IDLE_WAIT_SECONDS / PHYS_DT) as i64 - 1) {
+        lion.step(&quiet, &ground, 29100.0);
+        assert!(lion.ride_bored.is_none(), "the wait opens no earlier than the engine states");
+    }
+    let mut opened = false;
+    for _ in 0..5 {
+        lion.step(&quiet, &ground, 29100.0);
+        if state_of(&lion).as_deref() == Some("A_BORING") {
+            opened = true;
+            break;
+        }
+    }
+    assert!(opened, "the flight's AC_TIME edge opens at the wait the engine states");
+    assert!(matches!(lion.action(), Action::BalloonFly), "the body is still flying while the wait runs");
+    // A ride the LEVEL drove stays driven through it: the balloon keeps
+    // going east while the picture idles.
+    let at_open = lion.centre;
+    for _ in 0..60 {
+        lion.step(&quiet, &ground, 29100.0);
+    }
+    assert!(lion.centre > at_open, "the level's drive is kept: {} then {}", at_open, lion.centre);
+    // The first wait is the record's `K_GEN2` branch — `uj06`.
+    let mut seen = vec!["A_BORING".to_string()];
+    for _ in 0..300 {
+        lion.step(&quiet, &ground, 29100.0);
+        if let Some(now) = state_of(&lion)
+            && now != seen[seen.len() - 1]
+        {
+            seen.push(now);
+            break;
+        }
+    }
+    assert_eq!(seen, ["A_BORING", "A_BORING2"], "the first wait a ride opens is the `uj06` one the word named");
+    assert_eq!(lion.running_sheet(), Some("uj06"), "and it is THAT state's art that draws");
+    // A held direction key ends it at that tick, into the ride state the
+    // record's key word names — `[A_BORING2]` writes `A_UP_WUL(1)=K_UP`.
+    let up = StepInput { up: true, ..StepInput::default() };
+    lion.step(&up, &ground, 29100.0);
+    assert!(lion.ride_bored.is_none(), "the key answers where the state writes a key");
+    assert_eq!(lion.running_sheet(), Some("uj01"), "and the very state its edge names runs");
+    // The second wait, from a fresh nine seconds, is the other branch —
+    // `uj07` — and its states honour keys only where they write them.
+    for _ in 0..((RIDE_IDLE_WAIT_SECONDS / PHYS_DT) as i64 + 5) {
+        lion.step(&quiet, &ground, 29100.0);
+        if lion.ride_bored.is_some() {
+            break;
+        }
+    }
+    let mut seen2 = vec![state_of(&lion).expect("the second wait opens")];
+    let advance = |lion: &mut Lion, seen: &mut Vec<String>, cap: i64| {
+        for _ in 0..cap {
+            lion.step(&quiet, &ground, 29100.0);
+            if let Some(now) = state_of(lion)
+                && now != seen[seen.len() - 1]
+            {
+                seen.push(now);
+                return;
+            }
+        }
+        panic!("the wait never moved on from {} in {cap} ticks", seen[seen.len() - 1]);
+    };
+    advance(&mut lion, &mut seen2, 100);
+    assert_eq!(
+        seen2,
+        ["A_BORING", "A_BORING1"],
+        "the second wait is the `uj07` one — the record offers two, the engine takes them in turn"
+    );
+    assert_eq!(lion.running_sheet(), Some("uj07"), "drawn on its own sheet");
+    advance(&mut lion, &mut seen2, 2_000);
+    assert_eq!(seen2, ["A_BORING", "A_BORING1", "A_BOR_1"], "`A_BORING1` hands on at its rows' end");
+    // `[A_BOR_1]` writes no word for any key — its four and a half
+    // seconds run on with a key held, and the record is cited saying so.
+    for _ in 0..60 {
+        lion.step(&up, &ground, 29100.0);
+    }
+    assert_eq!(state_of(&lion).as_deref(), Some("A_BOR_1"), "no key interrupts the state that writes no key");
+    advance(&mut lion, &mut seen2, 2_000);
+    assert_eq!(state_of(&lion).as_deref(), Some("A_BOR_HUS"), "and it hands on to the waving");
+    // `A_BOR_HUS(1)=|K_ANY → A_BOR_END`: a key here puts the wait away
+    // the way the record animates it, through the putting-away state.
+    lion.step(&up, &ground, 29100.0);
+    assert_eq!(state_of(&lion).as_deref(), Some("A_BOR_END"), "the key follows the edge as written");
+    // `[A_BOR_END]` runs its rows out back to the flight — `AC_BREAK_-
+    // NEXT` to `A_FLY_WUL`.
+    for _ in 0..700 {
+        lion.step(&quiet, &ground, 29100.0);
+        if lion.ride_bored.is_none() {
+            break;
+        }
+    }
+    assert!(lion.ride_bored.is_none(), "the wait ends at the flight, as the chain ends");
+    assert!(matches!(lion.action(), Action::BalloonFly), "and the ride goes on flying");
 }
 
 /// And run. One ask — a turned crown, in the real game `answer_the_

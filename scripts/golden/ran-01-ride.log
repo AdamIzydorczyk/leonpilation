@@ -73,3 +73,6 @@ the turned crown asks his own record: A_MA_KORONE puts it on and calls the ballo
 the thrown pocisk comes down at (14708,338), 2.63 s into its flight
 the inflation runs out and he is aboard: A_FLY_WUL
 the sep_ran has flown out of the picture at (14409,30): its own leaving states carried it there, and its record's AC_TIME → A_DEAD is answered — its stage is over
+the ride has answered no key for 9 s: his own wait opens on A_BORING
+his wait goes on: A_BORING2
+the wait ends: A_BORING2.(1)=AC_BREAK_NEXT runs its rows out

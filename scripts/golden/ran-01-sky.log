@@ -34,10 +34,13 @@ the balloon ends the gptak_ra at (897,220): its own record answers being met wit
 the gptak_ra hits the balloon's shell for 20 at (897,220): shell 1297
 the balloon ends the gptak_ra at (1182,195): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (1182,195): shell 1277
+the ride has answered no key for 9 s: his own wait opens on A_BORING
+his wait goes on: A_BORING2
 the balloon ends the gptak_ra at (1448,161): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (1448,161): shell 1257
 the balloon ends the gptak_ra at (1534,155): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (1534,155): shell 1237
+the wait ends: his A_BORING2 opens the ride state its record names
 the balloon ends the gptak_ra at (1888,121): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (1888,121): shell 1217
 the balloon ends the gptak_ra at (1900,226): its own record answers being met with its death
@@ -62,11 +65,14 @@ the gptak_ra hits the balloon's shell for 20 at (3894,132): shell 1037
 the balloon ends the gptak_ra at (3932,117): its own record answers being met with its death
 the balloon ends the gptak_ra at (4416,128): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (4416,128): shell 1017
+the ride has answered no key for 9 s: his own wait opens on A_BORING
+his wait goes on: A_BORING1
 the balloon ends the gptak_ra at (4616,168): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (4616,168): shell 997
 the balloon ends the gptak_ra at (4652,137): its own record answers being met with its death
 the balloon ends the gptak_ra at (4767,137): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (4767,137): shell 977
+the wait ends: A_BORING1 ends at any key
 the balloon ends the gptak_ra at (5204,96): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (5204,96): shell 957
 the balloon ends the gptak_ra at (5231,99): its own record answers being met with its death
@@ -93,6 +99,8 @@ the balloon ends the gptak_ra at (6995,176): its own record answers being met wi
 the gptak_ra hits the balloon's shell for 20 at (6995,176): shell 777
 the balloon ends the gptak_ra at (7198,106): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (7198,106): shell 757
+the ride has answered no key for 9 s: his own wait opens on A_BORING
+his wait goes on: A_BORING2
 the balloon ends the gptak_ra at (7552,182): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (7552,182): shell 737
 the question-mark box at (7680,150) opens: the predator's armor — energy 100, 5 lives
@@ -103,6 +111,7 @@ the lion's armor ends the zwierz at (7828,115): it reached him
 the lion's armor ends the gptak_ra at (7819,135): it reached him
 the lion's armor ends the gptak_ra at (7821,119): it reached him
 the lion's armor ends the zwierz at (7969,95): it reached him
+the wait ends: his A_BORING2 opens the ride state its record names
 the lion's armor ends the zwierz at (8110,115): it reached him
 the lion's armor ends the zwierz at (8252,105): it reached him
 the lion's armor ends the gptak_ra at (8270,97): it reached him
@@ -133,6 +142,8 @@ the balloon ends the gptak_ra at (10269,139): its own record answers being met w
 the gptak_ra hits the balloon's shell for 20 at (10269,139): shell 557
 the balloon ends the gptak_ra at (10355,89): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (10355,89): shell 537
+the ride has answered no key for 9 s: his own wait opens on A_BORING
+his wait goes on: A_BORING1
 the balloon ends the gptak_ra at (10666,71): its own record answers being met with its death
 the gptak_ra hits the balloon's shell for 20 at (10666,71): shell 517
 the question-mark box at (10680,150) opens: the predator's armor — energy 100, 5 lives
@@ -143,6 +154,7 @@ the question-mark box at (10680,150) is spent and goes
 the lion's armor ends the zwierz at (10905,95): it reached him
 the lion's armor ends the gptak_ra at (10920,85): it reached him
 the lion's armor ends the zwierz at (11047,115): it reached him
+the wait ends: A_BORING1 ends at any key
 the lion's armor ends the gptak_ra at (11152,115): it reached him
 the lion's armor ends the zwierz at (11190,105): it reached him
 the lion's armor ends the zwierz at (11332,115): it reached him

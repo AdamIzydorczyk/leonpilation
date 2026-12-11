@@ -450,6 +450,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "how far a ZTABL may stand from a plant and still be that plant's number: the record lays its three signs 30, 63 and 71 px beside one branch each and every next branch 125 px away or further — a bound on reading the record's own pairing, not a feel knob",
     ),
     (
+        "lion.RIDE_IDLE_WAIT_SECONDS",
+        "the ride's own `[A_FLY_WUL]` writing `A_FLY_WUL(1)=AC_TIME` and `time=90,120` beside it, read as seconds with its unit cited as unreadable — a reading of the level's record, not a knob (docs/roadmap/v0.3-0.9.md, Pass XXIX)",
+    ),
+    (
         "plant_throw.REACH_DROP_PX",
         "one body of the lion (`BODY_TOP` + `STEP_TOL`): below that a surface is the way DOWN, not a step — a bound on reading the level, not a feel knob",
     ),

@@ -872,6 +872,19 @@ pub struct Lion {
     /// Crossing the west line sets it; only the east line clears it, so
     /// backing west of the west line again hands nothing back.
     ride_his_own_sky: bool,
+    /// How long this flight has answered nothing at the controls — the
+    /// clock his own `A_FLY_WUL(1)=AC_TIME` edge runs by, counted at the
+    /// controls and not by what moves the picture: a ride the LEVEL
+    /// drives is a waiting ride too, because the word the edge asks is
+    /// whether the PLAYER answers (`RIDE_IDLE_WAIT_SECONDS`).
+    ride_idle_for: f32,
+    /// The flight's own wait running right now, if it is: its picture,
+    /// its states and its ends (`BoredWait`, `Lion::step_bored_wait`).
+    /// The body keeps flying while it runs.
+    ride_bored: Option<Bored>,
+    /// How many waits this ride has opened, which is what decides which
+    /// of the two the entry offers runs next (`step_bored_wait`).
+    ride_bored_shown: usize,
     /// The balloon shell: what a blow spends while a ride carries him,
     /// instead of his own energy (the user, 2026-12-07: the hit target
     /// is the balloon, and the whole balloon with the lion hanging under
@@ -909,6 +922,23 @@ enum Walkman {
     Playing(i64),
     /// `[A_BOR_END]`, putting it away: rows of it left to run.
     Ending(i64),
+}
+
+/// Which state of the flight's own wait is running (`BoredWait`,
+/// `Lion::start_bored_wait`, `Lion::step_bored_wait`). Like the
+/// Walkman's, the one-shot states are counted in their own rows and
+/// hand on when those rows end, and the wait knows no end but the
+/// player's key and its own rows. The BODY keeps flying while this runs
+/// — `ride_fly` asks nothing of the keys for these ticks — and only the
+/// picture changes, to the states' own `uj01`/`uj06`/`uj07` art.
+#[derive(Clone, Copy, Debug)]
+enum Bored {
+    /// `[A_BORING]`: rows of it left to run; the two branch words the
+    /// entry writes are raised by the engine when they end.
+    Entering { left: i64 },
+    /// One of the two waits: the branch, the position within it, and the
+    /// rows of the current state left to run.
+    Waiting { branch: usize, at: usize, left: i64 },
 }
 
 /// The balloon ride a level's lion states author between them, read
@@ -969,6 +999,36 @@ pub struct BalloonRide {
     /// balloon of its own — there the boarding ends at the picture's foot as
     /// it always did.
     pub moor: Option<(f32, f32)>,
+    /// THE WAIT THE FLIGHT WRITES FOR A PILOT WHO ANSWERS NOTHING: the
+    /// chain his `A_FLY_WUL(1)=AC_TIME` edge opens (RAN.01: `[A_BORING]`
+    /// and the two waits behind it, `docs/roadmap/v0.3-0.9.md` Pass XXIX).
+    /// Read with the chain, by edges, or not at all — a flight that writes
+    /// no such edge rides exactly as it did before this was read.
+    pub bored: Option<BoredWait>,
+}
+
+/// The idle wait a ride's OWN flight state writes for a pilot who asks
+/// nothing of the controls, read by edges exactly as the ride's chain is.
+/// The entry is the state the flight's `AC_TIME` edge names; that entry
+/// names two branches (`K_GEN1` and `K_GEN2`) and the record states no
+/// raiser for those two words — which one runs is the engine's to raise,
+/// and `Lion::step_bored_wait` says what it raises and why. Each branch
+/// is the list of states its wait walks, in order: the hand-offs are the
+/// edges as written (`AC_BREAK_NEXT`, or — RAN.01's `A_BOR_HUS` is the
+/// one state that writes its continuation on no other word — the edge
+/// only `|K_ANY` names), and every branch leads back to the flight.
+/// Both of RAN.01's waits are carried in his bundle and were run by
+/// nothing until the word of 2026-12-11: "uj06 animation should show up
+/// when lion is not pressing keys for a while".
+#[derive(Clone, Debug)]
+pub struct BoredWait {
+    /// `[A_BORING]`: one 300 ms row, and the two branch words it writes.
+    pub entry: StateTimeline,
+    /// The branches in the order the entry writes their words: RAN.01's
+    /// `K_GEN1` answer is `[A_BORING1 → A_BOR_1 → A_BOR_HUS → A_BOR_END]`
+    /// on `uj07`, and its `K_GEN2` answer is one long `[A_BORING2]` on
+    /// `uj06` — the animation the word named.
+    pub branches: [Vec<StateTimeline>; 2],
 }
 
 /// The ride the lion's own states author, followed as ONE chain of
@@ -1006,6 +1066,37 @@ pub(crate) fn load_balloon_ride(anims: &[StateTimeline]) -> Option<BalloonRide> 
             chain.push(next);
         }
         None
+    }
+    // The wait the flight itself opens — `A_FLY_WUL(1)=AC_TIME →` its
+    // `[A_BORING]`, which answers `K_GEN1` and `K_GEN2` with two waits.
+    // Each branch is followed through the hand-offs as written: an
+    // `AC_BREAK_NEXT` edge, or the edge only `|K_ANY` names when that is
+    // how the record writes the state's continuation (`A_BOR_HUS` →
+    // `A_BOR_END`); an edge back to the entry or the flight is a return,
+    // not a continuation, and a branch's direction keys are ride keys,
+    // honoured at runtime (`step_bored_wait`) and never followed here.
+    fn bored(anims: &[StateTimeline], fly: &StateTimeline) -> Option<BoredWait> {
+        let entry = answered(anims, fly, "AC_TIME")?;
+        let (a, b) = (answered(anims, entry, "K_GEN1")?, answered(anims, entry, "K_GEN2")?);
+        let branch = |head: &StateTimeline| -> Vec<StateTimeline> {
+            let mut chain = vec![head.clone()];
+            for _ in 0..8 {
+                let Some(next) = chain.last().unwrap().transitions.iter().find_map(|(to, _, cond)| {
+                    if !matches!(cond.as_str(), "AC_BREAK_NEXT" | "|K_ANY") || to == &fly.state || to == &entry.state {
+                        return None;
+                    }
+                    anims.iter().find(|s| &s.state == to).cloned()
+                }) else {
+                    break; // the edge back to the flight: the wait ends there
+                };
+                if chain.iter().any(|s| s.state == next.state) {
+                    return chain;
+                }
+                chain.push(next);
+            }
+            chain
+        };
+        Some(BoredWait { entry: entry.clone(), branches: [branch(a), branch(b)] })
     }
     for stand in anims {
         let Some(wear) = answered(anims, stand, "K_GEN1") else { continue };
@@ -1053,6 +1144,7 @@ pub(crate) fn load_balloon_ride(anims: &[StateTimeline]) -> Option<BalloonRide> 
                 // balloon is moored is another record's, and the load that
                 // has it fills it in (`world::level_records`).
                 moor: None,
+                bored: bored(anims, fly),
             });
         }
     }
@@ -1106,6 +1198,21 @@ pub enum RideSteer {
 /// waiting (`Ride::Landing` is what reads the ground next, at its own
 /// force and cap).
 pub const RIDE_GROUND_REACH_PX: f32 = 400.0;
+
+/// How long the pilot answers nothing before the flight's own
+/// `A_FLY_WUL(1)=AC_TIME` edge opens: a named number at a cited record.
+/// RAN.01 writes `time=90,120` beside that edge, and nothing in this
+/// corpus states the unit of that pair — the only other `time=` word
+/// this engine reads is a box's `A_WAIT`, and at its scale
+/// (milliseconds, `entities::box_pop_seconds`) the wait would be 90 ms,
+/// nobody's "a while". Read as tenths of a second the pair is 9.0 to
+/// 12.0 s — the order of the only other wait this engine runs, the
+/// Walkman's one pass of `[A_DRAP]`'s own rows, 14.5 s — so the engine
+/// waits the first of the record's two numbers. The second is not run:
+/// a wait drawn by chance between two numbers would make one `--script`
+/// run differ from itself, and the measurement law says it may not
+/// (docs/roadmap/v0.3-0.9.md, Pass XXIX).
+pub const RIDE_IDLE_WAIT_SECONDS: f32 = 9.0;
 
 /// What a HELD forward key is worth beyond the drive the level gives for
 /// free, px/s. The record caps its forward state `[A_RIGHT_WUL]` at
@@ -1226,6 +1333,22 @@ fn keys_verb(input: &StepInput) -> u8 {
         | (u8::from(input.jump_held) << 1)
         | (u8::from(input.up) << 2)
         | (u8::from(input.down) << 3)
+}
+
+/// Whether THIS input is a key at all — the reading of a state's
+/// `|K_ANY`, "any key this engine has", in one place: the Walkman's
+/// wait ends on it (`step_walkman`), and so does a ride's (`step_bored_-
+/// wait`) — and what a pilot asking nothing is NOT, which is what starts
+/// that ride's wait (`ride_fly`, the word of 2026-12-11).
+fn asked_to_go(input: &StepInput) -> bool {
+    input.push != 0
+        || input.up
+        || input.down
+        || input.jump_pressed
+        || input.use_pressed
+        || input.use_held
+        || input.throw_pressed
+        || input.equip_pressed
 }
 
 /// The ride's phases, one per state of the chain, each counted in the
@@ -2161,6 +2284,9 @@ impl Lion {
         self.ride_boarded = false;
         self.ride_auto = false;
         self.ride_of_the_level = false;
+        self.ride_idle_for = 0.0;
+        self.ride_bored = None;
+        self.ride_bored_shown = 0;
         self.ride_shell = self.props.balloon_shell_energy;
         self.ride_owed = false;
         self.ride = Some(Ride::Wearing { left: rows::row_clock_ticks(&kit.wear).max(1), toward_left });
@@ -2205,6 +2331,9 @@ impl Lion {
         self.ride_steer = None;
         self.ride_auto = true;
         self.ride_of_the_level = true;
+        self.ride_idle_for = 0.0;
+        self.ride_bored = None;
+        self.ride_bored_shown = 0;
         self.ride_shell = self.props.balloon_shell_energy;
         self.ride_owed = false;
         // His balloon is drawn by HIS art from the first tick, exactly
@@ -2622,17 +2751,31 @@ impl Lion {
                 // one tick, as the set-down's half does.
                 (chain.get(index)?, rows::Tempo::StateFeedFrom(0))
             }
-            Ride::Flying => match self.ride_steer {
-                Some(which) => {
-                    let steer = match which {
-                        RideSteer::Up => &records.steer_up,
-                        RideSteer::Down => &records.steer_down,
-                        RideSteer::Left => &records.steer_left,
-                        RideSteer::Right => &records.steer_right,
-                    };
-                    (steer, rows::loop_rows(steer))
-                }
-                None => (&records.fly, Tempo::LegacyHold),
+            Ride::Flying => match (self.ride_bored, records.bored.as_ref()) {
+                // The wait's state IS the picture: its rows, once, at
+                // their own milliseconds — the same one clock a state
+                // whose rows are only art runs by everywhere else
+                // (`rows::row_clock_ticks` counts the wear and the sit
+                // the same way, §A state's rows are its clock, and the
+                // word of 2026-12-11 adds this chain to it).
+                (Some(b), Some(bored)) => match b {
+                    Bored::Entering { .. } => (&bored.entry, rows::Tempo::LegacyHold),
+                    Bored::Waiting { branch, at, .. } => {
+                        (bored.branches.get(branch)?.get(at)?, rows::Tempo::LegacyHold)
+                    }
+                },
+                _ => match self.ride_steer {
+                    Some(which) => {
+                        let steer = match which {
+                            RideSteer::Up => &records.steer_up,
+                            RideSteer::Down => &records.steer_down,
+                            RideSteer::Left => &records.steer_left,
+                            RideSteer::Right => &records.steer_right,
+                        };
+                        (steer, rows::loop_rows(steer))
+                    }
+                    None => (&records.fly, Tempo::LegacyHold),
+                },
             },
             Ride::Landing => (&records.land, Tempo::LegacyHold),
             // The picture of the set-down plays at the clock its state's
@@ -3258,6 +3401,9 @@ impl Lion {
             free_flight_from: None,
             driven_again_from: None,
             ride_his_own_sky: false,
+            ride_idle_for: 0.0,
+            ride_bored: None,
+            ride_bored_shown: 0,
             ride_shell: 0.0,
             ride_owed: false,
             walk_sheet: None,
@@ -3364,6 +3510,8 @@ impl Lion {
         }
         self.ride = None;
         self.ride_steer = None;
+        self.ride_bored = None;
+        self.ride_idle_for = 0.0;
         self.ride_boarded = false;
         self.landing_asked = false;
         self.fight_blows.clear();
@@ -3811,22 +3959,15 @@ impl Lion {
     /// back up are `[A_BOR_END]`'s.
     fn step_walkman(&mut self, input: &StepInput) -> bool {
         if let Some(phase) = self.walkman {
-            let asked_to_go = input.push != 0
-                || input.up
-                || input.down
-                || input.jump_pressed
-                || input.use_pressed
-                || input.use_held
-                || input.throw_pressed
-                || input.equip_pressed;
+            let asked = asked_to_go(input);
             self.walkman = if self.hit_ticks > 0 || !self.grounded() {
                 None
             } else {
                 match phase {
-                    Walkman::Sitting(_) if asked_to_go => Some(Walkman::Ending(self.walkman_end_rows)),
+                    Walkman::Sitting(_) if asked => Some(Walkman::Ending(self.walkman_end_rows)),
                     Walkman::Sitting(1) => Some(Walkman::Playing(0)),
                     Walkman::Sitting(tick) => Some(Walkman::Sitting(tick - 1)),
-                    Walkman::Playing(_) if asked_to_go => {
+                    Walkman::Playing(_) if asked => {
                         log::debug!("the radio is put away because he asked");
                         Some(Walkman::Ending(self.walkman_end_rows))
                     }
@@ -3860,6 +4001,13 @@ impl Lion {
             self.ride = None;
             return false;
         };
+        // Anything but the flight ends the wait: the picture belongs to
+        // the new state from its first tick, and the wait's clock starts
+        // again at the next flight.
+        if !matches!(phase, Ride::Flying) {
+            self.ride_bored = None;
+            self.ride_idle_for = 0.0;
+        }
         // The hit counters tick while the ride runs — i-frames and the
         // blink keep their clocks — but no hit pose interrupts the
         // balloon: his own ride states are the only art that carries him.
@@ -4257,39 +4405,50 @@ impl Lion {
         if self.landing_asked {
             log::info!("the popped balloon's word lands him: {}", records.land.state);
             self.ride_steer = None;
+            self.ride_bored = None;
             self.ride = Some(Ride::Landing);
             return;
         }
+        // THE WAIT OF A PILOT WHO ANSWERS NOTHING, then the keys: while
+        // the wait runs they belong to `step_bored_wait`, which knows
+        // which of its states honour them (`ride_wait_clock`).
+        self.ride_wait_clock(records, input);
         let mut asked: Option<(RideSteer, &StateTimeline)> = None;
-        for (_, _, cond) in records.fly.transitions.iter() {
-            let held = match cond.as_str() {
-                "K_UP" => input.up,
-                "K_DOWN" => input.down,
-                // THE BALLOON STEERS ALL FOUR WAYS (the user,
-                // 2026-12-07: "change make possible to move baloon in
-                // all direction during camera move … camera should move
-                // forward in own pace and meantime should be possible
-                // move baloon independly"). CITED, NOT DROPPED: this
-                // stage's first law closed these two gates — "balloon
-                // should go forward without pressing button, only
-                // possible is controlling up and down" (2026-12-07) —
-                // and the forward half of that still holds, unchanged:
-                // nothing held IS `[A_RIGHT_WUL]`, below. What moved is
-                // who carries the forward pace: it is the VIEW that runs
-                // at the ride record's own pace now
-                // (`follow::FollowCam::set_levels_drive`), so the ride's
-                // own horizontal keys are the player's again.
-                "K_FWD" => input.push > 0,
-                "K_BKWD" => input.push < 0,
-                _ => false,
-            };
-            if held {
-                asked = records.steer_for_word(cond);
-                if asked.is_some() {
-                    break;
+        if self.ride_bored.is_none() {
+            for (_, _, cond) in records.fly.transitions.iter() {
+                let held = match cond.as_str() {
+                    "K_UP" => input.up,
+                    "K_DOWN" => input.down,
+                    // THE BALLOON STEERS ALL FOUR WAYS (the user,
+                    // 2026-12-07: "change make possible to move baloon in
+                    // all direction during camera move … camera should move
+                    // forward in own pace and meantime should be possible
+                    // move baloon independly"). CITED, NOT DROPPED: this
+                    // stage's first law closed these two gates — "balloon
+                    // should go forward without pressing button, only
+                    // possible is controlling up and down" (2026-12-07) —
+                    // and the forward half of that still holds, unchanged:
+                    // nothing held IS `[A_RIGHT_WUL]`, below. What moved is
+                    // who carries the forward pace: it is the VIEW that runs
+                    // at the ride record's own pace now
+                    // (`follow::FollowCam::set_levels_drive`), so the ride's
+                    // own horizontal keys are the player's again.
+                    "K_FWD" => input.push > 0,
+                    "K_BKWD" => input.push < 0,
+                    _ => false,
+                };
+                if held {
+                    asked = records.steer_for_word(cond);
+                    if asked.is_some() {
+                        break;
+                    }
                 }
             }
         }
+        // While the wait runs, `asked` stays none: the keys were answered
+        // by `step_bored_wait` above, and the flight below is flown with
+        // nothing held — a ride the level drives keeps its drive, and a
+        // ride the player holds nothing for keeps its standstill clamp.
         let (which, state) = match asked {
             Some((which, state)) => {
                 self.ride_steer = Some(which);
@@ -4398,6 +4557,162 @@ impl Lion {
         self.foot_line += self.speed_down * PHYS_DT;
         self.hold_his_ride_under_the_sky();
         self.hold_his_ride_on_his_levels_ground(terrain);
+    }
+
+    /// The clock the flight's own `A_FLY_WUL(1)=AC_TIME` edge runs by,
+    /// advanced one tick (the word of 2026-12-11: "uj06 animation should
+    /// show up when lion is not pressing keys for a while"). Counted at
+    /// the controls, not by what moves the picture: a pilot who answers
+    /// nothing for `RIDE_IDLE_WAIT_SECONDS` opens the wait even on a ride
+    /// the LEVEL drives — what the edge asks is whether the PLAYER
+    /// answers. While a wait runs its ticks belong to `step_bored_wait`;
+    /// `ride_fly` then flies the body exactly as a flight with no key
+    /// held, and a ride the level drives keeps its drive.
+    fn ride_wait_clock(&mut self, records: &BalloonRide, input: &StepInput) {
+        if self.ride_bored.is_some() {
+            self.step_bored_wait(records, input);
+        } else if asked_to_go(input) {
+            self.ride_idle_for = 0.0;
+        } else {
+            self.ride_idle_for += PHYS_DT;
+            if self.ride_idle_for >= RIDE_IDLE_WAIT_SECONDS
+                && let Some(bored) = records.bored.as_ref()
+            {
+                self.start_bored_wait(bored);
+            }
+        }
+    }
+
+    /// Open the flight's own wait: `[A_BORING]`, its rows, once. Said
+    /// out loud at `info` because a wait that starts with nobody seeing
+    /// it is indistinguishable from one that never was — and the accept
+    /// anchors read these lines.
+    fn start_bored_wait(&mut self, bored: &BoredWait) {
+        self.ride_bored_shown += 1;
+        self.ride_bored = Some(Bored::Entering { left: rows::row_clock_ticks(&bored.entry).max(1) });
+        self.ride_steer = None;
+        log::info!(
+            "the ride has answered no key for {:.0} s: his own wait opens on {}",
+            RIDE_IDLE_WAIT_SECONDS,
+            bored.entry.state
+        );
+    }
+
+    /// Walk the wait one physics tick: rows counted at their own
+    /// milliseconds, the hand-offs raised where the record puts them,
+    /// and the player's key honoured exactly where the state writes an
+    /// edge for it. THE WAIT ENDS WHEN THE PLAYER ASKS — the
+    /// playability law the Walkman's `[A_BORRING]` already states for its
+    /// `|K_ANY` — and this level's chain says where that word is written
+    /// and where it is not: `[A_BORING1]` and `[A_BOR_HUS]` answer
+    /// `|K_ANY`, `[A_BORING2]` answers the four direction words with the
+    /// ride states they name, and `[A_BOR_1]` writes no key at all, so
+    /// its four and a half seconds are not interruptible and the record
+    /// is cited saying so. `[A_BOR_HUS]` writes its way on to
+    /// `[A_BOR_END]` on `|K_ANY` and on no other word, and it writes no
+    /// length after its rows: held forever at its last frame it would
+    /// trap the pilot in a pose the level gave no end to, so its rows
+    /// running out raises that same edge — the `AC_TIME` reading this
+    /// engine keeps everywhere (§Row grammar: a state's own clock),
+    /// cited at the edge rather than dropped.
+    ///
+    /// The two branch words the entry writes — `A_BORING1(1)=K_GEN1`,
+    /// `A_BORING2(1)=K_GEN2` — name no raiser, so raising them is the
+    /// engine's: it alternates. Both waits are the record's, neither is
+    /// its favourite, and a fixed order is no coin at all — it also keeps
+    /// one `--script` run identical to itself, which the first number
+    /// drawn by chance would not. The first wait a ride opens is the
+    /// `K_GEN2` one, `[A_BORING2]` on `uj06`: it is the animation the
+    /// word of 2026-12-11 asked for, and it ends by its own rows, so a
+    /// player who does nothing sees it and gets the balloon back.
+    fn step_bored_wait(&mut self, records: &BalloonRide, input: &StepInput) {
+        let Some(bored) = records.bored.as_ref() else {
+            self.ride_bored = None;
+            return;
+        };
+        let Some(phase) = self.ride_bored else {
+            return;
+        };
+        let current = match phase {
+            Bored::Entering { .. } => &bored.entry,
+            Bored::Waiting { branch, at, .. } => &bored.branches[branch][at],
+        };
+        // A key, at the state that is running: its OWN edges decide.
+        if asked_to_go(input) {
+            // A direction word named by this state leads to the ride
+            // state it names: end the wait and the flight's own scan,
+            // still this tick, opens that very state with that very key.
+            let rides_key = (input.push > 0 && current.transitions.iter().any(|(_, _, c)| c == "K_FWD"))
+                || (input.push < 0 && current.transitions.iter().any(|(_, _, c)| c == "K_BKWD"))
+                || (input.up && current.transitions.iter().any(|(_, _, c)| c == "K_UP"))
+                || (input.down && current.transitions.iter().any(|(_, _, c)| c == "K_DOWN"));
+            if rides_key {
+                self.end_bored_wait(&format!("his {} opens the ride state its record names", current.state));
+                return;
+            }
+            // `|K_ANY`: the walkman's reading, any key this engine has.
+            if let Some((to, _, _)) = current.transitions.iter().find(|(_, _, c)| c == "|K_ANY") {
+                if to == &records.fly.state {
+                    self.end_bored_wait(&format!("{} ends at any key", current.state));
+                    return;
+                }
+                // The edge leads on inside the wait — `[A_BOR_HUS]` to
+                // its `[A_BOR_END]`. Follow it now.
+                if let Bored::Waiting { branch, .. } = phase
+                    && let Some(at) = bored.branches[branch].iter().position(|s| &s.state == to)
+                {
+                    self.ride_bored = Some(Bored::Waiting {
+                        branch,
+                        at,
+                        left: rows::row_clock_ticks(&bored.branches[branch][at]).max(1),
+                    });
+                    log::info!("any key hands his wait on: {}", to);
+                    return;
+                }
+            }
+            // This state writes no word for any key — `[A_BOR_1]` is the
+            // one of this set. It runs on; the record says so.
+        }
+        match phase {
+            Bored::Entering { left } => {
+                if left > 1 {
+                    self.ride_bored = Some(Bored::Entering { left: left - 1 });
+                    return;
+                }
+                let branch = if self.ride_bored_shown % 2 == 1 { 1 } else { 0 };
+                let head = &bored.branches[branch][0];
+                self.ride_bored = Some(Bored::Waiting { branch, at: 0, left: rows::row_clock_ticks(head).max(1) });
+                log::info!("his wait goes on: {}", head.state);
+            }
+            Bored::Waiting { branch, at, left } => {
+                if left > 1 {
+                    self.ride_bored = Some(Bored::Waiting { branch, at, left: left - 1 });
+                    return;
+                }
+                let next = bored.branches[branch].get(at + 1);
+                match next {
+                    Some(next) => {
+                        self.ride_bored =
+                            Some(Bored::Waiting { branch, at: at + 1, left: rows::row_clock_ticks(next).max(1) });
+                        log::info!("his wait hands on: {}", next.state);
+                    }
+                    None => {
+                        self.end_bored_wait(&format!("{}.{} runs its rows out", current.state, "(1)=AC_BREAK_NEXT"))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Back to the flight, with the wait's clock starting again. Said
+    /// out loud, like its start: the pair of lines is what the anchors
+    /// and the ear have to go on.
+    fn end_bored_wait(&mut self, why: &str) {
+        if self.ride_bored.take().is_some() {
+            self.ride_idle_for = 0.0;
+            self.ride_steer = None;
+            log::info!("the wait ends: {why}");
+        }
     }
 
     /// THE SKY HAS A FLOOR AS WELL AS ITS CEILING (the user, 2026-12-10:

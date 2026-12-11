@@ -41,7 +41,7 @@ crates/ll_format/src/lib.rs	35	0	0
 crates/ll_format/src/llrs.rs	189	35	16
 crates/ll_format/src/mnu.rs	181	43	18
 crates/ll_format/src/modmusic.rs	1115	103	44
-crates/ll_format/src/mov.rs	211	84	24
+crates/ll_format/src/mov.rs	216	84	24
 crates/ll_format/src/pal.rs	35	14	5
 crates/ll_format/src/pcm.rs	232	119	41
 crates/ll_format/src/pcx.rs	112	80	29
@@ -77,8 +77,8 @@ crates/ll_game/src/level_build.rs	1828	59	11
 crates/ll_game/src/level_screens.rs	1755	51	16
 crates/ll_game/src/levels.rs	506	46	9
 crates/ll_game/src/lib.rs	3450	100	17
-crates/ll_game/src/lion.rs	5734	93	29
-crates/ll_game/src/lion/tests.rs	4849	88	18
+crates/ll_game/src/lion.rs	6049	96	30
+crates/ll_game/src/lion/tests.rs	5013	97	18
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	190	41	3
 crates/ll_game/src/mechanics.rs	1469	43	8
@@ -99,7 +99,7 @@ crates/ll_game/src/sound.rs	2227	52	14
 crates/ll_game/src/state.rs	446	17	7
 crates/ll_game/src/terrain.rs	679	31	13
 crates/ll_game/src/thrown.rs	1493	147	37
-crates/ll_game/src/tunables.rs	1263	114	107
+crates/ll_game/src/tunables.rs	1267	114	107
 crates/ll_game/src/view.rs	289	36	18
 crates/ll_game/src/world/every_level.rs	65	12	2
 crates/ll_game/src/world/level_records.rs	1228	88	11

@@ -3287,6 +3287,58 @@ the level's ground runs end to end (measured over its `platformy=`: 153
 faces, 28.8 kr, no gap wider than a hop), and `ran-01-ride` now walks
 the chain twice — the anchor says so.
 
+**THE FLIGHT RUNS ITS OWN IDLE CHAIN WHEN THE PILOT ANSWERS NOTHING** (the
+user, 2026-12-11, at the boss arena: "uj06 animation should show up when
+lion is not pressing keys for a while" — like the ZARIA walkman, and asked
+whether a sound is attached: it is not. `[A_BORING]` names no `sample=`,
+and its only sound words are `VOL_MUSIC 190` rows, this level's music at
+its own full level — nothing to duck, and the walkman's radio is the only
+thing in this corpus that ever ducked it). THE RECORD WRITES IT END TO END:
+`A_FLY_WUL(1)=AC_TIME →` `[A_BORING]`, which answers `K_GEN1` and `K_GEN2`
+with two complete waits — `[A_BORING1 → A_BOR_1 → A_BOR_HUS → A_BOR_END]`
+on `uj07` and one long `[A_BORING2]` on `uj06` — and both hand back to the
+flight. `load_balloon_ride` reads it with the chain, BY EDGES: the entry is
+the state the flight's `AC_TIME` edge names, and a branch is followed
+through the hand-offs as written, `AC_BREAK_NEXT` or — RAN's `[A_BOR_HUS]`
+is the one state that writes its continuation on no other word — the edge
+only `|K_ANY` names. A flight that writes no such edge gains no wait, and
+`lion::tests::the_idle_wait_of_a_flight_is_read_from_its_own_ac_time_edge`
+pins both halves. THREE THINGS THE RECORD DOES NOT STATE, AND THE ENGINE
+STATES BY NAME: (1) the wait's length — the flight writes `time=90,120`
+beside that edge and nothing in this corpus states the pair's unit; read at
+the only other scale this engine reads a `time=` (a box's `A_WAIT`, ms) it
+is 90 ms, nobody's "a while", so the pair is read as tenths of a second
+and `lion::RIDE_IDLE_WAIT_SECONDS` states the first number, 9.0 s — the
+order of the only other wait this engine runs, the Walkman's one pass of
+`[A_DRAP]`'s rows at 14.5 s — and the second number is NOT run, because a
+wait drawn by chance would make one `--script` run differ from itself; (2)
+which branch runs — `K_GEN1`/`K_GEN2` name no raiser, so the engine raises
+them IN TURN, the `K_GEN2` one first: it is the `uj06` wait the word named
+and it ends by its own rows, so a player who does nothing sees it and gets
+the balloon back, and the alternation is deterministic; (3) the end of
+`[A_BOR_HUS]`, which writes no length and no word but `|K_ANY` after its
+rows — held at its last frame forever it would trap the pilot in a pose the
+level gave no end to, so its rows running out raise that same edge.
+PLAYABILITY, AND IT IS THE WALKMAN'S OWN LAW AGAIN: the wait ends where the
+record writes a key — `[A_BORING2]` answers the four direction words with
+the ride states they name and the flight opens that very state that very
+tick; `[A_BORING1]` and `[A_BOR_HUS]` answer `|K_ANY`, read as the
+walkman reads it, and the second leads through `[A_BOR_END]`, the putting-
+away, because that is what its edge says; `[A_BOR_1]` writes no word for
+any key, so its four and a half seconds are not interruptible, and the
+record is cited saying so rather than smoothed over. THE BODY KEEPS FLYING
+through all of it: the wait is a picture and its states carry `F=0,0 G=0,0`;
+the flight's own no-key physics run — a ride the level drives stays driven,
+a ride the player owns stays stood still by the same clamp as before — and
+the states draw at their own rows, `rows::row_clock_ticks` with
+`Tempo::LegacyHold`, the one clock every state whose picture IS its length
+uses. Measured at the shipped anchors after: `ran-01-ride` and `ran-01-sky`
+grew only the wait's own `info` lines — five waits on the sky route, whose
+scripts leave the keys for nine seconds at a time — and a digit-masked diff
+of every other line of both is empty: the picture idles and the physics
+move not. Pinned by
+`lion::tests::the_ride_that_answers_no_keys_walks_its_levels_own_idle_chain`.
+
 ## A lion's sheet is the word its own state writes
 
 The picture asks the lion by `seq=` word (`present::lion_sheet_name`) —

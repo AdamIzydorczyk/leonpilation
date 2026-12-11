@@ -10,6 +10,61 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-11 — the flight had an idle chain the whole time; the walkman's law now runs in the air too
+
+The third word of the same window run: **"uj06 animation should show up
+when lion is not pressing keys for a while, like walkman on ZARIA, check
+it also is some sound attached"**. Both halves answered from the records.
+
+MEASURED FIRST. RAN.01's lion writes the whole wait and the bundle carries
+every state of it: `A_FLY_WUL(1)=AC_TIME →` `[A_BORING]`, which answers
+`K_GEN1` and `K_GEN2` with two complete waits — `[A_BORING1 → A_BOR_1 →
+A_BOR_HUS → A_BOR_END]` on `uj07`, and one long `[A_BORING2]` on `uj06`,
+the animation named — both handing back to the flight. What ran none of
+it: the engine's only idle was ZARIA's on-foot Walkman, and on the
+shipped level (`--steps 3000 --script i30` from the opening) a pilot who
+answers nothing flies forever unchanged. The sound half: the chain names
+NO sample. Its only sound words are `VOL_MUSIC 190` rows — this level's
+music at its own full level, which is where it already stands during a
+ride — so nothing is asked and nothing is ducked; the radio that makes
+ZARIA's sit audible (`metal.wav`) is not in RAN's twelve-row list.
+
+THE LAW. The flight runs its own idle chain when the pilot answers
+nothing, read BY EDGES with the ride's chain — a flight without an
+`AC_TIME` edge gains nothing. Where the record is silent the engine
+states what it chose instead and cites the gap: the wait is 9.0 s
+(`lion::RIDE_IDLE_WAIT_SECONDS`) — the record writes `time=90,120` beside
+that edge and no unit for the pair is legible anywhere, and at the only
+other `time=` scale this engine reads (a box's, in ms) it would be 90 ms,
+nobody's "a while" — read as tenths of a second, its first number, the
+order of the Walkman's own 14.5 s; the second number is not run, because
+a wait drawn by chance would make one `--script` run differ from itself.
+The two branch words name no raiser, so the engine raises them in turn,
+`K_GEN2` first — the `uj06` wait the word asked for, and it ends by its
+own rows, so a player who does nothing sees it and gets the balloon back.
+The body keeps flying through all of it (`F=0,0 G=0,0` states, the
+flight's own no-key physics, a driven ride still driven). THE WAIT ENDS
+WHERE THE RECORD WRITES A KEY — the walkman's playability law, no wider:
+`[A_BORING2]`'s direction words hand to the very ride states they name,
+that tick; `|K_ANY` is read as the walkman reads it, and on `[A_BOR_HUS]`
+it leads through `[A_BOR_END]`, the putting-away, because that is its
+edge; `[A_BOR_1]` writes no word for any key and is NOT interruptible,
+cited rather than smoothed; and `[A_BOR_HUS]`, which writes no length
+after its rows, hands on at their end rather than trapping the pilot in
+its last frame. docs/engine-conventions.md §The balloon ride runs as the
+chain of states the lion wrote carries the law.
+
+WHAT THE ANCHORS SAY. `ran-01-ride` and `ran-01-sky` grew — 3 and 12
+lines — and every added line is one of the wait's own: the sky route's
+thirteen-second `i` legs open five waits, and a diff of both anchors with
+those lines removed is EMPTY. The wait spends no shell, no life, no
+sound; it is the picture the level drew for exactly this situation, and
+the first window run that takes its hands off the keys nine seconds in
+front of his stone will see it. Pinned by
+`lion::tests::the_idle_wait_of_a_flight_is_read_from_its_own_ac_time_edge`
+and `…the_ride_that_answers_no_keys_walks_its_levels_own_idle_chain`,
+at the shipped bundle's own rows, sheets and numbers.
+
 ## 2026-12-11 — the boss's fight had its sounds in the files all along; the body in the air was the machinery that never asked
 
 The second word of the same window run: **"boss fight has no voices, (no
