@@ -2796,29 +2796,55 @@ balloon that bursts while filling nothing is the reaction the word
 refuses. CITED, NOT DROPPED (the RAN.01 census answer 5, and the reading
 this repository kept for it: "while the ride carries him a balloon he
 reaches pops whatever his energy", because the class script answers the
-meet signal with `A_DEAD` ungated and the chain a crown called ends only
-at that pop's word): it was kept because a ride that cannot end is
-unplayable. Refusing the meet takes no ending away — the refused balloon is
-not spent, it hangs whole and is asked again the next frame, and the first
-blow that hurts the shell gets its act and its word; every ride this level
-has runs its volcano band, which spends the shell on its own columns (the
-accepted `ran-01-ride-edge` pays three before the level's far face). What
-the word was about, measured on the level's own `BAL` at (13 330,300)
-before anything changed: a ride HIS OWN CROWN called — the post-boss ride,
-and any ride called at one of the band's crowns — burst that balloon at a
-full shell and a full bar, filled nothing, and raised the landing word
-that chain ends at, setting him down in the middle of the sky. Same
-placement, same frame, one line of `present`'s belt apart: the LEVEL's own
-ride was already refused that meet. One rule now, every case that meets
-it. (Pinned by
+meet signal with `A_DEAD` ungated and the chain a crown called was read to
+end only at that pop's word): it was kept on that last clause alone. The
+clause is what the next word measured out — see **A HEALTH BALLOON ENDS NO
+RIDE** below. Refusing the meet takes no ending away in any case: the
+refused balloon is not spent, it hangs whole and is asked again the next
+frame, and the first blow that hurts the shell gets its act; every ride
+this level has runs its volcano band, which spends the shell on its own
+columns (the accepted `ran-01-ride-edge` pays three before the level's far
+face). What the word was about, measured on the level's own `BAL` at
+(13 330,300) before anything changed: a ride HIS OWN CROWN called — the
+post-boss ride, and any ride called at one of the band's crowns — burst
+that balloon at a full shell and a full bar, filled nothing, and raised the
+landing word that chain was read to end at, setting him down in the middle
+of the sky. Same placement, same frame, one line of `present`'s belt apart:
+the LEVEL's own ride was already refused that meet. One rule now, every
+case that meets it. (Pinned by
 `combat::tests::a_health_balloon_a_called_ride_reaches_at_a_full_shell_
-stays_hanging`, run on the shipped chain from the arena's plate: nothing
-at the full shell, its act and its landing word one blow later.)
+stays_hanging`, run on the shipped chain from the arena's plate: nothing at
+the full shell; one blow later, the fill, the pop, and no word.)
+
+**A HEALTH BALLOON ENDS NO RIDE** (the user, 2026-12-10, asked which of the
+two readings to keep — the record's, or this engine's: "Never end the ride
+at a balloon"; the words before it, at the same sky, were the complaint,
+"still sometimes animation of leaving baloon is invoked after get health
+restore baloon"). The word a popped balloon's `A_DEAD` writes on its row 6
+— `6,100,GEN K_GEN2` — is a LANDING word: `[A_FLY_WUL]` reads it toward
+`[A_START_LAD1]`. It is raised at no lion who is riding, whether the ride
+is the one the level opened in its own sky or one his own crown called —
+one rule for every case that meets it, where the code used to branch on
+which ride it was. A balloon that has just filled a shell is not where this
+level's sky ends. CITED, NOT DROPPED, and the record keeps everything else
+it writes: the pop still plays its rows and its art and spends the
+placement, and on foot the word is raised exactly as the record reads it
+(a lion on foot has no ride for it to end). The chain's endings are the
+level's own and are pinned where they are written — `Lion::ask_to_be_set_down`
+raises the flight's own word when the level's ground and its own bird are
+under the ride at its arena, the crowns hand the sky back and take it at
+the band's two ends, and the level's far face ends the rest. (Pinned by
+the second half of
+`combat::tests::a_health_balloon_a_called_ride_reaches_at_a_full_shell_
+stays_hanging`, and by `combat::tests::a_balloon_the_drive_reaches_fills_
+the_shell_and_the_ride_flys_on`, which keeps the on-foot half of the
+record. The refusal says itself out loud once per balloon — `answer_the_
+balloons`'s `log::info!`, naming the word and which ride it was refused
+at.)
 
 The older half of that order still stands as cited: **while the ride
 carries him a balloon he reaches pops whatever his energy — where the
-shell has something to take it**, the chain ends only at that pop's word,
-and the heal answers wherever it can. A blow does not
+shell has something to take it**, and the heal answers wherever it can. A blow does not
 interrupt the ride (its counters tick, its cost is paid, no hit pose is
 drawn over the balloon) and death outranks it (the deflation runs
 above `step_ride`, the respawn drops the ride). A ride **the level
@@ -2826,8 +2852,10 @@ opened** is a second case, cited against the same record: nothing in the
 lane takes that balloon away — a `BAL` placement it flies past is met for
 the fill alone (`Lion::ride_driven`), because the drive has endings of its
 own (its shell, the level's edge) and the first pickup, at (3424,252), ended
-the flight 9.3 km short of the first crown. The pop stays the way a
-*crown-called* ride ends: it is the only ending that chain writes.
+the flight 9.3 km short of the first crown. That ending was read as the
+crown-called ride's only way out; the word of 2026-12-10 above refused it
+for every ride, and what ends that chain instead — the plate, the crowns,
+the far face — is named there.
 
 **The meet, and what it does to the animal on the other side** (the
 user, 2026-12-07: "all ballon must be hitable", "birds shouldnt block

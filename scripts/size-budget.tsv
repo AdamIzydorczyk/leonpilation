@@ -54,13 +54,13 @@ crates/ll_format/tests/is.rs	116	12	2
 crates/ll_format/tests/zaria.rs	519	45	8
 crates/ll_game/src/answers.rs	808	61	18
 crates/ll_game/src/assets.rs	314	50	8
-crates/ll_game/src/combat.rs	2343	81	21
-crates/ll_game/src/combat/tests.rs	3454	175	11
+crates/ll_game/src/combat.rs	2392	81	21
+crates/ll_game/src/combat/tests.rs	3464	175	11
 crates/ll_game/src/config.rs	757	29	7
 crates/ll_game/src/creatures/fight.rs	1089	47	11
 crates/ll_game/src/creatures.rs	3733	149	25
 crates/ll_game/src/creatures/tests.rs	5315	240	36
-crates/ll_game/src/entities.rs	1201	63	6
+crates/ll_game/src/entities.rs	1204	63	6
 crates/ll_game/src/films.rs	204	18	3
 crates/ll_game/src/flow.rs	998	52	12
 crates/ll_game/src/follow.rs	904	54	5
@@ -77,7 +77,7 @@ crates/ll_game/src/level_build.rs	1828	59	11
 crates/ll_game/src/level_screens.rs	1755	51	16
 crates/ll_game/src/levels.rs	506	46	9
 crates/ll_game/src/lib.rs	3450	100	17
-crates/ll_game/src/lion.rs	5713	93	29
+crates/ll_game/src/lion.rs	5725	93	29
 crates/ll_game/src/lion/tests.rs	4849	88	18
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	190	41	3

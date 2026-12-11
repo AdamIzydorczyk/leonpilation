@@ -129,8 +129,11 @@ pub(crate) fn balloon_pop_seconds(objects: &[PlacedObject], object_index: usize,
 /// pop: `GEN <command>` rows reach the world on the clock that state's
 /// art plays at (`object_row_start_seconds`), which is the clock its
 /// rows are drawn at — so the word lands on the same tick its row is
-/// on screen. RAN.01's is row 6, `K_GEN2`: the popped balloon is what
-/// lands a riding lion (the RAN.01 census answer 5).
+/// on screen. RAN.01's is row 6, `K_GEN2`, the word its flight reads as a
+/// landing (the RAN.01 census answer 5 read the popped balloon as what lands
+/// a riding lion); WHETHER it is raised at all is the meet's law, not this
+/// reader's — `combat::answer_the_balloons` raises it at a lion on foot and
+/// at no lion who is riding, since the word of 2026-12-10.
 pub(crate) fn pop_signal_delays(objects: &[PlacedObject], object_index: usize) -> Vec<(f32, String)> {
     let Some(dead) = objects[object_index].anims.iter().find(|anim| anim.state == "A_DEAD") else {
         return Vec::new();

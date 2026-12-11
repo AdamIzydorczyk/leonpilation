@@ -2324,16 +2324,21 @@ impl Lion {
     /// Whether the ride carrying him is the one the LEVEL opened in its own
     /// sky (`open_ride_in_air`) rather than a balloon he called at a turned
     /// crown — WHICH ride it is, for its whole life. Asked by the arena's
-    /// claim, which is on that ride and not on any other, and by the balloon
-    /// meet, which ends only the called one (its record's `A_DEAD` word is
-    /// that chain's only ending, while a drive the level opened has endings
-    /// of its own). It is NOT [`Lion::ride_driven`]: since the volcano band
+    /// claim, which is on that ride and not on any other, and named by the
+    /// balloon meet when it refuses that meet's landing word, so the log
+    /// says which ride the record is being refused at. (The meet used to
+    /// branch on this and end only the called ride, on its record's
+    /// `A_DEAD` word; the word of 2026-12-10 — "Never end the ride at a
+    /// balloon" — made the meet one rule for both, and what ends either
+    /// chain is the level's own: the plate, the crowns, the far face.) It
+    /// is NOT [`Lion::ride_driven`]: since the volcano band
     /// hands the level's own ride to the player's keys
     /// (`whose_hands_his_ride_is_in`), that ride is not being driven inside
-    /// the band, and reading the meet off the driving let a health balloon set
-    /// him down in the middle of the erupting volcanoes (the user,
+    /// the band, and the meet that read itself off the driving set a health
+    /// balloon's ride down in the middle of the erupting volcanoes (the user,
     /// 2026-12-09: "i pressing key down to fly in direction of healt restore
-    /// baloon, and after that lion go out"). Pinned by
+    /// baloon, and after that lion go out") — the first of the two readings
+    /// that word refused, and the second refused the rest of it. Pinned by
     /// `combat::tests::a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`.
     pub(crate) fn ride_is_the_levels_own(&self) -> bool {
         self.ride.is_some() && self.ride_of_the_level
@@ -2533,9 +2538,14 @@ impl Lion {
     /// volcanoes, the character should get out of the balloon").
     ///
     /// CITED, NOT DROPPED: that flight's record leads `[A_FLY_WUL]` to
-    /// `[A_START_LAD1]` on `K_GEN2`, and the only raiser of that word
-    /// this repository had read is the popped balloon's `A_DEAD` row 6
-    /// (`answer_the_balloons`). The word, the landing state and the
+    /// `[A_START_LAD1]` on `K_GEN2`, a word the shipped records raise from
+    /// the popped balloon's `A_DEAD` row 6 — a raiser this engine now refuses
+    /// for any lion who is riding, since the word of 2026-12-10 ("Never end
+    /// the ride at a balloon", §A HEALTH BALLOON ENDS NO RIDE in
+    /// docs/engine-conventions.md); the balloon's pop keeps its rows, its art
+    /// and its spend, and raises the word only at a lion on foot. So while a
+    /// ride carries him this is the word's raiser. The word, the landing
+    /// state and the
     /// set-down stay the record's to the row; what is this engine's is
     /// raising it, exactly as `ride_fly` already raises the flight's own
     /// `[A_RIGHT_WUL]` when nothing is held. Nothing here reads the
@@ -4214,8 +4224,10 @@ impl Lion {
     /// UP, the direction is the key that opened it) under its per-axis
     /// caps (`T=11,90` is what holds the drift while he climbs). The
     /// flight itself has `G=0,0`: the balloon neither falls nor slows on
-    /// its own; the landing word, latched from the popped balloon's own
-    /// `A_DEAD` row 6, is the only way out of the sky.
+    /// its own; the landing word — raised at the level's own ground and bird
+    /// under this balloon (`ask_to_be_set_down`), and never at a health
+    /// balloon's pop since the word of 2026-12-10 — is the way out of the
+    /// sky.
     fn ride_fly(&mut self, records: &BalloonRide, input: &StepInput, terrain: &Terrain, world_width: f32) {
         // The arena's claim on this balloon's x, read once: `(the place it
         // is taken to and set down at, the line it does not cross back

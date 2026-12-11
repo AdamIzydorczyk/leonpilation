@@ -2449,8 +2449,9 @@ fn asked_about_a_balloon(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<B
 /// same change must not disturb: a drive at a FULL shell leaves the
 /// balloon hanging — it has endings of its own, its shell and the level's
 /// edge — and a lion ON FOOT is still healed the pickup path's +32, with
-/// the pop's landing word raised, which is how a ride CALLED from a crown
-/// ends. The band's own half of this law — where the level has handed its
+/// the pop's landing word raised, which is what that record writes for a
+/// lion who has no ride for the word to end (no ride hears it: the half
+/// below). The band's own half of this law — where the level has handed its
 /// ride to the player's four keys and `ride_driven` answers `false` while
 /// `ride_is_the_levels_own` does not — is
 /// `a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`.
@@ -2495,8 +2496,8 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
     assert!(balloons[1].popped.is_none(), "a drive at a full shell takes nothing it does not need");
 
     // AND THE LION ON FOOT IS STILL HEALED AS THE PICKUP PATH SAYS, with
-    // the pop's landing word raised: that chain is how a ride a CROWN
-    // called ends, and this change left it alone.
+    // the pop's landing word raised: that is what the record writes, and on
+    // foot there is no ride for the word to end.
     let mut lion = Lion::new(balloons[1].centre, balloons[1].foot_line, props);
     let (walk, stand) =
         crate::playback::walked_and_standing(&manifest.animations).expect("RAN's lion spells his own ground states");
@@ -2506,7 +2507,10 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
     assert_eq!(lion.energy(), 50.0 + props.balloon_energy, "the balloon's own +32, as PR-536 reads it");
     assert!(balloons[1].popped.is_some(), "and on foot the meet does pop it");
-    assert!(!balloons[1].pop_signals.is_empty(), "…with its `GEN` word raised, which is where a crown's ride ends");
+    assert!(
+        !balloons[1].pop_signals.is_empty(),
+        "…with its `GEN` word raised, the record's own reading — and the only lion who hears it is one on foot"
+    );
 }
 
 /// A HEALTH BALLOON IN THE SKY THE LEVEL HANDED TO HIS KEYS FILLS, AND THE
@@ -2612,11 +2616,15 @@ fn a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on() {
 /// has something to fill — his energy on foot, the ride's shell in the air.
 /// CITED, NOT DROPPED, the RAN.01 census answer 5: its reading ("a balloon
 /// he reaches pops whatever his energy", `docs/engine-conventions.md`) was
-/// kept because the chain ends only at that pop's word and a ride that
-/// cannot end is unplayable. Refusing the meet does not end the chain: the
-/// balloon is not spent, it hangs whole, and the same meet the next frame
-/// — with the shell hurt — does its act and raises the word. The second
-/// half below asks exactly that, on the same balloon, one blow apart.
+/// kept because the chain was read to end only at that pop's word. The
+/// second half below is what measured the other reading: the same balloon,
+/// one blow apart, fills the shell, does its act — and raises NO word,
+/// because a health balloon ends no ride, not one the level opened and not
+/// one his own crown called (the user, asked which of the two readings to
+/// keep: "Never end the ride at a balloon"). The chain's endings are the
+/// level's own, and they are pinned where they are written —
+/// `lion::Lion::ask_to_be_set_down` at the plate its bird waits on, and the
+/// crowns and the far face the accepted `ran-01-ride-edge` runs to.
 #[test]
 fn a_health_balloon_a_called_ride_reaches_at_a_full_shell_stays_hanging() {
     let level = records_only("ran-01");
@@ -2701,16 +2709,18 @@ fn a_health_balloon_a_called_ride_reaches_at_a_full_shell_stays_hanging() {
     assert_eq!(lion.shell_energy(), full, "…and the shell stands where it stood");
     assert!(lion.riding(), "…and the ride goes on");
 
-    // THE SAME BALLOON, THE SHELL HURT: its act, and the landing word this
-    // chain ends at. Refusing a meet is not ending a ride.
+    // THE SAME BALLOON, THE SHELL HURT: its act, its fill — and NO landing
+    // word. Refusing a meet never ended the chain, and neither does paying
+    // one: a health balloon ends no ride, called or driven.
     assert!(lion.shell_blow(0.0, 33.0, 1), "a column of this level's own volcanoes spends the shell");
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
     assert_eq!(lion.shell_energy(), full, "the balloon he needs fills the shell back to full");
     assert!(balloons[in_his_band].popped.is_some(), "and it does its one act");
     assert!(
-        !balloons[in_his_band].pop_signals.is_empty(),
-        "…raising its `A_DEAD` landing word, which is how a ride his own crown called ends"
+        balloons[in_his_band].pop_signals.is_empty(),
+        "…and raises no landing word at a ride his own crown called either: the ride keeps flying"
     );
+    assert!(lion.riding(), "the ride is still under him — the leaving-balloon picture the word refuses is not asked");
 }
 
 /// A BIRD THE LION WALKS INTO IS ENDED, AND IT COSTS ITS RECORD'S BLOW

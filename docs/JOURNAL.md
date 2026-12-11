@@ -10,6 +10,55 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — a health balloon ends no ride: the record's landing word, refused out loud
+
+The same sitting's next word, answered when the two readings were put to
+it plainly: **"Never end the ride at a balloon"**. The complaint it
+settles is older — "still sometimes animation of leaving baloon is
+invoked after get health restore baloon" — and the code had kept both
+readings at once: a balloon meet refused its pop at a full shell (the
+entry below that opened this Pass) and, the moment the shell was hurt,
+paid the pop *and raised the word that chain was read to end at*, setting
+the lion down in the middle of the level's sky. Measured on the shipped
+chain (`combat::tests::a_health_balloon_a_called_ride_reaches_at_a_full_shell_
+stays_hanging`, run from the arena's plate through his own crown): the
+balloon at (13 330,300), one blow of this level's own volcano class apart,
+first nothing, then the fill, the pop, and the `A_DEAD` row-6 word.
+
+THE LAW. A health balloon ends nothing, for no ride: the word — RAN.01's
+`6,100,GEN K_GEN2`, which `[A_FLY_WUL]` reads toward `[A_START_LAD1]` —
+is raised at no lion who is riding, whether the ride is the one the level
+opened or one his own crown called. The code used to branch on exactly
+that (`ride_is_the_levels_own`), and the branch is gone; one rule for
+every case that meets it. CITED, NOT DROPPED, in three parts: the record
+does write that word, and the pop keeps everything else it writes — its
+rows play on the clock its art plays at, its art goes, the placement is
+spent; the word is raised at a lion on foot, exactly as the record reads,
+because a foot has no ride for it to end; and the refusal is said out
+loud, once per balloon, naming the word and which ride it was refused at
+(`answer_the_balloons`'s `log::info!`). What ends the chain instead was
+already written in the level: `Lion::ask_to_be_set_down` raises the
+flight's own word when the level's ground and its own bird stand under
+the ride at its arena, the two crowns at the volcano band's ends hand the
+sky back and take it, and the far face ends the rest — the accepted
+`ran-01-ride-edge` runs all three. The 2026-12-06 census answer 5 ("the
+chain a crown called ends only at that pop's word, and a ride that cannot
+end is unplayable") is the reading this refuses; the last clause was the
+part that was wrong.
+
+PINNED + MEASURED AFTER. The same test's second half now refuses the word
+and asserts the ride goes on; `a_balloon_the_drive_reaches_fills_the_shell_
+and_the_ride_flys_on` keeps the on-foot half of the record, word and all;
+`a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on` and
+the ride-chain pins are unchanged. `cargo test --workspace` green, clippy
+clean, `./scripts/golden.sh check` — every anchor ok, none re-recorded:
+no accepted route of this sky ever ended at a balloon's word. The law is
+docs/engine-conventions.md §A HEALTH BALLOON ENDS NO RIDE, and
+docs/gameplay-mechanics.md §A BALLOON A RIDE REACHES FILLS WHAT THE RIDE
+SPENDS. His half: the window run — fly down to a band balloon with the
+shell hurt and stay in the sky; the only get-off left is the boss's plate.
+
+
 ## 2026-12-10 — the chapter's own jingle, and the hold the game had never applied: the archive's census, closed
 
 The word, at RAN.01: **"still is invoked wrong sound on death

@@ -1239,8 +1239,31 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
     }
 }
 
-/// /// The balloons: his box against the picture the placement draws, the
-/// /// heal, the pop and its state.
+/// A HEALTH BALLOON ENDS NO RIDE, AND THE RECORD IT REFUSES IS NAMED.
+/// `pop_signal_delays` has read what the balloon's own `A_DEAD` writes —
+/// RAN.01's is row 6, `GEN K_GEN2`, the word `[A_FLY_WUL]` reads toward
+/// `[A_START_LAD1]` — and `answer_the_balloons` raises none of it at a lion
+/// the balloon is carrying (the user, 2026-12-10, asked which of the two
+/// readings to keep: "Never end the ride at a balloon"; docs/engine-conventions.md
+/// §A HEALTH BALLOON ENDS NO RIDE). This function is where the refusal says
+/// itself out loud: once per balloon, naming the word, the place, and which
+/// ride it was refused at — the ride the level opened in its own sky, or one
+/// his crown called — because a record this engine declines is named where
+/// it is declined, never quietly dropped.
+fn say_the_landing_word_refused(words: &[(f32, String)], balloon: &Balloon, driven: bool) {
+    let Some((_, word)) = words.first() else { return };
+    log::info!(
+        "the balloon at ({:.0},{:.0}) wrote its landing word {word} and the ride keeps flying: a health balloon \
+         ends no ride — the word is the record's, cited not dropped, and this ride is {}",
+        balloon.centre,
+        balloon.foot_line,
+        if driven { "the level's own" } else { "one his crown called" }
+    );
+}
+
+/// The balloons: his box against the picture the placement draws, the
+/// heal, the pop and its state — and, since 2026-12-10, a ride that keeps
+/// flying through the pop.
 fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
     let props = state.props;
     let level = state.level;
@@ -1303,21 +1326,24 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         // pop's row-6 `GEN K_GEN2` word asks `[A_START_LAD1]` and lands
         // him (the RAN.01 census answer 5, the §Q2 cycle), and measured on
         // the sky keys the first pickup at (3424,252) ended stage one 9.3
-        // km short of its crown. That ending still stands for a ride a
-        // CROWN called: it is the only ending that chain has. What no
-        // longer stands is overriding the full-bar gate for it — the word
-        // of 2026-12-10 below, and the refused balloon stays whole to pay
-        // that word the moment the shell is hurt, so the ending is
-        // deferred, not taken away. What moved first is that a drive the
-        // level opened has endings of its own — its shell spent,
-        // the level's own edge, the boss's stone — so its meet is the
-        // heal, and the pop's landing word is not raised at it.
+        // km short of its crown. That ending now stands at NO balloon, for
+        // no ride: asked which of the two readings to keep, the user chose
+        // plainly (2026-12-10: "Never end the ride at a balloon"), and the
+        // words before it, at the same sky, were the complaint ("still
+        // sometimes animation of leaving baloon is invoked after get health
+        // restore baloon"). What ends a ride is the level's chain: the
+        // plate its own bird waits on (`Lion::ask_to_be_set_down`, which
+        // raises the flight's OWN word), the crowns that hand the sky back
+        // and take it, and the level's far face. What the meet keeps is the
+        // fill and the pop — and on foot the pop still raises its word,
+        // which is the record's reading for a lion with no ride to end.
         let riding = lion.riding();
-        // WHICH ride, not who is holding its keys right now: a ride the LEVEL
-        // opened has endings of its own (its shell, the level's edge, the
-        // boss's stone), and the volcano band handing it to the player's four
-        // keys does not change that. Reading this off `ride_driven` did, and
-        // the word at it is quoted at `lion::Lion::ride_is_the_levels_own`.
+        // WHICH ride it is — the one the LEVEL opened in its own sky, or one
+        // a crown called — is no longer what the meet branches on: one rule
+        // for every case that meets it. It is still named, because the log
+        // that says a record is being refused should say which ride it is
+        // refusing it at. Reading this off `ride_driven` was the older
+        // defect, quoted at `lion::Lion::ride_is_the_levels_own`.
         let driven = lion.ride_is_the_levels_own();
         // A BALLOON IS ASKED ONLY WHERE IT HAS SOMETHING TO FILL: his
         // energy on foot, the ride's shell in the air (the user,
@@ -1329,19 +1355,24 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         // every ride's: while a balloon carries him the bar the interface
         // shows IS this shell (`present`'s belt), so a full bar is a full
         // shell, and a balloon that pops while filling nothing is exactly
-        // the reaction the word refuses — and for a ride his own crown
-        // called it is not only a picture, since that pop's landing word
-        // sets him down (`a_health_balloon_a_called_ride_reaches_at_a_
-        // full_shell_stays_hanging` measured it on RAN.01's own band
-        // balloon at a full shell: burst, filled nothing, landed him).
+        // the reaction the word refuses — and when this gate was written a
+        // ride his own crown called was losing more than a picture at that
+        // pop, since its landing word set him down (`a_health_balloon_a_
+        // called_ride_reaches_at_a_full_shell_stays_hanging` measured it on
+        // RAN.01's own band balloon at a full shell: burst, filled nothing,
+        // landed him). That ending is refused now, at every balloon and for
+        // every ride — the paragraph above, and the word that refused it is
+        // the user's, not this engine's guess.
         // CITED, NOT DROPPED (the RAN.01 census answer 5, 2026-12-06):
         // its reading — a balloon a ride reaches pops whatever his energy,
         // because the chain a CROWN called ends only at that pop's word
-        // and a ride that cannot end is unplayable — stood for a ride with
-        // no other way out. Refusing the meet takes none of that chain
-        // away: the refused balloon is not spent, it hangs whole and is
-        // asked again the next frame, and the first blow that hurts the
-        // shell gets its act and its word. Every ride of this level runs
+        // and a ride that cannot end is unplayable — was kept from
+        // 2026-12-06 on the strength of that last clause. The clause is
+        // what was measured to be wrong: the chain has other endings, and
+        // they are the level's own. Refusing the meet takes none of that
+        // chain away either: the refused balloon is not spent, it hangs
+        // whole and is asked again the next frame, and the first blow that
+        // hurts the shell gets its act. Every ride of this level runs
         // its volcano band, which spends the shell on its own columns (the
         // accepted `ran-01-ride-edge` pays three of them before the
         // level's far face).
@@ -1363,10 +1394,28 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
             continue;
         }
         balloon.popped = Some(balloon_pop_seconds(objects, balloon.src_index, props.fallback_state_seconds));
-        // A drive does not hear this balloon's landing word: the drive's
-        // endings are its own (see above). A ride a crown called does, and
-        // that is the chain's only ending.
-        balloon.pop_signals = if driven { Vec::new() } else { pop_signal_delays(objects, balloon.src_index) };
+        // A RIDE NEVER ENDS AT A HEALTH BALLOON — its own or anyone's. The
+        // word this balloon's `A_DEAD` writes on its row 6 is a LANDING
+        // word (`6,100,GEN K_GEN2`), and a balloon that has just filled a
+        // shell is not where this level's sky ends: the ride's endings are
+        // the level's chain, the plate its bird waits on, its crowns, its
+        // far face (the word of 2026-12-10 above). That was already the law
+        // for the drive the level owns; it is now the law for a ride his own
+        // crown called too, one rule for every case that meets it. CITED,
+        // NOT DROPPED: the record does write that word, and the pop still
+        // pays all the rest of it — its rows play, its art goes, the
+        // placement is spent — only the word is not raised at a lion who is
+        // riding. It is said out loud once per balloon, with the ride named,
+        // because a record refused by this engine is named where it is
+        // refused. On foot the word is raised, exactly as the record reads:
+        // a lion on foot has no ride for it to end.
+        let words = pop_signal_delays(objects, balloon.src_index);
+        if riding {
+            say_the_landing_word_refused(&words, balloon, driven);
+            balloon.pop_signals = Vec::new();
+        } else {
+            balloon.pop_signals = words;
+        }
         // Row 14 is `balon.wav`. The class here is `BAL` and its art is
         // `balonik.ani` — `balonik`, "little balloon" — and the row is the
         // level's own word for the same thing: this is the one act a balloon
