@@ -4,7 +4,10 @@
 // chapter prefix → the .MOD record in the SOUND archive that chapter names
 // for itself, matched in this order (longest prefix first: KADMAR2 is not
 // KADMAR); `default` answers every chapter with none of its own — both ZARIA
-// levels, ENA.03, RAN.01, JUNCTION — with the common chapter-less tune.
+// levels, ENA.03, JUNCTION — with the common chapter-less tune. Every entry
+// is a record no level's `muzyka=` line names; the one whose name carries no
+// word for death (`RAN1`, RAN's own — 2 positions, 3 pattern slots, 7 s, the
+// jingle's shape and not a level tune's) is named in bake_laws.rs.
 // A new chapter owning its tune edits THIS file, not Rust.
 BakeLaws(
     default: "DEATD.MOD",
@@ -16,5 +19,6 @@ BakeLaws(
         ("KADMAR2", "K2DEAD.MOD"),
         ("KADMAR", "KADMDEAD.MOD"),
         ("ENA2", "ENA2ED.MOD"),
+        ("RAN", "RAN1.MOD"),
     ],
 )

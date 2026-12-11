@@ -11,10 +11,28 @@
 //! level is added.
 //!
 //! The chapter tunes are `SADESDEA`, `TUNGADEA`, `KARADE`, `LONADE`,
-//! `KADMDEAD`, `K2DEAD`, `ENA2ED`. Their abbreviations are the authors'
-//! own (KADMAR.07 → `KADM`, KADMAR2 → `K2`), so the table reads as what
-//! the shipped archive holds rather than a rule derived from a level
-//! name. ZARIA has no tune of its kind — neither of its two levels —
+//! `KADMDEAD`, `K2DEAD`, `ENA2ED`, `RAN1`. Their abbreviations are the
+//! authors' own (KADMAR.07 → `KADM`, KADMAR2 → `K2`), so the table reads
+//! as what the shipped archive holds rather than a rule derived from a
+//! level name. What identifies the family is the archive's own gap, and
+//! it is measured, not assumed: every `.MOD` record in the SOUND archive
+//! is named by a level's `muzyka=` line (all thirteen descriptors name
+//! one, ZARIA.02 by `lew.mod`), or is one of the two screen tunes
+//! (`MAPKA`, `LOOSER`), or is the chapter-less `DEATD.MOD` — and the
+//! chapter tunes are exactly the records NO level names. The last record
+//! of that set this table did not name is RAN's: `RAN1.MOD`, whose name
+//! carries the chapter (`RAN` beside `RAN1`) with no word for death in
+//! it. What
+//! makes it the same family is its shape, read by this engine's own
+//! parser at 2026-12-10: 2 positions, 3 pattern slots, one play of 7 s,
+//! looping at frame 0 — the shape of every lost-life tune in these
+//! bundles (measured by the loader across the shipped ones: 1–5 pattern
+//! slots, 7–42 s: `sades-06` 1 and 7 s, `ena2` 4 and 8 s, `kadmar2` 3
+//! and 10 s, `ran-01`'s former common tune 5 and 14 s) and of no level
+//! tune (`ran.mod` 14 slots and 143 s, `zaria.mod` 25 and 181 s,
+//! `lona.mod` 34 and 253 s). The word that asked the question: RAN.01
+//! was "playng sound like in zaria 1 and 2". ZARIA has no
+//! tune of its kind — neither of its two levels —
 //! and the archive's one chapter-less tune, whose own header title is
 //! `deatd`, is `DEATD.MOD`: the SAME tune answers a lost life in
 //! ZARIA.01 and in ZARIA.02, which is exactly what the user heard

@@ -418,7 +418,12 @@ longer prefix must be written first (`KADMAR2` is not `KADMAR`); no
 match takes `default`. Unknown fields in the file are refused out loud
 (`deny_unknown_fields`). The selected tune is cooked verbatim to
 `music/death.mod` by role, not by archive name, because no level names
-it.
+it. What decides that a record IS a chapter's tune — the archive's gap,
+and the shape every lost-life jingle has — is measured in
+[audio.md](audio.md) §The death tune; `cook_e2e`'s
+`every_module_the_sound_archive_carries_has_a_role` refuses any module
+that would belong to no role at all (that gap hid RAN's own tune
+`RAN1.MOD` until the user refused ZARIA's jingle at RAN.01, 2026-12-10).
 
 The rule: **a new chapter owning its own tune edits this file, not
 Rust.** (Adding a level itself is data plus one `config/catalog.ron`

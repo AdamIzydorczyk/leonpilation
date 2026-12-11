@@ -812,6 +812,87 @@ fn the_bundle_carries_the_tune_a_lost_life_plays() {
     // `pipeline::tests::a_lost_life_plays_its_chapter_s_own_tune_or_the_common_one`.
 }
 
+/// THE SOUND ARCHIVE CARRIES NO TUNE WITHOUT A ROLE. Every `.MOD` in it
+/// is named by a level's own `muzyka=` line, or is one of the two screen
+/// tunes (`screens::TUNES`, the map and the loser screen), or is a
+/// chapter's tune for a lost life, or is the chapter-less common tune.
+/// That is the census `screens.rs` wrote on 2026-12-03 and `bake_laws.rs`
+/// relies on — and it was one record short: `RAN1.MOD` was carried by
+/// nothing, which is how RAN.01 came to play ZARIA's jingle until the
+/// user refused it (2026-12-10: "its playng sound like in zaria 1 and
+/// 2"). What that record is was measured, not guessed — 2 positions, 3
+/// pattern slots, one play of 7 s, looping at frame 0: the shape of every
+/// lost-life tune these bundles carry (the loader reads them at 1–5
+/// pattern slots and 7–42 s) and of no level tune (14–34 slots, 117–253
+/// s) — and its name carries the chapter. This test refuses the gap
+/// opening again: a module the archive holds that no level, no screen and
+/// no chapter claims; and, the other way, a tune any of them names that
+/// the archive does not hold, which at cook time is a warn and a bundle
+/// with no music.
+#[test]
+fn every_module_the_sound_archive_carries_has_a_role() {
+    let Some(data) = data_root() else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let bytes = std::fs::read(data.join("SOUND")).expect("the SOUND archive is readable");
+    let archive = ll_format::llrs::Container::parse(&bytes).expect("the SOUND archive parses");
+    let modules: std::collections::BTreeSet<String> = archive
+        .slots()
+        .iter()
+        .filter_map(|slot| slot.name.clone())
+        .map(|name| name.to_ascii_uppercase())
+        .filter(|name| name.ends_with(".MOD"))
+        .collect();
+    assert!(modules.len() > 10, "the archive holds its tunes: {} modules", modules.len());
+
+    // What the levels themselves name…
+    let mut claimed: std::collections::BTreeSet<String> =
+        named_modules(&carried("data/original/des")).into_iter().collect();
+    assert_eq!(
+        claimed.len(),
+        11,
+        "thirteen descriptors name eleven tunes: TUNGA.11, TUNGA2.12 and JUNCTION share `tunga.mod`"
+    );
+    // …what the screens name…
+    claimed.extend(ll_cook::screens::TUNES.iter().map(|tune| (*tune).to_string()));
+    // …and what the chapter law names.
+    let laws = bake_laws();
+    claimed.insert(laws.default.clone());
+    claimed.extend(laws.owned.iter().map(|(_, tune)| tune.clone()));
+
+    let ownerless: Vec<&String> = modules.iter().filter(|module| !claimed.contains(*module)).collect();
+    assert!(ownerless.is_empty(), "the archive carries {ownerless:?}, which no level, screen or chapter claims");
+    for tune in &claimed {
+        assert!(modules.contains(tune), "{tune} is named as a role but the SOUND archive has no such record");
+    }
+}
+
+/// The `.MOD` names a directory of records spells out — today the level
+/// descriptors, each of which names its own tune with `muzyka=`.
+fn named_modules(dir: &std::path::Path) -> Vec<String> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(dir).expect("the level records are carried here") {
+        let path = entry.expect("a directory entry").path();
+        let text = String::from_utf8_lossy(&std::fs::read(&path).expect("the record's bytes")).to_ascii_lowercase();
+        let bytes = text.as_bytes();
+        let mut from = 0;
+        while let Some(found) = text[from..].find(".mod") {
+            let end = from + found + 4;
+            let mut start = from + found;
+            while start > 0 && matches!(bytes[start - 1], b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_') {
+                start -= 1;
+            }
+            if start < end - 4 {
+                out.push(text[start..end].to_ascii_uppercase());
+            }
+            from = end;
+        }
+    }
+    out.sort();
+    out
+}
+
 /// Cook one named level and read its manifest back — the same run, the
 /// same inputs, the same law file, for any level. `None` is this suite's
 /// one skip: the CD's containers are readable from neither place. Each

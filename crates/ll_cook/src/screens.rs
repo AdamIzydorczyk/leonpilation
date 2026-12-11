@@ -54,7 +54,11 @@ pub const SCREENS: &str = "SCREENS";
 const BLOCKS: [(&str, &str); 2] = [("ANIMACJE", "MENU"), ("ETAPY", "CHEATS")];
 
 /// The tunes the game's screens play, which no level names.
-const TUNES: [&str; 2] = ["MAPKA.MOD", "LOOSER.MOD"];
+/// The archive's two screen tunes, named here because nothing else names
+/// them — `cook_e2e.rs`'s census test asks the archive against this list,
+/// the law file and the level descriptors, and refuses a module that
+/// would belong to none of them.
+pub const TUNES: [&str; 2] = ["MAPKA.MOD", "LOOSER.MOD"];
 
 /// The films the game plays that belong to no level, in the order a
 /// launch walks them, then the credits. The order is the user's (2026-12-02)

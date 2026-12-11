@@ -710,10 +710,13 @@ WHAT A SPENT LIFE LOOKS LIKE is the lion's OWN authored animation, shown the way
 watched inside the level, its frames scaled to the same fraction of the screen they held on the original's. It is his `A_DEAD` on the `death` sheet: 31 rows of 400 units each, tail looped to the
 state's own exit row. The record says its ways out — `A_DEAD(33)=AC_TIME` is its length (the ÷4 row clock, ~3.3 s of its 31 rows) and `|K_ANY` a skip, honoured by any key. The cut PAUSES the level —
 animals, water and props hold their places — exactly as the original's black scene does, and in front of it no key, no weight and no animal moves him. A lost life is heard with a tune of its own
-(`music/death.mod`, 14.8 s), and a cut stopping mid-tune reads as a picture cut off: the deflation is held to the length of ONE PLAY of that tune by REPEATING the state's own tail loop until the tune ends — 149 rows
+(`music/death.mod` — one play of the chapter's own tune: ZARIA's 14.8 s, RAN's 7 s, and which one that is is the chapter table in [audio.md](audio.md)), and a cut stopping mid-tune reads as a picture cut off: the deflation is held to the length of ONE PLAY of that tune by REPEATING the state's own tail loop until the tune ends — 149 rows
 over ~14.8 s — every row still the authored 400 units, one pace from the cut's first row to its last (`stretch_deflation`). THE LAST TURN IS CUT WHERE THE TUNE ENDS: whole turns ran the cut 15.1 s against the
 file's 14.8 s, and this tune STANDS — looping at frame 0, like every tune here — so the jingle started again under its own picture (the user, 2026-12-10: "death animation have wrong sound"). A script that writes
 no loop of its own is held on its LAST picture, the hold its own record already writes (RAN.01's `[A_DEAD]`: 63 rows of 250 and a last of 1 220), so its cut and its jingle end together the same way.
+THE ASK IS IN MILLISECONDS, NOT IN ROWS (`deflation_was_held`): a loop-repeating state gains rows and a no-loop state gains one row's LENGTH and no row, and asked by row count the second of those was never
+applied — measured the same day as the paragraph above, RAN.01's cut ran "64 rows in 4.2 s" while its tune ran on for 7 s. Held, it reads "64 rows over 7.7 s" and the jingle ends with the picture
+(`the_hold_is_applied_whether_it_adds_rows_or_adds_length_to_one_row`).
 THE CUT'S LENGTH comes from repeating its own loop, never from holding rows:
 settling the second half on the tune's tone grid was built, measured and REJECTED — the tune strikes a grid 720 ms between tones and its settled loop really is two poses (his back up at frames 24, 28,
 32 of `death`, each a third taller than the streaks round them), but a tone every 720 ms over a four-row loop is a row every 360 ms against the 100 ms the first half runs at — a visible switch into

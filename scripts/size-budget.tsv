@@ -11,7 +11,7 @@ crates/ll_cook/examples/film_frames.rs	43	35	10
 crates/ll_cook/examples/leaves.rs	38	30	2
 crates/ll_cook/examples/mod_titles.rs	41	27	7
 crates/ll_cook/examples/render_mod.rs	64	29	2
-crates/ll_cook/src/bake_laws.rs	65	7	2
+crates/ll_cook/src/bake_laws.rs	83	7	2
 crates/ll_cook/src/cli.rs	374	70	22
 crates/ll_cook/src/cook.rs	157	33	13
 crates/ll_cook/src/extract.rs	545	62	18
@@ -20,13 +20,13 @@ crates/ll_cook/src/main.rs	10	4	1
 crates/ll_cook/src/manifest.rs	1299	32	4
 crates/ll_cook/src/objects.rs	710	132	34
 crates/ll_cook/src/pictures.rs	81	29	6
-crates/ll_cook/src/pipeline.rs	3189	197	36
+crates/ll_cook/src/pipeline.rs	3200	197	36
 crates/ll_cook/src/screens_def.rs	97	57	11
-crates/ll_cook/src/screens.rs	354	60	23
+crates/ll_cook/src/screens.rs	358	60	23
 crates/ll_cook/src/sha256.rs	141	45	4
 crates/ll_cook/src/unplaced.rs	241	61	13
 crates/ll_cook/tests/common/mod.rs	100	20	5
-crates/ll_cook/tests/cook_e2e.rs	1457	312	32
+crates/ll_cook/tests/cook_e2e.rs	1538	312	32
 crates/ll_cook/tests/digit_font_census.rs	87	47	6
 crates/ll_cook/tests/fixtures_are_slices.rs	93	42	6
 crates/ll_cook/tests/schema.rs	297	166	6
@@ -54,8 +54,8 @@ crates/ll_format/tests/is.rs	116	12	2
 crates/ll_format/tests/zaria.rs	519	45	8
 crates/ll_game/src/answers.rs	808	61	18
 crates/ll_game/src/assets.rs	314	50	8
-crates/ll_game/src/combat.rs	2321	81	21
-crates/ll_game/src/combat/tests.rs	3341	175	10
+crates/ll_game/src/combat.rs	2343	81	21
+crates/ll_game/src/combat/tests.rs	3454	175	11
 crates/ll_game/src/config.rs	757	29	7
 crates/ll_game/src/creatures/fight.rs	1089	47	11
 crates/ll_game/src/creatures.rs	3733	149	25
@@ -76,9 +76,9 @@ crates/ll_game/src/layer_art/tests.rs	320	30	3
 crates/ll_game/src/level_build.rs	1828	59	11
 crates/ll_game/src/level_screens.rs	1755	51	16
 crates/ll_game/src/levels.rs	506	46	9
-crates/ll_game/src/lib.rs	3446	100	17
-crates/ll_game/src/lion.rs	5653	93	29
-crates/ll_game/src/lion/tests.rs	4714	88	18
+crates/ll_game/src/lib.rs	3450	100	17
+crates/ll_game/src/lion.rs	5713	93	29
+crates/ll_game/src/lion/tests.rs	4849	88	18
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	190	41	3
 crates/ll_game/src/mechanics.rs	1469	43	8
@@ -89,7 +89,7 @@ crates/ll_game/src/menu/records.rs	1046	87	16
 crates/ll_game/src/menu.rs	120	0	0
 crates/ll_game/src/plant_art.rs	284	44	15
 crates/ll_game/src/plant_throw.rs	379	45	18
-crates/ll_game/src/playback.rs	898	38	9
+crates/ll_game/src/playback.rs	969	38	9
 crates/ll_game/src/powerups.rs	789	61	6
 crates/ll_game/src/present.rs	3674	152	41
 crates/ll_game/src/rope_art.rs	256	46	14
@@ -97,7 +97,7 @@ crates/ll_game/src/rows.rs	301	11	5
 crates/ll_game/src/screens.rs	1819	91	19
 crates/ll_game/src/sound.rs	2227	52	14
 crates/ll_game/src/state.rs	446	17	7
-crates/ll_game/src/terrain.rs	665	31	13
+crates/ll_game/src/terrain.rs	679	31	13
 crates/ll_game/src/thrown.rs	1382	144	36
 crates/ll_game/src/tunables.rs	1227	113	105
 crates/ll_game/src/view.rs	289	36	18

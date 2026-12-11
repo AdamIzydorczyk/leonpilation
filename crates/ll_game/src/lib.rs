@@ -1235,7 +1235,11 @@ impl Game {
                 // cut is the state's rows and nothing changes.
                 if let Some(rows) = self.world.death_rows.clone() {
                     let tuned = stretch_deflation(&rows, self.world.sound.death_seconds().unwrap_or(0.0));
-                    if tuned.timeline.len() > rows.timeline.len() {
+                    // Held LONGER than the record wrote it, in ms, not in
+                    // rows: a state with a tail loop gains rows, and one
+                    // that writes no loop of its own gains only the length
+                    // of its last one (`playback::deflation_was_held`).
+                    if crate::playback::deflation_was_held(&rows, &tuned) {
                         let rows_count = tuned.timeline.len();
                         self.world.death_ticks = rows::state_ticks(&tuned, rows::TIME_FEED_SCALE);
                         self.world.death_seconds = self.world.death_ticks as f32 * PHYS_DT;

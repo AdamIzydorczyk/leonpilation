@@ -476,6 +476,28 @@ pub(crate) fn stretch_deflation(timeline: &StateTimeline, tune_seconds: f32) -> 
     stretched
 }
 
+/// WHETHER THE CUT IS HELD LONGER THAN THE RECORD WROTE IT — the ask the
+/// game makes before it hands a deflation the stretched rows. It is asked
+/// in milliseconds, not in rows: a state that repeats a tail loop GAINS
+/// ROWS, while a state that writes no loop of its own gains one row's
+/// LENGTH and no row at all (RAN.01's `[A_DEAD]`, held on its settled
+/// frame, §the tune a lost life plays in docs/audio.md). Asked by row
+/// count, that second hold was never applied — measured at the level on
+/// 2026-12-10: "the deflation is over: 64 rows in 4.2 s" while its own
+/// tune plays 7.4 s, the jingle cut off in the middle of its first play,
+/// the same fault the last Pass closed for the levels that DO write a loop
+/// (the user, the same day: "still is invoked wrong sound on death").
+#[must_use]
+pub(crate) fn deflation_was_held(written: &StateTimeline, held: &StateTimeline) -> bool {
+    written_row_ms(written) < written_row_ms(held)
+}
+
+/// A row list's whole length in ms at the ÷4 state clock — the same sum
+/// `stretch_deflation` measures its hold against.
+fn written_row_ms(timeline: &StateTimeline) -> u64 {
+    timeline.timeline.iter().map(|(_, row_ms)| u64::from(*row_ms)).sum()
+}
+
 /// The row-ms one play of a tune needs at the ÷4 state clock — the number
 /// `stretch_deflation` lands the cut on, and the number a test checks the
 /// cut against so the tune cannot be seen to start again.
@@ -741,11 +763,15 @@ mod tests {
     /// RAN.01's `[A_DEAD]` is 63 rows at 250 ms and a last one at
     /// 1 220 ms, and no `loops` line at all: the record itself ends by
     /// sitting on the settled frame. Left alone, that cut runs 4.2 s and
-    /// the 14 s jingle it is heard with was cut off in the middle of its
-    /// first play (the user, 2026-12-10: "death animation have wrong
-    /// sound") — so the state's own last row carries the rest of it,
-    /// which is the same holding the levels that DO write a loop get, in
-    /// the shape their own records use.
+    /// the jingle it is heard with — the common one then, 14 s — was cut
+    /// off in the middle of its first play (the user, 2026-12-10:
+    /// "death animation have wrong sound") — so the state's own last row
+    /// carries the rest of it, which is the same holding the levels that
+    /// DO write a loop get, in the shape their own records use. The tune
+    /// is read off the bundle, so this pin asks whichever the chapter
+    /// owns: at the same sitting's later word RAN's own 7 s jingle
+    /// answers there (`bake_laws`), and the cut is still held to one play
+    /// of it and no further.
     #[test]
     fn a_state_that_writes_no_loop_is_held_on_its_own_last_picture() {
         let manifest = ran_01();
@@ -782,6 +808,51 @@ mod tests {
         assert!(last.1 > settled_ms, "held past the record's own 1 220 ms — a hold this state writes for itself");
         let held_ms: u64 = held.timeline.iter().map(|(_, row_ms)| u64::from(*row_ms)).sum();
         assert_eq!(held_ms, tune_row_ms(tune_seconds), "to the tune's last frame, and no further");
+    }
+    /// THE HOLD IS APPLIED WHETHER IT ADDS ROWS OR ADDS LENGTH TO ONE
+    /// ROW. The game asks `deflation_was_held` before it hands a
+    /// deflation the stretched rows, and that ask is in milliseconds:
+    /// ZARIA.01's `[A_DEAD]` repeats its tail loop and gains rows, RAN.01's
+    /// writes no loop and gains only the length of its settled one. Asked
+    /// by row count — which is how the game asked it until 2026-12-10 — the
+    /// second hold was never applied, and the level's own log said so: "the
+    /// deflation is over: 64 rows in 4.2 s" while the tune its bundle names
+    /// plays 7.4 s. That is the user's word, the same day: "still is invoked
+    /// wrong sound on death" — the jingle was cut off in the middle of its
+    /// first play. Both shapes, off the shipped bundles.
+    #[test]
+    fn the_hold_is_applied_whether_it_adds_rows_or_adds_length_to_one_row() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked");
+        for (slug, manifest) in [("zaria-01", zaria()), ("ran-01", ran_01())] {
+            let dir = root.join(slug);
+            let rows =
+                manifest.animations.iter().find(|listed| listed.state == "A_DEAD").expect("the deflation's rows");
+            let tune_seconds = tune_seconds_of(&dir, &manifest);
+            let held = stretch_deflation(rows, tune_seconds);
+            assert!(
+                deflation_was_held(rows, &held),
+                "{slug}: a cut shorter than its own tune is held — and the game has to SEE that hold, in ms"
+            );
+            assert_eq!(
+                held.timeline.len() > rows.timeline.len(),
+                !rows.loops.is_empty(),
+                "{slug}: the loop-writing state gains rows, the one that writes no loop gains length and no row"
+            );
+            assert!(
+                !deflation_was_held(rows, &stretch_deflation(rows, 0.0)),
+                "{slug}: no tune to hold to, no hold — the cut stays the record's own length"
+            );
+        }
+    }
+
+    /// One play of the tune the bundle names, in seconds, read off the
+    /// file its manifest points at — the way the game reads it at load.
+    fn tune_seconds_of(dir: &Path, manifest: &Manifest) -> f32 {
+        let track = manifest.death_music.as_ref().expect("the bundle carries the tune a lost life plays");
+        let bytes = std::fs::read(dir.join(&track.file)).expect("the tune the manifest names is in the bundle");
+        let module = ll_format::modmusic::Module::parse(&bytes).expect("the shipped tune parses");
+        let song = ll_format::modmusic::render(&module);
+        song.samples.len() as f32 / 2.0 / ll_format::modmusic::RATE as f32
     }
     /// The cooked level, read the way the game reads it: a crown's
     /// contract is its own record, not this engine's invention, so the

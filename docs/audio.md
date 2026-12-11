@@ -594,21 +594,39 @@ over it, and it is off while a chapter film owns the speakers.
 ### The death tune — a chapter table, now data
 
 The tune a lost life plays is not a row of the level's list, and no
-descriptor names it: the archive's OWN gap does. Seven chapters carry an
+descriptor names it: the archive's OWN gap does. Eight chapters carry an
 end tune that no level names (`SADESDEA`, `TUNGADEA`, `KARADE`, `LONADE`,
-`KADMDEAD`, `K2DEAD`, `ENA2ED`), and the one tune with no chapter in its
-name is `DEATD.MOD`, whose own 20-byte header title is the author's word
-`deatd`. ZARIA has none of its own, in neither of its levels, so the SAME
-tune answers a deflation in ZARIA.01 and in ZARIA.02 — which is what the
-original does (heard 2026-11-30).
+`KADMDEAD`, `K2DEAD`, `ENA2ED`, and RAN's `RAN1`), and the one tune with
+no chapter in its name is `DEATD.MOD`, whose own 20-byte header title is
+the author's word `deatd`. ZARIA has none of its own, in neither of its
+levels, so the SAME tune answers a deflation in ZARIA.01 and in
+ZARIA.02 — which is what the original does (heard 2026-11-30).
+
+THE GAP IS THE TEST, AND IT IS PINNED. Every `.MOD` in the SOUND archive
+is named by a level's `muzyka=` line, or is one of the two screen tunes
+(`MAPKA`, `LOOSER`), or is one of these chapter tunes, or is the common
+one — and `cook_e2e::every_module_the_sound_archive_carries_has_a_role`
+refuses any other split of that set. Until 2026-12-10 that census was one
+record short: `RAN1.MOD` was carried by nothing, and the default answered
+RAN.01, which is exactly what the user heard ("its playng sound like in
+zaria 1 and 2"). What that record is was measured with this engine's own
+loader over the shipped bundles, not guessed: a lost-life tune is short
+and loops at frame 0 — 1 to 5 pattern slots and 7 to 42 s (`sades-06` 1
+and 7 s, `ena2` 4 and 8 s, `kadmar2` 3 and 10 s, the common tune 5 and
+14 s) — and a level tune is long (14 to 34 slots, 117 to 253 s:
+`ran.mod` 14 and 143 s, `zaria.mod` 25 and 181 s, `lona.mod` 34 and
+253 s). `RAN1.MOD` is 2 positions, 3 pattern slots, one play of 7 s, and
+its name carries the chapter. CITED, NOT DROPPED: its name carries no
+word for death, unlike every other entry — the shape and the gap are what
+say what it is, and the table records it so.
 
 Which chapter owns which tune is DATA, not Rust:
 `config/bake_laws.ron`, parsed by `ll_cook::bake_laws` (the cook
 takes its path as `--bake-laws`, default `config/bake_laws.ron`).
 Its table matches chapter prefixes to SOUND records in file order, longest
 prefix first (KADMAR2 is not KADMAR); its `default: "DEATD.MOD"` answers
-every chapter with none of its own — both ZARIA levels, ENA.03, RAN.01,
-JUNCTION. A new chapter owning its tune edits that file, not Rust. The cook
+every chapter with none of its own — both ZARIA levels, ENA.03, JUNCTION.
+A new chapter owning its tune edits that file, not Rust. The cook
 carries the chosen tune as `music/death.mod`, by its ROLE, because nothing
 in the level data asks for it by name (`ll_cook::pipeline::death_tune`,
 format 33); the game renders it at load like the level's own tune and starts
@@ -631,6 +649,24 @@ A lion script that writes no loop of its own — RAN.01's `[A_DEAD]`, 63
 rows at 250 ms and a last one at 1 220 ms — is held on its own last
 picture instead, which is the hold its own record already writes; the
 jingle is heard whole there too (`a_state_that_writes_no_loop_is_held_on_its_own_last_picture`).
+
+THE CUT'S LENGTH IS THE CHAPTER'S, WITH THE TUNE. The deflation is held to
+one play of whatever the chapter owns, so naming RAN its own jingle
+shortened the tune its cut is held to from the common one's 14 s to 7 s.
+And the hold is asked IN MILLISECONDS, NOT IN ROWS
+(`playback::deflation_was_held`): a state that repeats a tail loop gains
+rows, and a state that writes no loop of its own gains one row's LENGTH
+and no row at all — asked by row count, which is how the game asked it
+until 2026-12-10, RAN.01's hold was never applied and the jingle was cut
+off in the middle of its first play, which is the fault the last Pass
+closed for the levels that DO write a loop. Measured at the level, before
+and after: `the deflation is over: 64 rows in 4.2 s` (its own rows, the
+tune still running) became `the deflation is held to its own tune: 64 rows
+over 7.7 s` — the row clock's nearest row above the tune's 7 s, with no
+row invented and every row before the last at its written pace. Both
+shapes are pinned by `the_hold_is_applied_whether_it_adds_rows_or_adds_length_to_one_row`,
+asked off ZARIA.01's rows (which write a loop) and RAN.01's (which do
+not).
 
 ### The silences, and the one thing audio never touches
 

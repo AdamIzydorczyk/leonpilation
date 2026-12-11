@@ -1006,13 +1006,17 @@ fn bake_music_as(
 /// The tune a chapter plays when a life is lost. NOTHING in the level
 /// data names it: no `.DES` key carries it, and the lion's `A_DEAD`
 /// writes no `sample=` in ANY shipped level — while every animal's
-/// `A_DEAD` does. What identifies it is the archive's own naming. Along
-/// side the tunes levels DO name with `muzyka=` sit ones NO level names,
-/// and they are one per chapter: `SADESDEA`, `TUNGADEA`, `KARADE`,
+/// `A_DEAD` does. What identifies it is the archive's own gap: beside
+/// the tunes levels DO name with `muzyka=` sit ones NO level names, and
+/// they are one per chapter — `SADESDEA`, `TUNGADEA`, `KARADE`,
+/// `LONADE`, `KADMDEAD`, `K2DEAD`, `ENA2ED`, and RAN's own `RAN1`,
+/// the record that gap leaves over once the two screen tunes and the
+/// chapter-less common tune are set aside. The census that says so, and
+/// what the user's word asked, is where the table lives.
+///
 /// The death tune of this level, chosen by the law file (`bake_laws`),
 /// copied verbatim into `music/death.mod`. The law's own history — the
-/// chapter tunes, what the user heard — is documented where the table
-/// lives.
+/// chapter tunes, what the user heard — is documented there too.
 fn bake_death_music(
     level_dir: &Path,
     sound_c: Option<&Container<'_>>,
@@ -2454,9 +2458,9 @@ mod tests {
     /// The chapter table is DATA (P6): the law file sits beside the
     /// game's level catalog, and a new chapter owning its tune edits
     /// that file, not Rust. This pins the file's rows to the shipped
-    /// law — the exact table the Rust `death_tune` held — including
-    /// the longest-prefix order (KADMAR2 before KADMAR) and the
-    /// common tune as its default.
+    /// law — the exact table the Rust `death_tune` held, plus RAN's own
+    /// tune, named 2026-12-10 — including the longest-prefix order
+    /// (KADMAR2 before KADMAR) and the common tune as its default.
     #[test]
     fn the_bake_laws_file_holds_the_shipped_chapter_table() {
         let laws = bake_laws();
@@ -2471,21 +2475,28 @@ mod tests {
                 ("KADMAR2".to_string(), "K2DEAD.MOD".to_string()),
                 ("KADMAR".to_string(), "KADMDEAD.MOD".to_string()),
                 ("ENA2".to_string(), "ENA2ED.MOD".to_string()),
+                ("RAN".to_string(), "RAN1.MOD".to_string()),
             ],
-            "the same rows, in the same order, the Rust table had"
+            "the rows the Rust table held, in its order, and RAN's own tune beside them"
         );
     }
 
     /// Which tune a lost life plays is the archive's naming, not a rule
-    /// invented here: seven chapters carry a tune of their own that no
-    /// level names, and the rest — both ZARIA levels, ENA.03, RAN.01,
-    /// JUNCTION — take the one tune with no chapter in its name, whose
-    /// own header title is `deatd`. That is what makes the
+    /// invented here: eight chapters carry a tune of their own that no
+    /// level names, and the rest — both ZARIA levels, ENA.03, JUNCTION —
+    /// take the one tune with no chapter in its name, whose own header
+    /// title is `deatd`. That is what makes the
     /// SAME tune answer a deflation in ZARIA.01 and in ZARIA.02, which is
     /// what the user hears (2026-11-30). The longest prefix is matched
     /// first because KADMAR2 is a different chapter from KADMAR — and
     /// since P6 the table itself is the law FILE, so a new chapter names
     /// its tune there; this test is the whole behaviour, unchanged.
+    /// RAN was in the common half of that list until 2026-12-10, and the
+    /// word that moved it is the reason the census is pinned where it is:
+    /// "its playng sound like in zaria 1 and 2". RAN owns a tune of its
+    /// own in the archive (`RAN1.MOD`) — what says so is measured in
+    /// `bake_laws`'s header and refused by
+    /// `cook_e2e::every_module_the_sound_archive_carries_has_a_role`.
     #[test]
     fn a_lost_life_plays_its_chapter_s_own_tune_or_the_common_one() {
         let laws = bake_laws();
@@ -2501,7 +2512,7 @@ mod tests {
             ("TUNGA.11", "TUNGADEA.MOD"),
             ("TUNGA2.12", "TUNGADEA.MOD"),
             ("KARA.07", "KARADE.MOD"),
-            ("RAN.01", "DEATD.MOD"),
+            ("RAN.01", "RAN1.MOD"),
             ("JUNCTION", "DEATD.MOD"),
         ] {
             assert_eq!(laws.tune_for(level), tune, "{level}");

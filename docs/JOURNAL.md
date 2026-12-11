@@ -10,6 +10,75 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-10 — the chapter's own jingle, and the hold the game had never applied: the archive's census, closed
+
+The word, at RAN.01: **"still is invoked wrong sound on death
+assets_cooked/ran-01/music/death.mod check here"**, and of what it plays,
+**"its playng sound like in zaria 1 and 2"**. Two things were wrong and
+both are now pinned.
+
+THE TUNE WAS NOT THE CHAPTER'S. `config/bake_laws.ron` had no RAN entry,
+so the default answered RAN.01 and the bundle carried the chapter-less
+`DEATD.MOD` — the same bytes ZARIA.01, ZARIA.02, ENA.03 and JUNCTION
+carry (SHA `e3278483…`), which is exactly what the user heard. What the
+archive actually holds was counted with the cook's own tools: every `.MOD`
+record is named by a level's `muzyka=` line (all thirteen descriptors name
+one of eleven tunes; TUNGA.11, TUNGA2.12 and JUNCTION share `tunga.mod`),
+or is one of the two screen tunes (`MAPKA`, `LOOSER`), or is a chapter's
+end tune, or is the common one. That census — which `ll_cook::screens`
+wrote in its own header on 2026-12-03 and claimed was complete — was one
+record short: **`RAN1.MOD` was carried by nothing.** What that record is
+was measured, not guessed: read by this engine's parser and renderer across
+the shipped bundles, a lost-life tune is short and loops at frame 0 — 1 to
+5 pattern slots, 7 to 42 s (`sades-06` 1 and 7 s, `ena2` 4 and 8 s,
+`kadmar2` 3 and 10 s, the common tune 5 and 14 s) — and a level tune is
+long: 14 to 34 slots, 117 to 253 s (`ran.mod` 14 and 143 s, `zaria.mod`
+25 and 181 s, `lona.mod` 34 and 253 s). `RAN1.MOD` is 2 positions, 3
+pattern slots, one play of 7 s, and its name carries the chapter. CITED,
+NOT DROPPED: its name carries no word for death, unlike every other entry
+in that table — the gap and the shape are the evidence, and the table and
+`bake_laws`'s header say so out loud. `config/bake_laws.ron` gains
+`("RAN", "RAN1.MOD")`, the bundle now carries that record verbatim (SHA
+`2b425e82…`, 146 418 bytes, the archive's own), and the census is refused
+open again by `cook_e2e::every_module_the_sound_archive_carries_has_a_role`
+— verified both ways: with the row removed that test names `RAN1.MOD` and
+fails.
+
+THE HOLD WAS NEVER APPLIED WHERE IT ADDS NO ROWS. Measuring the new tune
+at the level exposed the older half of the word. `Lion`'s deflation is held
+to one play of the chapter's tune (docs/gameplay-mechanics.md §WHAT A
+SPENT LIFE LOOKS LIKE), and the game re-armed the held rows only when their
+COUNT grew. A state that repeats a tail loop gains rows; RAN.01's
+`[A_DEAD]` writes no `loops` line at all and its hold is one row made
+longer — so the hold was silently never applied, and the level's own log
+said what the user was hearing: `the deflation is over: 64 rows in 4.2 s`
+while `death.mod` went on playing. The ask is now the length, not the row
+count (`playback::deflation_was_held`), and the same run reads `the
+deflation is held to its own tune: 64 rows over 7.7 s` — the row clock's
+nearest row above the tune, no row invented, every row before the last at
+its written ms. So the earlier Pass's law (a state that writes no loop is
+held on its own last picture) was true of `stretch_deflation` and false of
+the game; this closes it at the runtime edge, which is where the word was.
+
+PINNED. `pipeline::tests::the_bake_laws_file_holds_the_shipped_chapter_table`
+and `a_lost_life_plays_its_chapter_s_own_tune_or_the_common_one` now read
+RAN.01 → `RAN1.MOD`; `cook_e2e::every_module_the_sound_archive_carries_has_a_role`
+is the census, in both directions, skipping only when the CD's containers
+are in neither `data/` nor `$LL_CD`; `playback::the_hold_is_applied_whether_it_adds_rows_or_adds_length_to_one_row`
+asks both shapes off the shipped bundles (ZARIA's rows write a loop, RAN's
+do not) and refuses a hold when there is no tune to hold to. The two
+2026-12-10 deflation pins were re-asked, not moved: they read the tune's
+length off whatever the bundle names, so they pass against RAN's own jingle
+unchanged. MEASURED AFTER: `cargo test --workspace` green, clippy clean,
+`./scripts/golden.sh check` — every anchor ok, none re-recorded (no
+accepted route of any level dies in its window). The law is
+docs/audio.md §The death tune and §THE CUT'S LENGTH IS THE CHAPTER'S, and
+docs/gameplay-mechanics.md §WHAT A SPENT LIFE LOOKS LIKE. His half: the
+window run of a death at RAN.01 — the jingle must be RAN's own, heard
+whole, the black cut ending on its last frame, and 7.7 s of that cut
+asked as length at the controls.
+
+
 ## 2026-12-10 — a view that never gives ground back owes its body a west face: the picture's own edge
 
 The word, at the same sky stage as the entries below: **"when autoscroll is off
