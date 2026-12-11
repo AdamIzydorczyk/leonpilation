@@ -801,6 +801,18 @@ when it ends the tune returns only because the player has it on, and every spent
 budgets the cut: step and script clocks keep moving while it plays, so a scenario crossing the pit again must budget one cut per crossing — four falls from (300,650) answer "the lion is down out of
 the level: 4 lives left" down to "1", and the world comes back with him at (300,650), energy whole.
 
+THE NEW LIFE STANDS AT THE MARKED SPOT, AND THE PICTURE STANDS THERE WITH HIM (the user, 2026-12-11: "after death lion can respawn not in baloon, it happens when
+die in erupting vulcano segment after boss fight, backing to checkpoint in place where was boss fight cousing respawn without baloon"). "The last spot he marked" is a
+PLACE, not a direction: the next life stands at that x,y, runs its cut there, and is met there by whatever that place asks — the crown's own chain on RAN.01's arena
+plate, the level's own bird starting his stage again on it. What went wrong in its level's volcano band is not the life law but the picture: that band's view is told to
+give no ground back and owes its body a west face, and that face answered the new life too, at the frame its cut ended, and carried it back to the place it had died
+in — 1 215 px east of its own mark, on foot in the lava, its balloon parked where it had fallen. So the engine says, when it puts a body at a mark of the level's
+choosing, that the view owes that place (`Lion::respawn` → `Lion::view_is_owed`, spent by the frame loop's camera block with the same hard cut every teleport uses).
+Nothing about the cost, the mark or the cut changes: one life, one spot, one cut. (The view's law with its measurements: [Engine conventions](engine-conventions.md)
+§THE PLACE THE LEVEL NAMED IS WHERE ITS VIEW STANDS, and [Rendering and camera](rendering-and-camera.md); pinned at the level by its `ran-01-respawn` anchor — a life
+spent at the columns east of the arena's crown answered by `the turned crown asks his own record: A_MA_KORONE puts it on and calls the balloon on his right` and `the
+inflation runs out and he is aboard`, where before that fix nothing answered it at all.)
+
 THE CROWN THE LEVEL ASKS FOR STANDS ON THE SCREEN, AND THE PART IT JUST WON FLASHES (2026-12-05, the user at ZARIA.02's ending: "after defeat crocodile should appears crown on the screen with first
 recovered part before start animation", and the same hour: "crown should sow in center part of screen, and restored crown part should blinking"). Two halves, and neither is this engine's invention.
 WHERE — AND WHERE NOT: ZARIA.02's `belka.des` lays `crown.seq` out at (85,55) and writes the switch `crown=on` beside it — a belt part the cook already carried and named and nothing drew. **THE

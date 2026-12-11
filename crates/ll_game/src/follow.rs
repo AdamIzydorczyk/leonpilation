@@ -338,8 +338,12 @@ impl FollowCam {
         (driven_and_not_held || self.holds_his_ground).then(|| self.ride_back_line())
     }
 
+    /// Hard-cut onto the target (level start, teleports — no whip). One more
+    /// caller asks it since 2026-12-11: the place the LIFE law sent him, and
+    /// the law of why a view that holds its ground must still stand there is
+    /// written at that call (`lib`'s camera block, at `Lion::view_is_owed`).
     #[allow(clippy::unused_self)]
-    fn snap(&mut self, tx: f32, ty: f32, world_width: f32, world_height: f32) {
+    pub(crate) fn snap(&mut self, tx: f32, ty: f32, world_width: f32, world_height: f32) {
         self.focus = tx;
         self.lead_speed = 0.0;
         self.left = tx - self.view_width * 0.5;
@@ -577,6 +581,73 @@ mod tests {
             cam.update(dt, 1_300.0, 300.0, 0.0, 0, 20_000.0, 4_000.0);
         }
         assert_eq!(cam.left, stood, "ten seconds of a standing ride, and the view moved: {}", cam.left);
+    }
+
+    /// A CHECKPOINT IS NOT A PLACE THIS VIEW MAY REFUSE (the user,
+    /// 2026-12-11: "after death lion can respawn not in baloon, it happens
+    /// when die in erupting vulcano segment after boss fight, backing to
+    /// checkpoint in place where was boss fight cousing respawn without
+    /// baloon). The life law puts the next life at the mark the level's own
+    /// crown turned at (`lose_a_life`, `Lion::respawn`) and runs its cut
+    /// there; the picture is asked to stand at that mark too
+    /// (`Lion::view_is_owed`). Without that ask this band's view — told to
+    /// hold its ground, its edge a face of the map — keeps standing over the
+    /// place he died in and its face answers the new life back to it:
+    /// measured on the shipped level, sent to the crown at x=14 520, he
+    /// stood at x=15 734.8 on the frame his cut ended. The face stays the
+    /// answer it was to a body that steers itself west out of the map the
+    /// player can see (2026-12-08, 2026-12-10); it is not a veto on a place
+    /// the level named.
+    #[test]
+    fn the_mark_of_a_lost_life_is_where_a_held_view_stands() {
+        let (dt, mark) = (1.0 / 60.0, 1_000.0f32);
+        let run = |the_view_is_cut_first: bool| -> (f32, f32, f32) {
+            let mut cam = FollowCam::new(mark, 300.0, 640.0, 360.0, 20_000.0, 4_000.0, Tunables::default());
+            // East through the band with the view holding its ground: the
+            // shape of the level's volcano segment, and the reason its edge
+            // is a face at all.
+            let mut centre = mark;
+            for _ in 0..900 {
+                cam.keep_his_ground(true);
+                centre += 120.0 * dt;
+                cam.update(dt, centre, 300.0, 120.0, 0, 20_000.0, 4_000.0);
+            }
+            // A life is spent and the mark he is sent to is west of this view.
+            if the_view_is_cut_first {
+                cam.snap(mark, 300.0, 20_000.0, 4_000.0);
+            }
+            // The caller's law (the game's camera block): his own back key is
+            // stopped at the picture's face.
+            let mut at = mark;
+            for _ in 0..300 {
+                cam.keep_his_ground(true);
+                at -= 120.0 * dt;
+                if let Some(face) = cam.his_pictures_west_face() {
+                    at = at.max(face);
+                }
+                cam.update(dt, at, 300.0, -120.0, 0, 20_000.0, 4_000.0);
+            }
+            (at, cam.his_pictures_west_face().unwrap_or_default(), cam.left)
+        };
+        let view_centre = |left: f32| left + 640.0 * 0.5;
+        // What the report measured: this view keeps standing over the place
+        // he died in, and its own face carries the new life back there.
+        let (refused, face, left) = run(false);
+        assert!(
+            view_centre(left) > mark + 1_000.0 && (refused - face).abs() < 0.001,
+            "the view of a refused mark stands at {:.0}, and its face at {face:.0} carries him there",
+            view_centre(left)
+        );
+        // What the fix pays: the view stands at the mark the level's own
+        // crown turned at, and his back key is stopped inside THAT picture —
+        // the words of 2026-12-10 stand untouched.
+        let (kept, face, left) = run(true);
+        assert!(
+            (view_centre(left) - mark).abs() < 1.0,
+            "the view stands at {:.0}, not his own mark",
+            view_centre(left)
+        );
+        assert!((kept - face).abs() < 0.001, "his back key is stopped at {face:.0} of that picture");
     }
 
     #[test]

@@ -140,27 +140,26 @@ the balloon ends the gptak_ra at (27255,125): its own record answers being met w
 the gptak_ra hits the balloon and him for 8 at (27255,125): energy 0
 the lion is down with the balloon, out of energy: 1 lives left
 the cut of a life ends and the sky takes him again: A_FLY_WUL
-the balloon ends the gptak_ra at (16790,131): its own record answers being met with its death
-the gptak_ra hits the balloon and him for 8 at (16790,131): energy 92
+the balloon ends the gptak_ra at (16791,131): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 8 at (16791,131): energy 92
 the ride has answered no key for 9 s: his own wait opens on A_BORING
 his wait goes on: A_BORING2
-the balloon ends the gptak_ra at (17014,84): its own record answers being met with its death
-the gptak_ra hits the balloon and him for 8 at (17014,84): energy 84
-the balloon ends the gptak_ra at (17418,130): its own record answers being met with its death
-the gptak_ra hits the balloon and him for 8 at (17418,130): energy 76
-the balloon ends the gptak_ra at (17616,113): its own record answers being met with its death
-the gptak_ra hits the balloon and him for 8 at (17616,113): energy 68
-the balloon ends the gptak_ra at (17688,115): its own record answers being met with its death
-the gptak_ra hits the balloon and him for 8 at (17688,115): energy 60
-the balloon ends the gptak_ra at (17915,129): its own record answers being met with its death
-the gptak_ra hits the balloon and him for 8 at (17915,129): energy 52
+the balloon ends the gptak_ra at (17073,84): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 8 at (17073,84): energy 84
+the balloon ends the gptak_ra at (17420,131): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 8 at (17420,131): energy 76
+the balloon ends the gptak_ra at (17664,113): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 8 at (17664,113): energy 68
+the balloon ends the gptak_ra at (17706,115): its own record answers being met with its death
+the balloon ends the gptak_ra at (17917,131): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 8 at (17917,131): energy 60
 the wait ends: A_BORING2.(1)=AC_BREAK_NEXT runs its rows out
-the balloon ends the gptak_ra at (18241,86): its own record answers being met with its death
-the gptak_ra hits the balloon and him for 8 at (18241,86): energy 44
-the balloon ends the gptak_ra at (18338,129): its own record answers being met with its death
-the gptak_ra hits the balloon and him for 8 at (18338,129): energy 36
-the balloon ends the gptak_ra at (18846,68): its own record answers being met with its death
-the gptak_ra hits the balloon and him for 8 at (18846,68): energy 28
-the balloon ends the gptak_ra at (18911,131): its own record answers being met with its death
+the balloon ends the gptak_ra at (18299,86): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 8 at (18299,86): energy 52
+the balloon ends the gptak_ra at (18341,131): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 8 at (18341,131): energy 44
+the balloon ends the gptak_ra at (18809,131): its own record answers being met with its death
+the gptak_ra hits the balloon and him for 8 at (18809,131): energy 36
+the balloon ends the gptak_ra at (18945,68): its own record answers being met with its death
 the ride has answered no key for 9 s: his own wait opens on A_BORING
 his wait goes on: A_BORING1

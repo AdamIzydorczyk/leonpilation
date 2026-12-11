@@ -4706,6 +4706,27 @@ fn a_key_skips_the_deflation() {
     assert_ne!(lion.action(), Action::Death, "and the next life answers right away");
 }
 
+/// THE PLACE THE LIFE LAW SENT HIM TO OWES HIM ITS VIEW (the user,
+/// 2026-12-11: "after death lion can respawn not in baloon, it happens
+/// when die in erupting vulcano segment after boss fight, backing to
+/// checkpoint in place where was boss fight cousing respawn without
+/// baloon"). `respawn` is the engine putting him at the mark the level's
+/// own crown turned at; whether the picture stands at that mark is the
+/// view's law, and the ask is said here and spent there (`lib`'s camera
+/// block, `FollowCam::his_pictures_west_face`). Said once per lost life,
+/// spent once, and asked again by the next one.
+#[test]
+fn the_place_the_life_law_puts_him_owes_him_its_view() {
+    let mut lion = Lion::new(400.0, 599.0, Tunables::default());
+    assert!(!lion.view_is_owed(), "a body the engine never moved owes nothing");
+    lion.respawn(1_450.0, 300.0);
+    assert!(lion.view_is_owed(), "the mark the engine chose is where the view stands");
+    lion.the_view_is_paid();
+    assert!(!lion.view_is_owed(), "asked once, never twice");
+    lion.respawn(1_450.0, 300.0);
+    assert!(lion.view_is_owed(), "and every lost life asks again");
+}
+
 /// `A_RZUT` is a gesture with a row list of its own: it runs exactly
 /// those rows, with the feet planted and the body nowhere nearer the
 /// target than it was, and then his arm is back. The caller watches

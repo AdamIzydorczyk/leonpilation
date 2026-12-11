@@ -1438,6 +1438,40 @@ impl Game {
         // stops for a ride the LEVEL is holding — a face of its own
         // ground is not carried anywhere. (The user, 2026-12-07, and the
         // law is `follow::RIDE_CARRY_VIEW`.)
+        // A CHECKPOINT IS NOT A PLACE THIS VIEW MAY REFUSE (the user,
+        // 2026-12-11: "after death lion can respawn not in baloon, it happens
+        // when die in erupting vulcano segment after boss fight, backing to
+        // checkpoint in place where was boss fight causing respawn without
+        // baloon"). The life law puts the next life at the mark the level's
+        // OWN crown turned at and runs its cut there (`lose_a_life`, the
+        // crown's own word `a lost life comes back there`). In this band that
+        // mark stands west of the edge this view has stopped giving back, and
+        // the face that edge answers — asked of every frame below, at
+        // `FollowCam::his_pictures_west_face` — answered the NEW life too:
+        // measured on the shipped level at the anchor's own flags, the frame
+        // after a life spent at the top of the sky over x=15 735 he stood at
+        // the crown at x=14 520, and the frame after that he was back at
+        // x=15 734.8, on foot, in the level's own lava, 4.2 s of cut later,
+        // with his balloon parked where it had fallen and the mark he was
+        // sent to out of the picture. The face is the answer to a body that
+        // steers itself west out of the map the player can see; it is not a
+        // veto on a place the level named, and a place the level named is
+        // where the view stands. `Lion::view_is_owed` is said by the respawn
+        // itself, so this asks once per lost life and never twice; the cut is
+        // the hard one every teleport uses (`FollowCam::snap`). Measured with
+        // this in: the new life stands at the crown, the crown's own record
+        // calls its balloon (`the turned crown asks his own record:
+        // A_MA_KORONE…`), and the ride goes on — the cycle this engine
+        // already runs at its arena
+        // (`combat::tests::the_end_of_his_stage_asks_him_back_to_his_own_-
+        // balloon`). The words that made this view hold its ground and made
+        // its edge a face of the map (2026-12-08, 2026-12-10) stand
+        // untouched: from that frame on the band holds its ground again and
+        // his back key is still stopped at the picture's edge.
+        if lion.view_is_owed() {
+            lion.the_view_is_paid();
+            camera.snap(lion.centre, lion.foot_line, world_width, world_height);
+        }
         camera.set_levels_drive(lion.ride_drive());
         // …AND BETWEEN THOSE TWO LINES THE PICTURE IS THE PLAYER'S OWN. The
         // level's volcanoes span a band, and its ride changes hands at the

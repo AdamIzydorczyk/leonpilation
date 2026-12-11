@@ -10,6 +10,52 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-11 — a life spent in the level's lava comes back at its own crown, and its picture stands there with it
+
+The report, at the window: **"after death lion can respawn not in baloon, it
+happens when die in erupting vulcano segment after boss fight, backing to
+checkpoint in place where was boss fight cousing respawn without baloon"**.
+
+MEASURED FIRST, at the level's own flags. The arena's stage won, the turned
+crown putting him aboard, the forward key east into the volcano band, a life spent
+over x=15 735. The life law did send him to the crown at x=14 520 — the frame
+after the blow says `lion x=14520.0 y=300.0 action=Death` — and the frame after
+that says `x=15 734.8 action=Idle`: on foot in the level's own lava, 1 215 px east
+of the mark, his balloon parked where it had fallen, and nothing calling it. A
+temporary line printing the view's face each frame named the hand: the face stood
+at 15 704.8, 1 185 px east of that mark, and the frame loop holds a body at its
+view's face. So the report was never the life law: it was that the band's view
+(2026-12-08's no-ground-back ask, 2026-12-10's west face) refused a place the
+level itself had named, and answered the new life back to the place it had died in.
+
+THE DECISION AND ITS LAW — A PLACE THE LEVEL NAMED IS WHERE ITS VIEW STANDS.
+`Lion::respawn` says `Lion::view_is_owed`; the frame loop's camera block spends
+that ask once, on the frame it is made, with the hard cut every teleport already
+uses (`FollowCam::snap`), and asks no other frame. The face and the band's law
+stand to the px — a back key is still stopped 30 px inside the picture from that
+frame on — and the life law is not moved: one life, one mark, one cut. What comes
+back with the fix is the chain this level already runs at that crown: its record
+called, the balloon on his right, the ride going on, where before the fix nothing
+answered a life spent east of it. docs/engine-conventions.md §THE PLACE THE LEVEL
+NAMED IS WHERE ITS VIEW STANDS carries the law with its measurements;
+docs/gameplay-mechanics.md §Lives and death and docs/rendering-and-camera.md
+carry the two halves each owns; roadmap Pass XXXI carries the pins.
+
+WHAT THE ANCHORS SAY. A new route, `ran-01-respawn` (76 log lines, 100 s of keys):
+two lives spent with that crown already turned, one at its plate's own lava and one
+at the band's columns at (15 115), (15 235) and (15 768), each answered by `the
+turned crown asks his own record: A_MA_KORONE…` and `the inflation runs out and he
+is aboard`. Of the six RAN.01 anchors that stood, five are byte-identical and both
+shot hashes are unchanged; `ran-01-ride-edge` moved inside its fifth life only, by a
+few dozen px — 48 ends, 41 paid where it paid 42, that life standing at 36 of its
+bar where it stood at 28 — because a life re-opened in the driven sky east of the
+east crown is the only other case this law reaches. The unit pins run both readings
+of one route and differ in a single thing, whether the view was cut to the mark
+(`follow::tests::the_mark_of_a_lost_life_is_where_a_held_view_stands`). The
+windowed half is his: whether coming back at the arena's crown with its balloon
+called reads as the checkpoint doing its work, and the moored balloon's own lava —
+the question this anchor walks past twice — still open since Pass GG.
+
 ## 2026-12-11 — one health for the whole game: the balloon's separate shell is ended, the sky's prices are the level's own arithmetic, and its route is flown through the balloons it hangs
 
 The window word that opened the sitting: **"on hud i dont see any demage

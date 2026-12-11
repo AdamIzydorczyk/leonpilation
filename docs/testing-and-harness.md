@@ -907,6 +907,21 @@ a route about `ran.blk` says its own word and nothing
 else. A route's last key reaching a
 law is why these files carry the whole script: the anchor is the argument.
 
+A LIFE SPENT EAST OF ITS CROWN IS ANCHORED AT THAT CROWN. `ran-01-respawn` is the
+word of 2026-12-11 as one route: the arena's stage, the chain that takes him
+aboard, then the level's own volcano band until a life is spent there — and what
+answers it is the anchor's point: `the turned crown asks his own record: A_MA_KORONE
+puts it on and calls the balloon on his right` and `the inflation runs out and he is
+aboard`, twice over, one life spent at the plate's own lava and one at the columns
+at (15 115), (15 235) and (15 768). Before the fix that second death answered
+nothing: the log stops at `the deflation is over`, the new life stands at x=15 734.8
+in the lava, and the mark it was sent to is off the picture. This is the route that
+separates the two readings of the band's view — a picture that holds its ground and
+owes its body a west face is still bound to stand at the place the level's own
+crown marked (docs/engine-conventions.md §THE PLACE THE LEVEL NAMED IS WHERE ITS
+VIEW STANDS). Its 100 s of keys and 76 log lines are short on purpose: the whole
+reported case is inside them.
+
 Route arguments carry no quoted spaces — the DSL and the flags fit single
 words. Routes share the golden anchors' mechanism and files
 (`scripts/anchor.sh`, anchors under `scripts/golden/`): one set of pinned

@@ -883,6 +883,11 @@ pub struct Lion {
     /// fly again seconds later; the film reading §Q2) and what the
     /// stage design asks.
     ride_owed: bool,
+    /// Said by `respawn`: the next life stands where the level's own mark
+    /// stands, so the view owes that place. Asked and spent by the game's
+    /// camera block, on the first frame it is asked there; the law is at
+    /// that ask (`FollowCam::snap`, `FollowCam::his_pictures_west_face`).
+    view_owed: bool,
     /// The game's properties this body runs by: the values resolved
     /// for the level that made it (`World::load`), handed to
     /// `Lion::new` there. The module's constants stay what they
@@ -2132,6 +2137,21 @@ impl Lion {
     #[must_use]
     pub fn deflation_seconds(&self) -> f32 {
         self.death_runs as f32 * PHYS_DT
+    }
+
+    /// Whether the view still owes him the place the engine put him at —
+    /// said once by `respawn`, asked by the game's camera block and spent on
+    /// the first frame it is asked there, where the law of it is written
+    /// (`FollowCam::his_pictures_west_face`).
+    #[must_use]
+    pub fn view_is_owed(&self) -> bool {
+        self.view_owed
+    }
+
+    /// The view has come to that place: the ask is spent, and from here
+    /// the view answers its own law again.
+    pub fn the_view_is_paid(&mut self) {
+        self.view_owed = false;
     }
 
     /// Whether the departure is running right now.
@@ -3390,6 +3410,7 @@ impl Lion {
             ride_bored: None,
             ride_bored_shown: 0,
             ride_owed: false,
+            view_owed: false,
             walk_sheet: None,
             idle_sheet: None,
             props,
@@ -3439,6 +3460,10 @@ impl Lion {
     pub fn respawn(&mut self, centre: f32, foot_line: f32) {
         self.centre = centre;
         self.foot_line = foot_line;
+        // The engine put him there, at the mark the level's own crown
+        // turned at — so the view comes to it. Said here, asked at the
+        // camera; the law is at that ask.
+        self.view_owed = true;
         self.speed_across = 0.0;
         self.speed_down = 0.0;
         self.grounding = None;

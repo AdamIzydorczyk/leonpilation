@@ -47,7 +47,13 @@
 #  * the crown and the balloon: the ride his own states author (answers 5
 #    and 6) — `ran-01-sky` flies the ride the LEVEL opens, from its own
 #    balloon line to its first crown, and `ran-01-ride` flies the ride a
-#    TURNED CROWN calls, which is the chain end to end.
+#    TURNED CROWN calls, which is the chain end to end. And the crown doing
+#    its OTHER job, as the place a lost life comes back to: `ran-01-respawn`
+#    spends two lives with that crown already turned, one at its plate's own
+#    lava and one among the erupting columns east of it, and carries the
+#    chain answering each (the word of 2026-12-11; the law at
+#    docs/engine-conventions.md §THE PLACE THE LEVEL NAMED IS WHERE ITS VIEW
+#    STANDS).
 #  * the level's VIEW, on the ride the level opens: `ran-01-sky` is the
 #    route that reaches the drive's arithmetic — the picture runs the ride
 #    record's OWN pace (`[A_RIGHT_WUL]` under its `T=90`), the balloon's own
@@ -1091,17 +1097,84 @@ log_routes=(
     # whole stage a second time, and the boarding lands a stage's length
     # later inside the same cap — the plate column's four burns at
     # (14 459,281), the arena bird's bodies at their authored 20 and one of the band's
-    # column fall outside it now. What the anchor carries now is
-    # FORTY-EIGHT ends, FORTY-TWO paid, every paid one at the eastern records'
-    # authored 15 at this level's price scale — 8 each, 336 — first at x=16 790,
-    # last ended at x=27 255 and last paid at the same column; the flock's 336
-    # with the band's six burns at 16 each — 96 — and the stage's forty at 10
-    # each stand the route's
-    # last life at 28 of its one health at x=18 846, four lives spent, two of
-    # them given back at the level's own crowns, before this anchor's steps run
-    # out. The numbers are the route's arithmetic; the law they anchor is
-    # the stream's.)
+    # column fall outside it now. What that recording carried was FORTY-EIGHT
+    # ends, FORTY-TWO paid, every paid one at the eastern records' authored 15
+    # at this level's price scale — 8 each, 336 — first at x=16 790, last ended
+    # at x=27 255 and last paid at the same column, the route's last life at 28
+    # of the health it carries. AS IT STANDS AT THE WORD OF 2026-12-11 ABOUT A
+    # LIFE COMING BACK AT ITS OWN CROWN (the next route): the same FORTY-EIGHT
+    # ends, FORTY-ONE paid — 8 each, 328 — first at x=17 180, last paid at
+    # x=18 809, the last ended unpaid at x=18 945 where this anchor's steps run
+    # out; this level's volcano columns paid SIX times at their authored 33 at
+    # that scale — 16 each, 96, three of them the arena's own mooring channel and
+    # the last of the three clipped at the 0 that pays the first life — and the
+    # arena bird's SIX bodies and bursts at his authored 20 at that scale, 10
+    # each, 60. Four lives spent, every one of them back at the crown that had
+    # turned — the arena's chain once, the level's drive taking the ride up again
+    # at its east crown three times — and a
+    # fifth flying at x=18 945 with 36 of its one health left. ONLY THE LAST OF
+    # THOSE LIVES MOVED, and by a few dozen px: the four before it are
+    # byte-identical, because what changed is where that fifth life BEGINS — a
+    # life spent east of the crown that turned comes back at that crown, and its
+    # view stands at that mark from the frame the new life is put there (the
+    # word of 2026-12-11 and the route below it), instead of standing over the
+    # place he died in and being run back west to him by its own drive; the meets
+    # of that one life sit a few dozen px further east for it. The numbers are
+    # the route's arithmetic; the law they anchor is the stream's, and the life's
+    # own law is the next route's.)
         'ran-01-ride-edge|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 30000 --script a1.4,i2,a0.5,w0.2,i20,a16,u1,i4,u1.9,w55,w55,w55'
+    # A LIFE SPENT IN THE BAND COMES BACK IN THE SKY, AT THE CROWN THAT
+    # TURNED — the word of 2026-12-11: "after death lion can respawn
+    # not in baloon, it happens when die in erupting vulcano segment after boss
+    # fight, backing to checkpoint in place where was boss fight cousing respawn
+    # without baloon". The route is `ran-01-ride`'s stage and chain, then eight
+    # seconds of the forward key into the level's own volcano band and a climb:
+    # the two lives this route spends are both spent with the arena's crown
+    # already turned, one at the plate's own lava channel and one EAST of that
+    # crown, at the columns at (15 115), (15 235) and five at (15 768) — the
+    # erupting segment the word names. What answers each of them is the
+    # anchor: `the turned crown asks his own record: A_MA_KORONE puts it on and
+    # calls the balloon on his right`, `the inflation runs out and he is
+    # aboard`, twice over, and the third life burns again at the mooring's own
+    # column, which is where the walk of that chain stands him. THE FIRST OF
+    # THOSE TWO IS THE LAW THAT ALREADY STOOD; the second is the word. Measured
+    # at this route's own keys and flags on the day before this fix, the second
+    # life answered nothing at all: after `the deflation is over: 64 rows in
+    # 4.2 s` the new life stood at x=15 734.8, y=322, `action=Idle`, on foot
+    # in the level's own lava 1 215 px EAST of the mark it had been sent to,
+    # with its balloon parked where it had fallen and that mark outside the
+    # picture. The reason was the view, not the life law: that band is the one
+    # sky whose view is told to hold its ground (`FollowCam::keep_his_ground`,
+    # asked at `Lion::stands_in_his_levels_lava`) and whose picture's left edge
+    # is therefore a face of the map (`FollowCam::his_pictures_west_face`, the
+    # word of 2026-12-10) — and that face answered the NEW life too, at the
+    # frame its cut ended, and carried it back to the place it had died in. The
+    # face is the answer to a body that steers itself west out of the map the
+    # player can see; a place the LEVEL named is where the view stands
+    # (`Lion::view_is_owed`, `lib`'s camera block, and the law at
+    # docs/engine-conventions.md §THE PLACE THE LEVEL NAMED IS WHERE ITS VIEW
+    # STANDS). Its own half is pinned at `follow::tests::the_mark_of_a_lost_-
+    # life_is_where_a_held_view_stands`, which runs both readings — the view
+    # refusing its mark ends the life at its own face, east of that mark; the
+    # view cut to the mark keeps him there and still stops his back
+    # key at that picture — and at `lion::tests::the_place_the_life_law_puts_-
+    # him_owes_him_its_view`. The word's other half — the ride going on, not a
+    # set-down in the lava — is the chain this level already runs at that
+    # crown (`combat::tests::the_end_of_his_stage_asks_him_back_to_his_own_-
+    # balloon`); what this anchor adds is that the life reaches it.
+    # anchor's arithmetic: 100 s of keys at this engine's 120 Hz clock, and the
+    # cap is that same 100 s (`--steps 12000`, `harness::sim_target`). The stage
+    # pays six bodies and bursts at the arena bird's authored 20 at this level's
+    # scale — 10 each, 60 — then the mooring's own column three times at its
+    # authored 33 at that scale, 16 each, the last clipped at the 0 that pays the
+    # FIRST life at the arena's plate; the second life is filled again and loses
+    # 112 east of that crown — the columns at (15 115) and (15 235) and five
+    # eruptions of (15 768), one price per eruption, the last clipped at the 0
+    # that pays it; and the third life stands at 68 after two more of the
+    # mooring's burns, the ride's own wait running when the cap arrives. No bird
+    # of the flock is met on this route: its line is the climb out of the arena
+    # and the band's own ground, not the top of the air.
+        'ran-01-respawn|--mute --assets $COOKED_BUNDLE --spawn 14700,339 --steps 12000 --script a1.4,i2,a0.5,w0.2,i20,a16,u1,i4,u1.9,w8,a15,i30'
 )
 shot_routes=(
     # The opening picture itself: the whole 28 880 px level at rest — the

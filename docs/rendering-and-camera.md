@@ -465,6 +465,22 @@ everywhere. (The law with its measurements and what it reaches:
 THE MAP WHERE ITS VIEW GIVES NO GROUND BACK; pinned by
 `follow::tests::a_view_that_holds_its_ground_keeps_him_inside_its_left_edge`.)
 
+A FACE OF THE PICTURE NEVER ANSWERS BACK OVER A PLACE THE LEVEL NAMED. The face
+above is the answer to a body that steers itself west out of the map the player can
+see; it is not a veto on a spot the level's own crown marked. When the life law
+puts the next life at that mark (`Lion::respawn`) the picture is asked to stand
+there too — one hard cut (`FollowCam::snap`) on the frame the ask is made, and the
+band's no-ground-back law resumes from that frame, its back-key margin unchanged
+(the user, 2026-12-11: "after death lion can respawn not in baloon, it happens when
+die in erupting vulcano segment after boss fight, backing to checkpoint in place
+where was boss fight cousing respawn without baloon"). Measured at that band before
+this: a life spent east of the arena's crown was sent to it for one frame and
+carried back to x=15 734.8 by that face, on foot in the lava, with the mark outside
+the picture. (The law, its measurements and its pins: [Engine
+conventions](engine-conventions.md), §THE PLACE THE LEVEL NAMED IS WHERE ITS VIEW
+STANDS; and the life's half at [Gameplay mechanics](gameplay-mechanics.md) §Lives
+and death.)
+
 A view with nothing to follow stands: inside that band the level's pace is
 taken back (`Lion::ride_drive` answers `None`) and, since the thirty-seventh
 word, so is the ride's own drift — a ride no key holds stands in the sky, on

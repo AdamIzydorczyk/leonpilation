@@ -3189,6 +3189,46 @@ px further west and still inside the world; the driven case answering its own li
 in both of its halves; and the narrow world's line falling west of the world's
 edge, which is why the caller takes the max.)
 
+THE PLACE THE LEVEL NAMED IS WHERE ITS VIEW STANDS — THAT FACE IS NOT A VETO ON A
+CHECKPOINT (the user, 2026-12-11: "after death lion can respawn not in baloon, it
+happens when die in erupting vulcano segment after boss fight, backing to
+checkpoint in place where was boss fight cousing respawn without baloon"). The face
+answers a body that STEERS itself out of the map the player can see. It was also
+answering the place the ENGINE put him. The life law puts the next life at the spot
+the level's own crown turned at (`lose_a_life`, and that crown's own word, `the
+crown at (14520,300) turns: a lost life comes back there`) and runs its cut there;
+in the band that mark stands WEST of an edge that has stopped giving ground back,
+so the face carried the new life back to the place it had died in. Measured at
+RAN.01's own keys and the anchor's own flags before a line was written: a life
+spent at the top of the sky over x=15 735 put him at the crown at x=14 520 for one
+frame, and on the frame after — 4.2 s of cut later — at x=15 734.8, `Idle`, on
+foot in the level's own lava, his balloon parked where it had fallen and the mark
+he had been sent to outside the picture. So: a place the level named is where the
+view stands. `Lion::respawn` says `Lion::view_is_owed`, and the frame loop's
+camera block spends that ask on the ONE frame it is asked, with the hard cut every
+teleport already uses (`FollowCam::snap`); no other frame is asked and the ask is
+never twice spent. What this hands back is the chain the level already runs at that
+crown — its record called, the balloon on his right, the ride going on
+(`combat::tests::the_end_of_his_stage_asks_him_back_to_his_own_balloon`) — instead
+of a life standing in the lava with no balloon in its picture.
+* **CITED, NOT DROPPED — what this reaches.** The two words that made this view
+  hold its ground and made its edge a face (2026-12-08, 2026-12-10) stand to the
+  px: from the frame the cut is paid at, the band holds its ground again and a back
+  key is still stopped 30 px inside the picture, and both of their own pins are
+  untouched. The life law itself is not moved either — the mark, the cost and the
+  cut are `docs/gameplay-mechanics.md` §Lives and death, and what is added here is
+  only that the picture stands where the body was put. A continuation bought at the
+  black screen stands at that same mark (`flow::Game::continue_the_run` asks
+  `Lion::respawn`, so its view comes there too; and a level whose view gives
+  ground back was never refusing anything — it came with its target already. (The
+  view's half is pinned by `follow::tests::the_mark_of_a_lost_life_is_where_a_held_view_stands`,
+  which runs both readings of one route — the view that refuses
+  its mark ends that life at its own face, east of the mark; the view cut to the
+  mark keeps him there and still stops his back key at that picture — and the ask
+  itself at `lion::tests::the_place_the_life_law_puts_him_owes_him_its_view`. The
+  chain end to end at the level's own placements is the `ran-01-respawn` anchor,
+  two lives spent with that crown already turned.)
+
 THE SAME ASK ON THE OTHER AXIS, AND THE SKY IS THE SAME SKY HIS BIRDS
 FLY IN. "should be possible to faster move up and down" (2026-12-08, the
 twenty-seventh word, at the same ride). The steer states read `F=(0,1000)`
