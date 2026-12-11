@@ -1389,7 +1389,13 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         if !boxes_hit(picture, lion_box) {
             continue;
         }
-        let filled = if riding { lion.refill_his_shell() } else { lion.heal(props.balloon_energy) };
+        // ONE BALLOON, ONE AMOUNT, WHOEVER IS HOLDING THE KEYS: the same
+        // 32 the pickup path gives his energy fills the shell with (the
+        // user, 2026-12-11: "demage should be tuned, currently lion
+        // almost not getting demage" — a full refill made every sky
+        // weightless). The ride's ledger and his own still never mix:
+        // what is filled is the shell while a balloon carries him.
+        let filled = if riding { lion.fill_his_shell(props.balloon_energy) } else { lion.heal(props.balloon_energy) };
         if !filled && !riding {
             continue;
         }
@@ -1432,9 +1438,10 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         // shell for a ride, his energy on foot.
         let (what, left) = if riding { ("the shell", lion.shell_energy()) } else { ("energy", lion.energy()) };
         log::info!(
-            "the balloon at ({:.0},{:.0}) pops and fills {what} again: {left:.0}",
+            "the balloon at ({:.0},{:.0}) pops and fills {what} by {amount:.0}: {left:.0}",
             balloon.centre,
-            balloon.foot_line
+            balloon.foot_line,
+            amount = props.balloon_energy,
         );
     }
 }

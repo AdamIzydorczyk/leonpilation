@@ -2,11 +2,14 @@
 // picks by and the catalog's own word (docs/testing-and-harness.md).
 // A level with no section here runs exactly the global values above.
 //
-// TWO LAWS, AUTHORED (2026-12-07 and 2026-12-10; the first is
+// TWO PROPERTIES, THREE LAWS BEHIND THEM (2026-12-07, 2026-12-10 and
+// 2026-12-11; the first is
 // docs/engine-conventions.md §THE FIRST LAYER IS A WALL FOR A RIDE and
 // §PAINTED SCENERY TAKES NOTHING, the second is docs/gameplay-mechanics.md
-// §Boxes and powers). RAN.01's stage one is a balloon flight the level itself
-// drives, and what the level puts in it is its flock: five `GPTAK_RA`
+// §Boxes and powers, the third — the number below — is
+// docs/gameplay-mechanics.md §Boxes and powers, the balloon paragraph).
+// RAN.01's stage one is a balloon flight the level itself drives, and what
+// the level puts in it is its flock: five `GPTAK_RA`
 // members, the two WEST ones — the only ones whose strip reaches this
 // stage — authored `damage=20`, kept coming back by the flock's own flow
 // (`creatures::keep_the_flock_in_the_view`). Its 184 cloud pictures of
@@ -18,29 +21,36 @@
 // past the first crown the volcano columns cost one authored 33 per
 // eruption. MEASURED on this level's own accepted route, at the shipped
 // density and the level's own drive (`ran-01-sky`, `--seed 0`): 42 blows
-// of the flock — 13 at the west members' authored 20 and 29 at the east
-// members' authored 15, 695 — then four burns of that 33 across the
-// band to the arena — 132 more: 827 from the opening to the lion's
-// feet on the arena's plate, the shell standing at 1 573 there, with no
+// of the flock, all 42 at the members' authored 20 — 840 — then five
+// burns of that 33 across the band to the arena — 165 more: 1 005 from
+// the opening to the lion's feet on the arena's plate, with no
 // life spent. The global shell is 100
 // (`lion::RIDE_SHELL_ENERGY`), so a first stage flown at the level's own
 // pace costs many times its shell, and an empty shell before that crown
 // sends the ride back to the level's opening.
-// This level's ride therefore carries 2 400: the measured flight — 42 of
-// the flock's blows at their records' 20 and 15 and 4 eruptions at 33,
-// 827 — leaves the shell standing at 1 573 where the route is bounded,
-// and about 1 500 of room, some seventy of the record's own blows,
-// for a pilot who does not thread the flock and the eruption cycles as
-// finely as the machine's script does. It was raised to 2 400 by the
-// sixteenth word's fuller sky (2026-12-08: "density of birds still seems
-// be too low") and the twentieth word's thinner one (2026-12-08: "now
-// there is to many birds after fix") did not bring it back down: the
-// birds' prices are the records' and the room is the pilot's; a number
-// that only ever moves with the machine's own routes is not a decision.
+// THIS LEVEL'S RIDE CARRIES 1 357, and the number is its level's own two
+// numbers added: the measured flight — 1 005 — plus everything this level's
+// own balloons can hand back, its 11 `BAL` placements at the pickup path's
+// one amount of 32 = 352. That is the whole of the third law: since the
+// word of 2026-12-11 ("demage should be tuned, currently lion almost not
+// getting demage") a balloon fills as much of the shell as it fills of the
+// lion's energy, so a sky's blows now add up across its length and the
+// only thing that answers them is what the level placed. The machine's
+// script threads every bird and never touches a balloon, so it lands at the
+// arena with 352 left; a pilot who flies into eighteen more of the flock
+// than that script does spends the ride unless he finds the level's
+// balloons. The 2 400 this section carried until then was that same flight
+// plus ~800 of unconditioned room and a refill that put the whole shell
+// back — measured at the accepted route, one balloon was worth 2 400
+// aboard and 32 on foot, which is why nothing in the sky could be felt.
+// The birds' prices are the records' and did not move; what moved is this
+// engine's arithmetic of what a ride can spend. A number that only ever
+// moves with the machine's own routes is not a decision, and this one is
+// stated in the records' own two numbers instead.
 // `creatures::tests::a_strip_of_the_flock_keeps_the_-
 // picture_it_crosses_busy` is where that density is measured, and
 // `tunables::the_shipped_files_are_the_codes_own_numbers` pins this
-// section to one property.
+// section to its two properties.
 // The record for the balloon's own life is cited, not dropped: `BAL_RAN.des`
 // writes `energy=100` and `lion::ENERGY_AT_START` keeps that as the
 // lion's number; what is raised here is only this level's balloon shell,
@@ -77,6 +87,26 @@
         // §Boxes and powers; the letters are counted by
         // `powerups::tests::the_letters_the_boxes_carry_split_into_two_common_and_four_rare`.
         "box_effects_are_visible": 1,
-        "ride_shell_energy": 2400,
+        // WHAT THIS SKY MAY SPEND, AND WHAT ANSWERS IT (the word of
+        // 2026-12-11: "demage should be tuned, currently lion almost not
+        // getting demage"). The code's own shell is 100
+        // (`lion::RIDE_SHELL_ENERGY`) and this sky's own records cost
+        // 1 005 of it — 42 blows of the flock at their authored 20 (840)
+        // and five burns of the volcano's authored 33 (165), measured at
+        // `ran-01-sky --seed 0`, the level's own accepted route, the same
+        // run that re-records its anchor. The number here is that flight
+        // plus this level's own answer to it and nothing else: its 11
+        // `BAL` placements at the one amount a balloon fills — 352. That
+        // law is what makes the number mean anything: since that word a
+        // balloon fills as much of the shell as it fills of the lion's
+        // energy (`Lion::fill_his_shell`, pinned by
+        // `combat::tests::a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on`),
+        // where before it filled the whole thing, so no sky could ever be
+        // felt. The bird and lava prices are the records' and did not
+        // move. The 2 400 that stood here was the same flight plus ~800 of
+        // unconditioned room, on a refill that reset everything — cited,
+        // not kept: it was this engine's reading of the 2026-12-07 word
+        // "balloons should restore hp", not a record's.
+        "ride_shell_energy": 1357,
     },
 }

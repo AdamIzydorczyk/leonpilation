@@ -760,7 +760,9 @@ the line it flies now runs the top of the band: the flight to
 that crown pays 41
 meets of the flock — 12 at the west members' authored 20 and 29 at the
 east members' authored 15, both tiers still flying this sky, 675 of the
-level's 2 400-point shell — while 50 of those birds are ENDED by the
+shell that level's section states (2 400 that day; 1 357 since the word
+of 2026-12-11 at docs/gameplay-mechanics.md §Boxes and powers) — while
+50 of those birds are ENDED by the
 meet, and those two counts together are
 animation after hit", 2026-12-08): the day before, the same route ended
 ten birds and paid 77 blows, because the meet's one id

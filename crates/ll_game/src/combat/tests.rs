@@ -2445,13 +2445,15 @@ fn asked_about_a_balloon(lion: &mut Lion, props: &Tunables, balloons: &mut Vec<B
 /// driven ride spends its blows on — not his energy, which a ride never
 /// pays (the same word that made the shell the ledger). Asked on the
 /// level's own placements: the first of them stands at (3 424,252), the
-/// one the sky route flies into. Two halves are pinned here that the
-/// same change must not disturb: a drive at a FULL shell leaves the
-/// balloon hanging — it has endings of its own, its shell and the level's
-/// edge — and a lion ON FOOT is still healed the pickup path's +32, with
-/// the pop's landing word raised, which is what that record writes for a
-/// lion who has no ride for the word to end (no ride hears it: the half
-/// below). The band's own half of this law — where the level has handed its
+/// one the sky route flies into. THREE halves are pinned here that the
+/// same change must not disturb: a balloon fills the SAME amount aboard
+/// and on foot (2026-12-11, the same sitting that lowered this level's
+/// authored shell — one act, one amount), a drive at a FULL shell leaves
+/// the balloon hanging — it has endings of its own, its shell and the
+/// level's edge — and a lion ON FOOT is still healed the pickup path's
+/// +32, with the pop's landing word raised, which is what that record
+/// writes for a lion who has no ride for the word to end (no ride hears
+/// it: the half below). The band's own half of this law — where the level has handed its
 /// ride to the player's four keys and `ride_driven` answers `false` while
 /// `ride_is_the_levels_own` does not — is
 /// `a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on`.
@@ -2470,8 +2472,8 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
         lion.open_ride_in_air(&kit, None, &[]);
         lion
     };
-    // SPENT, THEN MET: the shell goes back to what the ride opened with
-    // and the flight goes on. The blow is the volcano class's own 33.
+    // SPENT, THEN MET: the shell goes back by the pickup path's amount and
+    // the flight goes on. The blow is the volcano class's own 33.
     let mut lion = at_a_balloon(0);
     assert!(lion.ride_driven(), "the level opened this ride itself: it is the drive, not a crown's call");
     assert_eq!(lion.shell_energy(), full, "and it starts at full");
@@ -2480,7 +2482,11 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
     assert!(spent < full, "and it is spent: {spent} of {full}");
     assert!(lion_body(&level, &lion, None).is_some(), "the drive's box is what meets the balloon");
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
-    assert_eq!(lion.shell_energy(), full, "the balloon the ride reached filled the shell back to full");
+    assert_eq!(
+        lion.shell_energy(),
+        spent + props.balloon_energy,
+        "the balloon the ride reached fills the shell by its own amount, no more"
+    );
     assert_eq!(lion.energy(), energy, "and nothing was moved on the lion's own ledger: a ride pays its shell");
     assert!(balloons[0].popped.is_some(), "the balloon did its one act");
     assert!(
@@ -2488,6 +2494,40 @@ fn a_balloon_the_drive_reaches_fills_the_shell_and_the_ride_flys_on() {
         "but the drive does not hear its landing word: the drive's endings are its own"
     );
     assert!(lion.riding(), "and the ride goes on");
+
+    // ONE BALLOON, ONE AMOUNT (the user, 2026-12-11: "demage should be
+    // tuned, currently lion almost not getting demage"). Aboard and on
+    // foot are two ledgers, not two prices: ask the same balloon of both
+    // from the same amount spent and the number moved is the same number.
+    // This is the whole of what makes the sky cost anything: at a full
+    // refill one balloon was worth the ride's whole shell.
+    let mut aboard = at_a_balloon(0);
+    assert!(aboard.shell_blow(0.0, 66.0, 1), "two blows, for the numbers to tell apart");
+    let short = aboard.shell_energy();
+    let mut afoot = Lion::new(balloons[0].centre, balloons[0].foot_line, props);
+    let (walk, stand) =
+        crate::playback::walked_and_standing(&manifest.animations).expect("RAN's lion spells his own ground states");
+    afoot.set_ground_picture(Some(&walk.sheet), Some(&stand.sheet));
+    afoot.set_energy(energy - 66.0);
+    for each in [&mut aboard, &mut afoot] {
+        let mut its = crate::entities::level_balloons(&manifest.objects);
+        asked_about_a_balloon(each, &props, &mut its, &level);
+    }
+    assert!(
+        (aboard.shell_energy() - short - props.balloon_energy).abs() < f32::EPSILON,
+        "aboard: filled by {} of the shell, not by the shell",
+        props.balloon_energy
+    );
+    assert_eq!(
+        afoot.energy(),
+        energy - 66.0 + props.balloon_energy,
+        "on foot: the same {} — one act, one amount",
+        props.balloon_energy
+    );
+    assert!(
+        aboard.shell_energy() < full,
+        "and the ride is still short: a sky's blows now add up across its whole length"
+    );
 
     // FULL SHELL, SAME LINE: the balloon is left hanging, for the next
     // pass — the pickup path's law, kept.
@@ -2574,14 +2614,18 @@ fn a_health_balloon_in_the_levels_free_sky_fills_and_the_ride_goes_on() {
         "…and it is still the ride the LEVEL opened, which is the half it must read"
     );
 
-    // SPENT, THEN MET: the balloon fills the shell and the flight goes on.
-    // The blow is this level's volcano class's own 33.
+    // SPENT, THEN MET: the balloon fills the shell by its own amount and
+    // the flight goes on. The blow is this level's volcano class's own 33.
     assert_eq!(lion.shell_energy(), full, "the ride opens at full");
     assert!(lion.shell_blow(0.0, 33.0, 1), "a column spends the shell, not the lion");
     let spent = lion.shell_energy();
     assert!(spent < full, "and it is spent: {spent} of {full}");
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
-    assert_eq!(lion.shell_energy(), full, "the health balloon he pressed DOWN to filled the shell back to full");
+    assert_eq!(
+        lion.shell_energy(),
+        spent + props.balloon_energy,
+        "the health balloon he pressed DOWN to filled the shell by its own amount — the same amount it fills a lion on foot"
+    );
     assert_eq!(lion.energy(), energy, "and nothing moved on his own ledger: a ride pays its shell");
     assert!(balloons[in_his_band].popped.is_some(), "the balloon did its one act");
     assert!(
@@ -2713,8 +2757,13 @@ fn a_health_balloon_a_called_ride_reaches_at_a_full_shell_stays_hanging() {
     // word. Refusing a meet never ended the chain, and neither does paying
     // one: a health balloon ends no ride, called or driven.
     assert!(lion.shell_blow(0.0, 33.0, 1), "a column of this level's own volcanoes spends the shell");
+    let hurt = lion.shell_energy();
     asked_about_a_balloon(&mut lion, &props, &mut balloons, &level);
-    assert_eq!(lion.shell_energy(), full, "the balloon he needs fills the shell back to full");
+    assert_eq!(
+        lion.shell_energy(),
+        hurt + props.balloon_energy,
+        "the balloon he needs fills the shell by its own amount, the same amount it fills him on foot"
+    );
     assert!(balloons[in_his_band].popped.is_some(), "and it does its one act");
     assert!(
         balloons[in_his_band].pop_signals.is_empty(),

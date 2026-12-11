@@ -1005,23 +1005,31 @@ mod tests {
         // MEASURED on this level's own accepted route at the density the
         // sixteenth word asked for (2026-12-08: "density of birds still
         // seems be too low"), `ran-01-sky --seed 0` with its keys run out:
-        // 66 blows of the flock's authored 20 = 1 320, then 8 burns of the
-        // volcano's authored 33 = 264 — 1 584 from the opening to the
-        // lion's feet on the arena's plate, no life spent, the ride's
-        // shell standing at 816. (The count is the one the eighteenth word
-        // made honest, 2026-12-08: "birds not die with animation after
-        // hit". A bird the balloon ends is out of the sky for its death
-        // rows and its wait, so it cannot pay the same touch twice; that
-        // route ended 99 of them and 66 were paid.) The section states
-        // 2 400: that flight plus ~800 of room — forty of the record's
-        // own blows — for a pilot who does not thread the flock and the
-        // eruption cycles as finely as the machine's script does. The
-        // birds' price is the record's and did not move; what the fuller
-        // sky costs is what had to be said here.
+        // 42 blows of the flock at the members' authored 20 = 840, then
+        // five burns of the volcano's authored 33 = 165 — 1 005 from the
+        // opening to the lion's feet on the arena's plate, no life spent.
+        // (The counting is the one the eighteenth word made honest,
+        // 2026-12-08: "birds not die with animation after hit". A bird the
+        // balloon ends is out of the sky for its death rows and its wait,
+        // so it cannot pay the same touch twice.) The section states that
+        // flight plus exactly what this level's own balloons can hand back:
+        // 11 `BAL` placements at the pickup path's one amount, 32 — 352.
+        // The room is no longer a margin this engine chose: since the word
+        // of 2026-12-11 ("demage should be tuned, currently lion almost
+        // not getting demage") one balloon fills as much of the shell as it
+        // fills of the lion's energy, so the sky's blows add up across its
+        // length and the only thing that answers them is what the level
+        // placed. The machine's script never touches a balloon and lands at
+        // the arena with 352 left; eighteen more birds than that script
+        // threads spends the ride unless the pilot finds the eleven. The
+        // birds' price is the record's and did not move; the 2 400 that
+        // stood here until that word — this flight plus ~800 of
+        // unconditioned room, on a refill that reset the whole shell — is
+        // cited at the file itself and in the JOURNAL, not kept.
         assert_eq!(
             sky.get("ride_shell_energy"),
-            Some(&PropValue::F(2400.0)),
-            "the sky's shell is the measured flight, with room"
+            Some(&PropValue::F(1357.0)),
+            "the sky's shell is its measured flight plus its own balloons, and nothing else"
         );
         // THE SKY ASKS ITS BOXES FOR WHAT THE PLAYER CAN SEE (the user,
         // 2026-12-10: "in suprise question mark boxes shouldnt be

@@ -222,11 +222,20 @@ log_routes=(
     # and since the word of 2026-12-10 at the flock's membership no
     # eastern model — the orzel or any other — carries into this sky
     # (the twentieth word's share still stands for members the records
-    # leave unstated) — 840 of this level's 2 400-point shell, and the
+    # leave unstated) — 840 of this level's 1 357-point shell, and the
     # volcano band's five burns below bring it to 165: the shell stands
-    # at 1 395
+    # at 352
     # where the ride is held at the level's own ground, and nothing past
-    # that line falls on the shell. The
+    # that line falls on the shell. That ending number is not a margin: it
+    # is the room `config/levels.ron` states for this level, and the room
+    # is the level's own — its 11 `BAL` placements at the one amount a
+    # balloon fills (352). This script never brushes one, so it lands at
+    # the arena with exactly that left; a pilot who flies into eighteen
+    # more of the flock than this script threads spends the ride unless he
+    # finds them. That is the word of 2026-12-11 at work
+    # ("demage should be tuned, currently lion almost not getting
+    # demage"): one balloon now fills as much of the shell as it fills of
+    # the lion's energy, so a sky's blows add up across its length. The
     # two counts
     # belong together and are the
     # eighteenth word's argument ("birds not die with animation after hit",
@@ -407,7 +416,10 @@ log_routes=(
     # ends the animals at his touch instead of paying their blows, and that
     # is the whole of the count change above: twelve of the flock come down
     # at his touch, the shell keeps their 20s, and the last of the band's
-    # five burns stands at 1 395 where it stood at 1 335. The level's five
+    # five burns stands at 352 where it stood at 1 395 — the level's shell
+    # here came down from 2 400 to 1 357 in the same sitting, at the word
+    # about the fill, and these two numbers are the difference (see the
+    # arithmetic above). The level's five
     # boxes still carry their authored `effects=` letters — `ACC`, `CEF`,
     # `AAC`, `ACFG`, `CGG` — and those letters are still not what answers:
     # see docs/gameplay-mechanics.md §Boxes and powers, and the two
@@ -496,7 +508,11 @@ log_routes=(
     # With the fix (which ride a balloon may end is WHICH ride it is —
     # `lion::Lion::ride_is_the_levels_own`, not who holds its keys this tick)
     # that run reads `the balloon at (13330,300) pops and fills the shell
-    # again: 2400` and the ride goes on. Without it the next line is `the
+    # again: 2400` and the ride goes on. (That line reads `pops and fills
+    # the shell by 32: N` since the word of 2026-12-11 about the fill —
+    # one balloon, one amount; the quote above is that day's own output,
+    # at the 2 400 this level's section then stated.) Without the fix the
+    # next line is `the
     # popped balloon's word lands him: A_START_LAD1` and then a lost life:
     # the level has no ground between its volcanoes, so being set down there
     # is dying there. Same sitting, same flow, answered as asked: "lion
@@ -856,7 +872,9 @@ log_routes=(
     # 2026-12-10 moved this whole flight a stage's length later, as below. At the boosted pace the crossing slips between their eruptions, and one
     # column higher than the roof line is out of the plumes' reach at that
     # moment. One
-    # price per eruption (132 of the 2 400-point shell this level's balloon
+    # price per eruption (132 of the shell — at this level's section's
+    # 1 357, which is what it states since the word of 2026-12-11 about
+    # the fill; 2 400 when this paragraph was written) this level's balloon
     # carries), and no face of the band stops the drive — the drive the LEVEL
     # gave it ended at the crown it hangs west of these machines, x=12 760.
     # THIS route never crosses that line: it boards at the crown on its
@@ -909,7 +927,12 @@ log_routes=(
     # at their authored 15 — 300 of shell, and with the EIGHT eruption
     # prices this route then paid the shell stood at
     # 1 836 at the level's far end, of the 2 400 this level's balloon
-    # carries — the numbers of that sitting, read below as they now stand. Every
+    # carries — the numbers of that sitting, read below as they now stand.
+    # AS THEY NOW STAND (recorded at the word of 2026-12-11 about the
+    # fill): eighteen of these members, all eighteen at their authored 15 —
+    # 270 — and three of this band's eruptions at their authored 33 — 99
+    # more; the shell stands at 988 of the 1 357 this level's section now
+    # states, and no balloon of the level's own eleven is met on the way. Every
     # one of those meets stands between y=75 and y=118: only a line drawn
     # at the top of the air can meet a balloon that flies there. Twice the drive's pace outruns the drawn stream, and
     # that is what the numbers moved by: the density law (the tenth word)

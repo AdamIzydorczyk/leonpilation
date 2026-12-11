@@ -10,6 +10,51 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-11 — one balloon, one amount: the sky's damage becomes the level's own arithmetic
+
+A window run of RAN.01, three words at once. The first: **"demage should
+be tuned, currently lion almost not getting demage"**. Put to it with the
+numbers — this level's authored shell, the balloon's fill, or the records'
+prices — the answer was **"Same fill on ride and on foot"**, and the same
+question about the boss stage on foot (five bombs in ten seconds) came back
+**"Leave it as it is"**.
+
+MEASURED FIRST. Two ledgers, one act, two prices: `Lion::refill_his_shell`
+put a ride's shell back to the level's authored number while the identical
+placement on foot paid the pickup path's 32. At RAN.01 that number is
+2 400. Measured at the level's accepted route (`ran-01-sky --seed 0`)
+before anything moved: the whole sky costs 1 005 — 42 paid blows of the
+flock at the members' authored 20, five burns of the volcano's authored 33
+— and the run finished with 1 395 of 2 400 left and no life anywhere near
+risk. The level places 11 health balloons in that sky and the script meets
+none of them: the sky was unlosable by construction.
+
+THE LAW. A balloon fills as much of a ride's shell as it fills of the
+lion's energy — `Lion::fill_his_shell`, asked with `props.balloon_energy`,
+the number the on-foot path has always used. The full refill was this
+engine's reading of the 2026-12-07 word "balloons should restore hp", and
+it is cited, not kept. The ride's capacity stays a per-level property, and
+the number is now derived from that level's own records instead of from a
+margin this engine chose: `config/levels.ron` states 1 357 for RAN.01 —
+the accepted flight's measured price plus exactly what that level's 11
+`BAL` placements can hand back (352). The machine's script lands with
+352 left; eighteen more birds than it threads spends the ride unless the
+pilot finds the balloons. The records' prices did not move, and the boss's
+bomb rhythm was left alone as asked. docs/gameplay-mechanics.md §Boxes and
+powers carries the law with the old reading beside it; the pins are in
+`combat::tests`, and the ledger line now says what it did
+(`pops and fills the shell by 32: N`).
+
+WHAT THE ANCHORS SAY. Three of this level's anchors moved, and a
+digit-masked diff of all three is empty: `ran-01-open`, `ran-01-sky` and
+`ran-01-ride-edge` printed the shell's numbers in every line, so a change
+to what a ride may spend is in the logs without being in the behaviour.
+The sky route's last burn stands the shell at 352, the edge route at 988;
+the arithmetic is restated at the recipe, at the config, and at the two
+docs that quoted 2 400. This was also the first Pass to run
+`./scripts/accept.sh check` at all levels before a commit of its own, on
+the law the last sitting wrote into docs/testing-and-harness.md.
+
 ## 2026-12-10 — a sky asks its boxes for what the player can see, and the sky's own anchor catches up
 
 The sixth and last word of the sitting: **"and in suprise question mark

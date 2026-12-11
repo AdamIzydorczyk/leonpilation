@@ -1342,7 +1342,13 @@ moved the accepted routes' arithmetic — 62 meets end and 43 pay on
 `ran-01-sky` (16 at the west members' authored 20, 27 at the east
 members' authored 15, both tiers now flying the west sky), and
 `ran-01-ride-edge` arrives at the face with 1 910 of the 2 400 — which
-is why `config/levels.ron` says the shell it states.
+is why `config/levels.ron` says the shell it states. MEASURED AGAIN
+2026-12-11, at the word that made one balloon fill as much of a shell as
+it fills of the lion's energy (docs/gameplay-mechanics.md §Boxes and
+powers): that section's shell is now 1 357 — the sky's own measured price
+plus its own balloons — and the same route arrives at the face with 988
+of it. The numbers above are that day's own measurement and stay as it
+recorded them.
 
 THE FLOCK'S AIR IS THE AIR, NOT THE GROUND ("birds shouldnt spawn on the
 bottom of level, and should spawn at the top, also tune distribution of

@@ -6,7 +6,7 @@ the lion's balloon ride is read from his states: A_MA_KORONE wears the turned cr
 the lion's own balloon: BAL_RAN at (14520,210) — his chain walks to it
 the level's balloon line: y=252 — a run that opens on the balloon opens there
 the balloon line the level states (y=252) stands inside the level's own painted ground (its highest face across the opening screen tops y=225); the ride opens at y=225
-the level opens on his own balloon: A_FLY_WUL runs driven, A_UP_WUL up and down steer him, and the shell carries 2400
+the level opens on his own balloon: A_FLY_WUL runs driven, A_UP_WUL up and down steer him, and the shell carries 1357
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's fight: this level's lion has no attack states
 the level's question-mark boxes: 5 wearing 2,2,2,2,2 — exactly what the level authored

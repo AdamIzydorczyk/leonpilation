@@ -2289,18 +2289,27 @@ impl Lion {
         self.ride.is_some() && self.ride_shell <= 0.0
     }
 
-    /// A balloon the ride reaches fills the shell back to what the ride
-    /// opened with. THE BALLOON'S HEALTH IS ITS BALLOON: a fresh one of
-    /// the level's own `BAL` placements is the only thing in a sky stage
-    /// that puts anything back, and the user asked for exactly that
-    /// (2026-12-07: "balloons should restore hp"). Returns whether the
-    /// number moved — at a full shell the balloon is left hanging, the
-    /// same law the pickup path states for his energy (PR-536).
-    pub fn refill_his_shell(&mut self) -> bool {
+    /// A balloon the ride reaches puts `amount` back into the shell.
+    /// THE BALLOON'S HEALTH IS ITS BALLOON: a fresh one of the level's
+    /// own `BAL` placements is the only thing in a sky stage that puts
+    /// anything back, and the user asked for exactly that (2026-12-07:
+    /// "balloons should restore hp"). THE SAME ACT, THE SAME NUMBER: the
+    /// amount is the pickup path's — the same balloon fills as much of
+    /// the shell as it fills of his energy (`props.balloon_energy`, 32) —
+    /// which is what the word of 2026-12-11 asked for
+    /// ("demage should be tuned, currently lion almost not getting
+    /// demage"): at a full refill one balloon was worth 2 400 aboard and
+    /// 32 on foot, so nothing a sky stage spent could ever be felt. That
+    /// refill was this engine's reading of the 2026-12-07 word, not a
+    /// record's; CITED HERE, NOT DROPPED, and the ledger it protects
+    /// stands — the shell is still what a ride spends and the never-past-
+    /// full half of the PR-536 law still leaves a balloon hanging at a
+    /// full one. Returns whether the number moved.
+    pub fn fill_his_shell(&mut self, amount: f32) -> bool {
         if self.ride.is_none() || self.ride_shell >= self.props.balloon_shell_energy {
             return false;
         }
-        self.ride_shell = self.props.balloon_shell_energy;
+        self.ride_shell = (self.ride_shell + amount).min(self.props.balloon_shell_energy);
         true
     }
 
