@@ -64,7 +64,7 @@ use ll_cook::manifest::{ObjectAnim, PlacedObject, PointI32};
 
 use crate::assets::LevelAssets;
 use crate::combat::boxes_hit;
-use crate::creatures::{Creature, LionBlow, Phase, anim_seconds, timeline_of};
+use crate::creatures::{Creature, LionBlow, Phase, anim_seconds, ask_at, timeline_of};
 use crate::items::{Inventory, ItemKind};
 use crate::kind_of;
 use crate::level_build::world_size;
@@ -272,6 +272,11 @@ pub struct Thrown {
     /// other state in the game (`playback::Animator`).
     animator: Animator,
     entry: usize,
+    /// Which state's sound row this body has been asked about, and whether
+    /// that state's ask is done — the same one-ask-per-state order a
+    /// living animal keeps (`Creature::sound_of_the_running_state`).
+    asked_state: Option<usize>,
+    asked_done: bool,
 }
 
 impl Thrown {
@@ -419,6 +424,8 @@ impl Thrown {
             alive: true,
             animator: Animator::new(),
             entry: 0,
+            asked_state: None,
+            asked_done: false,
         }
     }
 
@@ -565,6 +572,42 @@ impl Thrown {
         self.entry = self.animator.advance_entry(dt * TIME_FEED_SCALE);
     }
 
+    /// The sound the state that is DRAWING this body asks for, at the
+    /// second into that state its own row writes. RAN.01's `POCISK` is the
+    /// record that names them, and it names both: `[A_RZUT] sample=7` with
+    /// `1,20,ATC_ON, smpauto` on its FIRST row — the whoosh of the body
+    /// leaving, on the very row its area opens — and `[A_DEAD] sample=8`
+    /// with `2,200, smpauto`, the burst's bang 200 ms into its rows. The
+    /// cook carries both (`ObjectAnim::sound`); nothing asked them, which
+    /// is why the user heard a silent fight and asked what was left in the
+    /// files (2026-12-11: "boss fight has no voices, (no attack, no pocisk
+    /// fly, no explosion) check it that something leave in files").
+    ///
+    /// One ask per state, on the same order a living animal keeps its own
+    /// (`Creature::sound_of_the_running_state`), and on the same clock:
+    /// `elapsed` is the physics clock of whichever state is running, and
+    /// `ask_at` answers its row in physics seconds — `rows::seconds_of_ms`
+    /// divides the row's ms by the feed scale, so the two meet. This
+    /// engine moves a word written before its `ATC_ON` up to the strike
+    /// (`creatures::ask_at_strike`); this record writes its word ON that
+    /// row, so there is nothing to move and the row is followed exactly.
+    pub fn sound_of_the_running_state(&mut self, object: &PlacedObject) -> Option<u32> {
+        let state = if self.smoked { self.smoke } else { Some(self.flight) }?;
+        if self.asked_state != Some(state) {
+            self.asked_state = Some(state);
+            self.asked_done = false;
+        }
+        if self.asked_done {
+            return None;
+        }
+        let (row, at) = ask_at(Some(&object.anims[state]))?;
+        if self.elapsed < at {
+            return None;
+        }
+        self.asked_done = true;
+        Some(row)
+    }
+
     /// What to draw right now: (anim index, frame index, mirror flag),
     /// in the shape the animal draw path uses. The flight is the record's
     /// one fruit frame held (`A_RZUT` draws the body itself), the smoke
@@ -651,6 +694,13 @@ pub(crate) fn step_throws(
         // smoke of a body that stopped is over in the same time whether
         // this run is live or recorded.
         item.advance_playback(object, PHYS_DT);
+        // The body's own record names the sounds of the two states that
+        // draw it — the leave-go and the burst — and asks them at the rows
+        // it writes them on. Said out loud because a sound the level paid
+        // for and never hears is the complaint this answers.
+        if let Some(row) = item.sound_of_the_running_state(object) {
+            sound.play_row_word(row);
+        }
         if item.flying() {
             let here = thrown_box(level, item);
             // An animal's throw is aimed at the lion; the lion's own
@@ -969,6 +1019,67 @@ mod tests {
         assert!(
             (met - damage).abs() < 0.01,
             "a direct meet is one pay — the burst of the same body never doubles it, got {met:.1}"
+        );
+    }
+
+    /// THE BODY'S OWN RECORD SAYS WHAT IT SOUNDS LIKE (the user,
+    /// 2026-12-11, at RAN.01's arena: "boss fight has no voices, (no
+    /// attack, no pocisk fly, no explosion) check it that something leave
+    /// in files"). It does leave them, and this is where they are read:
+    /// his `POCISK` writes `[A_RZUT] sample=7` with `1,20,ATC_ON, smpauto`
+    /// on its FIRST row — `swist.wav`, the whoosh, on the very row its
+    /// area opens — and `[A_DEAD] sample=8` with `2,200, smpauto` —
+    /// `trzas.wav`, 200 ms into the burst's own rows. Walked as the game
+    /// walks a dropped body, the asks are one per state, at the seconds
+    /// those rows state, and the flight asks on the tick the body is let
+    /// go. Nothing here is invented: the two numbers and the two moments
+    /// are the record's, and the level's sound table carries both rows
+    /// already.
+    #[test]
+    fn the_thrown_body_asks_the_sounds_its_own_record_writes() {
+        let level = level_records("ran-01");
+        let bird_index = level.manifest.objects.iter().position(|o| o.kind == "SEP_RAN").expect("the level's own bird");
+        let bird = &level.manifest.objects[bird_index];
+        let props = Tunables::default();
+        let record = ThrowRecord::carried_by(&level.manifest.objects, "POCISK", bird.pos, &props)
+            .expect("the body his own record carries");
+        let object = &level.manifest.objects[record.src_index];
+        let (row_fly, _) = object.anims[record.flight].sound.clone().expect("[A_RZUT] names its sample");
+        let (row_burst, _) =
+            object.anims[record.smoke.expect("the burst it draws")].sound.clone().expect("[A_DEAD] names its sample");
+        assert_eq!(row_fly, 7, "the whoosh is row 7 of this level's list (`swist.wav`)");
+        assert_eq!(row_burst, 8, "and the burst is row 8 (`trzas.wav`)");
+
+        let terrain = Terrain::from_polylines(&[vec![pt(0, 339), pt(20_000, 339)]], 800.0);
+        let mut body = Thrown::dropped(&record, (14_700.0, 240.0), Facing::Left, 11, bird_index, 20.0, props);
+        let mut asked: Vec<(f32, u32)> = Vec::new();
+        let mut landed_at: Option<f32> = None;
+        let mut ticks = 0usize;
+        while body.alive() && ticks < 2_000 {
+            let at = ticks as f32 * PHYS_DT;
+            body.advance_playback(object, PHYS_DT);
+            if let Some(row) = body.sound_of_the_running_state(object) {
+                // Stated against the state it belongs to: the flight's own
+                // clock, and from the tick the ground took the body, the
+                // burst's.
+                asked.push((landed_at.map_or(at, |stopped| at - stopped), row));
+            }
+            body.step(PHYS_DT, &terrain, (30_000.0, 900.0));
+            if !body.flying() && landed_at.is_none() {
+                landed_at = Some((ticks as f32 + 1.0) * PHYS_DT);
+            }
+            ticks += 1;
+        }
+        assert_eq!(asked.len(), 2, "one ask for the flight and one for the burst, got {asked:?}");
+        let (at_fly, row1) = asked[0];
+        let (at_burst, row2) = asked[1];
+        assert_eq!((row1, row2), (7, 8), "in the order the record's states run");
+        assert!(at_fly < 2.0 * PHYS_DT, "the flight asks on the tick the body is let go, at {at_fly:.4} s");
+        assert!(
+            (at_burst - crate::rows::seconds_of_ms(200.0, TIME_FEED_SCALE)).abs() < 2.0 * PHYS_DT,
+            "the burst asks 200 row-ms into its rows, as its `2,200, smpauto` says — the same \
+             clock its own pictures walk on, {TIME_FEED_SCALE}× faster than the physics clock — \
+             got {at_burst:.3} s"
         );
     }
 

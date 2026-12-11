@@ -335,8 +335,28 @@ rows: `combat::ask_the_rows_word` for a placed state chain (so the level's
 volcanoes bubble on their `[A_RUN]` rows and roar on their eruption rows,
 and its lightning thunders on the bolt's), `Creature::advance_playback` for
 an animal's own state that merely RUNS (so RAN.01's flock calls on row 1 of
-its `[A_RUN]`), and the stage machine at the moment its state begins. Two
-things follow that the name law could not say: a word a placed state asks
+its `[A_RUN]`), the stage machine at the moment its state begins, and — at
+the word of 2026-12-11, which found the last of them — the body in the air,
+drawn by a state of its own record and with no one to ask for it
+(`Thrown::sound_of_the_running_state`; the user, at RAN.01's arena:
+"boss fight has no voices, (no attack, no pocisk fly, no explosion) check
+it that something leave in files". The files leave them: that vulture's
+`POCISK` writes `[A_RZUT] sample=7` with `1,20,ATC_ON, smpauto` on its
+FIRST row — `swist.wav`, and the row is the one its area opens on, so the
+whoosh and the reach begin together — and `[A_DEAD] sample=8` with
+`2,200, smpauto`, `trzas.wav` 200 row-ms into the burst's own rows. The
+cook carried both since PR-551 and the game played neither. Measured at
+the arena, `--spawn 14700,339 --steps 6000`: 16 bodies let go, 16 asks of
+row 7 and 16 of row 8, beside the `vulstart.wav` of his `[A_START_FLY]`
+that already sounded). Pinned by
+`thrown::tests::the_thrown_body_asks_the_sounds_its_own_record_writes`.
+Two words of that record are still not reached, and named as not reached:
+his `[A_FLY_R1] sample=10` (`vulture.wav`) waits on a `K_GEN3` nothing in
+his leaf or this engine's stage raises — his circle runs the other four
+flight states — and the lion's own cry is asked by name as `au.wav`, row
+12 of ZARIA's list, which RAN.01's list does not carry: that level's lion
+writes no attack states at all, so on that stage nothing is asked and the
+ask stays silent. Two things follow that the name law could not say: a word a placed state asks
 is ONE VOICE, not one voice per placement (`Sound::play_row_word` beside the
 one-voice-per-event `Sound::play_index` — 52 lightnings placed at no offset
 from one another are one thunder, not fifty-two), and it is asked only in

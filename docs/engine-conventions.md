@@ -691,7 +691,31 @@ WHAT ASKS, AND WHERE:
   records write: `[A_START_FLY] sample=9` (`vulstart.wav`, the take-off) and
   `[A_FLY_R1] sample=10`. A stage state that asked a word on a LATER row is a
   record this engine would have to read further before it could be asked at its
-  moment; that limit is stated, not assumed away.
+  moment; that limit is stated, not assumed away. `A_FLY_R1` is the case that
+  limit never reaches, and it is not the row: that state is one of the two
+  right-hand legs his leaf writes, and its edge is `A_FLY_R1(1)=K_GEN3` — a
+  word nothing in his leaf, and nothing in this engine's circle (which walks
+  L→TR→R→TL on `K_GEN2`), ever raises. So `vulture.wav` is carried, named, and
+  unheard, and the load-time census says which rows of a level its records do
+  reach.
+* **a body in the air** — the fourth machinery, found by the word of 2026-12-11
+  ("boss fight has no voices, (no attack, no pocisk fly, no explosion) check it
+  that something leave in files"). A thrown body is not a separate kind of
+  thing: it is drawn by states of its placement's record — `A_RZUT` for the
+  flight, `A_DEAD` for the burst — and those rows carry a row clock of their
+  own (`Thrown::advance_playback`, the same `playback::Animator` every other
+  state walks). So the ask belongs there, and RAN.01's `POCISK` names both of
+  them: `[A_RZUT] sample=7` (`swist.wav`) with `1,20,ATC_ON, smpauto` on its
+  FIRST row — the row its area opens on, so the reach and the whoosh begin
+  together, nothing to catch up — and `[A_DEAD] sample=8` (`trzas.wav`) with
+  (`2,200, smpauto`), 200 row-ms into the burst's rows. `Thrown::sound_of_the_running_state`
+  asks one per state, on that clock, in the order the record's
+  states run; the law and the numbers are pinned by
+  `thrown::tests::the_thrown_body_asks_the_sounds_its_own_record_writes`.
+  What the word also found is named rather than fixed: the lion's own cry is
+  asked by name (`au.wav`, row 12 of ZARIA's list) and RAN.01's list does not
+  carry it — that level's lion writes no attack states at all, so on that
+  stage there is no blow to cry with.
 
 ASKED IN THE PICTURE. A word about a STATE is asked only where the level's
 picture holds the thing that runs it: a placement by the camera's span

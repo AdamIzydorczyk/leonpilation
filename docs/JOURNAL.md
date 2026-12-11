@@ -10,6 +10,45 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-11 — the boss's fight had its sounds in the files all along; the body in the air was the machinery that never asked
+
+The second word of the same window run: **"boss fight has no voices, (no
+attack, no pocisk fly, no explosion) check it that something leave in
+files"**. It does, and this repository had been cooking all of them.
+
+MEASURED FIRST. RAN.01's bird names his own take-off (`[A_START_FLY]
+sample=9`, `vulstart.wav`) and the `POCISK` his record carries names two
+more: `[A_RZUT] sample=7` (`swist.wav`, the whoosh) with `1,20,ATC_ON,
+smpauto` on its FIRST row — the same row its area opens on — and `[A_DEAD]
+sample=8` (`trzas.wav`) with `2,200, smpauto`, drawing `granat` and
+`wybuch`, the grenade and the explosion. His level's sound table carries
+rows 7, 8, 9 and 10 (`swist`, `trzas`, `vulstart`, `vulture`), and the
+cook has carried the two row-words in the manifest since PR-551. At the
+arena (`--spawn 14700,339 --steps 9000`, `RUST_LOG=ll_game=debug`) row 9
+was asked and played; rows 7 and 8 were never asked at all.
+
+THE LAW. The row-word law has a fourth machinery: whatever runs a state's
+rows asks the word those rows name — including a body in the air, which is
+drawn by its placement's flight and burst states and has their row clock
+(`Thrown::sound_of_the_running_state`, one ask per state, `ask_at` answering
+the row in the same feed-scaled seconds the art plays at). Measured after:
+16 bodies on that run, 16 asks of row 7 and 16 of row 8, both samples
+sounding with them. Pinned by
+`thrown::tests::the_thrown_body_asks_the_sounds_its_own_record_writes`.
+
+NOT FIXED, AND SAID SO. Two sounds of the same record are out of reach, and
+the reason is the record's shape rather than this engine's: `[A_FLY_R1]
+sample=10` (`vulture.wav`) waits on `K_GEN3`, which neither his leaf nor
+the circle this engine walks (L→TR→R→TL on `K_GEN2`) ever raises; and the
+lion's cry is asked by name as `au.wav`, row 12 of ZARIA's list, which
+RAN.01's list does not carry — that level's lion writes no attack states at
+all, so on that stage there is no blow to cry with. The first is a branch
+with no signal, the second a level with no voice for him; inventing either
+would be a sound the files do not have. docs/engine-conventions.md §A
+STATE'S ROW WORD IS ASKED AT THE ROW ITS RECORD NAMES IT carries both, and
+no anchor moved because every line this adds is a `debug` line and the
+harness runs at `info`.
+
 ## 2026-12-11 — one balloon, one amount: the sky's damage becomes the level's own arithmetic
 
 A window run of RAN.01, three words at once. The first: **"demage should
