@@ -10,6 +10,78 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the analysis after RAN.01 is written as a plan meant to be deleted
+
+The word, at the state that closed this level's volcano band: **"prepare plan for
+analysis after RAN level implementation, including documentation, and code
+analysis, and potential improvements in project structure and code quality, check
+skills in project and assign them to correct step, include to not use skills wrt
+lin and win, not use subagents, and do work autonomously without stopping, after
+implementation document must be removed, especially potential reorganisation
+should consider different level mechanics between levels, changes must obey
+project rules that references should be also included in prepared document,
+document must be prepared for next model session, after changes milestone should
+be closed, new branch should be created and work must be continued on master"**.
+
+WHAT WAS ASKED IS A HAND-OVER, NOT A CHANGE: a document for a fresh model
+session, in the shape this repository has already used once for that (the retired
+plan now kept in `docs/archive/`) — measured analysis, the plan in order, and the
+skill to load per step. It is `POST-RAN-PLAN.md` at the repository root, and it
+carries its own death sentence at the top: delete it when its phases are done. It
+is cited nowhere on purpose, because the shape of a plan outliving its own
+citations is exactly what `scripts/refs-check.sh` was built to refuse (its header
+counts the thirty-five that one retired plan left behind); the phases end by
+moving what is unfinished into `docs/roadmap/v0.3-0.9.md` §Owed work, carried in,
+dated, which is where this project says owed work lives, and by deleting the file
+with the check proving nothing points at it.
+
+MEASURED BEFORE ANY OF IT WAS PROPOSED, with the repository's own tools, so the
+next session argues from numbers rather than impressions: 109 `.rs` files / 88 246
+lines, 22 705 of them test modules; the ratchet's rows for the largest files and
+largest functions and the highest CCN (a 6 058-line `lion.rs` sitting at its
+ceiling, four of the ten largest files in the tree being test modules,
+`tunables.rs` at CCN 107); the allow list read as the debt register's live edge
+(28 `clippy::too_many_lines`, 13 `clippy::too_many_arguments`, 3 `dead_code` in
+shared test scaffolding); the word layer's line counts, including the 21
+`(live: …)` markers that AGENTS.md holds to the same rule as a law and the plan
+asks to be verified one by one.
+
+THE SECTION THAT DECIDES THE REST — WHAT DIFFERS BETWEEN THE LEVELS, AND WHERE
+THAT DIFFERENCE IS CARRIED. Asked of the code, the answer is clean: **no
+non-test code in `ll_game` reads which level is loaded** — the only slug reading
+outside tests is `crates/ll_game/src/world.rs` taking it from the catalog. What
+differs is carried by the records themselves (a gated rest state, a `K_NEVER`
+park, an `A_ODLOT` with `seq=end`, the three ways a level writes its own end),
+by the named readers beside them in `crates/ll_game/src/world/level_records.rs`,
+by the per-level sections of `config/levels.ron` — where today exactly one level
+has a section, and the pin `tunables::the_shipped_files_are_the_codes_own_numbers`
+holds that the shipped sections are decisions and not drift — and by each level's
+own `scripts/recipes/<slug>.sh`, where its mechanics are argued for in the file
+that runs them. So the plan's first law for any reorganisation is a refusal: do
+not generalise what one level asked for, no `LevelKind`, no trait per chapter, no
+table of level behaviours, and no new abstraction before ENA.03 has arrived and
+asked for one — that acceptance is the next real reading of the seam, and a
+structural step is proved by every accepted level's goldens and routes standing
+byte-identical, not this level's alone.
+
+WHICH SKILLS, AND WHICH ARE NOT TOUCHED. Each phase names the skill it is done
+with; the ones the word rules out are named too — the wrappers that drive the
+other machines (`lin`, `win`, and their router cousin), the decision-record
+mechanism this repository retired and whose tokens the reference check refuses, the
+JS/TS/Python tooling that has no input in a Rust-and-shell tree, and the game-feel
+skills, which may lend vocabulary to a report on feel and outrank no law here. No
+subagents, and the work is to be carried through without pausing — except at the
+items that are the owner's: the window verification of this level's band, its
+prices against the one health, its five balloons, and the moored balloon over the
+level's own lava, all of which are written out rather than guessed at, because the
+`v0.3` tag is exactly that half. The plan says plainly that without it the
+milestone **stays open**; the branch the word asks for is the preservation line
+`milestone/v0.3`, cut once when v0.4's work starts, and work goes on `main`.
+
+VERIFIED. A word file and this record only: `./scripts/refs-check.sh` clean over
+142 files (the plan file is now one of the files it checks), and no code, data,
+bundle or anchor touched, so every other gate stands as the last commit left it.
+
 ## 2026-12-11 — a life spent in the level's lava comes back at its own crown, and its picture stands there with it
 
 The report, at the window: **"after death lion can respawn not in baloon, it
