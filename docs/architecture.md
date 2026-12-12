@@ -204,8 +204,12 @@ The seams that matter, as the code states them:
   `lion.rs` re-exports the model names, so the `lion::` path, every
   caller and every citation are unchanged by the splits (every field
   the machinery touches stays owned by `Lion` — the part is the ride
-  seen whole, which is what makes it clean; 2026-12-12, the model and
-  the machinery in two measured steps). The
+  seen whole, which is what makes it clean; 2026-12-12, in three
+  measured steps, every anchor byte-identical at each). A spent
+  life's deflation — the let-down's picture, its clock, and the sky
+  it pays back (`start_deflating`, `step_deflation`,
+  `the_sky_is_paid_back`) — is a named part beside it in
+  `lion/deflate.rs`, the same convention. The
    fight's tick answers per family in named parts too — `step_fight`
    is a nine-line answer, one `answer_the_*` part per family (his
    blow, the animals' rows, their blows, balloons, question boxes,

@@ -10,6 +10,29 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — a spent life's deflation becomes its part
+
+The fourth step, same day and same net: the deflation of a spent life
+— `start_deflating`, `deflating`, `skip_deflation`,
+`the_sky_is_paid_back`, `deflation_seconds`, and `step_deflation` at
+the clock — moves out of the interleaved `impl Lion` into
+`lion/deflate.rs`, its own named part. What stayed put is the law
+that answers the controls, not the let-down: `pay_a_blow`,
+`health_at_stake`, `respawn`, the owed view and the level's far face.
+Two disjoint ranges, moved verbatim; `step_deflation` widened to
+`pub(super)` because `Lion::step` still calls it; `deflate.rs` pulls
+its three names (`Lion`, `PHYS_DT`, `Ride`) through its parent, like
+every child part there. `lion.rs` fell 4111 → 3988.
+
+Proof unchanged because the text is unchanged: 725 passed on the
+iGPU with zero skip paths, the three goldens byte-identical, ZARIA
+accept complete, RAN.01's seven log routes identical; ratchet
+re-recorded in the same commit with the new file budgeted by review.
+What is left of the plan's structure line — the walk, the climb, the
+throw — is the lion's own gait, interleaved with the hit and the
+lives; the owed-work line now names exactly that, and nothing else.
+(commit `refactor[game][lion]`, the deflation split)
+
 ## 2026-12-12 — the ride's answers join its part
 
 The third step of the ride split, same day, same proof: the accessors —
