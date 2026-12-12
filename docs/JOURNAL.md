@@ -10,6 +10,87 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the after-RAN.01 analysis run: one clean split lands, the rest is refused or carried
+
+The plan `POST-RAN-PLAN.md` was run to its end in one autonomous sitting,
+no subagents, no other-machine skills. The tree was confirmed green as it
+stands first, then the phases in order.
+
+THE BASELINE AND ITS WINDOW. The headless gates pass as the plan measured:
+`cargo test --workspace` run with no display — 877 passed, 0 failed, the
+9 deliberate `#[ignore]`d probes standing aside — plus
+`cargo clippy --workspace --all-targets` clean, `./scripts/size.sh check`
+and `./scripts/refs-check.sh` clean. The windowed gates (`golden.sh check`,
+`accept.sh check`, and `opening_flow`'s real-time `--frames` tests) could
+NOT be re-run here: this box's desktop session holds the GPU (a 16 GB RTX
+5080 at 15 840 MiB used, 29 MiB free), so wgpu fails at `vkCreateDevice`
+("Parent device is lost") for every windowed and `--shot` run. Earlier in
+the sitting, while the device was still obtainable, the exact RAN.01
+opening scenario and the windowless rendering tests (`level_seam`,
+`animals_off`, `boot_sound`) ran green. This is the honest state the plan
+names: "a green headless run never means the picture was checked," and
+the picture stays the owner's window half.
+
+WHAT LANDED — one structural step, proven by construction. `lion.rs` was
+the largest file at its ratchet ceiling, so its first clean law-section
+split was taken: the balloon ride's *model* (the record `BalloonRide`,
+`BoredWait`, `load_balloon_ride`, the phase enum `Ride`, `Arena`,
+`RideSteer`, and the ride's measured constants) moved to
+`lion/ride.rs`. It is a legitimate split because the model holds no
+mutable state — `Lion` is the one owner — and it follows the file-and-
+directory convention already in `menu/` and `world/`; `lion.rs` re-exports
+every name, so no `lion::` path, caller or citation moved. The move is
+byte-for-byte (`sed`-copied), and the only source edits are two
+`pub(super)` widenings on methods the parent still calls and the
+re-export block — no value, arithmetic or control flow touched, which is
+why the goldens cannot have changed; the full headless suite, including
+the rendering integration tests, passed over it. Ratchet re-recorded in
+the same commit: the largest file fell 6058 → 5626. `docs/architecture.md`
+§Inside ll_game names the part in the same commit. (commit
+`refactor[game][lion]`)
+
+WHAT WAS REFUSED, and why, is written rather than done. No
+level-behaviour plugin/registry, no `LevelKind`/trait-per-chapter, no
+generic checkpoint/boss/hazard abstraction, no scene-graph or config-
+schema change — the reading confirms the plan's §Level mechanics: no
+non-test code in `ll_game` branches on the loaded level; per-level
+difference is carried in the records, one `config/levels.ron` section, the
+recipes and the docs. `tunables::apply`'s CCN 107 is a deliberate
+one-match property table with its reason in-file and a coverage test, so
+it already "reads as a table" and the ratchet carries it; `keymap`'s 59
+likewise. The three `#![allow(dead_code)]` in `tests/common` are correct-
+by-design (every shared helper is reachable), and the 28
+`too_many_lines`/13 `too_many_arguments` allows sit behind named law
+functions, not dead code. The ride *machinery* and the deflation /
+walk-climb-throw parts of `lion.rs` stay open — one interleaved `impl
+Lion` block needing `pub(super)` surgery across many sites, best taken one
+law-section at a time with a windowed net. All of it is recorded, dated,
+in `docs/roadmap/v0.3-0.9.md` §Owed work, carried in on 2026-12-12.
+
+THE DOCUMENTATION AUDIT FOUND THE LAWS IN ONE HOME. `refs-check.sh`
+resolves every citation across the tree, and the 21 `(live: …)` roadmap
+markers describe behaviour pinned by the passing anchors — none points at
+a removed mechanism. The only stale reading is a dated RAN.01 census/pass
+paragraph that still narrates the separate balloon shell and
+`--tune ride_shell_energy=40` as it stood on 2026-12-08; that second
+health was retired 2026-12-11 (its correction is at `config/levels.ron`
+and the dated entry of that day), and the pass text is a dated record, not
+a live law, so it is noted as dated history beside the correction rather
+than rewritten. No new doc file was started and no `docs/` subdirectory
+created — the topic set is settled, as the plan required.
+
+THE MILESTONE STAYS OPEN. v0.3's scope (ZARIA.02 + RAN.01 accepted) is
+met and green-tested headless, but a tag means window-verified
+(CONTRIBUTING.md §Version tags) and the owner's window word over the
+listed feel items was not given this sitting — and could not be gathered
+here, since the box cannot open a window. So `v0.3` is NOT tagged; the
+milestone stays open and says so plainly. `milestone/v0.3` is cut when
+v0.4's work begins, which it did not this sitting; the owner's halves
+(band feel, the one-health prices, whether a player meets the five
+balloons, the mooring-over-lava question, the window title) remain open
+with the owner. `POST-RAN-PLAN.md` is deleted in a final `docs[repo]`
+commit; `refs-check.sh` proves nothing still points at it.
+
 ## 2026-12-12 — the analysis after RAN.01 is written as a plan meant to be deleted
 
 The word, at the state that closed this level's volcano band: **"prepare plan for
