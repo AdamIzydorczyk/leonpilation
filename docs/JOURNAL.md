@@ -10,6 +10,36 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the ENA plan, confronted with the accepted levels
+
+The user's ask: "confront informations after analysis with mehanics in
+zaria 1 zaria 2 and ran to not get wrong conclusions". Read against
+`gameplay-mechanics.md`, the work order corrected four places where
+it had implied machinery the engine already owns: the footage's
+respawns at the rocky spire are the CROWN checkpoint law (ENA places
+two crowns — that IS the mechanism, no new one); `K_GEN1` on the
+seahorse is the meet ring, not a carried-flag — the carry rides on
+the meet, and the pickaxe's one-rock law is the authored precedent;
+killability needs no new law — animals carry `energy`/`damage`
+numbers and a `K_NEVER` death is a hold, so multi-hit and
+record-unkillable both exist, and the owner's exceptions get cited
+the way ZARIA.02's vulture hold is; and the end is the
+states-then-regions-then-edge order's FIRST clause — ENA's lion
+states his own `A_FINISH_LEVEL`→`A_CHANGE_LEVEL`, so the edge stays
+shut to it. It also named one law NOT to reach for: the water's cost
+is `DRECT`-anchored dive damage, ENA authors no `DRECT`, and a swim
+family that pulled that law into the medium would pay TEN per plunge
+in a level that is all plunge. What genuinely stays new is five
+things, now listed with their nearest existing relatives. A second
+owner-read of a different recording (`OvbbJTmp79I`, 13:18–26:20)
+landed the same hour and is folded in: the harpoon does fell fauna
+after several shots (their authored energy answers, not a new rule),
+the blue bar is the `energia` meter's pre-death role (no air gauge),
+and the tight passages are an authored shape the Tunables must keep
+fair — its own accept-route leg. The work order stands corrected in
+place with its dated paragraphs, the census grammar. (commit
+`docs[repo]`, the ENA plan confronted)
+
 ## 2026-12-12 — v0.4 opens on its owner's words: the ENA work order
 
 The user asked for the ENA implementation plan and gave the stage
