@@ -169,3 +169,56 @@ fn batches_multiple_textures_without_artifacts() {
     assert_eq!(at(&rgba, 8, 8), [0, 0, 255, 255], "blue on top (draw order kept)");
     assert_eq!(at(&rgba, 50, 1), [255, 0, 0, 255], "second red batch intact");
 }
+
+/// A whole-world picture is the SAME picture in tiles (the law:
+/// docs/rendering-and-camera.md §A whole-world picture is ONE image,
+/// whatever the card). The `--shot` path draws any level wider than a
+/// device's 2D-texture ceiling as tiles inside it and stitches the
+/// pieces; this pins the identity that makes that sound — the stitch
+/// and the one pass compared byte for byte. The 40×20 "ceiling" is
+/// far under any real card's, so this exercises the seams: sprites
+/// crossing a column boundary, a row boundary, both, and one wholly
+/// inside a later tile.
+#[test]
+fn a_tiled_picture_is_the_same_picture() {
+    let Ok(renderer_result) = pollster::block_on(Renderer::new()) else {
+        eprintln!("skip: no GPU adapter");
+        return;
+    };
+    let mut renderer = renderer_result;
+    let checker_tex = renderer.upload_rgba("checker", 4, 4, &checker());
+    let solid_tex = renderer.upload_rgba("solid", 2, 2, &solid([0, 255, 0, 255]));
+    let full = [0u32, 0, 4, 4];
+    let sprites = [
+        Sprite { tex: solid_tex, src: [0, 0, 2, 2], dst: [0.0, 0.0, 64.0, 32.0], mode: SpriteMode::Normal },
+        Sprite { tex: checker_tex, src: full, dst: [38.0, 5.0, 8.0, 8.0], mode: SpriteMode::Normal }, // column seam at 40
+        Sprite { tex: checker_tex, src: full, dst: [12.0, 18.0, 8.0, 8.0], mode: SpriteMode::Normal }, // row seam at 20
+        Sprite { tex: checker_tex, src: full, dst: [37.0, 17.0, 6.0, 6.0], mode: SpriteMode::Normal }, // both seams
+        Sprite { tex: checker_tex, src: full, dst: [50.0, 24.0, 8.0, 8.0], mode: SpriteMode::Normal }, // wholly in a later tile
+    ];
+
+    // The one pass, whole.
+    let whole = renderer.create_render_target("whole", CANVAS_WIDTH, CANVAS_HEIGHT);
+    renderer.draw(&whole, &Camera::new(0.0, 0.0, CANVAS_WIDTH as f32, CANVAS_HEIGHT as f32), &sprites);
+    let single = renderer.read_rgba(&whole).unwrap();
+
+    // The same sprites, as tiles, stitched — the exact loop `--shot` runs.
+    let (ceiling_w, ceiling_h) = (40u32, 20u32);
+    let mut stitched = vec![0u8; (CANVAS_WIDTH * CANVAS_HEIGHT * 4) as usize];
+    for tile_top in (0..CANVAS_HEIGHT).step_by(ceiling_h as usize) {
+        for tile_left in (0..CANVAS_WIDTH).step_by(ceiling_w as usize) {
+            let wide = (CANVAS_WIDTH - tile_left).min(ceiling_w);
+            let high = (CANVAS_HEIGHT - tile_top).min(ceiling_h);
+            let target = renderer.create_render_target("tile", wide, high);
+            let camera = Camera::new(tile_left as f32, tile_top as f32, wide as f32, high as f32);
+            renderer.draw(&target, &camera, &sprites);
+            let tile = renderer.read_rgba(&target).unwrap();
+            for line in 0..high {
+                let from = line as usize * wide as usize * 4;
+                let into = ((tile_top + line) as usize * CANVAS_WIDTH as usize + tile_left as usize) * 4;
+                stitched[into..into + wide as usize * 4].copy_from_slice(&tile[from..from + wide as usize * 4]);
+            }
+        }
+    }
+    assert_eq!(stitched, single, "the stitch IS the one pass: seams, overlaps and blend order byte for byte");
+}

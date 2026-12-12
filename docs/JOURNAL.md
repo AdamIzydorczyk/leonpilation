@@ -10,6 +10,44 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the whole-world picture meets any card: `--shot` tiles
+
+The user asked whether the 16 384 px that refused RAN.01's rest shot was
+software or hardware. Hardware: `maxImageDimension2D` is a device
+capability the silicon defines — 16 384 on AMD parts from GCN through
+RDNA (verified on this box: 16 384 on the Radeon 610M, 32 768 on the
+RTX 5080), which the driver only reports. No knob raises it; only
+never asking for one giant texture dodges it. Asked "how much problem
+is add tiling to engine", answered with the measured shape — the
+`--shot` path is a handful of lines and the draw path computes every
+vertex as `dst − camera.left` — and told: do it.
+
+`--shot` now asks the renderer for the device's own ceiling
+(`ll_render::Renderer::max_texture_side`) and, for a world wider or
+taller than it, draws the picture as tiles with the camera moved to
+each and stitches the pieces on the CPU. A world under the ceiling is
+one tile — the exact single pass as ever, so the ZARIA anchors are
+untouched by construction. The identity of the two paths is pinned,
+not argued: `ll_render/tests/offscreen.rs::a_tiled_picture_is_the_-
+same_picture` compares a multi-tile stitch against the one-pass buffer
+byte for byte at a deliberately tiny 40×20 ceiling with sprites across
+the column seam, the row seam, both, and one wholly inside a later
+tile. It passes.
+
+What it bought is the sentence the tag entry had to except: RAN.01's
+two whole-world rest anchors — pinned from a 32 768 px card — now draw
+on the Radeon through a two-tile pass and hash identical (ran-01-rest
+and ran-01-animals-off `ok`); `accept.sh check ran-01` ran complete
+on that card for the first time, nine anchors of nine, and the goldens
+and the ZARIA recipes stayed byte-identical with the suite at 726
+passed, zero failed, zero skip paths taken. The law is at
+docs/rendering-and-camera.md §A whole-world picture is ONE image,
+whatever the card; the harness section points there. The ratchet was
+re-recorded in the same commit: the shot function carries its own
+tile loop (154 NLOC / CCN 32), and moving twenty lines out to dodge
+the number would hide the loop where nobody reads it — the identity
+law is what the test pins. (commit `feat[game]`, shot tiling)
+
 ## 2026-12-12 — a spent life's deflation becomes its part
 
 The fourth step, same day and same net: the deflation of a spent life

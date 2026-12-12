@@ -659,6 +659,15 @@ impl Renderer {
         );
     }
 
+    /// The longest side this device will make a 2D texture. A whole-world
+    /// picture wider than this is drawn as tiles and stitched (the
+    /// `--shot` path in `ll_game::harness`); the number is the device's
+    /// own — the renderer asks each adapter for its best limits — not a
+    /// choice of this crate's.
+    pub fn max_texture_side(&self) -> u32 {
+        self.device.limits().max_texture_dimension_2d
+    }
+
     pub fn create_render_target(&self, label: &str, width: u32, height: u32) -> RenderTarget {
         let texture = self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some(label),

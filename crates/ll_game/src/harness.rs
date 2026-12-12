@@ -248,12 +248,35 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
         sprites.push(sprite);
     }
 
+    // A whole-world picture is ONE image, but no device promises a 2D
+    // texture as wide as a 28 880 px level: the picture is drawn as
+    // tiles inside the device's texture ceiling and stitched on the
+    // CPU. The camera moves to each tile and every sprite, coordinate
+    // and blend order is untouched — and a world that fits under the
+    // ceiling is exactly one tile, the same single pass as ever. The
+    // identity of tiled and untiled is pinned by the ll_render test
+    // `a_tiled_picture_is_the_same_picture` (2026-12-12; the law and
+    // why tiling cannot move a pixel: docs/rendering-and-camera.md
+    // §A whole-world picture is ONE image, whatever the card).
     let (shot_width, shot_height) = (world_width as u32, world_height as u32);
-    let target = renderer.create_render_target("shot", shot_width, shot_height);
-    let camera = Camera::new(0.0, 0.0, world_width, world_height);
-    renderer.draw(&target, &camera, &sprites);
-    let rgba = renderer.read_rgba(&target)?;
-    image::save_buffer(path, &rgba, shot_width, shot_height, image::ColorType::Rgba8)?;
+    let ceiling = renderer.max_texture_side().max(1);
+    let mut picture = vec![0u8; (shot_width as usize) * (shot_height as usize) * 4];
+    for tile_top in (0..shot_height).step_by(ceiling as usize) {
+        for tile_left in (0..shot_width).step_by(ceiling as usize) {
+            let wide = (shot_width - tile_left).min(ceiling);
+            let high = (shot_height - tile_top).min(ceiling);
+            let target = renderer.create_render_target("shot", wide, high);
+            let camera = Camera::new(tile_left as f32, tile_top as f32, wide as f32, high as f32);
+            renderer.draw(&target, &camera, &sprites);
+            let tile = renderer.read_rgba(&target)?;
+            for line in 0..high {
+                let from = line as usize * wide as usize * 4;
+                let into = ((tile_top + line) as usize * shot_width as usize + tile_left as usize) * 4;
+                picture[into..into + wide as usize * 4].copy_from_slice(&tile[from..from + wide as usize * 4]);
+            }
+        }
+    }
+    image::save_buffer(path, &picture, shot_width, shot_height, image::ColorType::Rgba8)?;
     log::info!("wrote {}/{}", path.display(), shot_width);
     Ok(())
 }

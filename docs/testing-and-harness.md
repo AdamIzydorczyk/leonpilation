@@ -410,7 +410,10 @@ being carried does not walk.
 
 `--shot` renders one full-world still (all layers, every placed object at
 its rest frame, lion at spawn) and exits — no window at all, so it runs
-anywhere. The `wrote` line names the file and the width it framed:
+anywhere; a world wider than the card's 2D-texture ceiling draws as
+tiles and stitches to one image, pixels unmoved (docs/rendering-and-camera.md
+§A whole-world picture is ONE image, whatever the card). The `wrote`
+line names the file and the width it framed:
 
 ```sh
 RUST_LOG=info cargo run -p ll_game -q -- --shot /tmp/opencode/level.png

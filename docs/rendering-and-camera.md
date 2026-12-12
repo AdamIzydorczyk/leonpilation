@@ -76,6 +76,23 @@ cargo run -p ll_game -q -- --window 1000,1000 --spawn "1150,660" \
 #     `the_lens_stands_in_the_letterboxed_picture_not_the_surface`).
 ```
 
+### A whole-world picture is ONE image, whatever the card
+
+`--shot` draws the level as one texture, one pass, one PNG. A device's 2D-texture
+ceiling — Vulkan's `maxImageDimension2D`: 16 384 px on an AMD card, 32 768 on an
+NVIDIA one; hardware numbers the driver only reports — is therefore no reason a
+28 880 px RAN.01 rest shot must wait for one vendor: `ll_game::harness` asks the
+renderer for the device's own number (`Renderer::max_texture_side`) and draws the
+picture as tiles within it, moving the camera to each tile and stitching the pieces
+on the CPU. The pixels cannot move: the draw path computes every vertex as
+`dst − camera.left` and sends every sprite to every pass, so a world under the
+ceiling is exactly one tile — the same single pass, byte for byte, as ever — and
+where it is not, the tile's arithmetic differs from the whole pass only by an
+exact-integer shift, the source pixels and blend order are untouched, and the GPU
+clips each pass at its own viewport. The identity is pinned, not argued:
+`ll_render/tests/offscreen.rs::a_tiled_picture_is_the_same_picture` compares a
+multi-tile stitch against the one-pass buffer byte for byte (2026-12-12).
+
 ### The interface scales with the picture, at half its authored share
 
 The belt is authored for the original's whole 320×200 screen; at the playing zooms that
