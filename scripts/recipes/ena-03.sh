@@ -99,6 +99,29 @@
 #    row follows, and the run says `the level's end has played`
 #    (`lion::tests::the_ride_at_the_corridors_far_face_walks_the_levels_-
 #    own_end`, the C6 law of 2026-12-12).
+#  * what the corridor east of the wall carries — the (E) reading,
+#    2026-12-12: the second `ZONE`, (5 170,0)-(5 300,1 000), stands ON
+#    the level's own `walls` record at x=5 170 — same corner, same
+#    0…1 000 extent, carried 130 px east: the record names the wall and
+#    the passage through it. CITED, NOT DROPPED: this plan's C4 note left
+#    that rect to (E); asked of the records it relates to nothing placed
+#    — no animal, no tool, no water word — and this engine reads a region
+#    only through the thing the level authored beside it
+#    (`level_build::level_water`'s `DRECT`, `entities::level_chisel`'s
+#    mark, `lion::ride::load_mount_ride`'s zone within
+#    `MOUNT_ARRIVAL_REACH_PX` — and 5 170 is 126 px east of the mark
+#    zone's own edge, past the 120 that reach is), so nothing is built on
+#    it and `ena-03-ride` crosses the band with nothing answering. What
+#    the corridor does carry is one `SURPRISE`, at (6 515,160): the
+#    ride's own vertical is what reaches it — the C6 law, the swim gait
+#    under the drive, the same key that answers on foot — and
+#    `ena-03-corridor` takes it. And the plan's "the sawfish fill the
+#    corridor … the escape IS the ride (During the ride)" is the
+#    recordings' word, not this level's record: the level places NO animal
+#    east of x=5 170, and its two `PILAGEN` generators stand at
+#    (1 860,40), in the west band the threading route swims; the ride
+#    runs 2 400 px with nothing meeting it, which `ena-03-ride` says by
+#    what its anchor does not print.
 #  * what the plan claimed twice and the bundle answers once: the (D)
 #    paragraph and the census carry "ENA places two crowns" — the cooked
 #    records place exactly ONE `KORONA`, at (1500,350). CITED, NOT
@@ -240,6 +263,30 @@ log_routes=(
     # lane: fields priced, fauna felled, zigzags' crowns shot out, boxes
     # opened, the wall's own crumble behind it, and one quarter-second key
     # between the ride running and nothing answering.
+    'ena-03-corridor|--mute --assets $COOKED_BUNDLE --steps 24000 --script w1.5,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w2.0,d0.25,w1.0,u3.2,w4.0,w25.0'
+    # THE CORRIDOR'S OWN CONTENTS, TAKEN FROM THE RIDE — the (E) route.
+    # The same ride script and the same one key at the mark, then a
+    # climb instead of a straight run: `u3.2` is 3.2 s of the UP key at
+    # the swim gait's own rate (~95 px/s), which lifts the rider from the
+    # horse's line at 469 to ~170, and `w4.0` holds that line east into
+    # the one `SURPRISE` the corridor authored, at (6 515,160). That
+    # meet is what this route exists to keep: the corridor east of the
+    # wall is not empty scenery, and the only thing in this level that
+    # reaches its box is the ride's vertical — the C6 law, the level's
+    # own swim gait under the drive, the same key that answers on foot.
+    # The box's 840-step window then runs WHOLE on the ride, and the
+    # anchor says out loud what that costs and what it does not: the draw
+    # at `--seed 0` is inverted controls again, the ride keeps running
+    # east because the drive is the mount's `A_RUN` rows and not the
+    # keys, the window ends with `the lion is no longer under inverted
+    # controls`, and the far face takes the rider at (7 468,174) — a
+    # height that is not the horse's line, because the face asks the ride
+    # and no particular line (`lion::tests::the_ride_at_the_corridors_far_
+    # face_walks_the_levels_own_end`). The negative half of that same key
+    # was measured at the mark: the same `u` leg placed BEFORE the meet
+    # lifts the body to y≈183 and the mount never answers — 68 px of band
+    # and the up key leaves it in a fraction of a second, which is this
+    # level's tightest place said the other way.
 )
 shot_routes=(
     # The opening picture itself: the whole 7 500 px corridor at rest —
@@ -258,4 +305,4 @@ shot_routes=(
     # not.
     'ena-03-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself; the harpoon is walked and aimed, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is broken by bolts only and its faces walk its states; the reins carry to the seahorse and only a body at the horse's height starts the ride; the ride runs itself east and the level ends at its lion's own rows at the corridor's far face. NOT yet window-verified for feel: the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 520 px/s bolt and its 1.5 s guard against a moving pike; the ride at 220 px/s through the sawfish lane — whether the hazard lane reads as passable by choice rather than by luck; the mount meet at one quarter-second of the down key — 68 px of band against a body's height is this level's tightness at its tightest, and whether a player finds it or fights it is exactly the window question; and the ending itself — the finish rows at their stated 5 seconds of art with no film in a scripted run, which the window can show and no anchor can: whether his own last rows read as an ending (the C6 law is settled at the records; its feel is human)"
+feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself; the harpoon is walked and aimed, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is broken by bolts only and its faces walk its states; the reins carry to the seahorse and only a body at the horse's height starts the ride; the ride runs itself east and the level ends at its lion's own rows at the corridor's far face. NOT yet window-verified for feel: the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 520 px/s bolt and its 1.5 s guard against a moving pike; the ride at 220 px/s along a corridor its own records leave empty of animals — the two sawfish generators stand at (1 860,40) in the west band, so the plan's sawfish corridor is the recordings' word and the swarm is really where the threading route swims — whether the run reads as a release after the threading rather than as an empty stage, and whether the climb off the ride's own line to the corridor's single box at (6 515,160) reads as a line a player finds or as an arbitrary height to hold; the mount meet at one quarter-second of the down key — 68 px of band against a body's height is this level's tightness at its tightest, and whether a player finds it or fights it is exactly the window question; and the ending itself — the finish rows at their stated 5 seconds of art with no film in a scripted run, which the window can show and no anchor can: whether his own last rows read as an ending (the C6 law is settled at the records; its feel is human)"

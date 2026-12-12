@@ -10,6 +10,42 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the far face read: the wall's own band, and a box
+
+The v0.4 order's (E), the step the C4 note had left open: what the
+second `ZONE` means. Asked of the records, it is the wall's own band —
+the `walls` record's corner (x=5 170, y=0) and that record's whole
+`len` of 1 000, carried 130 px east. It relates to nothing placed: no
+animal, no tool, no water word. Every region this engine reads, it
+reads through the thing the level authored beside it — `level_build::
+level_water` and the `DRECT` against the water's own art,
+`entities::level_chisel` against the chisel, `lion::ride::
+load_mount_ride` against a mount within `MOUNT_ARRIVAL_REACH_PX`, and
+x=5 170 stands 126 px east of the mark zone's edge against that 120 —
+so nothing was built on this rect and nothing invented for it. The
+reading is recorded as a crossing that answers nothing: `ena-03-ride`
+rides through that band to the face.
+
+Reading the corridor rather than its mouth corrected a second claim of
+the plan, cited not dropped: "the sawfish fill the corridor… the escape
+IS the ride (During the ride)" is the recordings' word. The level
+places no animal east of x=5 170; its two `PILAGEN` generators stand at
+(1 860,40), in the west band the threading route swims. The ride
+crosses 2 400 px with nothing meeting it. What the corridor DOES author
+is one `SURPRISE` at (6 515,160), and only the ride's vertical reaches
+it — the C6 law, the swim gait under the drive. So (E)'s work is a
+seventh route, `ena-03-corridor`: the ride script and `u3.2`, 3.2 s of
+the up key at the gait's own ~95 px/s, the box opening at its authored
+draw, its 840-step window of inverted controls running whole while the
+drive keeps going east on the mount's `A_RUN` rows and not the keys,
+and the far face taking the rider at (7 468,174) — the face asks the
+ride, not a line, and the C6 pin holds at a height that is not the
+horse's. The same key measured the other way at the mark: a `u` leg
+before the meet lifts the body to y≈183 and the mount never answers.
+No engine line changed at (E). ENA2 stands where the plan left it —
+not listed, its census its own version's, and `level_seam.rs` its only
+place in this tree.
+
 ## 2026-12-12 — ENA.03 accepted: six routes, two shots, one key
 
 The v0.4 order's (D). `scripts/recipes/ena-03.sh` joined the recipes and
