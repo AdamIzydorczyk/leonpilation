@@ -10,6 +10,35 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the ENA order gains its execution rules and its ground map
+
+The user set how v0.4's work is to be carried: autonomously — with
+the go, the order runs end to end, stopping only for what the docs
+already reserve to the human (acceptance, the window's feel, new
+authored config values, shared-machine writes); NO subagents — every
+step done directly; and hosts only through their wrappers with the
+host skill read first — `debian-server` before `lin`,
+`windows-handheld` before `win`, `openwrt-router` before `wrt`;
+the `$LL_CD`/`$LL_FILMS` naming law untouched. They also asked their
+preferred project skills be assigned per step, and the order now
+carries that assignment as theirs (amendable by their word):
+`rust-skills` under every code step; `input-systems`+`platformer`
++`physics-tuning` at the swim family; `physics-tuning` at the
+harpoon and the ride's drive; `camera-systems` at the ride's camera;
+`game-ai` at the cast and the chase; `docs-for-ai` at the docs step
+and `performance-optimization` if any net measures a hitch. And at
+their ask the order now maps, per step, the code and docs it must
+read first — every path and symbol checked to exist the day written:
+`pipeline.rs`/`FORMAT_VERSION` for the extent; the `lion/` parts
+pattern, `world/level_records.rs`, `keymap`/`inputs`/`tunables` for
+the swim family; `present::belt_part`, `thrown.rs`, `gadgets.rs` for
+the harpoon and wall; `items.rs` (its own `grabobj_lejce` warn) and
+the pickaxe law for the reins; `lion/ride.rs` end to end for the
+ride; `creatures.rs`/`combat.rs` with the volcano-chains and
+painted-scenery laws for the cast; `answer_the_levels_endings`,
+`states_its_own_end` and the order law for the end;
+`level_seam.rs`, `levels.rs`, `flow.rs`, `films.rs` for acceptance.
+
 ## 2026-12-12 — the ENA ride takes the balloon's machinery, and the gap is named
 
 Asked what the stage-2 chase could run on, the user pointed at their
