@@ -544,6 +544,31 @@ pub(crate) fn is_deathless(object: &PlacedObject) -> bool {
     object.kind.eq_ignore_ascii_case("PILARYB")
 }
 
+/// THE BLOCKS THE LEVEL STANDS ITS PASSAGES WITH — ENA.03's `RBLOK`,
+/// placed in four diagonal chains across its corridor (x=1 600…1 980,
+/// 2 600…2 980, 3 600…3 980, 4 500…4 880), the shape the plan's second
+/// reading called "narrow passages, moving hazards, and tight gaps
+/// frequently catch the hitbox". A block's body does NOT give way: it
+/// holds the lion and still strikes him, exactly as RAN.01's volcano
+/// bodies do (measured at this sitting: its picture is 54×31 and its
+/// (measured at this sitting: its picture is 54×31 and its steps stand
+/// 100 px apart down the chain, so the slot between two is 69 px against
+/// the 56 of body height `lion::BODY_TOP` — a lane the body fits with 13
+/// px to spare, and the chains hold everywhere else).
+/// CITED, NOT DROPPED: the record makes this animal a swimmer, not a
+/// stone — `[A_RUN] physics cap=(25,0) accel=(0,0)`, `A_ATAK` with
+/// `AC_ENEMY` lines, and NO `SOLID` word anywhere — and the engine read
+/// it as the giving-way kind until the owner sat at the window and said
+/// "walls doesnt works", then chose "solid AND they hurt" (2026-12-12).
+/// That is the playability invariant named at the record it overrides,
+/// and it is the family grammar `is_deathless` and `is_mount` already
+/// use: a name stated where the record is silent. Nothing else places
+/// `RBLOK` (measured over every staged bundle: 44 of them, all here),
+/// so no other level's animals change.
+pub(crate) fn is_a_standing_block(object: &PlacedObject) -> bool {
+    object.kind.eq_ignore_ascii_case("RBLOK")
+}
+
 /// Which of an object's baked states is its locomotion state.
 pub(crate) fn run_anim_index(object: &PlacedObject) -> usize {
     object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0)

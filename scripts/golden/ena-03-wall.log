@@ -19,5 +19,5 @@ the tool-key pose sends a bolt from (1582,308)
 the bolt from (1800,280) meets the skala at its face and its state walks
 skala's faces follow its state A_RUN → A_DESTROY: 2 taken back, 2 stood (x=1815 y=83..524, x=2013 y=83..524)
 skala's faces follow its state A_DESTROY → A_IDLE: 2 taken back, 2 stood (x=1716 y=519..702, x=2040 y=519..702)
-the tool-key pose sends a bolt from (1592,308)
-the tool-key pose sends a bolt from (1592,308)
+the tool-key pose sends a bolt from (1588,308)
+the tool-key pose sends a bolt from (1588,308)

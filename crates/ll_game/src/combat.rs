@@ -1940,12 +1940,20 @@ pub(crate) fn push_lion_off_bodies(
         // `None` for a state that writes no word. No word is no longer
         // no body — an animal that stands on the level's ground is one
         // whatever its record wrote, of the giving-way kind
-        // (`Creature::is_body`, where the why is written).
-        let authored = objects
-            .get(creature.src_index)
+        // (`Creature::is_body`, where the why is written) — except the
+        // one family the level stands its passages with, whose blocks
+        // hold the body and still strike him. That exception is the
+        // owner's word of 2026-12-12 named at the record it overrides
+        // (`creatures::is_a_standing_block`, ENA.03's `RBLOK` chains);
+        // the volcano law at RAN.01 is its relative, a body that holds
+        // and prices at once.
+        let placed = objects.get(creature.src_index);
+        let authored = placed
             .and_then(|object| object.anims.get(creature.active_anim()))
             .and_then(|anim| solid_word(anim.solid.as_deref()));
-        let Some(is_solid) = authored.or_else(|| creature.is_body().then_some(false)) else {
+        let Some(is_solid) =
+            authored.or_else(|| creature.is_body().then(|| placed.is_some_and(crate::creatures::is_a_standing_block)))
+        else {
             continue;
         };
         let body = creature.body_box();

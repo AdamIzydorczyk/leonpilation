@@ -68,19 +68,36 @@
 #  * the interactive wall: the `SKALA` at (1896,704) is the one authored
 #    rock, and only the bolt asks it (the pickaxe's one-rock law is the
 #    relative, and `gadgets::tests::the_wall_answers_the_bolt_and_never_
-#    the_lions_body` holds it); a met bolt walks its states and its faces
+#    lions_body` holds it); a met bolt walks its states and its faces
 #    follow state by state — `A_RUN → A_DESTROY → A_IDLE`, "2 taken back,
 #    2 stood" at the pictures' own boxes — and the `RBLOK` zigzags are
-#    blocks the bolts take down outright. `ena-03-wall` is that chain at
-#    the level's own crown.
+#    blocks the bolts take down outright. THE WALL IS TWO PICTURES: the
+#    głaz `GLAZ` at (1 880,703) stands its own faces at the rock's foot,
+#    x=1 734..1 958 down to the sand, because its record writes the same
+#    `SOLID2` word and the word, not the kind, is the law
+#    (gadgets::tests::the_solid_word_stands_faces_whatever_the_picture_is;
+#    the owner's "walls doesnt works", 2026-12-12). `ena-03-wall` is that
+#    chain at the level's own crown.
 #  * the passages are tight and STAY so: four zigzag walls of `RBLOK`
 #    steps (x=1 600…1 980, 2 600…2 980, 3 600…3 980, 4 500…4 880) stand
 #    full-height profiles across the corridor, and the lane between their
 #    tops and the world's edge is the level's authored shape (the owner's
 #    second reading, 2026-12-12: "narrow passages, moving hazards, and
-#    tight gaps frequently catch the hitbox"). `ena-03-gaps` threads all
-#    four at the top lane, taking their crown blocks down with the bolts
-#    it flies while walking, and its last metres are the tightness itself:
+#    tight gaps frequently catch the hitbox"). THE BLOCKS HOLD, by the
+#    same owner's word at the window four days later ("Solid AND they
+#    hurt"): their records write no `SOLID` word and their state shape is
+#    a swimmer's, and the family is named anyway
+#    (`creatures::is_a_standing_block`, gameplay-mechanics.md §Walls and
+#    SOLID) — measured at this recipe's own ground: pressed east at the
+#    first chain's second step the body is held at x=1 568 and does not
+#    move while the key is held, where the same run before the law came
+#    to rest 4.7 px further into that wall; and the level's own lane
+#    between two steps (y=350) runs clean past the chain to x=1 775,
+#    UNCHANGED either way — the law closes the walls and leaves the lanes
+#    exactly where the level put them. `ena-03-gaps`
+#    threads all four at the top lane, taking their crown blocks down
+#    with the bolts it flies while walking, and its last metres are the
+#    tightness itself:
 #    the mark's foot band is [444,512] and that route holds foot 439 —
 #    five px too high — so the mount never answers and the level's own
 #    wall record at x=5 170 holds the body not aboard at centre 5 138

@@ -10,6 +10,88 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — "Solid AND they hurt": the blocks a level stands its passages with
+
+The second half of the same window report. Asked what the four zigzag
+walls of ENA.03 are — the chains at x=1 600…1 980, 2 600…2 980,
+3 600…3 980, 4 500…4 880, five steps and a foot stone each — the owner's
+answer was "Solid AND they hurt". The record says otherwise, and the
+sentence is cited because the change is made against it: every `RBLOK`
+placement is authored as a SWIMMER (`[A_RUN] physics cap=(25,0)
+accel=(0,0)`, an `A_ATAK` state with `AC_ENEMY` lines) and writes no
+`SOLID`-family word in any state, which under the body law of
+docs/gameplay-mechanics.md §Walls and SOLID is a body that GIVES WAY — a
+fifth of the penetration, nothing at all for a touch. So the level's
+four zigzag walls were drawn, and the lion's body was allowed to stand
+inside them.
+
+DECIDED: the family is named where the record is silent —
+`creatures::is_a_standing_block`, the grammar `is_deathless` and
+`is_mount` already use — and such a body answers the WHOLE overlap and
+takes the speed that was pressing into it. That is the hard half of
+`mechanics::body_push`, which RAN.01's volcanoes already get from their
+own authored word: the engine already had both answers, and the family
+name only chooses the one the owner asked for. The animal half is
+untouched — the block keeps walking its `A_RUN` rows, turns on its
+`AC_ENEMY` trigger into its own `A_ATAK`, and his bolts still take it
+down — and the parameter that chooses between the two body answers was
+renamed on the way (`body_push(is_solid, overlap)`: it read `gives_way`
+for two years and said the opposite of what the code does, and a reader
+believed it).
+
+WHAT THE RECORDS DO NOT SAY, STATED RATHER THAN FILLED IN: the second
+half of his sentence has no number in this bundle. What a bite costs is
+the placement's `damage=`, and ENA.03 authors one for every hazard it put
+in the water — `KOLC`, `REKIN`, `RYBKA`, `KRAB`, `RPILA`, `PIRANIA`,
+`RMLOT`, `ROZGW`, all at 30 — and none for any of its 44 blocks. So today
+the
+block holds him, takes his speed, and costs him nothing. That is a
+visible unfairness against the urchin a metre away, and it is an authored
+value, so it is his: the ask went to the owner the same day, with the
+level's own 30 named as the number the level itself would suggest. The
+engine will not invent it, and the absence is pinned
+(`combat::tests::holding_like_a_wall_does_not_make_the_block_a_wall`) so
+it cannot be read as a decision.
+
+WHY THIS IS NOT AN ARBITRARY BEND: the level's own geometry corroborates
+it. Its picture is 54×31 and its steps stand 100 px apart down the
+chain, so the slot between two is 69 px against the 56 of body height
+`lion::BODY_TOP` — the "narrow
+passages, moving hazards, and tight gaps frequently catch the hitbox" of
+the plan's second reading, which is a shape only if the blocks hold. And
+all 44 `RBLOK` placements in every staged bundle are in this one level,
+so no other accepted level's animals change at all.
+
+MEASURED, and the numbers are small enough to be worth writing exactly.
+Held east into the first chain's second step (`--spawn 1500,225 --script
+w8.0`): with this law the body is held at x=1 568 and does not move from
+it for as long as the key is held. The same run before the law came to
+rest 4.7 px FURTHER INTO that wall (x=1 572.7) and stood there, held by
+the fifth-of-the-overlap balance — a body allowed to stand in the wall it
+was pressing against, its drive into it not taken. (The speed half is the
+pin's, not the window's: `combat::tests::the_blocks_a_level_stands_its_-
+passages_with_do_not_give_way` reads `speed_across` to 0.0.) The same
+run at the level's own lane between two steps (y=350) runs clean past the
+chain to x=1 775, unchanged either way: the law closes the walls and
+leaves the lanes exactly where the level put them. The accepted routes
+thread the level as before —
+the mark still meets at foot 469 at (5 012,469) and the ride still
+reaches (7 468,469); the ENA anchors move by two lines at most, four
+bolt origins 6 px apart, which is a body no longer giving way under a
+held key. `./scripts/accept.sh check` passes
+for ena-03, ran-01, zaria-01 and zaria-02, and `./scripts/golden.sh
+check` is byte-identical. The pins:
+`combat::tests::the_blocks_a_level_stands_its_passages_with_do_not_give_-
+way` — one level, two bodies, the same 14 px meeting: the block answers
+the whole overlap and cancels his 90 px/s, while the `KOLC` field beside
+it, same state shape and no word, answers a fifth — and
+`combat::tests::holding_like_a_wall_does_not_make_the_block_a_wall`,
+which keeps the animal with the wall and states the missing price. The law is docs/gameplay-mechanics.md §Walls and
+SOLID, cross-read at docs/engine-conventions.md §A `SOLID` WORD STANDS
+ITS FACES. Whether the passages READ fair at the controls is the human's
+half — the lanes are the level's own geometry, and a feel question is not
+a record one.
+
 ## 2026-12-12 — "walls doesnt works": the `SOLID` word, not the name, stands the faces
 
 The owner's bug report at the window, first of two: "i got some bugs,

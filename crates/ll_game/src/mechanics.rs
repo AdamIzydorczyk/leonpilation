@@ -128,9 +128,13 @@ pub(crate) fn solid_word(word: Option<&str>) -> Option<bool> {
 /// why a 4 px graze never shoves anyone 20 px — and a body that does not
 /// give way is paid the whole of it (`dx = r`), while one that gives way
 /// answers `dx = (r > 5 || r < -5) ? r/5 : 0`: a fifth, and nothing at
-/// all for a touch of 5 px or less.
-pub(crate) fn body_push(gives_way: bool, overlap: f32) -> f32 {
-    if gives_way {
+/// all for a touch of 5 px or less. The parameter is the record's own
+/// `SOLID` answer, named for what it is: `is_solid` = neither side gives
+/// way = the whole push. (It read `gives_way` for two years and said the
+/// opposite of what the code does; the owner's "walls doesnt works" of
+/// 2026-12-12 is what found a reader believing it.)
+pub(crate) fn body_push(is_solid: bool, overlap: f32) -> f32 {
+    if is_solid {
         overlap
     } else if overlap.abs() > 5.0 {
         overlap / 5.0
