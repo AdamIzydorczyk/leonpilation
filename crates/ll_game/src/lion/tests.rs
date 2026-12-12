@@ -5043,3 +5043,348 @@ fn the_rides_keys_answer_with_the_records_own_thrust_and_caps() {
     at(&mut lion, 1, &none);
     assert_eq!(lion.speed_down, 1.0, "and released, the same 1 px per second");
 }
+
+// ── The water that IS the level: the swim family ──────────────────────
+
+/// A swim family of the shape ENA.03's `LEW.MOV` writes — the words
+/// and the hand-offs, at short rows so a test can count them.
+fn swim_state(name: &str, answers: &[(&str, &str)], rows: usize) -> StateTimeline {
+    let mut base = ride_state(name, answers);
+    base.sheet = "0001".into();
+    base.timeline = (0..rows).map(|row| (row, 100)).collect();
+    base
+}
+
+/// ENA.03's family as his states write it: the gait answers both
+/// vertical keys and its releases come back to it; the art pair hands
+/// `AC_BREAK_NEXT` both ways; one keyless state ends into the gait;
+/// the reaction rides `AC_ENEMY_ATC`.
+fn swim_family_states() -> Vec<StateTimeline> {
+    vec![
+        swim_state(
+            "A_SWIM",
+            &[
+                ("A_UP", "K_UP"),
+                ("A_DOWN", "K_DOWN"),
+                ("A_SWIM_WB", "AC_BREAK_NEXT"),
+                ("A_HIT", "AC_ENEMY_ATC"),
+                ("A_STAND", "AC_DUP"),
+            ],
+            2,
+        ),
+        swim_state(
+            "A_SWIM_WB",
+            &[("A_UP", "K_UP"), ("A_DOWN", "K_DOWN"), ("A_SWIM", "AC_BREAK_NEXT"), ("A_STAND", "AC_DUP")],
+            2,
+        ),
+        swim_state("A_UP", &[("A_SWIM", "!K_UP")], 1),
+        swim_state("A_DOWN", &[("A_SWIM", "!K_DOWN")], 1),
+        swim_state("A_TO_SWIM", &[("A_SWIM", "AC_BREAK_NEXT")], 2),
+        swim_state("A_HIT", &[("A_SWIM", "AC_BREAK_NEXT")], 2),
+    ]
+}
+
+/// The read follows the family by the words its states write, whole
+/// or not at all: the family reads with its reaction named; a missing
+/// half of the art pair is no family; and the shape a RAN flight
+/// writes — the vertical pair with its releases, no art pair — is a
+/// ride, not a medium.
+#[test]
+fn the_swim_family_is_read_from_his_own_states_whole_or_not_at_all() {
+    let medium = load_swim_medium(&swim_family_states()).expect("ENA's family is read whole");
+    assert_eq!(medium.swim.state, "A_SWIM", "the gait is the state the steers return to");
+    assert_eq!(medium.swim_back.state, "A_SWIM_WB", "the art pair cycles back");
+    assert_eq!(medium.enter.state, "A_TO_SWIM", "the keyless state is the way in");
+    assert_eq!(medium.hit.as_ref().map(|h| h.state.as_str()), Some("A_HIT"), "the reaction is the one they raise");
+    // Two 100 ms rows: twenty-four ticks at the art clock — the state
+    // and its picture end together, like every pure-art state here.
+    assert_eq!(medium.cycle_ticks, 24);
+    assert_eq!(medium.entering_ticks, 24);
+
+    // The art pair is half the family: with the pair's way back gone,
+    // no gait runs.
+    let mut broken = swim_family_states();
+    for state in &mut broken {
+        if state.state == "A_SWIM_WB" {
+            state.transitions.retain(|(_, _, word)| word != "AC_BREAK_NEXT");
+        }
+    }
+    assert!(load_swim_medium(&broken).is_none(), "an open art pair is not a family");
+
+    // RAN's flight: the vertical pair and its releases — but its
+    // `AC_BREAK_NEXT` answers no cycle, and no keyless state ends
+    // into it. That is a ride, and the ride is read from its chain.
+    let flight = vec![
+        swim_state("A_FLY_WUL", &[("A_UP_WUL", "K_UP"), ("A_DOWN_WUL", "K_DOWN"), ("A_START_LAD1", "K_GEN2")], 2),
+        swim_state("A_UP_WUL", &[("A_FLY_WUL", "!K_UP")], 1),
+        swim_state("A_DOWN_WUL", &[("A_FLY_WUL", "!K_DOWN")], 1),
+    ];
+    assert!(load_swim_medium(&flight).is_none(), "the flight is a ride, not a medium");
+}
+
+/// The census, as a pin: over every bundle this repository carries,
+/// ENA.03 is the only lion whose states write the swim family
+/// (measured 2026-12-12, at the v0.4 order).
+#[test]
+fn only_enas_lion_writes_a_water_that_is_the_whole_level() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked");
+    let mut with_medium = Vec::new();
+    for entry in std::fs::read_dir(&root).expect("the cooked tree is carried here") {
+        let dir = entry.expect("a bundle directory").path();
+        let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
+        let manifest: Manifest = ron::from_str(&text).expect("manifest.ron parses");
+        if let Some(medium) = load_swim_medium(&manifest.animations) {
+            with_medium.push(dir.file_name().expect("a bundle name").to_string_lossy().into_owned());
+            assert_eq!(medium.swim.state, "A_SWIM", "and the gait it reads is the gait of the records");
+            assert_eq!(medium.hit.as_ref().map(|h| h.state.as_str()), Some("A_HIT"), "with the reaction named");
+        }
+    }
+    assert_eq!(with_medium, ["ena-03"], "ENA.03's states are the only medium-everywhere lion");
+}
+
+/// A family read from the shipped bundle names sheets THE BUNDLE HAS,
+/// and its rows are the records' own — and the strongest authored
+/// fact of the family stands in the bundle: no gravity in any state
+/// of it, and a cap equal on both axes.
+#[test]
+fn the_states_of_the_family_name_their_own_pictures_and_the_bundle_has_them() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let medium = load_swim_medium(&manifest.animations).expect("ENA's family is read from the shipped bundle");
+    assert_eq!(medium.enter.state, "A_TO_SWIM", "the way in is the state that names no key and no reaction");
+    for state in [&medium.swim, &medium.swim_back, &medium.enter, &medium.up, &medium.down] {
+        assert!(
+            manifest.sheets.iter().any(|sheet| sheet.name == state.sheet),
+            "{} draws `{}` and the bundle carries it",
+            state.state,
+            state.sheet
+        );
+    }
+    for state in [&medium.swim, &medium.swim_back, &medium.enter] {
+        assert_eq!(state.physics.as_ref().map(|p| p.gravity), Some([0.0, 0.0]), "{} stands no gravity", state.state);
+    }
+    assert_eq!(
+        medium.swim.physics.as_ref().map(|p| p.cap),
+        Some([10.0, 10.0]),
+        "the record's cap is equal on both axes — the shape the gait keeps"
+    );
+}
+
+/// A body with no floor in a level that is all water IS the gait: no
+/// gravity owns it, and it stays where the water found it until a key
+/// asks. This is the medium law against the platformer's air — the
+/// same body on a level without the family falls.
+#[test]
+fn the_medium_owns_a_body_with_no_floor_and_holds_it_still() {
+    let water = Terrain::from_polylines(&[], 574.0);
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    let still = StepInput::default();
+    lion.step(&still, &water, 4000.0);
+    assert!(matches!(lion.action(), Action::Swim), "unsupported in the medium: the gait, not the air pose");
+    let (before_x, before_y) = (lion.centre, lion.foot_line);
+    for _ in 0..120 {
+        lion.step(&still, &water, 4000.0);
+    }
+    assert_eq!((lion.centre, lion.foot_line), (before_x, before_y), "no gravity in any state of the family");
+
+    // The same body without the family is the platformer's.
+    let mut plain = Lion::new(300.0, 300.0, Tunables::default());
+    for _ in 0..120 {
+        plain.step(&still, &water, 4000.0);
+    }
+    assert!(plain.foot_line > 300.0, "and a level that is not water falls through it");
+}
+
+/// The gait is 8-way and caps each axis on its own — the record's
+/// `cap (10,10)` shape, magnitudes the engine's own — and a released
+/// key returns to the gait, never to a stop: the water coasts him
+/// down, which is what `!K_UP →A_SWIM` asks for.
+#[test]
+fn the_gait_steers_all_four_ways_caps_each_axis_and_glides_on_release() {
+    let water = Terrain::from_polylines(&[], 574.0);
+    let mut lion = Lion::new(2000.0, 300.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    let up = StepInput { up: true, ..StepInput::default() };
+    for _ in 0..40 {
+        lion.step(&up, &water, 4000.0);
+    }
+    assert!(matches!(lion.action(), Action::SwimUp), "the held up key runs `[A_UP]`");
+    assert_eq!(lion.speed_down, -lion.props.swim_speed, "the axis is capped at the engine's number");
+    let risen = 300.0 - lion.foot_line;
+    assert!(risen > 10.0, "and he rose: {risen:.1} px");
+
+    // Up AND right: both axes, each to its own cap — a diagonal is a
+    // diagonal.
+    let up_right = StepInput { dir: 1, push: 1, up: true, ..StepInput::default() };
+    for _ in 0..40 {
+        lion.step(&up_right, &water, 4000.0);
+    }
+    assert_eq!(lion.speed_across, lion.props.swim_speed);
+    assert_eq!(lion.speed_down, -lion.props.swim_speed);
+    assert!(
+        matches!(lion.facing, Facing::Right),
+        "the direction key turns him directly — `A_TURN` cited and overridden"
+    );
+
+    // Let go: `[A_UP(1)]=!K_UP →A_SWIM`. The gait runs again and the
+    // water glides him down to rest — over about a third of a second,
+    // not one tick, and never by a push the other way.
+    let still = StepInput::default();
+    lion.step(&still, &water, 4000.0);
+    assert!(matches!(lion.action(), Action::Swim), "the release is the way back to the gait");
+    let still_gliding_up = lion.speed_down < 0.0;
+    for _ in 0..120 {
+        lion.step(&still, &water, 4000.0);
+    }
+    assert!(still_gliding_up, "the glide keeps carrying him the way he was going");
+    assert_eq!((lion.speed_across, lion.speed_down), (0.0, 0.0), "and brings him to rest in the water");
+}
+
+/// The level's own faces stop the swimmer at their faces exactly as
+/// they stop the walk — one wall law, asked of the same band — and
+/// the `sufity=` line roofs the water the way it roofs the ride.
+#[test]
+fn the_swimmer_is_stopped_by_the_levels_own_faces_and_its_own_roof() {
+    use crate::terrain::Wall;
+    let mut water = Terrain::from_polylines(&[], 574.0);
+    water.add_walls(&[Wall { face: 1000.0, top: 0.0, bottom: 574.0 }]);
+    let mut lion = Lion::new(900.0, 300.0, Tunables::default());
+    let mut medium = load_swim_medium(&swim_family_states()).expect("the family is read whole");
+    medium.roofs = vec![(0.0, 4000.0, 100.0)];
+    lion.set_swim_medium(medium);
+
+    let right = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    for _ in 0..400 {
+        lion.step(&right, &water, 4000.0);
+    }
+    assert!((lion.centre - (1000.0 - BODY_HALF)).abs() < 0.01, "flush at the face, not through it: {}", lion.centre);
+    assert_eq!(lion.speed_across, 0.0, "and at rest against it");
+
+    let up = StepInput { up: true, ..StepInput::default() };
+    for _ in 0..400 {
+        lion.step(&up, &water, 4000.0);
+    }
+    assert!(matches!(lion.action(), Action::SwimUp), "held against the roof he stays in the steer the key holds");
+    assert!(
+        (lion.foot_line - (100.0 + BODY_TOP)).abs() < 0.01,
+        "his top stands at the line the level wrote: {}",
+        lion.foot_line
+    );
+}
+
+/// Feet on an authored bottom end the gait standing — the family's own
+/// `A_SWIM=AC_DUP →A_STAND` — and the press that leaves that floor is
+/// `[A_IDLE(1)]=|K_JUMP,K_UP →A_TO_SWIM`, whose rows run at their own
+/// clock and end into the gait.
+#[test]
+fn a_bottom_stands_him_and_the_press_off_it_runs_the_way_in() {
+    let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
+    let mut lion = Lion::new(2000.0, 300.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+
+    // Down to the floor: he lands and stands, and the ground laws are
+    // his again.
+    let down = StepInput { down: true, ..StepInput::default() };
+    let still = StepInput::default();
+    for _ in 0..400 {
+        lion.step(&down, &floor, 4000.0);
+    }
+    // Let go of the key, so the pose asked of him on the bottom is
+    // the stand itself.
+    for _ in 0..60 {
+        lion.step(&still, &floor, 4000.0);
+    }
+    assert!(lion.grounded(), "his feet found the bottom");
+    assert_eq!(lion.foot_line, 500.0);
+    assert!(matches!(lion.action(), Action::Idle), "standing is the stand, not a swim pose — `AC_DUP →A_STAND`");
+
+    // The press off the floor: `[A_TO_SWIM]`, rows counted at their
+    // own clock, and the body already belongs to the gait under the
+    // art (the cited reading at `Swimming::Entering`).
+    let up = StepInput { up: true, ..StepInput::default() };
+    lion.step(&up, &floor, 4000.0);
+    assert!(matches!(lion.action(), Action::ToSwim), "the press off a bottom is the way in");
+    for _ in 0..24 {
+        lion.step(&up, &floor, 4000.0);
+    }
+    assert!(matches!(lion.action(), Action::SwimUp), "its rows ended into the gait and the held key ran the steer");
+    assert!(lion.foot_line < 500.0, "and the body moved while its rows ran: {}", lion.foot_line);
+}
+
+/// The two gait states hand `AC_BREAK_NEXT` to each other forever:
+/// the picture alternates at the records' own row counts and nothing
+/// about the body changes — one body law, two art cycles.
+#[test]
+fn the_gait_art_alternates_at_the_records_own_row_counts() {
+    let water = Terrain::from_polylines(&[], 574.0);
+    let mut lion = Lion::new(2000.0, 300.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    let still = StepInput::default();
+    // The gait's rows are 2 × 100 ms = 24 ticks; the first tick both
+    // starts the gait and spends one row of it.
+    for tick in 0..23 {
+        lion.step(&still, &water, 4000.0);
+        assert!(matches!(lion.action(), Action::Swim), "the gait's own cycle, through its row {tick}");
+    }
+    lion.step(&still, &water, 4000.0);
+    assert!(matches!(lion.action(), Action::SwimTurnBack), "`A_SWIM(12)=AC_BREAK_NEXT →A_SWIM_WB`, at its rows");
+    for _ in 0..24 {
+        lion.step(&still, &water, 4000.0);
+    }
+    assert!(matches!(lion.action(), Action::Swim), "and `A_SWIM_WB=AC_BREAK_NEXT` hands the gait back");
+}
+
+/// The medium is locomotion and not a cost: nothing in it spends his
+/// energy. (The `DRECT` dive-cost law — TEN once per plunge — stays
+/// where the records put it, at pools that author one; ENA authors no
+/// `DRECT` and the medium must not pull that law in — see
+/// docs/engine-conventions.md, §The water that IS the level.)
+#[test]
+fn being_in_the_medium_costs_him_nothing() {
+    let water = Terrain::from_polylines(&[], 574.0);
+    let mut lion = Lion::new(2000.0, 300.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    let steer = StepInput { dir: 1, push: 1, down: true, ..StepInput::default() };
+    for _ in 0..600 {
+        lion.step(&steer, &water, 4000.0);
+    }
+    assert_eq!(lion.health_at_stake().0, lion.props.energy_at_start, "five seconds of water spent nothing");
+}
+
+/// What the picture draws for each state of the family, read from the
+/// shipped bundle: the gait and its art cycle at their face value
+/// (the idle's pacing — these rows ARE their states' lengths), the
+/// steers at the walk's tuned cycle (their records write the walk's
+/// 4-6 ms rows), and the sheet named by the state that runs.
+#[test]
+fn the_family_plays_at_the_clock_each_of_its_states_writes() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let mut medium = load_swim_medium(&manifest.animations).expect("ENA's family is read from the shipped bundle");
+    medium.roofs = manifest
+        .ceilings
+        .iter()
+        .map(|roof| (roof.left as f32, roof.left.saturating_add(roof.width) as f32, roof.top as f32))
+        .collect();
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    lion.set_swim_medium(medium);
+
+    let water = Terrain::from_polylines(&[], 574.0);
+    let still = StepInput::default();
+    lion.step(&still, &water, 4000.0);
+    let (tl, tempo) = lion.swim_playback().expect("the gait draws its own state");
+    assert_eq!(tl.state, "A_SWIM");
+    assert_eq!(tempo, Tempo::LegacyLoop, "his stroke is his records' face value, like the idle's breathing");
+    let up = StepInput { up: true, ..StepInput::default() };
+    lion.step(&up, &water, 4000.0);
+    let (tl, _) = lion.swim_playback().expect("the steer draws its own state");
+    assert_eq!(tl.state, "A_UP");
+    assert_eq!(lion.running_sheet(), Some("0002"), "and the sheet is the one the state itself names");
+
+    // The level's own roof, read with the family: ENA.03 writes one
+    // `sufity=` span and it stands at y=20.
+    assert_eq!(lion.swim_medium.as_ref().map(|m| m.roofs.len()), Some(1), "the water is roofed by the record");
+}

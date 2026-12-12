@@ -1391,6 +1391,16 @@ impl Game {
             | Action::BalloonFly
             | Action::BalloonLand
             | Action::BalloonSetDown => lion.ride_playback(),
+            // The swim gait: the state the running medium puts at this
+            // point draws, at the clock that state itself carries
+            // (`Lion::swim_playback`) — the gait and its art pair at
+            // their face value like the idle, the steers at the walk's
+            // tuned cycle like the walk, the way in once across its
+            // counted rows. ENA spells every sheet as a number; the
+            // state that runs IS the picture.
+            Action::ToSwim | Action::Swim | Action::SwimTurnBack | Action::SwimUp | Action::SwimDown => {
+                lion.swim_playback()
+            }
             Action::DiveOut => {
                 self.world.exit_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(self.world.exit_seconds)))
             }
@@ -2175,6 +2185,11 @@ pub(crate) fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>
         | Action::BalloonFly
         | Action::BalloonLand
         | Action::BalloonSetDown => "",
+        // The swim family names its OWN sheets by number (ENA spells
+        // `0001` for the gait, `1001` for the other cycle) and writes
+        // no `seq=` word for any of them: the state the gait runs IS
+        // the picture, by the same `Lion::running_sheet` law.
+        Action::ToSwim | Action::Swim | Action::SwimTurnBack | Action::SwimUp | Action::SwimDown => "",
     }
 }
 

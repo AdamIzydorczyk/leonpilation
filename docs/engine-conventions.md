@@ -2684,6 +2684,61 @@ never asks for it: its own region is only the pool, and the one wall it puts in 
 (`1299,341,118`) starts 28 px below the third crest, so at the crest the original walks and
 jumps across dry water. Walking off a head is the way in; a hop goes over it.
 
+## The water that IS the level: a medium read whole from the lion's own states
+
+Two of the two water laws above are about PLACES — a box, a column, a cost. ENA.03 is the
+third kind (the owner's word, the v0.4 order 2026-12-12, and the §CENSUS answer 4): its
+whole world is water and the level authors no `DRECT` at all. There the water is not a
+place the platformer interrupts; it is the medium the platformer runs in, and the gait in
+it is again the lion's own script: six states of his `LEW.MOV` — `A_SWIM`, `A_SWIM_WB`,
+`A_UP`, `A_DOWN`, `A_TO_SWIM`, `A_HIT` — written as one FAMILY and read whole or not at
+all by `lion::load_swim_medium`, by the SHAPE of their records, never their names (the
+ride chain's reading, applied to a gait): the gait answers `K_UP`/`K_DOWN` with two
+steers, each steer answers its own release (`!K_UP`, `!K_DOWN`) back to the gait; the gait
+hands `AC_BREAK_NEXT` to a second cycle of its own art and that cycle hands it back — an
+open pair is not a family; one keyless, reaction-less state ends into the gait and IS the
+way in; `AC_ENEMY_ATC` names the reaction. Measured over every staged bundle (2026-12-12,
+pinned by `only_enas_lion_writes_a_water_that_is_the_whole_level`): ENA.03 is the only
+lion whose states write this shape — ZARIA's answer nothing of it, and RAN's flight
+answers the vertical pair but writes no art pair, which is why the flight is a ride and
+stays read from its chain.
+
+The medium owns every tick his feet are NOT on an authored floor — at a spawn, at a
+crown's respawn, and at the press that leaves a bottom (`[A_IDLE(1)]=|K_JUMP,K_UP
+→A_TO_SWIM`). No gravity owns a body in it: every row of every state of the family writes
+`G=0,0`, and a body with no key pressed stays where the water left it. The gait is 8-way
+at the direction keys and caps each axis on its own — the record's `cap: (10.0, 10.0)`
+shape, equal per axis, so a diagonal is a diagonal — at magnitudes the ENGINE owns
+(`swim_speed`/`swim_accel`/`swim_drag`): the records give the shape and no px/s, the same
+grammar the ride's vertical boost cites its absence with. The levels' own `blokady=` faces
+stop the swimmer at their faces — the one wall law, asked of the same body band — and the
+`sufity=` lines roof the water exactly as they roof the ride, the first line met going up.
+Feet on an authored bottom END the gait and hand him to the ground law: that is the
+family's own word, `A_SWIM=AC_DUP →A_STAND`; ENA.03 authors no ground at all, so there
+the gait never ends except at the death line the level places below its world.
+
+TWO CITED OVERRIDES, both the playability invariant and both named in `lion/swim.rs`:
+`A_TURN` (`K_BKWD`, eight 100 ms rows — 0.8 s of turning before the other way may be
+swum) is NOT run: the direction keys swim directly and turn him as they do, as on the
+ground, because a turn-lockout in a level whose passages are its hard part is what the
+invariant refuses. And `A_TO_SWIM`'s 2.7 s is a picture, not a lock: the body answers its
+keys while the entry's rows run (the balloon ladder's precedent, the user 2026-12-08).
+`A_TURN` and its art stay unread, cited. The reaction is real — `action()` answers the hit
+state ahead of the gait — but the gait's laws keep running under it with no intent asked,
+and `world.hit_timeline` takes the family's `A_HIT` when the `seq=hit` word answers
+nothing: one reaction law, read by whichever word the level uses.
+
+The medium is locomotion, NOT a cost: nothing in it spends his energy. The `DRECT`
+dive-cost law (TEN, once per plunge) stays exactly where the records put it — at pools
+that author a `DRECT` — and must never be pulled into a medium that authors none (the v0.4
+order, 2026-12-12). Air does not threaten here either: the census answer stands, and
+KROPLA's bubbles are painted ambience. The picture follows the states: the gait and its
+art pair play at their rows' face value (those rows ARE the states' lengths — the idle's
+pacing), the steers at the walk's tuned cycle (their records write the walk's 4–6 ms row
+class), the way in once across its counted rows — and ENA spells every sheet as a number,
+so the state that runs IS the picture (`Lion::running_sheet`, and `lion_sheet_name`
+answers `""` for the family as it does for the ride's states).
+
 ## The pickaxe climbs exactly the one rock the level prepares for it
 
 The level's ANI2 writes two of its region lines for this, and the game reads both

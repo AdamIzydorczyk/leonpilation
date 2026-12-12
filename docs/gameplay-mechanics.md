@@ -211,6 +211,12 @@ balloon's `+32`, the `-1` below the level). The level supplies its own size: TEN
 ten-frame `hud_energia` face (it was 5 once — half a frame, which the meter's frame index rounds to no frame at all). Paid when the region or a column takes him, once per plunge however long that
 plunge runs.
 
+**A LEVEL CAN BE ALL WATER, AND THEN NOTHING COSTS** (the v0.4 order, 2026-12-12). ENA.03 writes no `DRECT` at all — the two laws above ask it, and it answers nothing, so on that level there is no
+plunge and no cost to pay. Its water is the medium the whole level runs in, and the way through it is the lion's swim family: all four direction keys steer, 8-way, capped per axis; let go and the
+water glides him to rest rather than stopping him; a bottom stands him, the press off a bottom is the way in, and the level's own faces and `sufity=` lines are its walls and roof. Air does not
+threaten there — the bubbles are scenery — and five seconds of swimming spend exactly nothing. The whole law, with the records it cites and the two it overrides, is
+[engine conventions](engine-conventions.md) §The water that IS the level.
+
 ## Walls and SOLID — the level's own, never the engine's
 
 The level's walls are `blokady=zar.blk`: six records read at load, and the engine adds none of its own. Two faces seal the world (`0,0,700`, `2240,0,700`); one stands inside the third fall's column

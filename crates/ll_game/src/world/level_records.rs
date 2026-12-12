@@ -32,7 +32,7 @@ use crate::level_build::{
     palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_levels_lightning,
     the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes, throw_state_ticks,
 };
-use crate::lion::{PHYS_DT, load_balloon_ride};
+use crate::lion::{PHYS_DT, load_balloon_ride, load_swim_medium};
 use crate::mechanics::{Boulder, Supply};
 use crate::playback::{find_timeline, look_timeline, walked_and_standing};
 use crate::present::sheet_frame;
@@ -170,6 +170,33 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
         .iter()
         .map(|roof| (roof.left as f32, roof.left.saturating_add(roof.width) as f32, roof.top as f32))
         .collect();
+    // THE WATER THAT IS THE LEVEL: the swim family his own states
+    // author, read by the words those states write, whole or not at
+    // all — the ride's chain law applied to the medium (`lion::
+    // load_swim_medium`). Measured over the staged bundles (2026-12-12,
+    // at the v0.4 order): ENA.03 is the only lion that writes the
+    // family; ZARIA's answers nothing of the shape and RAN's flight
+    // answers the vertical pair but writes no art pair. A level without
+    // it is asked nothing, and its water — a pool, a fall — stays the
+    // places and costs the platformer already knows; this family's
+    // medium authors no `DRECT` and pays nothing for being entered
+    // (docs/engine-conventions.md, §The water that IS the level).
+    world.swim_medium = load_swim_medium(&level.manifest.animations);
+    if let Some(medium) = &mut world.swim_medium {
+        // What roofs that water is the level's own `sufity=` lines —
+        // the same records the ride's roof is built from.
+        medium.roofs = world.balloon_roof.clone();
+        log::info!(
+            "the water that IS this level: the swim family is read — {} is the gait and {} its other \
+             art cycle, {} is the way in, {} and {} steer, on {} row-cycles of their own",
+            medium.swim.state,
+            medium.swim_back.state,
+            medium.enter.state,
+            medium.up.state,
+            medium.down.state,
+            medium.swim.timeline.len() + medium.swim_back.timeline.len(),
+        );
+    }
 }
 
 /// PLAYABILITY — the line the ride opens at is raised when the level's
@@ -308,6 +335,17 @@ pub(super) fn read_the_lions_fight(world: &mut World, level: &LevelAssets) {
     // weapons, the three poses each, and the windows their rows arm.
     world.fight = load_fight(&level.manifest.animations);
     world.hit_timeline = find_timeline(&level.manifest.animations, "A_DOSTAL", "hit").cloned();
+    if world.hit_timeline.is_none()
+        && let Some(hit) = world.swim_medium.as_ref().and_then(|medium| medium.hit.clone())
+    {
+        // A medium-level's reaction is named by its family's states,
+        // with the `AC_ENEMY_ATC` word they all write — ENA.03 spells
+        // it `A_HIT` where ZARIA spells `A_DOSTAL` and neither writes
+        // a `seq=hit` word. One reaction law, read by whichever word
+        // the level uses.
+        log::info!("the lion's hit reaction is the one the swim states raise: {}", hit.state);
+        world.hit_timeline = Some(hit);
+    }
     log::info!(
         "the lion's fight: {}",
         match &world.fight {

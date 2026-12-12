@@ -44,7 +44,7 @@ pub(crate) const ROW_MS_IN_S: f32 = 1_000.0 * TIME_FEED_SCALE;
 
 /// How a timeline's per-entry durations (milliseconds in the source
 /// data) map to wall-clock playback.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Tempo {
     /// Source durations as-is (ms → s), looping. The data carries real
     /// timings: idle pose sequences ~15 s, jump arcs ~2 s — that pacing

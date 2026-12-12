@@ -128,6 +128,12 @@ pub(crate) struct World {
     /// Asked only while a ride flies, against the body band, the way
     /// `wall_ahead` asks a side wall.
     pub(crate) balloon_roof: Vec<(f32, f32, f32)>,
+    /// The water that IS the level: the swim family its lion states
+    /// author (`lion::load_swim_medium`, whole or not at all) and the
+    /// `sufity=` spans that roof it. Measured over the staged bundles
+    /// (2026-12-12): ENA.03 is the only lion that writes this family.
+    /// `None` for every level that is not under water end to end.
+    pub(crate) swim_medium: Option<lion::SwimMedium>,
     /// How long he has stood still doing nothing, and the length of one
     /// pass of `[A_DRAP]`'s own rows — the wait `AC_TIME` ends. The level
     /// states the number — `[A_DRAP]`'s row list, whose sum
@@ -516,6 +522,7 @@ impl World {
             balloon_mount: None,
             balloon_line: None,
             balloon_roof: Vec::new(),
+            swim_medium: None,
             standing_for: 0.0,
             standing_cycle: 0.0,
             pry_timeline: None,
@@ -822,6 +829,14 @@ impl World {
             wd.walk_timeline.as_ref().map(|tl| tl.sheet.as_str()),
             wd.idle_timeline.as_ref().map(|tl| tl.sheet.as_str()),
         );
+        // The water that IS this level, installed with the body. From
+        // here the medium owns any tick his feet are off a floor —
+        // the gait starts itself at the spawn, at a crown's respawn,
+        // and at the press that leaves a bottom (`Lion::step_swimming`
+        // carries the one law and its records).
+        if let Some(medium) = &wd.swim_medium {
+            lion.set_swim_medium(medium.clone());
+        }
 
         wd.level = Some(level);
         wd.lion = Some(lion);

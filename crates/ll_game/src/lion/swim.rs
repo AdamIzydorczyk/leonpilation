@@ -1,0 +1,476 @@
+//! The water that IS the level, and the swim family that moves in it:
+//! the model — the family of lion states that answers the direction keys
+//! on both axes and hands its art between two cycles (`load_swim_medium`
+//! reads it whole at load or not at all) — the gait it becomes at
+//! runtime (`Swimming`, one state per state of the family), and the
+//! machinery that runs the gait (`step_swimming`). `Lion` owns every
+//! field they touch; this module is the medium seen whole, in the one
+//! order its states run. `lion.rs` re-exports the model names, so the
+//! public path stays `lion::` and no caller or citation moved (the same
+//! convention as `lion/ride.rs`, `menu/` and `world/`;
+//! docs/architecture.md §Inside ll_game).
+//!
+//! THE MEDIUM LAW (`docs/engine-conventions.md`, §The water that IS the
+//! level — the water that is the medium, not a place): a level whose lion
+//! states write this family is under water end to end. The water is not
+//! a `WATER` box the platformer steps into and it costs nothing to be
+//! in it: the `DRECT`-anchored dive cost stays exactly where the records
+//! put it, at the pools that author one (`WATER_DIVE_DAMAGE` is asked
+//! by `step_dive` alone, and this medium authors no `DRECT`). Air never
+//! threatens a body in this medium — there is no air meter in this
+//! engine and none enters here (the second reading of the order,
+//! 2026-12-12: the blue bar is the `energia` law, not a second gauge).
+//! The medium is locomotion: it changes how the body moves, not what it
+//! pays.
+
+use super::{Action, BODY_HALF, BODY_TOP, Facing, Lion, PHYS_DT, StepInput};
+use crate::rows::Tempo;
+use crate::terrain::Terrain;
+use ll_cook::manifest::StateTimeline;
+
+/// The top speed of the swim gait, per axis, in this engine's px/s.
+/// CITED, NOT DROPPED: ENA.03's swim states author `T=10,10`
+/// (`A_SWIM.physics.cap = (10.0, 10.0)`, manifest.ron:27268 area) —
+/// cap EQUAL ON BOTH AXES, a shape this law keeps, at magnitudes that
+/// are the original engine's per-frame register values, not this
+/// engine's px/s. No lion number in any record here is a px/s this
+/// engine runs by — `RUN_SPEED` itself is an engine-tuned feel constant
+/// (its header carries that law) — so the magnitude is the engine's,
+/// set just under his ground speed: his own level is the tight one
+/// ("narrow passages, moving hazards, and tight gaps frequently catch
+/// the hitbox", the second reading of the order, 2026-12-12), and at
+/// 90 px/s one physics tick is 0.75 px, which cannot carry a 1 px wall
+/// face past him. A property (`tunables`, `swim_speed`) with this as
+/// its default — the `RIDE_VERTICAL_BOOST_PX` grammar: the record's
+/// number cited, the engine's number named, both kept.
+pub const SWIM_SPEED: f32 = 90.0;
+
+/// How hard the gait pushes toward the asked velocity, px/s². The
+/// record's pair is `accel: (50.0, 40.0)` — again the original's units,
+/// and an unequal pair; this engine pushes equally toward the asked
+/// velocity on both axes (a body that must steer equally up and down
+/// through gaps of its own height cannot be fair any other way) and
+/// reaches its cap in a fifth of a second, twice the ground's 0.08 s:
+/// the water holds him, which is the one feel the medium must have.
+/// A property (`tunables`, `swim_accel`).
+pub const SWIM_ACCEL: f32 = 450.0;
+
+/// The glide down to rest when no key asks, px/s². The family states
+/// their release by NOT naming one: `A_SWIM`/`A_SWIM_WB` answer no
+/// `!K_FWD`/`!K_BKWD` word at all — the state simply keeps running —
+/// and only the two steers write a release (`A_UP(1)=!K_UP →A_SWIM`,
+/// `A_DOWN(1)=!K_DOWN →A_SWIM`), which is a return to the gait, never
+/// a brake. So stopping is the medium's, not a state's: the body
+/// coasts out over about a third of a second. A property (`tunables`,
+/// `swim_drag`).
+pub const SWIM_DRAG: f32 = 260.0;
+
+/// The swim family a level's lion states author between them, read
+/// whole at load or not at all. Like the balloon's chain
+/// (`BalloonRide`), it is followed by the WORDS its states write, never
+/// by state names: what makes this family is that the two vertical
+/// steers answer the direction keys and their releases back to one
+/// gait state, that that gait hands its art to a second cycle that
+/// hands it back (`A_SWIM(12)=AC_BREAK_NEXT →A_SWIM_WB`, `A_SWIM_WB=
+/// AC_BREAK_NEXT →A_SWIM` — the alternate paddling art, the same rows
+/// counted again), and that one keyless state hands `AC_BREAK_NEXT`
+/// INTO the gait (the way in from a floor: `A_TO_SWIM`, raised from
+/// the walk by `|K_JUMP,K_UP`). A level whose lion writes none of
+/// this — measured over the staged bundles, ZARIA.01/02 not at all and
+/// RAN.01's flight answering the shape but no art pair — has no
+/// medium, and `load_swim_medium` asks nothing of it.
+#[derive(Clone, Debug)]
+pub struct SwimMedium {
+    /// The way in from standing: `[A_TO_SWIM]`'s rows run, then the
+    /// gait. The record's own length (its rows at their face value) is
+    /// what `entering_ticks` counts, so the state and its picture end
+    /// together like every pure-art state here (`rows::row_clock_*`).
+    pub enter: StateTimeline,
+    /// `[A_SWIM]` — the gait itself: `G=0,0` on every row (no gravity
+    /// in this medium, the strongest authored fact of the family),
+    /// steered by `K_FWD`/`K_BKWD`/`K_UP`/`K_DOWN`.
+    pub swim: StateTimeline,
+    /// `[A_SWIM_WB]` — the gait's second art cycle, physics identical
+    /// to the gait's (`accel`/`cap`/`gravity` pairs equal); the engine
+    /// alternates the two pictures at their own row counts because the
+    /// records hand one to the other and back forever.
+    pub swim_back: StateTimeline,
+    /// `[A_UP]` while the up key is held (`!K_UP →` the gait) and
+    /// `[A_DOWN]` while the down key is held (`!K_DOWN →` the gait).
+    pub up: StateTimeline,
+    pub down: StateTimeline,
+    /// The reaction these states raise with `AC_ENEMY_ATC` — ENA spells
+    /// it `A_HIT` where ZARIA spells `A_DOSTAL`. The load hands it to
+    /// the same `hit_timeline` the `seq=hit` word feeds elsewhere: one
+    /// reaction law, read by whichever word the level uses.
+    pub hit: Option<StateTimeline>,
+    /// Rows of `enter`, `swim`, `swim_back` at their own art clock, in
+    /// fixed-step ticks — computed at the load, counted by the gait.
+    /// The caller owns every row count (the feed-scale law keeps the
+    /// clock out of this module's step functions).
+    pub entering_ticks: i64,
+    pub cycle_ticks: i64,
+    pub cycle_back_ticks: i64,
+    /// THE LINES THIS LEVEL ROOFS ITS WATER WITH: the `sufity=` spans
+    /// (`manifest.ceilings`), `(left, right, top)` each. ENA.03 writes
+    /// one, x 0..6720 at y=20 — the top of its authored water, the
+    /// same record the balloon's roof is built from
+    /// (`level_build::the_levels_ceiling_lines`); the swimmer is
+    /// stopped at it as the ride is. `load_swim_medium` reads states
+    /// only, so the load that has the ceiling records fills this in.
+    pub roofs: Vec<(f32, f32, f32)>,
+}
+
+/// Read the family out of the lion's states, by the words they write —
+/// whole or not at all (the `load_balloon_ride` convention: a level
+/// that writes no such thing is asked nothing, and a family that is
+/// missing any half is no family). Returns `None` silently for every
+/// level without one; a level with one is named by the load that
+/// installs it.
+pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
+    fn answered<'a>(anims: &'a [StateTimeline], from: &StateTimeline, word: &str) -> Option<&'a StateTimeline> {
+        let next =
+            from.transitions.iter().find(|(_, _, condition)| condition == word).map(|(target, ..)| target.clone())?;
+        anims.iter().find(|state| state.state == next)
+    }
+    fn asks_a_key(state: &StateTimeline) -> bool {
+        state.transitions.iter().any(|(_, _, condition)| {
+            condition.split(',').any(|word| {
+                let word = word.trim();
+                word.starts_with('K') || word.starts_with("!K") || word.starts_with("|K")
+            })
+        })
+    }
+    let names_reaction =
+        |state: &StateTimeline| state.transitions.iter().any(|(_, _, condition)| condition == "AC_ENEMY_ATC");
+    for swim in anims {
+        // The gait: two distinct vertical steers, each answering its
+        // own release back to it. (`A_SWIM(12)=K_UP →A_UP`,
+        // `A_SWIM(…)=K_DOWN →A_DOWN`; `A_UP(1)=!K_UP →A_SWIM`,
+        // `A_DOWN(1)=!K_DOWN →A_SWIM`.)
+        let (Some(up), Some(down)) = (answered(anims, swim, "K_UP"), answered(anims, swim, "K_DOWN")) else {
+            continue;
+        };
+        let releases_up = answered(anims, up, "!K_UP").is_some_and(|back| std::ptr::eq(back, swim));
+        let releases_down = answered(anims, down, "!K_DOWN").is_some_and(|back| std::ptr::eq(back, swim));
+        if up.state == down.state || !releases_up || !releases_down {
+            continue;
+        }
+        // The art pair: the gait hands `AC_BREAK_NEXT` to a second
+        // cycle and that cycle hands it back.
+        let Some(back) = answered(anims, swim, "AC_BREAK_NEXT") else {
+            continue;
+        };
+        if std::ptr::eq(back, swim)
+            || !answered(anims, back, "AC_BREAK_NEXT").is_some_and(|again| std::ptr::eq(again, swim))
+        {
+            continue;
+        }
+        // The reaction this family raises — and the way in: one
+        // keyless state — nothing but its rows and their hand-off —
+        // that ends into the gait. Neither the gait's own art pair
+        // nor the state its `AC_ENEMY_ATC` names (`A_HIT` ends into
+        // the gait with no key of its own, exactly like an entry:
+        // what marks it is being the reaction the family raises).
+        let hit = answered(anims, swim, "AC_ENEMY_ATC").or_else(|| answered(anims, up, "AC_ENEMY_ATC"));
+        let Some(enter) = anims.iter().find(|state| {
+            !std::ptr::eq(*state, back)
+                && !hit.is_some_and(|reaction| std::ptr::eq(*state, reaction))
+                && !asks_a_key(state)
+                && !names_reaction(state)
+                && answered(anims, state, "AC_BREAK_NEXT").is_some_and(|next| std::ptr::eq(next, swim))
+        }) else {
+            continue;
+        };
+        let hit = hit.cloned();
+        return Some(SwimMedium {
+            enter: enter.clone(),
+            swim: swim.clone(),
+            swim_back: back.clone(),
+            up: up.clone(),
+            down: down.clone(),
+            hit,
+            entering_ticks: crate::rows::row_clock_ticks(enter),
+            cycle_ticks: crate::rows::row_clock_ticks(swim),
+            cycle_back_ticks: crate::rows::row_clock_ticks(back),
+            roofs: Vec::new(),
+        });
+    }
+    None
+}
+
+/// Which state of the family the gait is in, counted in the caller's
+/// ticks exactly as every other authored one-shot here is
+/// (docs/engine-conventions.md, the feed-scale law). The states end as
+/// their records end them: `enter` at its rows, the two art cycles at
+/// theirs (and into each other), the steers at their key's release —
+/// the only ends the family writes.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Swimming {
+    /// `[A_TO_SWIM]`: rows of it left. ENGINE READING, cited: the
+    /// state's rows are `G=0,0 accel (0,0)` — the original stood him
+    /// still for 2.7 s while it played — but the press that raised it
+    /// was a press to MOVE, and a press answered by a wait is the
+    /// fault already refused at the balloon's ladder (the user,
+    /// 2026-12-08). The rows still run, at their own clock, and the
+    /// picture is the state's; the body belongs to the gait from the
+    /// first tick.
+    Entering {
+        left: i64,
+    },
+    /// The gait, and which half of the art pair is drawn: `[A_SWIM]`
+    /// for its rows, `[A_SWIM_WB]` for its rows, on and on as the
+    /// records hand them to each other. Steering keys outrank the
+    /// hand-off — the records raise `K_UP`/`K_DOWN` at every row.
+    Gliding {
+        back: bool,
+        left: i64,
+    },
+    /// `[A_UP]` while the up key is held; `[A_DOWN]` while the down
+    /// key is held. Their release words are the way out.
+    Up,
+    Down,
+}
+
+impl Swimming {
+    /// The state the gait IS to everything outside the lion: its own
+    /// name, one per state of the family, because the states are what
+    /// the body and the picture ask about (`present::lion_playback`
+    /// feeds the rows, `Lion::running_sheet` the art word).
+    pub(super) fn action(self) -> Action {
+        match self {
+            Swimming::Entering { .. } => Action::ToSwim,
+            Swimming::Gliding { back: false, .. } => Action::Swim,
+            Swimming::Gliding { back: true, .. } => Action::SwimTurnBack,
+            Swimming::Up => Action::SwimUp,
+            Swimming::Down => Action::SwimDown,
+        }
+    }
+}
+
+impl Lion {
+    /// Install the medium this level authored. The load reads the
+    /// family and the ceilings in one place (`world::level_records`);
+    /// from here on the body answers it.
+    pub(crate) fn set_swim_medium(&mut self, medium: SwimMedium) {
+        self.swim_medium = Some(medium);
+    }
+
+    /// The state the gait is running, with the tempo its own record
+    /// asks for: the gait and its art pair at their face value
+    /// (`Tempo::LegacyLoop`, the idle's pacing law — these rows ARE
+    /// their states' lengths), the way in once with its last row held
+    /// across its counted ticks (`LegacyHold`), and the two steers at
+    /// the walk's tuned cycle — their records write 4-6 ms rows like
+    /// `[A_WALK]` does, and `[A_WALK]` is run at `WALK_CYCLE_SECONDS`,
+    /// the tempo that class (rows.rs: the one tempo that is tuned, not
+    /// sourced).
+    pub(crate) fn swim_playback(&self) -> Option<(&StateTimeline, Tempo)> {
+        let medium = self.swim_medium.as_ref()?;
+        match self.swimming? {
+            Swimming::Entering { .. } => Some((&medium.enter, Tempo::LegacyHold)),
+            Swimming::Gliding { back: false, .. } => Some((&medium.swim, Tempo::LegacyLoop)),
+            Swimming::Gliding { back: true, .. } => Some((&medium.swim_back, Tempo::LegacyLoop)),
+            Swimming::Up => Some((&medium.up, Tempo::Cycle(crate::playback::Animator::WALK_CYCLE_SECONDS))),
+            Swimming::Down => Some((&medium.down, Tempo::Cycle(crate::playback::Animator::WALK_CYCLE_SECONDS))),
+        }
+    }
+
+    /// The medium, answering the tick. It owns the body whenever it is
+    /// running and asks for nothing the platformer does: no gravity
+    /// (every state of the family writes `G=0,0` on every row), no
+    /// jump, no coyote time, no grip. The one wall law is the
+    /// platformer's own — the level's `blokady=` faces stop him at
+    /// their faces through `Terrain::wall_ahead`, the same ask, the
+    /// same settled end — and the roof is the level's `sufity=` lines,
+    /// asked as the ride asks them. The only ground law stays a ground
+    /// law: feet on an authored floor end the gait standing, which is
+    /// exactly what the family writes (`A_SWIM=AC_DUP →A_STAND`, the
+    /// record's own word for his feet finding the bottom); the bottom
+    /// of ENA.03 authors no floor at all, so there the gait never ends
+    /// except at the death line its own level places below the world.
+    pub(super) fn step_swimming(&mut self, input: &StepInput, terrain: &Terrain, world_width: f32) -> bool {
+        // Start the gait when the medium is installed and the body is
+        // not standing on a floor: the press that leaves a floor is
+        // `[A_IDLE(1)]=|K_JUMP,K_UP →A_TO_SWIM`, and a body that has
+        // no floor under it is in the water — one rule, applied the
+        // same way at a spawn, at a crown's respawn, and at the end of
+        // a stand. (CITED: no record writes an entry from walking off
+        // a ledge; there is no such record because no authored floor of
+        // this level has an edge to walk off. The rule is the medium
+        // law's, not a scenario's.) No gravity owns a body in the
+        // medium, so the footing is let go with the stance.
+        if self.swimming.is_none()
+            && let Some(medium) = self.swim_medium.as_ref()
+            && !self.grounded()
+        {
+            self.grounding = None;
+            self.swimming = Some(Swimming::Gliding { back: false, left: medium.cycle_ticks });
+        } else if self.swimming.is_none()
+            && let Some(medium) = self.swim_medium.as_ref()
+            && !self.climbing
+            && (input.up || input.jump_held)
+        {
+            self.grounding = None;
+            self.speed_down = 0.0;
+            self.swimming = Some(Swimming::Entering { left: medium.entering_ticks });
+            log::debug!("the lion pushes off the bottom into the water at ({:.0},{:.0})", self.centre, self.foot_line);
+        }
+        let Some(gait) = self.swimming else {
+            return false;
+        };
+        // A blow taken owns the picture and the i-frames — `action()`
+        // already answers `A_HIT` ahead of the gait — but the body is
+        // still in the medium while it plays: the gait's laws keep
+        // running with no intent asked (the planted shadow the ground
+        // path uses for its own reactions), and the reaction's own
+        // record hands back to the gait (`A_HIT=AC_BREAK_NEXT →A_SWIM`
+        // — here, the gait never left).
+        self.step_hit();
+        let hit = self.hit_ticks > 0;
+        let (ask_x, ask_up, ask_down) = if hit { (0, false, false) } else { (input.push, input.up, input.down) };
+
+        // The gait moves as its records end their states — the steers
+        // at their key words, the art pair at its own rows. The row
+        // counts and the roof lines come off the model first: the step
+        // owns `self` from here.
+        let (cycle, cycle_back, roofs) = self
+            .swim_medium
+            .as_ref()
+            .map(|m| (m.cycle_ticks, m.cycle_back_ticks, m.roofs.clone()))
+            .expect("a gait implies its medium");
+        self.swimming = Some(match gait {
+            Swimming::Entering { left } if left > 1 => Swimming::Entering { left: left - 1 },
+            Swimming::Entering { .. } => Swimming::Gliding { back: false, left: cycle },
+            Swimming::Gliding { back, left } => {
+                if ask_up && !ask_down {
+                    Swimming::Up
+                } else if ask_down && !ask_up {
+                    Swimming::Down
+                } else if left > 1 {
+                    Swimming::Gliding { back, left: left - 1 }
+                } else {
+                    // `AC_BREAK_NEXT`: the cycle ends into the other
+                    // half of the pair, at its first row.
+                    Swimming::Gliding { back: !back, left: if back { cycle } else { cycle_back } }
+                }
+            }
+            // `!K_UP`/`!K_DOWN`: the release is the way back, and the
+            // way back is the gait at its first row — never the
+            // other half of the pair (the records name `A_SWIM`).
+            Swimming::Up if ask_up && !ask_down => Swimming::Up,
+            Swimming::Down if ask_down && !ask_up => Swimming::Down,
+            Swimming::Up | Swimming::Down => Swimming::Gliding { back: false, left: cycle },
+        });
+
+        // A_TURNED BODY, AND TURNED BY THE KEY: `[A_SWIM(…)]` answers
+        // `K_BKWD` with `A_TURN`, a state of eight 100 ms rows —
+        // 0.8 s of standing still and turning before he may swim the
+        // other way. CITED, NOT DROPPED: the direction keys swim
+        // directly and turn him as they do, the ground walk's own law;
+        // a 0.8 s lockout in a level whose passages are its hard part
+        // is the playability invariant refused by name (the user,
+        // 2026-12-12, at the plan itself: playability and consistency
+        // over faithfulness). `A_TURN` and its art stay unread here.
+        if ask_x > 0 {
+            self.facing = Facing::Right;
+        } else if ask_x < 0 {
+            self.facing = Facing::Left;
+        }
+
+        // The velocity, per axis — the record's `cap: (10.0, 10.0)`
+        // shape: the cap is on each axis, so a diagonal is a diagonal.
+        // While a reaction holds him no key is asked and only the
+        // water's drag runs. `Entering` already belongs to the gait
+        // (see its variant: cited); the steers push as their states'
+        // `accel` words say on the one axis they name.
+        let accel = self.props.swim_accel;
+        let drag = self.props.swim_drag;
+        let cap = self.props.swim_speed;
+        let target_x = ask_x as f32 * cap;
+        let target_y = (ask_down as i32 - ask_up as i32) as f32 * cap;
+        self.speed_across = steer(self.speed_across, target_x, accel, drag);
+        self.speed_down = steer(self.speed_down, target_y, accel, drag);
+
+        // Horizontal: the level's own faces, asked exactly as
+        // `step_move` asks them — the `blokady=` walls stand at x 0
+        // and x 5170 of this level and they are its sides.
+        let next_centre = (self.centre + self.speed_across * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
+        match terrain.wall_ahead(self.centre, next_centre, BODY_HALF, self.foot_line - BODY_TOP, self.foot_line) {
+            Some(wx) if next_centre > self.centre => {
+                self.centre = wx - BODY_HALF;
+                self.speed_across = 0.0;
+                self.met_a_wall(wx);
+            }
+            Some(wx) => {
+                self.centre = wx + BODY_HALF;
+                self.speed_across = 0.0;
+                self.met_a_wall(wx);
+            }
+            None => {
+                self.centre = next_centre;
+                self.walled_at = super::NO_WALL;
+            }
+        }
+
+        // Vertical, both ways, both asked of the level's own lines.
+        let prev_foot = self.foot_line;
+        self.foot_line += self.speed_down * PHYS_DT;
+        if self.speed_down < 0.0 {
+            // Up: the `sufity=` line over him and the world's own face
+            // above — `swim_roof_line` answers which, the ride's roof
+            // law asked by the swimmer as by the balloon. His TOP is
+            // the body band the walls are asked at, `foot_line − BODY_TOP`.
+            if let Some(top) = swim_roof_line(&roofs, self.centre, prev_foot - BODY_TOP, self.foot_line - BODY_TOP) {
+                self.foot_line = top + BODY_TOP;
+                self.speed_down = 0.0;
+            }
+            if self.foot_line < BODY_TOP {
+                self.foot_line = BODY_TOP;
+                self.speed_down = 0.0;
+            }
+        } else if self.speed_down > 0.0
+            && let Some((surface, surface_line)) = terrain.surface_below(self.centre, prev_foot - 0.01, self.foot_line)
+        {
+            // Feet on the bottom: the family's own `AC_DUP` —
+            // `A_SWIM=AC_DUP →A_STAND` — stands him and hands him to
+            // the ground laws, which are the platformer's already.
+            self.foot_line = surface_line;
+            self.speed_down = 0.0;
+            self.grounding = Some(surface);
+            self.swimming = None;
+            log::debug!("his feet find the bottom at ({:.0},{:.0}) and he stands", self.centre, self.foot_line);
+        }
+        true
+    }
+}
+
+/// The `sufity=` line a rising swimmer meets first: of the spans that
+/// cover this strip, the lowest line between where his top was and is
+/// (the first met going up is the largest y in the crossed band — the
+/// same ask `Lion::hold_his_ride_under_the_roof` makes of the same
+/// records). `None` when the level roofs nothing at this strip.
+fn swim_roof_line(roofs: &[(f32, f32, f32)], centre: f32, prev_top: f32, next_top: f32) -> Option<f32> {
+    roofs
+        .iter()
+        .filter(|(left, right, _)| *left <= centre && *right >= centre)
+        .map(|(_, _, top)| *top)
+        .filter(|top| *top >= next_top && *top <= prev_top)
+        .max_by(f32::total_cmp)
+}
+
+/// One axis of the gait: toward the asked velocity while a key asks,
+/// toward rest when none does — the water's own glide, not a state's
+/// brake. One rounding-free ramp on each side, the pattern the ground
+/// walk uses for its own intent.
+fn steer(current: f32, target: f32, accel: f32, drag: f32) -> f32 {
+    let (toward, rate) = if target != 0.0 { (target, accel) } else { (0.0, drag) };
+    let step = rate * PHYS_DT;
+    if (toward - current).abs() <= step {
+        toward
+    } else if toward > current {
+        current + step
+    } else {
+        current - step
+    }
+}

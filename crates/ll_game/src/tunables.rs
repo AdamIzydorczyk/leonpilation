@@ -199,6 +199,13 @@ pub struct Tunables {
     pub ride_ground_reach_px: f32,
     pub ride_forward_boost_px: f32,
     pub ride_vertical_boost_px: f32,
+    // The swim gait of a level whose water IS the medium (lion/swim.rs).
+    // The records give the shape — `A_SWIM`'s `cap: (10.0, 10.0)`, equal
+    // on both axes, `G=0,0` on every row — and no px/s: the magnitudes
+    // are the engine's own, cited as such at the constants.
+    pub swim_speed: f32,
+    pub swim_accel: f32,
+    pub swim_drag: f32,
     // What the lion throws (thrown.rs).
     pub flight_guard: f32,
     pub throw_arm: f32,
@@ -302,6 +309,9 @@ impl Default for Tunables {
             ride_ground_reach_px: lion::RIDE_GROUND_REACH_PX,
             ride_forward_boost_px: lion::RIDE_FORWARD_BOOST_PX,
             ride_vertical_boost_px: lion::RIDE_VERTICAL_BOOST_PX,
+            swim_speed: lion::SWIM_SPEED,
+            swim_accel: lion::SWIM_ACCEL,
+            swim_drag: lion::SWIM_DRAG,
             flight_guard: thrown::FLIGHT_GUARD,
             throw_arm: thrown::THROW_ARM,
             throw_seconds: thrown::THROW_SECONDS,
@@ -377,6 +387,9 @@ static TABLE: &[(&str, char)] = &[
     ("ride_ground_reach_px", 'f'),
     ("ride_forward_boost_px", 'f'),
     ("ride_vertical_boost_px", 'f'),
+    ("swim_speed", 'f'),
+    ("swim_accel", 'f'),
+    ("swim_drag", 'f'),
     ("branch_hold_ticks", 'i'),
     ("buffer_ticks", 'i'),
     ("climb_mount_clear", 'f'),
@@ -778,6 +791,9 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "ride_ground_reach_px") => props.ride_ground_reach_px = value.as_f32(),
         ('f', "ride_forward_boost_px") => props.ride_forward_boost_px = value.as_f32(),
         ('f', "ride_vertical_boost_px") => props.ride_vertical_boost_px = value.as_f32(),
+        ('f', "swim_speed") => props.swim_speed = value.as_f32(),
+        ('f', "swim_accel") => props.swim_accel = value.as_f32(),
+        ('f', "swim_drag") => props.swim_drag = value.as_f32(),
         ('f', "boss_bomb_seconds") => props.boss_bomb_seconds = value.as_f32(),
         ('f', "boss_fight_seconds") => props.boss_fight_seconds = value.as_f32(),
         ('f', "ride_carry_view") => props.ride_carry_view = value.as_f32(),
@@ -1154,6 +1170,9 @@ mod tests {
                         "ride_ground_reach_px" => props.ride_ground_reach_px,
                         "ride_forward_boost_px" => props.ride_forward_boost_px,
                         "ride_vertical_boost_px" => props.ride_vertical_boost_px,
+                        "swim_speed" => props.swim_speed,
+                        "swim_accel" => props.swim_accel,
+                        "swim_drag" => props.swim_drag,
                         "boss_bomb_seconds" => props.boss_bomb_seconds,
                         "boss_fight_seconds" => props.boss_fight_seconds,
                         "ride_carry_view" => props.ride_carry_view,

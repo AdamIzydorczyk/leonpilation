@@ -10,6 +10,28 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the water that IS a level: the swim family runs (C1)
+
+The v0.4 order's first engine feature. ENA.03's census answer 4 stands: its whole world
+is water and its lion states author a swim FAMILY — `A_SWIM`⇄`A_SWIM_WB` (an `AC_BREAK_NEXT`
+art pair), `A_UP`/`A_DOWN` (each answering its own `!K_UP`/`!K_DOWN` back to the gait),
+`A_TO_SWIM` (the keyless way in), and `A_HIT` raised by `AC_ENEMY_ATC`. `lion/swim.rs`
+reads that shape whole or not at all — never the names — the ride chain's law; measured
+over every staged bundle, ENA.03 is the only match, and the pin says so
+(`only_enas_lion_writes_a_water_that_is_the_whole_level`). The medium owns every tick his
+feet are off an authored floor; every state writes `G=0,0`, so no gravity runs there; the
+gait is 8-way, capped equal per axis (the record's `cap: (10,10)` shape), the magnitudes
+the engine's own — `swim_speed` 90, `swim_accel` 450, `swim_drag` 260 px/s and px/s² —
+cited at the constants the way the ride's vertical boost cites its absence, and NEW
+authored `config/game.ron` values, pending the human's word. TWO CITED OVERRIDES, both
+the playability invariant: `A_TURN` (the `K_BKWD` 0.8 s turn) is not run — direction keys
+swim and turn directly — and `A_TO_SWIM`'s 2.7 s is a picture, not a lock (the balloon
+ladder's precedent, 2026-12-08). The `DRECT` dive-cost was NOT pulled in: ENA authors no
+`DRECT` and the medium spends nothing, pinned. `A_HIT` now also fills `world.hit_timeline`
+when the `seq=hit` word answers nothing — one reaction law, whichever word a level uses.
+The law is docs/engine-conventions.md §The water that IS the level and the new paragraph
+in docs/gameplay-mechanics.md §Water and waterfalls; the feel stays the human's.
+
 ## 2026-12-12 — the ENA order gains its execution rules and its ground map
 
 The user set how v0.4's work is to be carried: autonomously — with

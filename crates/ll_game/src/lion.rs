@@ -66,6 +66,14 @@ pub use ride::{
     BalloonRide, BoredWait, RIDE_FORWARD_BOOST_PX, RIDE_GROUND_REACH_PX, RIDE_IDLE_WAIT_SECONDS,
     RIDE_VERTICAL_BOOST_PX, RideSteer,
 };
+// The water that IS the level and the swim family that moves in it —
+// the model, the gait, and the gait's engine-owned numbers — are a
+// named part beside their owner, in `lion/swim.rs` (the same convention
+// as the ride above). These re-exports keep every path `lion::…`.
+mod swim;
+use swim::Swimming;
+pub(crate) use swim::load_swim_medium;
+pub use swim::{SWIM_ACCEL, SWIM_DRAG, SWIM_SPEED, SwimMedium};
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
 /// interpolation is needed (physics never lags a rendered frame).
@@ -490,6 +498,30 @@ pub enum Action {
     /// `[A_LADOW]` (`uj11` 1→46, ending `unlock,ldir`): set down, and
     /// the stand he called the balloon from.
     BalloonSetDown,
+    /// A level's whole world is water (docs/engine-conventions.md,
+    /// §The water that IS the level): the way in from a floor,
+    /// `[A_TO_SWIM]` — ENA.03's own, raised from the stand/walk by
+    /// `|K_JUMP,K_UP`, ended by its rows (`AC_BREAK_NEXT →A_SWIM`).
+    /// Run by `Lion::step_swimming`; the family is read whole by
+    /// `load_swim_medium` or not at all.
+    ToSwim,
+    /// `[A_SWIM]` — the gait itself, `G=0,0` on every row: no gravity
+    /// in this medium. Steered by all four direction keys, 8-way, at
+    /// the engine's numbers with the record's `cap (10,10)` equal-axis
+    /// shape kept (`lion/swim.rs` names what it cited and what it
+    /// authored).
+    Swim,
+    /// `[A_SWIM_WB]` — the gait's second art cycle: the two states
+    /// hand `AC_BREAK_NEXT` to each other forever, and their physics
+    /// pairs are identical, so this is one picture alternating, not a
+    /// second body law.
+    SwimTurnBack,
+    /// `[A_UP]` while the up key is held and `[A_DOWN]` while the
+    /// down key is held; each answers its own release (`!K_UP`,
+    /// `!K_DOWN`) back to the gait, exactly as written.
+    SwimUp,
+    /// …the down-held half of that pair.
+    SwimDown,
 }
 
 pub struct Lion {
@@ -823,6 +855,15 @@ pub struct Lion {
     /// carries `None` here and is asked nothing new.
     walk_sheet: Option<String>,
     idle_sheet: Option<String>,
+    /// The water that IS this level: the swim family its lion states
+    /// author, read whole at load by `load_swim_medium` (ENA.03, the
+    /// v0.4 order 2026-12-12) or `None` for every level that is not.
+    swim_medium: Option<SwimMedium>,
+    /// Which state of the family the gait is running, if he is in the
+    /// water: one variant per state, each ended as its record ends it.
+    /// `None` while his feet stand on an authored floor — which is
+    /// what the family itself writes (`A_SWIM=AC_DUP →A_STAND`).
+    swimming: Option<Swimming>,
     /// `K_GEN2` asked and still standing — raised at a popped balloon's
     /// own `A_DEAD` row 6, spent when the state that sets him down
     /// begins, as `A_START_LAD1(1)=K_GEN2` re-asking it says.
@@ -1809,6 +1850,9 @@ impl Lion {
         if let Some((tl, _)) = self.ride_playback() {
             return Some(tl.sheet.as_str());
         }
+        if let Some((tl, _)) = self.swim_playback() {
+            return Some(tl.sheet.as_str());
+        }
         match self.action() {
             // The air art of a level with no authored jump pose IS the
             // walk's held frame — the same pairing `lion_playback`
@@ -2443,6 +2487,8 @@ impl Lion {
             view_owed: false,
             walk_sheet: None,
             idle_sheet: None,
+            swim_medium: None,
+            swimming: None,
             props,
         }
     }
@@ -2501,6 +2547,11 @@ impl Lion {
         self.launch_vx = 0.0;
         self.climbing = false;
         self.climbing_moving = false;
+        // A gait in a medium the level authored starts again from the
+        // place the level put him at: if that place has no floor, the
+        // next tick's own rule puts him back in the water; if it does,
+        // he stands there like any other level's next life does.
+        self.swimming = None;
         self.up_intent = false;
         self.down_intent = false;
         // A dive that was cut short by falling out of the world is over;
@@ -2631,6 +2682,14 @@ impl Lion {
             Action::Chisel
         } else if self.hit_ticks > 0 {
             Action::Hit
+        } else if let Some(gait) = self.swimming {
+            // In the medium the gait IS the body: while it runs its
+            // states are his pose. A blow taken still outranks it —
+            // every state of the family raises `AC_ENEMY_ATC`, and the
+            // reaction's own record hands `AC_BREAK_NEXT` back to the
+            // gait, which is what `step_swimming` keeps running under
+            // the reaction.
+            gait.action()
         } else if self.fight_phase == 2 {
             Action::FightEnd
         } else if self.fight_phase == 1 {
@@ -2750,6 +2809,13 @@ impl Lion {
             return;
         }
         if self.step_ride(input, terrain, world_width) {
+            return;
+        }
+        // The medium, when this level has one. It starts itself —
+        // the press that leaves a floor, or the absence of a floor
+        // under a body — and owns every tick it runs; see
+        // `Lion::step_swimming`.
+        if self.step_swimming(input, terrain, world_width) {
             return;
         }
 
