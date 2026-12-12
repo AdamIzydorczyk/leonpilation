@@ -3125,7 +3125,11 @@ fn the_wall_and_its_marked_target_are_named_families_the_glass_beside_them_is_no
     // to `Crown`. What this level arms as machines is the wall, its
     // marked target, and the mount the reins answer (the C4 family).
     let air = crate::level_build::the_air_the_level_authors(&level.manifest);
-    let owners = crate::level_build::ownership(&level.manifest.objects, air);
+    let owners = crate::level_build::ownership(
+        &level.manifest.objects,
+        air,
+        crate::level_build::the_water_the_level_authors(&level.manifest),
+    );
     let claimed = crate::level_build::level_gadgets(&level.manifest.objects, &owners, Tunables::default())
         .into_iter()
         .map(|gadget| level.manifest.objects[gadget.src_index].kind.to_lowercase())

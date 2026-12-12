@@ -363,9 +363,15 @@ fn the_rhino_s_blow_lands_where_its_horn_arrives() {
     let sheet =
         manifest.sheets.iter().find(|sheet| sheet.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
     let rest = &sheet.frames[creatures::rest_frame(rhino)];
-    let mut creature =
-        Creature::from_placed(object_index, rhino, (rest.width as i32, rest.height as i32), Tunables::default(), None)
-            .expect("the rhinoceros is placed");
+    let mut creature = Creature::from_placed(
+        object_index,
+        rhino,
+        (rest.width as i32, rest.height as i32),
+        Tunables::default(),
+        None,
+        None,
+    )
+    .expect("the rhinoceros is placed");
 
     // Stand the lion right in front of it: the reach that opens the
     // gesture is the rhino's own, and it is already covering him.
@@ -413,9 +419,15 @@ fn a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him() {
     let sheet =
         manifest.sheets.iter().find(|sheet| sheet.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
     let rest = &sheet.frames[creatures::rest_frame(rhino)];
-    let mut creature =
-        Creature::from_placed(object_index, rhino, (rest.width as i32, rest.height as i32), Tunables::default(), None)
-            .expect("the rhinoceros is placed");
+    let mut creature = Creature::from_placed(
+        object_index,
+        rhino,
+        (rest.width as i32, rest.height as i32),
+        Tunables::default(),
+        None,
+        None,
+    )
+    .expect("the rhinoceros is placed");
     for _ in 0..120 {
         creature.step(
             PHYS_DT,
@@ -494,9 +506,15 @@ fn a_blow_his_grace_takes_is_spent_and_does_not_come_back() {
     let sheet =
         manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");
     let rest = &sheet.frames[creatures::rest_frame(bird)];
-    let mut creature =
-        Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default(), None)
-            .expect("the bird is placed");
+    let mut creature = Creature::from_placed(
+        object_index,
+        bird,
+        (rest.width as i32, rest.height as i32),
+        Tunables::default(),
+        None,
+        None,
+    )
+    .expect("the bird is placed");
     let mut lion = Lion::new(creature.centre + 30.0, creature.foot_line, Tunables::default());
     for _ in 0..300 {
         creature.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_height);
@@ -558,9 +576,15 @@ fn a_lion_walks_up_to_a_vulture_and_not_through_it() {
     let sheet =
         manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");
     let rest = &sheet.frames[creatures::rest_frame(bird)];
-    let mut creature =
-        Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default(), None)
-            .expect("the bird is placed");
+    let mut creature = Creature::from_placed(
+        object_index,
+        bird,
+        (rest.width as i32, rest.height as i32),
+        Tunables::default(),
+        None,
+        None,
+    )
+    .expect("the bird is placed");
     for _ in 0..120 {
         creature.step(
             PHYS_DT,
@@ -1075,6 +1099,7 @@ fn a_flock_that_only_flies_is_silent_and_a_bird_that_bites_calls() {
             (rest.width as i32, rest.height as i32),
             Tunables::default(),
             member.bounds,
+            None,
         )
         .expect("the generator's bird is an actor"),
     ];
@@ -1273,6 +1298,7 @@ fn a_flock_carries_one_call_on_and_a_dead_bird_ends_it() {
             (rest.width as i32, rest.height as i32),
             Tunables::default(),
             member.bounds,
+            None,
         )
         .expect("the generator's bird is an actor")
     };
@@ -2218,7 +2244,7 @@ fn a_levels_own_section_prices_its_records_for_its_own_run() {
         let sheet =
             manifest.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("their flight sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(bird)];
-        Creature::from_placed(index, bird, (rest.width as i32, rest.height as i32), props, bird.bounds)
+        Creature::from_placed(index, bird, (rest.width as i32, rest.height as i32), props, bird.bounds, None)
             .expect("the member is an actor")
     };
     for (price, at_this_level) in [(20.0, 10.0), (15.0, 8.0)] {
@@ -2273,8 +2299,9 @@ fn a_levels_own_section_prices_its_records_for_its_own_run() {
     let run = cloud.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it drifts");
     let sheet = manifest.sheets.iter().find(|s| s.name == cloud.anims[run].sheet).expect("the cloud sheet is baked");
     let rest = &sheet.frames[creatures::rest_frame(cloud)];
-    let mut painted = Creature::from_placed(cloud_index, cloud, (rest.width as i32, rest.height as i32), own, None)
-        .expect("the cloud is an actor");
+    let mut painted =
+        Creature::from_placed(cloud_index, cloud, (rest.width as i32, rest.height as i32), own, None, None)
+            .expect("the cloud is an actor");
     painted.sit_in_the_picture();
     assert_eq!(painted.attack_damage(), 0.0, "the level's read takes its ask away, at this level's scale as at any");
 
@@ -2320,8 +2347,15 @@ fn the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death() {
     let rest = &sheet.frames[creatures::rest_frame(bird)];
     let air = bird.bounds;
     let mut creatures = vec![
-        Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default(), air)
-            .expect("the generator's bird is an actor"),
+        Creature::from_placed(
+            object_index,
+            bird,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            air,
+            None,
+        )
+        .expect("the generator's bird is an actor"),
     ];
     assert!(creatures[0].dies_when_met(), "its own states key being hit to its death");
 
@@ -2938,6 +2972,7 @@ fn a_bird_the_lion_walks_into_is_ended_and_costs_its_records_blow() {
             (rest.width as i32, rest.height as i32),
             Tunables::default(),
             bird.bounds,
+            None,
         )
         .expect("the generator's bird is an actor"),
     ];
@@ -3004,6 +3039,7 @@ fn the_levels_elements_never_stop_a_bird_on_the_way() {
             (rest.width as i32, rest.height as i32),
             Tunables::default(),
             member.bounds,
+            None,
         )
         .expect("the generator's bird is an actor");
         bird.centre = (face.0 + face.2) * 0.5;
@@ -3064,8 +3100,15 @@ fn a_cloud_the_balloon_meets_is_paint_and_takes_nothing() {
     let sheet = manifest.sheets.iter().find(|s| s.name == cloud.anims[run].sheet).expect("the cloud sheet is baked");
     let rest = &sheet.frames[creatures::rest_frame(cloud)];
     let mut creatures = vec![
-        Creature::from_placed(object_index, cloud, (rest.width as i32, rest.height as i32), Tunables::default(), None)
-            .expect("the cloud is an actor"),
+        Creature::from_placed(
+            object_index,
+            cloud,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            None,
+            None,
+        )
+        .expect("the cloud is an actor"),
     ];
     // The record-level fact, and the one thing the level's own read does
     // with it (`level_build::actors` marks every placement that rides a
@@ -3428,6 +3471,7 @@ fn the_levels_own_bird(level: &LevelAssets) -> Creature {
         (rest.width as i32, rest.height as i32),
         Tunables::default(),
         crate::level_build::the_air_the_level_authors(manifest),
+        None,
     )
     .expect("the level's bird is an actor")
 }

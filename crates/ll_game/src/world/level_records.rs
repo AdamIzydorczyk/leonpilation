@@ -30,7 +30,8 @@ use crate::kind_of;
 use crate::level_build::{
     Lightning, actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
     palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_levels_lightning,
-    the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes, throw_state_ticks,
+    the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes, the_water_the_level_authors,
+    throw_state_ticks,
 };
 use crate::lion::{PHYS_DT, load_balloon_ride, load_mount_ride, load_swim_medium};
 use crate::mechanics::{Boulder, Supply};
@@ -584,7 +585,11 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     // whatever another body of this engine drives is kept away from
     // the generic playback by the one `Owner` table — computed
     // here, once, and asked by name everywhere else.
-    world.object_owners = ownership(&level.manifest.objects, the_air_the_level_authors(&level.manifest));
+    world.object_owners = ownership(
+        &level.manifest.objects,
+        the_air_the_level_authors(&level.manifest),
+        the_water_the_level_authors(&level.manifest),
+    );
     world.object_anims = level
         .manifest
         .objects
@@ -903,6 +908,16 @@ pub(super) fn build_the_ground_and_walls(world: &mut World, level: &LevelAssets)
             level.manifest.ceilings.len(),
             air.map_or("not one span".to_owned(), |[left, right]| format!("{left}..{right}"))
         );
+    }
+    // THE WATER'S EDGES, NAMED THE SAME WAY (the v0.4 order's C5):
+    // the sea between the level's own barriers exists only when its
+    // lion rows speak swimming, and it is the strip its unboxed
+    // animals move on (`level_build::the_water_the_level_authors`).
+    // No line at all for a level that authored no swim family — the
+    // air's rule, one step further.
+    let water = the_water_the_level_authors(&level.manifest);
+    if let Some([left, right]) = water {
+        log::debug!("the level's own water: the sea between its barriers {left}..{right}");
     }
     terrain.add_walls(&walls);
     // …and the wall the level set among its props stands too: a

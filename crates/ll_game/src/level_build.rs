@@ -98,6 +98,29 @@ pub(crate) fn the_air_the_level_authors(manifest: &Manifest) -> Option<[i32; 2]>
     Some([left, right])
 }
 
+/// THE STRIP OF THE WATER THAT IS THE LEVEL — the sea between the
+/// barriers the level authored for it (its `walls` records, the
+/// `blokady=` word), read ONLY when the level's own lion rows speak
+/// the medium: the whole-or-not reading `lion::load_swim_medium`
+/// answers (the C1 law, `docs/engine-conventions.md` §The water that
+/// IS the level). The pair with `the_air_the_level_authors` above —
+/// the ceiling spans are the sky's edges, the barriers are the
+/// water's — and it feeds the same arms of `creatures::is_actor` and
+/// `Creature::from_placed`. ENA.03: `ena.blk` stands walls at x=0
+/// and x=5 170 across the world's whole height, its lion rows speak
+/// swimming, and the sea between those barriers is the strip its 46
+/// unboxed `PILARYB` and 44 unboxed `RBLOK` move and strike on (the
+/// v0.4 order's C5, 2026-12-12). A level that authored no swim
+/// family authored no such water — of every staged bundle only
+/// ENA.03's animations answer `load_swim_medium` (measured at C1 and
+/// re-run at this sitting) — and no strip is invented for it.
+pub(crate) fn the_water_the_level_authors(manifest: &Manifest) -> Option<[i32; 2]> {
+    crate::lion::load_swim_medium(&manifest.animations)?;
+    let left = manifest.walls.iter().map(|barrier| barrier.left).min()?;
+    let right = manifest.walls.iter().map(|barrier| barrier.left).max()?;
+    Some([left, right])
+}
+
 /// THE CEILING LINE THE LEVEL AUTHORS, over a span — read from the same
 /// `sufity=` record the ride's roof is built from
 /// (`combat::the_levels_ceiling_lines`, and `lion::hold_his_ride_under_the_-
@@ -186,8 +209,8 @@ pub(crate) fn the_line_the_levels_balloons_hang_at(manifest: &Manifest) -> Optio
         .map(|object| object.pos.top as f32)
 }
 
-pub(crate) fn owner_of(object: &PlacedObject, air: Option<[i32; 2]>) -> Owner {
-    if creatures::is_actor(object, air) {
+pub(crate) fn owner_of(object: &PlacedObject, air: Option<[i32; 2]>, water: Option<[i32; 2]>) -> Owner {
+    if creatures::is_actor(object, air, water) {
         Owner::Actor
     } else if Supply::is_water(object) {
         Owner::Lake
@@ -202,8 +225,8 @@ pub(crate) fn owner_of(object: &PlacedObject, air: Option<[i32; 2]>) -> Owner {
     }
 }
 
-pub(crate) fn ownership(objects: &[PlacedObject], air: Option<[i32; 2]>) -> Vec<Owner> {
-    objects.iter().map(|object| owner_of(object, air)).collect()
+pub(crate) fn ownership(objects: &[PlacedObject], air: Option<[i32; 2]>, water: Option<[i32; 2]>) -> Vec<Owner> {
+    objects.iter().map(|object| owner_of(object, air, water)).collect()
 }
 
 /// The animals, read off the placements at load — the one pass both
@@ -211,6 +234,7 @@ pub(crate) fn ownership(objects: &[PlacedObject], air: Option<[i32; 2]>) -> Vec<
 /// from the same table as everything else here.
 pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunables) -> Vec<Creature> {
     let air = the_air_the_level_authors(&level.manifest);
+    let water = the_water_the_level_authors(&level.manifest);
     // HOW MANY BIRDS A GENERATOR'S STRIP RUNS, AND WHICH MODELS. `ptaki.des`
     // places five members under five `GEN_RAN` blocks — two on the strip
     // that ends at x=12 250, three on the one that begins at 16 200 — and
@@ -297,7 +321,8 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
             else {
                 return Vec::new();
             };
-            let Some(mut animal) = Creature::from_placed(object_index, object, present::frame_body(frame), props, air)
+            let Some(mut animal) =
+                Creature::from_placed(object_index, object, present::frame_body(frame), props, air, water)
             else {
                 return Vec::new();
             };
@@ -392,7 +417,9 @@ fn flock_stream_copies(
     let FlockRead { objects, body, props, air, world } = *read;
     let own = object.bounds.map(|[from, to]| (from as f32, to as f32));
     let fly = |object_index, object: &_, body: (i32, i32), props, air, strip: (f32, f32)| {
-        let mut copy = Creature::from_placed(object_index, object, body, props, air)?;
+        // A flock copy answers the air its record speaks, never a
+        // water — the medium arm of `is_actor` is passed nothing.
+        let mut copy = Creature::from_placed(object_index, object, body, props, air, None)?;
         // …and the same framed air, asked the same way: the
         // sky a copy is sent to fly is never a taller one and
         // never a shorter one than the level's own.
@@ -1471,7 +1498,11 @@ mod tests {
         };
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
         let level = assets::load(&mut renderer, &dir).expect("the cooked RAN.01 bundle loads");
-        let owners = ownership(&level.manifest.objects, the_air_the_level_authors(&level.manifest));
+        let owners = ownership(
+            &level.manifest.objects,
+            the_air_the_level_authors(&level.manifest),
+            the_water_the_level_authors(&level.manifest),
+        );
         let flock: Vec<Creature> = actors(&level, &owners, Tunables::default())
             .into_iter()
             .filter(|animal| animal.flies_the_screen())
@@ -1583,7 +1614,11 @@ mod tests {
         assert!(
             level_gadgets(
                 &manifest.objects,
-                &ownership(&manifest.objects, the_air_the_level_authors(&manifest)),
+                &ownership(
+                    &manifest.objects,
+                    the_air_the_level_authors(&manifest),
+                    the_water_the_level_authors(&manifest),
+                ),
                 Tunables::default()
             )
             .iter()
@@ -1615,7 +1650,7 @@ mod tests {
         let manifest = zaria();
         let machines = level_gadgets(
             &manifest.objects,
-            &ownership(&manifest.objects, the_air_the_level_authors(&manifest)),
+            &ownership(&manifest.objects, the_air_the_level_authors(&manifest), the_water_the_level_authors(&manifest)),
             Tunables::default(),
         );
         let armed = |kind: &str| {
@@ -1630,7 +1665,7 @@ mod tests {
             assert!(!armed(kind), "{kind} answers through its own animal body");
         }
         let sep2 = manifest.objects.iter().find(|object| object.kind == "SEP2").expect("the level's last animal");
-        assert!(creatures::is_actor(sep2, None), "and it is an animal the level placed");
+        assert!(creatures::is_actor(sep2, None, None), "and it is an animal the level placed");
         assert_eq!(
             sep2.anims.iter().find(|anim| anim.state == "A_ATAK").map(|anim| anim.timeline.len()),
             Some(12),

@@ -1,5 +1,7 @@
 //! Creatures: placed objects the level authored as physics actors
-//! (`bounds=` plus a BY_X walking state carrying F/T/G). They patrol
+//! (`bounds=` plus a BY_X walking state carrying F/T/G — or, when the
+//! level's own rows speak the water that IS the level, that water's
+//! unboxed animals: see `is_actor`). They patrol
 //! their authored bounds, notice the lion within `scope=`, attack
 //! inside the reference project's pinned danger box, and land on the
 //! same one-way terrain as the lion. Every movement number is the
@@ -469,7 +471,27 @@ fn named_reactions(object: &PlacedObject, props: &Tunables) -> Vec<NamedReaction
 /// no patrol a record never wrote (the RAN.01 census answer 4,
 /// 2026-12-06: RAN.01's vulture sits at (14800,230) under a
 /// `ran.suf` of 20..28820 and its script says it flies).
-pub fn is_actor(object: &PlacedObject, air: Option<[i32; 2]>) -> bool {
+///
+/// THE WATER THAT IS THE LEVEL OWNS ITS ANIMALS (the v0.4 order's
+/// C5, 2026-12-12). `water` is the sea between the barriers a level
+/// authored for it (its `walls` record, the `blokady=` word), and it
+/// exists ONLY when the level's own lion rows speak swimming — the
+/// whole-or-not medium reading `lion::load_swim_medium` answers, the
+/// same reading the C1 law keeps. Such a level has no dry ground an
+/// animal could stand a box on: its unboxed animals belong to that
+/// water exactly as the pond owns a swimmer and the ceiling's span
+/// owns a flyer. No swim-word is asked of the body, and that is
+/// stated, not hidden: measured over the bundle, ENA.03's 46
+/// `PILARYB` (sawfish) and 44 `RBLOK` rows write no swim state —
+/// only `A_RUN` with a commanded gait and an armed `A_ATAK` — while
+/// the level's own lion rows (`A_TO_SWIM`, `A_SWIM`, `A_UP`,
+/// `A_DOWN`) are what speak the medium. The half asked of the body
+/// is the half this law has always asked — locomotion or an armed
+/// strike window — and the medium half is the level's word, never a
+/// kind letter. Measured at the C1 sitting and re-run at this one:
+/// of every staged bundle only ENA.03's animations answer
+/// `load_swim_medium`, so ZARIA's and RAN's loads cannot move here.
+pub fn is_actor(object: &PlacedObject, air: Option<[i32; 2]>, water: Option<[i32; 2]>) -> bool {
     if object.raw || object.anims.is_empty() {
         return false;
     }
@@ -487,10 +509,16 @@ pub fn is_actor(object: &PlacedObject, air: Option<[i32; 2]>) -> bool {
     // strike window says it, as clearly as locomotion does.
     let strikes = object.anims.iter().any(|anim| anim.state == "A_ATAK" && strike_rows(anim).is_some());
     // Ground/air actors need authored bounds; swimmers own a default,
-    // and a body whose own script speaks flight owns the air its level
-    // spans — both are the medium answering, never an invented patrol.
+    // a body whose own script speaks flight owns the air its level
+    // spans, and on a level whose rows speak the water that IS the
+    // level (the `water` span below, `None` anywhere else) an
+    // unboxed animal belongs to that water — in every case the
+    // medium answers, never an invented patrol.
     (moves || strikes)
-        && (object.bounds.is_some() || is_swimmer(object) || (air.is_some() && its_script_speaks_flight(object)))
+        && (object.bounds.is_some()
+            || is_swimmer(object)
+            || (air.is_some() && its_script_speaks_flight(object))
+            || water.is_some())
 }
 
 /// True when the body's own script speaks flight: it carries a state
@@ -501,6 +529,19 @@ pub fn is_actor(object: &PlacedObject, air: Option<[i32; 2]>) -> bool {
 /// (docs/engine-conventions.md §A name names its role, not its letter).
 fn its_script_speaks_flight(object: &PlacedObject) -> bool {
     object.anims.iter().any(|anim| anim.state.starts_with("A_FLY"))
+}
+
+/// THE DEATHLESS CAST — the one animal family of the medium whose
+/// life no blow ends: ENA.03's `PILARYB`, the sawfish of the ride's
+/// chase (the owner, 2026-12-12: "Sawfish unkillable"). Named by
+/// family because the record names no life to spend and no gated
+/// death to hold — the silence is cited at the `from_placed` life
+/// read, where the engine's answer stands. This is the same grammar
+/// that names `KONIK` a mount (C4) and `grabobj_lejce` the reins
+/// (C3): a family the records cannot speak of, stated by name with
+/// the record's silence cited beside it.
+pub(crate) fn is_deathless(object: &PlacedObject) -> bool {
+    object.kind.eq_ignore_ascii_case("PILARYB")
 }
 
 /// Which of an object's baked states is its locomotion state.
@@ -1192,8 +1233,9 @@ impl Creature {
         rest_frame: (i32, i32),
         props: Tunables,
         air: Option<[i32; 2]>,
+        water: Option<[i32; 2]>,
     ) -> Option<Self> {
-        if !is_actor(object, air) {
+        if !is_actor(object, air, water) {
             return None;
         }
         let swimmer = is_swimmer(object);
@@ -1201,11 +1243,18 @@ impl Creature {
         // source anchor at the placed position (see `swimmer_sprite`).
         // A body whose own script speaks flight, with no box authored,
         // patrols the air the level itself wrote — the medium, not an
-        // invented patrol.
+        // invented patrol. And on the level whose rows speak the
+        // water that IS the level, its unboxed animal takes the sea
+        // between that level's own barriers (see `is_actor`, and
+        // `level_build::the_water_the_level_authors` for where the
+        // span comes from): the record wrote the animal inside its
+        // water and no strip, and the water answers. `is_actor`
+        // keeps any other placement out of this arm.
         let bounds = match object.bounds {
             Some(authored) => authored,
             None if swimmer => [object.pos.left, object.pos.left],
-            None => air.filter(|_| its_script_speaks_flight(object))?,
+            None if its_script_speaks_flight(object) => air?,
+            None => water?,
         };
         let phys = object.physics?;
         let run_anim = run_anim_index(object);
@@ -1260,6 +1309,20 @@ impl Creature {
         // a `GPTAK` record states force as its `G` pair (`G=20,0` on all
         // five), which for a flying body is the walk's push, not a fall.
         let oneway_west = object.kind.to_ascii_uppercase().starts_with("GPTAK");
+        // THE SAME READING FOR THE WATER'S OWN ANIMALS (the v0.4
+        // order's C5, 2026-12-12): ENA.03's sawfish rows write
+        // `F=0,0 T=20,40 G=300,0` — force stated only in the `G`
+        // pair's FIRST slot, with the y slot 0. A bird of that air
+        // with its force in the same slot, carried the engine's
+        // stated reading above: the pair drives a medium-borne body,
+        // it does not fall it. One rule, applied the same way to
+        // every case that meets it, is this repository's first law —
+        // and the water that IS this level bears the fish exactly as
+        // the air bears the bird. The `RBLOK` of that same level
+        // writes no force in either slot: the sentry law below
+        // stands for it unchanged — a record that names no drive
+        // names a place to hold.
+        let water_drives = water.is_some() && object.bounds.is_none() && !swimmer && !its_script_speaks_flight(object);
         let walk_force = phys.accel[0].abs().max(phys.gravity[0].abs());
         // THE EAGLE OF THE FLOCK, read off the record's own separation:
         // `ptaki.des` gives one of its five members `orzel.mov`, and its
@@ -1331,7 +1394,7 @@ impl Creature {
             unstreamed: oneway_west,
             flock_band: (0.0, f32::MAX),
             scope: (scope_across, scope_down),
-            accel: if oneway_west { walk_force } else { phys.accel[0] },
+            accel: if oneway_west || water_drives { walk_force } else { phys.accel[0] },
             // A generator's bird flies at the stream's speed, not its
             // stated 5 px/s: `FLOCK_BIRD_SPEED` states whose record this
             // overrides and why. Every other animal caps at what its own
@@ -1360,8 +1423,26 @@ impl Creature {
             dies_when_met,
             half_width: ((rest_frame.0 - 16) / 2).max(8) as f32,
             top_off: (rest_frame.1 - 4).max(8) as f32,
-            hp: object.energy.unwrap_or(20) as f32,
-            authored_hp: object.energy.unwrap_or(20) as f32,
+            // THE SAWFISH ANSWERS NO END (the owner's word at the
+            // ride's chase, 2026-12-12: "Sawfish unkillable"). Its
+            // record cannot say it — no `energy=`, no `damage=`, and
+            // its `A_DEAD` carries no `K_NEVER` gate, so the last
+            // vulture's hold (`death_holds`) is not what asks here
+            // either — and nothing is quietly taken: the life is
+            // stated as the engine's named answer to the word,
+            // unspendable by any blow. Every bolt and thrown body
+            // still lands, spends itself and is answered — the fish
+            // runs its `A_RUN` and its armed strike as its rows
+            // command — and only ENDING it is refused. The other
+            // half of that same sitting's word stands with the
+            // record: "the harpoon does fell fauna after several
+            // shots (their authored energy answers, not a new rule)"
+            // — the fauna that name their life answer at their own
+            // numbers, and the `RBLOK` that names none keeps this
+            // engine's stated default below, cited there, not
+            // raised to a new number.
+            hp: if is_deathless(object) { f32::INFINITY } else { object.energy.unwrap_or(20) as f32 },
+            authored_hp: if is_deathless(object) { f32::INFINITY } else { object.energy.unwrap_or(20) as f32 },
             // What this body's `damage=` COSTS is the record's number at
             // the level's scale — the same ask the volcano class makes of
             // its own record (`combat::answer_the_volcanoes`), because it

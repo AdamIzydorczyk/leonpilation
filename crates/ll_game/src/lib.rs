@@ -3467,7 +3467,7 @@ mod tests {
             manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run_index].sheet).expect("its art is baked");
         let rest = &sheet.frames[crate::creatures::rest_frame(object)];
         let air = crate::level_build::the_air_the_level_authors(&manifest);
-        let mut bird = Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), props, air)
+        let mut bird = Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), props, air, None)
             .expect("the bird is an actor");
         bird.tell_of_his_stage_ground((14_500.0, 339.0, 14_742.0));
         assert!(bird.start_his_fight(), "the engine opens his stage the way the ride's landing word does");

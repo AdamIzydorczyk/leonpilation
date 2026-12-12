@@ -2396,6 +2396,7 @@ mod tests {
             (rest.width as i32, rest.height as i32),
             Tunables::default(),
             None,
+            None,
         )
         .expect("a cloud the level placed is an actor, and the level put it in its picture");
         animal.sit_in_the_picture();

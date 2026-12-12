@@ -299,6 +299,45 @@ each part carrying its own law comments. New parts read the SHAPES the records w
 only species-named branch left is the rhino's notice floor, taken at load like every other load-time reading (`run_anim_index`, `named_reactions`: state names resolve to indices there and once). A
 further kind needs a case only when its records break a shape, and that case belongs in the part whose law it answers. Structure only throughout: goldens and every route byte-identical across the split.
 
+THE WATER THAT IS THE LEVEL OWNS ITS ANIMALS (the v0.4 order's C5, 2026-12-12). The third medium arm, parallel to the
+two above. `creatures::is_actor` now takes the level's **water** beside its air: the sea between the barriers the level
+authored for it — its `walls` records, the `blokady=` word — read by `level_build::the_water_the_level_authors`, and it
+**exists only when the level's own lion rows speak the medium**: the whole-or-not reading `lion::load_swim_medium`
+answers, the same reading §The water that IS the level keeps. Such a level has no dry ground an animal could stand a box
+on, and its unboxed animals belong to that water exactly as the pond owns a swimmer and the ceiling's span owns a flyer.
+No swim-word is asked of the body, and that is stated, not hidden: ENA.03's 46 `PILARYB` (sawfish) and 44 `RBLOK` rows
+write no swim state — only `A_RUN` with a commanded gait and an armed `A_ATAK` — while the level's own lion rows
+(`A_TO_SWIM`, `A_SWIM`, `A_UP`, `A_DOWN`) are what speak the medium; the half asked of the body is the half this law has
+always asked (locomotion or an armed strike window) and the medium half is the level's word, never a kind letter.
+ENA.03's `ena.blk` stands walls at x=0 and x=5 170 across the world's whole height, and that is the strip, to the
+pixel. Measured: the ena-03 load says `creatures alive: 42 → 132` under the debug line `the level's own water: the sea
+between its barriers 0..5170`, and of every staged bundle only ENA.03's animations answer `load_swim_medium` (measured
+at the C1 sitting and re-run at this one), so ZARIA's and RAN's loads, goldens and accept recipes cannot move here; the
+scan of the staged bundles is pinned by `the_water_that_is_the_level_owns_its_animals_and_its_barriers_are_their_strip`.
+
+A MEDIUM-BORNE BODY'S `G` WORD DRIVES IT, IT DOES NOT FALL IT — the reading this engine already makes of the
+generator's sky birds (`walk_force` in `creatures::from_placed`; the `G=20,0` push is cited as the record's at
+§A LEVEL'S STAGES ARE WHAT ITS OWN RECORDS SEPARATE), extended to the water's animals by the first law: one rule
+applied the same way in every case that meets it (2026-12-12). ENA.03's sawfish rows write `F=0,0 T=20,40 G=300,0`:
+force stated only in the `G` pair's FIRST slot, the
+y slot 0. The water bears the fish exactly as the air bears the bird — the fish holds the depth the level placed it at
+and drives along the sea at its authored 20 px/s cap, turning at the level's own walls (measured: its body holds the
+placed line to 0.01 px over a simulated 20 s and covers the ~400 px its cap and that time give, pinned beside the
+census test above). The `RBLOK` of that same level writes no force in either slot, and the still-sentry law above stands
+for it unchanged: a record that names no drive names a place to hold, and its `T` only caps what a blow may move it.
+
+THE SAWFISH ANSWERS NO END (the owner's word at the ride's chase, 2026-12-12: "Sawfish unkillable"). Its record cannot
+say it — no `energy=`, no `damage=`, and its `A_DEAD` carries no `K_NEVER` gate, so the last vulture's hold is not what
+asks here either — and nothing is quietly dropped: `creatures::is_deathless` names the one family (kind `PILARYB`), the
+silence is cited at the `from_placed` life read, and the engine's answer is an unspendable life, not a big number. Every
+blow still lands, spends itself and is answered — the fish reels and runs its rows — and only ENDING is refused. The
+other half of that same sitting's word stands with the record: "the harpoon does fell fauna after several shots (their
+authored energy answers, not a new rule)" — the fauna that name their life answer at their own numbers (`PIRANIA` 60,
+`PERLOPL` 40: two bolts of the engine's own 35 each), and the `RBLOK` that names none keeps this engine's stated default
+20, cited there, not raised to a new number. Measured at the shipped bundle
+(`the_sawfish_answers_no_end_and_the_fauna_answer_their_own_energies_to_the_bolt`): the puffer takes two throws and
+reels between them, the unnamed column falls to one, the fish answers twelve and stays.
+
 ## THE LEVEL'S VOLCANOES RUN THE STATE CHAINS THEIR OWN RECORDS WRITE
 
 (the user, 2026-12-07, at stage one of the sky: "volcanos should be

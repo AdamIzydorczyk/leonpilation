@@ -17,7 +17,7 @@ use crate::gadgets::ground_line_sprites;
 use crate::inputs::Script;
 use crate::level_build::{
     Owner, actors, branch_ground, level_walls, ownership, palm_platforms, seat_the_levels_own_bird,
-    the_air_the_level_authors, world_size,
+    the_air_the_level_authors, the_water_the_level_authors, world_size,
 };
 use crate::lion::{Lion, PHYS_DT};
 use crate::present::backdrop_tiles;
@@ -127,7 +127,11 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     };
     // The same one build pass the window runs: ownership once, animals
     // through it.
-    let owners = ownership(&level.manifest.objects, the_air_the_level_authors(&level.manifest));
+    let owners = ownership(
+        &level.manifest.objects,
+        the_air_the_level_authors(&level.manifest),
+        the_water_the_level_authors(&level.manifest),
+    );
     let mut creatures = actors(&level, &owners, Tunables::default());
     // The same seating the window does: the level's own bird, on the rock
     // its own picture draws at his column.

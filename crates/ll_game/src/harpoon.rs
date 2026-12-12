@@ -518,7 +518,7 @@ mod tests {
         let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
         let frame = present::sheet_frame(&level, &object.anims[anim_index].sheet, creatures::rest_frame(object))
             .expect("the animal's own rest frame is in the bundle");
-        let mut animal = creatures::Creature::from_placed(index, object, present::frame_body(frame), props, None)
+        let mut animal = creatures::Creature::from_placed(index, object, present::frame_body(frame), props, None, None)
             .expect("the level's own animal stands");
         let (left, top, right, bottom) = animal.body_box();
         assert!(left < right && top < bottom);
@@ -555,11 +555,16 @@ mod tests {
     /// `skala_a`, `skala_a`, `skala` in that order, then the faces
     /// moving `A_RUN → A_DESTROY → A_IDLE`.
     #[test]
+    // One live recipe on the shipped bundle — the level loaded, three
+    // bolts walked, the wall's own gate asked. Splitting it would move
+    // the bolts away from the level they cite.
+    #[allow(clippy::too_many_lines)]
     fn three_bolts_at_the_marked_place_walk_the_target_and_ask_the_walls_own_gate() {
         let level = level_records("ena-03");
         let props = Tunables::default();
         let air = crate::level_build::the_air_the_level_authors(&level.manifest);
-        let owners = crate::level_build::ownership(&level.manifest.objects, air);
+        let water = crate::level_build::the_water_the_level_authors(&level.manifest);
+        let owners = crate::level_build::ownership(&level.manifest.objects, air, water);
         let mut gadgets = crate::level_build::level_gadgets(&level.manifest.objects, &owners, props);
         assert_eq!(
             gadgets.len(),

@@ -10,6 +10,56 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the water that IS the level owns its animals (C5)
+
+The v0.4 order's C5, the cast. What the records wrote and were measured
+to say: the ena-03 load already carried 42 animals — every kind with
+authored `energy=`/`damage=` works — and refused exactly two families:
+the 46 `PILARYB` sawfish (all `PILAGEN` generator members, placed at
+(0,0)) and the 44 `RBLOK` columns (the authored diagonal lane,
+x=1 600..4 880, guarding the way to the mount). Both move and both
+arm a strike; neither carries a `bounds=`, an energy, or a swim-word —
+and ENA.03 has no dry ground an animal could stand a box on. The law
+as shipped: when a level's OWN lion rows speak the medium
+(`lion::load_swim_medium`, the C1 reading), the sea between that
+level's own `blokady` barriers is its unboxed animals' bounds —
+`level_build::the_water_the_level_authors` beside the air reader, the
+third medium arm after the pond and the ceiling's span; no swim-word
+is asked of the body and that is stated (the level's rows speak the
+medium, the body's rows only need the half `is_actor` has always
+asked). A medium-borne body's `G` pair's first slot is its drive, not
+a fall — the reading the generator's sky birds already had, applied by
+the one-rule law: the sawfish holds its authored depth and patrols the
+sea at its own 20 px/s cap between the level's walls; the `RBLOK`,
+which writes no force anywhere, is the still sentry at its post, its
+`T` capping only what a blow may move it. And the sawfish answers no
+end: the owner's word "Sawfish unkillable" meets a record that names
+no life and no gated death, stated by name (`is_deathless`) with the
+silence cited — an unspendable life, every blow still landed and
+spent. The same word's other half stands with the record: the fauna
+that name their energies come down to several bolts at their own
+numbers (60 and 40: two each), and the unnamed `RBLOK` keeps this
+engine's stated 20, cited, not raised. Cuts, cited not taken: the
+`KOTWICA` anchors stay paint (their records write no locomotion, no
+strike, no damage; the owner's "hazard" word stands with the
+acceptance window), the `KROPLA` bubbles were already inert, and the
+`PILAGEN` generator keeps its start-up numbers per the RAN.01 cook
+law. Measured: the ena-03 load says `creatures alive: 42 → 132` under
+`the water that IS this level …` and the new `the level's own water:
+the sea between its barriers 0..5170`; an anchored run puts a bolt
+through the lane ("reaches the rblok at (1920,370) and it goes down"
+— one bolt, its default ended); ZARIA's and RAN's loads, goldens and
+accept recipes did not move (only ENA.03 answers the medium reading —
+a scan of the staged bundles, pinned). The laws are
+docs/engine-conventions.md §THE WATER THAT IS THE LEVEL OWNS ITS
+ANIMALS and §A MEDIUM-BORNE BODY'S `G` WORD…, and
+docs/gameplay-mechanics.md §ENA.03's cast answers its own water;
+pinned by `the_water_that_is_the_level_owns_its_animals_and_its_
+barriers_are_their_strip` and `the_sawfish_answers_no_end_and_the_
+fauna_answer_their_own_energies_to_the_bolt`. What the herds read as
+AT THE CONTROLS — all 46 fish placed at one point, the lane as a
+hazard — is the acceptance window's, as the order reserves.
+
 ## 2026-12-12 — the mount answers the reins its level marks (C4)
 
 The v0.4 order's C4: ENA.03's second ride, beside the balloon's and
