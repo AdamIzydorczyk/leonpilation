@@ -10,6 +10,63 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — "walls doesnt works": the `SOLID` word, not the name, stands the faces
+
+The owner's bug report at the window, first of two: "i got some bugs,
+first walls doesnt works". Asked where, he named the coral at the opening
+and the level's edges as well, and answered the census question about the
+zigzag walls with "Solid AND they hurt" (the blocks are the second entry,
+below). The records say what he met. ENA.03 draws its interactive wall as
+two pictures: the `SKALA` at (1 896,704), whose faces this engine has
+stood state by state since C2b, and the głaz `GLAZ` at (1 880,703) at its
+foot, x=1734..1958, y=499..705 — and `wall_faces` has ALWAYS read the
+record's own `SOLID2` word, while the load's arming pass asked
+`is_wall_family`, a NAME, and refused the foot stone with the words "no
+machine at all". The rock's faces end at y=525 and the seabed runs at
+y≈560, so a body at the ground line walked through 35 px of open water
+under a wall the level draws whole, surface to sand.
+
+DECIDED: the word is the law, the kind never is. `arm_the_wall_faces` now
+takes the level's ownership table and stands every worded picture's faces
+under the owner it has: a machine its LIVE state's, swapped at each state
+boundary as before (`reface_wall` generalised to any machine that ever
+stood a face); an `Owner::Plain` picture its one state's, and they stay,
+no different in kind from a `blokady=` line; an animal and a seated stone
+keep their own laws — a moving body's word is read from that body
+(`combat::push_lion_off_bodies`) and a stone's faces come when it comes to
+rest (`Boulder::side_walls`) — so neither gets a second, stationary face.
+
+THE EXCEPTION, CITED AND NAMED: three of the level's worded pictures are
+the atmosphere it paints with, and stand nothing (`gadgets::
+is_painted_atmosphere`). The coral bush is one of 42 `ANIBACK` placements
+(an *animacja tła*) and the level puts its own TOOL inside its box — the
+reins at (330,500) — and starts its lion west of it, on the lane walk
+leads there; the ship's art, same family, spans x=1288..1630, y=0..481
+and measured as a face stops a swimmer at x=1592 with the mount 3 400 px
+past it; the oil film `OLEJ` at (1 620,2) is the water's line itself,
+x=1619..2241 at y=10..60, beginning 10 px ABOVE the level's roof record,
+in a level that authors no `DRECT` at all — and stood, it closes the one
+lane the `RBLOK` staircases leave at the world's edge, stopping the body
+that threads them at x=1587. CITED AGAINST: the owner's own census answer
+2 of 2026-12-11, which called that same art "animated, not ground".
+
+MEASURED. A swimmer pushed east at foot 600 stops at x=1702 against the
+foot stone's face at 1734, where the same run reached 1926 before; the
+load says `the faces this level's SOLID words stand are armed: 4`;
+`gadgets::tests::the_solid_word_stands_faces_whatever_the_picture_is`
+pins the four faces, the wall's thickness at the sand (x=1734..1958, not
+the rock's 1807..1945), the three atmosphere pictures holding nobody at no
+height, and ZARIA.01 standing none (its `KAMIEN` belong to the boulder
+law). Every accept recipe re-recorded and read line by line: the four
+ENA.03 threading routes, the wall route and the box lane move by the one
+load line only — the mark still meets at foot 469, the ride still reaches
+(7 468,469) — and ran-01, zaria-01 and zaria-02 do not move at all, which
+is this law's reach: no other staged level words a picture that is not a
+set piece. The law is docs/engine-conventions.md §A `SOLID` WORD STANDS
+ITS FACES, WHATEVER PICTURE CARRIES IT. What he walked through is the
+35 px of open water under a wall that the level draws whole; the same
+`--shot` at foot 600 now stands the lion against the foot stone.
+
 ## 2026-12-12 — the far face read: the wall's own band, and a box
 
 The v0.4 order's (E), the step the C4 note had left open: what the

@@ -573,7 +573,7 @@ mod tests {
         );
         let mut terrain =
             Terrain::from_polylines(&level.manifest.ground.polylines, level.manifest.level.world_size.height as f32);
-        crate::gadgets::arm_the_wall_faces(&mut gadgets, &level, &mut terrain);
+        crate::gadgets::arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
         let which = |kind: &str| {
             gadgets
                 .iter()
@@ -654,8 +654,8 @@ mod tests {
         assert_eq!(state_of(&gadgets, rock), "A_IDLE", "crack → crumble → rubble, the states the record wrote");
         assert_eq!(
             terrain.wall_faces().collect::<Vec<_>>(),
-            vec![1716.0, 2040.0],
-            "the rubble's faces stand and the wall's do not"
+            vec![1734.0, 1958.0, 1716.0, 2040.0],
+            "the foot stone's two faces first, in the order the load stands them, then the rubble's — the wall's own faces are gone, x=1734..1958 to the sand is what stands"
         );
 
         // A bolt along the water line now passes the place entirely:

@@ -946,15 +946,16 @@ pub(super) fn build_the_ground_and_walls(world: &mut World, level: &LevelAssets)
         log::debug!("the level's own water: the sea between its barriers {left}..{right}");
     }
     terrain.add_walls(&walls);
-    // …and the wall the level set among its props stands too: a
-    // machine whose rest state writes a `SOLID` word is armed with
-    // the faces of that state's own picture, and every later state
-    // boundary swaps them (`gadgets::arm_the_wall_faces`,
-    // `reface_wall` — ENA.03's interactive wall at its passage, the
-    // v0.4 order's C2b). These are the level's boundaries like the
+    // …and the walls the level set among its props stand too: every
+    // picture whose live state writes a `SOLID` word is armed with the
+    // faces of that state's own picture — a machine's follow its states
+    // (`gadgets::arm_the_wall_faces`, `reface_wall`: ENA.03's
+    // interactive wall at its passage, the v0.4 order's C2b) and a
+    // picture no body of this engine owns stands the one state its
+    // record carries. These are the level's boundaries like the
     // `blokady=` records above: the picture and the ask are the
     // record's, and this only asks them of the body.
-    crate::gadgets::arm_the_wall_faces(&mut world.gadgets, level, &mut terrain);
+    crate::gadgets::arm_the_wall_faces(&mut world.gadgets, &world.object_owners, level, &mut terrain);
     // The same lines the physics uses, for the test view.
     world.ground_lines = ground;
     terrain

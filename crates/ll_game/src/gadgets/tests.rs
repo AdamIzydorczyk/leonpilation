@@ -3089,6 +3089,17 @@ fn ena03_records() -> crate::assets::LevelAssets {
     }
 }
 
+/// Who owns each of ENA.03's pictures — the face law asks the owner to
+/// know which body answers a picture, so the tests ask the same reading
+/// the load does.
+fn ena03_owners(level: &crate::assets::LevelAssets) -> Vec<crate::level_build::Owner> {
+    crate::level_build::ownership(
+        &level.manifest.objects,
+        crate::level_build::the_air_the_level_authors(&level.manifest),
+        crate::level_build::the_water_the_level_authors(&level.manifest),
+    )
+}
+
 /// THE SET PIECE IS NAMED BY KIND, AND NOTHING ELSE IS CLAIMED WITH IT:
 /// the wall's claim is its own gate word, the target's is the family
 /// name — its shape (a first state keyed to start) is the same one
@@ -3124,6 +3135,10 @@ fn the_wall_and_its_marked_target_are_named_families_the_glass_beside_them_is_no
     // and `level_build::level_gadgets` already knows that one belongs
     // to `Crown`. What this level arms as machines is the wall, its
     // marked target, and the mount the reins answer (the C4 family).
+    // Staying out of that list is not the same as standing nothing: the
+    // glass and the painted things own no ask, and the `SOLID2` words
+    // they do write stand faces all the same — the face law below owns
+    // that half, and it asks the word, not the machine list.
     let air = crate::level_build::the_air_the_level_authors(&level.manifest);
     let owners = crate::level_build::ownership(
         &level.manifest.objects,
@@ -3162,7 +3177,13 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
     let mut gadgets = vec![Gadget::from_placed(rock, object, Tunables::default()).expect("the wall is a machine")];
     let mut terrain =
         Terrain::from_polylines(&level.manifest.ground.polylines, level.manifest.level.world_size.height as f32);
-    arm_the_wall_faces(&mut gadgets, &level, &mut terrain);
+    // Only the machine's half of the face law is under test here, so the
+    // owner table says every picture is a machine's: the level's other
+    // `SOLID2` pictures (the glass, the coral) stand nothing and the
+    // faces below are the wall's alone. `the_solid_word_stands_faces_…`
+    // below pins the whole level's table.
+    let owners = vec![crate::level_build::Owner::Machine; level.manifest.objects.len()];
+    arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
     assert_eq!(
         terrain.wall_faces().collect::<Vec<_>>(),
         vec![1807.0, 1945.0],
@@ -3279,7 +3300,8 @@ fn the_marked_target_walks_its_keyed_lines_and_then_answers_nothing() {
     );
     let mut armed = vec![gadget];
     let mut terrain = Terrain::from_polylines(&[], 574.0);
-    arm_the_wall_faces(&mut armed, &level, &mut terrain);
+    let owners = vec![crate::level_build::Owner::Machine; level.manifest.objects.len()];
+    arm_the_wall_faces(&mut armed, &owners, &level, &mut terrain);
     assert_eq!(terrain.wall_faces().count(), 0, "and the load stands nothing for it");
 }
 
@@ -3357,4 +3379,149 @@ fn the_mount_is_a_machine_asked_only_by_the_arrival() {
     assert!(machine.start_named(konik, "A_RUN"), "the chain's link is the record's own state name");
     machine.step(konik, PHYS_DT);
     assert!(!machine.held(), "the ride's picture is running");
+}
+
+/// THE `SOLID` WORD STANDS THE FACES, WHATEVER THE PICTURE IS (the law's
+/// correction of 2026-12-12, at the owner's window: "walls doesnt works").
+/// ENA.03 marks five of its pictures `SOLID2` — the wall it threads, the
+/// głaz stone at that wall's foot, the oil film at the water's line, the
+/// coral bush at (305,610) and the ship's art at (1 467,0). Two stand the
+/// side faces of their own state's box, the same reading the wall already
+/// had; three are the level's painted atmosphere and stand nothing. The
+/// foot stone is the point: the rock's faces stop at y=525 and the sand
+/// runs at y≈560, so on the rock's faces alone a body at the ground line
+/// walks through a 35 px gap under a wall that is drawn whole; the głaz's
+/// box — x=1734..1958, y=499..705 — is what the level wrote to close it.
+/// The three exceptions are named at the level's own records (each at
+/// `is_painted_atmosphere`): the bush is one of 42 `ANIBACK` placements
+/// and the level places its TOOL inside that box (the reins at (330,500))
+/// and starts its lion west of it; the ship's art spans x=1288..1630 from
+/// the surface to y=481 and would wall the mid corridor; the oil film is
+/// the water's own line at x=1619..2241 and closes the only lane the
+/// level's eight `RBLOK` staircases leave. The seated stone keeps its own
+/// law apart from all of them: its faces come when it comes to rest
+/// (`Boulder::side_walls`), so the load stands none of them here.
+#[test]
+fn the_solid_word_stands_faces_whatever_the_picture_is() {
+    let level = ena03_records();
+    let owners = ena03_owners(&level);
+    let rock = level.manifest.objects.iter().position(|object| object.kind == "SKALA").expect("ENA places its wall");
+    let object = &level.manifest.objects[rock];
+    let mut gadgets = crate::level_build::level_gadgets(&level.manifest.objects, &owners, Tunables::default());
+    let height = level.manifest.level.world_size.height as f32;
+    let mut terrain = Terrain::from_polylines(&level.manifest.ground.polylines, height);
+    arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
+    let mut stood = terrain.wall_faces().collect::<Vec<_>>();
+    stood.sort_by(|a, b| a.total_cmp(b));
+    assert_eq!(
+        stood,
+        vec![1734.0, 1807.0, 1945.0, 1958.0],
+        "the wall's two faces and the two its foot stone stands — and nothing for the three painted-atmosphere pictures: the bush at x=209..375, the ship at x=1288..1630, the oil film at x=1619..2241"
+    );
+
+    // The wall is as thick as the two pictures draw it. The rock's own
+    // faces stop at y=525 and 35 px of open water run to the sand; the
+    // głaz the level set at its foot stands faces from y=499 to 705 and
+    // 73 px further west, and that is what a body at the sand meets.
+    let mut rock_only = Terrain::from_polylines(&level.manifest.ground.polylines, height);
+    rock_only.add_walls(&wall_faces(&level, object, 0));
+    assert_eq!(
+        rock_only.wall_ahead(1700.0, 1800.0, 20.0, 500.0, 556.0),
+        Some(1807.0),
+        "the rock alone stops a body at the sand line"
+    );
+    assert_eq!(
+        terrain.wall_ahead(1700.0, 1800.0, 20.0, 500.0, 556.0),
+        Some(1734.0),
+        "…and the foot stone the level set there is met first: the wall is x=1734..1958, as its two pictures draw it"
+    );
+    assert_eq!(
+        terrain.wall_ahead(1990.0, 1960.0, 20.0, 500.0, 556.0),
+        Some(1958.0),
+        "…and the same from the east, where the rubble of a crumbled wall will stand"
+    );
+    assert_eq!(
+        terrain.wall_ahead(1700.0, 1800.0, 20.0, 60.0, 100.0),
+        Some(1807.0),
+        "at the water's line it is the rock that holds, as its own picture draws"
+    );
+
+    // The three painted-atmosphere pictures hold nobody, each at the
+    // measurement that says why. The oil film is the water's own line —
+    // its box begins 10 px ABOVE the level's roof record at y=20 — and
+    // standing it would close the one lane the level's staircases leave:
+    // a body at the surface line, top at y=20 and foot at 76, threads the
+    // gap between the world's edge and the crown step at (2 600,50..81),
+    // and with the oil stood it stops at x=1587, 32 px short of the first
+    // of them. Measured 2026-12-12, same reading in the run.
+    assert_eq!(
+        terrain.wall_ahead(1550.0, 1700.0, 32.0, 20.0, 76.0),
+        None,
+        "the surface line runs through the oil the level drew at the same word: the level's own lane is open"
+    );
+
+    // The coral bush stands NO face: it is one of the level's 42
+    // `ANIBACK` backdrop placements, and the level's own lane runs
+    // through it — the lion starts at x=105.9 and the tool the level
+    // hands him stands at (330,500), inside the bush's own box.
+    assert_eq!(
+        terrain.wall_ahead(120.0, 300.0, 32.0, 444.0, 500.0),
+        None,
+        "the backdrop the level marked `SOLID2` holds nobody: its box is the level's opening lane to its own tool"
+    );
+    assert_eq!(
+        terrain.wall_ahead(120.0, 420.0, 32.0, 144.0, 200.0),
+        None,
+        "…at no height of that picture does a face stand"
+    );
+    // The family's other worded picture is the ship drawn across the mid
+    // corridor, and the same answer: measured (2026-12-12) with it
+    // standing faces, a body pushing east at y=300 stopped at x=1592 and
+    // the level's own ride never reached its mount at x=4 996.
+    assert_eq!(
+        terrain.wall_ahead(1200.0, 1700.0, 32.0, 268.0, 324.0),
+        None,
+        "the ship the level drew at the same word holds nobody either: it is scenery in a swim corridor"
+    );
+
+    // The seated stone keeps its own law: ZARIA.01's three `KAMIEN`
+    // write `SOLID` on `[A_STAND]`, and the load stands no face for a
+    // picture the boulder law settles on its own.
+    let zaria = zaria01_records();
+    let zaria_owners = crate::level_build::ownership(
+        &zaria.manifest.objects,
+        crate::level_build::the_air_the_level_authors(&zaria.manifest),
+        crate::level_build::the_water_the_level_authors(&zaria.manifest),
+    );
+    let mut zaria_gadgets =
+        crate::level_build::level_gadgets(&zaria.manifest.objects, &zaria_owners, Tunables::default());
+    let mut zaria_terrain =
+        Terrain::from_polylines(&zaria.manifest.ground.polylines, zaria.manifest.level.world_size.height as f32);
+    arm_the_wall_faces(&mut zaria_gadgets, &zaria_owners, &zaria, &mut zaria_terrain);
+    assert_eq!(
+        zaria_terrain.wall_faces().count(),
+        0,
+        "no face is stood at the load for a stone the boulder law settles on its own"
+    );
+}
+
+/// ZARIA.01's bundle, for the exception beside the law above.
+fn zaria01_records() -> crate::assets::LevelAssets {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01/manifest.ron");
+    let manifest: ll_cook::manifest::Manifest = ron::from_str(
+        &std::fs::read_to_string(&path).expect("the cooked ZARIA.01 bundle is an input this repository carries"),
+    )
+    .expect("the cooked manifest reads");
+    crate::assets::LevelAssets {
+        manifest,
+        light_px: ll_render::TexId::zero(),
+        layers: Default::default(),
+        sheets: Default::default(),
+        screens_art: Default::default(),
+        unclaimed: Default::default(),
+        rope_pictures: Default::default(),
+        plant_pictures: Default::default(),
+        plant_throws: Default::default(),
+        painted_ground: Default::default(),
+    }
 }

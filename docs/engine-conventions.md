@@ -2891,18 +2891,23 @@ state `A_RUN` waits behind `K_GEN1` and whose chain answers it with
 `walisie.wav`, the sound law `ask_of_state` already runs) into the
 `A_IDLE` rubble. The law has three parts:
 
-- **The faces are the states' art.** A claimed machine whose LIVE state
-  writes a `SOLID` word presents both side faces of that state's picture
-  box — the box built from the SOURCE anchor, the same construction as
-  `frame_box` (§Sprite anchors are subtracted below is the anchor law).
-  At the load the rest state's faces stand (`arm_the_wall_faces`); every
-  state boundary swaps exactly those records and no others
-  (`reface_wall`, called from `tick_gadgets` with the same `was_state`
-  grammar as `lay_grown_plant`). `SKALA` is the only claimed machine in
-  any cooked manifest that writes a solid word, so no accepted level is
-  touched; `GLAZ` draws `SOLID2` but writes no gate and no keyed line,
-  so it stays unclaimed picture, and the target writes no solid word in
-  any state — it is aimed at, never met.
+- **The faces are the states' art, and the WORD stands them — not the
+  name** (corrected at the owner's window the same day, see the section
+  below): a claimed machine's LIVE state presents both side faces of
+  that state's picture box — the box built from the SOURCE anchor, the
+  same construction as `frame_box` (§Sprite anchors are subtracted below
+  is the anchor law). At the load `arm_the_wall_faces` stands every
+  `SOLID` word in the level, and every state boundary swaps exactly the
+  records it stood and no others (`reface_wall`, called from
+  `tick_gadgets` with the same `was_state` grammar as `lay_grown_plant`).
+  What a machine keeps on itself is its own state's faces; what a picture
+  no body owns keeps is the one state its record carries.
+  `SKALA` is the only claimed machine in any cooked manifest that writes
+  a solid word; the pictures that do are settled by the law below, which
+  is where the `GLAZ` at (1 880,703) is read now — CITED AS CHANGED, it
+  first stood unclaimed with the words "no machine at all" and the lion
+  walked through the wall's foot — while the target writes no solid word
+  in any state, so it is aimed at, never met.
 - **The ask belongs to the bolt.** This family's `K_GEN1` is answered
   by a met bolt (`answer_shot`), not by the lion's body — the body's
   `touch` returns false for the family, CITED NOT DROPPED against the
@@ -2920,6 +2925,63 @@ state `A_RUN` waits behind `K_GEN1` and whose chain answers it with
   through, and the next ask — the wall's own gate — is the record's
   third shot. The whole three-bolt order is pinned end-to-end by
   `harpoon::tests::three_bolts_at_the_marked_place_walk_the_target_and_ask_the_walls_own_gate`.
+
+## A `SOLID` WORD STANDS ITS FACES, WHATEVER PICTURE CARRIES IT
+
+The owner's first word at ENA.03 was "i got some bugs, first walls doesnt
+works" (2026-12-12), and the records say why it did. In one sentence:
+**every `SOLID` word a level's record writes stands the two side faces of
+that state's own box, whoever owns the picture — with one exception, the
+level's painted atmosphere, named by its own letters.** The kind's name
+never stands a face and never refuses one.
+
+- **The word is read, once, at `wall_faces`.** Who KEEPS the faces
+  follows the owner of the picture, and nothing else: a set-piece machine
+  keeps its live state's faces so its boundaries swap state by state
+  (the law above); a picture no body owns (`level_build::Owner::Plain`)
+  stands the faces of the one state its record carries and they stay,
+  no different in kind from a `blokady=` line; an animal's word is read
+  from its MOVING body (`combat::push_lion_off_bodies` through
+  `mechanics::solid_word`) and a seated stone's faces come when it comes
+  to rest (`Boulder::side_walls`), so the load stands NEITHER of those a
+  second, stationary face. ENA.03 writes the word on five of its
+  pictures; two stand faces — the wall's own states and the głaz `GLAZ`
+  at (1 880,703), whose box x=1734..1958, y=499..705 is the wall's foot.
+- **Why that głaz is the bug.** The rock's own faces end at y=525 and the
+  seabed runs at y≈560: a body at the ground line walked through 35 px of
+  open water under a wall the level DRAWS whole, from the surface to the
+  sand. Measured, same day: with the foot stone stood, a swimmer pushing
+  east at foot 600 stops at x=1702 instead of swimming through to 1926.
+  `gadgets::tests::the_solid_word_stands_faces_whatever_the_picture_is`
+  pins both numbers and the whole face list.
+- **The exception is the atmosphere, and the level's own records name it**
+  (`gadgets::is_painted_atmosphere`): the backdrop family `ANIBACK`
+  (*animacja tła*) and the surface film `OLEJ`. Three of ENA.03's 42
+  `ANIBACK` placements… — two of them, the coral bush at (305,610) and
+  the ship's art at (1 467,0) — and its one `OLEJ` at (1 620,2) carry
+  the word, and none of the three is a boundary: the level hands its own
+  TOOL inside the bush's box (`grabobj_lejce` at (330,500)) and starts
+  its lion west of it, on the lane that walk leads there; the ship's box
+  x=1288..1630, y=0..481 walls the mid corridor, and measured with it
+  stood a swimmer at y=300 stops dead at x=1592 and the level's own ride
+  never reaches its mount; the oil film's box x=1619..2241, y=10..60 IS
+  the water's line — it begins 10 px above the level's own roof record at
+  y=20, and the level authors no water word at all (no `DRECT`, §THE
+  WATER THAT IS THE LEVEL OWNS ITS ANIMALS), so nothing there asks the
+  surface to stand 40 px lower over an eighth of the corridor; measured,
+  it closes the one lane the level's eight `RBLOK` staircases leave at
+  the world's edge. The owner's census answer 2 of 2026-12-11 said the
+  same of that art — "animated, not ground".
+- **What is NOT bent:** every other `SOLID` word in every staged bundle
+  stands its faces exactly as above — measured (2026-12-12) the other
+  worded pictures are `BRAMA`, `STULBIA`, `KOLUMNA` set pieces and
+  ZARIA.01's three `KAMIEN`, and the columns and seated stones keep the
+  moving/resting laws they already had; no other accepted level's anchor
+  moved by one line.
+
+The family names that CLAIM a machine (`is_wall_family`, `is_mount`,
+`is_deathless`) decide who is ASKED and who drives. This law decides what
+HOLDS. They are different questions and are kept in different functions.
 
 ## THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS
 

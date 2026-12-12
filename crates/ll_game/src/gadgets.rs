@@ -119,11 +119,15 @@ fn is_asked_machine(object: &PlacedObject) -> bool {
 /// swimmers — `physics cap=(25,0)`, `A_ATAK` rows, `AC_ENEMY` lines —
 /// and the wall the records actually wrote is this SKALA/SKALA_A pair;
 /// the named class is cited, not quietly dropped. What the family is
-/// NOT: the `GLAZ` glass face at (1880,703) beside the wall writes
-/// `SOLID2` but no gate and no keyed line — one drawn frame, answering
-/// nothing — and the painted `ANIBACK` rocks answer nothing either.
-/// Only the crumble-owning wall stands faces (§THE WALL STANDS THE
-/// FACES ITS STATES WRITE), and only the bolt asks either of them
+/// NOT: the `GLAZ` głaz at (1 880,703) beside the wall writes `SOLID2`
+/// but no gate and no keyed line — one drawn frame, answering nothing and
+/// owning no state to walk, so the bolt never asks it and no machine
+/// claims it; the painted `ANIBACK` rocks answer nothing either. What
+/// this family decides is only who is ASKED and whose faces follow a
+/// state by state; whether a picture stands faces at all is the face
+/// law's own question (§THE LOAD'S HALF OF THE FACE LAW), and by that law
+/// this głaz — the wall's foot — stands its faces and holds the wall to
+/// the sand. Only the bolt asks either of this pair
 /// (`Gadget::answer_shot` — the body's `K_GEN1` ask is replaced there,
 /// citing the meet-ring law the `KONIK` still keeps).
 pub(crate) fn is_wall_target(kind: &str) -> bool {
@@ -145,6 +149,33 @@ pub(crate) fn is_wall_rock(kind: &str) -> bool {
 /// bolt is aimed at.
 pub(crate) fn is_wall_family(kind: &str) -> bool {
     is_wall_rock(kind) || is_wall_target(kind)
+}
+
+/// THE PICTURES THE LEVEL PAINTS ITS ATMOSPHERE WITH — the `ANIBACK`
+/// backdrop family (an *animacja tła*: ENA.03's coral, kelp and rocks,
+/// 42 placements here, 88 at SADES.06, 53 at TUNGA.12) and the `OLEJ`
+/// surface film (*olej*: the level's one oil slick, at (1 620,2)). Named
+/// by family because the families' own letters say what they are, the
+/// same grammar that names `KONIK` a mount and `PILARYB` deathless.
+///
+/// CITED, NOT DROPPED: two of the 42 `ANIBACK` — the coral bush at
+/// (305,610) and the ship's art at (1 467,0) — and the one `OLEJ` write
+/// `SOLID2`, and this is the only thing the face law refuses the word.
+/// The why is the level's own records, carried at length in
+/// docs/engine-conventions.md §A `SOLID` WORD STANDS ITS FACES: the bush's
+/// box holds the TOOL the level hands its lion (`grabobj_lejce` at
+/// (330,500)) and its opening lane runs through; the ship's box
+/// x=1288..1630, y=0..481 walls the mid corridor (measured 2026-12-12 —
+/// a swimmer at y=300 stops at x=1592 and the level's own ride never
+/// reaches its mount); the oil's box x=1619..2241, y=10..60 IS the water's
+/// line, starting 10 px above the level's roof record at y=20 in a level
+/// that authors no `DRECT` at all, and stood it closes the one lane the
+/// `RBLOK` staircases leave (that swimmer stops at x=1587 instead). The
+/// owner's census answer 2 of 2026-12-11 said the same of that art —
+/// "animated, not ground" — and `is_wall_target`'s own comment refused
+/// these placements the day the family name was first read.
+pub(crate) fn is_painted_atmosphere(kind: &str) -> bool {
+    kind.eq_ignore_ascii_case("ANIBACK") || kind.eq_ignore_ascii_case("OLEJ")
 }
 
 /// THE MOUNT THE REINS ANSWER: ENA.03's `KONIK` at (4 996,450) — the
@@ -2454,50 +2485,98 @@ pub(crate) fn wall_faces(level: &LevelAssets, object: &PlacedObject, state: usiz
     if solid_word(anim.solid.as_deref()) != Some(true) {
         return Vec::new();
     }
+    // THE ONE EXCEPTION, CITED: the level's painted atmosphere — its
+    // backdrop and its surface film — stands no face whatever word it
+    // carries. `is_painted_atmosphere` names the records that say why.
+    if is_painted_atmosphere(&object.kind) {
+        return Vec::new();
+    }
     let Some((left, top, right, bottom)) = state_box(level, object, state) else {
         return Vec::new();
     };
     vec![Wall { face: left, top, bottom }, Wall { face: right, top, bottom }]
 }
 
-/// The load's half of the wall law: the set piece is armed with the
-/// faces its REST state stands, laid beside the level's own `blokady=`
-/// records because it is a boundary the level's records wrote — the
-/// wall the passages thread. Kept on the machine so every later state
-/// boundary can take exactly these records back out (`reface_wall`).
-pub(crate) fn arm_the_wall_faces(gadgets: &mut [Gadget], level: &LevelAssets, terrain: &mut crate::terrain::Terrain) {
+/// THE LOAD'S HALF OF THE FACE LAW: A `SOLID` WORD STANDS THE FACES,
+/// WHATEVER PICTURE CARRIES IT (corrected at the owner's window,
+/// 2026-12-12 — his word was "walls doesnt works"). Every picture whose
+/// live state writes the word stands that state's two side faces, read at
+/// the one `wall_faces` below, and who KEEPS them follows who owns the
+/// picture — never the kind's letters, except the one exception named at
+/// `is_painted_atmosphere`:
+///
+/// - A set-piece machine stands its LIVE state's faces and keeps them on
+///   itself, so every later state boundary takes exactly those records
+///   back out and stands the new state's (`reface_wall`). ENA.03's wall
+///   at its passage is the one machine this reaches today.
+/// - A picture no body of this engine owns (`Owner::Plain`) stands the
+///   faces of the one state its record carries, and they stay: a boundary
+///   the level's records wrote, no different in kind from a `blokady=`
+///   line. The one that stands at ENA.03 is the głaz at the wall's foot
+///   — x=1734..1958, y=499..705, the 206 px that close the last gap
+///   under the crumble and make the wall the whole height its two
+///   pictures draw instead of the rock's 488 px with open water under it.
+///   The rock's own faces stop at y=525 and the sand runs at y≈560: on
+///   them alone a body at the ground line walks through a 35 px gap under
+///   a wall the level draws whole. That is the bug this law fixes.
+/// - What another owner drives answers its own law instead, so it stands
+///   no face here: an animal's SOLID word is read from its MOVING body
+///   (`combat::push_lion_off_bodies`, through `mechanics::solid_word`),
+///   and a seated stone's faces come when it comes to rest
+///   (`Boulder::side_walls`) — standing either here would put a second,
+///   stationary face on a body that moves.
+///
+/// WHAT CHANGED, CITED NOT DROPPED: the first shape of this law asked
+/// `is_wall_family` — a NAME — and refused the foot stone with the words
+/// "no machine at all". The word is the law; the kind is not. The full
+/// reading, with every record and measurement this stands on, is
+/// docs/engine-conventions.md §A `SOLID` WORD STANDS ITS FACES.
+pub(crate) fn arm_the_wall_faces(
+    gadgets: &mut [Gadget],
+    owners: &[crate::level_build::Owner],
+    level: &LevelAssets,
+    terrain: &mut crate::terrain::Terrain,
+) {
     let mut stood = 0;
     for gadget in gadgets.iter_mut() {
         let Some(object) = level.manifest.objects.get(gadget.src_index) else {
             continue;
         };
-        if !is_wall_family(&object.kind) {
-            continue;
-        }
         let faces = wall_faces(level, object, gadget.state);
         if faces.is_empty() {
             continue;
         }
         stood += faces.len();
         terrain.add_walls(&faces);
+        log_the_faces(object, &faces);
         gadget.wall_faces = faces;
     }
-    if stood > 0 {
-        log::info!("the wall this level stands at its passage is armed: {stood} faces from its states' own art");
-        for gadget in gadgets.iter() {
-            let Some(object) = level.manifest.objects.get(gadget.src_index) else {
-                continue;
-            };
-            for face in &gadget.wall_faces {
-                log::debug!(
-                    "{} stands x={:.0} y={:.0}..{:.0}",
-                    object.kind.to_lowercase(),
-                    face.face,
-                    face.top,
-                    face.bottom
-                );
-            }
+    for (object, owner) in level.manifest.objects.iter().zip(owners) {
+        if !matches!(owner, crate::level_build::Owner::Plain) {
+            continue;
         }
+        let faces = wall_faces(level, object, 0);
+        if faces.is_empty() {
+            continue;
+        }
+        stood += faces.len();
+        terrain.add_walls(&faces);
+        log_the_faces(object, &faces);
+    }
+    if stood > 0 {
+        log::info!("the faces this level's SOLID words stand are armed: {stood} from their states' own art");
+    }
+}
+
+/// The faces a picture stands, named in the log the load writes: the
+/// level's boundaries are its records, so the record's own kind word is
+/// what the log says.
+fn log_the_faces(object: &PlacedObject, faces: &[crate::terrain::Wall]) {
+    if !log::log_enabled!(log::Level::Debug) {
+        return;
+    }
+    for face in faces {
+        log::debug!("{} stands x={:.0} y={:.0}..{:.0}", object.kind.to_lowercase(), face.face, face.top, face.bottom);
     }
 }
 
@@ -2509,7 +2588,11 @@ pub(crate) fn arm_the_wall_faces(gadgets: &mut [Gadget], level: &LevelAssets, te
 /// stands at y=519 and leaves the water passage open above it). The
 /// `was_state` grammar is `lay_grown_plant`'s; a machine that changes
 /// nothing keeps every face standing exactly as it was, and a machine
-/// that writes no `SOLID` word (the target) never stands any.
+/// that writes no `SOLID` word (the target) never stands any. This
+/// half is asked of EVERY machine, not of the wall family by name —
+/// the same correction as `arm_the_wall_faces` above: the word stands
+/// the faces, so a machine that ever stood a face keeps its faces
+/// moving with its states whatever its kind letters are.
 pub(crate) fn reface_wall(
     gadget: &mut Gadget,
     was_state: &str,
@@ -2517,7 +2600,12 @@ pub(crate) fn reface_wall(
     level: &LevelAssets,
     terrain: &mut crate::terrain::Terrain,
 ) {
-    if !is_wall_family(&object.kind) {
+    if gadget.wall_faces.is_empty() && !is_wall_family(&object.kind) {
+        // A machine that never stood a face stands none now either: its
+        // states write no `SOLID` word (the wall's target is one), and
+        // nothing is being asked of it. The wall family is walked anyway,
+        // because taking its records back is the other half of the law
+        // and its log names the state change either way.
         return;
     }
     let now = object.anims[gadget.state].state.as_str();
