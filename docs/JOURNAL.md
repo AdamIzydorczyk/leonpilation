@@ -10,6 +10,42 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — v0.4 opens on its owner's words: the ENA work order
+
+The user asked for the ENA implementation plan and gave the stage
+whole: its strategy text (swim right and up over the shipwreck, down to
+the reins, the tanks by the starfish, the spinning anchors, the marked
+target on the blocking rock — "The rock will crumble"), then the second
+stage as an escape from the sawfish past the red fugu, ending with the
+reins used on the seahorse. Asked the seven questions the description
+left, the answers were: air never threatens; the harpoon is starting
+kit, unlimited; the blocking rock is an "interactive wall with own
+animation"; the escape runs "during the ride" — the seahorse ride is a
+playable stage, not a cutscene; the sawfish are unkillable, the fugu
+harm by contact only, "just spiky hazards"; and the next message put an
+original recording on the table (youtube `uSZ9HekkBiw`) and read it to
+the minute — the stage card, the red harpoon icon in the corner, the
+death black-cuts and respawns at the rocky spire, the two red puffers
+(= `PIRANIA`, exactly two), the urchins (`KOLC`), the grey red-eyed
+shark (`REKIN`), the bubbles (`KROPLA` — ambience, which retires the
+strategy text's "air tanks" reading), the `?`-boxes ("works same like
+in zaria 1 and 2" — the question-box law unchanged), and the
+`KONIK`-by-the-shipwreck mount. Every one of those met a records class
+where the census had only numbers; the reading that fits both texts is
+one level, two phases, ending as census answer 3 already says. ENA2
+keeps its distance: its records are platforms, ropes and crowns — no
+fish — and the footage's cave is the ride's corridor (the `ZONE` east
+of the east wall, the ground line to 7500), not a second level.
+The end stays asked by region, but the ride splits its moments: the
+`ZONE` asks the arrival and the mount, the finish states play at the
+ride's end — what closes the corridor is the one thing only the
+acceptance recipe can settle.
+The work order, in run order with every decision cited to the day it
+was said, stands in docs/roadmap/v0.3-0.9.md under its dated heading;
+the index row says so. No code moved; `milestone/v0.3` is
+cut with the first ENA commit, not now. (commit `docs[repo]`, the ENA
+work order)
+
 ## 2026-12-12 — the whole-world picture meets any card: `--shot` tiles
 
 The user asked whether the 16 384 px that refused RAN.01's rest shot was
