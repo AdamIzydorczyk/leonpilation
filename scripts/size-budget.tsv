@@ -70,7 +70,7 @@ crates/ll_game/src/gadgets/tests.rs	3286	86	11
 crates/ll_game/src/harness.rs	385	154	32
 crates/ll_game/src/harpoon.rs	666	96	18
 crates/ll_game/src/inputs.rs	355	69	23
-crates/ll_game/src/items.rs	841	53	9
+crates/ll_game/src/items.rs	970	60	9
 crates/ll_game/src/keymap.rs	587	65	59
 crates/ll_game/src/layer_art.rs	309	32	9
 crates/ll_game/src/layer_art/tests.rs	320	30	3

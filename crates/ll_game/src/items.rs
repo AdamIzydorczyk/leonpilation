@@ -23,7 +23,9 @@
 //! first HUD frame (`zax37/ZARIA.01.mkv` t≈205), and the shipped
 //! data places no such items anywhere (that is why no machete or
 //! `SIATKA` world art exists in ANIMACJE). Only the pickaxe and the
-//! stick are pickable.
+//! stick are pickable there; what a level's own third tool IS is its
+//! belt's — ZARIA.02's can, ENA.03's carried reins (`ItemKind::Reins`,
+//! the one `GRABOBJ` art the census left unread until this named it).
 //!
 //! These objects already draw through the object pipeline at their
 //! authored spots; collecting one is the lion's model meeting that
@@ -85,6 +87,20 @@ pub enum ItemKind {
     /// cooked, if player press yes should start level again with 5 lives
     /// and lost berlo".
     Berlo,
+    /// The reins (`GRABOBJ` art `grabobj_lejce`, ENA.03's one carried
+    /// item at (330,500) — the owner's 2026-12-12 word names it: "use
+    /// the reins on the seahorse"). Named so the load knows it (the
+    /// one `unknown GRABOBJ art` warn the census recorded goes away by
+    /// being known, not silenced) — and kept like the scepter is kept,
+    /// NOT held: `tools_frame` is none because the level's own belt
+    /// carries no tool icon — measured at its cooked `hud/tools.png`,
+    /// two empty 28×31 framed slots, and its `litm` is the digit strip
+    /// (the v0.4 plan expected an icon from those sheets; CITED AND
+    /// CORRECTED, and this engine adds no icon art of its own). No
+    /// lion state works it; what works it is the mount's meet at the
+    /// `KONIK`, which asks only that the count is carried
+    /// (`world::World`'s ride law cites this kind — the v0.4 order's C4).
+    Reins,
 }
 
 impl ItemKind {
@@ -97,6 +113,7 @@ impl ItemKind {
             ItemKind::WateringCan => "watering can",
             ItemKind::Coconut => "coconut",
             ItemKind::Berlo => "berlo",
+            ItemKind::Reins => "reins",
         }
     }
 
@@ -116,6 +133,11 @@ impl ItemKind {
             // The scepter has no belt icon: it is never held in the
             // slot, only kept as a chance (see `ItemKind::Berlo`).
             ItemKind::Berlo => None,
+            // The reins have none either: the level's own belt holds
+            // no icon for them — its `tools` sheet is two empty frames
+            // and its lion names no pose that works them (see
+            // `ItemKind::Reins`). They are carried, not held.
+            ItemKind::Reins => None,
         }
     }
 }
@@ -318,6 +340,10 @@ fn grabobj_kind(sheet: &str) -> Option<ItemKind> {
         "grabobj_kijek" => Some(ItemKind::Stick),
         "grabobj_kilof" => Some(ItemKind::Pickaxe),
         "grabobj_konewka" => Some(ItemKind::WateringCan),
+        // ENA.03's carried item — the name the census recorded as
+        // unread, now read (see `ItemKind::Reins` for what it is and
+        // why this ends the load's one warn by knowing, not silencing).
+        "grabobj_lejce" => Some(ItemKind::Reins),
         _ => None,
     }
 }
@@ -732,6 +758,11 @@ mod tests {
             assert_eq!(kind.tools_frame(), Some(frame));
         }
         assert_eq!(ItemKind::Coconut.tools_frame(), None, "fruit has its own panel");
+        assert_eq!(
+            ItemKind::Reins.tools_frame(),
+            None,
+            "carried, not held — the level's own belt carries no icon for it"
+        );
     }
 
     /// ZARIA.02's `GRABG` group places `grabobj_konewka` at
@@ -777,6 +808,104 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    fn ena03() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// THE CARRIED ITEM IS NAMED, AND KEPT — NOT HELD (the v0.4
+    /// order's C3). ENA.03's one `GRABOBJ` at (330,500) wears art the
+    /// census recorded as unread (`unknown GRABOBJ art grabobj_lejce`
+    /// — its load's ONLY warn, which ends by being known, not
+    /// silenced); the owner's 2026-12-12 word names the thing: "use
+    /// the reins on the seahorse". The record reads whole: one
+    /// `GRABOBJ` member placed with its GWIAZDKI sparkles as one group
+    /// (the group law every ZARIA tool already runs), asking sample 18
+    /// — `przedm.wav`, the item's own word, which `pickup_sound`
+    /// plays as it plays any authored one. What it is NOT is a held
+    /// tool: measured at the level's own belt, `hud/tools.png` is two
+    /// EMPTY 28×31 framed slots and `litm` is the digit strip — no
+    /// icon exists to draw (the plan's "belt icon from the
+    /// tools/litm sheets" is cited here and corrected by the
+    /// measurement, and this engine adds no icon art) — and no lion
+    /// state works it; the mount's meet is what spends it (C4). Its
+    /// shape is the scepter's: a count carried, never a slot.
+    #[test]
+    fn the_reins_ena_places_are_a_pickable_kept_and_never_a_slot() {
+        let manifest = ena03();
+        let reins = manifest
+            .objects
+            .iter()
+            .position(|object| {
+                object.kind.eq_ignore_ascii_case("GRABOBJ")
+                    && object.anims.iter().any(|anim| anim.sheet == "grabobj_lejce")
+            })
+            .expect("the record places its carried item");
+        assert_eq!(
+            (manifest.objects[reins].pos.left, manifest.objects[reins].pos.top),
+            (330, 500),
+            "the authored spot"
+        );
+        let picks = authored_pickups(&manifest);
+        let picked = picks
+            .iter()
+            .find(|item| item.src_index == Some(reins))
+            .expect("the reins are pickable — the census' one warn is now named, not silenced");
+        assert_eq!(picked.kind, ItemKind::Reins);
+        // The box is the picture the object pipeline paints — the one
+        // `WorldItem::at` law, no second meeting-place: measured from
+        // the frame (20×27 at source anchor (7,11)) off the placement,
+        // the box is x=323..343, its foot line y=516.
+        let anim = manifest.objects[reins].anims.first().unwrap();
+        let sheet = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet).expect("the art is cooked");
+        let frame = &sheet.frames[anim.frame as usize];
+        assert_eq!(
+            (frame.width, frame.height, frame.source_anchor.left, frame.source_anchor.top),
+            (20, 27, 7, 11),
+            "the picture, as cooked"
+        );
+        assert_eq!((picked.centre, picked.foot_line), (333.0, 516.0), "the box is exactly that picture");
+        // The whole level's GRABOBJ set is named now — no unknown art,
+        // no warn line at any level's load (the clean-cook-silence law
+        // holds at load too).
+        for object in manifest.objects.iter().filter(|object| object.kind.eq_ignore_ascii_case("GRABOBJ")) {
+            assert!(
+                object.anims.first().is_some_and(|anim| grabobj_kind(&anim.sheet).is_some()),
+                "{} names a thing this engine carries",
+                object.anims.first().map_or("?", |anim| anim.sheet.as_str())
+            );
+        }
+        // Its sparkles travel with it, as every authored group's do.
+        let joined = group_siblings(&manifest.objects, reins);
+        assert!(
+            !joined.is_empty() && joined.iter().all(|&i| manifest.objects[i].kind == "GWIAZDKI"),
+            "one set, taken whole"
+        );
+        // The sound is the placement's own word: sample 18, which the
+        // level's table names `przedm.wav` — the item sound.
+        assert_eq!(manifest.objects[reins].sound, Some(18), "the record asks it at the placement");
+        assert_eq!(
+            manifest.sounds.iter().find(|row| row.index == 18).map(|row| row.name.as_str()),
+            Some("przedm.wav"),
+            "the sample named IS the item's"
+        );
+        assert!(matches!(crate::pickup_sound(ItemKind::Reins, Some(18)), crate::Pickup::Authored(18)));
+        // KEPT, NOT HELD: no belt icon (the level's belt carries
+        // none — see the doc above) and no place in the cycle; after
+        // picking it up, the slot's cycle and kit are untouched.
+        assert_eq!(ItemKind::Reins.tools_frame(), None, "the level's own art carries no icon for it");
+        let mut inv = Inventory::starting();
+        assert_eq!(inv.add(ItemKind::Reins), 1, "a carried thing is carried once");
+        assert_eq!(inv.add(ItemKind::Reins), 1, "it never stacks");
+        assert_eq!(inv.count(ItemKind::Reins), 1, "the carry is a count the mount can ask");
+        assert!(
+            !inv.tools().contains(&ItemKind::Reins) && !inv.kit().contains(&ItemKind::Reins),
+            "never a held tool, never the slot — the scepter's shape"
+        );
+        assert_eq!(inv.selected(), Some(ItemKind::Machete), "and his hand is still his own");
     }
 
     /// THE SCEPTER IS A PICKUP, NOT DECOR — and never a belt slot

@@ -10,6 +10,33 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the reins are named: the load's one warn ends by being known (C3)
+
+The v0.4 order's C3, small by design. ENA.03's one `GRABOBJ` at
+(330,500) — `grabobj_lejce`, the art the census recorded as unread —
+is the reins (the owner, 2026-12-12: "use the reins on the seahorse"),
+and `ItemKind::Reins` names it: the load's single census warn
+(`unknown GRABOBJ art … — not pickable`) goes away by being known, not
+silenced, and every carried-item law already in the engine does the
+rest un-changed — the one-ask meeting, the authored group taken whole
+with its GWIAZDKI sparkles, and the placement's own asked sound
+(sample 18 = `przedm.wav`, the item's word, via the `pickup_sound` law
+as it stands). The measurement corrected one clause of the plan, cited
+not dropped: the plan expected a "belt icon from the level's
+tools/litm sheets"; measured at the cooked belt, `tools.png` is two
+EMPTY 28×31 framed slots and `litm` is the digit strip — no icon art
+exists, and this engine adds none — and no lion state works the item,
+so its shape is the scepter's, kept as a count and never a slot; what
+spends it is the `KONIK`'s meet, which the ride law (C4) cites. Pinned
+by `the_reins_ena_places_are_a_pickable_kept_and_never_a_slot` (the
+box is the picture: 20×27 at source anchor (7,11) → x=323..343, foot
+y=516; the sound row named; the cycle and slot untouched by carrying
+it) and seen live: `--spawn 200,500 --script w4.0` logs `collected
+reins at (333,516) — holding 1`, and the ENA load at `RUST_LOG=warn`
+now says nothing at all. The law is
+docs/gameplay-mechanics.md §The reins are carried, and no hand holds
+them; the census paragraph carries its dated resolution inline.
+
 ## 2026-12-12 — the wall stands the faces its states write (C2b)
 
 The v0.4 order's C2, second half: ENA.03's set piece — the owner's
