@@ -10,6 +10,63 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the window word is given: v0.3 is tagged, and the picture proof ran on the AMD iGPU
+
+Three words from the user closed the human half of v0.3 — "i agree, its
+done" — over the feel list the acceptance had left open (the band, the
+one-health prices, the five balloons, the mooring, the title). The
+`v0.3` tag is cut at this entry's commit, annotated in the grammar of
+`v0.2`'s. `milestone/v0.3` is still not cut: v0.4 has not started; the
+same message said the remaining `lion/ride` machinery extraction is
+taken first ("do that extraction first i agree") — its record will be a
+later entry.
+
+THE PICTURE RAN ON THE OTHER CARD, AND THE PICTURE DID NOT MOVE. The
+user named the machine's truth — "it should be run on AMD igpu, not on
+external nvidia card that run model" — and the proof went through the
+Radeon 610M with `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/radeon_icd.json`.
+The first measured run was the test of the engine's own determinism law
+across GPU vendors: the whole-world rest shot of ZARIA.01 on RADV came
+out hash-identical to the NVIDIA-pinned anchor
+(`opening-rest` 5f33285b… unchanged). What then went green on the
+iGPU, at this tip: `golden.sh check` (3 anchors);
+`accept.sh check zaria-01 zaria-02` (3 + 5 anchors); RAN.01's seven
+log routes; `cargo test --workspace` headless — 725 passed, 0 failed,
+9 ignored; and the `accept.sh` guardrail section (fmt, size, refs).
+
+SAID OUT LOUD, NOT PASSED OVER: RAN.01's two whole-world rest shots
+(`ran-01-rest`, `ran-01-animals-off`) cannot draw on that card — a
+28 880 px texture over RADV's `max_texture_dimension_2d` of 16 384;
+wgpu refuses at `create_texture`, before any engine code runs. Those
+two anchors stay pinned from a card whose ceiling fits; that is a
+device's limit, not the engine's, and the engine feature that would
+end it — tiling the `--shot` path — is work nobody has asked for.
+This is where the earlier full-run failure (exit 101 with no words)
+came from: `set -euo pipefail` carried the binary's exit code up.
+
+THE ADAPTER-SKIP PATH HID A TEST THAT HAD NEVER RUN. The same full
+run came up one red:
+`present::tests::one_of_the_flocks_authored_blows_walks_the_head`,
+the test for the word "on hud i dont see any demage when birds hit
+baloon with lion". Every machine that ran the suite before this day
+had no usable adapter for it, and the test took its own stated skip —
+"skip: no GPU adapter for the belt art" — and passed vacuously. On the
+iGPU it drew for the first time and failed: its helper read the head
+sprite's position in the draw row (0 at every health) as if it were
+the index of the sheet frame; the asserts compared those. The product
+was already right — measured with a temporary probe: the belt draws
+`hud_gotowe` frame 0 at full, frame 2 after ONE of this level's
+authored 20s, frame 9 at five of them — exactly the law the test's
+doc states. The helper now asks which frame of the sheet is drawn
+(commit `test[game][present]`); not one production line changed. The
+lesson is kept where it can bite: a green suite on a machine without
+an adapter is not the same fact, so today's run counted skip paths
+too — zero taken. The `chore[game]` rustfmt commit before it: the
+accept guardrail (`cargo fmt --all -- --check`, the harness that
+stands in for CI) refused the ride split's import order the same
+afternoon that split was proved; both guardrail catches are the
+harness working, recorded here rather than quietly amended away.
+
 ## 2026-12-12 — a correction to today's entry: the suite as actually measured
 
 The entry below ("the after-RAN.01 analysis run") states the test suite
