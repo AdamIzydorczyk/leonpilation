@@ -3242,10 +3242,20 @@ mod tests {
                 &a_belt_reading(left, ENERGY_AT_START, 5),
                 config::DEFAULT_HUD_SCALE,
             );
+            // WHICH FRAME OF THE SHEET THE BELT DRAWS — asked of the one
+            // sprite whose src is one of the head's frames. (This helper
+            // first read `position()` over the sprite row, which is the
+            // head's PLACE in the row — always 0 — and never the frame;
+            // on every machine without a GPU adapter the test above
+            // skipped, so only a machine with one (the AMD iGPU,
+            // 2026-12-12) ever ran it, and the row is where the head
+            // stands at any health.)
             sprites
                 .iter()
-                .position(|sprite| {
-                    head.frames.iter().any(|frame| sprite.src == [frame.left, frame.top, frame.width, frame.height])
+                .find_map(|sprite| {
+                    head.frames
+                        .iter()
+                        .position(|frame| sprite.src == [frame.left, frame.top, frame.width, frame.height])
                 })
                 .expect("the belt draws this level's head")
         };
