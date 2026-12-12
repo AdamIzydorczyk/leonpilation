@@ -197,6 +197,50 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
             medium.swim.timeline.len() + medium.swim_back.timeline.len(),
         );
     }
+    // The weapon poses this same lion states write, read by the role
+    // they play, beside the rows they hang on.
+    read_the_levels_own_weapons(world, level);
+}
+
+/// THE WEAPON POSES HIS STATES WRITE, read by the role they play —
+/// the model beside the rows it hangs on, asked of the same records
+/// `read_the_lions_rows` just resolved. Whole halves or not at all;
+/// a level whose lion names no tool-key state is asked nothing.
+pub(super) fn read_the_levels_own_weapons(world: &mut World, level: &LevelAssets) {
+    // THE WEAPON POSES HIS STATES WRITE, read by the role they play
+    // (`lion::load_fire_family`, docs/engine-conventions.md §The
+    // weapon is asked by the role its poses play). Measured over the
+    // staged bundles at the same sitting as the medium above: ENA.03
+    // is the only lion that names a tool-key state at all — the
+    // water trio anchored on the gait the medium read, and the walk
+    // pair anchored on the walk state the rows beside this call
+    // resolved. A level whose
+    // lion writes none is asked nothing, and its fight stays
+    // `load_fight`'s. The flying body the poses throw has NO record
+    // in this level — no `POCISK` placement, no `launch` word — so
+    // its flight is the engine's numbers at `harpoon.rs`, and its
+    // art is the unclaimed kit named by the same word the poses' own
+    // sound row names (census answer 5, confirmed 2026-12-06).
+    world.fire_family = crate::lion::load_fire_family(
+        &level.manifest.animations,
+        world.swim_medium.as_ref().map(|medium| &medium.swim),
+        world.walk_timeline.as_ref(),
+    );
+    if let Some(family) = &world.fire_family {
+        world.bolt_kit = crate::harpoon::find_bullet_art(level, family.sound_sample);
+        log::info!(
+            "the weapon this lion's states write is read: {} poses on the tool key, \
+             {} asking sample {:?} at their first row, the bolt drawn from {}",
+            family.fwd.is_some() as usize
+                + family.up.is_some() as usize
+                + family.dn.is_some() as usize
+                + family.walk.is_some() as usize
+                + family.stand.is_some() as usize,
+            if family.shot_ticks.is_empty() { "none" } else { "every pose" },
+            family.sound_sample,
+            world.bolt_kit.as_deref().unwrap_or("no kit this level carries")
+        );
+    }
 }
 
 /// PLAYABILITY — the line the ride opens at is raised when the level's

@@ -74,6 +74,14 @@ mod swim;
 use swim::Swimming;
 pub(crate) use swim::load_swim_medium;
 pub use swim::{SWIM_ACCEL, SWIM_DRAG, SWIM_SPEED, SwimMedium};
+// The weapon poses a level's lion states write and the shot they ask
+// — the model, the running pose, and the ask its rows put out — are a
+// named part beside their owner, in `lion/fire.rs` (the same
+// convention as the two above; docs/architecture.md §Inside ll_game).
+mod fire;
+use fire::PoseRun;
+pub(crate) use fire::load_fire_family;
+pub use fire::{FireFamily, ShotAsk, ShotAxis};
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
 /// interpolation is needed (physics never lags a rendered frame).
@@ -522,6 +530,28 @@ pub enum Action {
     SwimUp,
     /// …the down-held half of that pair.
     SwimDown,
+    /// `[A_FIRE_FWD]` — the water pose the tool key alone raises, the
+    /// shot going the way he faces. A pose is a picture and an ask
+    /// only: the gait's own step moves the body every tick a pose
+    /// runs, and the pose's rows end it (`AC_BREAK_NEXT` back to the
+    /// gait) or chain to its twins on the vertical keys. Run by
+    /// `Lion::step_firing`; the family is read whole by
+    /// `load_fire_family` or not at all (`lion/fire.rs`).
+    FireFwd,
+    /// `[A_FIRE_UP]` / `[A_FIRE_DN]` — the vertical poses the tool
+    /// key with the up/down key picks; the shot goes straight up or
+    /// down.
+    FireUp,
+    /// …the down-held half of that pair.
+    FireDown,
+    /// `[A_FIRE_WALK1]` / `[A_FIRE_WALK2]` — the ground pair the
+    /// walk and the stand raise on the tool key, each handing back to
+    /// its raiser after its rows. ENA's lion writes them, and they
+    /// carry the walk class's own physics pair — the pose is again
+    /// only a picture over the state the body runs.
+    FireWalk,
+    /// …the stand-raised half of that pair.
+    FireStand,
 }
 
 pub struct Lion {
@@ -864,6 +894,21 @@ pub struct Lion {
     /// `None` while his feet stand on an authored floor — which is
     /// what the family itself writes (`A_SWIM=AC_DUP →A_STAND`).
     swimming: Option<Swimming>,
+    /// The weapon family this level's lion states author, read whole
+    /// at load by `load_fire_family` (ENA.03, the v0.4 order
+    /// 2026-12-12) or `None` for every level whose lion names no
+    /// tool-key state — those keep `load_fight`'s kit, which is what
+    /// their records do write.
+    fire_family: Option<FireFamily>,
+    /// Which weapon pose the running state is under, if any: a pose
+    /// is a picture and an ask only — the gait's or the walk's own
+    /// step keeps moving the body every tick a pose runs (`lion/fire.rs`).
+    firing: Option<PoseRun>,
+    /// A shot the running pose asked at its own row and nobody has
+    /// taken yet: the caller (`Game::step_lion`) launches the body
+    /// and asks the sound the same row named — `take_pour_ask`'s
+    /// one-shot shape.
+    shot_ask: Option<ShotAsk>,
     /// `K_GEN2` asked and still standing — raised at a popped balloon's
     /// own `A_DEAD` row 6, spent when the state that sets him down
     /// begins, as `A_START_LAD1(1)=K_GEN2` re-asking it says.
@@ -1853,6 +1898,9 @@ impl Lion {
         if let Some((tl, _)) = self.swim_playback() {
             return Some(tl.sheet.as_str());
         }
+        if let Some((tl, _)) = self.fire_playback() {
+            return Some(tl.sheet.as_str());
+        }
         match self.action() {
             // The air art of a level with no authored jump pose IS the
             // walk's held frame — the same pairing `lion_playback`
@@ -2394,6 +2442,10 @@ impl Lion {
         self.climbing_moving
     }
 
+    // One body built field by field, beside the struct it fills — the
+    // same reason `world::World::boot` carries its allow: splitting a
+    // constructor would move a default away from the field it sets.
+    #[allow(clippy::too_many_lines)]
     pub fn new(centre: f32, foot_line: f32, props: Tunables) -> Self {
         Self {
             centre,
@@ -2489,6 +2541,9 @@ impl Lion {
             idle_sheet: None,
             swim_medium: None,
             swimming: None,
+            fire_family: None,
+            firing: None,
+            shot_ask: None,
             props,
         }
     }
@@ -2552,6 +2607,11 @@ impl Lion {
         // next tick's own rule puts him back in the water; if it does,
         // he stands there like any other level's next life does.
         self.swimming = None;
+        // A pose belongs to the gait or the walk it was raised from;
+        // the respawn starts neither, and a half-finished ask must
+        // not put a bolt into the water the new life has not thrown.
+        self.firing = None;
+        self.shot_ask = None;
         self.up_intent = false;
         self.down_intent = false;
         // A dive that was cut short by falling out of the world is over;
@@ -2682,6 +2742,15 @@ impl Lion {
             Action::Chisel
         } else if self.hit_ticks > 0 {
             Action::Hit
+        } else if let Some(run) = self.firing {
+            // A weapon pose the gait or the ground state is under IS
+            // his state to the picture and to the shot ask — but only
+            // while its raiser runs: `step_firing` ends the pose the
+            // moment the body leaves that state or a blow takes it
+            // (the reaction's record hands back to the gait, never
+            // to a pose, which is why `Action::Hit` already outranks
+            // this arm above).
+            run.action()
         } else if let Some(gait) = self.swimming {
             // In the medium the gait IS the body: while it runs its
             // states are his pose. A blow taken still outranks it —
@@ -2820,6 +2889,14 @@ impl Lion {
         }
 
         self.step_hit();
+
+        // A weapon pose this level's states author, over the body the
+        // ground states run: a picture and an ask, never a body law
+        // (see `lion/fire.rs`, and its citation of the raiser lists —
+        // the walk and the stand raise poses, the air and the other
+        // verbs raise none). For every level whose lion writes none,
+        // `fire_family` is `None` and this asks nothing.
+        self.step_firing(input);
 
         self.step_fight_hand(input, raw_use_held);
 
@@ -3815,6 +3892,33 @@ impl Game {
         }
         if !was.2 && lion.diving_out() {
             self.world.sound.play("lewzwody.wav");
+        }
+        // …and the bolt a fire pose asked at its own row zero: the
+        // body goes where the pose's name says, at the engine's
+        // numbers (no record states the flight — `harpoon.rs` cites
+        // the absence), and the sound is the pose's OWN row's ask,
+        // the level's sample list at the index its header named.
+        // The guard and the meets are answered by `step_bolts` with
+        // the rest of what is in the air.
+        if let Some(ask) = lion.take_shot_ask() {
+            let id = self.world.shot_id;
+            self.world.shot_id += 1;
+            self.world.bolts.push(crate::harpoon::Bolt::launch(lion, ask.axis, id, &self.world.tunables));
+            if let Some(sample) = ask.sound_sample {
+                self.world.sound.play_index(sample);
+            } else {
+                log::debug!("the pose asked a shot with no sound named: the level writes none");
+            }
+            log::info!(
+                "the {} pose sends a bolt from ({:.0},{:.0})",
+                match ask.axis {
+                    ShotAxis::Across(_) => "tool-key",
+                    ShotAxis::Up => "up",
+                    ShotAxis::Down => "down",
+                },
+                lion.centre,
+                lion.foot_line
+            );
         }
         // The pickaxe at the rock: once per PULL, not once per
         // press. `A_KILOF`'s rows loop (`GOTO_REL 3`) and every

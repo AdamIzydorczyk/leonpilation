@@ -5388,3 +5388,277 @@ fn the_family_plays_at_the_clock_each_of_its_states_writes() {
     // `sufity=` span and it stands at y=20.
     assert_eq!(lion.swim_medium.as_ref().map(|m| m.roofs.len()), Some(1), "the water is roofed by the record");
 }
+
+// ── The weapon poses a level's lion states write ──────────────────────
+
+/// A fire pose of the shape ENA.03's `LEW.MOV` writes — the words,
+/// the hand-offs and the state-header sound row — at short rows so a
+/// test can count them.
+fn fire_state(name: &str, answers: &[(&str, &str)], rows: usize) -> StateTimeline {
+    let mut state = swim_state(name, answers, rows);
+    state.sound = Some((3, vec![0])); // ENA spells `sample=3 smpauto 0` on every pose
+    state
+}
+
+/// ENA.03's five poses as his states write them, beside the family
+/// they hang on: the water trio self-looping on the tool key and
+/// cross-asking the vertical keys, each handing `AC_BREAK_NEXT` to
+/// the gait; the walk pair raised by — and handing back to — the
+/// walk and the idle, with no self-line of their own.
+fn fire_family_states() -> Vec<StateTimeline> {
+    let mut states = swim_family_states();
+    states.extend([
+        fire_state(
+            "A_FIRE_FWD",
+            &[
+                ("A_FIRE_FWD", "K_FIRE,K_F1"),
+                ("A_FIRE_UP", "K_FIRE,K_UP,K_F1"),
+                ("A_FIRE_DN", "K_FIRE,K_DOWN,K_F1"),
+                ("A_SWIM", "AC_BREAK_NEXT"),
+                ("A_HIT", "AC_ENEMY_ATC"),
+            ],
+            2,
+        ),
+        fire_state(
+            "A_FIRE_UP",
+            &[
+                ("A_FIRE_UP", "K_FIRE,K_UP,K_F1"),
+                ("A_FIRE_FWD", "K_FIRE,K_F1"),
+                ("A_FIRE_DN", "K_FIRE,K_DOWN,K_F1"),
+                ("A_SWIM", "AC_BREAK_NEXT"),
+                ("A_HIT", "AC_ENEMY_ATC"),
+            ],
+            2,
+        ),
+        fire_state(
+            "A_FIRE_DN",
+            &[
+                ("A_FIRE_DN", "K_FIRE,K_DOWN,K_F1"),
+                ("A_FIRE_FWD", "K_FIRE,K_F1"),
+                ("A_FIRE_UP", "K_FIRE,K_UP,K_F1"),
+                ("A_SWIM", "AC_BREAK_NEXT"),
+                ("A_HIT", "AC_ENEMY_ATC"),
+            ],
+            2,
+        ),
+        fire_state("A_FIRE_WALK1", &[("A_WALK", "AC_BREAK_NEXT"), ("A_HIT", "AC_ENEMY_ATC")], 4),
+        fire_state("A_FIRE_WALK2", &[("A_IDLE", "AC_BREAK_NEXT"), ("A_HIT", "AC_ENEMY_ATC")], 4),
+        // The raisers ENA spells: each raises its pose on exactly the
+        // tool-key words.
+        swim_state("A_WALK", &[("A_FIRE_WALK1", "K_FIRE,K_F1"), ("A_IDLE", "AC_BREAK_NEXT")], 2),
+        swim_state("A_IDLE", &[("A_FIRE_WALK2", "K_FIRE,K_F1"), ("A_WALK", "AC_BREAK_NEXT")], 2),
+    ]);
+    states
+}
+
+/// The family is read by the ROLE its poses play — the tool-key raise
+/// and the hand-back to the raiser — whole halves or not at all: the
+/// trio names itself by its self-lines, the pair by mutual
+/// sentences, and the ask is the states' own sound row. A pose that
+/// does not hand back is no pose.
+#[test]
+fn the_weapon_poses_are_read_from_his_own_states_whole_or_not_at_all() {
+    let states = fire_family_states();
+    let medium = load_swim_medium(&states).expect("the fixture's medium reads whole");
+    let walk = states.iter().find(|state| state.state == "A_WALK");
+    let family = load_fire_family(&states, Some(&medium.swim), walk).expect("ENA's poses are read from his states");
+    for (pose, named) in [
+        (&family.fwd, "A_FIRE_FWD"),
+        (&family.up, "A_FIRE_UP"),
+        (&family.dn, "A_FIRE_DN"),
+        (&family.walk, "A_FIRE_WALK1"),
+        (&family.stand, "A_FIRE_WALK2"),
+    ] {
+        assert_eq!(
+            pose.as_ref().map(|state| state.state.as_str()),
+            Some(named),
+            "the trio names itself by its self-line and the pair by its raiser"
+        );
+    }
+    // Two 100 ms rows are twenty-four ticks of the art clock, four are
+    // forty-eight — the pose and its picture end together, like every
+    // pure-art state here.
+    assert_eq!(family.cycle_ticks, [24, 24, 24, 48, 48]);
+    assert_eq!(family.sound_sample, Some(3), "the shot's sound is the state header's `sample=` word");
+    assert!(
+        !family.shot_ticks.is_empty() && family.shot_ticks.iter().all(|tick| *tick == 0),
+        "every pose asks its shot at its FIRST row — the `smpauto 0` beside the sample word"
+    );
+
+    // Half the family by half the records: with no gait anchored, the
+    // water trio is read by nobody; with no hand-backs, a tool-key
+    // state is just a state.
+    let no_gait = load_fire_family(&states, None, walk).expect("the ground pair stands on its own");
+    assert!(no_gait.fwd.is_none() && no_gait.up.is_none() && no_gait.dn.is_none(), "no gait, no water half");
+    assert!(no_gait.walk.is_some() && no_gait.stand.is_some(), "the pair is told by its raisers, not by the medium");
+    let mut no_handback = states.clone();
+    for state in &mut no_handback {
+        if state.state.starts_with("A_FIRE") {
+            state.transitions.retain(|(_, _, word)| word != "AC_BREAK_NEXT");
+        }
+    }
+    assert!(
+        load_fire_family(&no_handback, Some(&medium.swim), walk).is_none(),
+        "a tool-key state that hands nothing back is no weapon pose"
+    );
+    // The measured boundary (LONA.05's `[A_RZUT_S]`): raise on the
+    // exact tool-key words, hand-back to the raiser, and NO ask row
+    // — the throw it winds up is `[A_RZUT]`'s, an ask its own law
+    // already runs. Strip every pose's sound row and no family
+    // stands: the ask of the shot is part of the role.
+    let mut no_ask = states.clone();
+    for state in &mut no_ask {
+        state.sound = None;
+    }
+    assert!(
+        load_fire_family(&no_ask, Some(&medium.swim), walk).is_none(),
+        "a wind-up that asks no shot is not a weapon pose — `A_RZUT_S` cited"
+    );
+}
+
+/// The census, as a pin: over every bundle this repository carries,
+/// ENA.03 is the only lion whose states write weapon poses — and the
+/// family it reads is the states the census names (measured 2026-12-12,
+/// at the v0.4 order, beside the medium pin above).
+#[test]
+fn only_enas_lion_writes_weapon_poses_on_the_tool_key() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked");
+    let mut with_poses = Vec::new();
+    for entry in std::fs::read_dir(&root).expect("the cooked tree is carried here") {
+        let dir = entry.expect("a bundle directory").path();
+        let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
+        let manifest: Manifest = ron::from_str(&text).expect("manifest.ron parses");
+        let medium = load_swim_medium(&manifest.animations);
+        let walk = playback::find_timeline(&manifest.animations, "A_WALK", "walk");
+        if let Some(family) = load_fire_family(&manifest.animations, medium.as_ref().map(|m| &m.swim), walk) {
+            with_poses.push(dir.file_name().expect("a bundle name").to_string_lossy().into_owned());
+            for (pose, named) in [
+                (&family.fwd, "A_FIRE_FWD"),
+                (&family.up, "A_FIRE_UP"),
+                (&family.dn, "A_FIRE_DN"),
+                (&family.walk, "A_FIRE_WALK1"),
+                (&family.stand, "A_FIRE_WALK2"),
+            ] {
+                assert_eq!(
+                    pose.as_ref().map(|state| state.state.as_str()),
+                    Some(named),
+                    "the role-read family is the states the census names"
+                );
+            }
+            assert_eq!(family.sound_sample, Some(3), "and their ask is `harpun.wav` — the level's sounds index 3");
+        }
+    }
+    assert_eq!(with_poses, ["ena-03"], "ENA.03's states are the only ones that name a tool key");
+}
+
+/// A press of the tool key of the gait runs `[A_FIRE_FWD]` and its
+/// first row asks the shot on the tick the pose starts — the shot,
+/// and the sound the state header names with it. The pose is a
+/// picture over the gait: the body's energy is untouched (the
+/// DRECT dive-cost law stays the pool's own — the medium asks it of
+/// no gait, and a pose even less so).
+#[test]
+fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
+    let states = fire_family_states();
+    let medium = load_swim_medium(&states).expect("the fixture's medium reads whole");
+    let family = load_fire_family(&states, Some(&medium.swim), None).expect("the water half reads whole");
+    let water = Terrain::from_polylines(&[], 4000.0);
+    let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(medium);
+    lion.set_fire_family(family);
+
+    let press = StepInput { use_pressed: true, use_held: true, ..StepInput::default() };
+    let energy = lion.energy();
+    lion.step(&press, &water, 4000.0);
+    assert!(matches!(lion.action(), Action::FireFwd), "the tool key asked of the gait runs `[A_FIRE_FWD]`");
+    let ask = lion.take_shot_ask().expect("its first row asks the shot on the start tick");
+    assert_eq!(ask.axis, ShotAxis::Across(lion.facing), "the pose's name: the shot goes the way he faces");
+    assert_eq!(ask.sound_sample, Some(3), "the shot and its sound are one moment, the record's own");
+    assert_eq!(lion.energy(), energy, "a pose is a picture and an ask — the body pays nothing");
+
+    // The cross-transitions while the key is held: `K_FIRE,K_UP,K_F1`
+    // runs `[A_FIRE_UP]` at its first row — its ask included.
+    let held_up = StepInput { use_held: true, up: true, ..StepInput::default() };
+    lion.step(&held_up, &water, 4000.0);
+    assert!(matches!(lion.action(), Action::FireUp), "the vertical key moves the pose, as the states' cross-lines say");
+    let ask = lion.take_shot_ask().expect("the switch starts the new pose at its row zero");
+    assert_eq!(ask.axis, ShotAxis::Up, "and the shot goes straight up");
+
+    // The self-line: while the tool key stays down the pose's cycle
+    // runs again, and its row zero asks again. Count the asks across
+    // two whole cycles.
+    let mut asked = 0;
+    for _ in 0..60 {
+        lion.step(&StepInput { use_held: true, ..StepInput::default() }, &water, 4000.0);
+        if lion.take_shot_ask().is_some() {
+            asked += 1;
+        }
+    }
+    assert!(asked >= 2, "the held key re-loops the cycle and asks each row zero again: {asked} asks");
+    assert!(matches!(lion.action(), Action::FireFwd), "and the gait stays the body under the pose all along");
+}
+
+/// The ground pair: the walk raises its pose and the idle raises its,
+/// each asking its shot once — they write NO self-line, so a held
+/// key is one shot, and the pose ends with its rows. The pose only
+/// starts from those states: no air state of this lion names a tool
+/// key, so a pressed key in the air asks nothing (cited, not
+/// dropped: the absence is in every one of his state lists).
+#[test]
+fn the_walk_and_the_idle_raise_their_poses_once_and_the_air_raises_none() {
+    let states = fire_family_states();
+    let medium = load_swim_medium(&states).expect("the fixture's medium reads whole");
+    let walk = states.iter().find(|state| state.state == "A_WALK");
+    let family = load_fire_family(&states, Some(&medium.swim), walk).expect("both halves read whole");
+
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(4000, 600)]], 4000.0);
+    let mut lion = Lion::new(1000.0, 600.0, Tunables::default());
+    lion.set_fire_family(family.clone());
+    for _ in 0..3 {
+        // Settle: the poseable state is the ground state the records
+        // raise poses from, and a body is in it only once a floor
+        // holds it.
+        lion.step(&StepInput::default(), &ground, 4000.0);
+    }
+    assert!(lion.grounded(), "the press comes from a standing body");
+
+    // Standing: the idle's pose.
+    let press = StepInput { use_pressed: true, use_held: true, ..StepInput::default() };
+    lion.step(&press, &ground, 4000.0);
+    assert!(matches!(lion.action(), Action::FireStand), "the idle raises `[A_FIRE_WALK2]`");
+    assert_eq!(lion.take_shot_ask().map(|ask| ask.axis), Some(ShotAxis::Across(Facing::Right)));
+
+    // One shot: four 100 ms rows and no self-line — run past them all
+    // with the key held and count the asks.
+    let mut asked = 0;
+    for _ in 0..60 {
+        lion.step(&StepInput { use_held: true, ..StepInput::default() }, &ground, 4000.0);
+        if lion.take_shot_ask().is_some() {
+            asked += 1;
+        }
+    }
+    assert_eq!(asked, 0, "the walk pair writes no self-line: one press, one shot");
+    assert!(!matches!(lion.action(), Action::FireWalk | Action::FireStand), "and the pose ends when its rows end");
+
+    // Walking: the walk's pose, chosen off the body's own state.
+    for _ in 0..8 {
+        lion.step(&StepInput { dir: 1, push: 1, ..StepInput::default() }, &ground, 4000.0);
+    }
+    assert!(lion.speed_across.abs() > lion.props.walk_eps, "the body IS walking");
+    lion.step(&press, &ground, 4000.0);
+    assert!(matches!(lion.action(), Action::FireWalk), "the walk raises `[A_FIRE_WALK1]`, the idle raises its twin");
+
+    // The air: no state of this lion raises a pose off the air, so a
+    // pressed key there asks nothing.
+    let mut air = Lion::new(1000.0, 300.0, Tunables::default());
+    air.set_fire_family(family);
+    air.step(&press, &ground, 4000.0); // launched off nothing: `Lion::new` stands in the air
+    assert!(
+        !matches!(
+            air.action(),
+            Action::FireFwd | Action::FireUp | Action::FireDown | Action::FireWalk | Action::FireStand
+        ),
+        "no air pose — the records raise none"
+    );
+    assert!(air.take_shot_ask().is_none(), "and nothing is asked of it");
+}

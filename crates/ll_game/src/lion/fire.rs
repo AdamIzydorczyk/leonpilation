@@ -1,0 +1,501 @@
+//! The weapon poses a level's lion states write, and the ask those
+//! poses put out at their own first row: the model (`load_fire_family`
+//! reads the family whole at load or not at all), the runtime pose
+//! (`PoseRun`, one per pose), and the shot its rows asked
+//! (`take_shot_ask`). `Lion` owns every field they touch; this module
+//! is the weapon seen whole, in the one order its states run — the
+//! named part beside its owner, as `lion/swim.rs` and `lion/ride.rs`
+//! are (docs/architecture.md §Inside ll_game).
+//!
+//! THE ROLE, NOT THE NAME (`docs/engine-conventions.md`, §The weapon
+//! is asked by the role its poses play): ENA.03's lion states author
+//! no fight kit — nothing `load_fight` reads — but they DO author
+//! weapon poses: `[A_FIRE_FWD]`, `[A_FIRE_UP]`, `[A_FIRE_DN]` raised
+//! by the swim gait and its steers, and `[A_FIRE_WALK1]`/`[A_FIRE_WALK2]`
+//! raised by the walk and the stand. Every one of them raises on the
+//! tool key (`K_FIRE,K_F1`, with `K_UP`/`K_DOWN` picking between the
+//! water poses), every one names its state-header ask `sample=3` —
+//! `harpun.wav` — at its first row (`smpauto` row `[0]`), and every
+//! one ends by handing back to the state the body was running
+//! (`AC_BREAK_NEXT` → the gait, the walk or the stand; the water
+//! poses also chain to each other on the vertical keys). The engine
+//! asks the ROLE — a state whose raise is the tool key, whose one
+//! exit is the hand-back to its own raiser, and which ASKS the
+//! moment of its own shot — the same census reading that runs the
+//! belt by role (answer 5, confirmed 2026-12-06). The third clause
+//! is a measured boundary, not a convenience: LONA.05's `[A_RZUT_S]`
+//! is raised by its walk on the exact tool-key words and hands back
+//! to it — but it asks no sound row, and the throw it winds up is
+//! `[A_RZUT]`'s, which the K_ALT law already runs; a tool-key wind-up
+//! that asks no shot is no weapon pose. What
+//! the level does NOT author is the flying body's record: no `POCISK`
+//! placement, no `launch` word. The flight's numbers are therefore
+//! the engine's own, cited at the constants in `harpoon.rs` the way
+//! the swim gait's are.
+//!
+//! THE BODY IS NOT THE POSE: no pose writes a body law of its own.
+//! In the medium the three water poses carry the gait's own physics
+//! pairs (`cap: (10,10)` on every pose, `G=0,0` on every row) and
+//! the gait's step runs every tick a pose runs; on the ground the two
+//! walk poses carry the walk class's pair (`G=0,50`, the same numbers
+//! `[A_WALK]` itself writes) and the walk's step runs every tick a
+//! pose runs. A pose is a PICTURE over a body the running state
+//! already owns, plus the shot its first row asks — the
+//! `Swimming::Entering` precedent, read from records that state it
+//! themselves.
+
+use super::{Action, Facing, Lion, StepInput};
+use crate::rows::Tempo;
+use ll_cook::manifest::StateTimeline;
+
+/// The tool-key words every one of these poses raises on, in the
+/// order the condition strings write them (`"K_FIRE,K_F1"`).
+const FIRE_KEYS: [&str; 2] = ["K_FIRE", "K_F1"];
+
+/// The weapon family a level's lion states author, read by the shape
+/// of each pose or not at all — the `load_swim_medium` convention
+/// applied to the poses. What makes a pose: the state that raises it
+/// names the tool-key condition, and the pose's one exit hands
+/// `AC_BREAK_NEXT` back to that same raiser (water poses add only
+/// the vertical-key lines that chain pose to pose, and their own
+/// self-line). ENA.03 writes both halves — three water poses
+/// anchored on the gait the medium read, and a walk pair anchored on
+/// the walk and the stand his states form. A level whose lion writes
+/// none of this (measured over the staged bundles, 2026-12-12:
+/// ZARIA.01/02 and RAN.01 name no tool-key state at all) is asked
+/// nothing, and its fight stays `load_fight`'s, which is what the
+/// records there do write.
+#[derive(Clone, Debug)]
+pub struct FireFamily {
+    /// `[A_FIRE_FWD]` — the pose on the tool key alone: the shot
+    /// goes the way he faces. `None` when this level authored no
+    /// water half; the runtime never reaches those poses then,
+    /// because the gait is not running.
+    pub fwd: Option<StateTimeline>,
+    /// `[A_FIRE_UP]` / `[A_FIRE_DN]` — the poses the vertical keys
+    /// pick over the tool key (`(that, 1, "K_FIRE,K_UP,K_F1")` and
+    /// its `K_DOWN` twin, written on every water pose's transition
+    /// list): the shot goes straight up or down.
+    pub up: Option<StateTimeline>,
+    pub dn: Option<StateTimeline>,
+    /// The walk pair — the poses the walk and the stand raise, each
+    /// handing back to its own raiser. Told apart by which raiser is
+    /// the load's resolved walk state; either half may be absent.
+    pub walk: Option<StateTimeline>,
+    pub stand: Option<StateTimeline>,
+    /// Each pose's rows at their own art clock, in fixed-step ticks —
+    /// the pose and its picture end together, like every pure-art
+    /// state here (`rows::row_clock_*`). Indexed by [`Pose`]'s
+    /// discriminant; `0` for a pose this level did not write, and a
+    /// pose with no rows is never started (see `step_firing`).
+    pub cycle_ticks: [i64; 5],
+    /// The rows of a pose cycle that ASK, and what they ask: the
+    /// poses' own state-header word (`sample=3` on all five of
+    /// ENA's, the level's `sounds` index for `harpun.wav`) and the
+    /// `smpauto` rows beside it (`[0]` — the first row, the moment
+    /// the shot leaves). The shot and its sound are asked at the
+    /// same row: the record says the throw and its sound are one
+    /// moment. The ask is part of the role (the module header), so
+    /// every pose of a read family names one; the `Option` stands
+    /// because the ask is a state-header word, not an engine promise.
+    pub sound_sample: Option<u32>,
+    pub shot_ticks: Vec<i64>,
+}
+
+/// Which pose. Named by what the records raise it on and to whom
+/// they hand it back; the discriminant indexes
+/// [`FireFamily::cycle_ticks`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Pose {
+    Fwd = 0,
+    Up = 1,
+    Dn = 2,
+    Walk = 3,
+    Stand = 4,
+}
+
+impl Pose {
+    fn is_water(self) -> bool {
+        matches!(self, Pose::Fwd | Pose::Up | Pose::Dn)
+    }
+}
+
+/// The running pose: which one, the rows of its cycle left, and the
+/// ticks counted since its cycle began — the ask rows are read
+/// against that count, and the `x` self-line restarts it. Counted in
+/// the caller's ticks exactly as every other authored one-shot here
+/// is (the feed-scale law).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PoseRun {
+    which: Pose,
+    left: i64,
+    up: i64,
+}
+
+impl PoseRun {
+    fn new(which: Pose, left: i64) -> Self {
+        Self { which, left, up: 0 }
+    }
+
+    /// The pose the gait or the ground state is under IS a state to
+    /// everything outside the lion (the `Swimming::action` law:
+    /// `present::lion_playback` feeds the rows, `Lion::running_sheet`
+    /// the art word).
+    pub(super) fn action(self) -> Action {
+        match self.which {
+            Pose::Fwd => Action::FireFwd,
+            Pose::Up => Action::FireUp,
+            Pose::Dn => Action::FireDown,
+            Pose::Walk => Action::FireWalk,
+            Pose::Stand => Action::FireStand,
+        }
+    }
+}
+
+/// The direction the pose's shot goes — the pose's name says it, and
+/// the caller puts the flying body where this says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShotAxis {
+    /// Along the facing, at the muzzle line.
+    Across(Facing),
+    /// Straight up from the body's middle.
+    Up,
+    /// Straight down from the body's middle.
+    Down,
+}
+
+/// One pose cycle's ask: the direction of the body it throws, and the
+/// sound its rows named.
+#[derive(Clone, Copy, Debug)]
+pub struct ShotAsk {
+    pub axis: ShotAxis,
+    pub sound_sample: Option<u32>,
+}
+
+/// The condition words of a transition, exactly as written.
+fn condition_words(condition: &str) -> Vec<&str> {
+    condition.split(',').map(str::trim).collect()
+}
+
+/// Does this state name `other` under exactly the tool-key words?
+/// The pose's raiser says yes, and a water pose's self-line is the
+/// same sentence about itself.
+fn raises_on_tool_key(state: &StateTimeline, other: &str) -> bool {
+    state.transitions.iter().any(|(to, _, condition)| to == other && condition_words(condition) == FIRE_KEYS)
+}
+
+/// A pose's one exit: `AC_BREAK_NEXT` to a named state, and every
+/// other line the state writes is a tool-key line or the reaction
+/// ask — a pose chains to the vertical keys of its own family and
+/// raises `AC_ENEMY_ATC` like every state of its medium does (C1's
+/// law for ENA's family), but its body's end is the single
+/// hand-back.
+fn hands_back(state: &StateTimeline) -> Option<&str> {
+    let breaks: Vec<&str> = state
+        .transitions
+        .iter()
+        .filter(|(_, _, condition)| condition == "AC_BREAK_NEXT")
+        .map(|(to, _, _)| to.as_str())
+        .collect();
+    let only_family_lines = state.transitions.iter().all(|(_, _, condition)| {
+        condition == "AC_BREAK_NEXT"
+            || condition == "AC_ENEMY_ATC"
+            || condition_words(condition).iter().any(|word| FIRE_KEYS.contains(word))
+    });
+    (breaks.len() == 1 && only_family_lines).then(|| breaks[0])
+}
+
+/// Read the family out of the lion's states, by the words they write.
+/// `gait` is the medium's swim state and `walk` the load's resolved
+/// walk state — either `None` simply means that half has no anchor
+/// and is not read. Whole halves or nothing: three mutually-chained
+/// water poses whose hand-backs all name the gait for the water
+/// half; an ask-and-raise-and-hand-back pair for the ground half —
+/// a tool-key wind-up that asks no shot (`A_RZUT_S`, the module
+/// header) is in neither.
+pub(crate) fn load_fire_family(
+    anims: &[StateTimeline],
+    gait: Option<&StateTimeline>,
+    walk: Option<&StateTimeline>,
+) -> Option<FireFamily> {
+    // The water poses: each self-loops on the tool key — ENA spells
+    // FWD's self-line with the two words alone and UP/DN's with
+    // their vertical key added — and hands `AC_BREAK_NEXT` to the
+    // gait. The twins are told apart by the self-line's own words:
+    // UP's names `K_UP`, DN's names `K_DOWN`, FWD's is exactly the
+    // two tool-key words. A trio, or this half asks nothing.
+    fn self_line(state: &StateTimeline) -> Option<Vec<&str>> {
+        state
+            .transitions
+            .iter()
+            .find(|(to, _, _)| to == &state.state)
+            .map(|(_, _, condition)| condition_words(condition))
+    }
+    let water: Vec<&StateTimeline> = anims
+        .iter()
+        .filter(|state| {
+            hands_back(state) == gait.map(|gait| gait.state.as_str())
+                && self_line(state).is_some_and(|words| FIRE_KEYS.iter().all(|k| words.contains(k)))
+                && state.sound.is_some() // the ask of the shot is part of the role (module header)
+        })
+        .collect();
+    let (fwd, up, dn) = if water.len() == 3 {
+        let named = |key: &str| water.iter().find(|state| self_line(state).is_some_and(|words| words.contains(&key)));
+        let plain = || {
+            water.iter().find(|state| self_line(state).is_some_and(|words| words.iter().all(|w| FIRE_KEYS.contains(w))))
+        };
+        match (named("K_UP"), named("K_DOWN"), plain()) {
+            (Some(up), Some(dn), Some(fwd)) => (Some((*fwd).clone()), Some((*up).clone()), Some((*dn).clone())),
+            _ => (None, None, None),
+        }
+    } else {
+        (None, None, None)
+    };
+    // The ground pair: a state another of the lion's states raises on
+    // the tool key, whose single hand-back names that raiser back —
+    // mutual sentences, the records' own way of pairing a pose to a
+    // body state. ENA spells two: `[A_WALK]→[A_FIRE_WALK1]→[A_WALK]`
+    // and `[A_IDLE]→[A_FIRE_WALK2]→[A_IDLE]`. The pair whose raiser
+    // is the load's walk state is the walk pose; the other raiser is
+    // this level's stand, and its name is asked nowhere else.
+    let pairs: Vec<(&StateTimeline, &str)> = anims
+        .iter()
+        .filter(|pose| !raises_on_tool_key(pose, &pose.state))
+        .filter_map(|pose| {
+            pose.sound.is_some().then_some(())?; // the ask of the shot is part of the role: LONA's `[A_RZUT_S]` raises and hands back and asks nothing, and its throw is `A_RZUT`'s law already
+            let raiser_name = hands_back(pose)?;
+            let raiser = anims.iter().find(|state| state.state == raiser_name)?;
+            raises_on_tool_key(raiser, &pose.state).then_some((pose, raiser_name))
+        })
+        .collect();
+    let walk_pose =
+        walk.and_then(|w| pairs.iter().find(|(_, raiser)| *raiser == w.state)).map(|(pose, _)| (*pose).clone());
+    let stand_pose =
+        pairs.iter().find(|(_, raiser)| walk.is_none_or(|w| *raiser != w.state)).map(|(pose, _)| (*pose).clone());
+    if fwd.is_none() && walk_pose.is_none() && stand_pose.is_none() {
+        return None;
+    }
+    // The ask word, from the states themselves — every pose of this
+    // family writes the same one; a family that names none throws in
+    // silence.
+    let (sound_sample, shot_rows) = [&fwd, &up, &dn, &walk_pose, &stand_pose]
+        .into_iter()
+        .flatten()
+        .find_map(|state| state.sound.clone())
+        .map(|(sample, rows)| (Some(sample), rows))
+        .unwrap_or((None, Vec::new()));
+    // The ask rows at each pose's own art clock — the same clock the
+    // picture draws those rows at. The records ask row zero of every
+    // pose and every pose's clock is its own; the union is the set
+    // the step tests against its own cycle count.
+    let shot_ticks: Vec<i64> = [&fwd, &up, &dn, &walk_pose, &stand_pose]
+        .into_iter()
+        .flatten()
+        .flat_map(|pose| {
+            shot_rows.iter().map(move |row| {
+                let ms: i64 = pose.timeline.iter().take(*row).map(|(_, hold)| i64::from(*hold)).sum();
+                (ms as f64 / 1_000.0 / super::PHYS_DT as f64).round() as i64
+            })
+        })
+        .collect();
+    let cycle_ticks = [
+        fwd.as_ref().map_or(0, crate::rows::row_clock_ticks),
+        up.as_ref().map_or(0, crate::rows::row_clock_ticks),
+        dn.as_ref().map_or(0, crate::rows::row_clock_ticks),
+        walk_pose.as_ref().map_or(0, crate::rows::row_clock_ticks),
+        stand_pose.as_ref().map_or(0, crate::rows::row_clock_ticks),
+    ];
+    Some(FireFamily { fwd, up, dn, walk: walk_pose.clone(), stand: stand_pose, cycle_ticks, sound_sample, shot_ticks })
+}
+
+/// The water pose the held keys pick, as the records' cross-
+/// transitions say: tool key with up is `[A_FIRE_UP]`, with down is
+/// `[A_FIRE_DN]`, alone `[A_FIRE_FWD]`.
+fn water_pose(input: &StepInput) -> Pose {
+    if input.up && !input.down {
+        Pose::Up
+    } else if input.down && !input.up {
+        Pose::Dn
+    } else {
+        Pose::Fwd
+    }
+}
+
+impl Lion {
+    /// Install the weapon family this level authored, beside the
+    /// medium and the ground states its poses anchor on.
+    pub(crate) fn set_fire_family(&mut self, family: FireFamily) {
+        self.fire_family = Some(family);
+    }
+
+    /// The pose the body is under, with the timeline it draws, at the
+    /// tempo its own records ask: every pose at its face value
+    /// (`Tempo::LegacyLoop`, the gait's pacing law — these rows ARE
+    /// the poses' lengths, and the water self-line IS the re-loop
+    /// the held key asks for).
+    pub(crate) fn fire_playback(&self) -> Option<(&StateTimeline, Tempo)> {
+        let family = self.fire_family.as_ref()?;
+        let run = self.firing?;
+        let timeline = match run.which {
+            Pose::Fwd => family.fwd.as_ref()?,
+            Pose::Up => family.up.as_ref()?,
+            Pose::Dn => family.dn.as_ref()?,
+            Pose::Walk => family.walk.as_ref()?,
+            Pose::Stand => family.stand.as_ref()?,
+        };
+        Some((timeline, Tempo::LegacyLoop))
+    }
+
+    /// The shot this pose cycle asked and nobody has taken yet —
+    /// `take_pour_ask`'s one-shot shape: the caller puts the body
+    /// where the axis says and asks the sound the same row named.
+    pub(crate) fn take_shot_ask(&mut self) -> Option<ShotAsk> {
+        self.shot_ask.take()
+    }
+
+    /// The pose, answering the tick. It owns only the PICTURE and the
+    /// ask: the running state's own step moves the body every tick a
+    /// pose runs (the module header cites the records that say so),
+    /// so this never ends a tick and never touches a velocity.
+    ///
+    /// CITED, NOT DROPPED, where a pose may NOT start: no air state
+    /// of this lion names a tool key, no ride chain names one, and
+    /// the fight, the pickaxe and the throw own their own states —
+    /// so a pose starts only from the gait, the walk or the stand,
+    /// and ends when its rows end, when the body passes to one of
+    /// those other states, or when a blow takes it. The reaction
+    /// outranks every pose: each pose raises `AC_ENEMY_ATC → A_HIT`,
+    /// and `A_HIT` hands `AC_BREAK_NEXT` to the gait — to no pose —
+    /// which is the records' own reason a blow taken ends the pose
+    /// it caught.
+    pub(super) fn step_firing(&mut self, input: &StepInput) {
+        let Some(run) = self.firing else {
+            let Some(family) = self.fire_family.as_ref() else {
+                return;
+            };
+            if !input.use_pressed {
+                return;
+            }
+            let Some(which) = self.pose_the_body_asks(input) else {
+                return;
+            };
+            if family.cycle_ticks[which as usize] <= 0 {
+                return; // a pose this level wrote no rows for asks nothing
+            }
+            let (cycles, shot_ticks, sound) = (family.cycle_ticks, family.shot_ticks.clone(), family.sound_sample);
+            self.firing = Some(PoseRun::new(which, cycles[which as usize]));
+            self.ask_shot(&shot_ticks, sound, which, 0);
+            return;
+        };
+        // A blow taken ends the pose: its record hands back to the
+        // gait, never to a weapon state (see the law above).
+        if self.hit_ticks > 0 {
+            self.firing = None;
+            return;
+        }
+        let Some(family) = self.fire_family.clone() else {
+            self.firing = None;
+            return;
+        };
+        // The body left the poseable state — it climbed, rode, fell
+        // into the air, took a life — so the pose ends with the
+        // state that could not have raised it.
+        if self.poseable_state().is_none() {
+            self.firing = None;
+            return;
+        }
+        // The cross-transitions, water only: while the tool key is
+        // held the vertical keys move the pose to the one their
+        // condition names, at its first row — its ask included. The
+        // walk pair writes no such lines, so it answers none.
+        if run.which.is_water() && input.use_held {
+            let want = water_pose(input);
+            if want != run.which && family.cycle_ticks[want as usize] > 0 {
+                self.firing = Some(PoseRun::new(want, family.cycle_ticks[want as usize]));
+                self.ask_shot(&family.shot_ticks, family.sound_sample, want, 0);
+                return;
+            }
+        }
+        let (left, up) = (run.left - 1, run.up + 1);
+        if left > 0 {
+            self.firing = Some(PoseRun { which: run.which, left, up });
+            self.ask_shot(&family.shot_ticks, family.sound_sample, run.which, up);
+            return;
+        }
+        // The cycle's rows are done: `AC_BREAK_NEXT` hands back to
+        // the state the body runs. A water pose's self-line (`x`,
+        // while the key is held) runs that pose's cycle again — and
+        // with a different vertical key held, the pose that key
+        // names; the records write both from every water pose. The
+        // walk poses write no self-line: one press, one shot.
+        if run.which.is_water() && input.use_held && family.cycle_ticks[water_pose(input) as usize] > 0 {
+            let want = water_pose(input);
+            self.firing = Some(PoseRun::new(want, family.cycle_ticks[want as usize]));
+            self.ask_shot(&family.shot_ticks, family.sound_sample, want, 0);
+        } else {
+            self.firing = None;
+        }
+    }
+
+    /// The pose a fresh press asks RIGHT NOW, of the body this lion
+    /// is running: the gait and its steers raise the water trio, the
+    /// walk raises its pose, the stand raises its. `None` for a body
+    /// in the air, on a rope, in a ride, under another verb, or in a
+    /// state this level paired with no pose — because no record of
+    /// this lion writes those raisers.
+    fn pose_the_body_asks(&self, input: &StepInput) -> Option<Pose> {
+        let family = self.fire_family.as_ref()?;
+        self.poseable_state()?;
+        if self.swimming.is_some() {
+            return Some(water_pose(input));
+        }
+        if self.speed_across.abs() > self.props.walk_eps {
+            family.walk.as_ref().map(|_| Pose::Walk)
+        } else {
+            family.stand.as_ref().map(|_| Pose::Stand)
+        }
+    }
+
+    /// Is the body in a state that could have raised a pose at all:
+    /// the medium's gait, or level ground under no other verb. This
+    /// is the same test the records' raiser lists spell — the gait,
+    /// the walk and the stand raise poses; the air, the rope, the
+    /// ride, the fight, the pickaxe, the throw, a blow taken and a
+    /// life lost raise none.
+    fn poseable_state(&self) -> Option<()> {
+        if self.death_ticks > 0 || self.departure_ticks > 0 || self.ride.is_some() || self.climbing {
+            return None;
+        }
+        if self.swimming.is_some() {
+            return Some(());
+        }
+        if !self.grounded() {
+            return None;
+        }
+        // The ground verbs own their states: their fields outlast
+        // the press that started them by design, so they are asked.
+        if self.hit_ticks > 0
+            || self.fight_phase != 0
+            || self.chisel_ticks > 0
+            || self.throw_ticks > 0
+            || self.wind_tool.is_some()
+        {
+            return None;
+        }
+        Some(())
+    }
+
+    /// The ask at the row the state named: the shot and the sound it
+    /// carries — recorded on the lion for the caller to take.
+    fn ask_shot(&mut self, shot_ticks: &[i64], sound_sample: Option<u32>, which: Pose, at: i64) {
+        if !shot_ticks.contains(&at) {
+            return;
+        }
+        let axis = match which {
+            Pose::Fwd | Pose::Walk | Pose::Stand => ShotAxis::Across(self.facing),
+            Pose::Up => ShotAxis::Up,
+            Pose::Dn => ShotAxis::Down,
+        };
+        self.shot_ask = Some(ShotAsk { axis, sound_sample });
+    }
+}

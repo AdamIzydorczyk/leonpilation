@@ -330,6 +330,11 @@ impl Lion {
         self.step_hit();
         let hit = self.hit_ticks > 0;
         let (ask_x, ask_up, ask_down) = if hit { (0, false, false) } else { (input.push, input.up, input.down) };
+        // A weapon pose under the gait: the pose owns its picture and
+        // its ask, the gait keeps owning the body every tick — which
+        // is what the pose records' own physics pairs say (the gait's
+        // `cap (10,10)`, `G=0,0` on every row; `lion/fire.rs`).
+        self.step_firing(input);
 
         // The gait moves as its records end their states — the steers
         // at their key words, the art pair at its own rows. The row

@@ -32,6 +32,35 @@ when the `seq=hit` word answers nothing — one reaction law, whichever word a l
 The law is docs/engine-conventions.md §The water that IS the level and the new paragraph
 in docs/gameplay-mechanics.md §Water and waterfalls; the feel stays the human's.
 
+## 2026-12-12 — the tool-key poses ARE a weapon: the fire family and its bolt (C2a)
+
+The order's second engine feature, first half of its C2. ENA.03's lion states author no
+fight kit, but five of them author weapon POSES — `[A_FIRE_FWD/UP/DN]` raised by the swim
+gait and its steers, `[A_FIRE_WALK1]/[A_FIRE_WALK2]` raised by the walk and the idle.
+`lion/fire.rs` reads them by the ROLE, whole halves or not at all: raised on the exact
+tool-key words, one exit handing `AC_BREAK_NEXT` back to the raiser, and ASKING the
+moment of its own shot — `sample=3 smpauto 0` on all five, `harpun.wav` at the first row,
+shot and sound one moment. The ask clause is a measured boundary, not a convenience:
+LONA.05's `[A_RZUT_S]` raises and hands back exactly so and asks nothing — it winds up
+`[A_RZUT]`, the K_ALT law's throw — and is no weapon pose. Measured over every staged
+bundle, ENA.03 is the only lion writing these roles
+(`only_enas_lion_writes_weapon_poses_on_the_tool_key`). THE BODY IS NOT THE POSE: a pose
+is a picture over the gait's or the walk's own body (their physics pairs carry it) plus
+the ask; the water self-lines are the re-loop a held key asks for, the walk pair writes
+none — one press, one shot; a blow taken ends a pose (its record hands to the gait, to no
+pose); no air, rope, ride or other verb state names the tool key, cited. THE BOLT HAS NO
+RECORD — no `POCISK`, no `launch` word — so its flight is the engine's: `harpoon_speed`
+520 px/s and `harpoon_guard_seconds` 1.5 on `thrown::FLIGHT_GUARD`'s grammar, no gravity
+because every physics pair of this level writes `G=0,0`; NEW authored `config/game.ron`
+values, pending the human's word like C1's swim trio's. What the records DO say is kept:
+moment = each pose's row zero, sound = the pose's `sample=` row, direction = the pose's
+name and cross-lines; its ends are the fruit throw's ends in order; its art is the
+unclaimed kit named by ROLE at the load — `pocisk_harpun`, the same word the sound row
+names (census answer 5) — which `present::sheet_frame` now reaches by that one name.
+The law is docs/engine-conventions.md §The weapon is asked by the role its poses play;
+the wall half (SKALA faces, the bolt-meet gate, `SKALA_A`'s 3-hit target) is C2b, and
+the window's feel stays the human's.
+
 ## 2026-12-12 — the ENA order gains its execution rules and its ground map
 
 The user set how v0.4's work is to be carried: autonomously — with

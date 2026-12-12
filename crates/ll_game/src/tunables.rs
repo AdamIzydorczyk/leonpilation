@@ -40,8 +40,8 @@ use std::collections::BTreeMap;
 
 use crate::config::Launch;
 use crate::{
-    combat, creatures, entities, follow, gadgets, level_build, lion, mechanics, playback, powerups, present, sound,
-    thrown,
+    combat, creatures, entities, follow, gadgets, harpoon, level_build, lion, mechanics, playback, powerups, present,
+    sound, thrown,
 };
 
 /// A property value as a file or a flag states it: a float, or a
@@ -206,6 +206,11 @@ pub struct Tunables {
     pub swim_speed: f32,
     pub swim_accel: f32,
     pub swim_drag: f32,
+    // The bolt of a fire pose in a level that places no bullet
+    // (harpoon.rs): no record states the flight, so these are the
+    // engine's numbers, cited as such at the constants.
+    pub harpoon_speed: f32,
+    pub harpoon_guard_seconds: f32,
     // What the lion throws (thrown.rs).
     pub flight_guard: f32,
     pub throw_arm: f32,
@@ -221,6 +226,9 @@ pub struct Tunables {
 }
 
 impl Default for Tunables {
+    // One arm per property the table names: this body's length IS the
+    // table's, and shortening it would mean a property with no default.
+    #[allow(clippy::too_many_lines)]
     fn default() -> Self {
         Self {
             jump_velocity: lion::JUMP_VELOCITY,
@@ -312,6 +320,8 @@ impl Default for Tunables {
             swim_speed: lion::SWIM_SPEED,
             swim_accel: lion::SWIM_ACCEL,
             swim_drag: lion::SWIM_DRAG,
+            harpoon_speed: harpoon::HARPOON_SPEED,
+            harpoon_guard_seconds: harpoon::HARPOON_GUARD_SECONDS,
             flight_guard: thrown::FLIGHT_GUARD,
             throw_arm: thrown::THROW_ARM,
             throw_seconds: thrown::THROW_SECONDS,
@@ -390,6 +400,8 @@ static TABLE: &[(&str, char)] = &[
     ("swim_speed", 'f'),
     ("swim_accel", 'f'),
     ("swim_drag", 'f'),
+    ("harpoon_speed", 'f'),
+    ("harpoon_guard_seconds", 'f'),
     ("branch_hold_ticks", 'i'),
     ("buffer_ticks", 'i'),
     ("climb_mount_clear", 'f'),
@@ -482,6 +494,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     // The clock and what hangs off it: the physics tick is the only
     // clock and it is law, not a knob (docs/engine-conventions.md).
     ("lion.PHYS_DT", "the fixed physics step — the determinism law itself"),
+    // The tool-key words the fire poses raise on are the RECORD's
+    // condition strings (`"K_FIRE,K_F1"` of ENA's state lists), not
+    // a magnitude anything could tune (lion/fire.rs).
+    ("lion/fire.FIRE_KEYS", "a record condition word, not a number"),
     (
         "lib.MAX_STEPS_PER_FRAME",
         "the wall clock's catch-up bound on a played run: past it a hitch drops time — a bound on catching up, not a pace of the game",
@@ -794,6 +810,8 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "swim_speed") => props.swim_speed = value.as_f32(),
         ('f', "swim_accel") => props.swim_accel = value.as_f32(),
         ('f', "swim_drag") => props.swim_drag = value.as_f32(),
+        ('f', "harpoon_speed") => props.harpoon_speed = value.as_f32(),
+        ('f', "harpoon_guard_seconds") => props.harpoon_guard_seconds = value.as_f32(),
         ('f', "boss_bomb_seconds") => props.boss_bomb_seconds = value.as_f32(),
         ('f', "boss_fight_seconds") => props.boss_fight_seconds = value.as_f32(),
         ('f', "ride_carry_view") => props.ride_carry_view = value.as_f32(),
@@ -1173,6 +1191,8 @@ mod tests {
                         "swim_speed" => props.swim_speed,
                         "swim_accel" => props.swim_accel,
                         "swim_drag" => props.swim_drag,
+                        "harpoon_speed" => props.harpoon_speed,
+                        "harpoon_guard_seconds" => props.harpoon_guard_seconds,
                         "boss_bomb_seconds" => props.boss_bomb_seconds,
                         "boss_fight_seconds" => props.boss_fight_seconds,
                         "ride_carry_view" => props.ride_carry_view,

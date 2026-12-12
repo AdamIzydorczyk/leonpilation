@@ -37,6 +37,7 @@ pub mod flow;
 pub mod follow;
 pub mod gadgets;
 pub mod harness;
+pub mod harpoon;
 pub mod inputs;
 pub mod items;
 pub mod keymap;
@@ -851,6 +852,10 @@ impl Game {
     /// what the ground hands over. `lion_from` is where his model
     /// stood before this physics step — collecting sweeps it across
     /// the step.
+    // The physical tick's body order is the law here — what meets
+    // what, and in whose frame — and re-ordering it into smaller
+    // functions would move the order, not just the lines.
+    #[allow(clippy::too_many_lines)]
     fn step_bodies(&mut self, lion_from: (f32, f32)) {
         let (Some(level), Some(lion), Some(terrain)) =
             (&self.world.level, &mut self.world.lion, &mut self.world.terrain)
@@ -983,6 +988,23 @@ impl Game {
             &self.world.tunables,
             view_left,
         );
+        // …and the bolts the fire poses threw. Their ends are the
+        // throw's own ends in the same order — an animal, the
+        // level's faces, ground and roof, the map, the guard — with
+        // no arc to fall through (`harpoon.rs` names what the
+        // records said and what they did not).
+        if !self.world.bolts.is_empty() {
+            let roofs = self.world.swim_medium.as_ref().map(|medium| medium.roofs.clone()).unwrap_or_default();
+            crate::harpoon::step_bolts(
+                &mut self.world.bolts,
+                &mut self.world.creatures,
+                level,
+                terrain,
+                &roofs,
+                view_left,
+                &self.world.tunables,
+            );
+        }
         // The level's one pour, asked with once: the tick the can's
         // pose started is the player's word to the machines waiting
         // behind `K_GEN1` (gadgets::tick_gadgets).

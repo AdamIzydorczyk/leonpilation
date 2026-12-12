@@ -464,7 +464,7 @@ pub(crate) fn actor_sprite(
     // game except four `.SEQ` records of RAN.01 — answers its own cell,
     // and its picture stands where it always stood.
     Some(Sprite::anchored(
-        *level.sheets.get(sheet_name)?,
+        *level.sheets.get(sheet_name).or_else(|| level.unclaimed.get(sheet_name))?,
         [frame.left, frame.top, frame.width, frame.height],
         art_anchor(frame),
         centre,
@@ -657,7 +657,7 @@ pub(crate) fn sheet_frame<'a>(
     sheet_name: &str,
     frame_index: usize,
 ) -> Option<&'a ll_cook::manifest::SpriteFrame> {
-    let sheet = level.manifest.sheets.iter().find(|sheet| sheet.name == sheet_name)?;
+    let sheet = level.manifest.sheets.iter().chain(&level.manifest.unclaimed).find(|sheet| sheet.name == sheet_name)?;
     sheet.frames.get(frame_index.min(sheet.frames.len() - 1))
 }
 
@@ -1401,6 +1401,16 @@ impl Game {
             Action::ToSwim | Action::Swim | Action::SwimTurnBack | Action::SwimUp | Action::SwimDown => {
                 lion.swim_playback()
             }
+            // A weapon pose: the pose the running state is under
+            // draws, at the clock its own records carry
+            // (`Lion::fire_playback`) — every pose at its face
+            // value, the water trio's self-line being the re-loop a
+            // held key asks for and the walk pair's rows being one
+            // shot. No `seq=` word names these states; the pose
+            // that runs IS the picture.
+            Action::FireFwd | Action::FireUp | Action::FireDown | Action::FireWalk | Action::FireStand => {
+                lion.fire_playback()
+            }
             Action::DiveOut => {
                 self.world.exit_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(self.world.exit_seconds)))
             }
@@ -1924,6 +1934,17 @@ impl Game {
                 sprites.push(sprite);
             }
         }
+        // …and the bolts of a level whose lion throws what no record
+        // places: drawn from the unclaimed kit the load named
+        // (`harpoon::find_bullet_art`), the frame the direction says.
+        for bolt in &self.world.bolts {
+            let Some(kit) = self.world.bolt_kit.as_deref() else { continue };
+            let (centre, line, axis) = bolt.pose();
+            let frame = crate::harpoon::bullet_frame(axis);
+            if let Some(sprite) = actor_sprite(level, kit, frame, false, centre, line) {
+                sprites.push(sprite);
+            }
+        }
 
         // The ground as SOLID lines: on with `G`, and always on when the
         // backdrops are off (`--no-bg`, `B`) — without the painted level
@@ -2190,6 +2211,11 @@ pub(crate) fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>
         // no `seq=` word for any of them: the state the gait runs IS
         // the picture, by the same `Lion::running_sheet` law.
         Action::ToSwim | Action::Swim | Action::SwimTurnBack | Action::SwimUp | Action::SwimDown => "",
+        // The weapon poses likewise name their OWN sheets — ENA spells
+        // them on the walk and aim sheets of `0013`–`0015`/`0023` —
+        // and write no `seq=` word: the pose that runs IS the
+        // picture, by the same `Lion::running_sheet` law.
+        Action::FireFwd | Action::FireUp | Action::FireDown | Action::FireWalk | Action::FireStand => "",
     }
 }
 
@@ -3753,5 +3779,45 @@ mod tests {
         // same frames stand the balloon in the top of the view.
         let feet = sheet.frames.iter().map(|frame| frame.anchor.top).max().unwrap_or(0);
         assert_eq!(moor_line - feet as f32, 4.0, "at the foot anchor its top is 101 px above the air it is moored in");
+    }
+
+    /// THE UNCLAIMED KIT REACHES THE PICTURE BY THE SAME LOOKUP: the
+    /// harpoon bolt's art is carried unclaimed — no object or state
+    /// names its sheet (the census answer 5) — so the one frame-meta
+    /// lookup every actor draw walks through, `sheet_frame`, is what
+    /// has to reach it. ENA's `pocisk_harpun` is the one such kit
+    /// this repository carries (measured 2026-12-12); its two frames
+    /// are the 12×5 bar and the 12×13 vertical the bolt draws per
+    /// axis. A sheet the bundle carries nowhere is still nothing.
+    #[test]
+    fn the_frame_lookup_reaches_the_kits_no_object_and_no_state_name() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+        let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        assert!(
+            !manifest.sheets.iter().any(|sheet| sheet.name == "pocisk_harpun"),
+            "the kit is unclaimed — no `obj`/state word reaches it",
+        );
+        let level = LevelAssets {
+            manifest,
+            light_px: ll_render::TexId::zero(),
+            layers: Default::default(),
+            sheets: Default::default(),
+            screens_art: Default::default(),
+            unclaimed: Default::default(),
+            rope_pictures: Default::default(),
+            plant_pictures: Default::default(),
+            plant_throws: Default::default(),
+            painted_ground: Default::default(),
+        };
+        let bar = sheet_frame(&level, "pocisk_harpun", 0).expect("the bolt kit the load named, by its name");
+        assert_eq!((bar.width, bar.height), (12, 5), "the horizontal bar, the shot's own frame");
+        let vertical = sheet_frame(&level, "pocisk_harpun", 1).expect("the kit's second frame");
+        assert_eq!(
+            (vertical.width, vertical.height),
+            (12, 13),
+            "the vertical bar, for the straight-up and straight-down poses"
+        );
+        assert!(sheet_frame(&level, "pocisk_nie_istnieje", 0).is_none(), "no such sheet is still nothing");
     }
 }

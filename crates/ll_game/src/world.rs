@@ -29,6 +29,7 @@ use crate::creatures::{self, Creature};
 use crate::entities::{Balloon, Crown, SurpriseBox, WindUp};
 use crate::follow::FollowCam;
 use crate::gadgets::Gadget;
+use crate::harpoon;
 use crate::items::{Inventory, ItemKind, WorldItem};
 use crate::level_build::{Owner, Storm, seat_the_levels_own_bird, world_size};
 use crate::lion::{self, Action, ChiselZone, Facing, FightSpec, Lion, Water};
@@ -134,6 +135,19 @@ pub(crate) struct World {
     /// (2026-12-12): ENA.03 is the only lion that writes this family.
     /// `None` for every level that is not under water end to end.
     pub(crate) swim_medium: Option<lion::SwimMedium>,
+    /// The weapon poses this level's lion states author
+    /// (`lion::load_fire_family`, whole halves or not at all), the
+    /// unclaimed picture its bolt draws when the level carries one
+    /// (`harpoon::find_bullet_art` — the kit is named by the same
+    /// word the poses' own sound row names), and the bolts still in
+    /// the water. Measured over the staged bundles (2026-12-12):
+    /// ENA.03 is the only lion that writes poses at all.
+    pub(crate) fire_family: Option<lion::FireFamily>,
+    pub(crate) bolt_kit: Option<String>,
+    pub(crate) bolts: Vec<harpoon::Bolt>,
+    /// The next throw's gesture id — `throw_id`'s own law: one id per
+    /// gesture, and `Creature::hit_by_lion` keeps its hit one hit.
+    pub(crate) shot_id: u32,
     /// How long he has stood still doing nothing, and the length of one
     /// pass of `[A_DRAP]`'s own rows — the wait `AC_TIME` ends. The level
     /// states the number — `[A_DRAP]`'s row list, whose sum
@@ -523,6 +537,10 @@ impl World {
             balloon_line: None,
             balloon_roof: Vec::new(),
             swim_medium: None,
+            fire_family: None,
+            bolt_kit: None,
+            bolts: Vec::new(),
+            shot_id: 0,
             standing_for: 0.0,
             standing_cycle: 0.0,
             pry_timeline: None,
@@ -836,6 +854,14 @@ impl World {
         // carries the one law and its records).
         if let Some(medium) = &wd.swim_medium {
             lion.set_swim_medium(medium.clone());
+        }
+        // …and the weapon its poses write, installed the same way:
+        // from here the running state's step carries the pose and its
+        // ask, and the poses' own row zero puts a bolt in the water
+        // (`Game::step_lion` takes the ask; `Lion::step_firing`
+        // owns the picture).
+        if let Some(family) = &wd.fire_family {
+            lion.set_fire_family(family.clone());
         }
 
         wd.level = Some(level);

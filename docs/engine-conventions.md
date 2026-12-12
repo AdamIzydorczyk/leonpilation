@@ -2742,6 +2742,52 @@ class), the way in once across its counted rows — and ENA spells every sheet a
 so the state that runs IS the picture (`Lion::running_sheet`, and `lion_sheet_name`
 answers `""` for the family as it does for the ride's states).
 
+## The weapon is asked by the role its poses play
+
+ENA.03's lion states author no fight kit — nothing `load_fight` reads — yet they DO
+author a weapon: five POSES in his `LEW.MOV`, read by `lion::load_fire_family` as a
+family whole or not at all, by the ROLE each state plays — never its name. Three
+clauses, all read off the records' own words: the state is RAISED on the tool key
+(`K_FIRE,K_F1`, with `K_UP`/`K_DOWN` picking between the water poses — the cross-lines
+are spelled on every water pose); its one exit HANDS BACK to that same raiser
+(`AC_BREAK_NEXT` → the gait, the walk, or the idle; `AC_ENEMY_ATC` and the vertical
+lines ask nothing of the exit); and it ASKS the moment of its own shot — a
+state-header `sample=` word with an `smpauto` row, `sample=3 smpauto 0` on all five of
+ENA's, the shot and its sound one moment at the pose's FIRST row. The third clause is
+a measured boundary: LONA.05's `[A_RZUT_S]` raises and hands back exactly so and asks
+nothing — and the throw it winds up is `[A_RZUT]`'s, which the K_ALT law already runs.
+A wind-up that asks no shot is no weapon pose. Measured over every staged bundle
+(2026-12-12, pinned by `only_enas_lion_writes_weapon_poses_on_the_tool_key`): ENA.03
+is the only lion whose states write these roles, and ZARIA's, KARA's and TUNGA's
+tool-key wind-ups answer the ask clause with nothing.
+
+THE BODY IS NOT THE POSE. A pose is a picture over a body the running state already
+owns plus the ask its rows name — it never ends a tick and never touches a velocity.
+In the medium the water poses carry the gait's own physics (`cap: (10,10)`, `G=0,0`
+on every row) and the gait's step runs under them; on the ground the walk pair carries
+the walk class's pair (`G=0,50`) and the walk's step runs. The records' own boundaries
+stand as laws: the water poses' self-lines (`x` while the key is held) ARE the re-loop
+a held key asks for, while the walk pair writes no self-line — one press, one shot; a
+blow taken ends a pose, because `[A_HIT]` hands `AC_BREAK_NEXT` to the gait and to no
+pose; and no air, rope, ride, fight, pickaxe or throw state names the tool key, so a
+pose starts only from the gait, the walk or the idle (cited absences, in every one of
+his state lists). The poses cost the body nothing — the dive-cost law stays the pools'
+own.
+
+THE BOLT HAS NO RECORD, and the absence is named where its numbers stand
+(`harpoon.rs`): ENA states no `POCISK` placement and no `launch` word, so the flight
+is the engine's — `harpoon_speed` 520 px/s and `harpoon_guard_seconds` 1.5 on
+`thrown.rs`'s grammar, no gravity because every physics pair of this level writes
+`G=0,0` — while everything the records DO say is kept: the shot's MOMENT is each
+pose's own row zero, its SOUND is the pose's own `sample=` row, its DIRECTION is the
+pose's own name and cross-lines. Its ends are the fruit throw's ends in the throw's
+own order — an animal (the one blow law, `lion_contact_damage`, the authored energy
+the only number it costs), the `blokady=` faces, ground and `sufity=` roof, the map's
+edges, the guard. Its art is the kit no record word reaches, named by ROLE at the load:
+`pocisk_harpun`, the unclaimed sheet carrying the same word the poses' sound row
+names — the census answer 5, and `present::sheet_frame` reaches unclaimed by that one
+name.
+
 ## The pickaxe climbs exactly the one rock the level prepares for it
 
 The level's ANI2 writes two of its region lines for this, and the game reads both

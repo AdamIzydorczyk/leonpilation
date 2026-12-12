@@ -53,6 +53,8 @@
     "gravity_fall": 1800,
     "gravity_rise": 1200,
     "ground_accel": 1250,
+    "harpoon_guard_seconds": 1.5,
+    "harpoon_speed": 520,
     "heard_at": 150,
     "heard_past": 450,
     "hit_grace_ticks": 90,
