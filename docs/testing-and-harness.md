@@ -666,12 +666,13 @@ only heard when the cook itself could not run at all.
 
 A level is its data + one entry in `config/catalog.ron` + its
 `scripts/recipes/<slug>.sh` — no `ll_game` changes (pinned by
-`crates/ll_game/tests/level_seam.rs`, which cooks ENA.03, adds one
+`crates/ll_game/tests/level_seam.rs`, which cooks ENA2, adds one
 catalog line, and runs the real binary from the staged tree — since
 2026-12-03 its first subject ZARIA.02 is accepted and listed, and the
 law needs a level the catalog has not listed; the stand-in has moved
-twice, RAN.01 from 2026-12-03 and ENA.03 since RAN.01's own acceptance
-on 2026-12-07, exactly as that test's header says it must). A recipe is
+three times, RAN.01 from 2026-12-03, ENA.03 since RAN.01's own acceptance
+on 2026-12-07, and ENA2 since ENA.03's on 2026-12-12, exactly as that
+test's header says it must). A recipe is
 plain data:
 
 ```sh
@@ -909,6 +910,26 @@ them, and at the tenth word's density one of them is met there) but that
 a route about `ran.blk` says its own word and nothing
 else. A route's last key reaching a
 law is why these files carry the whole script: the anchor is the argument.
+
+THE NEGATIVE PAIR — ONE SCRIPT, ONE KEY, THE ANSWER AND THE REFUSAL.
+`ena-03-gaps` and `ena-03-ride` (2026-12-12) are the same script with
+one `d0.25` between them: the first holds `foot_line` 439 at the mount's
+mark — five px above the band its own `ZONE` rect draws, [444,512] — and
+its anchor's point is what never says, the mount never answering and the
+level's own `walls` record at x=5 170 holding the body at centre 5 138;
+the second adds the quarter-second of the down key, and the mount
+answers at (5 012,469) and the ride walks the level's own end. A
+condition-level law — a meet that fires only for a body at the right
+height carrying the right thing — is not accepted by the run that passes
+it; both halves of that pair are anchored, and their scripts differ by
+the one key the law is about. The same acceptance is also the first run
+through the bar with NO `--tune` anywhere: ENA.03 is accepted at the
+engine's default tunings and `config/levels.ron` carries no section for
+it, so every 30 and 32 in its anchors is the authored number at face
+value, and the plan's "works same like in zaria 1 and 2" is stated as
+the state of the code, not asked of a file. The level's `feel_cmd` says
+what that leaves human — the swim's weight and the gaps' fairness are
+the window's, exactly as every earlier card left its feel.
 
 A LIFE SPENT EAST OF ITS CROWN IS ANCHORED AT THAT CROWN. `ran-01-respawn` is the
 word of 2026-12-11 as one route: the arena's stage, the chain that takes him

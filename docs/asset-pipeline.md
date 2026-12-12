@@ -140,8 +140,8 @@ font, extended to icons by the RAN.01 census answer 3.
 
 All of it is `warn`, which is the level's own state being said rather
 than invented. None of those levels has an accept recipe yet —
-`scripts/recipes/` carries zaria-01, zaria-02 and ran-01 (RAN.01 joined
-them on its acceptance, 2026-12-07), and adding a level's
+`scripts/recipes/` carries zaria-01, zaria-02, ran-01 and ena-03 (ENA.03
+joined them on its acceptance, 2026-12-12), and adding a level's
 recipe is part of accepting it — but the moment one is written, its
 clean-cook half refuses these until the data's own answer is accepted (a
 level that ends with no cutscene on the disc). That is

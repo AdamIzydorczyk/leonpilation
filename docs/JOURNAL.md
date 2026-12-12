@@ -10,6 +10,39 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — ENA.03 accepted: six routes, two shots, one key
+
+The v0.4 order's (D). `scripts/recipes/ena-03.sh` joined the recipes and
+`config/catalog.ron` gained its fourth entry, so the win chain walks
+four chapters (`flow::tests::the_win_chain_starts_the_next_listed_level_
+on_its_own_card`) and `level_seam.rs` moved its stand-in to ENA2 by its
+header's own rule. Every route was measured before it was recorded: the
+six log routes and two `--shot` anchors all run against the harness's
+own clean cook, and `ena-03-recorded` is honest about what that cook
+carries — with no disc named, no film, its warns said. The measurements
+that decide the shape: the level's own `walls` records (x=0, x=5 170)
+plus its ground polyline to 7 500 confirm the (B) extent in play — the
+ride rides 2 300 px past the wall record to the face at (7 468,469) —
+and the tight pair is ONE script with one key between the routes:
+`ena-03-gaps` holds foot_line 439 at the mark, five px above its
+[444,512] band, the mount answers nothing, and the body is held by the
+wall at centre 5 138 (`lion::BODY_HALF`); `ena-03-ride` adds `d0.25`
+and the ride runs. No `--tune` appears in any route: the level is
+accepted at the engine's default tunings, `config/levels.ron` carries no
+ENA section, and every price and fill in the anchors is the authored
+number at face value (kolc 30, the balloon's one fill 32). Two claims
+were corrected rather than dropped: the plan's "ENA places two crowns"
+is the footage reading — the cooked records place exactly ONE `KORONA`,
+at (1500,350), and `ena-03-wall` keeps its turn; and the gaps route's
+box at (1 450,100) draws inverted controls at `--seed 0`, an anchor's
+keys going west through the sawfish swarm — the plan's "inverted
+controls are the dangerous one" measured in the open, and the route
+passes it honestly rather than re-drawing the draw. The second `ZONE`
+beside the wall, (5 170,0,5 300,1 000), is not read here: that is (E).
+What stays human is what (D) always leaves: the window's feel, named in
+the `feel_cmd` — the swim's weight, the gaps' fairness, the meet at
+68 px of band, the end's five seconds of art.
+
 ## 2026-12-12 — the end his own rows state, and the ride walks it (C6)
 
 The v0.4 order's C6, the end and the checkpoints. What the records

@@ -785,11 +785,12 @@ half of the sentence: it cooks the stand-in level with the ordinary
 pipeline and the shipped `bake_laws.ron` (the data), writes the shipped
 `levels.ron` with exactly one `Level` entry added (the one catalog
 entry), and runs the real `ll-game` binary from that staged tree with
-`--level ena-03 --shot` — then asserts the game logs `loaded level
-ENA.03` and draws the level it had never heard of. No engine code
-changed for it. The stand-in has moved twice, once for each level the
+`--level ena2 --shot` — then asserts the game logs `loaded level
+ENA2` and draws the level it had never heard of. No engine code
+changed for it. The stand-in has moved three times, once for each level the
 law accepted: ZARIA.02's own acceptance (2026-12-03) made RAN.01 the
-stand-in, and RAN.01's (2026-12-07) made it ENA.03 — the law needs a
+stand-in, RAN.01's (2026-12-07) made it ENA.03, and ENA.03's
+(2026-12-12) made it ENA2 — the law needs a
 level the catalog has NOT listed, and by the authored order that is the
 next one the records carry.
 
