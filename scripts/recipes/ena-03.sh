@@ -1,0 +1,261 @@
+# The accept recipe for ENA.03 (scripts/accept.sh): the level is accepted
+# through its data and this recipe and its one `config/catalog.ron` entry
+# only — the map's fourth arrow and the chain from RAN.01 stand on those
+# two files (flow::tests::the_win_chain_starts_the_next_listed_level_on_its_own_card
+# walks the catalog's order, so a fourth chapter joins it by being listed).
+# Routes run against the bundle this harness cooks ($COOKED_BUNDLE,
+# substituted by the harness), so what is accepted is a clean cook, not a
+# shipped directory.
+#
+# What these routes are the first to reach, level by level (a mechanic no
+# route of the level reaches is not accepted — docs/testing-and-harness.md
+# §The accept bar):
+#
+#  * the world at its OWN extent: ENA.03's records answer the size question
+#    with their geometry — a `walls` record at x=0 and one at x=5170, the
+#    back layer's rect ending at x=5169, and a ground polyline running to
+#    x=7 500 — so the world is 7 500 px and `main_back` is a backdrop, not
+#    a border. That is the (B) extent decision of 2026-12-12 (the census'
+#    hard fact, `FORMAT_VERSION` 44); `ena-03-open` carries the load lines
+#    that read it (the one ground polyline, the painted first layer as 802
+#    walls for a ride with its end stage at x=5 760), and the ride in
+#    `ena-03-ride` is the proof run: it rides 2 300 px past the x=5 170
+#    wall record, to x=7 468.
+#  * the medium that IS the level: `ena-03-open`'s load says `the water
+#    that IS this level: the swim family is read` — `A_SWIM` the gait,
+#    `A_TO_SWIM` the way in, `A_UP`/`A_DOWN` the steering, and the whole
+#    corridor is the medium: `it lays no ground for a lion anywhere`
+#    (docs/engine-conventions.md §THE WATER THAT IS THE LEVEL OWNS ITS
+#    ANIMALS and the swim-family law; the C2a/C2b commits of 2026-12-12).
+#    CITED, NOT DROPPED, twice over: the level authors no `DRECT`, so the
+#    dive-cost law (TEN, once per plunge) stands untouched and pays
+#    NOTHING here — the engine does not pull it into the medium
+#    (`lion::tests::being_in_the_medium_costs_him_nothing`) — and the
+#    `KROPLA`/`KROPLAS` bubbles are painted scenery and ambience, so no
+#    anchor of this recipe carries a bubble blow; air never threatens.
+#  * the carried thing as the condition on a meet: the reins are the level's
+#    one `GRABOBJ` at (330,500), picked up at (333,516) — `collected reins
+#    … holding 1` (`items::ItemKind::Reins`, carried-not-held, no belt
+#    icon) — and the `ZONE` mark at (5044,444)-(5056,456) runs the mount
+#    ride ONLY for a body reaching it at the horse's own height carrying
+#    them (`lion::ride`'s ask, `lion::tests::the_mount_answers_the_reins_
+#    at_the_mark_and_an_empty_hands_arrival_is_refused`); `ena-03-ride`
+#    carries them and the ride runs, and `ena-03-gaps` stands at the same
+#    mark 5 px out of its band and answers nothing.
+#  * the harpoon and the hazard cast: the tool-key pose sends a bolt, it
+#    flies the straight line the pose named and nothing pulls it down
+#    (`harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_-
+#    nothing_pulls_it_down`), killable animals take more than one bolt and
+#    go down at their authored `energy` — the threading anchors keep one
+#    bolt reaching a `pirania` and a second one sending it `down`, and the
+#    same at the `rpila` and the sawfish without either ever going down —
+#    and the cast the owner named is the hazard that does NOT fall to it:
+#    the patrolling shark (`rekin`, a placed `REKIN` at (790,370)) is
+#    reached by bolts and never goes down, and the sawfish (`PILARYB`, the
+#    level's own 46-member stream) patrol the top lane the threading route
+#    swims in, taking bolt after bolt through the inverted detour below
+#    without one of them ever `going down` — the death-hold reading of the
+#    plan, at the level that owns it; the `kolc` fields and the shark are
+#    what price the lanes; every price here is the authored number at face
+#    value —
+#    `config/levels.ron` carries NO section for ENA, so the one price
+#    scale is no scale at all (the visible-effects cut and the price scale
+#    are RAN.01's words and RAN.01's alone; "works same like in zaria 1
+#    and 2"). The balloon line is the level's answer to those prices: a
+#    pop fills the code's own one amount — 32, no per-level word — and the
+#    upper string at (1 050…1 150,70) is met only by a route that swims
+#    high, which is what honestly carries the threading legs.
+#  * the interactive wall: the `SKALA` at (1896,704) is the one authored
+#    rock, and only the bolt asks it (the pickaxe's one-rock law is the
+#    relative, and `gadgets::tests::the_wall_answers_the_bolt_and_never_
+#    the_lions_body` holds it); a met bolt walks its states and its faces
+#    follow state by state — `A_RUN → A_DESTROY → A_IDLE`, "2 taken back,
+#    2 stood" at the pictures' own boxes — and the `RBLOK` zigzags are
+#    blocks the bolts take down outright. `ena-03-wall` is that chain at
+#    the level's own crown.
+#  * the passages are tight and STAY so: four zigzag walls of `RBLOK`
+#    steps (x=1 600…1 980, 2 600…2 980, 3 600…3 980, 4 500…4 880) stand
+#    full-height profiles across the corridor, and the lane between their
+#    tops and the world's edge is the level's authored shape (the owner's
+#    second reading, 2026-12-12: "narrow passages, moving hazards, and
+#    tight gaps frequently catch the hitbox"). `ena-03-gaps` threads all
+#    four at the top lane, taking their crown blocks down with the bolts
+#    it flies while walking, and its last metres are the tightness itself:
+#    the mark's foot band is [444,512] and that route holds foot 439 —
+#    five px too high — so the mount never answers and the level's own
+#    wall record at x=5 170 holds the body not aboard at centre 5 138
+#    (5 170 − `lion::BODY_HALF`). The pair `ena-03-gaps` /`ena-03-ride`
+#    is the same script with ONE 0.25 s key between them.
+#  * the end his own rows state, and the ride walks it: the load says
+#    `the ending his own rows state is read` — `A_FINISH_LEVEL` once, its
+#    exit walking `A_CHANGE_LEVEL` at `AC_BREAK_NEXT` — and the edge,
+#    which is what every other staged level answers by, answers ENA.03
+#    with nothing: `ena-03-gaps` runs PAST the wall to the far face on
+#    foot and no door opens there for a body that is not aboard and
+#    mounted. `ena-03-ride` is the only ending this level has: the mount
+#    answers at (5012,469), the ride runs east at the engine's own
+#    `lion::MOUNT_RIDE_SPEED` to the corridor's far face at (7 468,469),
+#    the stated finish rows run at their face-value numbers, the change
+#    row follows, and the run says `the level's end has played`
+#    (`lion::tests::the_ride_at_the_corridors_far_face_walks_the_levels_-
+#    own_end`, the C6 law of 2026-12-12).
+#  * what the plan claimed twice and the bundle answers once: the (D)
+#    paragraph and the census carry "ENA places two crowns" — the cooked
+#    records place exactly ONE `KORONA`, at (1500,350). CITED, NOT
+#    DROPPED: that sentence is the footage reading of 2026-12-12, and it
+#    was written from the recordings' respawn spots, not from the records;
+#    the checkpoint law itself is unchanged — the engine marks the last
+#    crown touched and a lost life comes back at it (`ena-03-wall` keeps
+#    the turn: `the crown at (1500,350) turns: a lost life comes back
+#    there`), and the second spot the footage names places no record, so
+#    there is nothing to mark there. The correction is written in the
+#    roadmap's (D) note and the JOURNAL of this acceptance.
+#
+# `ena-03-open` is the level's OWN opening, no `--spawn` on it: the load
+# reading is the level's whole set-up said out loud — 132 animals alive in
+# the water and 0 waiting (the medium owns its animals, C5), 3 gadgets
+# armed (the skala, its marked target, the glass), 6 question-mark boxes
+# wearing the authored 1,1,1,1,1,1, the mount read at its mark, the
+# ending read from its lion's rows. Bounded at 300 physics steps of
+# nothing held: what the first two seconds say IS what the level is.
+cook_level="ENA.03"
+needs_bundle=1
+log_routes=(
+    'ena-03-open|--mute --assets $COOKED_BUNDLE --steps 300 --script i1'
+    # THE LEVEL READ WHOLE, AT REST, ON ITS OWN SPAWN. No keys: the anchor
+    # IS the reading — the medium (`the water that IS this level`), the
+    # hit reaction the swim states raise (`A_HIT`), the mount and its mark
+    # and its carry, the ending and its one exit, the boxes at their
+    # authored letters, the animals at the medium's count (132 alive, 0
+    # waiting), and the painted first layer with its end stage at x=5 760.
+    # Nothing moves and nothing is paid: an opening that costs the lion
+    # nothing is the level's own arithmetic at the spawn, and the KROPLA
+    # bubbles that drift over this picture take nothing (PAINTED SCENERY
+    # TAKES NOTHING stands at this level like every other).
+    'ena-03-reins|--mute --assets $COOKED_BUNDLE --steps 600 --script w4.0'
+    # THE DIVE TO THE REINS — four seconds of the forward key off the
+    # spawn is the corridor's first two hundred px: the gait starts itself
+    # where there is no floor (`the medium owns a body with no floor`,
+    # the C2 law), the reins lie IN the lane at (330,500) and are picked
+    # up at (333,516) without leaving the walk, and the first authored
+    # price is met at once — the `kolc` field at x=400…500 hits for its
+    # authored 30 at the first pass — and the `BAL` at (400,450), the
+    # nearest of the level's eleven, is popped by the same lane for the
+    # code's one fill, 32. The level's teaching in four seconds: the
+    # corridor carries you into what you must carry, the fields cost,
+    # the balloons pay.
+    'ena-03-boxes|--mute --assets $COOKED_BUNDLE --spawn 2975,560 --steps 5400 --script u24.0,a1.0,d12.0'
+    # THE BOX LANE, AND THE EFFECTS THE BOOK DRAWS. Stood in the water at
+    # (2975,560) — just under the third zigzag's foot — the climb up
+    # meets the level's box stack at (3 030,500), (2 970,340) and (2 930,
+    # 140), one per crossing, each `opened` at the effect the book's list
+    # draws at `--seed 0` — this draw is `inverted controls` at all three
+    # — each window running its stated 840 steps (7.0 s) in the lion's own
+    # log, each box `spent and goes` and never re-opening (the box law is
+    # complete as ZARIA.01/02 left it; the visible-effects cut RAN.01 asks
+    # for is RAN.01's section and is NOT reached for here — "works same
+    # like in zaria 1 and 2"). The `a1.0` leg is a held key INVERTED, and
+    # the anchor carries the walk it makes: under inversion the same letter
+    # goes the other way, and the route proves it by arriving at the box
+    # the inversion was meant to escape.
+    'ena-03-gaps|--mute --assets $COOKED_BUNDLE --steps 24000 --script w1.5,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w2.0,w25.0,w25.0'
+    # THE THREADING OF THE TIGHT GAPS — and the mark that answers nothing.
+    # The same script `ena-03-ride` carries, minus one key (see below).
+    # The `W` legs hold the forward key and press the tool at each step's
+    # start — the harpoon walked, not stood at — and the run climbs to the
+    # top lane, where the corridor between the zigzags' crown blocks and
+    # the world's edge is the whole lane there: the bolts take those crown
+    # blocks down at face value — `the bolt … reaches the rblok at (1 860,
+    # 70) and it goes down`, and its brothers at the far edge of each
+    # wall, five blocks in all — and the fauna of the west is met at its
+    # authored energy: a `pirania` takes one bolt and `goes down` at the
+    # second, a `rybka` goes down at one, while the shark, the `rpila`
+    # and the whole sawfish swarm of the top lane are reached bolt after
+    # bolt and never go down. The level's box at (1 450,100) opens
+    # mid-route at the effect the book draws at `--seed 0` — inverted
+    # controls — and the anchor honestly keeps what that does to the keys:
+    # seven seconds of the same `W` letters walk WEST through the sawfish
+    # swarm, every press sending its bolt, before the window ends and the
+    # route goes east again. What it pays, honestly, at this engine's
+    # default tunings and 5 lives carried: four paid blows — two `kolc`
+    # 30s, the shark's 30, the flying `rmlot`'s 30 — no life spent, and
+    # the upper balloon string at (1 050…1 150,70) filled three times,
+    # which is the level's own arithmetic for a route that swims high.
+    # Then the tightness, at the end of the metre that matters: the
+    # dive-cycles let the body down 61 px at a time toward the corridor's
+    # mouth, and at the mark this route holds foot 439 — the mark's band
+    # is [444,512] and five px ABOVE it is outside it — so `the mount
+    # answers the reins` never says, the far face answers a body on foot
+    # with nothing (the end order ENA states; `a_ride_in_a_level_that_
+    # states_no_end…` is the same silence in a test), and the level's own
+    # `walls` record at x=5 170 holds him at centre 5 138, half a body
+    # off its face. The `ZONE` rect (5 170,0,5 300,1 000) standing behind
+    # that wall is the plan's step (E) to read; this anchor says only
+    # what the wall already says today.
+    'ena-03-wall|--mute --assets $COOKED_BUNDLE --spawn 1500,450 --steps 3000 --script u1.5,w1.0,x0.3,i2.5,x0.3,i2.5,x0.3,i6.0,w6.0'
+    # BREAK THE WALL, AT THE CROWN THE LEVEL PLACED — stood west of the
+    # one `SKALA`, at its own crown. The body's first metres meet the
+    # crown at (1 500,350) and the anchor keeps the turn — the checkpoint
+    # law, unchanged, asked at ENA.03's one placed crown (the plan said
+    # two; the records place one, and the sentence is cited at the head of
+    # this file). Then the tool-key pose from (1 582,308) sends a bolt
+    # that meets the wall's face, and its states walk: `A_RUN → A_DESTROY`
+    # stands the wider crumble's faces at x=1 815 and x=2 013, y=83..524,
+    # and `A_DESTROY → A_IDLE` takes them back and stands the rubble at
+    # x=1 716…2 040 y=519..702 — every boundary swapped exactly as the
+    # pictures say, no face accumulating (`gadgets::tests::the_wall_stands_
+    # the_faces_its_states_write_and_they_follow_it_state_by_state`, the
+    # C2b law; only the bolt asks this family, `the_wall_answers_the_bolt_
+    # and_never_the_lions_body`). The `i` legs after each press float the
+    # body UP — in this medium nothing held climbs, and the route's lane
+    # is that climb — and `w6.0` swims the high line through where the
+    # wall stood: at the water's line the crumbled wall is open water, and
+    # only the rubble at the ground line still holds.
+    'ena-03-ride|--mute --assets $COOKED_BUNDLE --steps 24000 --script w1.5,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w2.0,d0.25,w2.0,w25.0,w25.0'
+    # THE RIDE END, RUN HONESTLY AT THE ENGINE'S OWN NUMBERS — the level
+    # from its own spawn to its own last row, no flags hiding anything:
+    # the same threading script as `ena-03-gaps` and ONE key more. That
+    # key is the whole lesson of the mark: `d0.25`, a quarter second of
+    # the down key at the swim gait's own rate, lands the body at foot
+    # 469 — inside the mark's band, at the horse's height — and the mount
+    # answers at centre 5 012, the first centre from which the mark's own
+    # rect meets a body `BODY_HALF` wide. The reins have been carried the
+    # whole way (the pick-up at (333,516) is on the lane, and a carried
+    # thing is carried across lives — the west band spends none here, and
+    # that is a measurement, not a mercy: at the defaults the walked
+    # harpoon pays 4 blows and the cast answers exactly as its records do
+    # — the killable fell at their authored energy, the held ones never
+    # go down — so the lane is passable at the level's own numbers.
+    # The ride is the C6 law end to end:
+    # the mount's meet-gated `A_RUN` rows drive it east — no chain exists
+    # on this level and none is invented, the speed is the code's own
+    # `lion::MOUNT_RIDE_SPEED` (220 px/s, the load of a `tunables` value,
+    # `config/game.ron`'s `mount_ride_speed` stating it as the code's own
+    # number) — vertical on the ride answers the swim gait, the far face
+    # at (7 468,469) is the arrival, and the level's stated finish rows
+    # run whole at their face-value numbers (600 ticks of art, then the
+    # change row at its 4) and end the level: `the lion's stated finish
+    # rows are run`, `the level's end has played`. The 4 763 px from the
+    # pick-up to the mark are the whole level's shape read at the one
+    # lane: fields priced, fauna felled, zigzags' crowns shot out, boxes
+    # opened, the wall's own crumble behind it, and one quarter-second key
+    # between the ride running and nothing answering.
+)
+shot_routes=(
+    # The opening picture itself: the whole 7 500 px corridor at rest —
+    # the first picture in this repository that shows a water level drawn
+    # as one medium, with the (B) extent (the ground polyline's full 7 500)
+    # what makes the whole of it stand in one frame.
+    'ena-03-rest|--mute --assets $COOKED_BUNDLE'
+    # The same view with the launch word `--no-creatures` on it: no animal
+    # body and no animal picture in its place (docs/testing-and-harness.md)
+    # — and at ENA.03 that word drops the mount too: the `KONIK` is one
+    # of the level's animals, and 132 bodies with it are what the word
+    # answers; what stands with the word on is the level's structure —
+    # the painted corridor, the zigzag walls, the skala at its place, the
+    # boxes wearing their letters — which is exactly the pair the shot
+    # asks: the level IS the water and its creatures, together or cleanly
+    # not.
+    'ena-03-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
+)
+feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself; the harpoon is walked and aimed, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is broken by bolts only and its faces walk its states; the reins carry to the seahorse and only a body at the horse's height starts the ride; the ride runs itself east and the level ends at its lion's own rows at the corridor's far face. NOT yet window-verified for feel: the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 520 px/s bolt and its 1.5 s guard against a moving pike; the ride at 220 px/s through the sawfish lane — whether the hazard lane reads as passable by choice rather than by luck; the mount meet at one quarter-second of the down key — 68 px of band against a body's height is this level's tightness at its tightest, and whether a player finds it or fights it is exactly the window question; and the ending itself — the finish rows at their stated 5 seconds of art with no film in a scripted run, which the window can show and no anchor can: whether his own last rows read as an ending (the C6 law is settled at the records; its feel is human)"

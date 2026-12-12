@@ -876,7 +876,8 @@ pub(crate) mod tests {
     /// ended with. Asked 2026-11-30 ("skipped until the menu and
     /// ZARIA.02 exist"), stood on two real chapters from ZARIA.02's
     /// acceptance (2026-12-03) and on three since RAN.01's
-    /// (2026-12-07) — and it walks the catalog's own order instead of
+    /// (2026-12-07) and on four since ENA.03's (2026-12-12) — and it
+    /// walks the catalog's own order instead of
     /// naming chapters, because the rule it pins is the chain at EVERY
     /// listed chapter: a fourth chapter joins it by being listed, and
     /// the LAST listed chapter is the other test's, the one that ends
@@ -903,7 +904,8 @@ pub(crate) mod tests {
         // every answer is the entry the catalog names next — that entry's
         // own level, on its own card — and every one starts on the lives
         // the chapter before left. Today that walk is ZARIA.01 →
-        // ZARIA.02 → RAN.01, and the lives are carried across all three.
+        // ZARIA.02 → RAN.01 → ENA.03, and the lives are carried across
+        // all four.
         for at in 0..catalog.levels.len() - 1 {
             let next = &catalog.levels[at + 1];
             game.level_chain_on();

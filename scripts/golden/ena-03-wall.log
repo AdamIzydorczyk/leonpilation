@@ -1,0 +1,23 @@
+loaded level ENA.03 (3 layers, 114 sheets, 1 ground polylines)
+backdrop drift (authored speed): plan3 59%/59%, plan2a 100%/100%, plan1a 130%/130%
+the level's painted first layer stands as 802 walls for a ride, at the size it draws; its highest top is y=112; it lays no ground for a lion anywhere; the level's end stage — its last whole picture — begins at x=5760
+the water that IS this level: the swim family is read — A_SWIM is the gait and A_SWIM_WB its other art cycle, A_TO_SWIM is the way in, A_UP and A_DOWN steer, on 24 row-cycles of their own
+the mount is read: KONIK at (4996,450) — the ride runs when a body reaches the mark at (5044,444)-(5056,456) carrying the reins
+the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their first row, the bolt drawn from pocisk_harpun
+the ending his own rows state is read: A_FINISH_LEVEL runs its rows once, its one exit walks A_CHANGE_LEVEL at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at the corridor's far face
+the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
+the lion's hit reaction is the one the swim states raise: A_HIT
+the lion's fight: this level's lion has no attack states
+the level's question-mark boxes: 6 wearing 1,1,1,1,1,1 — exactly what the level authored
+the wall this level stands at its passage is armed: 2 faces from its states' own art
+creatures alive: 132, waiting in the water: 0, gadgets armed: 3, lake: none, waterfalls: 0, boulders on the cliff: 0
+pickables on the map: 2 (all authored); interface belt items: 5
+sound: --mute — the level runs silent
+the game hears the gamepads
+the crown at (1500,350) turns: a lost life comes back there
+the tool-key pose sends a bolt from (1582,308)
+the bolt from (1800,280) meets the skala at its face and its state walks
+skala's faces follow its state A_RUN → A_DESTROY: 2 taken back, 2 stood (x=1815 y=83..524, x=2013 y=83..524)
+skala's faces follow its state A_DESTROY → A_IDLE: 2 taken back, 2 stood (x=1716 y=519..702, x=2040 y=519..702)
+the tool-key pose sends a bolt from (1592,308)
+the tool-key pose sends a bolt from (1592,308)

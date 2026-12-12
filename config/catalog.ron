@@ -38,5 +38,16 @@ Catalog(
         // can reach, not as "stage 3" (the RAN.01 census answer 1,
         // 2026-12-06).
         Level(slug: "ran-01"),
+        // ENA.03 is listed fourth because that is where the authored
+        // flow puts it — the `.NN` reading the order law holds:
+        // `levels::tests::the_catalogs_order_is_the_authored_order`
+        // accepts a level whose stem is neither ZARIA's nor RAN's as
+        // the next world's chapter, and a gap would only say a level
+        // is not registered. What is NOT claimed here is a stage
+        // number for it either: the header of docs/roadmap/v0.3-0.9.md
+        // still owes its `.03` (with `ENA2`→04) to the JUNCTION
+        // reading, so the entry carries no number and the map shows
+        // it as the fourth chapter the run can reach.
+        Level(slug: "ena-03"),
     ],
 )
