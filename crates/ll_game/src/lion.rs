@@ -60,12 +60,12 @@ use crate::tunables::Tunables;
 // every path `lion::…` and every internal use of these names unchanged
 // through the split — no caller, test or citation moved by it.
 mod ride;
-pub use ride::{
-    BalloonRide, BoredWait, RideSteer, RIDE_FORWARD_BOOST_PX, RIDE_GROUND_REACH_PX, RIDE_IDLE_WAIT_SECONDS,
-    RIDE_VERTICAL_BOOST_PX,
-};
-pub(crate) use ride::{Arena, load_balloon_ride};
 use ride::Ride;
+pub(crate) use ride::{Arena, load_balloon_ride};
+pub use ride::{
+    BalloonRide, BoredWait, RIDE_FORWARD_BOOST_PX, RIDE_GROUND_REACH_PX, RIDE_IDLE_WAIT_SECONDS,
+    RIDE_VERTICAL_BOOST_PX, RideSteer,
+};
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
 /// interpolation is needed (physics never lags a rendered frame).
@@ -971,7 +971,6 @@ fn asked_to_go(input: &StepInput) -> bool {
         || input.throw_pressed
         || input.equip_pressed
 }
-
 
 /// Which of the lion's authored attack poses a fight runs as.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
