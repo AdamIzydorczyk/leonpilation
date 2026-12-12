@@ -10,6 +10,40 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — a correction to today's entry: the suite as actually measured
+
+The entry below ("the after-RAN.01 analysis run") states the test suite
+passed over the ride split. It had not been run that way. What happened,
+and what now stands measured:
+
+- The full headless run made after the split stopped early: cargo stops
+  at the first failing test binary, and the binary that failed was
+  `ll_game --lib`, at `tunables::table_covers_every_engine_constant` —
+  the constant-coverage test that walks `src/` and keys every
+  non-property constant by its module. The split moved
+  `RIDE_IDLE_WAIT_SECONDS` to `lion/ride.rs`; the register still named
+  `lion.RIDE_IDLE_WAIT_SECONDS`. The test caught exactly what it exists
+  to catch — a register rotting in one direction — and the earlier
+  "the suite passed" claim was that truncated run misread. Nothing else
+  failed; the split's own behaviour tests passed.
+- The register entry now names the constant's new home
+  (`test[game][tunables]`), and the suite was re-run whole with
+  `--no-fail-fast`: **721 passed, 4 failed, 9 ignored.** `ll_game
+  --lib` is fully green (575 passed), the coverage test included. The
+  four failures are all rendering paths that cannot get a GPU on this
+  box — `animals_off` (2), `level_seam` (1), and ll_render's
+  `the_lens_shows_…` (1) each fail at device creation; the desktop
+  session holds 15 840 MiB of the 16 GB card, 29 MiB free, verified
+  beside every run and on a targeted retry. They are environmental,
+  not of this change — but they are also the closest in-repo proxy for
+  the picture, so what this box can prove about the split is: byte-for-
+  byte code move, whole non-rendering suite green, clippy/size/refs
+  clean. The goldens, the accept routes, and those four tests over the
+  split code stay the owner's window half, as the entry below already
+  says. (For the record: the entry below's "877 passed" baseline is not
+  reproducible from the logs this session kept; the numbers in this
+  entry are the ones with logs.)
+
 ## 2026-12-12 — the after-RAN.01 analysis run: one clean split lands, the rest is refused or carried
 
 The plan `POST-RAN-PLAN.md` was run to its end in one autonomous sitting,
