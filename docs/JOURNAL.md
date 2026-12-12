@@ -10,6 +10,32 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the ride machinery moves to its part, proved on the iGPU
+
+The same day's third instruction — "do that extraction first i agree" —
+is taken: the ride's runtime machinery leaves `lion.rs` for
+`lion/ride.rs`, the part its model already forms. What moved is one
+contiguous law-section, 22 methods — `step_ride` and its walk, board,
+fly, wait, land and mooring parts, the bored wait's clock, the two
+mooring-line answers, the arena's hold, the set-down's ladder — moved
+verbatim by a script; the only edits are visibility and imports, so
+`pub(super)` on the four `lion.rs` still calls and nothing else wider
+than the part. The plan's own note was corrected on the way: the ride
+methods were never the "interleaved" half — the accessors are, and the
+roadmap owed-work line now names them. `stands_in_his_levels_lava`
+stayed: the view and a lost life ask it, not only the ride.
+
+The proof was the kind the law asks for, on the card the user named:
+the three goldens byte-identical, ZARIA.01 and ZARIA.02 accept
+complete, RAN.01's seven log routes identical — and the full suite
+725 passed with zero tests taking an adapter-skip path. The two
+RAN.01 whole-world rest shots remain uncheckable on that card by its
+16 384 px texture ceiling (28 880 px of level); they are a device's
+limit, said at their own entry above, not a code state. The ratchet
+re-recorded in the same commit: `lion.rs` 5626 → 4551, the tree's
+largest-file value 5626 → 5315. (commit `refactor[game][lion]`, ride
+machinery)
+
 ## 2026-12-12 — the window word is given: v0.3 is tagged, and the picture proof ran on the AMD iGPU
 
 Three words from the user closed the human half of v0.3 — "i agree, its
