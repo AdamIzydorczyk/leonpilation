@@ -5731,7 +5731,11 @@ fn the_ride_carries_him_through_the_wall_the_level_builds_and_never_stands_at_th
     let hold = StepInput::default();
     for _ in 0..200 {
         lion.step(&hold, &sea, 7500.0);
-        assert_eq!(lion.mounted_on(), Some(77), "the ride has no end the records wrote");
+        assert_eq!(
+            lion.mounted_on(),
+            Some(77),
+            "no end the records wrote is reached yet — this corridor runs to its far face"
+        );
         assert!((lion.centre - x0 - per_tick).abs() < 0.001, "the drive is the constant, not a key");
         x0 = lion.centre;
         y0 = lion.foot_line;
@@ -5818,4 +5822,172 @@ fn a_spent_life_ends_the_ride_and_the_level_keeps_its_mark() {
         lion.step(&StepInput::default(), &sea, 7500.0);
     }
     assert_eq!(lion.mounted_on(), Some(77), "the mark and the mount belong to the level, not to the life");
+}
+
+// ── The end the lion's own rows state (the v0.4 order, C6) ─────────
+
+/// ENA.03's records, for the ending-walk tests: the level is the one
+/// whose lion states his own end — read from the shipped bundle, so
+/// the pins below name no numbers the records do not carry.
+fn ena_manifest() -> Manifest {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+    ron::from_str::<Manifest>(&text).expect("parse manifest.ron")
+}
+
+/// THE CENSUS, AS A PIN: over every bundle this repository carries,
+/// ENA.03's lion is the ONLY one whose state table walks an end of his
+/// own — `[A_FINISH_LEVEL]` with its one `AC_BREAK_NEXT` exit naming
+/// `[A_CHANGE_LEVEL]`. Measured at the staged bundles this sitting
+/// (2026-12-12); the answer-7 census of 2026-12-06 measured RAN.01's
+/// table empty of the change word, and ZARIA.01/02 state their ends
+/// through their other two shapes. The far face ends only the levels
+/// that state nothing (`level_build`'s own census); this is the third
+/// shape alone.
+#[test]
+fn only_enas_lion_states_the_end_his_own_rows_walk() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked");
+    let mut with_walk = Vec::new();
+    for entry in std::fs::read_dir(&root).expect("the cooked tree is carried here") {
+        let dir = entry.expect("a bundle directory").path();
+        let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
+        let manifest: Manifest = ron::from_str(&text).expect("manifest.ron parses");
+        if load_level_finish(&manifest.animations).is_some() {
+            with_walk.push(dir.file_name().expect("a bundle name").to_string_lossy().into_owned());
+        }
+    }
+    assert_eq!(with_walk, ["ena-03"], "ENA.03's lion rows are the only end his own states walk");
+}
+
+/// THE PAIR IS READ WHOLE OR NOT AT ALL, at the records' own numbers.
+/// ENA spells `[A_FINISH_LEVEL]` as 21 rows summing 5 000 ms — every
+/// row `F=0,0 G=0,0`, so by `rows::row_clock_seconds`' own law its
+/// ART clock IS the state's length (600 fixed-step ticks); its one
+/// exit is `A_CHANGE_LEVEL(1)=AC_BREAK_NEXT`; and `[A_CHANGE_LEVEL]`
+/// is nine 4 ms rows — 36 ms, the change of the screen itself, 4
+/// ticks (measured at the bundle, 2026-12-12). Either half alone, or
+/// the walk without its named exit, is asked nothing.
+#[test]
+fn the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_all() {
+    let manifest = ena_manifest();
+    let walk = load_level_finish(&manifest.animations).expect("ENA.03 states the pair");
+    assert_eq!(walk.finish.state, "A_FINISH_LEVEL", "the walk off the mount is the state the record names");
+    assert_eq!(walk.change.state, "A_CHANGE_LEVEL", "and its one exit names the change itself");
+    assert_eq!(walk.finish_ticks, rows::row_clock_ticks(&walk.finish), "the finish runs exactly its own rows");
+    assert_eq!(walk.change_ticks, rows::row_clock_ticks(&walk.change), "the change runs exactly its own rows");
+    assert_eq!(
+        (walk.finish_ticks, walk.change_ticks),
+        (600, 4),
+        "the numbers the shipped rows carry: 5 000 ms and 36 ms at face value"
+    );
+    assert!(
+        walk.finish.physics.is_none_or(|p| p.accel == [0.0, 0.0] && p.gravity == [0.0, 0.0]),
+        "every row is art — the art clock IS the state clock"
+    );
+
+    // The walk without its named exit is nothing: the pair is the
+    // record's, not an engine order.
+    let mut no_exit = manifest.animations.clone();
+    if let Some(finish) = no_exit.iter_mut().find(|state| state.state == "A_FINISH_LEVEL") {
+        finish.transitions.clear();
+    }
+    assert!(load_level_finish(&no_exit).is_none(), "a finish state that names no change walks nothing");
+    // And the change alone names no way to it.
+    let only_change: Vec<StateTimeline> =
+        manifest.animations.iter().filter(|state| state.state == "A_CHANGE_LEVEL").cloned().collect();
+    assert!(load_level_finish(&only_change).is_none(), "the change state alone states no walk to it");
+}
+
+/// THE RIDE AT THE CORRIDOR'S FAR FACE WALKS THE LEVEL'S OWN END: the
+/// drive clamps at the face the level's `world_size` states, and that
+/// face hands him to his stated rows — off the mount, the finish's
+/// rows counted at their own clock, then the change's, then its last
+/// frame held with the word said (`level_finished`) while the ending
+/// flow the other endings already use takes the run. No key answers
+/// the walk, and a ride in a level that states no such walk just
+/// keeps riding to the face — the face ends the ride only for the
+/// level whose own rows say so.
+#[test]
+fn the_ride_at_the_corridors_far_face_walks_the_levels_own_end() {
+    let mut sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
+    sea.add_walls(&[
+        crate::terrain::Wall { face: 0.0, top: 0.0, bottom: 1000.0 },
+        crate::terrain::Wall { face: 5170.0, top: 0.0, bottom: 1000.0 },
+    ]);
+    let walk = load_level_finish(&ena_manifest().animations).expect("the pair is read whole");
+    let (finish_ticks, change_ticks) = (walk.finish_ticks, walk.change_ticks);
+    let mut lion = Lion::new(5020.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    lion.set_his_mount(ena_mount_mark());
+    lion.set_his_levels_finish(walk);
+    lion.tell_of_his_reins(true);
+    let hold = StepInput::default();
+    lion.step(&hold, &sea, 7500.0);
+    assert_eq!(lion.mounted_on(), Some(77), "the ride opens at the mark as ever");
+    // The corridor: east at the constant until the face. (A)
+    let mut guard = 0;
+    while lion.mounted_on().is_some() {
+        lion.step(&hold, &sea, 7500.0);
+        guard += 1;
+        assert!(guard < 2000, "the drive reaches the face: x={:.0}", lion.centre);
+    }
+    assert!(
+        lion.centre >= 7500.0 - BODY_HALF - 0.01,
+        "the face the drive stops at is the world's own: x={:.0}",
+        lion.centre
+    );
+    assert!(matches!(lion.action(), Action::FinishLevel), "the ride hands him to his stated finish rows");
+    assert_eq!(lion.running_sheet(), Some("0021"), "the finish state's OWN sheet draws — no `seq=` word is asked");
+    // The first leg, at its own clock: 599 more held, then the change.
+    for _ in 1..finish_ticks {
+        lion.step(&hold, &sea, 7500.0);
+        assert!(matches!(lion.action(), Action::FinishLevel), "the leg runs exactly its rows");
+    }
+    lion.step(&hold, &sea, 7500.0);
+    assert!(matches!(lion.action(), Action::ChangeLevel), "the change runs at the row its exit names");
+    assert_eq!(lion.running_sheet(), Some("0022"), "and the change draws its own sheet");
+    for _ in 0..=change_ticks {
+        lion.step(&hold, &sea, 7500.0);
+    }
+    assert!(lion.level_finished(), "the changes rows are out: the levels own word is said");
+    // Held, and asked by no key: whatever the player does, the walk's
+    // last frame stands while the ending takes the run.
+    let x = lion.centre;
+    let loud =
+        StepInput { dir: 1, push: 1, up: true, down: true, use_pressed: true, use_held: true, ..StepInput::default() };
+    for _ in 0..20 {
+        lion.step(&loud, &sea, 7500.0);
+        assert!(matches!(lion.action(), Action::ChangeLevel), "nothing answers the end but its own rows");
+    }
+    assert_eq!(lion.centre, x, "the body is in the levels last rows — no part of the platformer runs");
+}
+
+/// A RIDE THAT STATES NO END KEEPS RIDING: the far face is a walk
+/// only for the level whose lion wrote one. The same body, the same
+/// mark, the same corridor — no finish read, and the ride holds at
+/// the world's own clamp with the mount answering, exactly as C4
+/// shipped it. This is why the reading is whole-or-not-at-all: no
+/// level gets an end it did not state.
+#[test]
+fn a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face() {
+    let mut sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
+    sea.add_walls(&[
+        crate::terrain::Wall { face: 0.0, top: 0.0, bottom: 1000.0 },
+        crate::terrain::Wall { face: 5170.0, top: 0.0, bottom: 1000.0 },
+    ]);
+    let mut lion = Lion::new(5020.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    lion.set_his_mount(ena_mount_mark()); // the mark, but no finish read
+    lion.tell_of_his_reins(true);
+    let hold = StepInput::default();
+    for _ in 0..1500 {
+        lion.step(&hold, &sea, 7500.0);
+    }
+    assert_eq!(lion.mounted_on(), Some(77), "no stated walk — the ride does not hand him off");
+    assert!(!lion.level_finished(), "and the level's word is not said");
+    assert!(
+        (lion.centre - (7500.0 - BODY_HALF)).abs() < 0.01,
+        "the ride holds at the world's own clamp: x={:.0}",
+        lion.centre
+    );
 }

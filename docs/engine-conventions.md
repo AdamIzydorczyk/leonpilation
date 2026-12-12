@@ -2992,6 +2992,59 @@ drive_does_not_wait`, `a_spent_life_ends_the_ride_and_the_level_keeps_
 its_mark`, `gadgets::tests::the_mount_and_its_arrival_are_read_whole_
 from_the_level` and `the_mount_is_a_machine_asked_only_by_the_arrival`.
 
+## THE END HIS OWN ROWS STATE, AND THE RIDE WALKS IT
+
+A level whose lion's OWN state table walks the change — `[A_FINISH_
+LEVEL]` whose one `AC_BREAK_NEXT` exit names `[A_CHANGE_LEVEL]` —
+states the first clause of the order an end is asked in, above its
+regions and above its edge (the census answer 7, read once per load
+by `level_build::states_its_own_end` — its edge therefore ends
+nothing, whatever else the level looks like). ENA.03 is such a level
+(v0.4 order C6, 2026-12-12; measured over the staged bundles: his is
+the only such table — the answer-7 census measured RAN.01's empty of
+the word on 2026-12-06 and this re-run agrees). The law:
+
+- THE PAIR IS READ WHOLE OR NOT AT ALL. `lion::load_level_finish`
+  accepts the two states only with the exit between them named — a
+  finish state without its `A_CHANGE_LEVEL(1)=AC_BREAK_NEXT` is asked
+  nothing, because the walk is the record's, not an engine order.
+  Each leg runs exactly the ticks its own rows give at their face
+  value (`rows::row_clock_ticks`): `[A_FINISH_LEVEL]` is 21 rows
+  summing 5 000 ms with `F=0,0 G=0,0` on every row — pure art, so
+  by `rows::row_clock_seconds`' own law the art clock IS the state
+  clock (600 ticks); `[A_CHANGE_LEVEL]` is nine 4 ms rows — the
+  change of the screen itself, 4 ticks, then its last frame held.
+  Nothing is invented for either, and no `seq=` word names them:
+  the state that runs IS the picture (`Lion::finish_playback`,
+  `Lion::running_sheet` — the swim family's reading).
+- THE MOUNT RIDE ENDS AT THE RIDES STATED FINISH ROWS, NOT AT A
+  MOORING. The corridor the level built for the drive runs to the
+  far face of the world its own records state, and no region marks
+  a nearer point (measured at the bundle): so the face the drive
+  already stops at is the arrival, and the face hands him to the
+  walk (`ride::step_mount` → `Lion::step_finish`, which outranks
+  every other verb in the step order and asks no key). A ride in a
+  level that states no such walk just keeps riding to the clamp —
+  no level gets an end it did not state. Whether that face reads
+  as the dismount at the cave of the original's film is the
+  acceptance window's; no nearer point is authored, and none is
+  invented.
+- THE WORD RAISES THE SAME DOOR THE OTHER ENDINGS RAISE. When the
+  change's rows are out the level's word stands (`level_finished`)
+  and `combat::answer_the_levels_endings` raises `level_change_
+asked` — no new run state, no per-level branch; the `level_end`
+  film and the win chain belong to the flow that already runs
+  (`walk_level_end`).
+
+Pinned by `level_build::tests::which_levels_state_an_end_of_their_
+own_is_what_their_records_write` (the third shape, at the real
+bundles), `combat::tests::the_far_face_ends_only_the_level_whose_
+records_state_no_end` (ENA's face now ends nothing), and
+`lion::tests::only_enas_lion_states_the_end_his_own_rows_walk`,
+`the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_
+all`, `the_ride_at_the_corridors_far_face_walks_the_levels_own_end`
+and `a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face`.
+
 ## The climb poses play their authored rows and nothing else
 
 The climbing body is drawn by the authored climb states — `A_WSP` (sheet

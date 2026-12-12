@@ -1411,6 +1411,13 @@ impl Game {
             Action::FireFwd | Action::FireUp | Action::FireDown | Action::FireWalk | Action::FireStand => {
                 lion.fire_playback()
             }
+            // The level's own ending walk: the leg that runs draws,
+            // at the clock its own rows gave it (`Lion::finish_playback`)
+            // — the finish and the change once across their rows, the
+            // change's last frame held while the ending flow takes the
+            // run (the departure's reading). ENA spells neither with a
+            // `seq=` word; the state that runs IS the picture.
+            Action::FinishLevel | Action::ChangeLevel => lion.finish_playback(),
             Action::DiveOut => {
                 self.world.exit_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(self.world.exit_seconds)))
             }
@@ -2237,6 +2244,10 @@ pub(crate) fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>
         // and write no `seq=` word: the pose that runs IS the
         // picture, by the same `Lion::running_sheet` law.
         Action::FireFwd | Action::FireUp | Action::FireDown | Action::FireWalk | Action::FireStand => "",
+        // The ending walk names its OWN sheets the same way — its
+        // states carry their art on their rows, no `seq=` word — by
+        // the same `Lion::running_sheet` law.
+        Action::FinishLevel | Action::ChangeLevel => "",
     }
 }
 

@@ -301,6 +301,15 @@ ride; the mark stays, and a new life that reaches it with the reins rides again.
 law, with every record it leans on and the ones it overrides, is
 [engine conventions](engine-conventions.md) §THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS.
 
+THE CORRIDOR ENDS AT THE END HIS ROWS STATE (v0.4 order C6, 2026-12-12). The drive runs to the far face
+of the world the level's own records state — the one ground line to x=7 500 IS the corridor's end, and no
+region marks a nearer point — and there the face hands him off the mount into his stated finish rows:
+`[A_FINISH_LEVEL]` at its own art clock, then `[A_CHANGE_LEVEL]` at its 36 ms, and their ending raises the
+same ending door the departure and the death-word raise, film and chain included. A level whose lion
+writes no such pair just keeps riding to the clamp — the face ends the ride only for the level whose own
+rows say so. Whether the face reads as the dismount at the cave of the original's film is the acceptance
+window's; nothing nearer is authored and none is invented.
+
 ## Combat — one press, one blow, and the hands keep their own endings
 
 Both weapons are authored fight states — his `A_FIGHT` family (`seq=fight`, the machete) and `A_FG_PACKA` family (`seq=fight2`, the packa) — raised in the three poses HIS RAISERS pick:
@@ -1004,6 +1013,17 @@ ZARIA.01's `zaria1.is` carries), and adds no new state and no per-level branch: 
 `states_its_own_end` of `false`, read once at load. That gate is what keeps the accepted levels ending as their acceptance pinned them; `the_far_face_ends_only_the_level_whose_records_state_no_end` asks the
 three answers on the real bundles — RAN.01's face ends it, one pixel short of that face ends nothing, and ZARIA.01's face ends nothing either, because its lion's `A_ODLOT` rows state its end. The order is
 not decoration: where a level names an end, its edge never gets to answer twice.
+
+THE THIRD SHAPE IS THE LIONS OWN TABLE, AND THE MOUNT RIDE IS THE WALK TO IT (2026-12-12, ENA.03, the v0.4 orders C6). ENA.03 states no `A_ODLOT`, places no `AC_XCHG_LEVEL` word, and names no ending
+region — but its lion writes the change himself: `[A_FINISH_LEVEL]`, 21 rows summing 5 000 ms with `F=0,0 G=0,0` on every one of them, whose single exit is `A_CHANGE_LEVEL(1)=AC_BREAK_NEXT`. Since answer 7
+puts STATES first, `states_its_own_end` now reads that table too (measured over the staged bundles: his is the only such table, and the answer-7 census had measured RAN.01's empty of the word — the re-run
+agrees), which is exactly why ENA's far face ends nothing even though its corridor runs to it. The walk to the end is the mount ride: the drive carries him to the face the level's own `world_size` states —
+the only ground line to x=7 500 IS the corridor's end, and no region marks a nearer point — and there the face hands him to his stated rows (`ride::step_mount` → `Lion::step_finish`): the finish plays its
+own art at its own clock — pure-art rows, so the art clock IS the state clock (600 ticks), then the changes nine 4 ms rows (4 ticks), and its last frame holds with the word said while the flow that already
+ends levels takes the run — the SAME door, `level_change_asked`, the same `level_end` film and chain. What closes the ride is what the records close, cited: the face is the arrival, and whether it reads as
+the dismount at the cave of the originals film is the acceptance windows. `only_enas_lion_states_the_end_his_own_rows_walk`, `the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_all`,
+`the_ride_at_the_corridors_far_face_walks_the_levels_own_end` and `a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face` hold the shape and the numbers; the live proof is the C4 route of
+§The mount carries him through the wall run past the face (its `w12.0` last leg grown until the corridor ends) — it logs the read, the far face, and the end.
 
 ## The climb — pace measured off the art, and the palms it is not
 

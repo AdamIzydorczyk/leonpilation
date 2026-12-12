@@ -66,18 +66,26 @@ pub(crate) enum Owner {
 /// is asked in is stated once, in the RAN.01 census answer 7
 /// (docs/roadmap/v0.3-0.9.md): a level's end is what its STATES, then
 /// its REGIONS, then its EDGE write — so before the far face can answer,
-/// the engine asks whether the records asked first. They do in two
-/// shapes, both read off the records, never off a level name: the
+/// the engine asks whether the records asked first. They do in three
+/// shapes, all read off the records, never off a level name: the
 /// lion's departure state (`A_ODLOT`, `seq=end` — ZARIA.01 carries it),
-/// and a placed object whose state writes the level's own word to
+/// a placed object whose state writes the level's own word to
 /// change the level (`GEN AC_XCHG_LEVEL` — ZARIA.02's crocodile
-/// carries it). Measured over the bundles as accepted, dated
-/// 2026-12-06: RAN.01 carries neither, and its `regions:` list is
-/// empty, which is exactly the level the far face answers for. Read
-/// once per load: a physics tick has no business re-deriving a fact
-/// about the records.
+/// carries it), and the lion's OWN state table writing the change
+/// state itself (`A_CHANGE_LEVEL`, reached from his `[A_FINISH_LEVEL]`
+/// by its one `AC_BREAK_NEXT` exit — ENA.03's lion states his end in
+/// his own rows, the v0.4 order's C6, 2026-12-12; measured over the
+/// staged bundles that sitting and at the answer-7 census of 2026-12-06:
+/// no other lion writes that word). The walk itself is read whole by
+/// `lion::load_level_finish` and run by `Lion::step_finish` — this
+/// reading only says the far face is not this level's door. Measured
+/// over the bundles as accepted, dated 2026-12-06: RAN.01 carries none
+/// of the three, and its `regions:` list is empty, which is exactly the
+/// level the far face answers for. Read once per load: a physics tick
+/// has no business re-deriving a fact about the records.
 pub(crate) fn states_its_own_end(manifest: &Manifest) -> bool {
     find_timeline(&manifest.animations, "A_ODLOT", "end").is_some()
+        || manifest.animations.iter().any(|state| state.state.eq_ignore_ascii_case("A_CHANGE_LEVEL"))
         || manifest
             .objects
             .iter()
@@ -1741,6 +1749,35 @@ mod tests {
             ron::from_str::<Manifest>(&text).expect("parse manifest.ron")
         };
         assert!(states_its_own_end(&zaria_02), "ZARIA.02 states its end through its crocodile's death rows");
+
+        // ENA.03 states its end the third way — the lion's OWN state
+        // table writing the change (`A_CHANGE_LEVEL`, walked to from
+        // his `[A_FINISH_LEVEL]`): the v0.4 order's C6, 2026-12-12.
+        // Measured at the bundle this sitting; it is exactly why the
+        // far face must NOT end this level.
+        let ena = {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+            let text =
+                std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+            ron::from_str::<Manifest>(&text).expect("parse manifest.ron")
+        };
+        assert!(
+            states_its_own_end(&ena),
+            "ENA.03 states its end through its lion's own finish rows — the change state is in his table"
+        );
+        assert!(
+            ena.animations.iter().any(|state| state.state == "A_CHANGE_LEVEL" || state.state == "A_FINISH_LEVEL"),
+            "…and it is his state table that says so: the change state and the walk to it, \
+             no `A_ODLOT` and no placed object's word anywhere in the bundle"
+        );
+        assert!(
+            !ena.animations.iter().any(|state| state.state == "A_ODLOT")
+                && !ena.objects.iter().any(|object| object
+                    .anims
+                    .iter()
+                    .any(|anim| anim.signals.iter().any(|(_, word)| word == "AC_XCHG_LEVEL"))),
+            "…the other two shapes are absent at ENA.03: this is the third shape alone"
+        );
 
         let ran = {
             let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");

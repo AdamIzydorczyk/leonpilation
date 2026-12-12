@@ -1599,6 +1599,14 @@ fn the_far_face_ends_only_the_level_whose_records_state_no_end() {
     let (at_zarias_face, zaria_width) = asked_at_the_face(&zaria, 2240.0 - lion::BODY_HALF);
     assert_eq!(zaria_width, 2240.0, "ZARIA.01's world ends where its own records state it");
     assert!(!at_zarias_face, "ZARIA.01 states its end in its lion's `A_ODLOT` rows, so its edge ends nothing");
+    // ENA.03 states its end the third way — the lion's OWN finish rows
+    // walking the change state (the v0.4 order's C6, 2026-12-12) — so
+    // its far face ends nothing either, though the corridor IS the ride
+    // to that face: it is his stated rows that end this level.
+    let ena = records_only("ena-03");
+    let (at_enas_face, ena_width) = asked_at_the_face(&ena, 7500.0 - lion::BODY_HALF);
+    assert_eq!(ena_width, 7500.0, "ENA.03's world ends where its own `blokady=` states it");
+    assert!(!at_enas_face, "ENA.03 states its end in its own finish rows, so its edge ends nothing");
 }
 
 /// Ask the volcano law about the placements the test has named, on the

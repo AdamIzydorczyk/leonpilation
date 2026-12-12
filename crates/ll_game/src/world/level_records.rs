@@ -33,7 +33,7 @@ use crate::level_build::{
     the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes, the_water_the_level_authors,
     throw_state_ticks,
 };
-use crate::lion::{PHYS_DT, load_balloon_ride, load_mount_ride, load_swim_medium};
+use crate::lion::{PHYS_DT, load_balloon_ride, load_level_finish, load_mount_ride, load_swim_medium};
 use crate::mechanics::{Boulder, Supply};
 use crate::playback::{find_timeline, look_timeline, walked_and_standing};
 use crate::present::sheet_frame;
@@ -205,6 +205,9 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
     // The weapon poses this same lion states write, read by the role
     // they play, beside the rows they hang on.
     read_the_levels_own_weapons(world, level);
+    // THE END THE LION'S OWN ROWS STATE — the finish walk and the
+    // change it names, read whole at the load or not at all.
+    read_the_levels_own_end(world, level);
 }
 
 /// THE MOUNT THE LEVEL PLACES, and the arrival its own `ZONE` marks:
@@ -231,6 +234,29 @@ pub(super) fn read_the_levels_mount(world: &mut World, level: &LevelAssets) {
             mount.zone.1 as i32,
             mount.zone.2 as i32,
             mount.zone.3 as i32,
+        );
+    }
+}
+
+/// THE END THE LION'S OWN ROWS STATE, read whole or not at all (the
+/// v0.4 order's C6, ENA.03, 2026-12-12; `lion::load_level_finish`).
+/// ENA.03 alone writes the pair (measured at the bundles this sitting,
+/// and the answer-7 census measured RAN.01's state table empty of
+/// `A_CHANGE_LEVEL` on 2026-12-06 — this re-run agrees): its
+/// `[A_FINISH_LEVEL]` is the walk off the mount, its one exit
+/// `A_CHANGE_LEVEL(1)=AC_BREAK_NEXT` is the change of the level
+/// itself, and the walk's end IS the level's end — which is also why
+/// the far face asks nothing there: states before edge, census
+/// answer 7, read by `level_build::states_its_own_end`.
+pub(super) fn read_the_levels_own_end(world: &mut World, level: &LevelAssets) {
+    world.level_finish = load_level_finish(&level.manifest.animations);
+    if let Some(walk) = &world.level_finish {
+        log::info!(
+            "the ending his own rows state is read: {} runs its rows once, its one exit walks {} \
+             at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at the \
+             corridor's far face",
+            walk.finish.state,
+            walk.change.state,
         );
     }
 }

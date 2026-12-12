@@ -143,6 +143,12 @@ pub(crate) struct World {
     /// is the body's (`Lion::mounted_on`), this is only the level's
     /// say that there is one to meet.
     pub(crate) mount_ride: Option<lion::MountRide>,
+    /// The end this level's lion states write for it himself: the
+    /// finish walk and the change it names (`lion::load_level_finish`,
+    /// whole or not at all — the v0.4 order C6, ENA.03, 2026-12-12;
+    /// measured over the staged bundles: only ENA.03's lion writes
+    /// the pair). `None` for every level whose end asks another door.
+    pub(crate) level_finish: Option<lion::LevelFinish>,
     /// The weapon poses this level's lion states author
     /// (`lion::load_fire_family`, whole halves or not at all), the
     /// unclaimed picture its bolt draws when the level carries one
@@ -546,6 +552,7 @@ impl World {
             balloon_roof: Vec::new(),
             swim_medium: None,
             mount_ride: None,
+            level_finish: None,
             fire_family: None,
             bolt_kit: None,
             bolts: Vec::new(),
@@ -871,6 +878,15 @@ impl World {
         // when the kit holds the reins, said every tick by the run).
         if let Some(mount) = &wd.mount_ride {
             lion.set_his_mount(mount.clone());
+        }
+        // …and the end his own rows state, told the same way: from
+        // here the ride at the corridor's far face hands him to that
+        // walk, its legs run at their rows' own clocks, and their
+        // ending is the level's word to change (`Lion::step_finish`,
+        // the v0.4 order C6 — and the level's far face is shut to
+        // ending while it does, `level_build::states_its_own_end`).
+        if let Some(finish) = &wd.level_finish {
+            lion.set_his_levels_finish(finish.clone());
         }
         // …and the weapon its poses write, installed the same way:
         // from here the running state's step carries the pose and its

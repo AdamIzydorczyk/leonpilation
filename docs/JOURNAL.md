@@ -10,6 +10,53 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the end his own rows state, and the ride walks it (C6)
+
+The v0.4 order's C6, the end and the checkpoints. What the records
+wrote: ENA.03's lion states his own ending in his own table —
+`[A_FINISH_LEVEL]`, 21 rows summing 5 000 ms with `F=0,0 G=0,0` on
+every row, its single exit `A_CHANGE_LEVEL(1)=AC_BREAK_NEXT`; the
+change itself is nine 4 ms rows. Measured over the staged bundles at
+this sitting, his is the ONLY such table — the answer-7 census of
+2026-12-06 had already measured RAN.01's empty of the word, and the
+re-run agrees — and ENA names no `A_ODLOT`, no `AC_XCHG_LEVEL` and
+no ending region, so this third shape stands alone at this level.
+The law as shipped, following the order answer 7 states (states,
+then regions, then edge): `level_build::states_its_own_end` reads
+the change state too, which shuts ENA's far face to ending;
+`lion::load_level_finish` reads the pair whole — exit word and all —
+or not at all; and the mount ride ends at the RIDES STATED FINISH
+ROWS: the corridor the level built runs to the far face of its own
+`world_size` and no region marks a nearer point, so the face the
+drive already stops at is the arrival, and it hands him to
+`Lion::step_finish` — the finish at its pure-art clock (every row
+`F=0,0 G=0,0`, so `rows::row_clock_seconds`' own law makes the art
+clock the state clock: 600 ticks), the change at its 36 ms (4
+ticks), then its last frame held with the level's word said. The
+word raises the SAME door the other two endings raise
+(`level_change_asked`) — no new run state, no per-level branch, the
+film and chain unchanged. A ride in a level that states no walk just
+keeps riding to the clamp: no level gets an end it did not state.
+What the order CITED and this keeps standing: the checkpoints are
+the two placed crowns — the existing law, verified unmoved at this
+level, no new one. What is left to the acceptance window: whether
+the far face reads as the dismount at the cave of the original's
+film; no nearer point is authored and none is invented. Pinned by
+`only_enas_lion_states_the_end_his_own_rows_walk`,
+`the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_
+all`, `the_ride_at_the_corridors_far_face_walks_the_levels_own_end`,
+`a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face`, the
+third shape added to `which_levels_state_an_end_of_their_own_is_what_
+their_records_write`, and ENA's face added to `the_far_face_ends_
+only_the_level_whose_records_state_no_end` (it ends nothing). The
+law is docs/engine-conventions.md §THE END HIS OWN ROWS STATE, AND
+THE RIDE WALKS IT; docs/gameplay-mechanics.md carries the two
+paragraphs at the mount and the ending sections. Live proof at the
+bundle: the C4 route run past the face logs the read at the load,
+`the ride reaches the corridor's far face at (7468,464)`, and
+`the lion's stated finish rows are run: the level ends at the end
+his own records state` — then the let-go.
+
 ## 2026-12-12 — the water that IS the level owns its animals (C5)
 
 The v0.4 order's C5, the cast. What the records wrote and were measured

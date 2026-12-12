@@ -46,6 +46,7 @@ use crate::level_build::world_size;
 use crate::mechanics::{start_pry, water_this_tick};
 use crate::playback::Animator;
 use crate::playback::offered_climb_pace;
+use crate::rows::Tempo;
 use crate::state::Game;
 use crate::terrain::Terrain;
 use crate::thrown::Thrown;
@@ -61,10 +62,10 @@ use crate::tunables::Tunables;
 mod deflate;
 mod ride;
 use ride::Ride;
-pub(crate) use ride::{Arena, load_balloon_ride, load_mount_ride};
+pub(crate) use ride::{Arena, load_balloon_ride, load_level_finish, load_mount_ride};
 pub use ride::{
-    BalloonRide, BoredWait, MOUNT_RIDE_SPEED, MountRide, RIDE_FORWARD_BOOST_PX, RIDE_GROUND_REACH_PX,
-    RIDE_IDLE_WAIT_SECONDS, RIDE_VERTICAL_BOOST_PX, RideSteer,
+    BalloonRide, BoredWait, FinishLeg, LevelFinish, MOUNT_RIDE_SPEED, MountRide, RIDE_FORWARD_BOOST_PX,
+    RIDE_GROUND_REACH_PX, RIDE_IDLE_WAIT_SECONDS, RIDE_VERTICAL_BOOST_PX, RideSteer,
 };
 // The water that IS the level and the swim family that moves in it —
 // the model, the gait, and the gait's engine-owned numbers — are a
@@ -482,6 +483,18 @@ pub enum Action {
     /// way out, its own length (`A_DEAD(32)=AC_BREAK_NEXT`). Nothing of
     /// the platformer runs while it plays. See `start_departure`.
     Departure,
+    /// `[A_FINISH_LEVEL]` — the level's own finish walk, first leg:
+    /// the walk off his mount and to the door, its rows at their face
+    /// value (`lion::load_level_finish`, ENA.03, the v0.4 order C6).
+    /// The mount ride at the corridor's far face is its only raiser
+    /// (`ride::step_mount`); nothing else runs while it does.
+    FinishLevel,
+    /// `[A_CHANGE_LEVEL]` — the second leg, the state whose name IS
+    /// its role: the change of the level. The finish state's one exit
+    /// walks it (`A_CHANGE_LEVEL(1)=AC_BREAK_NEXT` in its record);
+    /// when its rows are out the level's word is said and the ending
+    /// flow the other endings already use takes the run.
+    ChangeLevel,
     /// The balloon ride his own states author, read whole by
     /// `load_balloon_ride` and run by `step_ride` (the RAN.01 census
     /// answers 5 and 6). `[A_MA_KORONE]`: he wears the crown that was
@@ -913,6 +926,22 @@ pub struct Lion {
     /// mount out of the picture at the boarding (`take_mount_boarded`,
     /// the same reading as `ride_parked` for the balloon).
     mount_boarded: bool,
+    /// The end this level's lion states write for it himself — the
+    /// finish walk and the change it names (`ride::load_level_finish`,
+    /// whole or not at all; the v0.4 order C6, ENA.03, 2026-12-12).
+    /// Said at the load like the medium and the mount; `None` for
+    /// every level whose lion writes no such pair.
+    his_finish: Option<LevelFinish>,
+    /// The finish walk while it runs: which leg, how many of its own
+    /// ticks are left. No key raises it — the ride at the corridor's
+    /// far face is its only raiser (`step_mount`), and while it runs
+    /// no part of the platformer does (`step_finish`, the departure's
+    /// own order).
+    finishing: Option<FinishLeg>,
+    /// Whether the walk has run its rows: the level's own word, said.
+    /// The ending flow the other endings already use takes it from
+    /// there (`combat::answer_the_levels_endings`, `walk_level_end`).
+    level_finished: bool,
     /// The weapon family this level's lion states author, read whole
     /// at load by `load_fire_family` (ENA.03, the v0.4 order
     /// 2026-12-12) or `None` for every level whose lion names no
@@ -1911,6 +1940,13 @@ impl Lion {
     /// §The lion's rows may name themselves by no word this engine asks
     /// by, and §A lion's sheet is the word its own state writes).
     pub(crate) fn running_sheet(&self) -> Option<&str> {
+        // The end his rows state outranks every running family: while
+        // the finish walk runs its own leg IS the picture, even where
+        // a ride or the gait ran a moment before (`Lion::action`'s
+        // same order).
+        if let Some((tl, _)) = self.finish_playback() {
+            return Some(tl.sheet.as_str());
+        }
         if let Some((tl, _)) = self.ride_playback() {
             return Some(tl.sheet.as_str());
         }
@@ -2564,6 +2600,9 @@ impl Lion {
             mounted: None,
             reins_carried: false,
             mount_boarded: false,
+            his_finish: None,
+            finishing: None,
+            level_finished: false,
             fire_family: None,
             firing: None,
             shot_ask: None,
@@ -2637,6 +2676,12 @@ impl Lion {
         // reins themselves are the kit's, not this model's.
         self.mounted = None;
         self.mount_boarded = false;
+        // A finish walk belongs to the ride that raised it; the
+        // respawn starts neither. (The door it raises ends the level
+        // when it completes, so a new life only ever meets an
+        // unfinished walk — the same honesty the mount's words above
+        // keep.)
+        self.finishing = None;
         // A pose belongs to the gait or the walk it was raised from;
         // the respawn starts neither, and a half-finished ask must
         // not put a bolt into the water the new life has not thrown.
@@ -2755,6 +2800,17 @@ impl Lion {
     }
 
     pub fn action(&self) -> Action {
+        // THE LEVEL'S OWN ENDING WALK OUTRANKS EVERYTHING: the ride
+        // reaching the corridor's far face raised it and nothing else
+        // answers it — not a blow, not the deflation, not a key of
+        // his. Its legs are his picture while they run, and their
+        // ending IS the level's end (`step_mount`, `step_finish`).
+        if let Some(leg) = self.finishing {
+            return match leg {
+                FinishLeg::Finish(_) => Action::FinishLevel,
+                FinishLeg::Change(_) => Action::ChangeLevel,
+            };
+        }
         if self.death_ticks > 0 {
             Action::Death
         } else if self.departure_ticks > 0 || self.departed {
@@ -2889,6 +2945,9 @@ impl Lion {
         // count itself (the feed-scale law of `docs/engine-conventions.md`
         // keeps every `rows::` call naming its scale, and every such
         // call is the caller's).
+        if self.step_finish() {
+            return;
+        }
         if self.step_departure() {
             return;
         }
@@ -2954,6 +3013,65 @@ impl Lion {
         self.step_move(terrain, world_width);
 
         self.step_dive();
+    }
+
+    /// The end this level's rows wrote, told to the body at the load
+    /// (`world/level_records::read_the_levels_finish` — the same
+    /// one-load telling as the medium, the mount and the weapon).
+    pub(crate) fn set_his_levels_finish(&mut self, walk: LevelFinish) {
+        self.his_finish = Some(walk);
+    }
+
+    /// Whether the finish walk has run its rows: the level's own
+    /// word, said. The ending flow the other endings already use
+    /// raises the door from here (`combat::answer_the_levels_endings`
+    /// → `world.level_change_asked` → `walk_level_end`).
+    #[must_use]
+    pub(crate) fn level_finished(&self) -> bool {
+        self.level_finished
+    }
+
+    /// The picture of the finish walk: the running leg's state, at
+    /// the one clock its own rows gave it — the departure's reading
+    /// (`present`'s `Action::Departure` arm), and after the change's
+    /// rows, its last frame held while the ending takes the run.
+    pub(crate) fn finish_playback(&self) -> Option<(&StateTimeline, Tempo)> {
+        let walk = self.his_finish.as_ref()?;
+        match self.finishing? {
+            FinishLeg::Finish(_) => Some((&walk.finish, Tempo::Cycle(walk.finish_seconds()))),
+            FinishLeg::Change(0) => Some((&walk.change, Tempo::LegacyHold)),
+            FinishLeg::Change(_) => Some((&walk.change, Tempo::Cycle(walk.change_seconds()))),
+        }
+    }
+
+    /// THE LEVEL'S OWN ENDING WALK. Its one raiser is the mount ride
+    /// reaching the corridor's far face (`ride::step_mount` — no key
+    /// of his and no animal raises it, as with the departure); each
+    /// leg runs exactly the ticks its own rows gave it at face value
+    /// (`ride::load_level_finish`, the pure-art clock of every
+    /// authored one-shot here), and while it runs no part of the
+    /// platformer is asked — his body is in the level's last rows.
+    /// When the change's rows are out the word stands (`level_finished`),
+    /// and the walk's last frame holds while the flow that already
+    /// ends levels takes the run.
+    fn step_finish(&mut self) -> bool {
+        let Some(walk) = self.his_finish.as_ref() else {
+            return false;
+        };
+        let next = match self.finishing {
+            None => return false,
+            Some(FinishLeg::Finish(left)) if left > 1 => Some(FinishLeg::Finish(left - 1)),
+            Some(FinishLeg::Finish(_)) => Some(FinishLeg::Change(walk.change_ticks)),
+            Some(FinishLeg::Change(left)) if left > 0 => Some(FinishLeg::Change(left - 1)),
+            Some(FinishLeg::Change(_)) => {
+                self.level_finished = true;
+                Some(FinishLeg::Change(0))
+            }
+        };
+        self.finishing = next;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
+        true
     }
 
     /// The departure (`A_ODLOT`, `seq=end`) — the level's ending, and
@@ -4166,6 +4284,8 @@ impl Game {
                     | Action::FightEnd
                     | Action::Hit
                     | Action::Departure
+                    | Action::FinishLevel
+                    | Action::ChangeLevel
                     | Action::Death
             ) && self.world.prev_action != Some(action)
         {

@@ -201,6 +201,89 @@ pub(crate) fn load_mount_ride(manifest: &ll_cook::manifest::Manifest) -> Option<
     Some(MountRide { object, zone })
 }
 
+/// THE END THE LION'S OWN ROWS STATE — read whole or not at all, the
+/// same discipline as every chain in this module. `[A_FINISH_LEVEL]`
+/// is his walk to the level's end, its one exit naming the way on:
+/// `A_CHANGE_LEVEL(1)=AC_BREAK_NEXT` — and `[A_CHANGE_LEVEL]` is the
+/// state whose name IS its role, the change of the level itself.
+/// The pair is the level's own first clause in the order an end is
+/// asked (census answer 7: states, then regions, then the edge; the
+/// v0.4 order's C6, ENA.03, 2026-12-12): while it walks, the far
+/// face is shut (level_build::states_its_own_end reads this same
+/// record), and when its rows are done the level's word has been
+/// said. Measured over the staged bundles at this sitting: only
+/// ENA.03's lion writes the pair — RAN.01's state table names no
+/// `A_CHANGE_LEVEL` at all (the answer-7 census measured it state by
+/// state on 2026-12-06, and this re-run agrees), and ZARIA.01/02
+/// end by their other two shapes, untouched here. A level writing
+/// one half without the walk between them is asked nothing: the
+/// walk is the pair or it is nothing.
+#[derive(Clone, Debug)]
+pub struct LevelFinish {
+    /// `[A_FINISH_LEVEL]`: the dismount and the walk, its rows at
+    /// their face value — the pure-art clock every authored one-shot
+    /// here runs at (`rows::row_clock_ticks`, the way-in states of
+    /// this module and `lion/swim.rs` the immediate precedents).
+    pub finish: StateTimeline,
+    /// `[A_CHANGE_LEVEL]`: the change itself — nine 4 ms rows, the
+    /// walk the original spells a screen crossing. No time is
+    /// invented for it either.
+    pub change: StateTimeline,
+    /// The legs' lengths in fixed-step ticks, computed at the load;
+    /// the caller counts them (`rows::row_clock_ticks`).
+    pub finish_ticks: i64,
+    pub change_ticks: i64,
+}
+
+impl LevelFinish {
+    /// The legs' lengths in seconds at the fixed-step clock — the
+    /// picture's one, the same reading `world.departure_seconds`
+    /// gives the departure (`ticks × PHYS_DT`, asked at the load
+    /// nowhere else; the ÷4 feed scale is not this walk's — its rows
+    /// are pure art at their face value, the way-in states of
+    /// `lion/swim.rs` the nearest precedent).
+    pub(crate) fn finish_seconds(&self) -> f32 {
+        self.finish_ticks as f32 * PHYS_DT
+    }
+
+    pub(crate) fn change_seconds(&self) -> f32 {
+        self.change_ticks as f32 * PHYS_DT
+    }
+}
+
+/// Which leg of the level's own finish walk is running: the walk
+/// first, then the change, and a `change` leg at zero held — the
+/// last frame of the level's last state, which is what stands while
+/// the ending flow takes the run (the departed lion's held last row,
+/// the same picture law).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum FinishLeg {
+    Finish(i64),
+    Change(i64),
+}
+
+pub(crate) fn load_level_finish(anims: &[StateTimeline]) -> Option<LevelFinish> {
+    let named = |wanted: &str| -> Option<&StateTimeline> {
+        anims.iter().find(|state| state.state.eq_ignore_ascii_case(wanted))
+    };
+    let finish = named("A_FINISH_LEVEL")?;
+    let change = named("A_CHANGE_LEVEL")?;
+    // The walk between them is the record's, not an engine order: the
+    // finish state's one exit names the change by its `AC_BREAK_NEXT`
+    // — the state runs its rows once and hands on (the same word this
+    // engine already reads as a state's rows running out; mechanics.rs
+    // quotes the shape, `A_STOP A_GO(1)=AC_BREAK_NEXT`).
+    if !finish.transitions.iter().any(|(to, _, word)| to == "A_CHANGE_LEVEL" && word == "AC_BREAK_NEXT") {
+        return None;
+    }
+    Some(LevelFinish {
+        finish_ticks: rows::row_clock_ticks(finish).max(1),
+        change_ticks: rows::row_clock_ticks(change).max(1),
+        finish: finish.clone(),
+        change: change.clone(),
+    })
+}
+
 /// The ride the lion's own states author, followed as ONE chain of
 /// bare signals and accepted only whole, back to the stand that
 /// opened it: the stand answers `K_GEN1` with a wear state; the wear
@@ -2126,6 +2209,31 @@ impl Lion {
         let drive = self.props.mount_ride_speed;
         self.centre = (from + drive * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
         self.speed_across = drive;
+        // THE RIDE ENDS AT THE LION'S STATED FINISH ROWS, NOT AT A
+        // MOORING: the corridor the level built for the ride runs to
+        // the far face of the world it states — the one ground line
+        // to x=7 500 IS the corridor's end (the (E)-reading note in
+        // the v0.4 order names it), and no region stands out there
+        // to mark any nearer point (measured at the bundle, C6's
+        // grounding). So the face the drive already stops at is the
+        // arrival the ride answers: the walk off and the level's
+        // change are HIS rows (`load_level_finish`, read whole at
+        // the load or not at all), and what the records carry ends
+        // the level, not the edge. Whether that face reads as the
+        // dismount at the cave of the original's film is the
+        // acceptance window's, as the order reserves; no nearer
+        // point is authored, and none is invented.
+        if self.centre >= world_width - BODY_HALF - 0.01
+            && let (Some(walk), false) = (&self.his_finish, self.finishing.is_some())
+        {
+            self.mounted = None; // the ride hands him to his own rows
+            self.finishing = Some(FinishLeg::Finish(walk.finish_ticks));
+            log::info!(
+                "the ride reaches the corridor's far face at ({:.0},{:.0}): the lion's own finish rows run",
+                self.centre,
+                self.foot_line
+            );
+        }
         true
     }
 

@@ -1802,6 +1802,20 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
         }
         *level_change_asked = true;
     }
+    // THE END THE LION'S OWN ROWS STATE, walked to its end (the v0.4
+    // order's C6, ENA.03, 2026-12-12). His finish walk — raised only
+    // by the mount ride reaching the corridor's far face
+    // (`lion/ride.rs`'s `step_mount`) — ends with its change state's
+    // rows out; that is the level's own word that it is over, the
+    // first clause of the order an end is asked in (census answer 7).
+    // The SAME door the animal's word and the edge raise stands here
+    // — no new state, no per-level branch — and the `level_end` film
+    // and the win chain belong to the flow that already runs
+    // (`walk_level_end`).
+    if lion.level_finished() && !*level_change_asked {
+        log::info!("the lion's stated finish rows are run: the level ends at the end his own records state");
+        *level_change_asked = true;
+    }
     // The last door in the order an end is asked in — the level's edge.
     // The clause and the whole reason it answers only here are in
     // `answer_the_levels_edge`.
