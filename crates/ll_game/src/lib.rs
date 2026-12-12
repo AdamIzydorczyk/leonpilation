@@ -1057,6 +1057,20 @@ impl Game {
                 }
             }
         }
+        // WHAT HE CARRIES, SAID TO THE RIDE EVERY TICK: the mount asks
+        // arrival-with-the-reins at the mark the level authored
+        // (`lion::MountRide`, the v0.4 order C4) — the count is the
+        // kit's, the ask is the level's, and neither carries the
+        // other. Asked after this tick's pickups, so the one who
+        // lifted the last pair of reins here rides on the next.
+        lion.tell_of_his_reins(self.world.inventory.count(items::ItemKind::Reins) > 0);
+        // The placed mount is his mount from the meet's edge: out of
+        // the world once, like the balloon at its boarding
+        // (`answer_the_mounts_picture` is its twin; his ride draws
+        // the animal's live `A_RUN` picture at his feet).
+        if let Some(object_index) = lion.take_mount_boarded() {
+            self.world.hidden_objects.push(object_index);
+        }
     }
 
     /// The level's machinery: falls, the lake, the boulders rolling,

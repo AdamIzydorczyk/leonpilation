@@ -32,7 +32,7 @@ use crate::level_build::{
     palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_levels_lightning,
     the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes, throw_state_ticks,
 };
-use crate::lion::{PHYS_DT, load_balloon_ride, load_swim_medium};
+use crate::lion::{PHYS_DT, load_balloon_ride, load_mount_ride, load_swim_medium};
 use crate::mechanics::{Boulder, Supply};
 use crate::playback::{find_timeline, look_timeline, walked_and_standing};
 use crate::present::sheet_frame;
@@ -197,9 +197,41 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
             medium.swim.timeline.len() + medium.swim_back.timeline.len(),
         );
     }
+    // THE MOUNT THE LEVEL PLACES, and the arrival its own `ZONE`
+    // marks: read whole or not at all, the medium's own law applied
+    // to the second ride — `read_the_levels_mount`.
+    read_the_levels_mount(world, level);
     // The weapon poses this same lion states write, read by the role
     // they play, beside the rows they hang on.
     read_the_levels_own_weapons(world, level);
+}
+
+/// THE MOUNT THE LEVEL PLACES, and the arrival its own `ZONE` marks:
+/// read whole or not at all (the v0.4 order, C4; the law,
+/// docs/engine-conventions.md §THE MOUNT ANSWERS THE REINS ITS LEVEL
+/// MARKS). ENA.03 alone writes the pair (measured 2026-12-12): the
+/// `KONIK` at (4 996,450) — no physics, no damage, no energy on the
+/// record, the animal that only paces — and its `ZONE` at
+/// (5 044,444,5 056,456) east of it. The corridor's second zone,
+/// (5 170,0,5 300,1000), stands AT the wall the corridor is behind,
+/// outside any mount's reach: no read here names it, and its meaning
+/// stays with the corridor's end — the (E) step reads the far face.
+pub(super) fn read_the_levels_mount(world: &mut World, level: &LevelAssets) {
+    world.mount_ride = load_mount_ride(&level.manifest);
+    if let Some(mount) = &world.mount_ride {
+        let placed = &level.manifest.objects[mount.object];
+        log::info!(
+            "the mount is read: {} at ({},{}) — the ride runs when a body reaches the mark at \
+             ({},{})-({},{}) carrying the reins",
+            placed.kind,
+            placed.pos.left,
+            placed.pos.top,
+            mount.zone.0 as i32,
+            mount.zone.1 as i32,
+            mount.zone.2 as i32,
+            mount.zone.3 as i32,
+        );
+    }
 }
 
 /// THE WEAPON POSES HIS STATES WRITE, read by the role they play —

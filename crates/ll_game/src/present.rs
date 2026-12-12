@@ -1965,6 +1965,27 @@ impl Game {
         let (Some(level), Some(lion)) = (&self.world.level, &mut self.world.lion) else {
             return None;
         };
+        // THE MOUNT HE RIDES STANDS AT HIS FEET: the placement went
+        // out of the world at the meet (`take_mount_boarded`), and
+        // the ride draws its picture from the mount's own machine —
+        // the live state and frame of the `A_RUN` rows kept running
+        // by `gadgets::keep_the_mount_running` — hung from his body
+        // the way an animal's art hangs from an animal
+        // (`actor_sprite`, the ink-not-canvas law). Drawn FIRST: he
+        // rides the animal, so the animal's picture stands under his
+        // and his ink reads over it. The blink belongs to HIS body,
+        // not to the mount — the i-frame flickers the lion, and the
+        // ride he is on stays in the picture.
+        if let Some(src) = lion.mounted_on()
+            && let Some(gadget) = self.world.gadgets.iter().find(|gadget| gadget.src_index == src)
+            && let Some(object) = level.manifest.objects.get(src)
+        {
+            let (frame, mirrored) = gadget.current_frame(object);
+            let sheet = object.anims[gadget.state_index()].sheet.as_str();
+            if let Some(sprite) = actor_sprite(level, sheet, frame, mirrored, lion.centre, lion.foot_line) {
+                sprites.push(sprite);
+            }
+        }
         // The figure himself — unless the armor is worn. Then he is not
         // drawn at all: his silhouette becomes a lens, and the world
         // behind him shows through it, pulled along the shape's edge.

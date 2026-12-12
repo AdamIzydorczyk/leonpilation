@@ -96,6 +96,7 @@ fn is_asked_machine(object: &PlacedObject) -> bool {
         || is_rope_spring(&object.kind)
         || is_branch(&object.kind)
         || is_wall_target(&object.kind)
+        || is_mount(&object.kind)
 }
 
 /// THE INTERACTIVE WALL AND ITS MARKED TARGET: ENA.03's set piece at the
@@ -144,6 +145,26 @@ pub(crate) fn is_wall_rock(kind: &str) -> bool {
 /// bolt is aimed at.
 pub(crate) fn is_wall_family(kind: &str) -> bool {
     is_wall_rock(kind) || is_wall_target(kind)
+}
+
+/// THE MOUNT THE REINS ANSWER: ENA.03's `KONIK` at (4 996,450) — the
+/// level's only ride, and the third spelling of a wound machine: its
+/// first state `A_RUN` writes no `WAIT` gate, and its only exit is
+/// keyed to the level's ask, `[A_RUN] A_IDLE(0)=K_GEN1` — the very
+/// line the wall law already cited as the ride's ask ("the `KONIK`'s
+/// `K_GEN1` is the ride's ask", `Gadget::touch`). What it is NOT is
+/// stated by the record's silences: no `damage=`, no `energy=`, no
+/// `physics=` anywhere on it (manifest.ron:30363-30450, measured) —
+/// it is no animal this engine chases or kills — and its `[A_IDLE]`
+/// idle loop hands back to `A_RUN` by `AC_BREAK_NEXT`, so its own
+/// free picture is an animal pacing for a rider. The machine claims
+/// BY FAMILY NAME like every other (`is_asked_machine`'s law: the
+/// shape alone would claim animals); its ask — arrival-with-reins at
+/// the `ZONE` the level marks beside it — is answered in
+/// `Lion::step_ride`, and the ride keeps `A_RUN` running for its
+/// whole length (`keep_the_mount_running`).
+pub(crate) fn is_mount(kind: &str) -> bool {
+    kind.eq_ignore_ascii_case("KONIK")
 }
 
 /// THE BRANCH THAT BREAKS OFF: ZARIA.02's bare (`without leafs`) branch at
@@ -244,9 +265,13 @@ fn is_cans_machine(kind: &str) -> bool {
 /// - the roped spring — it asks its OWN question, a body CROSSING the
 ///   middle of its line with fall on him (`spring_the_rope`). The box
 ///   test would answer that for a walk off the ledge the line is tied
-///   to, and its art box is the whole 460 px of a frame, not the line.
+///   to, and its art box is the whole 460 px of a frame, not the line;
+/// - the mount — a body brushing it asks its idle hop, and the level
+///   already said what asks this machine: arrival-with-reins at the
+///   `ZONE` it marks (`Lion::step_ride`, `is_mount`). The swim carries
+///   a body through the mount's box on the way to that mark.
 fn body_never_asks(kind: &str) -> bool {
-    is_plant(kind) || is_sign(kind) || is_rope_spring(kind)
+    is_plant(kind) || is_sign(kind) || is_rope_spring(kind) || is_mount(kind)
 }
 
 /// When the caught lion is released: a fraction of the one-shot
@@ -614,6 +639,14 @@ impl Gadget {
         if is_wall_family(&object.kind) {
             return false;
         }
+        // THE MOUNT ANSWERS ITS ARRIVAL, NEVER A BRUSH: its body ask
+        // is the marked arrival with the reins (`Lion::step_ride`,
+        // `is_mount`) — and this line's own citation, the `KONIK`'s
+        // `K_GEN1` as the ride's ask, is kept there now, not on the
+        // contact edge.
+        if is_mount(&object.kind) {
+            return false;
+        }
         if !self.held {
             return false;
         }
@@ -653,6 +686,12 @@ impl Gadget {
     /// first row) are the row machine `step` already runs — this only
     /// answers the ask.
     pub fn answer_shot(&mut self, object: &PlacedObject) -> bool {
+        // THE MOUNT ANSWERS NO BOLT: its one keyed line is the ride's
+        // ask (`is_mount`) — no record asks a harpoon of the animal,
+        // and the shot law is the wall family's alone (the C2b order).
+        if is_mount(&object.kind) {
+            return false;
+        }
         if !self.held {
             return false;
         }
@@ -1224,6 +1263,22 @@ fn grown_plants<'a>(
         .collect()
 }
 
+/// The ride's picture, kept running: see the call in `tick_gadgets`
+/// for the law. A mount he is NOT riding keeps its own hold — the
+/// rest frame, waiting for the arrival the level marked.
+fn keep_the_mount_running(gadgets: &mut [Gadget], level: &LevelAssets, lion: &Lion) {
+    for gadget in gadgets.iter_mut() {
+        if lion.mounted_on() != Some(gadget.src_index) || !gadget.held() {
+            continue;
+        }
+        if let Some(object) = level.manifest.objects.get(gadget.src_index)
+            && is_mount(&object.kind)
+        {
+            gadget.start_named(object, "A_RUN");
+        }
+    }
+}
+
 pub(crate) fn tick_gadgets(
     gadgets: &mut [Gadget],
     level: &LevelAssets,
@@ -1238,6 +1293,18 @@ pub(crate) fn tick_gadgets(
     // tick, about every plant in play, before any plant is allowed to answer.
     let in_play = grown_plants(gadgets, level);
     ends_the_flight(lion, &in_play);
+    // THE MET MOUNT RUNS ITS OWN PICTURE FOR THE WHOLE RIDE. Its
+    // `A_RUN` rows end every pass on no auto hand-off — the state-0
+    // re-arm holds it like the catapult's — and the ride has no
+    // end the record writes, because the corridor's end is the
+    // level's (`states_its_own_end`), not the machine's. So the
+    // engine starts the state again at every re-arm, on the state's
+    // own name: `[A_IDLE] A_RUN(0)=AC_BREAK_NEXT` is the record's
+    // word for starting `A_RUN` at its first row, and that named
+    // start (`Gadget::start_named`, built for the branch hand-off)
+    // is the one run kept going — the chain's next link is the
+    // record's word, never a new one.
+    keep_the_mount_running(gadgets, level, lion);
     // Where the water lands, asked once for the whole pour: the same reach
     // measured of every machine of the can's family, and a sign may only be
     // asked by the branch it stands beside (`the_water_lands_on`).

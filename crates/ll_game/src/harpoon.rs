@@ -561,7 +561,11 @@ mod tests {
         let air = crate::level_build::the_air_the_level_authors(&level.manifest);
         let owners = crate::level_build::ownership(&level.manifest.objects, air);
         let mut gadgets = crate::level_build::level_gadgets(&level.manifest.objects, &owners, props);
-        assert_eq!(gadgets.len(), 2, "the wall and its marked target — and no other placement of this level");
+        assert_eq!(
+            gadgets.len(),
+            3,
+            "the wall, its marked target, and the mount the C4 law claims (it answers no bolt — `answer_shot` refuses it — so the three-shot line runs unchanged), and no other placement of this level"
+        );
         let mut terrain =
             Terrain::from_polylines(&level.manifest.ground.polylines, level.manifest.level.world_size.height as f32);
         crate::gadgets::arm_the_wall_faces(&mut gadgets, &level, &mut terrain);

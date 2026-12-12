@@ -105,6 +105,102 @@ pub struct BoredWait {
     pub branches: [Vec<StateTimeline>; 2],
 }
 
+/// THE MOUNT A LEVEL PLACES, AND THE ARRIVAL ITS OWN ZONE ASKS: read
+/// whole at load or not at all, like the balloon's chain. ENA.03 is
+/// the level that writes it (the v0.4 order, C4): `KONIK` at
+/// (4 996,450) — its one machine with no gate word, no `physics=`,
+/// no `damage=`/`energy=` (manifest.ron:30363-30450) — and the
+/// `ZONE` at (5 044,444,5 056,456) placed just east of it, which
+/// the level's census reads as asking ARRIVAL WITH THE REINS AND THE
+/// MOUNT: the reins the lion carries (`ItemKind::Reins`, C3) at the
+/// place the level marks, next to the animal it puts there. Unlike
+/// the balloon's chain, this chain is the MOUNT's machine, not his
+/// own states: the ride's picture is the mount's `A_RUN` rows, run
+/// for the whole ride (`gadgets::tick_gadgets` keeps them running),
+/// and the body rides the gait the level already authored — the
+/// water that IS the level. The second `ZONE` in that file,
+/// (5 170,0,5 300,1000), stands AT the wall the level builds its
+/// corridor behind; no mount is within its reach, so it is not an
+/// arrival ask and this load names it nowhere. Its meaning stays
+/// with the corridor's end — the (E) step reads what the far face
+/// asks.
+#[derive(Clone, Debug)]
+pub struct MountRide {
+    /// The mount's placement — the index its machine was built from
+    /// (`gadgets::Gadget::src_index`), the picture the ride draws
+    /// from its live `A_RUN` rows.
+    pub object: usize,
+    /// The arrival the level authored, as (left, top, right, bottom).
+    pub zone: (f32, f32, f32, f32),
+}
+
+/// THE MOUNT'S RIDE RUNS EAST AT THIS ENGINE'S PACE, in px/s. CITED,
+/// NOT DROPPED: the mount's record writes no speed — `KONIK` carries
+/// no `physics=` pair on the placement or in any state (measured at
+/// the record, 2026-12-12), and its `A_RUN` rows' 500 ms is an art
+/// clock, not a pace of travel; what its machine says about motion
+/// is only which picture runs. The v0.4 order (C4) is explicit that
+/// the drive comes from the Tunables the code owns with the absence
+/// named — the `RIDE_VERTICAL_BOOST_PX` grammar. This engine sets it
+/// at just over 2× the swim cap: the ride is the level's only way
+/// past the wall it builds at x=5 170, and its corridor is 2 330 px
+/// the mount carries him down in about eleven seconds — plainer than
+/// swimming, and slow enough that the cast ahead of it stays a thing
+/// he can read. A property (`tunables`, `mount_ride_speed`) with
+/// this as its default.
+pub const MOUNT_RIDE_SPEED: f32 = 220.0;
+
+/// HOW FAR FROM ITS MOUNT THE LEVEL'S ZONE IS STILL AN ARRIVAL ASK:
+/// the `ZONE` ENA.03 places stands 31 px east of the mount's box and
+/// shares its vertical band (measured at the records). CITED, NOT
+/// DROPPED: no record links the two rows — the `ZONE` names no kind
+/// and the `KONIK` names no zone; their adjacency is the level's own
+/// geometry, and this reach is the engine's number that keeps the
+/// reading honest (an ask placed anywhere else asks some other
+/// thing).
+const MOUNT_ARRIVAL_REACH_PX: f32 = 120.0;
+
+/// The mount and its arrival, read from one manifest and accepted
+/// ONLY WHOLE: a placement of the mount family (`gadgets::is_mount`)
+/// whose states write an `A_RUN` state — the running picture the
+/// ride runs — and a `ZONE` the level places at its reach east,
+/// sharing the mount's vertical band. A level missing any one of
+/// the three has no mount ride, exactly as a broken balloon chain
+/// answers no balloon ride; nothing partial is run. (Measured over
+/// the staged bundles, 2026-12-12: ENA.03 alone writes a `ZONE` at
+/// all, and one `KONIK`.)
+pub(crate) fn load_mount_ride(manifest: &ll_cook::manifest::Manifest) -> Option<MountRide> {
+    let object = manifest.objects.iter().position(|placed| crate::gadgets::is_mount(&placed.kind))?;
+    let placed = &manifest.objects[object];
+    let run = placed.anims.iter().find(|anim| anim.state == "A_RUN")?;
+    let sheet = manifest.sheets.iter().find(|sheet| sheet.name == run.sheet)?;
+    // The box the placement stands its picture in, the same reading
+    // `level_build::level_falls` makes of a frame: the placement
+    // point IS the frame's anchor — "the same point a lion's own
+    // state art carries at his feet".
+    let frame = sheet.frames.get(run.frame as usize)?;
+    let left = placed.pos.left as f32 - frame.anchor.left as f32;
+    let (right, bottom) = (left + frame.width as f32, placed.pos.top as f32);
+    let top = bottom - frame.height as f32;
+    let zone = manifest
+        .regions
+        .iter()
+        .filter(|region| region.kind == "ZONE")
+        .map(|r| {
+            let [a, b, c, d] = r.rect;
+            // Authored order, not normalized — the extent, not the points.
+            (a.min(c) as f32, b.min(d) as f32, a.max(c) as f32, b.max(d) as f32)
+        })
+        .find(|(zl, zt, _zr, zb)| {
+            // The arrival stands at the mount's reach EAST of it, in
+            // its band: the rider comes from the west and the ride
+            // runs east. A zone west of the mount or outside its
+            // band asks something else.
+            *zl >= right && *zl - right <= MOUNT_ARRIVAL_REACH_PX && *zt < bottom && *zb > top
+        })?;
+    Some(MountRide { object, zone })
+}
+
 /// The ride the lion's own states author, followed as ONE chain of
 /// bare signals and accepted only whole, back to the stand that
 /// opened it: the stand answers `K_GEN1` with a wear state; the wear
@@ -484,6 +580,33 @@ impl Lion {
     /// outranks the chain: the deflation runs above this in the step
     /// order and the respawn drops the ride with everything else.
     pub(super) fn step_ride(&mut self, input: &StepInput, terrain: &Terrain, world_width: f32) -> bool {
+        // THE MOUNT ANSWERS THE REINS. Asked here, in the ride's own
+        // door, because this IS the ride law: a body that reaches the
+        // arrival the level authored, carrying what the level made him
+        // carry for it, starts the level's only mount ride (the law,
+        // docs/engine-conventions.md §THE MOUNT ANSWERS THE REINS ITS
+        // LEVEL MARKS). The flag comes from the caller each tick
+        // (`tell_of_his_reins`) — the count is the world's, the ask
+        // is the body's, and neither carries the other.
+        if let Some(mount) = &self.his_mount
+            && self.mounted.is_none()
+            && self.reins_carried
+            && self.centre + BODY_HALF >= mount.zone.0
+            && self.centre - BODY_HALF <= mount.zone.2
+            && self.foot_line >= mount.zone.1
+            && self.foot_line - BODY_TOP <= mount.zone.3
+        {
+            self.mounted = Some(mount.object);
+            self.mount_boarded = true;
+            log::info!(
+                "the mount answers the reins at ({:.0},{:.0}) — the ride runs east",
+                self.centre,
+                self.foot_line
+            );
+        }
+        if self.mounted.is_some() {
+            return self.step_mount(input, terrain, world_width);
+        }
         let Some(phase) = self.ride else {
             return false;
         };
@@ -1726,6 +1849,15 @@ impl Lion {
     /// own — the player's keys run it and the view follows him there as
     /// it does on foot.
     pub fn ride_drive(&self) -> Option<(f32, bool)> {
+        // THE MOUNT RIDE IS A DRIVE THE LEVEL HOLDS: it runs at the
+        // engine's pace (`MOUNT_RIDE_SPEED`, its header carries the
+        // citation) and never lets go, so the view carries it under
+        // the same `RIDE_CARRY_VIEW` law the balloon's drive runs by
+        // (`follow::FollowCam::set_levels_drive`, asked every frame
+        // at `lib`'s one call).
+        if self.mounted.is_some() {
+            return Some((self.props.mount_ride_speed, true));
+        }
         if !self.ride_auto || !matches!(self.ride, Some(Ride::Flying)) {
             return None;
         }
@@ -1926,6 +2058,75 @@ impl Lion {
     /// the same balloon (`call_balloon`).
     pub(crate) fn take_ride_ended(&mut self) -> bool {
         std::mem::take(&mut self.ride_parked)
+    }
+
+    // ── The mount ride: the second ride, run on the gait ─────────────
+    // Nothing here is the balloon's chain: the phases the mount has are
+    // met and driven. The picture is the mount's own machine, the body
+    // is the level's own gait, and what this engine adds is the drive
+    // and the wall it passes through — every one of those named at its
+    // record in `docs/engine-conventions.md`.
+
+    /// The mount this level placed, if it placed one whole
+    /// (`load_mount_ride`), handed over at the load like the swim
+    /// medium (`world::World`).
+    pub(crate) fn set_his_mount(&mut self, mount: MountRide) {
+        self.his_mount = Some(mount);
+    }
+
+    /// WHAT HE CARRIES, SAID EVERY TICK: whether the kit holds the
+    /// reins — the count is the world's (`items::Inventory::count`),
+    /// the ask of it is the level's (`MountRide::zone`). One word,
+    /// asked beside `tell_of_his_free_flight` for the same reason: a
+    /// placement and a kit are not a thing the body model carries.
+    pub fn tell_of_his_reins(&mut self, carried: bool) {
+        self.reins_carried = carried;
+    }
+
+    /// The placement he is riding, if he is riding one — asked by the
+    /// draw (the mount's picture rides at his feet) and by the
+    /// machine's own law that keeps its rows running.
+    pub fn mounted_on(&self) -> Option<usize> {
+        self.mounted
+    }
+
+    /// The mount placement goes out of the world at the meet, like
+    /// the balloon at its boarding (`take_ride_boarded`): the picture
+    /// now runs at his body, and the placed one drawn there too would
+    // stand his mount in the water twice.
+    pub(crate) fn take_mount_boarded(&mut self) -> Option<usize> {
+        std::mem::take(&mut self.mount_boarded).then_some(self.mounted).flatten()
+    }
+
+    /// The ride, run as the gait with the level's drive under it. The
+    /// gait owns the vertical, the art and the hit-through law exactly
+    /// as the level authored them (`step_swimming` — the medium law
+    /// already keeps running under a reaction, which is this ride's
+    /// hit rule too: no hit pose interrupts the ride, and the drive
+    /// does not wait for one); the ride owns the way east, at the
+    /// pace its header cites, and the gait's face law is set aside
+    /// for the driven body inside `step_swimming` itself — the one
+    /// wall this corridor has stands where the level put its own
+    /// mount, and the ride is the only way through the level wrote.
+    fn step_mount(&mut self, input: &StepInput, terrain: &Terrain, world_width: f32) -> bool {
+        // THE RIDE RUNS EAST AND ONLY EAST: the level built its wall
+        // across the whole world height (ENA.03's `blokady=` x=5 170,
+        // y 0..1000, measured) and placed its mount on the near side
+        // of it — the corridor has one way in, and the direction the
+        // ride's art reads is its way out. CITED, NOT DROPPED: the
+        // ride takes the direction keys' push back (`gait.push = 0`)
+        // while keeping up/down — the same forward-key reading the
+        // balloon's drive keeps (`open_ride_in_air` raises `[A_RIGHT_
+        // WUL]` for the level), applied to a body the level carries.
+        self.facing = Facing::Right;
+        let mut gait = *input;
+        gait.push = 0;
+        let from = self.centre;
+        self.step_swimming(&gait, terrain, world_width);
+        let drive = self.props.mount_ride_speed;
+        self.centre = (from + drive * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
+        self.speed_across = drive;
+        true
     }
 
     /// The state the ride is drawing right now, with the clock it draws

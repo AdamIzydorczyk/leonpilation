@@ -10,6 +10,40 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the mount answers the reins its level marks (C4)
+
+The v0.4 order's C4: ENA.03's second ride, beside the balloon's and
+sharing nothing of its chain. What the records wrote and were measured
+to say: the `KONIK` at (4 996,450) is a machine by the third spelling
+— first state ungated, its one exit keyed to the level's ask
+(`[A_RUN] A_IDLE(0)=K_GEN1`, the line the wall law already named the
+ride's ask) — with no physics, no damage, no energy anywhere on it:
+not an animal, an animal waiting; the `ZONE` at (5 044,444,5 056,456)
+is its arrival, 31 px past the animal's box and 12 px tall, and the
+corridor's second `ZONE` stands AT the wall (x=5 170, the world's
+full height) outside any mount's reach and is no arrival ask — its
+meaning waits with the (E) step. The law as shipped: arrival-at-the-
+mark WITH the carried reins opens the ride; the ride is the level's
+own swim gait under a named constant drive (`mount_ride_speed`, 220
+px/s, the record's silence cited at the constant — the C4 order asked
+exactly that grammar), its picture the mount's own `A_RUN` rows run
+by the record's own named start, its drive through the wall because
+the level's only way east runs under it, its seabed never setting him
+down, no hit pose braking it, and the respawn dropping it while the
+mark stays. The plan's phrase "the mount's meet-gated `A_RUN` rows"
+is measured and read: there is no authored gate word on `A_RUN` —
+the meet raises the machine's one keyed ask, and the rows kept running
+are the ride. Pinned by the six tests named in the law
+(engine-conventions.md §THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS);
+measured live: `--spawn 250,505 --script 'w16.0,x0.3,i2.5,x0.3,i2.5,
+x0.3,i6.0,w35.0,d0.8,w12.0'` — collected the reins at (333,516),
+three bolts at the marked place, over the fallen rubble, at (5013,464)
+"the mount answers the reins … the ride runs east", through x=5 170
+to x=7 229 with the gait's art under it. The ride's look — which way
+the animal's rows face as the ride runs east — is the window's, and
+the speed is a new authored number awaiting its word (the swim/harpoon
+list it joins).
+
 ## 2026-12-12 — the reins are named: the load's one warn ends by being known (C3)
 
 The v0.4 order's C3, small by design. ENA.03's one `GRABOBJ` at

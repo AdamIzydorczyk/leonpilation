@@ -281,6 +281,26 @@ never in the cycle, never the slot (`the_reins_ena_places_are_a_pickable_kept_an
 What spends it is not his hand but the mount's meet — the `KONIK`'s ask reads the carried
 count — and that half belongs to the ride law, the v0.4 order's C4, which cites this kind.
 
+## The mount carries him through the wall — the ride the reins were for
+
+The same level that made him pick up the reins built the wall he cannot pass without
+them: ENA.03's `blokady=` at x=5 170 stands the world's whole height, and its only
+mount — the `KONIK` the owner names the seahorse — waits on the near side of it with
+the level's own arrival mark, a 12 px band of `ZONE`, 31 px past the animal's box
+(v0.4 order C4, 2026-12-12). Swim into that mark carrying the reins and the ride
+opens: the animal runs its own `A_RUN` rows for the whole length of it (it paced for
+a rider before that, and answers nothing else — neither a brush nor a harpoon), and
+what carries him is the level's own swim gait under a constant east drive — the
+mount's record writes no speed, so the drive is the code's named number,
+`mount_ride_speed` (220 px/s, just over 2× his swim, cited at the constant), its
+absence stated the way the plan asked. Up and down stay HIS keys; the way he is going
+is the ride's. The drive passes through the wall the level built (it is the only way
+through the level wrote), the seabed never sets him down, and no hit pose brakes it —
+the blow still costs, combat answering as everywhere. Death drops the ride like every
+ride; the mark stays, and a new life that reaches it with the reins rides again. The
+law, with every record it leans on and the ones it overrides, is
+[engine conventions](engine-conventions.md) §THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS.
+
 ## Combat — one press, one blow, and the hands keep their own endings
 
 Both weapons are authored fight states — his `A_FIGHT` family (`seq=fight`, the machete) and `A_FG_PACKA` family (`seq=fight2`, the packa) — raised in the three poses HIS RAISERS pick:

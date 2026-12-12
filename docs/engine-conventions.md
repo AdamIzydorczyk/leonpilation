@@ -2882,6 +2882,77 @@ state `A_RUN` waits behind `K_GEN1` and whose chain answers it with
   third shot. The whole three-bolt order is pinned end-to-end by
   `harpoon::tests::three_bolts_at_the_marked_place_walk_the_target_and_ask_the_walls_own_gate`.
 
+## THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS
+
+A level that places the mount family (`gadgets::is_mount` — ENA.03's
+`KONIK` at (4 996,450)) and marks its arrival with a `ZONE` at the
+mount's reach east authored a SECOND ride, beside the balloon's and
+sharing nothing of its chain (v0.4 order C4, 2026-12-12; the owner's
+own word at that animal: "use the reins on the seahorse"). The law
+in its one sentence: a body that reaches the mark the level authored,
+carrying what the level made him carry for it, rides — and the ride
+is the GAIT WITH THE LEVEL'S DRIVE UNDER IT.
+
+The parts, each at its record:
+
+- THE ASK IS THE LEVEL'S, THE CARRY IS THE KIT'S. `lion::load_mount_ride`
+  reads the pair from one manifest and accepts it only whole: the
+  placement of the family, a state it names `A_RUN`, and a `ZONE` at
+  the mount's box reach east sharing its vertical band (ENA.03's mark
+  stands 31 px past the animal's box; its corridor zone stands 157 px
+  away AT the wall and is not an arrival ask — `MOUNT_ARRIVAL_REACH_PX`
+  is the exception-list reading that keeps that distinction honest).
+  The ride opens only where the mark and `Inventory::count(ItemKind::Reins)`
+  meet: `step_bodies` says the count to the body every tick
+  (`Lion::tell_of_his_reins`) exactly as it says the volcano band
+  (`tell_of_his_free_flight`) — neither model carries the other.
+- THE PICTURE IS THE MOUNT'S OWN MACHINE. The `KONIK` is claimed by
+  family name as the third spelling of a wound machine (first state
+  ungated, its only exit keyed to the level's ask —
+  `[A_RUN] A_IDLE(0)=K_GEN1`, the very line the wall law names "the
+  ride's ask"). It is held at the load on `A_RUN`'s first row, waits
+  for the rider, and answers NOTHING else: a body brushing it asks no
+  idle hop (`body_never_asks`), a bolt asks it not (`answer_shot`
+  refuses the family — the shot law is the wall's alone). The ride's
+  picture runs those same rows for the ride's whole length by the
+  record's own named start (`[A_IDLE] A_RUN(0)=AC_BREAK_NEXT` is the
+  word for starting `A_RUN`; `Gadget::start_named` runs it at every
+  row-machine re-arm — `gadgets::keep_the_mount_running`). The placed
+  mount goes out of the world at the meet (`take_mount_boarded` —
+  the balloon's `answer_the_mounts_picture` is its twin) and the
+  picture is drawn at his feet from the live machine, under his art
+  (`present::figure`).
+- THE BODY IS THE MEDIUM'S. The ride takes no art of its own: the
+  vertical, the hit-through law and the roof are the level's own swim
+  gait (`Lion::step_mount` runs `step_swimming` with the direction
+  keys' push taken back). The drive — a constant the code owns,
+  `lion::MOUNT_RIDE_SPEED`/`mount_ride_speed`, its header citing the
+  record's silence (the animal writes no `physics=` anywhere; its
+  500 ms rows are an art clock) — is applied to the body's column
+  every tick, east, and the ride runs east because the level built
+  its wall (`blokady=` x=5 170, y 0..1000, the full height) with the
+  mount on the near side of it and the corridor behind: the face it
+  built there cannot also be what stops the ride (`swim_sideways` —
+  cited, and kept in full for every body the level carries itself).
+  `AC_DUP`'s stand belongs to a swimmer, not to a rider: feet finding
+  the seabed stop the feet and the ride runs on. No hit pose
+  interrupts the drive — the gait already runs under a reaction; what
+  a blow costs, `combat` answers unchanged. While it drives, the view
+  runs the level's drive law (`ride_drive` answers the pace to
+  `FollowCam::set_levels_drive`, the balloon's reading unchanged).
+- THE RESPAWN DROPS IT. The deflation outranks the ride in the step
+  order and `Lion::respawn` clears it with everything else; the
+  level's mark and mount stay, and the same arrival answers the new
+  life — one law, asked the same way twice.
+
+Pinned end-to-end by `lion::tests::the_mount_answers_the_reins_at_the_
+mark_and_an_empty_hands_arrival_is_refused`,
+`the_ride_carries_him_through_the_wall_the_level_builds_and_never_
+stands_at_the_bottom`, `a_blow_while_ridden_spends_its_cost_and_the_
+drive_does_not_wait`, `a_spent_life_ends_the_ride_and_the_level_keeps_
+its_mark`, `gadgets::tests::the_mount_and_its_arrival_are_read_whole_
+from_the_level` and `the_mount_is_a_machine_asked_only_by_the_arrival`.
+
 ## The climb poses play their authored rows and nothing else
 
 The climbing body is drawn by the authored climb states — `A_WSP` (sheet

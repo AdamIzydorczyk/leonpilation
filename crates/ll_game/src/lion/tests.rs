@@ -5662,3 +5662,160 @@ fn the_walk_and_the_idle_raise_their_poses_once_and_the_air_raises_none() {
     );
     assert!(air.take_shot_ask().is_none(), "and nothing is asked of it");
 }
+
+// ── The mount ride (the v0.4 order, C4) ────────────────────────────
+
+/// A model of ENA.03's records for the body tests: the mark the
+/// level authored (its `ZONE`, (5 044,444)-(5 056,456)) at a mount
+/// placement index no body test reads art from.
+fn ena_mount_mark() -> MountRide {
+    MountRide { object: 77, zone: (5044.0, 444.0, 5056.0, 456.0) }
+}
+
+/// THE MOUNT ANSWERS THE REINS AT THE MARK, AND NOTHING ELSE RIDES:
+/// the arrival is the level's `ZONE`, the carry is the kit's — each
+/// half asked of its own owner, and the ride opens only at their
+/// meeting. A body at the mark with empty hands asks nothing; the
+/// mark itself answers once, not every tick after.
+#[test]
+fn the_mount_answers_the_reins_at_the_mark_and_an_empty_hands_arrival_is_refused() {
+    let water = Terrain::from_polylines(&[], 574.0);
+    let mut lion = Lion::new(5020.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    lion.set_his_mount(ena_mount_mark());
+    // At the mark, hands empty: nothing mounts. (Said from the
+    // caller's side, as `step_bodies` says it every tick.)
+    lion.tell_of_his_reins(false);
+    for _ in 0..10 {
+        lion.step(&StepInput::default(), &water, 7500.0);
+    }
+    assert_eq!(lion.mounted_on(), None, "the mark asks the reins too — arrival alone is not the ask");
+    // Now carrying: the same body, still at the mark, rides.
+    lion.tell_of_his_reins(true);
+    lion.step(&StepInput::default(), &water, 7500.0);
+    assert_eq!(lion.mounted_on(), Some(77), "the mark answers the reins; the ride opens");
+    // The meet's edge fires once, for the picture's hand-off.
+    assert_eq!(lion.take_mount_boarded(), Some(77), "the placed mount goes out of the world once");
+    assert_eq!(lion.take_mount_boarded(), None, "and not again");
+    assert_eq!(lion.ride_drive(), Some((lion.props.mount_ride_speed, true)), "the level holds the view's pace");
+}
+
+/// THE RIDE CARRIES HIM EAST THROUGH THE WALL, AND THE SEABED NEVER
+/// SETS HIM DOWN: the drive is the constant its header cites
+/// (`MOUNT_RIDE_SPEED`, cited absence), the wall ENA.03 builds at
+/// x=5 170 across the whole height stands for every other body and
+/// is passed by this one, and feet finding the bottom stop the feet
+/// only — `AC_DUP`'s stand belongs to a body that swims by itself.
+#[test]
+fn the_ride_carries_him_through_the_wall_the_level_builds_and_never_stands_at_the_bottom() {
+    let mut sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
+    sea.add_walls(&[
+        crate::terrain::Wall { face: 0.0, top: 0.0, bottom: 1000.0 },
+        crate::terrain::Wall { face: 5170.0, top: 0.0, bottom: 1000.0 },
+    ]);
+    // He arrives swimming — the gait is running before the meet, as
+    // it is in the level.
+    let mut lion = Lion::new(4990.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    lion.set_his_mount(ena_mount_mark());
+    lion.tell_of_his_reins(true);
+    let swim = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    for _ in 0..60 {
+        lion.step(&swim, &sea, 7500.0);
+    }
+    assert_eq!(lion.mounted_on(), Some(77), "the swim reaches the mark and the mount answers");
+    // The ride: east at the constant, every tick, whatever keys do
+    // and whatever face stands in the way.
+    let (mut x0, mut y0) = (lion.centre, lion.foot_line);
+    let per_tick = lion.props.mount_ride_speed * PHYS_DT;
+    let hold = StepInput::default();
+    for _ in 0..200 {
+        lion.step(&hold, &sea, 7500.0);
+        assert_eq!(lion.mounted_on(), Some(77), "the ride has no end the records wrote");
+        assert!((lion.centre - x0 - per_tick).abs() < 0.001, "the drive is the constant, not a key");
+        x0 = lion.centre;
+        y0 = lion.foot_line;
+    }
+    assert!(x0 > 5170.0, "the wall at x=5 170 stood for the swimmer and the ride passed through it");
+    // The vertical stays the gait's: the down key carries him to the
+    // bottom the corridor has, and only to it.
+    let down = StepInput { down: true, ..StepInput::default() };
+    for _ in 0..60 {
+        lion.step(&down, &sea, 7500.0);
+        y0 = lion.foot_line;
+    }
+    assert!(y0 > 520.0, "the ride's own gait sank him toward the seabed: y={y0:.0}");
+    // The seabed: feet to the line, feet stop, the ride runs on.
+    for _ in 0..120 {
+        lion.step(&down, &sea, 7500.0);
+    }
+    assert!(
+        lion.foot_line >= 559.0 && lion.foot_line <= 575.0,
+        "the feet stay on the authored line: {}",
+        lion.foot_line
+    );
+    assert_eq!(lion.mounted_on(), Some(77), "the drive does not set him down at the bottom");
+    assert!(
+        (lion.centre - x0).abs() > 100.0,
+        "while the feet held the line, the ride kept carrying: east {:.0} px",
+        lion.centre - x0
+    );
+}
+
+/// NO HIT POSE INTERRUPTS THE RIDE: the blow spends its cost and its
+/// picture like anywhere in the medium — the gait already runs
+/// under a reaction — and the drive does not wait for it.
+#[test]
+fn a_blow_while_ridden_spends_its_cost_and_the_drive_does_not_wait() {
+    let sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
+    let mut lion = Lion::new(5015.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    lion.set_his_mount(ena_mount_mark());
+    lion.tell_of_his_reins(true);
+    lion.step(&StepInput::default(), &sea, 7500.0);
+    assert_eq!(lion.mounted_on(), Some(77));
+    let before = lion.centre;
+    let energy_before = lion.energy();
+    assert!(lion.hit_from(5015.0 + 28.0, 10.0, 30), "the blow lands and costs — the same ask as everywhere else");
+    assert!(lion.energy() < energy_before, "what a blow costs, combat answers unchanged");
+    for _ in 0..20 {
+        lion.step(&StepInput::default(), &sea, 7500.0);
+    }
+    assert_eq!(lion.mounted_on(), Some(77), "no hit pose ends the ride");
+    assert!(lion.centre - before > 20.0 * lion.props.mount_ride_speed * PHYS_DT - 0.001, "and no hit pose brakes it");
+}
+
+/// THE RESPAWN DROPS THE RIDE WITH EVERYTHING ELSE: the level's mark
+/// and mount stay for the new life — reaching it again with the reins
+/// is the same one law — but the body of the spent life rides
+/// nothing.
+#[test]
+fn a_spent_life_ends_the_ride_and_the_level_keeps_its_mark() {
+    let sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
+    let mut lion = Lion::new(5015.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    lion.set_his_mount(ena_mount_mark());
+    lion.tell_of_his_reins(true);
+    lion.step(&StepInput::default(), &sea, 7500.0);
+    assert_eq!(lion.mounted_on(), Some(77));
+    assert!(lion.hit_from(5015.0, 1_000.0, 30), "a blow that spends the life");
+    assert_eq!(lion.energy(), 0.0, "the blow spends it to nothing");
+    // The caller's law (`lib`'s death edge): a spent life deflates —
+    // its rows run above the ride in the step order, and the ride is
+    // not what ends on them. The world asks the next life; so does
+    // the test.
+    lion.start_deflating(20);
+    assert!(lion.deflating(), "the deflation runs above the ride in the step order");
+    for _ in 0..25 {
+        lion.step(&StepInput::default(), &sea, 7500.0);
+    }
+    assert!(!lion.deflating(), "its rows end at their own clock");
+    lion.respawn(5014.0, 500.0);
+    assert_eq!(lion.mounted_on(), None, "the respawn drops the ride with everything else");
+    // From the respawn place — still near the mark, still carrying —
+    // the same arrival answers again.
+    for _ in 0..4 {
+        lion.step(&StepInput::default(), &sea, 7500.0);
+    }
+    assert_eq!(lion.mounted_on(), Some(77), "the mark and the mount belong to the level, not to the life");
+}

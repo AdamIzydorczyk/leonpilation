@@ -135,6 +135,14 @@ pub(crate) struct World {
     /// (2026-12-12): ENA.03 is the only lion that writes this family.
     /// `None` for every level that is not under water end to end.
     pub(crate) swim_medium: Option<lion::SwimMedium>,
+    /// The mount this level places and the arrival its own `ZONE`
+    /// marks (`lion::load_mount_ride`, whole or not at all — the
+    /// v0.4 order C4, ENA.03, 2026-12-12; measured over the staged
+    /// bundles: only ENA.03 writes a `ZONE`, and one `KONIK`).
+    /// `None` for every level that places no mount; the ride itself
+    /// is the body's (`Lion::mounted_on`), this is only the level's
+    /// say that there is one to meet.
+    pub(crate) mount_ride: Option<lion::MountRide>,
     /// The weapon poses this level's lion states author
     /// (`lion::load_fire_family`, whole halves or not at all), the
     /// unclaimed picture its bolt draws when the level carries one
@@ -537,6 +545,7 @@ impl World {
             balloon_line: None,
             balloon_roof: Vec::new(),
             swim_medium: None,
+            mount_ride: None,
             fire_family: None,
             bolt_kit: None,
             bolts: Vec::new(),
@@ -854,6 +863,14 @@ impl World {
         // carries the one law and its records).
         if let Some(medium) = &wd.swim_medium {
             lion.set_swim_medium(medium.clone());
+        }
+        // …and the mount the level placed, told to the body the same
+        // way: the placement and its marked arrival are the level's,
+        // never a thing the body model carries (`Lion::set_his_mount`,
+        // the v0.4 order C4 — the ride answers at the mark, and only
+        // when the kit holds the reins, said every tick by the run).
+        if let Some(mount) = &wd.mount_ride {
+            lion.set_his_mount(mount.clone());
         }
         // …and the weapon its poses write, installed the same way:
         // from here the running state's step carries the pose and its

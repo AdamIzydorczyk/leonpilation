@@ -61,10 +61,10 @@ use crate::tunables::Tunables;
 mod deflate;
 mod ride;
 use ride::Ride;
-pub(crate) use ride::{Arena, load_balloon_ride};
+pub(crate) use ride::{Arena, load_balloon_ride, load_mount_ride};
 pub use ride::{
-    BalloonRide, BoredWait, RIDE_FORWARD_BOOST_PX, RIDE_GROUND_REACH_PX, RIDE_IDLE_WAIT_SECONDS,
-    RIDE_VERTICAL_BOOST_PX, RideSteer,
+    BalloonRide, BoredWait, MOUNT_RIDE_SPEED, MountRide, RIDE_FORWARD_BOOST_PX, RIDE_GROUND_REACH_PX,
+    RIDE_IDLE_WAIT_SECONDS, RIDE_VERTICAL_BOOST_PX, RideSteer,
 };
 // The water that IS the level and the swim family that moves in it —
 // the model, the gait, and the gait's engine-owned numbers — are a
@@ -894,6 +894,25 @@ pub struct Lion {
     /// `None` while his feet stand on an authored floor — which is
     /// what the family itself writes (`A_SWIM=AC_DUP →A_STAND`).
     swimming: Option<Swimming>,
+    /// The mount this level placed and the arrival its own `ZONE`
+    /// marks (`ride::load_mount_ride`, whole or not at all — ENA.03,
+    /// the v0.4 order C4 2026-12-12). Said at the load like the
+    /// medium; `None` for every level that writes no mount.
+    his_mount: Option<MountRide>,
+    /// The placement of the mount he is riding — the ride that reads
+    /// (C4). `None` until the arrival answers the reins, and cleared
+    /// by the respawn like every other ride ("the deflation runs
+    /// above this in the step order and the respawn drops the ride
+    /// with everything else").
+    mounted: Option<usize>,
+    /// Whether the kit carries the reins, said every tick by the
+    /// caller (`tell_of_his_reins`) — the count is the world's, the
+    /// ask of it is the level's.
+    reins_carried: bool,
+    /// The meet's edge: said once so the world can take the placed
+    /// mount out of the picture at the boarding (`take_mount_boarded`,
+    /// the same reading as `ride_parked` for the balloon).
+    mount_boarded: bool,
     /// The weapon family this level's lion states author, read whole
     /// at load by `load_fire_family` (ENA.03, the v0.4 order
     /// 2026-12-12) or `None` for every level whose lion names no
@@ -2541,6 +2560,10 @@ impl Lion {
             idle_sheet: None,
             swim_medium: None,
             swimming: None,
+            his_mount: None,
+            mounted: None,
+            reins_carried: false,
+            mount_boarded: false,
             fire_family: None,
             firing: None,
             shot_ask: None,
@@ -2607,6 +2630,13 @@ impl Lion {
         // next tick's own rule puts him back in the water; if it does,
         // he stands there like any other level's next life does.
         self.swimming = None;
+        // The mount ride is a ride: the crown's respawn drops it with
+        // everything else (the balloon's law above, the same words).
+        // The level's mount and its zone stay — the new life may
+        // reach the marked arrival with the reins again, and the
+        // reins themselves are the kit's, not this model's.
+        self.mounted = None;
+        self.mount_boarded = false;
         // A pose belongs to the gait or the walk it was raised from;
         // the respawn starts neither, and a half-finished ask must
         // not put a bolt into the water the new life has not thrown.

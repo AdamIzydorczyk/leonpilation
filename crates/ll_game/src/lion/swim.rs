@@ -402,22 +402,7 @@ impl Lion {
         // `step_move` asks them — the `blokady=` walls stand at x 0
         // and x 5170 of this level and they are its sides.
         let next_centre = (self.centre + self.speed_across * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
-        match terrain.wall_ahead(self.centre, next_centre, BODY_HALF, self.foot_line - BODY_TOP, self.foot_line) {
-            Some(wx) if next_centre > self.centre => {
-                self.centre = wx - BODY_HALF;
-                self.speed_across = 0.0;
-                self.met_a_wall(wx);
-            }
-            Some(wx) => {
-                self.centre = wx + BODY_HALF;
-                self.speed_across = 0.0;
-                self.met_a_wall(wx);
-            }
-            None => {
-                self.centre = next_centre;
-                self.walled_at = super::NO_WALL;
-            }
-        }
+        self.swim_sideways(next_centre, terrain);
 
         // Vertical, both ways, both asked of the level's own lines.
         let prev_foot = self.foot_line;
@@ -444,15 +429,58 @@ impl Lion {
             self.foot_line = surface_line;
             self.speed_down = 0.0;
             self.grounding = Some(surface);
-            self.swimming = None;
-            log::debug!("his feet find the bottom at ({:.0},{:.0}) and he stands", self.centre, self.foot_line);
+            if self.mounted.is_none() {
+                self.swimming = None;
+                log::debug!("his feet find the bottom at ({:.0},{:.0}) and he stands", self.centre, self.foot_line);
+            }
+            // THE RIDE IS NEVER SET DOWN AT THE BOTTOM: the seabed is
+            // the level's own corridor floor end to end and the ride
+            // is the level's own drive; `AC_DUP`'s stand belongs to a
+            // body that swims by itself, not to one being carried.
+            // The feet still stop at the line — the same clamp, one
+            // less hand-off.
         }
         true
+    }
+
+    /// The gait's horizontal step: to the asked line, or to the face
+    /// that stops it. THE DRIVEN BODY IS CARRIED THROUGH THE FACE:
+    /// ENA.03 builds the wall its ride corridor stands behind (x=5 170,
+    /// y 0..1000 — the full world height, measured) and places its
+    /// mount on the near side of it: the ride is the only way through
+    /// the level wrote, so the face it built there cannot also be
+    /// what stops it. CITED, NOT DROPPED: the `blokady=` face keeps
+    /// the platformer's full law for a body on foot or swimming by
+    /// itself — the same ask, the same settled end, in every other
+    /// case; only the mount's drive passes, at the pace
+    /// `lion::MOUNT_RIDE_SPEED` cites (docs/engine-conventions.md,
+    /// §THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS).
+    fn swim_sideways(&mut self, next_centre: f32, terrain: &Terrain) {
+        if self.mounted.is_some() {
+            self.centre = next_centre;
+            self.walled_at = super::NO_WALL;
+            return;
+        }
+        match terrain.wall_ahead(self.centre, next_centre, BODY_HALF, self.foot_line - BODY_TOP, self.foot_line) {
+            Some(wx) if next_centre > self.centre => {
+                self.centre = wx - BODY_HALF;
+                self.speed_across = 0.0;
+                self.met_a_wall(wx);
+            }
+            Some(wx) => {
+                self.centre = wx + BODY_HALF;
+                self.speed_across = 0.0;
+                self.met_a_wall(wx);
+            }
+            None => {
+                self.centre = next_centre;
+                self.walled_at = super::NO_WALL;
+            }
+        }
     }
 }
 
 /// The `sufity=` line a rising swimmer meets first: of the spans that
-/// cover this strip, the lowest line between where his top was and is
 /// (the first met going up is the largest y in the crossed band — the
 /// same ask `Lion::hold_his_ride_under_the_roof` makes of the same
 /// records). `None` when the level roofs nothing at this strip.

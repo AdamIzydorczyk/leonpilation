@@ -206,6 +206,10 @@ pub struct Tunables {
     pub swim_speed: f32,
     pub swim_accel: f32,
     pub swim_drag: f32,
+    // The mount ride's drive (lion/ride.rs): the animal's record
+    // writes no speed at all — no `physics=` pair anywhere — so this
+    // is the engine's number, cited as such at the constant.
+    pub mount_ride_speed: f32,
     // The bolt of a fire pose in a level that places no bullet
     // (harpoon.rs): no record states the flight, so these are the
     // engine's numbers, cited as such at the constants.
@@ -320,6 +324,7 @@ impl Default for Tunables {
             swim_speed: lion::SWIM_SPEED,
             swim_accel: lion::SWIM_ACCEL,
             swim_drag: lion::SWIM_DRAG,
+            mount_ride_speed: lion::MOUNT_RIDE_SPEED,
             harpoon_speed: harpoon::HARPOON_SPEED,
             harpoon_guard_seconds: harpoon::HARPOON_GUARD_SECONDS,
             flight_guard: thrown::FLIGHT_GUARD,
@@ -400,6 +405,7 @@ static TABLE: &[(&str, char)] = &[
     ("swim_speed", 'f'),
     ("swim_accel", 'f'),
     ("swim_drag", 'f'),
+    ("mount_ride_speed", 'f'),
     ("harpoon_speed", 'f'),
     ("harpoon_guard_seconds", 'f'),
     ("branch_hold_ticks", 'i'),
@@ -518,6 +524,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     (
         "gadgets.SIGN_BRANCH_PX",
         "how far a ZTABL may stand from a plant and still be that plant's number: the record lays its three signs 30, 63 and 71 px beside one branch each and every next branch 125 px away or further — a bound on reading the record's own pairing, not a feel knob",
+    ),
+    (
+        "lion/ride.MOUNT_ARRIVAL_REACH_PX",
+        "how far from its mount a `ZONE` is still that mount's arrival ask: ENA.03 lays its mark 31 px east of the animal's box and the corridor's zone stands 157 px away at the wall — a bound on reading the level's own adjacency, not a feel knob (C4, docs/engine-conventions.md §THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS)",
     ),
     (
         "lion/ride.RIDE_IDLE_WAIT_SECONDS",
@@ -810,6 +820,7 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
         ('f', "swim_speed") => props.swim_speed = value.as_f32(),
         ('f', "swim_accel") => props.swim_accel = value.as_f32(),
         ('f', "swim_drag") => props.swim_drag = value.as_f32(),
+        ('f', "mount_ride_speed") => props.mount_ride_speed = value.as_f32(),
         ('f', "harpoon_speed") => props.harpoon_speed = value.as_f32(),
         ('f', "harpoon_guard_seconds") => props.harpoon_guard_seconds = value.as_f32(),
         ('f', "boss_bomb_seconds") => props.boss_bomb_seconds = value.as_f32(),
@@ -1191,6 +1202,7 @@ mod tests {
                         "swim_speed" => props.swim_speed,
                         "swim_accel" => props.swim_accel,
                         "swim_drag" => props.swim_drag,
+                        "mount_ride_speed" => props.mount_ride_speed,
                         "harpoon_speed" => props.harpoon_speed,
                         "harpoon_guard_seconds" => props.harpoon_guard_seconds,
                         "boss_bomb_seconds" => props.boss_bomb_seconds,
