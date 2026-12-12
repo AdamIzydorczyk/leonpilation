@@ -2837,6 +2837,51 @@ throw's aim (`FLING_VELOCITY`/`FLING_DRIFT_ACROSS`) is a balanced tuning pair th
 beside the ladder, never above it; what the fling and the throw mean in play belongs to
 [gameplay mechanics](gameplay-mechanics.md).
 
+## THE WALL STANDS THE FACES ITS STATES WRITE
+
+An ENA.03 set piece (the v0.4 order's C2b, the owner's 2026-12-12 word —
+"the marked target, SHOT until one block crumbles"): the level's
+interactive wall `SKALA` at (1896,704) and its marked target `SKALA_A`
+at (1815,521) are machines, and the physics they answer belongs to the
+BOLT. Both are claimed by family name (`gadgets::is_wall_family`), and
+nothing else is: the plan's earlier guess `RBLOK` is CITED AND CORRECTED
+— measured over the bundle, all 44 `RBLOK` are swimming animals
+(`cap=(25,0)`, `A_ATAK`); the crumble-owning kind is `SKALA`, whose rest
+state `A_RUN` waits behind `K_GEN1` and whose chain answers it with
+`A_DESTROY` (13 rows at 300 ms, its first row asking sample 3 —
+`walisie.wav`, the sound law `ask_of_state` already runs) into the
+`A_IDLE` rubble. The law has three parts:
+
+- **The faces are the states' art.** A claimed machine whose LIVE state
+  writes a `SOLID` word presents both side faces of that state's picture
+  box — the box built from the SOURCE anchor, the same construction as
+  `frame_box` (§Sprite anchors are subtracted below is the anchor law).
+  At the load the rest state's faces stand (`arm_the_wall_faces`); every
+  state boundary swaps exactly those records and no others
+  (`reface_wall`, called from `tick_gadgets` with the same `was_state`
+  grammar as `lay_grown_plant`). `SKALA` is the only claimed machine in
+  any cooked manifest that writes a solid word, so no accepted level is
+  touched; `GLAZ` draws `SOLID2` but writes no gate and no keyed line,
+  so it stays unclaimed picture, and the target writes no solid word in
+  any state — it is aimed at, never met.
+- **The ask belongs to the bolt.** This family's `K_GEN1` is answered
+  by a met bolt (`answer_shot`), not by the lion's body — the body's
+  `touch` returns false for the family, CITED NOT DROPPED against the
+  meet-ring law the `KONIK` still keeps. One met bolt, one answer, and
+  `answer_shot` answers ONLY an actual `K_GEN1` line — a gate or a keyed
+  transition — unlike `touch`'s restart fallback.
+- **The bolt asks every set piece it meets, nearest first.** In
+  `step_bolts` the family is asked after the animals and BEFORE the
+  level's faces, because the target's 94×69 rock is drawn ON the wall's
+  face (both west edges measured at x=1807) and a face that swallows a
+  bolt can never be asked what the bolt was aimed at; of two meets on
+  one face the smaller picture meets first, because the picture says
+  that surface is in front. A machine that answers nothing does not stop
+  the bolt: the target once its two keyed lines have run is passed
+  through, and the next ask — the wall's own gate — is the record's
+  third shot. The whole three-bolt order is pinned end-to-end by
+  `harpoon::tests::three_bolts_at_the_marked_place_walk_the_target_and_ask_the_walls_own_gate`.
+
 ## The climb poses play their authored rows and nothing else
 
 The climbing body is drawn by the authored climb states — `A_WSP` (sheet

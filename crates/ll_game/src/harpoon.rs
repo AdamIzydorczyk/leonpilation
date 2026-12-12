@@ -160,10 +160,21 @@ impl Bolt {
 /// states its own ends — the animals first (the one blow law the
 /// machete and the fruit use; the animal's authored `energy` is the
 /// only number it costs), then the level's faces, ground and roof,
-/// then the map's edges and the guard.
+/// then the map's edges and the guard. Between the animals and the
+/// faces stand the set pieces a bolt is AIMED at — ENA's wall and its
+/// marked target (`gadgets::answer_shot`): they are asked first
+/// because the wall's own face is among the faces below, and a face
+/// that swallows a bolt can never be asked what the bolt was aimed
+/// at. A machine that answers nothing does not stop the bolt either:
+/// the target once its chain has run out is passed through, and what
+/// stops the bolt there is the level's face behind it — which is the
+/// record's own three-shot order (two met bolts walk the target's
+/// keyed lines, the third meets the wall's gate).
+#[allow(clippy::too_many_arguments)] // the world's ask-list, in the order `thrown.rs` states its ends
 pub(crate) fn step_bolts(
     bolts: &mut Vec<Bolt>,
     creatures: &mut [crate::creatures::Creature],
+    gadgets: &mut [crate::gadgets::Gadget],
     level: &LevelAssets,
     terrain: &crate::terrain::Terrain,
     roofs: &[(f32, f32, f32)],
@@ -205,26 +216,17 @@ pub(crate) fn step_bolts(
         if !bolt.flying() {
             continue;
         }
-        // The level's faces, asked of the swept path — the same
-        // `wall_ahead` the walk and the swim ask, at the bolt's band.
-        if terrain
-            .wall_ahead(prev_x, bolt.centre, 1.0, bolt.line - 3.0, bolt.line + 3.0)
-            .is_some_and(|face| (bolt.centre - face).abs() < props.harpoon_speed * PHYS_DT + 2.0)
-        {
+        // The set piece the bolt was aimed at, asked before any face —
+        // the whole law is `ask_the_set_pieces` below.
+        if ask_the_set_pieces(bolt, prev_x, prev_line, gadgets, objects, level) {
             bolt.spent();
+        }
+        if !bolt.flying() {
             continue;
         }
-        // The level's ground going down and its `sufity=` roof going
-        // up — the same records the swimmer is stopped at.
-        if bolt.vy > 0.0 && terrain.surface_below(bolt.centre, prev_line, bolt.line).is_some() {
-            bolt.spent();
-            continue;
-        }
-        if bolt.vy < 0.0
-            && roofs.iter().any(|(left, right, top)| {
-                *left <= bolt.centre && *right >= bolt.centre && *top >= bolt.line && *top <= prev_line
-            })
-        {
+        // The level's own surfaces — faces, ground, roof — in the
+        // order `meets_the_levels_surface` states.
+        if meets_the_levels_surface(bolt, prev_x, prev_line, terrain, roofs, props) {
             bolt.spent();
             continue;
         }
@@ -240,6 +242,100 @@ pub(crate) fn step_bolts(
         }
     }
     bolts.retain(|bolt| bolt.flying());
+}
+
+/// The level's surfaces a bolt can end at, asked in the order the
+/// throw's own ends are stated: the level's FACES, asked of the swept
+/// path — the same `wall_ahead` the walk and the swim ask, at the
+/// bolt's band; then the level's ground going down and its
+/// `sufity=` roof going up — the same records the swimmer is stopped
+/// at. True is what the caller pays with: the meet spends the body.
+fn meets_the_levels_surface(
+    bolt: &Bolt,
+    prev_x: f32,
+    prev_line: f32,
+    terrain: &crate::terrain::Terrain,
+    roofs: &[(f32, f32, f32)],
+    props: &Tunables,
+) -> bool {
+    // The level's faces, asked of the swept path — the same
+    // `wall_ahead` the walk and the swim ask, at the bolt's band.
+    if terrain
+        .wall_ahead(prev_x, bolt.centre, 1.0, bolt.line - 3.0, bolt.line + 3.0)
+        .is_some_and(|face| (bolt.centre - face).abs() < props.harpoon_speed * PHYS_DT + 2.0)
+    {
+        return true;
+    }
+    // The level's ground going down and its `sufity=` roof going
+    // up — the same records the swimmer is stopped at.
+    if bolt.vy > 0.0 && terrain.surface_below(bolt.centre, prev_line, bolt.line).is_some() {
+        return true;
+    }
+    bolt.vy < 0.0
+        && roofs.iter().any(|(left, right, top)| {
+            *left <= bolt.centre && *right >= bolt.centre && *top >= bolt.line && *top <= prev_line
+        })
+}
+
+/// The set pieces a bolt is AIMED at, asked before the level's faces —
+/// ENA.03's wall and its marked target (`gadgets::answer_shot`): they
+/// stand before the faces because the wall's own face is among them,
+/// and a face that swallows a bolt can never be asked what the bolt
+/// was aimed at. The nearer meet first, and of two meets on one face —
+/// the target's 94×69 rock drawn ON the wall's face, both west edges
+/// measured at x=1807 — the smaller surface meets first, because the
+/// picture says that surface is the one in front. A bolt asks EVERY
+/// set piece it meets, nearest first, until one answers: a machine
+/// that is asked nothing — the target once its two keyed lines have
+/// run — lets the bolt go on to what stands behind it, and THAT ask,
+/// the wall's own gate, is the record's third shot. One met bolt, one
+/// answer; the answering meeting spends the body, as every meet does —
+/// true is what the caller pays with.
+fn ask_the_set_pieces(
+    bolt: &Bolt,
+    prev_x: f32,
+    prev_line: f32,
+    gadgets: &mut [crate::gadgets::Gadget],
+    objects: &[ll_cook::manifest::PlacedObject],
+    level: &LevelAssets,
+) -> bool {
+    let reach = bolt.reach();
+    let mut meets: Vec<((f32, f32), usize)> = Vec::new();
+    for (index, gadget) in gadgets.iter().enumerate() {
+        let Some(object) = objects.get(gadget.src_index) else {
+            continue;
+        };
+        if !crate::gadgets::is_wall_family(&object.kind) {
+            continue;
+        }
+        let Some(body) = crate::gadgets::state_box(level, object, gadget.state_index()) else {
+            continue;
+        };
+        if !boxes_hit(reach, body) {
+            continue;
+        }
+        let near = if bolt.vx != 0.0 {
+            (if bolt.vx > 0.0 { body.0 } else { body.2 }) - prev_x
+        } else {
+            (if bolt.vy > 0.0 { body.1 } else { body.3 }) - prev_line
+        }
+        .abs();
+        meets.push(((near, (body.2 - body.0) * (body.3 - body.1)), index));
+    }
+    meets.sort_by(|((near_a, area_a), _), ((near_b, area_b), _)| {
+        near_a.total_cmp(near_b).then(area_a.total_cmp(area_b))
+    });
+    for (_, index) in meets {
+        let object = &objects[gadgets[index].src_index];
+        if gadgets[index].answer_shot(object) {
+            log::info!(
+                "the bolt from ({prev_x:.0},{prev_line:.0}) meets the {} at its face and its state walks",
+                crate::kind_of(objects, gadgets[index].src_index)
+            );
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -319,7 +415,7 @@ mod tests {
         assert_eq!(axis, ShotAxis::Across(Facing::Right), "out along the facing, at the muzzle line");
         assert_eq!((x0, line0), (100.0 + BODY_HALF, 500.0 - BODY_TOP / 2.0));
         for tick in 1..=24 {
-            step_bolts(&mut bolts, &mut [], &level, &terrain, &[], 0.0, &props);
+            step_bolts(&mut bolts, &mut [], &mut [], &level, &terrain, &[], 0.0, &props);
             let (x, line, axis) = bolts[0].pose();
             assert_eq!(axis, ShotAxis::Across(Facing::Right), "still the same straight line");
             assert!(line == line0, "nothing pulls it down: tick {tick} still at {line0}");
@@ -331,7 +427,7 @@ mod tests {
         // Straight up: the line falls and the across holds.
         let mut up = vec![Bolt::launch(&lion, ShotAxis::Up, 8, &props)];
         for _ in 0..12 {
-            step_bolts(&mut up, &mut [], &level, &terrain, &[], 0.0, &props);
+            step_bolts(&mut up, &mut [], &mut [], &level, &terrain, &[], 0.0, &props);
         }
         let (x, line, axis) = up[0].pose();
         assert_eq!(axis, ShotAxis::Up);
@@ -359,7 +455,7 @@ mod tests {
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), 7, &props)];
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 100 {
-            step_bolts(&mut bolts, &mut [], &level, &walled, &[], 0.0, &props);
+            step_bolts(&mut bolts, &mut [], &mut [], &level, &walled, &[], 0.0, &props);
             ticks += 1;
         }
         assert!(bolts.is_empty() && ticks < 100, "a face stops it");
@@ -375,13 +471,13 @@ mod tests {
         let mut fell = 0.0;
         while !bolts.is_empty() {
             fell = bolts[0].pose().1;
-            step_bolts(&mut bolts, &mut [], &level, &ground, &[], 0.0, &props);
+            step_bolts(&mut bolts, &mut [], &mut [], &level, &ground, &[], 0.0, &props);
         }
         assert!(fell > 540.0 && fell < 555.0, "the ground took it at its line: {fell}");
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Up, 7, &props)];
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 100 {
-            step_bolts(&mut bolts, &mut [], &level, &open(), &[(50.0, 200.0, 300.0)], 0.0, &props);
+            step_bolts(&mut bolts, &mut [], &mut [], &level, &open(), &[(50.0, 200.0, 300.0)], 0.0, &props);
             ticks += 1;
         }
         assert!(bolts.is_empty() && ticks < 100, "the `sufity=` roof took it going up");
@@ -389,7 +485,7 @@ mod tests {
         // The map's edge: a leftward bolt from its first pixel.
         let at_edge = Lion::new(BODY_HALF + 1.0, 500.0, props);
         let mut bolts = vec![Bolt::launch(&at_edge, ShotAxis::Across(Facing::Left), 7, &props)];
-        step_bolts(&mut bolts, &mut [], &level, &open(), &[], 0.0, &props);
+        step_bolts(&mut bolts, &mut [], &mut [], &level, &open(), &[], 0.0, &props);
         assert!(bolts.is_empty(), "what leaves the map is gone, as every thrown body's law says");
 
         // The guard: nothing met, a short level-sized guard spent.
@@ -397,7 +493,7 @@ mod tests {
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), 7, &guarded)];
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 40 {
-            step_bolts(&mut bolts, &mut [], &level, &open(), &[], 0.0, &guarded);
+            step_bolts(&mut bolts, &mut [], &mut [], &level, &open(), &[], 0.0, &guarded);
             ticks += 1;
         }
         assert_eq!(ticks, 24, "0.2 s of physics ticks, no arc, no second life: {ticks}");
@@ -434,7 +530,7 @@ mod tests {
         let before = animal.hp();
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 200 {
-            step_bolts(&mut bolts, std::slice::from_mut(&mut animal), &level, &terrain, &[], 0.0, &props);
+            step_bolts(&mut bolts, std::slice::from_mut(&mut animal), &mut [], &level, &terrain, &[], 0.0, &props);
             ticks += 1;
         }
         assert!(bolts.is_empty() && ticks < 200, "the bolt met what it was aimed at");
@@ -443,5 +539,128 @@ mod tests {
             props.lion_contact_damage,
             "one hit, the pay the machete and the fruit pay — no invented bolt damage"
         );
+    }
+
+    /// THE SET PIECE, END TO END, ON THE LEVEL'S OWN RECORDS: three
+    /// bolts along the water line at the marked place walk the records'
+    /// order — the first meets the target's nearer surface (target and
+    /// wall share the face x=1807; the smaller picture is the one in
+    /// front), the second meets the target again once its shake has
+    /// re-armed, and the third, meeting a chain that wrote no more
+    /// keyed lines, goes on and answers the wall's own gate. The wall
+    /// then crumbles through its authored states and its faces follow
+    /// them; after that a bolt along the same line passes the rubble
+    /// top and flies on. Measured live at `--spawn 1500,500
+    /// --script w2.0,x0.3,i2.5,x0.3,i2.5,x0.3` — the log named
+    /// `skala_a`, `skala_a`, `skala` in that order, then the faces
+    /// moving `A_RUN → A_DESTROY → A_IDLE`.
+    #[test]
+    fn three_bolts_at_the_marked_place_walk_the_target_and_ask_the_walls_own_gate() {
+        let level = level_records("ena-03");
+        let props = Tunables::default();
+        let air = crate::level_build::the_air_the_level_authors(&level.manifest);
+        let owners = crate::level_build::ownership(&level.manifest.objects, air);
+        let mut gadgets = crate::level_build::level_gadgets(&level.manifest.objects, &owners, props);
+        assert_eq!(gadgets.len(), 2, "the wall and its marked target — and no other placement of this level");
+        let mut terrain =
+            Terrain::from_polylines(&level.manifest.ground.polylines, level.manifest.level.world_size.height as f32);
+        crate::gadgets::arm_the_wall_faces(&mut gadgets, &level, &mut terrain);
+        let which = |kind: &str| {
+            gadgets
+                .iter()
+                .position(|gadget| level.manifest.objects[gadget.src_index].kind.eq_ignore_ascii_case(kind))
+                .expect("the level places its set piece")
+        };
+        let (rock, target) = (which("SKALA"), which("SKALA_A"));
+        let state_of = |gadgets: &[crate::gadgets::Gadget], which: usize| {
+            level.manifest.objects[gadgets[which].src_index].anims[gadgets[which].state_index()].state.clone()
+        };
+
+        // One bolt, fired and followed to its end. The engine's order:
+        // `step_bolts` asks, `tick_gadgets` walks the rows — here the
+        // rows are walked by hand, the same calls in the same order.
+        let lion = Lion::new(1500.0, 500.0, props);
+        let mut bolts: Vec<Bolt> = Vec::new();
+        for id in 1..=3u32 {
+            // …and between shots, let the machines finish what the last
+            // bolt started, as the live world's clock does.
+            for _ in 0..2_000 {
+                for gadget in gadgets.iter_mut() {
+                    let object = &level.manifest.objects[gadget.src_index];
+                    let was = object.anims[gadget.state_index()].state.clone();
+                    gadget.step(object, PHYS_DT);
+                    crate::gadgets::reface_wall(gadget, &was, object, &level, &mut terrain);
+                }
+                if gadgets[target].held() && gadgets[rock].held() {
+                    break;
+                }
+            }
+            bolts.push(Bolt::launch(&lion, ShotAxis::Across(Facing::Right), id, &props));
+            let mut ticks = 0;
+            while !bolts.is_empty() && ticks < 400 {
+                step_bolts(&mut bolts, &mut [], &mut gadgets, &level, &terrain, &[], 0.0, &props);
+                ticks += 1;
+            }
+            assert!(ticks < 400, "bolt {id} ended, as every meet does");
+            match id {
+                1 => {
+                    assert_ne!(
+                        state_of(&gadgets, target),
+                        "A_RUN1",
+                        "the first bolt walked the target's first keyed line"
+                    );
+                    assert!(
+                        gadgets[rock].held() && state_of(&gadgets, rock) == "A_RUN",
+                        "…and the wall behind was not asked"
+                    );
+                }
+                2 => {
+                    assert_eq!(
+                        state_of(&gadgets, target),
+                        "A_MOVE2",
+                        "the target re-armed its shake — and the second bolt walked its second line"
+                    );
+                    assert!(gadgets[rock].held(), "…and still the wall was not asked");
+                }
+                _ => {
+                    assert!(
+                        !gadgets[rock].held(),
+                        "the third bolt passed the spent target and answered the wall's own gate"
+                    );
+                    assert_eq!(state_of(&gadgets, rock), "A_RUN", "its `A_RUN` crack starts at that answer");
+                }
+            }
+        }
+
+        // The wall then walks its authored crumble, faces and all.
+        for _ in 0..4_000 {
+            let object = &level.manifest.objects[gadgets[rock].src_index];
+            let was = object.anims[gadgets[rock].state_index()].state.clone();
+            gadgets[rock].step(object, PHYS_DT);
+            crate::gadgets::reface_wall(&mut gadgets[rock], &was, object, &level, &mut terrain);
+            if state_of(&gadgets, rock) == "A_IDLE" {
+                break;
+            }
+        }
+        assert_eq!(state_of(&gadgets, rock), "A_IDLE", "crack → crumble → rubble, the states the record wrote");
+        assert_eq!(
+            terrain.wall_faces().collect::<Vec<_>>(),
+            vec![1716.0, 2040.0],
+            "the rubble's faces stand and the wall's do not"
+        );
+
+        // A bolt along the water line now passes the place entirely:
+        // the target answers nothing more, and the rubble's band starts
+        // below the line it flies.
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), 9, &props)];
+        let mut flown = 0.0;
+        for _ in 0..150 {
+            step_bolts(&mut bolts, &mut [], &mut gadgets, &level, &terrain, &[], 0.0, &props);
+            if bolts.is_empty() {
+                break;
+            }
+            flown = bolts[0].pose().0;
+        }
+        assert!(flown > 2_100.0, "the opened passage is open to the shot too: reached x={flown}");
     }
 }

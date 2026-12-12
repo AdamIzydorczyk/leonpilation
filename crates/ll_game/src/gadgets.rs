@@ -30,10 +30,12 @@ use crate::lion::{ClimbZone, Lion, PHYS_DT};
 
 use crate::creatures::ask_at;
 use crate::frame_box;
+use crate::mechanics::solid_word;
 use crate::playback;
 use crate::present::sheet_frame;
 use crate::rows::{self, TIME_FEED_SCALE, row_seconds};
 use crate::sound;
+use crate::terrain::Wall;
 use crate::tunables::Tunables;
 
 /// The catapult fling: apex ≈55 px above the plant (v²/2g against
@@ -89,7 +91,59 @@ pub fn is_gadget(object: &PlacedObject) -> bool {
 /// user, 2026-12-04: "line on the top should work like trampoline,
 /// throw lion up sync with animation"). Nothing else.
 fn is_asked_machine(object: &PlacedObject) -> bool {
-    is_plant(&object.kind) || is_sign(&object.kind) || is_rope_spring(&object.kind) || is_branch(&object.kind)
+    is_plant(&object.kind)
+        || is_sign(&object.kind)
+        || is_rope_spring(&object.kind)
+        || is_branch(&object.kind)
+        || is_wall_target(&object.kind)
+}
+
+/// THE INTERACTIVE WALL AND ITS MARKED TARGET: ENA.03's set piece at the
+/// east of its open water (the owner's word, the v0.4 order: "it is
+/// interactive wall with own animation… the marked target, shot until one
+/// block crumbles with its own animation"). The wall is `SKALA` at
+/// (1896,704) — its `A_RUN` state writes `SOLID2` AND waits behind a
+/// `K_GEN1` gate, its rows end on `AC_BREAK_NEXT` → `A_DESTROY` (thirteen
+/// rows, `sample=` row 32 — `walisie.wav` — asked at its first row) →
+/// `A_IDLE`, the rubble frame, which stays `SOLID2`. The target is
+/// `SKALA_A` at (1815,521), the small rock drawn ON the wall's face
+/// (both west edges stand at x=1807, measured): no gate word, but every
+/// start of its chain is keyed to the ask on the transition —
+/// `[A_RUN1] A_MOVE1(1)=K_GEN1 → [A_MOVE1] …=AC_BREAK_NEXT → [A_RUN2]
+/// A_MOVE2(1)=K_GEN1 → … → [A_RUN3]`, no line after — the same second
+/// spelling of a wound machine ZARIA.02's plants write, and claimed the
+/// same way: BY THE FAMILY NAME, because the shape alone would claim
+/// animals this engine drives elsewhere. The order first named `RBLOK`
+/// for the crumble; measured (2026-12-12), all 44 `RBLOK` placements are
+/// swimmers — `physics cap=(25,0)`, `A_ATAK` rows, `AC_ENEMY` lines —
+/// and the wall the records actually wrote is this SKALA/SKALA_A pair;
+/// the named class is cited, not quietly dropped. What the family is
+/// NOT: the `GLAZ` glass face at (1880,703) beside the wall writes
+/// `SOLID2` but no gate and no keyed line — one drawn frame, answering
+/// nothing — and the painted `ANIBACK` rocks answer nothing either.
+/// Only the crumble-owning wall stands faces (§THE WALL STANDS THE
+/// FACES ITS STATES WRITE), and only the bolt asks either of them
+/// (`Gadget::answer_shot` — the body's `K_GEN1` ask is replaced there,
+/// citing the meet-ring law the `KONIK` still keeps).
+pub(crate) fn is_wall_target(kind: &str) -> bool {
+    kind.eq_ignore_ascii_case("SKALA_A")
+}
+
+/// The wall itself: the family member whose states write the `SOLID`
+/// words, which is the whole of what makes it stand faces. Its kind is
+/// never asked by a face law of its own — a machine's faces follow its
+/// states' own `SOLID` words (`wall_faces`), and of the machines any
+/// staged level writes, only this one writes them (measured 2026-12-12
+/// over every cooked manifest: `SKALA` is the only claimed machine with
+/// a `SOLID` word in any state).
+pub(crate) fn is_wall_rock(kind: &str) -> bool {
+    kind.eq_ignore_ascii_case("SKALA")
+}
+
+/// The set piece as one family: what never answers a body and what a
+/// bolt is aimed at.
+pub(crate) fn is_wall_family(kind: &str) -> bool {
+    is_wall_rock(kind) || is_wall_target(kind)
 }
 
 /// THE BRANCH THAT BREAKS OFF: ZARIA.02's bare (`without leafs`) branch at
@@ -283,6 +337,12 @@ pub struct Gadget {
     /// of its rows is one act.
     asked: Option<u32>,
     asked_done: bool,
+    /// The faces this machine currently stands in the level's terrain
+    /// (`wall_faces`): both side faces of the live state's picture
+    /// where that state writes a `SOLID` word, and nothing where it
+    /// does not. Armed at the load by `arm_the_wall_faces`, swapped at
+    /// every state boundary by `reface_wall`.
+    wall_faces: Vec<Wall>,
 }
 
 impl Gadget {
@@ -316,6 +376,7 @@ impl Gadget {
             state_hold: 0.0,
             asked: None,
             asked_done: false,
+            wall_faces: Vec::new(),
             props,
         })
     }
@@ -535,12 +596,24 @@ impl Gadget {
         self.rewind();
     }
 
-    /// The `K_GEN1` contact edge (main verifies geometry first).
+    /// What the `K_GEN1` contact edge asks (main verifies geometry first).
     /// Returns whether the machine started. A parked `K_NEVER` gate
     /// never fires. The catapult CATCHES the lion instead of flinging
     /// it on the spot: the throw arrives when the cocking gesture
     /// ends (see `take_fling`), keeping art and impulse in step.
     pub fn touch(&mut self, object: &PlacedObject) -> bool {
+        // THE WALL AND ITS TARGET ANSWER THE BOLT, NEVER THE BODY
+        // (the v0.4 order's C2b, the owner's word at the set piece:
+        // "the marked target, SHOT until one block crumbles"). This
+        // replaces the body-contact arming this engine's `K_GEN1` law
+        // gave `SKALA` on its own gate word: the meet ring the signal
+        // usually is (the `KONIK`'s `K_GEN1` is the ride's ask, the
+        // C6 plan names it) stands cited and overridden HERE, for
+        // this family only — its ask is the shot, and a body brushing
+        // the rock opens nothing.
+        if is_wall_family(&object.kind) {
+            return false;
+        }
         if !self.held {
             return false;
         }
@@ -560,6 +633,50 @@ impl Gadget {
         self.held = false;
         self.rewind();
         self.pending_fling = object.kind.eq_ignore_ascii_case("KATAPULT");
+        true
+    }
+
+    /// THE BOLT'S ASK, the wall family's only answer (see `touch` for
+    /// why the body never asks them). A bolt that meets one of them
+    /// asks its CURRENT state's `K_GEN1` line in either spelling the
+    /// record wrote — a `WAIT K_GEN1` gate, which releases the state's
+    /// own rows, or a transition keyed `K_GEN1`, which walks the chain
+    /// (`is_asked_machine`'s second spelling) — and nothing else:
+    /// `SKALA`'s gated `A_RUN` starts its crack at the first met bolt,
+    /// `SKALA_A`'s chain walks one keyed line per met bolt, and once
+    /// `[A_RUN3]` names no line the target answers nothing more and a
+    /// further bolt reaches the wall behind it. That is the three-shot
+    /// set piece falling out of the records alone: two met bolts walk
+    /// the target's two keyed lines, the third meets the wall's gate.
+    /// The state's rows, the hand-offs and the crumble's own
+    /// `sample=` row (ENA's `A_DESTROY` asks `walisie.wav` at its
+    /// first row) are the row machine `step` already runs — this only
+    /// answers the ask.
+    pub fn answer_shot(&mut self, object: &PlacedObject) -> bool {
+        if !self.held {
+            return false;
+        }
+        let anim = &object.anims[self.state];
+        if anim.gate.as_deref() == Some("K_NEVER") {
+            return false;
+        }
+        if let Some(target) =
+            anim.transitions.iter().find(|(_, condition)| condition == "K_GEN1").map(|(to_state, _)| to_state.clone())
+            && let Some(next) = object.anims.iter().position(|anim| anim.state == target)
+        {
+            self.state = next;
+            self.held = false;
+            self.rewind();
+            return true;
+        }
+        // The gated spelling answers only a state that IS gated; a
+        // state asked by nothing — the target once its chain has run
+        // out — starts nothing, whatever met it.
+        if anim.gate.is_none() {
+            return false;
+        }
+        self.held = false;
+        self.rewind();
         true
     }
 
@@ -1132,6 +1249,14 @@ pub(crate) fn tick_gadgets(
         let was_state = object.anims[gadget.state_index()].state.clone();
         gadget.step(object, PHYS_DT);
         lay_grown_plant(object, &was_state, gadget.state_index(), level.plant_pictures.get(&gadget.src_index), terrain);
+        // A wall machine's faces belong to its live state: when the
+        // machine crosses a state boundary this tick — a chain the
+        // bolt started, a one-shot ending on its `AC_BREAK_NEXT`
+        // edge — the old state's faces come down and the new
+        // state's go up, before any body is next asked against them
+        // (`reface_wall`, the same `was_state` grammar as
+        // `lay_grown_plant` above).
+        reface_wall(gadget, &was_state, object, level, terrain);
         // What a machine sounds like is written on its own state
         // (`sample=` + `smpauto`), so it ASKS, at the row and on the clock
         // its own art plays at: the ladder's `A_DROP` is `drab.wav` at its
@@ -2230,6 +2355,137 @@ pub(crate) fn ground_line_sprites(polylines: &[Vec<ll_cook::manifest::PointI32>]
 
 /// The drawn art box of a gadget's current frame — the same geometry
 /// the renderer uses, so a mirrored prop's physics sits on its art.
+/// The drawn box of the art a machine's state names: the state's own
+/// frame at the placement's anchor — `frame_box`, the engine's one
+/// anchor-subtraction law, the same rectangle `present` draws with.
+/// Physics and picture are asked of the same box here as everywhere
+/// else (docs/engine-conventions.md, §Sprite anchors are subtracted).
+pub(crate) fn state_box(level: &LevelAssets, object: &PlacedObject, state: usize) -> Option<(f32, f32, f32, f32)> {
+    let anim = object.anims.get(state)?;
+    let frame = sheet_frame(level, &anim.sheet, anim.frame as usize)?;
+    Some(frame_box(object.pos, frame, anim.mirrored))
+}
+
+/// THE WALL STANDS THE FACES ITS STATES WRITE (the v0.4 order's C2b):
+/// a machine whose LIVE state writes a `SOLID` word presents both side
+/// faces of that state's picture box — the seated stone's
+/// `Boulder::side_walls` grammar, asked of the record's state art
+/// instead of a settled body, and answered through `Terrain::wall_ahead`
+/// by every body that walks or swims, the lion included. Measured over
+/// every cooked bundle (2026-12-12): `SKALA` is the only claimed
+/// machine whose states write those words, so this is the whole of the
+/// wall law and nothing moves elsewhere. The target beside it
+/// (`SKALA_A`) writes no `SOLID` word in any state and stands NO face:
+/// it is aimed at, not met — a bolt is spent on it, a body swims
+/// through it, and the wall's own faces stop the body. The `GLAZ`
+/// glass writes the word but is no machine at all (`is_wall_target`'s
+/// doc names why): the picture is scenery, the ask answers it alone.
+pub(crate) fn wall_faces(level: &LevelAssets, object: &PlacedObject, state: usize) -> Vec<Wall> {
+    let Some(anim) = object.anims.get(state) else {
+        return Vec::new();
+    };
+    if solid_word(anim.solid.as_deref()) != Some(true) {
+        return Vec::new();
+    }
+    let Some((left, top, right, bottom)) = state_box(level, object, state) else {
+        return Vec::new();
+    };
+    vec![Wall { face: left, top, bottom }, Wall { face: right, top, bottom }]
+}
+
+/// The load's half of the wall law: the set piece is armed with the
+/// faces its REST state stands, laid beside the level's own `blokady=`
+/// records because it is a boundary the level's records wrote — the
+/// wall the passages thread. Kept on the machine so every later state
+/// boundary can take exactly these records back out (`reface_wall`).
+pub(crate) fn arm_the_wall_faces(gadgets: &mut [Gadget], level: &LevelAssets, terrain: &mut crate::terrain::Terrain) {
+    let mut stood = 0;
+    for gadget in gadgets.iter_mut() {
+        let Some(object) = level.manifest.objects.get(gadget.src_index) else {
+            continue;
+        };
+        if !is_wall_family(&object.kind) {
+            continue;
+        }
+        let faces = wall_faces(level, object, gadget.state);
+        if faces.is_empty() {
+            continue;
+        }
+        stood += faces.len();
+        terrain.add_walls(&faces);
+        gadget.wall_faces = faces;
+    }
+    if stood > 0 {
+        log::info!("the wall this level stands at its passage is armed: {stood} faces from its states' own art");
+        for gadget in gadgets.iter() {
+            let Some(object) = level.manifest.objects.get(gadget.src_index) else {
+                continue;
+            };
+            for face in &gadget.wall_faces {
+                log::debug!(
+                    "{} stands x={:.0} y={:.0}..{:.0}",
+                    object.kind.to_lowercase(),
+                    face.face,
+                    face.top,
+                    face.bottom
+                );
+            }
+        }
+    }
+}
+
+/// A state boundary moves the wall: take the old state's faces back
+/// out of the terrain and stand the new state's — the state boundary
+/// is where the record changes the picture, so it is where the faces
+/// change with it (crack → crumble → rubble: `A_RUN`'s 138×488 box,
+/// `A_DESTROY`'s wider one, then `A_IDLE`'s 324×183 rubble whose top
+/// stands at y=519 and leaves the water passage open above it). The
+/// `was_state` grammar is `lay_grown_plant`'s; a machine that changes
+/// nothing keeps every face standing exactly as it was, and a machine
+/// that writes no `SOLID` word (the target) never stands any.
+pub(crate) fn reface_wall(
+    gadget: &mut Gadget,
+    was_state: &str,
+    object: &PlacedObject,
+    level: &LevelAssets,
+    terrain: &mut crate::terrain::Terrain,
+) {
+    if !is_wall_family(&object.kind) {
+        return;
+    }
+    let now = object.anims[gadget.state].state.as_str();
+    if now == was_state {
+        return;
+    }
+    let old = std::mem::take(&mut gadget.wall_faces);
+    let taken = terrain.remove_walls(&old);
+    let faces = wall_faces(level, object, gadget.state);
+    let stated = faces.clone();
+    gadget.wall_faces = faces;
+    terrain.add_walls(&stated);
+    let said = || {
+        format!(
+            "{}'s faces follow its state {was_state} → {now}: {} taken back, {} stood ({})",
+            object.kind.to_lowercase(),
+            taken,
+            stated.len(),
+            stated
+                .iter()
+                .map(|face| format!("x={:.0} y={:.0}..{:.0}", face.face, face.top, face.bottom))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    if taken > 0 || !stated.is_empty() {
+        log::info!("{}", said());
+    } else {
+        log::debug!("{}", said());
+    }
+}
+
+/// The box a machine's drawn frame makes — the trigger geometry every
+/// family ask is measured against (one placement draws on one state
+/// sheet, so the sheet is read from the first).
 pub(crate) fn gadget_box(
     level: &LevelAssets,
     object: &ll_cook::manifest::PlacedObject,

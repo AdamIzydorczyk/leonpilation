@@ -998,6 +998,7 @@ impl Game {
             crate::harpoon::step_bolts(
                 &mut self.world.bolts,
                 &mut self.world.creatures,
+                &mut self.world.gadgets,
                 level,
                 terrain,
                 &roofs,

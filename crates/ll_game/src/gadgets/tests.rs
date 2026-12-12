@@ -3064,6 +3064,221 @@ fn ground_lines_are_solid_along_a_slope() {
     assert_eq!(flat[0], [0.0, 100.0, 300.0, 1.0]);
 }
 
+// ————— THE WALL AND ITS MARKED TARGET (the v0.4 order's C2b) —————
+
+/// ENA.03's bundle: the set piece's faces are its records' art boxes
+/// to the pixel, so the pins read the real cooked records, the same
+/// input the load takes.
+fn ena03_records() -> crate::assets::LevelAssets {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03/manifest.ron");
+    let manifest: ll_cook::manifest::Manifest = ron::from_str(
+        &std::fs::read_to_string(&path).expect("the cooked ENA.03 bundle is an input this repository carries"),
+    )
+    .expect("the cooked manifest reads");
+    crate::assets::LevelAssets {
+        manifest,
+        light_px: ll_render::TexId::zero(),
+        layers: Default::default(),
+        sheets: Default::default(),
+        screens_art: Default::default(),
+        unclaimed: Default::default(),
+        rope_pictures: Default::default(),
+        plant_pictures: Default::default(),
+        plant_throws: Default::default(),
+        painted_ground: Default::default(),
+    }
+}
+
+/// THE SET PIECE IS NAMED BY KIND, AND NOTHING ELSE IS CLAIMED WITH IT:
+/// the wall's claim is its own gate word, the target's is the family
+/// name — its shape (a first state keyed to start) is the same one
+/// ZARIA.02's plants write, and shape alone would claim animals and
+/// props this engine drives elsewhere. Measured over the whole bundle,
+/// exactly these two placements are machines: the `GLAZ` glass face
+/// draws `SOLID2` but writes no gate and no keyed line, and the
+/// painted `ANIBACK` rocks write nothing an ask answers — neither is
+/// claimed, neither stands a face.
+#[test]
+fn the_wall_and_its_marked_target_are_named_families_the_glass_beside_them_is_not() {
+    let level = ena03_records();
+    let placed = |kind: &str| {
+        level
+            .manifest
+            .objects
+            .iter()
+            .find(|object| object.kind == kind)
+            .unwrap_or_else(|| panic!("ENA places its {kind} (the records name it)"))
+    };
+    assert!(
+        is_gadget(placed("SKALA")),
+        "the crumble-owning wall waits behind its own `K_GEN1` gate: a machine by its record"
+    );
+    assert!(
+        is_gadget(placed("SKALA_A")),
+        "the marked target's keyed chain is the second spelling, claimed by the family name"
+    );
+    assert!(!is_gadget(placed("GLAZ")), "the glass writes a `SOLID` word and no ask — it stays picture");
+    assert!(!is_gadget(placed("ANIBACK")), "the painted rocks answer nothing and are nothing");
+    // The engine's own machine list, not the shape alone: `KORONA`
+    // reads as a machine by shape — its `A_IDLE` really is gated —
+    // and `level_build::level_gadgets` already knows that one belongs
+    // to `Crown`. What this level arms as machines is exactly the
+    // wall and its marked target.
+    let air = crate::level_build::the_air_the_level_authors(&level.manifest);
+    let owners = crate::level_build::ownership(&level.manifest.objects, air);
+    let claimed = crate::level_build::level_gadgets(&level.manifest.objects, &owners, Tunables::default())
+        .into_iter()
+        .map(|gadget| level.manifest.objects[gadget.src_index].kind.to_lowercase())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        claimed,
+        vec!["skala_a", "skala"],
+        "the wall and its marked target are the level's whole machine list — the crown reads as a machine by shape but `level_gadgets` already gives it to `Crown`, and no glass, rock or painted thing appears at all"
+    );
+}
+
+/// THE WALL STANDS THE FACES ITS STATES WRITE, AND THE FACES FOLLOW
+/// THE STATES (the C2b law): `SKALA` at (1896,704) rests on `A_RUN` —
+/// a `SOLID2` state whose 138×488 picture hangs at source anchor
+/// (89,667), so its box is x=1807..1945, y=37..525, and its two side
+/// faces stand there. A met bolt answers its gate; the state's rows
+/// then walk `A_DESTROY` (the wider 198×441 crumble, x=1815..2013,
+/// y=83..524 — its `sample=` row asks `walisie.wav` at its first row,
+/// the sound law this engine already runs) and `A_IDLE` — the 324×183
+/// rubble, x=1716..2040, top y=519 — and every boundary swaps exactly
+/// these records, no face accumulating, none left behind. After the
+/// crumble a body at the water's line swims through where the wall
+/// stood; at the ground line the rubble still holds, as the picture
+/// says it does.
+#[test]
+fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state() {
+    let level = ena03_records();
+    let rock = level.manifest.objects.iter().position(|object| object.kind == "SKALA").expect("ENA places its wall");
+    let object = &level.manifest.objects[rock];
+    let mut gadgets = vec![Gadget::from_placed(rock, object, Tunables::default()).expect("the wall is a machine")];
+    let mut terrain =
+        Terrain::from_polylines(&level.manifest.ground.polylines, level.manifest.level.world_size.height as f32);
+    arm_the_wall_faces(&mut gadgets, &level, &mut terrain);
+    assert_eq!(
+        terrain.wall_faces().collect::<Vec<_>>(),
+        vec![1807.0, 1945.0],
+        "the rest state's two side faces, at the box the picture draws"
+    );
+    assert_eq!(
+        terrain.wall_ahead(1700.0, 1810.0, 20.0, 400.0, 470.0),
+        Some(1807.0),
+        "the water lane is stopped at the west face"
+    );
+    assert_eq!(
+        terrain.wall_ahead(1990.0, 1960.0, 20.0, 400.0, 470.0),
+        Some(1945.0),
+        "…and at the east from the other side"
+    );
+
+    assert!(gadgets[0].answer_shot(object), "a met bolt answers the gate");
+    let mut walked = Vec::new();
+    let mut faces_at = Vec::new();
+    for _ in 0..4_000 {
+        let was = object.anims[gadgets[0].state_index()].state.clone();
+        gadgets[0].step(object, PHYS_DT);
+        reface_wall(&mut gadgets[0], &was, object, &level, &mut terrain);
+        let now = object.anims[gadgets[0].state_index()].state.as_str();
+        if now != was {
+            walked.push(now.to_string());
+            faces_at.push(terrain.wall_faces().collect::<Vec<_>>());
+        }
+        if now == "A_IDLE" {
+            break;
+        }
+    }
+    assert_eq!(walked, vec!["A_DESTROY", "A_IDLE"], "the chain is the record's, and it ends on the rubble");
+    assert_eq!(
+        faces_at,
+        vec![vec![1815.0, 2013.0], vec![1716.0, 2040.0]],
+        "every state stands exactly its own two faces — none left behind, none doubled"
+    );
+    assert_eq!(terrain.wall_faces().count(), 2, "one wall, two faces, at the end as at the start");
+    assert_eq!(
+        terrain.wall_ahead(1750.0, 1850.0, 20.0, 400.0, 470.0),
+        None,
+        "the passage at the wall's own line is open now"
+    );
+    assert_eq!(
+        terrain.wall_ahead(1650.0, 1700.0, 20.0, 490.0, 560.0),
+        Some(1716.0),
+        "and the rubble still fences the ground line, as the rubble picture is drawn"
+    );
+}
+
+/// ONLY THE BOLT ASKS THEM: the engine's `K_GEN1` is usually the
+/// lion's meet — the `KONIK`'s `K_GEN1` IS the ride's ask, and that
+/// law stands untouched — but this family's ask is the shot (the
+/// owner: "the marked target, SHOT until one block crumbles"). The
+/// body against the rock opens nothing; one met bolt, one answer.
+#[test]
+fn the_wall_answers_the_bolt_and_never_the_lions_body() {
+    let level = ena03_records();
+    let object = level.manifest.objects.iter().find(|object| object.kind == "SKALA").expect("ENA places its wall");
+    let mut gadget = Gadget::from_placed(1, object, Tunables::default()).expect("the wall is a machine");
+    assert!(gadget.held(), "it waits behind its own gate word");
+    assert!(!gadget.touch(object), "the body's `K_GEN1` ask is replaced HERE: the rock does not answer a brush");
+    assert!(gadget.held(), "…and it stays waiting");
+    assert!(gadget.answer_shot(object), "a bolt that meets it answers the gate");
+    assert!(!gadget.held(), "the state's own rows start");
+    assert!(!gadget.answer_shot(object), "one met bolt, one answer");
+}
+
+/// THE MARKED TARGET WALKS ITS TWO KEYED LINES AND THEN ANSWERS
+/// NOTHING: every start of `SKALA_A`'s chain is keyed `K_GEN1` — the
+/// claim's second spelling — so a met bolt walks one line, a chain
+/// mid-move answers nothing, the `AC_BREAK_NEXT` edges carry the
+/// shakes between, and `[A_RUN3]` names no line: the target starts
+/// nothing more, and what met it goes on to the wall behind. It
+/// writes no `SOLID` word in any state, so it never stands a face:
+/// it is aimed at, never met.
+#[test]
+fn the_marked_target_walks_its_keyed_lines_and_then_answers_nothing() {
+    let level = ena03_records();
+    let index =
+        level.manifest.objects.iter().position(|object| object.kind == "SKALA_A").expect("ENA places its target");
+    let object = &level.manifest.objects[index];
+    let mut gadget =
+        Gadget::from_placed(index, object, Tunables::default()).expect("the target is claimed by the family name");
+    let state = |gadget: &Gadget| object.anims[gadget.state_index()].state.clone();
+    assert!(gadget.held(), "a first state keyed to start is the same waiting");
+
+    assert!(gadget.answer_shot(object), "the first met bolt: `[A_RUN1] A_MOVE1(1)=K_GEN1`");
+    assert_eq!(state(&gadget), "A_MOVE1");
+    assert!(!gadget.answer_shot(object), "a rock mid-move answers nothing");
+
+    for _ in 0..2_000 {
+        gadget.step(object, PHYS_DT);
+        if gadget.held() && state(&gadget) == "A_RUN2" {
+            break;
+        }
+    }
+    assert_eq!(state(&gadget), "A_RUN2", "its rows end without a hand-off — it stays, asked by its own line");
+    assert!(gadget.answer_shot(object), "the second met bolt walks `[A_RUN2] A_MOVE2(1)=K_GEN1`");
+    for _ in 0..2_000 {
+        gadget.step(object, PHYS_DT);
+        if gadget.held() && state(&gadget) == "A_RUN3" {
+            break;
+        }
+    }
+    assert_eq!(state(&gadget), "A_RUN3");
+    assert!(!gadget.answer_shot(object), "the chain wrote no third line: it starts nothing more");
+    assert_eq!(state(&gadget), "A_RUN3", "…and it stays at its shake");
+
+    assert!(
+        wall_faces(&level, object, gadget.state_index()).is_empty(),
+        "no state of the target writes a `SOLID` word: it stands no face"
+    );
+    let mut armed = vec![gadget];
+    let mut terrain = Terrain::from_polylines(&[], 574.0);
+    arm_the_wall_faces(&mut armed, &level, &mut terrain);
+    assert_eq!(terrain.wall_faces().count(), 0, "and the load stands nothing for it");
+}
+
 // The measurements this module's laws are argued from are in
 // `tests/probes.rs` — they print, they do not assert, and they are run
 // by hand (`-- --ignored --nocapture`); a pin is a refusal, a probe is

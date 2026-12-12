@@ -10,6 +10,42 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the wall stands the faces its states write (C2b)
+
+The v0.4 order's C2, second half: ENA.03's set piece — the owner's
+2026-12-12 word, "the marked target, SHOT until one block crumbles" —
+runs its records. Grounded by measurement before any code: the
+crumble-owning kind is `SKALA` at (1896,704), rest state `A_RUN` gated
+`K_GEN1` → `A_DESTROY` (13 rows at 300 ms, first row asking sample 3 =
+`walisie.wav`, the sound law already run) → `A_IDLE` rubble; the marked
+target is `SKALA_A` at (1815,521), its chain a spelled-out walk —
+`[A_RUN1]→(K_GEN1)→[A_MOVE1]→(AC_BREAK_NEXT)→[A_RUN2]→(K_GEN1)→
+[A_MOVE2]→(AC_BREAK_NEXT)→[A_RUN3]`, and no line after. **The plan's
+guess `RBLOK` is CITED AND CORRECTED**: measured over the bundle, all
+44 `RBLOK` are swimming animals (`cap=(25,0)`, `A_ATAK`) — the record
+was read, not dropped. The law has three parts, all pinned: the wall's
+faces ARE its live state's picture box (source anchor, both side faces;
+armed at load, swapped at every state boundary by the `was_state`
+grammar — `SKALA` is the only claimed machine in any cooked manifest
+writing a `SOLID` word, so no accepted level is touched, and `GLAZ`
+draws `SOLID2` but writes no ask and stays picture); the family's
+`K_GEN1` is answered by the BOLT, never the body (`answer_shot` answers
+only an actual keyed line — CITED against the meet-ring law the `KONIK`
+keeps); and a bolt asks every set piece it meets, nearest first, BEFORE
+the level's faces — the target's rock is drawn ON the wall's face (both
+west edges at x=1807; the smaller picture is the one in front), and a
+machine that answers nothing is passed through, which is how the
+records' third shot reaches the wall's gate. The three-bolt order runs
+end-to-end in `three_bolts_at_the_marked_place_walk_the_target_and_ask_
+the_walls_own_gate`, and live at `--spawn 1500,500 --script
+w2.0,x0.3,i2.5,x0.3,i2.5,x0.3` — the log named `skala_a`, `skala_a`,
+`skala`, then the faces moving `A_RUN → A_DESTROY → A_IDLE`; after the
+crumble the water lane is open at the wall's line and the rubble still
+fences the ground line, as its picture is drawn. No new `config/` value
+was touched: the faces are the art's and the timing is the rows'. The
+law is docs/engine-conventions.md §THE WALL STANDS THE FACES ITS STATES
+WRITE; whether it READS right stays the human's half.
+
 ## 2026-12-12 — the water that IS a level: the swim family runs (C1)
 
 The v0.4 order's first engine feature. ENA.03's census answer 4 stands: its whole world

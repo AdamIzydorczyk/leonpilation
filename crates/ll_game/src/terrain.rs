@@ -51,7 +51,7 @@ impl Segment {
 /// across, `top`/`bottom` the band it covers: a body whose own band overlaps
 /// that band is stopped at the face, and one above it walks across,
 /// which is how the top of a waterfall is crossed.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Wall {
     pub face: f32,
     pub top: f32,
@@ -186,6 +186,20 @@ impl Terrain {
     pub fn add_walls(&mut self, walls: &[Wall]) -> usize {
         self.walls.extend_from_slice(walls);
         self.walls.len()
+    }
+
+    /// The exact mirror of [`Terrain::add_walls`]: takes back out ONLY the
+    /// records named — a face, a band, equal to the last digit — so the
+    /// caller can put a boundary down and lift it again without touching
+    /// any other. This is how a wall the level armed from a prop's states
+    /// changes with the prop: `gadgets::reface_wall` takes the old
+    /// state's faces back and puts the new state's down, and a
+    /// near-miss — same face, different band, or the face another body
+    /// stands — keeps its post. Returns how many it took.
+    pub fn remove_walls(&mut self, walls: &[Wall]) -> usize {
+        let before = self.walls.len();
+        self.walls.retain(|standing| !walls.contains(standing));
+        before - self.walls.len()
     }
 
     /// The wall the body's LEADING edge crosses moving from `from_centre`
@@ -508,6 +522,32 @@ mod tests {
         assert_eq!(terrain.wall_ahead(140.0, 160.0, 16.0, 60.0, 100.0), None);
         assert_eq!(terrain.wall_ahead(100.0, 140.0, 16.0, 110.0, 140.0), None);
         assert_eq!(terrain.wall_ahead(100.0, 150.0, 16.0, -20.0, -2.0), None);
+    }
+
+    /// TAKING A FACE BACK TAKES BACK EXACTLY THE RECORD NAMED (the
+    /// mirror of `add_walls`, asked by `gadgets::reface_wall` when a
+    /// wall the level armed from a prop's states changes state): the
+    /// same face under a different band is a different post and keeps
+    /// it, and a second ask for the same record takes nothing more.
+    #[test]
+    fn removing_a_wall_takes_back_the_exact_record_and_no_other_post() {
+        let mut terrain = ground();
+        let tall = Wall { face: 120.0, top: 0.0, bottom: 100.0 };
+        let short = Wall { face: 120.0, top: 0.0, bottom: 50.0 };
+        let far = Wall { face: 300.0, top: 0.0, bottom: 100.0 };
+        assert_eq!(terrain.add_walls(&[tall, far]), 2);
+        // An un-stood record removes nothing; the exact one removes one.
+        assert_eq!(terrain.remove_walls(&[short]), 0, "same face, different band — a different post");
+        assert_eq!(terrain.remove_walls(&[tall]), 1);
+        assert_eq!(terrain.remove_walls(&[tall]), 0, "one face, taken once");
+        assert_eq!(terrain.wall_faces().collect::<Vec<_>>(), vec![300.0], "every other post stands");
+        // The face that shares its across with the taken one is asked
+        // only in its own band — where it stands is exactly its record.
+        let mut terrain = ground();
+        terrain.add_walls(&[tall, short]);
+        assert_eq!(terrain.remove_walls(&[tall]), 1);
+        assert_eq!(terrain.wall_ahead(80.0, 105.0, 16.0, 60.0, 100.0), None, "the tall band is gone");
+        assert_eq!(terrain.wall_ahead(80.0, 105.0, 16.0, 20.0, 40.0), Some(120.0), "the short one still stands");
     }
 
     /// THE ARENA IS A PLACE THE LEVEL DREW, NOT A NUMBER THIS ENGINE
