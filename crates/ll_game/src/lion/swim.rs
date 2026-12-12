@@ -286,9 +286,10 @@ impl Lion {
     /// asked as the ride asks them. The only ground law stays a ground
     /// law: feet on an authored floor end the gait standing, which is
     /// exactly what the family writes (`A_SWIM=AC_DUP →A_STAND`, the
-    /// record's own word for his feet finding the bottom); the bottom
-    /// of ENA.03 authors no floor at all, so there the gait never ends
-    /// except at the death line its own level places below the world.
+    /// record's own word for his feet finding the bottom); ENA.03's
+    /// only authored floor is its seabed — the one ground line
+    /// (1,560)→(7500,570), spanned end to end — so on that level the
+    /// gait ends at the bottom and begins again from it.
     pub(super) fn step_swimming(&mut self, input: &StepInput, terrain: &Terrain, world_width: f32) -> bool {
         // Start the gait when the medium is installed and the body is
         // not standing on a floor: the press that leaves a floor is

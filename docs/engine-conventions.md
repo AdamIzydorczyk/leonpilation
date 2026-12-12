@@ -2714,8 +2714,11 @@ grammar the ride's vertical boost cites its absence with. The levels' own `bloka
 stop the swimmer at their faces — the one wall law, asked of the same body band — and the
 `sufity=` lines roof the water exactly as they roof the ride, the first line met going up.
 Feet on an authored bottom END the gait and hand him to the ground law: that is the
-family's own word, `A_SWIM=AC_DUP →A_STAND`; ENA.03 authors no ground at all, so there
-the gait never ends except at the death line the level places below its world.
+family's own word, `A_SWIM=AC_DUP →A_STAND`. ENA.03 authors exactly one floor — its
+seabed, the single ground line (1,560)→(7500,570) spanning the world end to end — so on
+that level the gait ends at the bottom, he stands, and the press off it is the way in
+again; the level's death line (1 074) stands under the seabed, unreachable except past
+where the seabed is.
 
 TWO CITED OVERRIDES, both the playability invariant and both named in `lion/swim.rs`:
 `A_TURN` (`K_BKWD`, eight 100 ms rows — 0.8 s of turning before the other way may be
