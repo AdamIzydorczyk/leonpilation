@@ -10,6 +10,30 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the ride's answers join its part
+
+The third step of the ride split, same day, same proof: the accessors —
+`call_balloon`, `open_ride_in_air`, `ride_driven`, `ride_drive`, the
+arena and free-flight tells, `balloon_signal`, the taken-up words,
+`ride_playback` — move from `lion.rs` into `lion/ride.rs`, four
+contiguous bands, every one verbatim, visibility exactly as it stood
+(methods resolve through `Lion`, so no caller or path moved). What
+stayed in `lion.rs` is what the plan's law section does not name as
+the ride: `pay_a_blow` and `health_at_stake` belong to the one-health
+law, `running_sheet` and `set_ground_picture` to the draw's. `lion.rs`
+fell 4551 → 4111 lines; the tree's largest-file value is now held
+elsewhere, and the ratchet was re-recorded in the same commit with
+the reason stated. Proof as before, on the iGPU the user named: full
+suite 725 passed with zero skip paths, the three goldens byte-
+identical, ZARIA.01/ZARIA.02 accept complete, RAN.01's seven log
+routes identical (the two whole-world rest shots remain the device
+ceiling, said at their entry). The ride is now one named part end to
+end — model, phases, machinery, answers; docs/architecture.md §Inside
+ll_game carries the whole sentence, and the roadmap owed-work line
+now names only what is genuinely left: the deflation of a spent life,
+then the walk, the climb, the throw. (commit `refactor[game][lion]`,
+ride accessors)
+
 ## 2026-12-12 — the ride machinery moves to its part, proved on the iGPU
 
 The same day's third instruction — "do that extraction first i agree" —

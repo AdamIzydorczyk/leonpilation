@@ -195,9 +195,11 @@ The seams that matter, as the code states them:
   balloon ride's own part — the chain the records author
   (`BalloonRide`, `load_balloon_ride`), the runtime phases (`Ride`),
   the arena its own bird writes (`Arena`), the ride's measured
-  numbers, and the machinery that runs the phases at the clock
+  numbers, the machinery that runs the phases at the clock
   (`step_ride` and its walk/board/fly/wait/land/mooring parts, in
-  the one order the chain states) — is named in `lion/ride.rs`, the
+  the one order the chain states), and the ride's answers to the
+  rest of the game (`call_balloon`, `ride_drive`, the signals taken
+  up) — are named in `lion/ride.rs`, the
   same file-and-directory convention as `menu/` and `world/`;
   `lion.rs` re-exports the model names, so the `lion::` path, every
   caller and every citation are unchanged by the splits (every field
