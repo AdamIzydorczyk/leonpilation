@@ -10,6 +10,27 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-12 — the ENA ride takes the balloon's machinery, and the gap is named
+
+Asked what the stage-2 chase could run on, the user pointed at their
+own prior level: "for chasing in stage 2 can be used same autoscroll
+mechanic like on baloon flyy in ran". Measured before answering: the
+balloon's flight is no scroll of the level — a phase machine drives
+the body at the clock and the camera follows — and its phase
+machine, camera, forward-key law and ride hit rule ("no hit pose
+interrupts the ride") are generic and transfer. What does NOT
+transfer is the model: `step_ride` runs no ride without its chain,
+and every ride number is read from the chain's authored physics —
+only RAN's records write one (`lew=`). ENA authors no chain and its
+lion names no ride states, so the work order now carries that as
+the feature's real decision: anchor the chain on what ENA DOES
+author (the mount's meet-gated `A_RUN` is its own running art) and
+take the drive's speed from the code's own Tunables, citing the
+absence the way the vertical boost already cites its override.
+Vertical on that ride answers the swim gait; it ends at the lion's
+stated finish rows, not a mooring. (commit `docs[repo]`, the ride's
+machinery)
+
 ## 2026-12-12 — the ENA plan, confronted with the accepted levels
 
 The user's ask: "confront informations after analysis with mehanics in
