@@ -192,6 +192,14 @@ The seams that matter, as the code states them:
   lion's steps at `lion.rs`'s side, the throw at `thrown.rs`, the
   machines at `gadgets.rs`, the pushes at `combat.rs`, the supplies
   and water at `mechanics.rs` (the 2026-12-01 engine-root split). The
+  balloon ride's own model and phases — the chain the records author
+  (`BalloonRide`, `load_balloon_ride`), the runtime phases (`Ride`),
+  the arena its own bird writes (`Arena`), and the ride's measured
+  numbers — are a named part in `lion/ride.rs`, the same file-and-
+  directory convention as `menu/` and `world/`; `lion.rs` re-exports
+  those names, so the `lion::` path, every caller and every citation
+  are unchanged by the split (the ride model holds no state of its own
+  — `Lion` is the one owner, which is what makes the part clean). The
    fight's tick answers per family in named parts too — `step_fight`
    is a nine-line answer, one `answer_the_*` part per family (his
    blow, the animals' rows, their blows, balloons, question boxes,
