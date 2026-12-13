@@ -237,12 +237,31 @@ px sideways overlap once closed the top boulder station: the whole-penetration s
 the cook: `SOLID` on `[A_STAND]` of the three stones and nowhere else; `SEMI_SOLID` on `[A_RUN]`/`[A_ATAK]`/`[A_DOSTAL]` of the spider, rhinoceros and lizard, NOT their `[A_DEAD]`; no such word on the
 fish, so the fish never is a body. A body he does meet keeps its ground: walking into the rhino he is pushed back out every tick and cannot pass through it.
 
-WHAT IS A BODY IS THE ENGINE'S, NOT THE WORD'S (**ENGINE LAW**, 2026-12-02, the user: "on ZARIA 1 map SEP and SEP2 models are permeable"). The census above is the whole of what the level wrote, and it
-has a hole in it: the two vultures carry no SOLID-family word in ANY state, so read literally they are not bodies at all and the lion walks through a bird that is pecking at him. Playability outranks the
-gap: an animal with attack rows — one that stands, walks or flies on the level's own ground — is a body in every state but its dying one, word or no word (`Creature::is_body`), and the default is the
-giving-way kind, `SEMI_SOLID`, because that is what the level itself wrote for every other land animal: the bird is met, not a wall stood in mid-air. What stays NOT a body is the animal whose body IS its
-bite (`Creature::bites_on_contact` — a record with no attack rows at all, the lake's two fish): what reaches him there is the water he is standing in, and it hurts him where it stands already. The word
-still says WHICH body — hard or giving-way — and every word the level wrote wins where it exists; the default only fills the hole.
+WHAT IS A BODY IS THE ENGINE'S, NOT THE WORD'S (**RETIRED 2026-12-13**, opened 2026-12-02 at the user: "on ZARIA 1 map SEP and SEP2 models are permeable"). The census above is the whole of what the
+level wrote, and it has a hole in it: the two vultures carry no SOLID-family word in ANY state, so read literally they are not bodies at all and the lion walks through a bird that is pecking at him.
+Playability then outranked the gap: an animal with attack rows — one that stands, walks or flies on the level's own ground — was a body in every state but its dying one, word or no word
+(`Creature::is_body`, retired with the law below), and the default was the giving-way kind, `SEMI_SOLID`, because that is what the level itself wrote for every other land animal: the bird was met, not
+a wall stood in mid-air. What stayed NOT a body was the animal whose body IS its bite (`Creature::bites_on_contact` — a record with no attack rows at all, the lake's two fish): what reaches him there is
+the water he is standing in, and it hurts him where it stands already. The word still said WHICH body — hard or giving-way — and every word the level wrote won where it exists; the default only filled
+the hole. WHAT THAT HOLE WAS, KEPT: it was exactly one family in this repository's twelve bundles — ZARIA.01's `SEP` and `SEP2` — and the reading of "permeable" it stood against was that a pecking bird
+stops a body; the owner's words of 2026-12-13 take that reading back and keep his own, and the measurement of both is in the law that replaces this one.
+
+NOTHING STANDS A BODY BUT THE WORD ITS OWN STATE WRITES (**ENGINE LAW**, 2026-12-13, at the owner's ENA.03 correction window: told that a plant would hold him and asked what "solid" means for an
+animal's body, the answer was **"Hurts, doesn't hold"**, with the standing list — "for now nothing is solid except that elements that i mentioned, i will tell what should be solid step by step"). The
+word at the state the meeting happens in is the whole answer: `SOLID` holds and displaces the other body by the whole penetration, `SEMI_SOLID` gives way a fifth (and nothing for a touch of 5 px or
+less), and **no word stands no body at all** — `combat::push_lion_off_bodies` asks the live state through `solid_word` and, where it writes nothing, asks no push in either direction. His "hurts" is
+the other half and is NOT folded in: an animal's price is still asked in the picture it stands in (the law further down this section) word or no word, so ENA.03's 44 `RBLOK` blocks, its `KOLC` fields
+and the bird above all still price a body that walks through them, and none of them moves him a pixel. Why the default is retired and not narrowed: he names his solid elements one at a time, which is
+the opposite of a class-wide default, and the one family the default existed for is a family he had already named permeable two days earlier — a standing default was the engine standing between his
+words and the game. WHAT THE DEFAULT MEASURED, KEPT NOT DROPPED: without it the lion walks THROUGH the vulture that is pecking at him — at ZARIA.01's own placement, 120 steps of the walk key carry him
+clean past the body's box (`combat::tests::a_lion_walks_through_the_bird_the_owner_called_permeable`), and one meeting in that bird's picture still prices him; under the default the same meeting stopped
+him at the near side and shoved him west. THE CENSUS, read of the records themselves so a reader can see what this law reaches: of the animals in the twelve bundles this repository carries, the families
+whose states write a SOLID-family word — ZARIA.01/02's `PAJAK`/`NOSOROG`/`LICHA`/`CROCODIL`/`PARROT`/`SNAKE` and the animals of KADMAR.07, KARA.07, SADES.06 and TUNGA.11 — answer their meetings exactly
+as before, and the families that write none — ENA.03's `PERLOPL`/`KOLC`/`REKIN`/`RYBKA`/44 `RBLOK`, ZARIA.01's `SEP`/`SEP2` — stand him nothing. Pinned by
+`creatures::tests::what_a_meeting_is_is_what_the_state_it_is_met_in_writes` (ZARIA.01 read whole: the two bird families write no word in any state, the animals that answer wrote `SEMI_SOLID` themselves,
+the fish write none) and by `combat::tests::nothing_stands_a_body_but_the_word_its_own_state_writes` (ENA.03's block and its urchin field answer one and the same nothing, down to the speed pressing into
+the meeting). WHAT THE ACCEPTED ROUTES SAY AFTER IT: the threading lanes of `ena-03-gaps`/`-wall`/`-ride`/`-corridor` no longer bounce off the block chains, their bolt lines move by a few px, and the
+mount's mark is answered from its band's TOP edge at (5 012,456) instead of its middle at (5 012,502) — the numbers and the re-measurements are in `scripts/recipes/ena-03.sh`.
 
 THE BLINK KEEPS THE BODIES OFF HIM TOO: while `Lion::in_hit_window()` runs — the countdown of which the blink is only the visible half — no animal is moved and no velocity is taken. The guard reads
 the window `hit_from` armed, the reaction's rows with the grace floor under them, not the flicker: up the rock with the pickaxe he is not blinking and still is not shoved.

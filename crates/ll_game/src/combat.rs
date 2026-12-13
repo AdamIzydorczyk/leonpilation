@@ -1898,11 +1898,29 @@ pub(crate) fn answer_blow(creature: &mut Creature, lion: &mut Lion, damage: f32,
     landed
 }
 
-/// The animals' bodies against the lion's. WHICH state is WHICH kind of
-/// body is authored, state by state (`solid_word`); THAT an animal on the
-/// level's ground is a body at all is this engine's law, word or no word
-/// (the `bites_on_contact` default below). What a meeting does is the
-/// reference build's own shape push (`body_push`). Out through the
+/// The animals' bodies against the lion's — and THE RECORD'S WORD IS THE
+/// WHOLE ANSWER (**ENGINE LAW**, 2026-12-13, at the same window that stood
+/// the coral plant solid: asked what his list of that day — "for now
+/// nothing is solid except that elements that i mentioned, i will tell what
+/// should be solid step by step" — means for an animal's body, the answer
+/// was "hurts, doesn't hold", the same words he had already given the green
+/// fish and, on 2026-12-02, the birds: "SEP and SEP2 models are
+/// permeable"). WHICH state is WHICH kind of body is authored, state by
+/// state (`solid_word`): `SOLID` holds and neither side gives way,
+/// `SEMI_SOLID` gives way, and a state that writes no word holds nothing —
+/// it prices him where its picture stands and moves him not one pixel.
+/// THE ENGINE'S OWN DEFAULT IS RETIRED, ITS MEASUREMENT KEPT: `Creature::
+/// is_body` used to make any animal with rows to bite with a giving-way
+/// body whatever its record wrote, so that a lion could not walk through a
+/// vulture that was pecking at him (`a_lion_walks_up_to_a_vulture_and_not_
+/// through_it`, the reading of 2026-12-02). That is taken back — the walk
+/// through the unworded bird is what the owner asked for by name that same
+/// day — and with it ENA.03's unworded `PERLOPL` school stops holding the
+/// lane at its opening: measured the same day, held east against the coral
+/// the owner stood, the school's fifth-of-the-penetration shoves carried
+/// him back from x=220 to x=32 and the only way over the plant was a blow's
+/// throw. What a meeting that IS worded does is the reference build's own
+/// shape push (`body_push`). Out through the
 /// side he is on, and only once the meeting is really a sideways one:
 /// the boxes must overlap on BOTH axes, and the axis to separate along
 /// is the shallower overlap. A meeting whose shallower side is the
@@ -1957,23 +1975,26 @@ pub(crate) fn push_lion_off_bodies(
         // WHICH kind of body the state says it is, as the record's
         // SOLID-family word answers it: `Some(true)` for SOLID (neither
         // side gives way), `Some(false)` for SEMI_SOLID (it gives way),
-        // `None` for a state that writes no word. No word is no longer
-        // no body — an animal that stands on the level's ground is one
-        // whatever its record wrote, of the giving-way kind
-        // (`Creature::is_body`, where the why is written). And NOTHING
-        // IS HARDER THAN ITS OWN WORD: the one family that was held by
-        // name — ENA.03's `RBLOK` chains, named on the owner's word of
-        // 2026-12-12 — was taken back at the same window the next day,
-        // "for now nothing is solid except that elements that i
-        // mentioned, i will tell what should be solid step by step". The
-        // named list is the law at docs/gameplay-mechanics.md §Walls and
-        // SOLID: in that level the wall and its foot stand, and no
-        // animal's body does.
+        // and NOTHING for a state that writes no word — no word is no body
+        // at all. THE ENGINE'S OWN DEFAULT IS RETIRED here, not somewhere
+        // else: `Creature::is_body` used to answer for any animal with rows
+        // to bite with, whatever its record wrote; the owner's words took
+        // that back (see the law at `push_lion_off_bodies` above, and
+        // `docs/gameplay-mechanics.md` §Walls and SOLID). The named
+        // classes stand where they are named — the wall and its foot at
+        // `gadgets::wall_faces`, the volcanoes at `level_build::
+        // is_a_volcano` — and an animal stands exactly what its own states
+        // write. What the unworded families of this repository are, read
+        // off the bundles 2026-12-13: ENA.03's `PERLOPL`, `KOLC`, `REKIN`,
+        // `RYBKA` and its 44 `RBLOK`, ZARIA.01's `SEP` and `SEP2`; what is
+        // worded and keeps holding is the spider, rhinoceros, lizard,
+        // vulture, crocodile, parrot and snake of ZARIA.01/02, KADMAR.07's
+        // snake and cobra, KARA.07's and SADES.06's and TUNGA.11's animals.
         let authored = objects
             .get(creature.src_index)
             .and_then(|object| object.anims.get(creature.active_anim()))
             .and_then(|anim| solid_word(anim.solid.as_deref()));
-        let Some(is_solid) = authored.or_else(|| creature.is_body().then_some(false)) else {
+        let Some(is_solid) = authored else {
             continue;
         };
         let body = creature.body_box();

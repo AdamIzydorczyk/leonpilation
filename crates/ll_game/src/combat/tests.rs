@@ -532,25 +532,33 @@ fn a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him() {
     );
     assert_eq!(blind.centre, across, "the blink keeps the bodies off him, not just the bites");
 }
-/// NOTHING STANDS A BODY BUT THE WORD ITS OWN STATE WRITES. ENA.03
-/// places 44 `RBLOK` in four diagonal chains across its corridor — x=1
-/// 600…1 980, 2 600…2 980, 3 600…3 980, 4 500…4 880, five steps and a
-/// foot stone each — and the record makes every one of them a swimmer:
-/// `[A_RUN] physics cap=(25,0) accel=(0,0)`, an `A_ATAK` state with
-/// `AC_ENEMY` lines, no `SOLID`-family word in any state, and — read
-/// over the bundle the same day and this one — no `damage=` on any of the
-/// 44. For one day this family was named a body that HOLDS, at the
+/// NOTHING STANDS A BODY BUT THE WORD ITS OWN STATE WRITES (**ENGINE
+/// LAW**, 2026-12-13). ENA.03 places 44 `RBLOK` in four diagonal chains
+/// across its corridor — x=1 600…1 980, 2 600…2 980, 3 600…3 980, 4 500…4
+/// 880, five steps and a foot stone each — and the record makes every one
+/// of them a swimmer: `[A_RUN] physics cap=(25,0) accel=(0,0)`, an `A_ATAK`
+/// state with `AC_ENEMY` lines, no `SOLID`-family word in any state, and —
+/// read over the bundle the same day and this one — no `damage=` on any of
+/// the 44. For one day this family was named a body that HOLDS, at the
 /// owner's "Solid AND they hurt" (2026-12-12), cited at the record it
 /// overrode. He took the holding back at the same window the next day:
 /// "for now nothing is solid except that elements that i mentioned, i will
-/// tell what should be solid step by step". The list, and the measurement
-/// of what it costs, are docs/gameplay-mechanics.md §Walls and SOLID;
-/// what is pinned here is that the block now answers its meeting exactly
-/// like the urchin field beside it — same level, same state shape, no
-/// word, a fifth of the same overlap — so the retaking cannot be read as
-/// a slip. His "and they hurt" is the other half and is NOT dropped: it
-/// is the family's price, a question the records leave unanswered and the
-/// owner has priced, and it is met where a blow is asked, never here.
+/// tell what should be solid step by step" — and asked what that means for
+/// an animal's body, the answer was "hurts, doesn't hold". So the word is
+/// the whole answer, and the engine's own default (any animal with rows to
+/// bite with is a giving-way body whatever its record wrote) is retired at
+/// `combat::push_lion_off_bodies`. What is pinned here is the meeting the
+/// unworded family answers: the block and the urchin field beside it — same
+/// level, same state shape, no word — move him NOTHING, exactly as the
+/// green fish the owner named already did
+/// (`the_green_fish_the_owner_named_hurts_and_holds_nothing`), while the
+/// animals whose states write `SEMI_SOLID` still give way a fifth of the
+/// penetration (`a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_
+/// him` asks that half, and `holding_like_a_wall_does_not_make_the_block_a_
+/// wall` keeps the difference). His "and they hurt" is the other half and
+/// is NOT dropped: it is the family's price, a question the records leave
+/// unanswered and the owner has priced, and it is met where a blow is
+/// asked, never here.
 #[test]
 fn nothing_stands_a_body_but_the_word_its_own_state_writes() {
     let manifest = ena();
@@ -571,13 +579,12 @@ fn nothing_stands_a_body_but_the_word_its_own_state_writes() {
             "neither the {} nor its neighbour writes a `SOLID` word in the state it is met in",
             placed.kind
         );
-        assert!(creature.is_body(), "and both are still bodies, of their own pictures");
     }
 
     // The same meeting, twice: 14 px of side overlap against the face he
     // is pressing into, his feet on the creature's floor line, the boxes
-    // over both axes and x the shallow side — the one meeting that pushes
-    // at all.
+    // over both axes and x the shallow side — the one meeting that would
+    // push at all, if the record had said a body.
     let his_box = |lion: &Lion| Some((lion.centre - 10.0, lion.foot_line - 30.0, lion.centre + 10.0, lion.foot_line));
     let ask = |creature: &mut Creature| {
         let body = creature.body_box();
@@ -588,16 +595,19 @@ fn nothing_stands_a_body_but_the_word_its_own_state_writes() {
     };
     let (block_push, block_speed) = ask(&mut block);
     let (urchin_push, urchin_speed) = ask(&mut urchin);
-    let a_fifth = 14.0 / 5.0;
-    assert!(
-        (block_push + a_fifth).abs() < 0.01,
-        "the block gives way like every other animal of this level whose record writes no word: a fifth of 14 px, {block_push}"
+    assert_eq!(
+        block_push, 0.0,
+        "the block gives way through him and moves him nothing: its record writes no word, \
+         and no word is no body — {block_push}"
     );
-    assert!(
-        (urchin_push + a_fifth).abs() < 0.01,
-        "and the urchin field beside it answers that same fifth, {urchin_push}: the two meetings are one answer"
+    assert_eq!(
+        urchin_push, 0.0,
+        "and the urchin field beside it answers the same nothing, {urchin_push}: the two \
+         meetings are one answer, and the fifth of the penetration belongs to a state that \
+         wrote `SEMI_SOLID`"
     );
-    assert_eq!(block_speed, urchin_speed, "…the same answer down to the speed pressing into it, which neither takes");
+    assert_eq!(block_speed, 90.0, "…and the speed pressing into the meeting is his, untouched: {block_speed}");
+    assert_eq!(urchin_speed, block_speed, "…the same answer down to the speed pressing into it");
 }
 /// THE FAMILY THE RECORDS LEAVE UNPRICED COSTS WHAT THE LEVEL PRICES.
 /// `damage=` is what a blow costs, and ENA.03 writes one for every hazard
@@ -826,19 +836,19 @@ fn the_green_fish_the_owner_named_hurts_and_holds_nothing() {
     // DOESN'T HOLD, at the record's own degree: its states are `A_RUN`
     // and `A_ESCAPE` with no `ATC_ON`…`ATC_OFF` rows and no bite
     // gesture anywhere — the shape `creatures::bites_on_contact` names,
-    // the animal whose body IS its blow — so it is no body at all and
-    // the meeting asks no push in either direction. CITED, NOT DROPPED:
-    // the block and the urchin field of `nothing_stands_a_body_but_the_
-    // word_its_own_state_writes` give way a FIFTH of the penetration
-    // because their records have rows to bite with; this one gives way
-    // wholly, which is the owner's "doesn't hold" at its plainest.
+    // the animal whose body IS its blow — and its states write no
+    // `SOLID`-family word, so the meeting asks no push in either
+    // direction. Since the law of 2026-12-13 the unworded `RBLOK` block
+    // and `KOLC` field of `nothing_stands_a_body_but_the_word_its_own_
+    // state_writes` answer this same nothing; what still gives way a
+    // FIFTH of the penetration is an animal whose state wrote
+    // `SEMI_SOLID`, which is the owner's "doesn't hold" one degree up.
     assert_eq!(
         solid_word(placed.anims[creature.active_anim()].solid.as_deref()),
         None,
         "the green fish writes no `SOLID`-family word in the state it is met in"
     );
     assert!(creature.bites_on_contact(), "…and no bite gesture to spend its price in: its body IS the blow");
-    assert!(!creature.is_body(), "…which is why it stands nobody, in any degree");
     let his_box = |lion: &Lion| Some((lion.centre - 10.0, lion.foot_line - 30.0, lion.centre + 10.0, lion.foot_line));
     let body = creature.body_box();
     let mut pressing = Lion::new(body.0 + 4.0, body.3, scale);
@@ -929,16 +939,23 @@ fn a_blow_his_grace_takes_is_spent_and_does_not_come_back() {
     assert!(answer_blow(&mut creature, &mut lion, 10.0, 8), "and this one lands");
     assert_eq!(lion.energy(), energy - 10.0, "for the first time from this bird");
 }
-/// The other half of the same meeting, asked of the level's bird:
-/// its record writes no SOLID word in any state (`SEP.MOV`), and
-/// that gap is what the player saw as the model being permeable —
-/// walking into a vulture and through it ("SEP and SEP2 models are
-/// permeable", the user, 2026-12-02). An animal with rows to bite
-/// with is a body whatever its record wrote (`Creature::is_body`),
-/// and this is the meeting that says so: the same walk that carried
-/// the lion through the bird now stops at it.
+/// THE BIRD THE OWNER CALLED PERMEABLE IS PERMEABLE (**ENGINE LAW** of
+/// 2026-12-13, which is his own word of 2026-12-02 read back to him:
+/// "SEP and SEP2 models are permeable" — and, asked what his list of that
+/// later day means for an animal's body, "hurts, doesn't hold"). ZARIA.01's
+/// `SEP` writes no SOLID-family word in any state, so the meeting asks
+/// nothing: its body moves him not one pixel and 120 steps of walking walk
+/// THROUGH the bird. What the bird keeps is its blow, asked in the picture
+/// it stands in (`every_blow_is_asked_in_the_picture_it_stands_in`) — this
+/// test asks the holding half and nothing else. CITED, NOT DROPPED: this
+/// test was `a_lion_walks_up_to_a_vulture_and_not_through_it`, the reading
+/// of 2026-12-02 that made any animal with rows to bite with a giving-way
+/// body whatever its record wrote, so that a lion could not walk through a
+/// bird that was pecking at him. That default is retired at
+/// `combat::push_lion_off_bodies`; what it measured — the walk stopping at
+/// the bird — is kept here as the thing taken back.
 #[test]
-fn a_lion_walks_up_to_a_vulture_and_not_through_it() {
+fn a_lion_walks_through_the_bird_the_owner_called_permeable() {
     let manifest = zaria();
     let world_height = manifest.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
@@ -986,19 +1003,17 @@ fn a_lion_walks_up_to_a_vulture_and_not_through_it() {
         &his_box,
     );
     let moved = lion.centre - across;
-    assert!(
-        moved.abs() > 0.0 && moved.signum() == (across - creature.centre).signum(),
-        "the bird holds the lion out of its body, away from the animal he is \
-         pressed against: {across} → {}",
+    assert_eq!(
+        moved, 0.0,
+        "the bird's body answers the meeting with nothing at all: {} is exactly where he was put \
+         — its record writes no word, and no word is no body",
         lion.centre,
     );
 
-    // And a walk into it is a walk stopped, not a walk through: the
-    // push answers every step of it, so his x never crosses the
-    // body's near edge by more than the penetration one step of
-    // walking can buy. Asked on a flat floor at the bird's foot
-    // line, because what is under test is the meeting, not the
-    // level's terrace.
+    // And a walk into it is a walk THROUGH it: the same 120 steps that
+    // stopped at the bird under the retired default now carry him clean
+    // past it. Asked on a flat floor at the bird's foot line, because
+    // what is under test is the meeting, not the level's terrace.
     let floor = creature.foot_line as i32;
     let flat = Terrain::from_polylines(
         &[vec![PointI32 { left: 0, top: floor }, PointI32 { left: 2240, top: floor }]],
@@ -1022,9 +1037,11 @@ fn a_lion_walks_up_to_a_vulture_and_not_through_it() {
         );
     }
     assert!(
-        walking.centre > edge - 12.0,
-        "120 steps of walking at a bird never carried him through it: he stopped at {}",
-        walking.centre
+        walking.centre < body.0,
+        "120 steps of walking at a bird walk through it and out past its far side: he came to \
+         {}, west of the body's whole box at ({:.0}) — no face stands there, because no word does",
+        walking.centre,
+        body.0,
     );
 }
 /// The bundle, held for a physics question with no picture in it:

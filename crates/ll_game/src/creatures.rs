@@ -2317,19 +2317,18 @@ impl Creature {
         self.facing = Facing::Left;
     }
 
-    /// Whether this animal's body is one he is held off by — which the
-    /// level's SOLID word used to be the whole answer, and is not: its
-    /// two vultures write no word anywhere. ENGINE LAW, playability and
-    /// consistency first: an animal with rows to bite with is a body in
-    /// every state but its dying one, word or no word, of the
-    /// giving-way kind every other land animal here was authored as;
-    /// the animal whose body IS its bite (`bites_on_contact` — the fish)
-    /// stays no body. The records that were overridden, and why, are in
-    /// `docs/gameplay-mechanics.md` §Walls and SOLID (the user,
-    /// 2026-12-02: "SEP and SEP2 models are permeable").
-    pub fn is_body(&self) -> bool {
-        self.phase != Phase::Dying && !self.bites_on_contact()
-    }
+    // WHAT ANIMAL'S BODY THE LION IS HELD OFF BY IS THE RECORD'S, WHOLE:
+    // there is no `is_body` here any more. The question is answered at the
+    // meeting from the live state's own `SOLID`-family word
+    // (`combat::push_lion_off_bodies` reads it through `solid_word`):
+    // `SOLID` holds, `SEMI_SOLID` gives way, and no word is no body at all
+    // — the owner's "hurts, doesn't hold" of 2026-12-13, which is what he
+    // had already asked of these families on 2026-12-02 ("SEP and SEP2
+    // models are permeable"). The engine's own default that used to answer
+    // here — any animal with rows to bite with is a giving-way body — is
+    // retired with its measurement kept at `docs/gameplay-mechanics.md`
+    // §Walls and SOLID and at `combat::tests::a_lion_walks_through_the_
+    // bird_the_owner_called_permeable`.
 
     /// Whether THIS attack (this contact, for a touch-biter) has
     /// already spent its one blow on the lion. The mirror of

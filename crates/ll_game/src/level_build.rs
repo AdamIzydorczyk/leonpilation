@@ -693,10 +693,13 @@ pub(crate) fn is_crown(object: &PlacedObject) -> bool {
 /// a `SOLID` word in any state, and none carries a `collision=` line — on
 /// the literal reading of the records nothing here is a body at all (all
 /// 133 of RAN.01's, and the 14 volcanoes among them, measured 2026-12-07).
-/// The order that overrides it is the engine's standing one — playability
-/// over the literal record (AGENTS.md invariants) — and the same order the
-/// animal body law already states (`Creature::is_body`: a thing that stands
-/// on the level's ground is a body whatever its record wrote). The picture
+/// The volcano class is named anyway, by its own kind words
+/// (`is_a_volcano`), because the owner asked for that class by name on
+/// 2026-12-07 ("volcanos should be solid") and asks it again through the
+/// elements he names. It is NOT the old animal default: that one — any
+/// animal with rows to bite with is a body whatever its record wrote — was
+/// retired on 2026-12-13 (see `combat::push_lion_off_bodies`), and this
+/// class stands on a name the owner gave, not on a missing word. The picture
 /// decides the size: the volcano's box is the frame its own animator is
 /// drawing, which is what the player steers by, and it grows and shrinks
 /// with the eruption the record cycles — and since the same day's second

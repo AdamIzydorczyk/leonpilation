@@ -10,6 +10,60 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — "Hurts, doesn't hold": the word at the state is the whole answer
+
+His third correction of the ENA.03 window was the coral at the level's
+opening, and the answer to the question it forced is the one this entry
+records. Asked whether the plant should hold him with its whole box or
+only part of it, and what the school of `PERLOPL` that swims through the
+same place should do, he chose **"coral whole box + school holds
+nothing"** — the same words he had given the green fish two hours
+earlier, **"Hurts, doesn't hold"**. The plant is a law of its own (the
+next entry); what landed here is the half about animals, because with the
+school still holding, the level's opening cannot be played at all.
+
+WHAT THE RECORDS SAY. ENA.03's `PERLOPL`, `KOLC`, `REKIN`, `RYBKA` and
+its 44 `RBLOK` write no `SOLID`-family word in any state, and ZARIA.01's
+two vultures do the same; the animals that answer a meeting today —
+ZARIA.01/02's `PAJAK`/`NOSOROG`/`LICHA`/`CROCODIL`/`PARROT`/`SNAKE`, and
+the animals of KADMAR.07, KARA.07, SADES.06 and TUNGA.11 — wrote the word
+themselves. Measured over the twelve bundles this repository carries, that
+is the whole census, and the only families a standing default were serving
+were the two vultures.
+
+THE LAW AS SHIPPED. `combat::push_lion_off_bodies` asks the live state's
+own word through `solid_word` and stops there: `SOLID` holds,
+`SEMI_SOLID` gives way a fifth, and **no word stands no body at all**.
+`Creature::is_body` — the 2026-12-02 default that made any animal with
+rows to bite with a giving-way body whatever its record wrote — is
+retired, and the level's unworded families move him nothing while still
+pricing him in the picture they stand in. Why the default goes rather than
+narrows: he names what is solid one element at a time, and the default was
+the engine standing between those words and the game — including against
+the one family it existed for, which he had already called "permeable" on
+2026-12-02.
+
+CITED, NOT DROPPED. What the default measured stands in the record: under
+it the lion walked up to a pecking vulture and not through it; without it
+120 steps of the walk key carry him clean past the bird's box and its
+blow still prices him. His "and they hurt" of 2026-12-12 is likewise kept
+where it belongs — the price, asked in the picture, never the face.
+
+AT THE BUNDLE. `zaria-02-climb` changes one line, and it says the law
+plainly: the `SEP` no longer shoves him aside, so its bite lands on him
+16 px further west. The four ENA.03 threading anchors move a few px
+through the block chains, and the mark pair collapses: the walked lane now
+comes in level at the mark band's TOP edge, so the mount answers at
+(5 012,456) with or without a key (`d1.0`, `u0.3`…`u2.0` measured
+identical), and `ena-03-corridor`'s `d0.25,w1.0` legs at the mark are
+dropped — with them kept the pair passes under the corridor's
+(6 515,160) box, without them the box opens, its window runs whole, and
+the far face reads (7 468,201) as it always did. Pinned by
+`combat::tests::nothing_stands_a_body_but_the_word_its_own_state_writes`,
+`combat::tests::a_lion_walks_through_the_bird_the_owner_called_permeable`
+and the census `creatures::tests::what_a_meeting_is_is_what_the_state_it_is_met_in_writes`;
+the law is at gameplay-mechanics.md §Walls and SOLID.
+
 ## 2026-12-13 — "They moving and hurt, but only by touch anchor part": the chain-hung anchors
 
 The next element of his list was the one his own sentence about the

@@ -40,8 +40,12 @@
 #    ride ONLY for a body reaching it at the horse's own height carrying
 #    them (`lion::ride`'s ask, `lion::tests::the_mount_answers_the_reins_
 #    at_the_mark_and_an_empty_hands_arrival_is_refused`); `ena-03-ride`
-#    carries them and the ride runs, and `ena-03-gaps` stands at the same
-#    mark 5 px out of its band and answers nothing.
+#    carries them and the ride runs. Since the body-word law of
+#    2026-12-13 the walked low lane comes in level at that band's TOP
+#    edge, so every route of this recipe that carries the reins is
+#    answered there at (5 012,456) — the mark's refusal half (a body out
+#    of the band, or arriving with empty hands) is carried by the test it
+#    names, not by a route.
 #  * the harpoon and the hazard cast: the tool-key pose sends a bolt from
 #    the leading edge of the picture that pose draws (`lion::fire::
 #    FireFamily::leads`, `lion::tests::the_bolt_leaves_the_picture_the_
@@ -227,15 +231,27 @@ log_routes=(
     'ena-03-gaps|--mute --assets $COOKED_BUNDLE --steps 24000 --script w1.5,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w2.0,w25.0,w25.0'
     # THE THREADING OF THE TIGHT GAPS, PAID AT THE PICTURE. The same
     # prefix `ena-03-ride` carries; what tells them apart is the tail:
-    # this route reaches the mark level on the walk alone and spends the
-    # ride's own tail, while `ena-03-ride` answers the mount with a key.
-    # (Re-authored whole 2026-12-13 with the picture law — the law and
-    # its measurements stand at docs/gameplay-mechanics.md §Walls and
-    # SOLID: under the earlier held-block law the
+    # this route takes the ride the walked lane gives it, while
+    # `ena-03-ride` adds one key at the mark. (Re-authored whole 2026-12-13
+    # with the picture law — the law and its measurements stand at
+    # docs/gameplay-mechanics.md §Walls and SOLID: under the earlier
+    # held-block law the
     # same letters bounced off the puffer chains into a high lane and
     # this anchor's point was a foot 5 px above the mark's band. Those
     # measurements belong to a law this repository no longer stands, and
     # the numbers below are the recorded log, re-read.)
+    # RE-READ THE SAME DAY AGAIN, AT THE BODY-WORD LAW (docs/
+    # gameplay-mechanics.md §Walls and SOLID: nothing stands a body but
+    # the `SOLID`-family word its own state writes). The `RBLOK` chains no
+    # longer shove a body off their pictures, so the walked lane runs
+    # straight and comes in level at the mark band's TOP edge — the log
+    # says (5 012,456), where the record before the law said (5 012,502),
+    # its middle. What that costs this pair: no short leg after the meet
+    # leaves the 68 px band any more (`u0.3`, `u0.6`, `u1.0`, `u2.0` and
+    # `d1.0` all measured to answer at the same (5 012,456)), so the
+    # mark's REFUSAL half is no longer a route's to carry — it stands at
+    # `lion::tests::the_mount_answers_the_reins_at_the_mark_and_an_empty_
+    # hands_arrival_is_refused`, which asks the empty-hands arrival.
     # The `W` legs hold the forward key and press the tool at each step's
     # start — the harpoon walked, not stood at. The run walks the low
     # lane east — bolts from y=472 — and the west is met at its authored
@@ -255,8 +271,8 @@ log_routes=(
     # 30 — no life spent. That is the law visible in the log: walking
     # through a puffer chain pays what standing in one never did under
     # the held-block reading, and nothing else on the lane takes.
-    # At the mark the walked low lane is inside the band: the mount
-    # answers at centre (5 012,502), the first centre from which the
+    # At the mark the walked lane is inside the band at its top edge: the
+    # mount answers at centre (5 012,456), the first centre from which the
     # mark's rect meets a `BODY_HALF`-wide body, and the ride carries
     # this route east too — the ride is not a reward for a keyed dive,
     # it is what a carried tool does at the mark. Past the mount he is
@@ -290,11 +306,17 @@ log_routes=(
     # only the rubble at the ground line still holds. WHAT THAT HIGH LINE
     # CARRIES SINCE 2026-12-13: the two chain-hung anchors hang in it, and
     # the anchor law prices the metal and not the chain — this route pays
-    # 30 at (1 402,118) off the (1 580,50) anchor, then 30 twice off the
-    # (1 400,50) one, the second of those at (1 252,85) — all but at its
-    # authored post — and the third at (1 085,109), where the swing had
+    # 30 at (1 401,118) off the (1 580,50) anchor, then 30 twice off the
+    # (1 400,50) one, the second of those at (1 251,85) — all but at its
+    # authored post — and the third at (1 103,122), where the swing had
     # carried that row's metal and the plan's (130,130) drift had carried the
-    # picture: which is where the draw puts it and where a body meets it. The
+    # picture: which is where the draw puts it and where a body meets it.
+    # Those four meets are the positions the body-word law leaves behind
+    # (2026-12-13, docs/gameplay-mechanics.md §Walls and SOLID): the
+    # `RBLOK` chain east of the wall neither holds nor gives way under a
+    # body now, so the high line runs a few px differently through it —
+    # these meets move 1, 1 and 18/13 px from the record of the morning,
+    # and every fact this anchor exists for stands unchanged. The
     # chain itself takes nothing all the
     # way along, and the level's own arithmetic after the anchors — the
     # `RYBKA` field at x≈900 — ends the route at `the lion is out of
@@ -317,20 +339,22 @@ log_routes=(
     # at the lane the shot clears, and carries the reins from the
     # pick-up at (333,516) the whole 4 679 px to the mark without
     # spending a life: the lane is passable at the level's own numbers.
-    # That one key is the measured boundary at the mark: `d0.2`, a fifth
-    # of a second of the down key at the swim gait's own rate, and the
-    # mount answers at (5 012,502) — the first centre from which the
-    # mark's own rect meets a body `BODY_HALF` wide, the body meeting
-    # the band's top edge on the way down. The key is a boundary down,
-    # re-measured the same day: `d0.25` sinks the body past the mark —
-    # the route never answers at all and pays three more blows in the
-    # deeper band — while an `u` leg before the meet only delays the
-    # descent on this line (`u0.3` then `d0.2` still answers at the
-    # same (5 012,502)); the older record of an up leg leaving the
-    # 68 px band and the mount never answering belongs to the
-    # pre-picture-law line, where the body came in level at the
-    # band's middle. That is this level's tightest place, said as the
-    # log says it today.
+    # That one key is NO LONGER the boundary at the mark, measured the
+    # same day the body-word law landed (docs/gameplay-mechanics.md
+    # §Walls and SOLID): with the `RBLOK` chains no longer shoving a body
+    # off their pictures the walked lane itself is level in the band from
+    # its TOP edge, and the mount answers at (5 012,456) with or without
+    # the key — `d1.0`, `u0.3`…`u2.0` legs at the same place all answer
+    # at that one centre, and this route's far face is (7 468,568) exactly
+    # as `ena-03-gaps`', which carries no key. CITED, NOT DROPPED: the
+    # boundary this key measured — `d0.2` answering at (5 012,502),
+    # `d0.25` sinking the body past the mark while the route paid three
+    # more blows in the deeper band, and an `u` leg only delaying the
+    # descent — belongs to the lane the body-word law retired. What the
+    # anchor keeps teaching is the ride itself, end to end, and the
+    # refusal half of the mark's ask now stands at `lion::tests::
+    # the_mount_answers_the_reins_at_the_mark_and_an_empty_hands_
+    # arrival_is_refused`.
     # The ride is the C6 law end to end, and the owner's law of
     # 2026-12-13 through it: "after use reins lion should sit on
     # seahorse … and slowly swim to the edge of map". The meet seats
@@ -355,15 +379,21 @@ log_routes=(
     # exit, the short `A_CHANGE_LEVEL` sequence walks at its 36 ticks,
     # and the level ends: `the lion's stated finish rows are run`,
     # `the level's end has played`.
-    'ena-03-corridor|--mute --assets $COOKED_BUNDLE --steps 24000 --script w1.5,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w2.0,d0.25,w1.0,u4.0,w4.0,w25.0'
+    'ena-03-corridor|--mute --assets $COOKED_BUNDLE --steps 24000 --script w1.5,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w2.0,u4.0,w25.0'
     # THE CORRIDOR'S OWN CONTENTS, TAKEN FROM THE RIDE — the (E) route;
-    # the numbers below are the recorded log. The same prefix,
-    # `d0.25,w1.0` at the mark — first contact with the band at
-    # (5 012,502) — and the seated pair rides from there. What this
+    # the numbers below are the recorded log. The same prefix: the walked
+    # lane answers the mark on its own at (5 012,456) — the body-word law
+    # of the same day runs that lane level at the band's TOP edge, so the
+    # `d0.25,w1.0` legs this route used to place at the mark are gone:
+    # with them kept the pair passes under that box — its far face then
+    # reads (7 468,202) against this route's (7 468,201) — and no `d` or
+    # `u` leg at the mark changes the mount's answer. The record before
+    # the law needed those legs because its lane came in level at the
+    # band's middle. The seated pair rides from the mark, and what this
     # route exists to keep is the ride's OWN vertical: the swim gait
     # under the drive answers, `u4.0` is four seconds of the up key at
-    # the gait's own rate climbing the pair up the water column, and
-    # `w4.0` holds that line east into the one `SURPRISE` the corridor
+    # the gait's own rate climbing the pair up the water column, and the
+    # climb meets the one `SURPRISE` the corridor
     # authored at (6 515,160) — the box opens mid-ride at the draw
     # `--seed 0` names (inverted controls), its stated 840-step window
     # runs WHOLE while the mount keeps driving east, the box is spent

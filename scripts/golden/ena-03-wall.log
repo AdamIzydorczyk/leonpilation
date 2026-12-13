@@ -21,17 +21,17 @@ the bolt from (1798,280) meets the skala at its face and its state walks
 the rblok hits the lion for 30 at (1640,310): energy 70
 skala's faces follow its state A_RUN → A_DESTROY: 2 taken back, 2 stood (x=1815 y=83..524, x=2013 y=83..524)
 skala's faces follow its state A_DESTROY → A_IDLE: 2 taken back, 2 stood (x=1716 y=519..702, x=2040 y=519..702)
-the tool-key pose sends a bolt from (1443,161)
-the chain-hung anchor at (1580,50) hits the lion for 30 at (1402,118): energy 40
-the bolt from (1851,161) reaches the rblok at (1880,170) and it goes down
+the tool-key pose sends a bolt from (1447,161)
+the chain-hung anchor at (1580,50) hits the lion for 30 at (1401,118): energy 40
+the bolt from (1855,161) reaches the rblok at (1880,170) and it goes down
 the balloon at (1150,70) pops and fills energy by 32: 72
-the chain-hung anchor at (1400,50) hits the lion for 30 at (1252,85): energy 42
+the chain-hung anchor at (1400,50) hits the lion for 30 at (1251,85): energy 42
 the balloon at (1100,70) pops and fills energy by 32: 74
 the balloon at (1050,70) pops and fills energy by 32: 100
-the tool-key pose sends a bolt from (1109,48)
+the tool-key pose sends a bolt from (1113,48)
 the bolt from (1832,48) reaches the rblok at (1860,70) and it goes down
-the chain-hung anchor at (1400,50) hits the lion for 30 at (1085,109): energy 70
+the chain-hung anchor at (1400,50) hits the lion for 30 at (1103,122): energy 70
 the rybka hits the lion for 30 at (942,91): energy 40
-the rybka hits the lion for 30 at (909,91): energy 10
-the rybka hits the lion for 30 at (935,91): energy 0
+the rybka hits the lion for 30 at (908,91): energy 10
+the rybka hits the lion for 30 at (936,91): energy 0
 the lion is out of energy: 4 lives left

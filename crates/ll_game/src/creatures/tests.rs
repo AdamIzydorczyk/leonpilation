@@ -4722,69 +4722,49 @@ fn the_level_s_fish_have_authored_damage_and_no_attack_state() {
 /// rhinoceros and lizard and NOTHING anywhere on its two vultures, and
 /// a player who walked through a bird read that gap as the level being
 /// broken — "SEP and SEP2 models are permeable" (the user, 2026-12-02).
-/// Playability and consistency outrank the missing word; which KIND of
-/// body a word says stays the record's, and the default is the same
-/// giving-way body the level itself wrote for every other land animal.
+/// THE WORD IS THE WHOLE ANSWER, ASKED OF A WHOLE LEVEL (**ENGINE LAW**,
+/// 2026-12-13, at `combat::push_lion_off_bodies` and
+/// docs/gameplay-mechanics.md §Walls and SOLID). Read over every animal
+/// ZARIA.01 places, a state stands a body — held or giving-way — exactly
+/// where its own record writes a `SOLID`-family word, and nowhere else. The
+/// two bird families the owner named on 2026-12-02 ("SEP and SEP2 models
+/// are permeable") write no word in ANY state, and they hold nothing; the
+/// animals that answer the meeting are the ones whose records wrote it. The
+/// engine's own default — any animal with rows to bite with is a giving-way
+/// body whatever its record wrote, the reading of that same day which made
+/// the lion walk up to a vulture and not through it — is retired there and
+/// its measurement is kept at `combat::tests::a_lion_walks_through_the_
+/// bird_the_owner_called_permeable`. This test is the census the retired
+/// default needed; asked of the records it reads, it needs nothing.
 #[test]
-fn what_stands_on_the_level_is_a_body_and_what_swims_through_him_is_not() {
+fn what_a_meeting_is_is_what_the_state_it_is_met_in_writes() {
     let manifest = zaria();
-    let placed = |kind: &str| -> Creature {
-        let (frame_index, object) = manifest
-            .objects
-            .iter()
-            .enumerate()
-            .find(|(_, object)| object.kind == kind)
-            .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
-        let run = object.anims.iter().position(|anim| anim.state == "A_RUN").expect("the animal has its moving state");
-        let sheet =
-            manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run].sheet).expect("its art is baked");
-        let rest = &sheet.frames[creatures::rest_frame(object)];
-        Creature::from_placed(
-            frame_index,
-            object,
-            (rest.width as i32, rest.height as i32),
-            Tunables::default(),
-            None,
-            None,
-        )
-        .expect("the animal is placed")
-    };
     let words = |kind: &str| -> Vec<Option<String>> {
         let (_, object) = manifest.objects.iter().enumerate().find(|(_, object)| object.kind == kind).expect("placed");
         object.anims.iter().map(|anim| anim.solid.clone()).collect()
     };
-    for kind in ["SEP", "SEP2", "PAJAK", "LICHA", "NOSOROG"] {
-        assert!(placed(kind).is_body(), "the {kind} stands on the level's ground: the lion is held off by it");
-        if kind == "SEP" || kind == "SEP2" {
-            assert!(
-                words(kind).iter().all(Option::is_none),
-                "and {kind}'s record writes no SOLID word anywhere — the body it presents is this \
-                 engine'sheet law, not that record'sheet, and the test says so"
-            );
-        } else {
-            assert!(
-                words(kind).iter().any(|word| word.as_deref() == Some("SEMI_SOLID")),
-                "{kind}'s record DID write the word; this engine only fills the gap the birds left"
-            );
-        }
+    for kind in ["SEP", "SEP2"] {
+        assert!(
+            words(kind).iter().all(Option::is_none),
+            "the {kind} writes no `SOLID`-family word in any state at all: it prices him \
+             where its picture stands and stands no body anywhere"
+        );
     }
+    for kind in ["PAJAK", "LICHA", "NOSOROG"] {
+        assert!(
+            words(kind).iter().any(|word| word.as_deref() == Some("SEMI_SOLID")),
+            "{kind} wrote the word itself — a body that gives way — and that is the whole \
+             of what the meeting asks of it"
+        );
+    }
+    // The fish of this level: swimmers, and unworded. Both readings agree
+    // and neither is needed: what makes a meeting is the word.
     for object in manifest.objects.iter().filter(|object| creatures::is_swimmer(object)) {
-        let (frame_index, swimmer) =
-            manifest.objects.iter().enumerate().find(|(_, placed)| placed.kind == object.kind).expect("placed");
-        let run = swimmer.anims.iter().position(|anim| anim.state == "A_RUN").expect("the fish swims");
-        let sheet =
-            manifest.sheets.iter().find(|sheet| sheet.name == swimmer.anims[run].sheet).expect("its art is baked");
-        let rest = &sheet.frames[creatures::rest_frame(swimmer)];
-        let animal = Creature::from_placed(
-            frame_index,
-            swimmer,
-            (rest.width as i32, rest.height as i32),
-            Tunables::default(),
-            None,
-            None,
-        )
-        .expect("the fish is placed");
-        assert!(!animal.is_body(), "the {object:?} reaches him through the water, and is not a wall");
+        assert!(
+            object.anims.iter().all(|anim| anim.solid.is_none()),
+            "the {:?} reaches him through the water, and is not a wall",
+            object.kind
+        );
     }
 }
 /// THE IMMUNITY A BLOW ARMS IS THE GRACE THE LION'S BODY KEEPS TOO — the
