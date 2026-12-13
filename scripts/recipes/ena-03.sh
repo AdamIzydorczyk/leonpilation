@@ -42,8 +42,11 @@
 #    at_the_mark_and_an_empty_hands_arrival_is_refused`); `ena-03-ride`
 #    carries them and the ride runs, and `ena-03-gaps` stands at the same
 #    mark 5 px out of its band and answers nothing.
-#  * the harpoon and the hazard cast: the tool-key pose sends a bolt, it
-#    flies the straight line the pose named and nothing pulls it down
+#  * the harpoon and the hazard cast: the tool-key pose sends a bolt from
+#    the leading edge of the picture that pose draws (`lion::fire::
+#    FireFamily::leads`, `lion::tests::the_bolt_leaves_the_picture_the_
+#    pose_draws`), it flies the straight line the pose named and nothing
+#    pulls it down
 #    (`harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_-
 #    nothing_pulls_it_down`), killable animals take more than one bolt and
 #    go down at their authored `energy` — the threading anchors keep one
@@ -245,8 +248,12 @@ log_routes=(
     # crown at (1 500,350) and the anchor keeps the turn — the checkpoint
     # law, unchanged, asked at ENA.03's one placed crown (the plan said
     # two; the records place one, and the sentence is cited at the head of
-    # this file). Then the tool-key pose from (1 582,308) sends a bolt
-    # that meets the wall's face, and its states walk: `A_RUN → A_DESTROY`
+    # this file). Then the tool-key pose with the body at (1 582,308)
+    # sends its bolt from the forward edge of the picture that pose
+    # draws — (1 629,280), 46.5 px ahead of him at the aim line, which
+    # is the number the log now names (`lion::fire::FireFamily::leads`)
+    # — and that bolt meets the wall's face, and its states walk:
+    # `A_RUN → A_DESTROY`
     # stands the wider crumble's faces at x=1 815 and x=2 013, y=83..524,
     # and `A_DESTROY → A_IDLE` takes them back and stands the rubble at
     # x=1 716…2 040 y=519..702 — every boundary swapped exactly as the

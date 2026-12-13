@@ -10,6 +10,66 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — "Leave the picture, not the body": where the harpoon's bolt starts
+
+The next element he chose, the harpoon, went to the art before any code,
+and the art said the plan I had carried was wrong twice over. Its law is
+his answer to the question those facts force: **"Leave the picture, not
+the body"**.
+
+WHAT THE BAKED FRAMES SAY. All three water poses — `[A_FIRE_FWD]`,
+`[A_FIRE_UP]`, `[A_FIRE_DN]` — ask their shot at row 0 (the state-header
+word `sample=3 smpauto 0`, the record's own moment), and row 0 of each is
+essentially the SAME picture: a 94×37 frame of the lion with the weapon
+held forward. The raise happens in the rows after it. So there is no
+"downward barrel" to read at the moment the record says the throw
+happens. And the bolt's own kit, `pocisk_harpun`, carries exactly two
+frames — a 12×5 bar and a 12×13 bar — while nothing in this renderer
+turns a sprite: a diagonal bolt has no art to draw. Measured both ways
+with the earlier prototype, the "farthest ink" of a frame is its bounding
+box, not a weapon line, so the angle idea was an artifact of the
+measurement as much as of the art.
+
+THE LAW AS SHIPPED. The muzzle is read at the load off the baked frame
+the ask row draws (`lion::fire::FireFamily::leads`): how far that pose's
+own art reaches in the direction its shot travels — half the ink box's
+width ahead of the body for the poses that shoot along the facing, its
+full height above the foot line for the up pose, and nothing below it for
+the down pose, because `present::art_anchor` stands a picture on the body
+by the foot-centre of exactly that box and its lowest row therefore IS
+the foot line. At ENA's frames that measures 46.5 px along (the half of the
+93-px ink box that pose paints), 37 px up, 0 px down; the launch had stood
+at `BODY_HALF` (32) and `BODY_TOP / 2`, which
+is the whole of the complaint — a bolt out of the lion's middle rather
+than out of the harpoon his pose is holding. The flight stays orthogonal,
+the direction stays the pose's name, the line a horizontal bolt leaves on
+stays the aim line: the frame carries an ink box, not the height of the
+bar inside it, and nothing here invents one. The load's own line now
+names the numbers — `the muzzle is the picture's edge: along 46.5 px, up
+37.0 px, down 0.0 px`, at one decimal because the half of a 93-px frame is
+not a whole pixel — and the anchor line names the BOLT's start rather than
+the lion's, which is why every `sends a bolt from (x,y)` row moved out by
+the lead and up to the aim line: the wall anchor's press with the body at
+(1 582,308) sends its bolt from (1 629,280), and that bolt meets the
+skala's face.
+
+Pinned by `lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — the
+three leads re-read from the bundle inside the test, so the load cannot
+drift from the frames, and the launch checked at those numbers for both
+facings — and by the every-bundle half of
+`only_enas_lion_writes_weapon_poses_on_the_tool_key`: a bundle that
+states a pose bakes the art its muzzle is measured from. The law is
+docs/engine-conventions.md §THE BOLT HAS NO RECORD and
+docs/gameplay-mechanics.md §Combat. Verification at this commit: `cargo
+fmt --all`, `cargo build --workspace`, `cargo clippy --workspace
+--all-targets` warning-free, the headless workspace suite green,
+`./scripts/golden.sh check` and `./scripts/accept.sh check` at ena-03,
+ran-01, zaria-01, zaria-02 — with ENA.03's anchors re-recorded, since
+for the first time the log tells the truth about where its bolt starts.
+What stays human: whether the shot now reads as coming from the harpoon
+in the window, and whether 46.5 px of reach in front of the pose is read
+as the weapon's length or as a lucky extra.
+
 ## 2026-12-13 — "Hurts, doesn't hold": the green fish asked, and the law already stood
 
 Back at the same list — "i will tell what should be solid step by step" —

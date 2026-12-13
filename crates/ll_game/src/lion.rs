@@ -4064,7 +4064,9 @@ impl Game {
         if let Some(ask) = lion.take_shot_ask() {
             let id = self.world.shot_id;
             self.world.shot_id += 1;
-            self.world.bolts.push(crate::harpoon::Bolt::launch(lion, ask.axis, id, &self.world.tunables));
+            let bolt = crate::harpoon::Bolt::launch(lion, ask.axis, ask.lead, id, &self.world.tunables);
+            let (from, at_line, _) = bolt.pose();
+            self.world.bolts.push(bolt);
             if let Some(sample) = ask.sound_sample {
                 self.world.sound.play_index(sample);
             } else {
@@ -4077,8 +4079,12 @@ impl Game {
                     ShotAxis::Up => "up",
                     ShotAxis::Down => "down",
                 },
-                lion.centre,
-                lion.foot_line
+                // Where the BOLT starts, not where the body stands: the
+                // launch stands at the leading edge of the pose's own
+                // picture, and a line naming the lion here would hide
+                // the one number this law is about.
+                from,
+                at_line
             );
         }
         // The pickaxe at the rock: once per PULL, not once per

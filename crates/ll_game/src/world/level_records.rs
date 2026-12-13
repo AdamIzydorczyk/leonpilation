@@ -284,12 +284,20 @@ pub(super) fn read_the_levels_own_weapons(world: &mut World, level: &LevelAssets
         &level.manifest.animations,
         world.swim_medium.as_ref().map(|medium| &medium.swim),
         world.walk_timeline.as_ref(),
+        &level.manifest.sheets,
     );
     if let Some(family) = &world.fire_family {
         world.bolt_kit = crate::harpoon::find_bullet_art(level, family.sound_sample);
+        // The muzzles are named in the same line because they ARE part
+        // of what was read: each pose's lead is measured off its own
+        // baked frame at the load (`FireFamily::leads`), and an anchor
+        // that could see them is the difference between a law and a
+        // number in a struct.
+        let named = |lead: Option<f32>| lead.map_or_else(|| "unread".to_string(), |px| format!("{px:.1}"));
         log::info!(
             "the weapon this lion's states write is read: {} poses on the tool key, \
-             {} asking sample {:?} at their first row, the bolt drawn from {}",
+             {} asking sample {:?} at their first row, the bolt drawn from {}; \
+             the muzzle is the picture's edge: along {} px, up {} px, down {} px",
             family.fwd.is_some() as usize
                 + family.up.is_some() as usize
                 + family.dn.is_some() as usize
@@ -297,7 +305,10 @@ pub(super) fn read_the_levels_own_weapons(world: &mut World, level: &LevelAssets
                 + family.stand.is_some() as usize,
             if family.shot_ticks.is_empty() { "none" } else { "every pose" },
             family.sound_sample,
-            world.bolt_kit.as_deref().unwrap_or("no kit this level carries")
+            world.bolt_kit.as_deref().unwrap_or("no kit this level carries"),
+            named(family.leads[0]),
+            named(family.leads[1]),
+            named(family.leads[2]),
         );
     }
 }

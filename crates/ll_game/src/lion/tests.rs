@@ -5461,7 +5461,8 @@ fn the_weapon_poses_are_read_from_his_own_states_whole_or_not_at_all() {
     let states = fire_family_states();
     let medium = load_swim_medium(&states).expect("the fixture's medium reads whole");
     let walk = states.iter().find(|state| state.state == "A_WALK");
-    let family = load_fire_family(&states, Some(&medium.swim), walk).expect("ENA's poses are read from his states");
+    let family =
+        load_fire_family(&states, Some(&medium.swim), walk, &[]).expect("ENA's poses are read from his states");
     for (pose, named) in [
         (&family.fwd, "A_FIRE_FWD"),
         (&family.up, "A_FIRE_UP"),
@@ -5488,7 +5489,7 @@ fn the_weapon_poses_are_read_from_his_own_states_whole_or_not_at_all() {
     // Half the family by half the records: with no gait anchored, the
     // water trio is read by nobody; with no hand-backs, a tool-key
     // state is just a state.
-    let no_gait = load_fire_family(&states, None, walk).expect("the ground pair stands on its own");
+    let no_gait = load_fire_family(&states, None, walk, &[]).expect("the ground pair stands on its own");
     assert!(no_gait.fwd.is_none() && no_gait.up.is_none() && no_gait.dn.is_none(), "no gait, no water half");
     assert!(no_gait.walk.is_some() && no_gait.stand.is_some(), "the pair is told by its raisers, not by the medium");
     let mut no_handback = states.clone();
@@ -5498,7 +5499,7 @@ fn the_weapon_poses_are_read_from_his_own_states_whole_or_not_at_all() {
         }
     }
     assert!(
-        load_fire_family(&no_handback, Some(&medium.swim), walk).is_none(),
+        load_fire_family(&no_handback, Some(&medium.swim), walk, &[]).is_none(),
         "a tool-key state that hands nothing back is no weapon pose"
     );
     // The measured boundary (LONA.05's `[A_RZUT_S]`): raise on the
@@ -5511,7 +5512,7 @@ fn the_weapon_poses_are_read_from_his_own_states_whole_or_not_at_all() {
         state.sound = None;
     }
     assert!(
-        load_fire_family(&no_ask, Some(&medium.swim), walk).is_none(),
+        load_fire_family(&no_ask, Some(&medium.swim), walk, &[]).is_none(),
         "a wind-up that asks no shot is not a weapon pose — `A_RZUT_S` cited"
     );
 }
@@ -5530,7 +5531,9 @@ fn only_enas_lion_writes_weapon_poses_on_the_tool_key() {
         let manifest: Manifest = ron::from_str(&text).expect("manifest.ron parses");
         let medium = load_swim_medium(&manifest.animations);
         let walk = playback::find_timeline(&manifest.animations, "A_WALK", "walk");
-        if let Some(family) = load_fire_family(&manifest.animations, medium.as_ref().map(|m| &m.swim), walk) {
+        if let Some(family) =
+            load_fire_family(&manifest.animations, medium.as_ref().map(|m| &m.swim), walk, &manifest.sheets)
+        {
             with_poses.push(dir.file_name().expect("a bundle name").to_string_lossy().into_owned());
             for (pose, named) in [
                 (&family.fwd, "A_FIRE_FWD"),
@@ -5546,6 +5549,14 @@ fn only_enas_lion_writes_weapon_poses_on_the_tool_key() {
                 );
             }
             assert_eq!(family.sound_sample, Some(3), "and their ask is `harpun.wav` — the level's sounds index 3");
+            for (which, named) in
+                [(0usize, "A_FIRE_FWD"), (1, "A_FIRE_UP"), (2, "A_FIRE_DN"), (3, "A_FIRE_WALK1"), (4, "A_FIRE_WALK2")]
+            {
+                assert!(
+                    family.leads[which].is_some(),
+                    "and a bundle that states {named} bakes the art its muzzle is measured from"
+                );
+            }
         }
     }
     assert_eq!(with_poses, ["ena-03"], "ENA.03's states are the only ones that name a tool key");
@@ -5561,7 +5572,7 @@ fn only_enas_lion_writes_weapon_poses_on_the_tool_key() {
 fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
     let states = fire_family_states();
     let medium = load_swim_medium(&states).expect("the fixture's medium reads whole");
-    let family = load_fire_family(&states, Some(&medium.swim), None).expect("the water half reads whole");
+    let family = load_fire_family(&states, Some(&medium.swim), None, &[]).expect("the water half reads whole");
     let water = Terrain::from_polylines(&[], 4000.0);
     let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
     lion.set_swim_medium(medium);
@@ -5609,7 +5620,7 @@ fn the_walk_and_the_idle_raise_their_poses_once_and_the_air_raises_none() {
     let states = fire_family_states();
     let medium = load_swim_medium(&states).expect("the fixture's medium reads whole");
     let walk = states.iter().find(|state| state.state == "A_WALK");
-    let family = load_fire_family(&states, Some(&medium.swim), walk).expect("both halves read whole");
+    let family = load_fire_family(&states, Some(&medium.swim), walk, &[]).expect("both halves read whole");
 
     let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(4000, 600)]], 4000.0);
     let mut lion = Lion::new(1000.0, 600.0, Tunables::default());
@@ -5661,6 +5672,91 @@ fn the_walk_and_the_idle_raise_their_poses_once_and_the_air_raises_none() {
         "no air pose — the records raise none"
     );
     assert!(air.take_shot_ask().is_none(), "and nothing is asked of it");
+}
+
+/// THE BOLT LEAVES THE PICTURE THE POSE DRAWS, NOT THE BODY (**the
+/// owner's law, 2026-12-13**, asked which law the harpoon follows:
+/// "Leave the picture, not the body"). The launch used to stand at
+/// `BODY_HALF` and `BODY_TOP / 2` — the body's numbers — so a bolt
+/// appeared out of the lion's middle instead of out of the harpoon his
+/// pose is holding. The muzzle is therefore read at the load off the
+/// baked frame the ask row draws: for the poses that shoot along the
+/// facing, half that ink box's width — ENA's `[A_FIRE_FWD]` row 0 paints
+/// 93 px of lion and levelled harpoon — for `[A_FIRE_UP]` its full height
+/// above the foot line, and nothing below the foot line for
+/// `[A_FIRE_DN]`, because `present::art_anchor` stands the picture by the
+/// foot-centre of exactly that box, so its lowest row IS his feet. Every
+/// number here is read off the bundle in this test, none is typed. THE
+/// FLIGHT STAYS ORTHOGONAL — the kit says so: `pocisk_harpun` carries a
+/// 12×5 bar and a 12×13 bar and nothing in this renderer turns a sprite,
+/// and the row-0 art of all three water poses is the same forward-held
+/// weapon, so there is no drawn barrel angle to follow at the row the
+/// record asks the throw (both measured the day this law landed).
+#[test]
+fn the_bolt_leaves_the_picture_the_pose_draws() {
+    let manifest = ena_manifest();
+    let medium = load_swim_medium(&manifest.animations).expect("the water's own gait reads whole");
+    let walk = playback::find_timeline(&manifest.animations, "A_WALK", "walk");
+    let family = load_fire_family(&manifest.animations, Some(&medium.swim), walk, &manifest.sheets)
+        .expect("the cast this lion states reads whole");
+
+    // What the baked frames say, read here so the load cannot drift
+    // from them: the ask row is row zero of every pose (the load's own
+    // log says so), and the row's frame indexes the state's own sheet.
+    for (which, state, what) in
+        [(0usize, "A_FIRE_FWD", "along the facing"), (1, "A_FIRE_UP", "up"), (2, "A_FIRE_DN", "down")]
+    {
+        let pose = manifest.animations.iter().find(|a| a.state == state).expect("ENA writes this pose");
+        let row = 0;
+        let frame = pose.timeline[row].0;
+        let sheet = manifest.sheets.iter().find(|s| s.name == pose.sheet).expect("and bakes its sheet");
+        let cell = &sheet.frames[frame];
+        let (width, height) = cell.ink.map_or((cell.width, cell.height), |ink| (ink.width, ink.height));
+        let asked = family.leads[which].expect("a real bundle carries its poses' art");
+        let want = match which {
+            0 => width as f32 / 2.0,
+            1 => height as f32,
+            _ => 0.0,
+        };
+        assert_eq!(
+            asked, want,
+            "the {state} muzzle is the {what} edge of the {}×{} frame its row {row} draws — not a number typed anywhere",
+            width, height
+        );
+    }
+
+    // The launch, at those numbers: past the body's own edge, at the
+    // top of the pose's picture going up, and at his feet going down.
+    let scale = Tunables::the_level_asks("ena-03");
+    let lion = Lion::new(1_000.0, 500.0, scale);
+    let (forward, back) = (
+        crate::harpoon::Bolt::launch(&lion, ShotAxis::Across(Facing::Right), family.leads[0], 1, &scale),
+        crate::harpoon::Bolt::launch(&lion, ShotAxis::Across(Facing::Left), family.leads[0], 2, &scale),
+    );
+    assert_eq!(
+        forward.pose().0 - lion.centre,
+        family.leads[0].unwrap(),
+        "the bolt leaves at the picture's forward edge"
+    );
+    assert!(
+        forward.pose().0 > lion.centre + BODY_HALF,
+        "…which is past the body's own edge ({:.0}) — the harpoon is where the picture says it is",
+        lion.centre + BODY_HALF
+    );
+    assert_eq!(lion.centre - back.pose().0, family.leads[0].unwrap(), "and mirrored, the same distance the other way");
+    let up = crate::harpoon::Bolt::launch(&lion, ShotAxis::Up, family.leads[1], 3, &scale);
+    assert_eq!(
+        lion.foot_line - up.pose().1,
+        family.leads[1].unwrap(),
+        "an up bolt leaves the top of the pose's picture, not the middle of his body"
+    );
+    let down = crate::harpoon::Bolt::launch(&lion, ShotAxis::Down, family.leads[2], 4, &scale);
+    assert_eq!(
+        down.pose().1,
+        lion.foot_line,
+        "and a down bolt leaves the lowest row that picture draws — his feet, the anchor's own number"
+    );
+    assert!(down.pose().1 > lion.foot_line - BODY_TOP / 2.0, "…which is below where the body's numbers used to put it");
 }
 
 // ── The mount ride (the v0.4 order, C4) ────────────────────────────
@@ -5983,7 +6079,7 @@ fn the_meet_seats_the_pair_and_no_pose_outlives_it() {
     let manifest = ena_manifest();
     let medium = load_swim_medium(&manifest.animations).expect("the water's own gait reads whole");
     let walk = playback::find_timeline(&manifest.animations, "A_WALK", "walk");
-    let family = load_fire_family(&manifest.animations, Some(&medium.swim), walk)
+    let family = load_fire_family(&manifest.animations, Some(&medium.swim), walk, &manifest.sheets)
         .expect("the cast this lion states reads whole");
     let end = load_level_finish(&manifest.animations).expect("the pair is read whole");
     let mut lion = Lion::new(5020.0, 500.0, Tunables::default());

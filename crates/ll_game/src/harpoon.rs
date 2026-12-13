@@ -101,16 +101,28 @@ pub struct Bolt {
 }
 
 impl Bolt {
-    /// Launch: the body leaves where the pose's name says — along the
-    /// facing at the muzzle line, straight up or down from the
-    /// middle — at the engine's speed.
-    pub fn launch(lion: &Lion, axis: ShotAxis, id: u32, props: &Tunables) -> Self {
+    /// Launch: the body leaves where the POSE'S OWN PICTURE reaches —
+    /// the leading edge of the art that pose draws, in the direction its
+    /// name travels (`lion::fire::FireFamily::leads`: the owner's law of
+    /// 2026-12-13, asked which law the harpoon follows, "Leave the
+    /// picture, not the body"). The line a horizontal bolt leaves on is
+    /// still the aim line — the baked frame carries the ink box, not the
+    /// height of the bar inside it, and nothing here invents one.
+    /// `lead` is that distance; the body's own numbers are the fallback
+    /// only for a pose whose art this bundle does not carry, which no
+    /// level of this repository does (the debug line at the load says so
+    /// if one ever did).
+    pub fn launch(lion: &Lion, axis: ShotAxis, lead: Option<f32>, id: u32, props: &Tunables) -> Self {
         let muzzle = lion.foot_line - BODY_TOP / 2.0;
         let (centre, line, vx, vy) = match axis {
-            ShotAxis::Across(Facing::Right) => (lion.centre + BODY_HALF, muzzle, props.harpoon_speed, 0.0),
-            ShotAxis::Across(Facing::Left) => (lion.centre - BODY_HALF, muzzle, -props.harpoon_speed, 0.0),
-            ShotAxis::Up => (lion.centre, muzzle, 0.0, -props.harpoon_speed),
-            ShotAxis::Down => (lion.centre, muzzle, 0.0, props.harpoon_speed),
+            ShotAxis::Across(Facing::Right) => {
+                (lion.centre + lead.unwrap_or(BODY_HALF), muzzle, props.harpoon_speed, 0.0)
+            }
+            ShotAxis::Across(Facing::Left) => {
+                (lion.centre - lead.unwrap_or(BODY_HALF), muzzle, -props.harpoon_speed, 0.0)
+            }
+            ShotAxis::Up => (lion.centre, lion.foot_line - lead.unwrap_or(BODY_TOP / 2.0), 0.0, -props.harpoon_speed),
+            ShotAxis::Down => (lion.centre, lion.foot_line + lead.unwrap_or(-BODY_TOP / 2.0), 0.0, props.harpoon_speed),
         };
         Self { centre, line, vx, vy, id, flown: 0.0 }
     }
@@ -403,14 +415,18 @@ mod tests {
     /// THE LINE THE POSE NAMED, AND NOTHING ELSE: a straight line at
     /// the engine's constant, no gravity — every physics pair of this
     /// level's own records writes `G=0,0` (the module header). Each
-    /// axis keeps its own line; the velocity never turns.
+    /// axis keeps its own line; the velocity never turns. WHERE the
+    /// launch stands is a separate law and has its own pin —
+    /// `lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — so
+    /// these asks pass `lead: None`, the fallback that stands at the
+    /// body's numbers, and read the flight from there.
     #[test]
     fn the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down() {
         let level = level_records("ena-03");
         let props = Tunables::default();
         let terrain = Terrain::from_polylines(&[vec![pt(0, 1000), pt(6000, 1000)]], 1074.0);
         let lion = Lion::new(100.0, 500.0, props);
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), 7, &props)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 7, &props)];
         let (x0, line0, axis) = bolts[0].pose();
         assert_eq!(axis, ShotAxis::Across(Facing::Right), "out along the facing, at the muzzle line");
         assert_eq!((x0, line0), (100.0 + BODY_HALF, 500.0 - BODY_TOP / 2.0));
@@ -425,7 +441,7 @@ mod tests {
         assert_eq!(bolts.len(), 1, "the guard is not spent and it meets nothing");
 
         // Straight up: the line falls and the across holds.
-        let mut up = vec![Bolt::launch(&lion, ShotAxis::Up, 8, &props)];
+        let mut up = vec![Bolt::launch(&lion, ShotAxis::Up, None, 8, &props)];
         for _ in 0..12 {
             step_bolts(&mut up, &mut [], &mut [], &level, &terrain, &[], 0.0, &props);
         }
@@ -452,7 +468,7 @@ mod tests {
         let line = 500.0 - BODY_TOP / 2.0;
         walled.add_walls(&[Wall { face: 300.0, top: line - 40.0, bottom: line + 40.0 }]);
         let lion = Lion::new(100.0, 500.0, props);
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), 7, &props)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 7, &props)];
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 100 {
             step_bolts(&mut bolts, &mut [], &mut [], &level, &walled, &[], 0.0, &props);
@@ -467,14 +483,14 @@ mod tests {
         // stated height, and a line below the frame would answer as
         // the edge, not the ground.)
         let ground = Terrain::from_polylines(&[vec![pt(0, 550), pt(4000, 550)]], 1074.0);
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Down, 7, &props)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Down, None, 7, &props)];
         let mut fell = 0.0;
         while !bolts.is_empty() {
             fell = bolts[0].pose().1;
             step_bolts(&mut bolts, &mut [], &mut [], &level, &ground, &[], 0.0, &props);
         }
         assert!(fell > 540.0 && fell < 555.0, "the ground took it at its line: {fell}");
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Up, 7, &props)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Up, None, 7, &props)];
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 100 {
             step_bolts(&mut bolts, &mut [], &mut [], &level, &open(), &[(50.0, 200.0, 300.0)], 0.0, &props);
@@ -484,13 +500,13 @@ mod tests {
 
         // The map's edge: a leftward bolt from its first pixel.
         let at_edge = Lion::new(BODY_HALF + 1.0, 500.0, props);
-        let mut bolts = vec![Bolt::launch(&at_edge, ShotAxis::Across(Facing::Left), 7, &props)];
+        let mut bolts = vec![Bolt::launch(&at_edge, ShotAxis::Across(Facing::Left), None, 7, &props)];
         step_bolts(&mut bolts, &mut [], &mut [], &level, &open(), &[], 0.0, &props);
         assert!(bolts.is_empty(), "what leaves the map is gone, as every thrown body's law says");
 
         // The guard: nothing met, a short level-sized guard spent.
         let guarded = Tunables { harpoon_guard_seconds: 0.2, ..Tunables::default() };
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), 7, &guarded)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 7, &guarded)];
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 40 {
             step_bolts(&mut bolts, &mut [], &mut [], &level, &open(), &[], 0.0, &guarded);
@@ -526,7 +542,7 @@ mod tests {
         // The lion stands facing it, muzzle line at the body's middle.
         let lion = Lion::new(left - 80.0 - BODY_HALF, (top + bottom) / 2.0 + BODY_TOP / 2.0, props);
         let terrain = Terrain::from_polylines(&[], 1074.0);
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), 7, &props)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 7, &props)];
         let before = animal.hp();
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 200 {
@@ -604,7 +620,7 @@ mod tests {
                     break;
                 }
             }
-            bolts.push(Bolt::launch(&lion, ShotAxis::Across(Facing::Right), id, &props));
+            bolts.push(Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, id, &props));
             let mut ticks = 0;
             while !bolts.is_empty() && ticks < 400 {
                 step_bolts(&mut bolts, &mut [], &mut gadgets, &level, &terrain, &[], 0.0, &props);
@@ -661,7 +677,7 @@ mod tests {
         // A bolt along the water line now passes the place entirely:
         // the target answers nothing more, and the rubble's band starts
         // below the line it flies.
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), 9, &props)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 9, &props)];
         let mut flown = 0.0;
         for _ in 0..150 {
             step_bolts(&mut bolts, &mut [], &mut gadgets, &level, &terrain, &[], 0.0, &props);

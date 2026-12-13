@@ -2819,7 +2819,32 @@ is the engine's — `harpoon_speed` 520 px/s and `harpoon_guard_seconds` 1.5 on
 `thrown.rs`'s grammar, no gravity because every physics pair of this level writes
 `G=0,0` — while everything the records DO say is kept: the shot's MOMENT is each
 pose's own row zero, its SOUND is the pose's own `sample=` row, its DIRECTION is the
-pose's own name and cross-lines. Its ends are the fruit throw's ends in the throw's
+pose's own name and cross-lines. THE LAUNCH STANDS AT THE PICTURE, NOT THE BODY (the
+owner, 2026-12-13, asked which law the harpoon follows: "Leave the picture, not the
+body"). `lion::fire::FireFamily::leads` measures at the load, for each pose, how far
+the art that pose draws reaches in the direction its shot travels — half the ink box's
+width ahead of the body for the poses that shoot along the facing, its full height
+above the foot line for `[A_FIRE_UP]`, and nothing below it for `[A_FIRE_DN]`, because
+`present::art_anchor` stands a picture on the body by the foot-centre of exactly that
+box, so its lowest row IS the foot line. At ENA's baked frames that reads
+46.5 px along (half of the 93-px ink box that pose paints), 37 px up, 0 px
+down; the launch used to stand at `BODY_HALF` (32) and `BODY_TOP / 2`, which is
+what made a bolt appear out of the lion's middle rather than out of the
+harpoon his pose is holding. THE FLIGHT STAYS ORTHOGONAL because the art and the
+record both say so: `pocisk_harpun` carries exactly two frames — a 12×5 bar and a
+12×13 bar — nothing in this renderer turns a sprite, and the row-0 art of all three
+water poses is the same forward-held weapon (94×37), so there is no drawn barrel angle
+to follow at the row the record asks the throw; asked with those facts in front of him,
+the owner chose the picture's edge over an invented angle. The line a horizontal bolt
+leaves on is still the aim line — the baked frame carries an ink box, not the height of
+the bar inside it, and nothing here invents one. The load names what it read —
+`the muzzle is the picture's edge: along 46.5 px, up 37.0 px, down 0.0 px`, at one
+decimal because the half of a 93-px frame is not a whole pixel — and an anchor's
+`sends a bolt from (x,y)` line names the BOLT's start and not the lion's place, which
+is where the difference can be read at a recorded run. Pinned by
+`lion::tests::the_bolt_leaves_the_picture_the_pose_draws`, and by the every-bundle
+half of `only_enas_lion_writes_weapon_poses_on_the_tool_key`: a bundle that states a
+pose bakes the art its muzzle is measured from. Its ends are the fruit throw's ends in the throw's
 own order — an animal (the one blow law, `lion_contact_damage`, the authored energy
 the only number it costs), the `blokady=` faces, ground and `sufity=` roof, the map's
 edges, the guard. Its art is the kit no record word reaches, named by ROLE at the load:

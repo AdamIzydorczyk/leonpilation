@@ -378,6 +378,21 @@ ground, and the ground rows carry ONLY while the player holds a direction toward
 as the animal lunging unasked. BOTH ORDERS OF THE KEYS ANSWER: the walk raises the ground attacks exactly as standing still does, and the stride's speed goes at the entry — what moves him through the
 swing after that is that state's `FC` rows and nothing else.
 
+THE BOLT LEAVES THE PICTURE, NOT THE BODY (the owner, 2026-12-13, asked what law the
+harpoon follows: "Leave the picture, not the body"). The weapon ENA's lion states is a
+picture over the gait, and its throw has no record — the flight is this engine's
+numbers, and where the bolt appears was standing at his body's midline, so a bolt came
+out of his belly rather than out of the harpoon his pose holds. It now appears at the
+edge of the art that pose draws, measured at the load off the baked frame the ask row
+paints: 46.5 px ahead of him for the forward pose (its frame draws 93 px of lion and
+levelled harpoon), 37 px above his feet for `[A_FIRE_UP]`, and at his feet for
+`[A_FIRE_DN]` — that last number is the draw anchor's own, not a chosen one. The shot
+still travels the way the pose's name says, because the kit's art is a horizontal bar
+and a vertical bar and this renderer turns no sprite; asked with that said, he chose the
+edge of the picture over an angle invented from it. `lion::tests::the_bolt_leaves_the_
+picture_the_pose_draws`, and the construction law at
+[engine conventions](engine-conventions.md) §THE BOLT HAS NO RECORD.
+
 ## The throw — the fruit in the bag, and what the birds' records carry
 
 T asks for the throw and his record answers: `[A_RZUT(1)]=K_ALT` out of the standing states, `A_DOSTAL` on `AC_ENEMY_ATC`, `A_FALL_DOWN` the moment he is on air. It is a ground gesture with planted

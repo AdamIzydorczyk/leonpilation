@@ -46,7 +46,7 @@
 
 use super::{Action, Facing, Lion, StepInput};
 use crate::rows::Tempo;
-use ll_cook::manifest::StateTimeline;
+use ll_cook::manifest::{SpriteSheet, StateTimeline};
 
 /// The tool-key words every one of these poses raises on, in the
 /// order the condition strings write them (`"K_FIRE,K_F1"`).
@@ -100,6 +100,35 @@ pub struct FireFamily {
     /// because the ask is a state-header word, not an engine promise.
     pub sound_sample: Option<u32>,
     pub shot_ticks: Vec<i64>,
+    /// THE MUZZLE IS THE PICTURE'S LEADING EDGE (the owner, 2026-12-13,
+    /// asked which law the harpoon follows: "Leave the picture, not the
+    /// body"). How far the pose's OWN art reaches in the direction that
+    /// pose's shot travels, read at the load off the baked frame its ask
+    /// row draws — the same rectangle `present::actor_sprite` paints and
+    /// `present::art_anchor` stands on the body, so its extents are the
+    /// ink box's own: half its width ahead of the body for the poses
+    /// that shoot along the facing, its full height above the foot line
+    /// for `[A_FIRE_UP]`, and zero for `[A_FIRE_DN]`, because the same
+    /// anchor law puts the picture's lowest row AT the foot line. CITED,
+    /// NOT DROPPED: the launch used to stand at `BODY_HALF` and
+    /// `BODY_TOP / 2` — the body's own numbers — which is what made a
+    /// bolt appear out of the lion's middle rather than out of the
+    /// harpoon his pose is holding. Measured at ENA's baked frames the
+    /// day this law landed: `[A_FIRE_FWD]` row 0 paints 93 px of lion
+    /// and levelled harpoon, `[A_FIRE_UP]` row 0 reaches 37 px above the
+    /// foot, `[A_FIRE_DN]` row 0 nothing below it. THE FLIGHT STAYS
+    /// ORTHOGONAL because the kit's art says so: `pocisk_harpun` carries
+    /// exactly two frames — a 12×5 bar and a 12×13 bar — and nothing in
+    /// this renderer turns a sprite, so a diagonal bolt would be drawn
+    /// wrong; the row-0 picture of all three poses is the same
+    /// forward-held weapon, so there is no drawn barrel angle to follow
+    /// at the row the record asks the throw (both measured 2026-12-13).
+    /// Indexed by [`Pose`]'s discriminant; `None` only for a pose whose
+    /// art this bundle does not carry — no level of this repository does
+    /// that (`every_lion_state_names_a_sheet_the_cook_actually_writes`),
+    /// and the launch keeps the body's numbers and says so at debug if
+    /// it ever happens.
+    pub leads: [Option<f32>; 5],
 }
 
 /// Which pose. Named by what the records raise it on and to whom
@@ -153,23 +182,29 @@ impl PoseRun {
 }
 
 /// The direction the pose's shot goes — the pose's name says it, and
-/// the caller puts the flying body where this says.
+/// the caller puts the flying body where this says. The axis is
+/// orthogonal in every case because the kit's art is: `pocisk_harpun`
+/// carries one horizontal bar and one vertical bar, and nothing in this
+/// renderer turns a sprite (measured at the bundle, 2026-12-13).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShotAxis {
-    /// Along the facing, at the muzzle line.
+    /// Along the facing, from the leading edge of the pose's picture.
     Across(Facing),
-    /// Straight up from the body's middle.
+    /// Straight up, from the top of the pose's picture.
     Up,
-    /// Straight down from the body's middle.
+    /// Straight down, from the lowest row the pose's picture draws —
+    /// which `present::art_anchor` stands at the foot line.
     Down,
 }
 
-/// One pose cycle's ask: the direction of the body it throws, and the
-/// sound its rows named.
+/// One pose cycle's ask: the direction of the body it throws, the
+/// sound its rows named, and how far from the body its own picture
+/// reaches that way (`FireFamily::leads`).
 #[derive(Clone, Copy, Debug)]
 pub struct ShotAsk {
     pub axis: ShotAxis,
     pub sound_sample: Option<u32>,
+    pub lead: Option<f32>,
 }
 
 /// The condition words of a transition, exactly as written.
@@ -213,10 +248,15 @@ fn hands_back(state: &StateTimeline) -> Option<&str> {
 /// half; an ask-and-raise-and-hand-back pair for the ground half —
 /// a tool-key wind-up that asks no shot (`A_RZUT_S`, the module
 /// header) is in neither.
+/// `sheets` is the bundle's baked art table: it is what the poses'
+/// muzzle leads are measured off (`FireFamily::leads`), and a family
+/// whose poses name sheets this table has no entry for is still read —
+/// its leads are `None` and the launch says so.
 pub(crate) fn load_fire_family(
     anims: &[StateTimeline],
     gait: Option<&StateTimeline>,
     walk: Option<&StateTimeline>,
+    sheets: &[SpriteSheet],
 ) -> Option<FireFamily> {
     // The water poses: each self-loops on the tool key — ENA spells
     // FWD's self-line with the two words alone and UP/DN's with
@@ -275,37 +315,94 @@ pub(crate) fn load_fire_family(
     if fwd.is_none() && walk_pose.is_none() && stand_pose.is_none() {
         return None;
     }
+    // The family's five poses, in the one order `Pose` counts and the
+    // family's tables are indexed by — every number the family carries
+    // is read in that order.
+    let poses: [&Option<StateTimeline>; 5] = [&fwd, &up, &dn, &walk_pose, &stand_pose];
     // The ask word, from the states themselves — every pose of this
     // family writes the same one; a family that names none throws in
     // silence.
-    let (sound_sample, shot_rows) = [&fwd, &up, &dn, &walk_pose, &stand_pose]
+    let (sound_sample, shot_rows) = poses
         .into_iter()
         .flatten()
         .find_map(|state| state.sound.clone())
         .map(|(sample, rows)| (Some(sample), rows))
         .unwrap_or((None, Vec::new()));
-    // The ask rows at each pose's own art clock — the same clock the
-    // picture draws those rows at. The records ask row zero of every
-    // pose and every pose's clock is its own; the union is the set
-    // the step tests against its own cycle count.
-    let shot_ticks: Vec<i64> = [&fwd, &up, &dn, &walk_pose, &stand_pose]
+    let shot_ticks = the_throws_moments(poses, &shot_rows);
+    let cycle_ticks = the_poses_clocks(poses);
+    // The ask row is the family's own word — the row its header names
+    // its sound at, which is the row the step asks the shot at.
+    let ask_row = shot_rows.first().copied().unwrap_or(0);
+    let leads = the_pictures_edges(poses, ask_row, sheets);
+    let (walk, stand) = (walk_pose.clone(), stand_pose);
+    Some(FireFamily { fwd, up, dn, walk, stand, cycle_ticks, sound_sample, shot_ticks, leads })
+}
+
+/// The ask rows at each pose's own art clock — the same clock the
+/// picture draws those rows at. The records ask row zero of every pose
+/// and every pose's clock is its own; the union is the set the step
+/// tests against its own cycle count.
+fn the_throws_moments(poses: [&Option<StateTimeline>; 5], rows: &[usize]) -> Vec<i64> {
+    poses
         .into_iter()
         .flatten()
         .flat_map(|pose| {
-            shot_rows.iter().map(move |row| {
+            rows.iter().map(move |row| {
                 let ms: i64 = pose.timeline.iter().take(*row).map(|(_, hold)| i64::from(*hold)).sum();
                 (ms as f64 / 1_000.0 / super::PHYS_DT as f64).round() as i64
             })
         })
-        .collect();
-    let cycle_ticks = [
-        fwd.as_ref().map_or(0, crate::rows::row_clock_ticks),
-        up.as_ref().map_or(0, crate::rows::row_clock_ticks),
-        dn.as_ref().map_or(0, crate::rows::row_clock_ticks),
-        walk_pose.as_ref().map_or(0, crate::rows::row_clock_ticks),
-        stand_pose.as_ref().map_or(0, crate::rows::row_clock_ticks),
-    ];
-    Some(FireFamily { fwd, up, dn, walk: walk_pose.clone(), stand: stand_pose, cycle_ticks, sound_sample, shot_ticks })
+        .collect()
+}
+
+/// Each pose's cycle in the engine's clock, from its own rows; `0` for
+/// a pose this level wrote no rows for, which asks nothing.
+fn the_poses_clocks(poses: [&Option<StateTimeline>; 5]) -> [i64; 5] {
+    poses.map(|pose| pose.as_ref().map_or(0, crate::rows::row_clock_ticks))
+}
+
+/// The muzzle of each pose in the family, measured at this load off the
+/// baked frame its ask row draws — see [`FireFamily::leads`] for the
+/// law and the numbers it reads at ENA. `None` only for a pose whose
+/// art this bundle does not carry, which no level of this repository
+/// does; the launch keeps the body's numbers and says so.
+fn the_pictures_edges(poses: [&Option<StateTimeline>; 5], ask_row: usize, sheets: &[SpriteSheet]) -> [Option<f32>; 5] {
+    let which: [Pose; 5] = [Pose::Fwd, Pose::Up, Pose::Dn, Pose::Walk, Pose::Stand];
+    std::array::from_fn(|at| {
+        let pose = poses[at].as_ref()?;
+        the_pictures_lead(pose, ask_row, which[at], sheets).or_else(|| {
+            log::debug!(
+                "the {} pose's ask-row art is not in this bundle: its bolt leaves at the body's own numbers",
+                pose.state
+            );
+            None
+        })
+    })
+}
+
+/// How far the pose's OWN picture reaches in the direction its shot
+/// travels — half the ink box's width along the facing, its full height
+/// above the foot line for `[A_FIRE_UP]`, and nothing below the foot
+/// line for `[A_FIRE_DN]`, because `present::art_anchor` stands the
+/// picture by the foot-centre of exactly that box. The row's sheet is
+/// the state's own unless an authored `s <stem>` line names other art
+/// for that row (`StateTimeline::art`), and the frame index counts that
+/// sheet's frames — the same reading the draw follows.
+fn the_pictures_lead(pose: &StateTimeline, row: usize, which: Pose, sheets: &[SpriteSheet]) -> Option<f32> {
+    let frame = pose.timeline.get(row).map(|(frame, _)| *frame)?;
+    let sheet_name = pose.art.iter().find(|(at, _)| *at == row).map_or(pose.sheet.as_str(), |(_, name)| name.as_str());
+    let sheet = sheets.iter().find(|sheet| sheet.name == sheet_name)?;
+    let cell = sheet.frames.get(frame)?;
+    let (width, height) = cell.ink.map_or((cell.width, cell.height), |ink| (ink.width, ink.height));
+    match which {
+        Pose::Fwd | Pose::Walk | Pose::Stand => Some(width as f32 / 2.0),
+        Pose::Up => Some(height as f32),
+        // The picture's lowest row IS the foot line: an anchor stands the
+        // art there, so a downward bolt starts at his feet and not at his
+        // middle — which is what the owner's word asks for, and it is the
+        // anchor's own number, not an authored one.
+        Pose::Dn => Some(0.0),
+    }
 }
 
 /// The water pose the held keys pick, as the records' cross-
@@ -383,8 +480,9 @@ impl Lion {
                 return; // a pose this level wrote no rows for asks nothing
             }
             let (cycles, shot_ticks, sound) = (family.cycle_ticks, family.shot_ticks.clone(), family.sound_sample);
+            let lead = family.leads[which as usize];
             self.firing = Some(PoseRun::new(which, cycles[which as usize]));
-            self.ask_shot(&shot_ticks, sound, which, 0);
+            self.ask_shot(&shot_ticks, sound, lead, which, 0);
             return;
         };
         // A blow taken ends the pose: its record hands back to the
@@ -412,14 +510,14 @@ impl Lion {
             let want = water_pose(input);
             if want != run.which && family.cycle_ticks[want as usize] > 0 {
                 self.firing = Some(PoseRun::new(want, family.cycle_ticks[want as usize]));
-                self.ask_shot(&family.shot_ticks, family.sound_sample, want, 0);
+                self.ask_shot(&family.shot_ticks, family.sound_sample, family.leads[want as usize], want, 0);
                 return;
             }
         }
         let (left, up) = (run.left - 1, run.up + 1);
         if left > 0 {
             self.firing = Some(PoseRun { which: run.which, left, up });
-            self.ask_shot(&family.shot_ticks, family.sound_sample, run.which, up);
+            self.ask_shot(&family.shot_ticks, family.sound_sample, family.leads[run.which as usize], run.which, up);
             return;
         }
         // The cycle's rows are done: `AC_BREAK_NEXT` hands back to
@@ -431,7 +529,7 @@ impl Lion {
         if run.which.is_water() && input.use_held && family.cycle_ticks[water_pose(input) as usize] > 0 {
             let want = water_pose(input);
             self.firing = Some(PoseRun::new(want, family.cycle_ticks[want as usize]));
-            self.ask_shot(&family.shot_ticks, family.sound_sample, want, 0);
+            self.ask_shot(&family.shot_ticks, family.sound_sample, family.leads[want as usize], want, 0);
         } else {
             self.firing = None;
         }
@@ -499,8 +597,11 @@ impl Lion {
     }
 
     /// The ask at the row the state named: the shot and the sound it
-    /// carries — recorded on the lion for the caller to take.
-    fn ask_shot(&mut self, shot_ticks: &[i64], sound_sample: Option<u32>, which: Pose, at: i64) {
+    /// carries — recorded on the lion for the caller to take. `lead` is
+    /// how far from the body that pose's own picture reaches in the
+    /// shot's direction (`FireFamily::leads`), which is where the flying
+    /// body starts.
+    fn ask_shot(&mut self, shot_ticks: &[i64], sound_sample: Option<u32>, lead: Option<f32>, which: Pose, at: i64) {
         if !shot_ticks.contains(&at) {
             return;
         }
@@ -509,6 +610,6 @@ impl Lion {
             Pose::Up => ShotAxis::Up,
             Pose::Dn => ShotAxis::Down,
         };
-        self.shot_ask = Some(ShotAsk { axis, sound_sample });
+        self.shot_ask = Some(ShotAsk { axis, sound_sample, lead });
     }
 }

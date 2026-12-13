@@ -3,7 +3,7 @@ backdrop drift (authored speed): plan3 59%/59%, plan2a 100%/100%, plan1a 130%/13
 the level's painted first layer stands as 802 walls for a ride, at the size it draws; its highest top is y=112; it lays no ground for a lion anywhere; the level's end stage — its last whole picture — begins at x=5760
 the water that IS this level: the swim family is read — A_SWIM is the gait and A_SWIM_WB its other art cycle, A_TO_SWIM is the way in, A_UP and A_DOWN steer, on 24 row-cycles of their own
 the mount is read: KONIK at (4996,450) — the ride runs when a body reaches the mark at (5044,444)-(5056,456) carrying the reins
-the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their first row, the bolt drawn from pocisk_harpun
+the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their first row, the bolt drawn from pocisk_harpun; the muzzle is the picture's edge: along 46.5 px, up 37.0 px, down 0.0 px
 the ending his own rows state is read: A_FINISH_LEVEL runs its rows once, its one exit walks A_CHANGE_LEVEL at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at the corridor's far face
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's hit reaction is the one the swim states raise: A_HIT
@@ -14,87 +14,87 @@ creatures alive: 132, waiting in the water: 0, gadgets armed: 3, lake: none, wat
 pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
-the tool-key pose sends a bolt from (227,500)
+the tool-key pose sends a bolt from (274,472)
 collected reins at (333,516) — holding 1
-the tool-key pose sends a bolt from (331,500)
-the tool-key pose sends a bolt from (436,500)
-the tool-key pose sends a bolt from (540,500)
-the tool-key pose sends a bolt from (644,500)
-the bolt from (1222,472) reaches the pirania at (1259,500)
-the bolt from (1222,472) reaches the pirania at (1259,500) and it goes down
-the tool-key pose sends a bolt from (748,500)
-the tool-key pose sends a bolt from (853,500)
-the tool-key pose sends a bolt from (957,500)
-the tool-key pose sends a bolt from (1061,500)
-the tool-key pose sends a bolt from (1165,500)
-the bolt from (1799,472) meets the skala_a at its face and its state walks
-the tool-key pose sends a bolt from (1270,500)
-the bolt from (1800,472) meets the skala at its face and its state walks
+the tool-key pose sends a bolt from (378,472)
+the tool-key pose sends a bolt from (482,472)
+the tool-key pose sends a bolt from (586,472)
+the bolt from (1258,472) reaches the pirania at (1295,500)
+the tool-key pose sends a bolt from (691,472)
+the bolt from (1241,472) reaches the pirania at (1279,500) and it goes down
+the tool-key pose sends a bolt from (795,472)
+the tool-key pose sends a bolt from (899,472)
+the tool-key pose sends a bolt from (1003,472)
+the tool-key pose sends a bolt from (1108,472)
+the tool-key pose sends a bolt from (1212,472)
+the bolt from (1801,472) meets the skala_a at its face and its state walks
+the bolt from (1797,472) meets the skala at its face and its state walks
+the tool-key pose sends a bolt from (1316,472)
 skala's faces follow its state A_RUN → A_DESTROY: 2 taken back, 2 stood (x=1815 y=83..524, x=2013 y=83..524)
-the bolt from (1800,472) meets the skala_a at its face and its state walks
-the tool-key pose sends a bolt from (1374,500)
+the bolt from (1797,472) meets the skala_a at its face and its state walks
+the tool-key pose sends a bolt from (1420,472)
 skala's faces follow its state A_DESTROY → A_IDLE: 2 taken back, 2 stood (x=1716 y=519..702, x=2040 y=519..702)
-the bolt from (1913,472) reaches the rblok at (1940,470) and it goes down
-the tool-key pose sends a bolt from (1478,500)
-the tool-key pose sends a bolt from (1582,500)
+the bolt from (1914,472) reaches the rblok at (1940,470) and it goes down
+the tool-key pose sends a bolt from (1525,472)
+the tool-key pose sends a bolt from (1629,472)
 the rblok hits the lion for 30 at (1680,510): energy 70
-the tool-key pose sends a bolt from (1560,438)
-the bolt from (1631,410) reaches the rblok at (1660,410) and it goes down
+the tool-key pose sends a bolt from (1606,410)
+the bolt from (1632,410) reaches the rblok at (1660,410) and it goes down
 the crown at (1500,350) turns: a lost life comes back there
-the tool-key pose sends a bolt from (1579,381)
-the bolt from (1893,353) reaches the rblok at (1920,370) and it goes down
-the tool-key pose sends a bolt from (1683,381)
-the tool-key pose sends a bolt from (1787,381)
-the tool-key pose sends a bolt from (1892,381)
-the tool-key pose sends a bolt from (1996,381)
-the tool-key pose sends a bolt from (2100,381)
-the tool-key pose sends a bolt from (2204,381)
-the bolt from (2895,353) reaches the rblok at (2920,370) and it goes down
-the tool-key pose sends a bolt from (2309,381)
-the tool-key pose sends a bolt from (2413,381)
-the tool-key pose sends a bolt from (2517,381)
-the tool-key pose sends a bolt from (2621,381)
-the tool-key pose sends a bolt from (2726,381)
-the tool-key pose sends a bolt from (2830,381)
+the tool-key pose sends a bolt from (1625,353)
+the bolt from (1894,353) reaches the rblok at (1920,370) and it goes down
+the tool-key pose sends a bolt from (1730,353)
+the tool-key pose sends a bolt from (1834,353)
+the tool-key pose sends a bolt from (1938,353)
+the tool-key pose sends a bolt from (2042,353)
+the tool-key pose sends a bolt from (2147,353)
+the tool-key pose sends a bolt from (2251,353)
+the bolt from (2892,353) reaches the rblok at (2920,370) and it goes down
+the tool-key pose sends a bolt from (2355,353)
+the tool-key pose sends a bolt from (2459,353)
+the tool-key pose sends a bolt from (2564,353)
+the tool-key pose sends a bolt from (2668,353)
+the tool-key pose sends a bolt from (2772,353)
+the tool-key pose sends a bolt from (2876,353)
 the question-mark box at (2970,340) opens: inverted controls — energy 70, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
-the tool-key pose sends a bolt from (2932,381)
+the tool-key pose sends a bolt from (2885,353)
 the question-mark box at (2970,340) is spent and goes
-the tool-key pose sends a bolt from (2847,381)
-the tool-key pose sends a bolt from (2743,381)
-the tool-key pose sends a bolt from (2639,381)
-the tool-key pose sends a bolt from (2534,381)
-the tool-key pose sends a bolt from (2430,381)
+the tool-key pose sends a bolt from (2801,353)
+the tool-key pose sends a bolt from (2696,353)
+the tool-key pose sends a bolt from (2592,353)
+the tool-key pose sends a bolt from (2488,353)
+the tool-key pose sends a bolt from (2384,353)
 the lion is no longer under inverted controls
-the tool-key pose sends a bolt from (2327,381)
-the tool-key pose sends a bolt from (2404,381)
-the tool-key pose sends a bolt from (2508,381)
-the tool-key pose sends a bolt from (2612,381)
-the tool-key pose sends a bolt from (2717,381)
-the tool-key pose sends a bolt from (2821,381)
-the tool-key pose sends a bolt from (2925,381)
-the tool-key pose sends a bolt from (3029,381)
-the tool-key pose sends a bolt from (3134,381)
-the tool-key pose sends a bolt from (3238,381)
-the bolt from (3894,353) reaches the rblok at (3920,370) and it goes down
-the tool-key pose sends a bolt from (3342,381)
-the tool-key pose sends a bolt from (3446,381)
-the tool-key pose sends a bolt from (3551,381)
-the tool-key pose sends a bolt from (3655,381)
-the tool-key pose sends a bolt from (3759,381)
-the tool-key pose sends a bolt from (3863,381)
-the tool-key pose sends a bolt from (3968,381)
-the tool-key pose sends a bolt from (4072,381)
-the tool-key pose sends a bolt from (4176,381)
-the bolt from (4793,353) reaches the rblok at (4820,370) and it goes down
-the tool-key pose sends a bolt from (4280,381)
-the tool-key pose sends a bolt from (4385,381)
-the tool-key pose sends a bolt from (4489,381)
-the tool-key pose sends a bolt from (4593,381)
-the tool-key pose sends a bolt from (4697,381)
-the tool-key pose sends a bolt from (4802,381)
-the tool-key pose sends a bolt from (4935,427)
-the tool-key pose sends a bolt from (4986,488)
+the tool-key pose sends a bolt from (2373,353)
+the tool-key pose sends a bolt from (2450,353)
+the tool-key pose sends a bolt from (2555,353)
+the tool-key pose sends a bolt from (2659,353)
+the tool-key pose sends a bolt from (2763,353)
+the tool-key pose sends a bolt from (2867,353)
+the tool-key pose sends a bolt from (2972,353)
+the tool-key pose sends a bolt from (3076,353)
+the tool-key pose sends a bolt from (3180,353)
+the tool-key pose sends a bolt from (3284,353)
+the bolt from (3891,353) reaches the rblok at (3920,370) and it goes down
+the tool-key pose sends a bolt from (3389,353)
+the tool-key pose sends a bolt from (3493,353)
+the tool-key pose sends a bolt from (3597,353)
+the tool-key pose sends a bolt from (3701,353)
+the tool-key pose sends a bolt from (3806,353)
+the tool-key pose sends a bolt from (3910,353)
+the tool-key pose sends a bolt from (4014,353)
+the tool-key pose sends a bolt from (4118,353)
+the bolt from (4794,353) reaches the rblok at (4820,370) and it goes down
+the tool-key pose sends a bolt from (4223,353)
+the tool-key pose sends a bolt from (4327,353)
+the tool-key pose sends a bolt from (4431,353)
+the tool-key pose sends a bolt from (4535,353)
+the tool-key pose sends a bolt from (4640,353)
+the tool-key pose sends a bolt from (4744,353)
+the tool-key pose sends a bolt from (4848,353)
+the tool-key pose sends a bolt from (4981,399)
+the tool-key pose sends a bolt from (5033,460)
 the mount answers the reins at (5012,502) — the ride runs east
 the seated pair runs his own finish rows from the meet
 the ride reaches the corridor's far face at (7468,568): the seated pair's rows walk their one exit
