@@ -947,9 +947,9 @@ fn a_blow_his_grace_takes_is_spent_and_does_not_come_back() {
 /// nothing: its body moves him not one pixel and 120 steps of walking walk
 /// THROUGH the bird. What the bird keeps is its blow, asked in the picture
 /// it stands in (`every_blow_is_asked_in_the_picture_it_stands_in`) — this
-/// test asks the holding half and nothing else. CITED, NOT DROPPED: this
-/// test was `a_lion_walks_up_to_a_vulture_and_not_through_it`, the reading
-/// of 2026-12-02 that made any animal with rows to bite with a giving-way
+/// test asks the holding half and nothing else. CITED, NOT DROPPED: the
+/// reading this test carried until this law — the lion walks UP to the
+/// bird, never through it — was 2026-12-02's default of a giving-way
 /// body whatever its record wrote, so that a lion could not walk through a
 /// bird that was pecking at him. That default is retired at
 /// `combat::push_lion_off_bodies`; what it measured — the walk stopping at
