@@ -5587,13 +5587,18 @@ fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
     assert_eq!(ask.sound_sample, Some(3), "the shot and its sound are one moment, the record's own");
     assert_eq!(lion.energy(), energy, "a pose is a picture and an ask — the body pays nothing");
 
-    // The cross-transitions while the key is held: `K_FIRE,K_UP,K_F1`
-    // runs `[A_FIRE_UP]` at its first row — its ask included.
+    // THE STEERERS DO NOT AIM THE WEAPON (2026-12-13, the owner's
+    // ENA.03 list; his wording not recorded, so this is a paraphrase).
+    // CITED, NOT DROPPED: this block used to assert the records' cross-
+    // lines — `K_FIRE,K_UP,K_F1` moving the running pose to
+    // `[A_FIRE_UP]` and asking a bolt straight up. That reading is
+    // retired at `lion::fire::water_pose`, because in this medium the
+    // vertical keys are the swim's steering. So the same held key now
+    // leaves the pose and its flight where the tool key put them.
     let held_up = StepInput { use_held: true, up: true, ..StepInput::default() };
     lion.step(&held_up, &water, 4000.0);
-    assert!(matches!(lion.action(), Action::FireUp), "the vertical key moves the pose, as the states' cross-lines say");
-    let ask = lion.take_shot_ask().expect("the switch starts the new pose at its row zero");
-    assert_eq!(ask.axis, ShotAxis::Up, "and the shot goes straight up");
+    assert!(matches!(lion.action(), Action::FireFwd), "the vertical key steers and moves the pose to nothing");
+    assert!(lion.take_shot_ask().is_none(), "and it asks no bolt of its own");
 
     // The self-line: while the tool key stays down the pose's cycle
     // runs again, and its row zero asks again. Count the asks across

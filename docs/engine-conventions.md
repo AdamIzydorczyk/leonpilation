@@ -2787,8 +2787,9 @@ ENA.03's lion states author no fight kit — nothing `load_fight` reads — yet 
 author a weapon: five POSES in his `LEW.MOV`, read by `lion::load_fire_family` as a
 family whole or not at all, by the ROLE each state plays — never its name. Three
 clauses, all read off the records' own words: the state is RAISED on the tool key
-(`K_FIRE,K_F1`, with `K_UP`/`K_DOWN` picking between the water poses — the cross-lines
-are spelled on every water pose); its one exit HANDS BACK to that same raiser
+(`K_FIRE,K_F1`, and on every water pose `K_UP`/`K_DOWN` are spelled with it — the
+cross-lines the records write, which the engine no longer asks in play: see the law at
+the end of this section); its one exit HANDS BACK to that same raiser
 (`AC_BREAK_NEXT` → the gait, the walk, or the idle; `AC_ENEMY_ATC` and the vertical
 lines ask nothing of the exit); and it ASKS the moment of its own shot — a
 state-header `sample=` word with an `smpauto` row, `sample=3 smpauto 0` on all five of
@@ -2864,6 +2865,30 @@ edges, the guard. Its art is the kit no record word reaches, named by ROLE at th
 `pocisk_harpun`, the unclaimed sheet carrying the same word the poses' sound row
 names — the census answer 5, and `present::sheet_frame` reaches unclaimed by that one
 name.
+
+A KEY MEANS WHAT THE STATE IT BELONGS TO SAYS IT MEANS (2026-12-13, at the owner's
+ENA.03 correction list — he reported that holding up or down while the tool key was held
+sent the bolt up or down when he meant those keys to move him, and asked that they move
+him; his own wording is not recorded here, so this is a paraphrase, not a quote). IN
+WATER THE TOOL KEY ASKS THE FORWARD POSE AND THE STEERERS ONLY STEER
+(`lion::fire::water_pose`), and a running cycle does not switch pose on a steering key.
+CITED, NOT DROPPED: the records write the other reading on every water pose — raise
+`[A_FIRE_UP]` on `K_FIRE,K_UP,K_F1` and `[A_FIRE_DN]` on `K_FIRE,K_DOWN,K_F1`, chain to
+them from each other on the self-line, and answer their releases (`!K_UP`, `!K_DOWN`)
+back to the gait — and the engine followed those cross-lines at the press and at every
+tick of a held cycle. What retires it is what those keys ARE in this medium: ENA's swim
+gait steers on the vertical keys (`A_UP`/`A_DOWN`, `load_swim_medium`), so one key cannot
+also aim his weapon at the player's hand; the law is the same one applied to the ground,
+where holding Down with the tool IS its own authored variant (`A_FIGHT_DOWN(1)=
+K_FIRE,K_DOWN,K_F1`) because Down is not how this lion walks. What the vertical poses
+keep is everything their records say: their rows, sounds and muzzles are read and named
+at the load, and `present` still draws their cells for the action those states name —
+nothing in play asks them. Pinned inside
+`lion::tests::the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot`, where a
+held steering key mid-cycle now changes no pose and asks no bolt. The nine ENA.03 anchors
+are bit for bit what they were — no route of that recipe holds a steerer and the tool key
+at once, so only the real keyboard, where both keys are held together, could read the
+difference.
 
 ## The pickaxe climbs exactly the one rock the level prepares for it
 

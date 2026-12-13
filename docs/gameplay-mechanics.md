@@ -438,6 +438,24 @@ every bolt that lane sends flies at y=316 (`scripts/golden/ena-03-gaps.log`). Pi
 none, and the fallback, built by taking the anchors out of the sheets — and the
 construction law at [engine conventions](engine-conventions.md) §THE BOLT HAS NO RECORD.
 
+THE STEERERS DO NOT AIM THE WEAPON (2026-12-13, the same correction list — he reported
+that pressing up or down with the tool key held sent the bolt up or down when those keys
+were meant to move him, and asked that they move him; his wording is not recorded, so
+this is a paraphrase). In the water the tool key asks `[A_FIRE_FWD]` and its bolt travels
+the way he faces, whatever else is held; up and down only steer (`lion::fire::water_pose`
+and `lion::fire::step_firing`, where a held steering key no longer switches a running
+cycle to another pose). CITED, NOT DROPPED: ENA's records spell the other reading on
+every water pose — `[A_FIRE_UP]` raised on `K_FIRE,K_UP,K_F1`, `[A_FIRE_DN]` on
+`K_FIRE,K_DOWN,K_F1`, chained between the three on the self-line — and the engine
+followed those lines at the press and at every tick of a held cycle. The reason it stops:
+in this medium those keys ARE the swim's steering (`A_UP`/`A_DOWN`), and one key cannot
+also aim his weapon. On the ground nothing changes — holding Down with the tool is the
+authored `A_FIGHT_DOWN` variant there, because Down is not how this lion walks. The
+vertical poses keep their art, their sound and their measured muzzle at the load; play
+just never asks them, and the nine ENA.03 anchors are bit-for-bit unchanged because none
+of their routes holds a steerer and the tool key at once — the difference is only on a
+real keyboard.
+
 ## The throw — the fruit in the bag, and what the birds' records carry
 
 T asks for the throw and his record answers: `[A_RZUT(1)]=K_ALT` out of the standing states, `A_DOSTAL` on `AC_ENEMY_ATC`, `A_FALL_DOWN` the moment he is on air. It is a ground gesture with planted

@@ -10,6 +10,41 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — the steering keys stop aiming the weapon: up/down steer, never shoot
+
+The second item of the owner's ENA.03 correction list, read at the window: pressing up or
+down while the tool key was held turned the harpoon into a vertical shot when those keys
+were meant to move him, and he asked that they move him. (His own sentence for this one
+is not in the record, so it is paraphrased here and at the law, never quoted — his
+standing instruction is that his words are cited as he wrote them.)
+
+THE RULE IS ONE RULE, APPLIED BY WHAT THE STATE SAYS. In the water `K_UP`/`K_DOWN` ARE
+the swim's steering — the gait raises `A_UP`/`A_DOWN` on them (`load_swim_medium`), and
+every route of this level's recipe holds them to move the body — so the same key cannot
+also aim his weapon at the player's hand. CITED, NOT DROPPED: ENA's records spell the
+other reading on every water pose (`[A_FIRE_UP]` raised on `K_FIRE,K_UP,K_F1`,
+`[A_FIRE_DN]` on its `K_DOWN` twin, chained between the three on the self-line, the two
+answering `!K_UP`/`!K_DOWN` back to the gait), and the engine followed those cross-lines
+at the press and at every tick of a held cycle until this entry. On the ground the shape
+is untouched — holding Down with the tool IS the authored `A_FIGHT_DOWN` variant there,
+because Down is not how this lion walks. The vertical poses lose nothing the records give
+them: their rows, sounds and muzzles are still read and named at the load and their art
+still draws for the action those states name; nothing in play asks them. The law is at
+docs/gameplay-mechanics.md §Combat and the construction reading at
+docs/engine-conventions.md §The weapon is asked by the role its poses play; the code is
+`lion::fire::water_pose` and the pin sits inside
+`lion::tests::the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot`, where a
+held steering key mid-cycle now changes no pose and asks no bolt.
+
+WHAT THE ANCHORS SAY: all nine ENA.03 logs are bit-for-bit what the previous entry
+recorded, and that is the expected reading, not a missed change — no route of the recipe
+holds a steerer and the tool key at the same moment (the script's `u`/`d` verbs release
+the tool key), so the only input that could tell the two laws apart is a real keyboard.
+`ran-01`, `zaria-01` and `zaria-02` are unchanged for the same reason: their lions write
+no water weapon poses at all. Size ratchet re-recorded for the two files this touched:
+`lion/fire.rs` 663→676 and `lion/tests.rs` 6211→6216 — the law's citation blocks; its
+complexity row for `fire.rs` went DOWN, 17→14, with the two pose-switching branches.
+
 ## 2026-12-13 — the bolt's line is the picture's own body line: 18 px, not the middle's 28
 
 The word came from the window, minutes after the plant law of the same sitting:
