@@ -412,9 +412,31 @@ levelled harpoon), 37 px above his feet for `[A_FIRE_UP]`, and at his feet for
 `[A_FIRE_DN]` — that last number is the draw anchor's own, not a chosen one. The shot
 still travels the way the pose's name says, because the kit's art is a horizontal bar
 and a vertical bar and this renderer turns no sprite; asked with that said, he chose the
-edge of the picture over an angle invented from it. `lion::tests::the_bolt_leaves_the_
-picture_the_pose_draws`, and the construction law at
-[engine conventions](engine-conventions.md) §THE BOLT HAS NO RECORD.
+edge of the picture over an angle invented from it.
+
+THE LINE IS WHERE THAT PICTURE STANDS ITS OWN BODY (asked at the same window, a few
+minutes later, at the picture itself: "harpoon bolts looks like they going from the
+eyes"). The forward edge was right and the HEIGHT was not: a horizontal bolt left at
+`BODY_TOP / 2` — 28 px above the foot line, a fifth of the lion's drawn height above the
+line his art holds the harpoon at — which is what put the bolt at his eyes. Baked frames
+carry two anchors: `anchor`, which the cook normalizes to the art's foot line, and
+`source_anchor`, "the source anchor verbatim… the point the level's object placements were
+authored against" (`ll_cook::manifest::SpriteFrame`) — the point the original stood THIS
+body at while it held the thing. The distance between them is the line that picture holds
+its tool at: `line = anchor.top − source_anchor.top`, **18 px** for the 38 px-tight frame
+`[A_FIRE_FWD]`'s row 0 paints, against the 28 the body's own middle asked for. A frame
+whose source names no anchor — the bake writes `source_anchor.top` 0 for that — asks
+nothing of this and the launch keeps the body's middle, exactly as it did before; that
+fallback is now the only place a body number starts a bolt anywhere, and no level of this
+repository reaches it (the load says so at `debug` if one ever does). The forward `lead`
+is untouched — the edge stays the edge — and `[A_FIRE_UP]`/`[A_FIRE_DN]` need no line at
+all, since their shots travel along it. The load names what it measured, `the muzzle is
+the picture's edge: along 46.5 px at line 18.0 px up, up 37.0 px, down 0.0 px`, and the
+level reads the same number back: ENA.03's mid lane holds the body at foot line ≈334 and
+every bolt that lane sends flies at y=316 (`scripts/golden/ena-03-gaps.log`). Pinned by
+`lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — the line, the poses that carry
+none, and the fallback, built by taking the anchors out of the sheets — and the
+construction law at [engine conventions](engine-conventions.md) §THE BOLT HAS NO RECORD.
 
 ## The throw — the fruit in the bag, and what the birds' records carry
 

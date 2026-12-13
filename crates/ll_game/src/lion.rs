@@ -82,7 +82,7 @@ pub use swim::{SWIM_ACCEL, SWIM_DRAG, SWIM_SPEED, SwimMedium};
 mod fire;
 use fire::PoseRun;
 pub(crate) use fire::load_fire_family;
-pub use fire::{FireFamily, ShotAsk, ShotAxis};
+pub use fire::{FireFamily, Muzzle, ShotAsk, ShotAxis};
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
 /// interpolation is needed (physics never lags a rendered frame).
@@ -4064,7 +4064,7 @@ impl Game {
         if let Some(ask) = lion.take_shot_ask() {
             let id = self.world.shot_id;
             self.world.shot_id += 1;
-            let bolt = crate::harpoon::Bolt::launch(lion, ask.axis, ask.lead, id, &self.world.tunables);
+            let bolt = crate::harpoon::Bolt::launch(lion, ask.axis, ask.muzzle, id, &self.world.tunables);
             let (from, at_line, _) = bolt.pose();
             self.world.bolts.push(bolt);
             if let Some(sample) = ask.sound_sample {

@@ -35,7 +35,7 @@
 use crate::assets::LevelAssets;
 use crate::combat::boxes_hit;
 use crate::creatures::{LionBlow, Phase};
-use crate::lion::{BODY_HALF, BODY_TOP, Facing, Lion, PHYS_DT, ShotAxis};
+use crate::lion::{BODY_HALF, BODY_TOP, Facing, Lion, Muzzle, PHYS_DT, ShotAxis};
 use crate::tunables::Tunables;
 
 /// How hard the shot goes, px/s. ENGINE LAW at a cited absence: no
@@ -103,24 +103,21 @@ pub struct Bolt {
 impl Bolt {
     /// Launch: the body leaves where the POSE'S OWN PICTURE reaches —
     /// the leading edge of the art that pose draws, in the direction its
-    /// name travels (`lion::fire::FireFamily::leads`: the owner's law of
-    /// 2026-12-13, asked which law the harpoon follows, "Leave the
-    /// picture, not the body"). The line a horizontal bolt leaves on is
-    /// still the aim line — the baked frame carries the ink box, not the
-    /// height of the bar inside it, and nothing here invents one.
-    /// `lead` is that distance; the body's own numbers are the fallback
-    /// only for a pose whose art this bundle does not carry, which no
-    /// level of this repository does (the debug line at the load says so
-    /// if one ever did).
-    pub fn launch(lion: &Lion, axis: ShotAxis, lead: Option<f32>, id: u32, props: &Tunables) -> Self {
-        let muzzle = lion.foot_line - BODY_TOP / 2.0;
+    /// name travels, and on the line that art holds its tool at
+    /// (`lion::fire::FireFamily::muzzles`: the owner's law of 2026-12-13,
+    /// asked which law the harpoon follows, "Leave the picture, not the
+    /// body", and read again the same day at his word that a forward bolt
+    /// came out at the lion's EYES). `muzzle` is what the load measured
+    /// off that frame; the body's own numbers are the fallback only for a
+    /// pose whose art this bundle does not carry, which no level of this
+    /// repository does (the debug line at the load says so if one ever
+    /// did).
+    pub fn launch(lion: &Lion, axis: ShotAxis, muzzle: Option<Muzzle>, id: u32, props: &Tunables) -> Self {
+        let (lead, line) = muzzle.map_or((None, None), |muzzle| (Some(muzzle.lead), muzzle.line));
+        let aim = lion.foot_line - line.unwrap_or(BODY_TOP / 2.0);
         let (centre, line, vx, vy) = match axis {
-            ShotAxis::Across(Facing::Right) => {
-                (lion.centre + lead.unwrap_or(BODY_HALF), muzzle, props.harpoon_speed, 0.0)
-            }
-            ShotAxis::Across(Facing::Left) => {
-                (lion.centre - lead.unwrap_or(BODY_HALF), muzzle, -props.harpoon_speed, 0.0)
-            }
+            ShotAxis::Across(Facing::Right) => (lion.centre + lead.unwrap_or(BODY_HALF), aim, props.harpoon_speed, 0.0),
+            ShotAxis::Across(Facing::Left) => (lion.centre - lead.unwrap_or(BODY_HALF), aim, -props.harpoon_speed, 0.0),
             ShotAxis::Up => (lion.centre, lion.foot_line - lead.unwrap_or(BODY_TOP / 2.0), 0.0, -props.harpoon_speed),
             ShotAxis::Down => (lion.centre, lion.foot_line + lead.unwrap_or(-BODY_TOP / 2.0), 0.0, props.harpoon_speed),
         };

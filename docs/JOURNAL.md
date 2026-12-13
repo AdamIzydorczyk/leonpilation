@@ -10,6 +10,40 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — the bolt's line is the picture's own body line: 18 px, not the middle's 28
+
+The word came from the window, minutes after the plant law of the same sitting:
+**"harpoon bolts looks like they going from the eyes"**. The picture law of an hour
+earlier had been right about the FORWARD edge and wrong about the height: a horizontal
+bolt left at `BODY_TOP / 2`, 28 px above the foot line, which is a body's middle standing
+in where the art carries a number of its own. Baked frames keep two anchors — the
+cook's normalized `anchor`, at the art's foot line, and `source_anchor`, the source's own
+point, what the original stood this body at while it held the thing — and the difference
+between them IS the line that picture holds its tool at: 18 px for the frame
+`[A_FIRE_FWD]` row 0 paints, against the 28 that put the bolt at his eyes. A frame whose
+source names no anchor keeps the body's middle and says so at `debug`; the `lead` is
+untouched, and the up and down poses need no line. The law stands at
+docs/gameplay-mechanics.md §THE BOLT LEAVES THE PICTURE and the construction reading at
+docs/engine-conventions.md §THE BOLT HAS NO RECORD; `lion::fire::Muzzle` and
+`lion::tests::the_bolt_leaves_the_picture_the_pose_draws` are its code and its pin.
+
+THE ANCHOR ROUTES MOVED BECAUSE THE AIM LINE MOVED, and the record of that is the
+re-authored ENA.03 recipe, not a hand over the logs: the mid lane now holds the body at
+foot line ≈334 and every bolt it sends flies at y=316, exactly the 18 the load names;
+the threading prefix meets a different `RYBKA` first, so its legs were re-woven
+(`w1.0,a1.5,u0.5` through the field, a `d1.6` dip for the low puffers), the mark is
+answered at (5 012,466) with its edges measured — `d1.3` nothing, `d1.35` (5 012,462),
+`d1.45` (5 012,471), `d1.5` nothing again, the body back up at foot 237 before its x
+reaches the window — and the ride's far face reads (7 468,466). `ena-03-wall` was
+re-authored to carry what its header claims and now carries more: the press at the wall
+writes `sends a bolt from (1629,173)`, which reads back as the body at centre 1 582,
+foot line 191, and the same route pays four anchor prices, the chain priced at none of
+them, pops one balloon of the upper string for the code's 32, and ends at `the lion is
+out of energy: 4 lives left`; the box at (1 450,100) is met by that lane again. Seven
+logs re-recorded; the two shot anchors, `ena-03-rest` and `ena-03-animals-off`, are
+bit-for-bit what they were, which is the proof the picture never moved — only where his
+weapon starts.
+
 ## 2026-12-13 — "Here lion should be blocked": the plant at the opening stands
 
 The element the previous entry left as "a law of its own". Pointing at the

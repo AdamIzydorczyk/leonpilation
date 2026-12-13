@@ -5553,7 +5553,7 @@ fn only_enas_lion_writes_weapon_poses_on_the_tool_key() {
                 [(0usize, "A_FIRE_FWD"), (1, "A_FIRE_UP"), (2, "A_FIRE_DN"), (3, "A_FIRE_WALK1"), (4, "A_FIRE_WALK2")]
             {
                 assert!(
-                    family.leads[which].is_some(),
+                    family.muzzles[which].is_some(),
                     "and a bundle that states {named} bakes the art its muzzle is measured from"
                 );
             }
@@ -5685,13 +5685,26 @@ fn the_walk_and_the_idle_raise_their_poses_once_and_the_air_raises_none() {
 /// 93 px of lion and levelled harpoon — for `[A_FIRE_UP]` its full height
 /// above the foot line, and nothing below the foot line for
 /// `[A_FIRE_DN]`, because `present::art_anchor` stands the picture by the
-/// foot-centre of exactly that box, so its lowest row IS his feet. Every
+/// foot-centre of exactly that box, so its lowest row IS his feet. EVERY
 /// number here is read off the bundle in this test, none is typed. THE
 /// FLIGHT STAYS ORTHOGONAL — the kit says so: `pocisk_harpun` carries a
 /// 12×5 bar and a 12×13 bar and nothing in this renderer turns a sprite,
 /// and the row-0 art of all three water poses is the same forward-held
 /// weapon, so there is no drawn barrel angle to follow at the row the
 /// record asks the throw (both measured the day this law landed).
+///
+/// AND THE LINE IT LEAVES ON IS THE PICTURE'S OWN BODY ORIGIN (the same
+/// window, an hour later: a forward bolt was coming out at the lion's
+/// EYES). `BODY_TOP / 2` stands the aim line 28 px above his feet while
+/// the art that holds the tool is 38 px tall, so the bolt was above the
+/// head of the picture that throws it. The frame carries the number the
+/// original used for the body it throws with — `source_anchor`, verbatim,
+/// "the point the level's object placements were authored against", under
+/// the `anchor` this bake normalizes to the art's foot line — and the
+/// distance between them is the line: 18 px for that frame. A frame
+/// whose source named no origin (`(0,0)`, the bake's own marker) asks
+/// nothing of the line and the launch keeps the body's middle, cited at
+/// the fallback this test also walks.
 #[test]
 fn the_bolt_leaves_the_picture_the_pose_draws() {
     let manifest = ena_manifest();
@@ -5712,30 +5725,42 @@ fn the_bolt_leaves_the_picture_the_pose_draws() {
         let sheet = manifest.sheets.iter().find(|s| s.name == pose.sheet).expect("and bakes its sheet");
         let cell = &sheet.frames[frame];
         let (width, height) = cell.ink.map_or((cell.width, cell.height), |ink| (ink.width, ink.height));
-        let asked = family.leads[which].expect("a real bundle carries its poses' art");
+        let asked = family.muzzles[which].expect("a real bundle carries its poses' art");
         let want = match which {
             0 => width as f32 / 2.0,
             1 => height as f32,
             _ => 0.0,
         };
         assert_eq!(
-            asked, want,
+            asked.lead, want,
             "the {state} muzzle is the {what} edge of the {}×{} frame its row {row} draws — not a number typed anywhere",
             width, height
+        );
+        // The line only the facing poses carry, and it is the frame's own
+        // two anchors: the foot line the bake normalized less the origin
+        // the source named. The vertical poses need no line — their lead
+        // IS the vertical measure — so they answer `None`.
+        let origin =
+            (which == 0 && cell.source_anchor.top > 0).then(|| (cell.anchor.top - cell.source_anchor.top) as f32);
+        assert_eq!(
+            asked.line, origin,
+            "the {state} line is that frame's body origin: its bake stands the art's foot at {} and the source stood the body at {}",
+            cell.anchor.top, cell.source_anchor.top
         );
     }
 
     // The launch, at those numbers: past the body's own edge, at the
-    // top of the pose's picture going up, and at his feet going down.
+    // line the picture holds its tool on, at the top of the pose's
+    // picture going up, and at his feet going down.
     let scale = Tunables::the_level_asks("ena-03");
     let lion = Lion::new(1_000.0, 500.0, scale);
     let (forward, back) = (
-        crate::harpoon::Bolt::launch(&lion, ShotAxis::Across(Facing::Right), family.leads[0], 1, &scale),
-        crate::harpoon::Bolt::launch(&lion, ShotAxis::Across(Facing::Left), family.leads[0], 2, &scale),
+        crate::harpoon::Bolt::launch(&lion, ShotAxis::Across(Facing::Right), family.muzzles[0], 1, &scale),
+        crate::harpoon::Bolt::launch(&lion, ShotAxis::Across(Facing::Left), family.muzzles[0], 2, &scale),
     );
     assert_eq!(
         forward.pose().0 - lion.centre,
-        family.leads[0].unwrap(),
+        family.muzzles[0].unwrap().lead,
         "the bolt leaves at the picture's forward edge"
     );
     assert!(
@@ -5743,20 +5768,57 @@ fn the_bolt_leaves_the_picture_the_pose_draws() {
         "…which is past the body's own edge ({:.0}) — the harpoon is where the picture says it is",
         lion.centre + BODY_HALF
     );
-    assert_eq!(lion.centre - back.pose().0, family.leads[0].unwrap(), "and mirrored, the same distance the other way");
-    let up = crate::harpoon::Bolt::launch(&lion, ShotAxis::Up, family.leads[1], 3, &scale);
+    assert_eq!(
+        lion.centre - back.pose().0,
+        family.muzzles[0].unwrap().lead,
+        "and mirrored, the same distance the other way"
+    );
+    assert_eq!(
+        lion.foot_line - forward.pose().1,
+        family.muzzles[0].unwrap().line.expect("ENA's frames carry their source origins"),
+        "…on the line that picture holds its tool at — 18 px up a 38 px frame"
+    );
+    assert!(
+        forward.pose().1 > lion.foot_line - BODY_TOP / 2.0,
+        "…which is BELOW the body's middle the launch used to stand at: the bolt left the lion's eyes"
+    );
+    let up = crate::harpoon::Bolt::launch(&lion, ShotAxis::Up, family.muzzles[1], 3, &scale);
     assert_eq!(
         lion.foot_line - up.pose().1,
-        family.leads[1].unwrap(),
+        family.muzzles[1].unwrap().lead,
         "an up bolt leaves the top of the pose's picture, not the middle of his body"
     );
-    let down = crate::harpoon::Bolt::launch(&lion, ShotAxis::Down, family.leads[2], 4, &scale);
+    let down = crate::harpoon::Bolt::launch(&lion, ShotAxis::Down, family.muzzles[2], 4, &scale);
     assert_eq!(
         down.pose().1,
         lion.foot_line,
         "and a down bolt leaves the lowest row that picture draws — his feet, the anchor's own number"
     );
     assert!(down.pose().1 > lion.foot_line - BODY_TOP / 2.0, "…which is below where the body's numbers used to put it");
+
+    // THE FALLBACK, CITED: a bake whose source named no body origin asks
+    // nothing of the line, and the launch goes back to the body's middle
+    // — the reading this law replaced, kept for the frames that cannot
+    // answer it. (ENA's frames all carry their origin; this fixture takes
+    // theirs away to ask the question.)
+    let mut no_origin = manifest.sheets.clone();
+    for sheet in no_origin.iter_mut() {
+        for frame in sheet.frames.iter_mut() {
+            frame.source_anchor = ll_cook::manifest::PointI32 { left: 0, top: 0 };
+        }
+    }
+    let read_without = load_fire_family(&manifest.animations, Some(&medium.swim), walk, &no_origin)
+        .expect("the same states read against frames with no named origin");
+    let without = read_without.muzzles[0].expect("the forward edge is still the picture's");
+    assert_eq!(without.line, None, "a frame whose source names no origin answers nothing about the line");
+    let fallback =
+        crate::harpoon::Bolt::launch(&lion, ShotAxis::Across(Facing::Right), read_without.muzzles[0], 5, &scale);
+    assert_eq!(
+        lion.foot_line - fallback.pose().1,
+        BODY_TOP / 2.0,
+        "and the launch keeps the body's own middle there, as it did before this was read"
+    );
+    assert_eq!(fallback.pose().0 - lion.centre, without.lead, "…the forward edge unaffected");
 }
 
 // ── The mount ride (the v0.4 order, C4) ────────────────────────────
