@@ -10,7 +10,40 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
-## 2026-12-13 — the nearest plan stands on the level's own floor: the room rule
+## 2026-12-13 — one state, one body: the gait's cell, not the stroke half that is drawn
+
+Found while measuring the switch from ENA.03's seabed to his gait, at the same sitting.
+Putting that family on a faster clock made the accepted `ena-03-gaps` route say something
+new, and the reason was not the pacing. The lion's body IS the frame his state draws, inset
+(`present::lion_body` — this engine's reading of the original's shape boxes, reference
+PR-139), and his gait is drawn from two sheets: `0001` with 94×35 cells and its
+`AC_BREAK_NEXT` pair `1001` with 94×66. Those two states are one gait — the records write
+equal `F`/`T`/`G` on both, `accel (50.0, 40.0) cap (10.0, 10.0) gravity (0.0, 0.0)` — so
+the world was meeting a 58 px tall lion for one cycle of a stroke and a 27 px one for the
+next, once per 9.6 s at the rows' face value and a pulse twice a second at a gait's own
+cycle. Measured at that faster clock, before this law was written: the first pike's bite of
+that accepted route was taken at (386,151) where the anchor says (438,178), and the run
+died in the first field instead of threading the level. So THE GAIT ANSWERS ITS OWN CELL to
+the world while either of its art cycles draws (`lion::gait_body_sheet`), and the pair keeps
+drawing, which is what the pair is for. THE SCOPE IS THE GAIT'S OWN CYCLE, AND IT INCLUDES A
+WEAPON POSE DRAWN OVER IT: the answer is `None` unless the gait is the state running — the way
+in (`0005`, 58×59) and the two steers (`0002` 96×35, `0003` 90×33) ARE other states and are
+met as the frames they draw, and the ride's states and the level's finish leg outrank the
+family where the body is asked, the order `Lion::running_sheet` already asks its families in.
+Scoping it to `action()` instead was measured the same evening on another accepted route:
+`ena-03-ride` was hit by the rblok at (2660,410) while `A_FIRE_FWD` was drawn over the gait,
+because with the pose owning `action()` the body fell through to `running_sheet` — which asks
+`swim_playback` before `fire_playback` — and reached whichever half of the pair was drawing.
+The line is the one the balloon's body already draws: the drawn
+frame "carries the envelope, the rope and the ladder too, and none of those are anything the
+world can hit" (the forty-third word, 2026-12-09). Pinned, with both cells' numbers and
+both states' physics words read off the shipped bundle, by
+`lion::tests::the_gait_presents_one_body_in_both_of_its_art_cycles`. Measured with this law
+alone — the family still at its rows' face value — every accepted log and picture of the
+four accepted levels is bit-for-bit what it was. The law is at engine-conventions.md
+§The water that IS the level.
+
+: the room rule
 
 The fourth item of the same list, said at the window with the cooked
 `layers/plan1a.png` attached: *"seem be to high, looks like that texture is above

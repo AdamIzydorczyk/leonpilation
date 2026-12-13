@@ -2386,7 +2386,17 @@ pub(crate) fn body_slots<T>(bodies: &[T], object_index: usize, src_of: impl Fn(&
 }
 
 pub(crate) fn lion_body(level: &LevelAssets, lion: &Lion, held: Option<ItemKind>) -> Option<(f32, f32, f32, f32)> {
-    let frame = lion_sheet(level, lion, held)?.frames.first()?;
+    // THE GAIT'S BODY IS THE GAIT'S OWN, IN BOTH OF ITS ART CYCLES: the
+    // pair is one state's picture and the cycle that draws half the
+    // time is a cell 31 px taller than his body, so the world asks the
+    // gait's own cell while the gait runs
+    // (`Lion::gait_body_sheet` carries the records, the numbers and the
+    // balloon's precedent). Every other state of his — the way in, the
+    // steers, the ground poses, the ride — is a state of its own and is
+    // met as the frame it draws.
+    let find = |name: &str| level.manifest.sheets.iter().find(|sheet| sheet.name == name);
+    let sheet = lion.gait_body_sheet().and_then(find).or_else(|| lion_sheet(level, lion, held))?;
+    let frame = sheet.frames.first()?;
     let (left, top) = (lion.centre - frame.anchor.left as f32, lion.foot_line - frame.anchor.top as f32);
     Some((left + 8.0, top + 6.0, left + frame.width as f32 - 8.0, top + frame.height as f32 - 2.0))
 }

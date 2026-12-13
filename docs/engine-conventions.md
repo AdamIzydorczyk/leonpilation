@@ -2776,6 +2776,36 @@ state ahead of the gait — but the gait's laws keep running under it with no in
 and `world.hit_timeline` takes the family's `A_HIT` when the `seq=hit` word answers
 nothing: one reaction law, read by whichever word the level uses.
 
+ONE STATE, ONE BODY — EVEN WHEN THE RECORDS GIVE IT TWO PICTURES. `[A_SWIM]` and
+`[A_SWIM_WB]` are one gait's art pair: ENA writes equal `F`/`T`/`G` words on both
+(`accel (50.0, 40.0)`, `cap (10.0, 10.0)`, `gravity (0.0, 0.0)`) and hands one to the other
+with `AC_BREAK_NEXT` forever, which is why the state machine here runs them as one `Gliding`
+whose `back` flag picks the picture only. Their CANVASES are not equal: the level spells
+`0001` as 94×35 cells and `1001` as 94×66. The body the world meets IS the drawn frame's
+cell inset (`present::lion_body`, the engine's reading of the original's shape boxes —
+reference PR-139), so following the pair made him a 58 px tall box for one cycle of the
+stroke and a 27 px one for the next: a body growing and shrinking as he paddles. Measured
+2026-12-13, with this family counted at a half-second cycle instead of its rows' 9.6 s: the
+accepted `ena-03-gaps` route changed at its first pike — a bite taken at (386,151) where
+the anchor says (438,178) — and that run never reached the level's second half. So the gait
+answers its OWN cell while either cycle draws (`lion::gait_body_sheet`), and the pair keeps
+drawing, which is what the pair is for. THE SCOPE IS THE GAIT'S OWN CYCLE, AND IT INCLUDES
+A WEAPON POSE DRAWN OVER IT: the answer is `None` unless the gait is the state running, so
+the way in and the two steers ARE other states and are met as the frames they draw, and the
+ride's states and the level's finish leg outrank the family exactly where the body is asked —
+the order `Lion::running_sheet` already asks its families in. Scoping that answer to
+`action()` instead — so a water pose, whose `action()` the pose owns while the gait raises it,
+would answer its own frame — was measured the same sitting on the accepted `ena-03-ride`
+route: the rblok at (2660,410) hit him while `A_FIRE_FWD` was drawn and the gait's taller
+half was running underneath, because that is the sheet `running_sheet` reaches for.
+CITED, NOT DROPPED: the frame-is-the-box law stands — the way in (`0005`, 58×59) and the two
+steers (`0002` 96×35, `0003` 90×33) are met as the frames they draw —
+and this is the same line the balloon's body already draws: the drawn frame "carries the
+envelope, the rope and the ladder too, and none of those are anything the world can hit"
+(the forty-third word, 2026-12-09). Pinned, with both cells' numbers and both states'
+physics words read off the shipped bundle, by
+`lion::tests::the_gait_presents_one_body_in_both_of_its_art_cycles`.
+
 The medium is locomotion, NOT a cost: nothing in it spends his energy. The `DRECT`
 dive-cost law (TEN, once per plunge) stays exactly where the records put it — at pools
 that author a `DRECT` — and must never be pulled into a medium that authors none (the v0.4

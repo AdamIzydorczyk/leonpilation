@@ -5389,6 +5389,117 @@ fn the_family_plays_at_the_clock_each_of_its_states_writes() {
     assert_eq!(lion.swim_medium.as_ref().map(|m| m.roofs.len()), Some(1), "the water is roofed by the record");
 }
 
+/// ONE STATE, ONE BODY. `[A_SWIM]` and `[A_SWIM_WB]` are one state's two
+/// art cycles: the records give them equal `F`/`T`/`G` words and hand one
+/// to the other with `AC_BREAK_NEXT`, and the engine runs them as one
+/// gait whose `back` flag picks the picture only. What differs is the
+/// CANVAS — ENA spells `0001` as 94x35 cells and `1001` as 94x66 — and
+/// the body the world meets is the drawn frame's cell inset
+/// (`present::lion_body`, the engine's own reading of "the shape box"),
+/// so following the pair would make him 58 px tall for one cycle of a
+/// stroke and 27 px for the next: a body growing and shrinking as he
+/// paddles — 9.6 s apart at those rows' face value, and a pulse at any
+/// gait's own cycle. So the gait answers its own
+/// cell to the world while either cycle draws — and the picture keeps
+/// both, which is what the pair is for. The way in and the two steers are
+/// other states and keep their own cells. A weapon pose run UNDER the gait
+/// takes no body: `Lion::running_sheet` asks the swim family before the fire
+/// family, so in this engine the pose never was his box — the gait's pair
+/// was, whichever half was drawing, and that is the half the accepted
+/// `ena-03-ride` route met at (2660,410).
+#[test]
+fn the_gait_presents_one_body_in_both_of_its_art_cycles() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let sheet = |name: &str| manifest.sheets.iter().find(|s| s.name == name).expect("the sheet the level names");
+    let cell = |name: &str| {
+        let frame = &sheet(name).frames[0];
+        (frame.width, frame.height)
+    };
+    let medium = load_swim_medium(&manifest.animations).expect("ENA's family is read from the shipped bundle");
+    assert_eq!(cell("0001"), (94, 35), "the gait's own cell, at the sheet its state names");
+    assert_eq!(cell("1001"), (94, 66), "the other art cycle's cell: 31 px taller, and it is canvas, not lion");
+    use ll_cook::manifest::ObjectPhysics;
+    let physics = |state: &str| manifest.animations.iter().find(|a| a.state == state).and_then(|a| a.physics);
+    assert_eq!(
+        physics("A_SWIM"),
+        Some(ObjectPhysics { accel: [50.0, 40.0], cap: [10.0, 10.0], gravity: [0.0, 0.0] }),
+        "the gait's own `F`/`T`/`G`, at the record"
+    );
+    assert_eq!(
+        physics("A_SWIM_WB"),
+        physics("A_SWIM"),
+        "and the other cycle writes the SAME words: one state, two pictures"
+    );
+
+    // The engine seam: the cycle that draws asks the gait's body.
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    let water = Terrain::from_polylines(&[], 574.0);
+    let still = StepInput::default();
+    // One cycle of whatever clock the gait counts at: the point of this
+    // pin is one cycle, not its length.
+    let cycle = medium.cycle_ticks;
+    lion.set_swim_medium(medium.clone());
+    for _ in 0..cycle - 1 {
+        lion.step(&still, &water, 4000.0);
+    }
+    assert!(matches!(lion.action(), Action::Swim), "the first half of the stroke draws the gait's own rows");
+    assert_eq!(lion.gait_body_sheet(), Some("0001"), "and the world meets the gait's cell");
+    lion.step(&still, &water, 4000.0);
+    assert!(
+        matches!(lion.action(), Action::SwimTurnBack),
+        "and one cycle later `AC_BREAK_NEXT` has the other cycle drawing"
+    );
+    assert_eq!(lion.swim_playback().expect("the pair draws its own rows").0.state, "A_SWIM_WB");
+    assert_eq!(lion.gait_body_sheet(), Some("0001"), "while the body stays the one the gait states");
+
+    // The states that ARE other poses answer nothing here and are met as
+    // the frames they draw.
+    let up = StepInput { up: true, ..StepInput::default() };
+    lion.step(&up, &water, 4000.0);
+    assert!(matches!(lion.action(), Action::SwimUp), "the steer is its own state");
+    assert_eq!(lion.gait_body_sheet(), None, "and its own cell: `A_UP` draws 96x35, and that is his body there");
+    let mut stood = Lion::new(300.0, 500.0, Tunables::default());
+    stood.set_swim_medium(lion.swim_medium.clone().expect("the medium stays installed"));
+    let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
+    let down = StepInput { down: true, ..StepInput::default() };
+    for _ in 0..40 {
+        stood.step(&down, &floor, 4000.0);
+    }
+    stood.step(&up, &floor, 4000.0);
+    assert!(matches!(stood.action(), Action::ToSwim), "the way in is another state too");
+    assert_eq!(stood.gait_body_sheet(), None, "and is met as the pose it draws — 58x59 of it");
+
+    // And a weapon pose run UNDER the gait takes no body: the pose is a
+    // picture over the gait, the gait owns the body every tick, and here
+    // the pair would have handed the world a 31 px taller lion on the
+    // tick its second half was drawing. This is the exact place the
+    // accepted `ena-03-ride` route was hit at (2660,410) when the body
+    // was asked from `action()` — the pose's frames, and no gait body —
+    // while the gait's own counter sat on `A_SWIM_WB`.
+    let family = load_fire_family(&manifest.animations, Some(&medium.swim), None, &manifest.sheets)
+        .expect("ENA's poses read whole");
+    let mut armed = Lion::new(1000.0, 500.0, Tunables::default());
+    armed.set_swim_medium(medium);
+    armed.set_fire_family(family);
+    let press = StepInput { use_pressed: true, use_held: true, ..StepInput::default() };
+    armed.step(&press, &water, 4000.0);
+    assert!(
+        matches!(armed.action(), Action::FireFwd | Action::FireUp | Action::FireDown),
+        "the tool key asked of the gait runs one of the water poses"
+    );
+    assert_eq!(
+        armed.gait_body_sheet(),
+        Some("0001"),
+        "and the body stays the gait's own cell — never the pair's taller half"
+    );
+    for _ in 0..cycle {
+        armed.step(&press, &water, 4000.0);
+    }
+    assert_eq!(armed.gait_body_sheet(), Some("0001"), "one cycle later, with the pair's second half drawing, the same");
+}
+
 // ── The weapon poses a level's lion states write ──────────────────────
 
 /// A fire pose of the shape ENA.03's `LEW.MOV` writes — the words,

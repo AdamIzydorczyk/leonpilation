@@ -276,6 +276,45 @@ impl Lion {
         }
     }
 
+    /// THE BODY THE GAIT PRESENTS: its own cell, whichever half of the
+    /// stroke is drawing. `[A_SWIM]` and `[A_SWIM_WB]` are ONE state's
+    /// two art cycles — the records give them equal `accel`/`cap`/
+    /// `gravity` pairs and hand one to the other with `AC_BREAK_NEXT`,
+    /// and the state machine here runs them as one gait whose `back`
+    /// flag picks the picture only — but ENA spells the second cycle's
+    /// sheet as a taller CANVAS: `1001` is 94x66 where `0001` is 94x35
+    /// (measured at the shipped bundle, and pinned by
+    /// `lion::tests::the_gait_presents_one_body_in_both_of_its_art_cycles`).
+    /// The body the world meets IS the drawn frame's cell inset
+    /// (`present::lion_body`), so following the pair made him 58 px tall
+    /// for one cycle and 27 px for the next — a body that grew and
+    /// shrank with his paddling: once per 9.6 s at those rows' face
+    /// value, and a pulse twice a second at any gait's own cycle. One
+    /// state, one box: the extra canvas in the cycle's cell is no more
+    /// lion than the balloon's envelope, rope and ladder are the
+    /// balloon's body (the forty-third word, 2026-12-09, cited there).
+    /// THE SCOPE IS THE GAIT'S OWN CYCLE — AND THAT INCLUDES UNDER A
+    /// WEAPON POSE. The answer is `None` unless the gait is the state
+    /// running: the way in and the two steers ARE other states and are
+    /// met as the frames they draw, and the ride's states and the
+    /// level's finish leg outrank the family exactly where the body is
+    /// asked — the same order `Lion::running_sheet` asks its families
+    /// in. A weapon pose run UNDER the gait takes no body either, and
+    /// this engine already said so: `running_sheet` asks `swim_playback`
+    /// BEFORE `fire_playback`, so the pose never was his box; the gait's
+    /// pair was, whichever half was drawing. Measured at the gait clock,
+    /// with this answer scoped to `action()` instead: the accepted
+    /// `ena-03-ride` route was hit at (2660,410) by the rblok at that
+    /// line while `action()` answered `A_FIRE_FWD` and the gait's taller
+    /// half was drawing underneath it.
+    pub(crate) fn gait_body_sheet(&self) -> Option<&str> {
+        if self.finish_playback().is_some() || self.ride_playback().is_some() {
+            return None;
+        }
+        let medium = self.swim_medium.as_ref()?;
+        matches!(self.swimming, Some(Swimming::Gliding { .. })).then_some(medium.swim.sheet.as_str())
+    }
+
     /// The medium, answering the tick. It owns the body whenever it is
     /// running and asks for nothing the platformer does: no gravity
     /// (every state of the family writes `G=0,0` on every row), no
