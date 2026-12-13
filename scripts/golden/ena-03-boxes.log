@@ -14,14 +14,8 @@ creatures alive: 132, waiting in the water: 0, gadgets armed: 3, lake: none, wat
 pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
-the question-mark box at (3030,500) opens: inverted controls — energy 100, 5 lives
+the rblok hits the lion for 30 at (2940,470): energy 70
+the question-mark box at (3030,500) opens: inverted controls — energy 70, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (3030,500) is spent and goes
-the question-mark box at (2970,340) opens: inverted controls — energy 100, 5 lives
-the lion is under inverted controls for 840 steps (7.0 s)
-the question-mark box at (2970,340) is spent and goes
-the lion is no longer under inverted controls
-the question-mark box at (2930,140) opens: inverted controls — energy 100, 5 lives
-the lion is under inverted controls for 840 steps (7.0 s)
-the question-mark box at (2930,140) is spent and goes
 the lion is no longer under inverted controls

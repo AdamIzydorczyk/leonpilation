@@ -544,19 +544,95 @@ pub(crate) fn is_deathless(object: &PlacedObject) -> bool {
     object.kind.eq_ignore_ascii_case("PILARYB")
 }
 
-// THE BLOCKS THE LEVEL STANDS ITS LANES WITH — ENA.03's `RBLOK`, four
-// diagonal chains across its corridor — were named here for one day
-// (2026-12-12) as a body that holds the lion and still strikes him, on
-// the owner's "Solid AND they hurt". He took the holding back the next
-// day: "for now nothing is solid except that elements that i mentioned".
-// Nothing names this family in the body law now; what stands at it, and
-// what a name is still needed for, is its price and the box its blow is
-// asked in, and that is its own law with its own name below.
-// The census this leaves behind is real and is re-read at docs/
-// gameplay-mechanics.md §Walls and SOLID: 44 placements, all in ENA.03,
-// every one authored a swimmer with `[A_RUN] physics cap=(25,0)`, an
-// `A_ATAK` with `AC_ENEMY` lines, no `SOLID` word in any state, and no
-// `damage=` on any of them.
+/// What being MET does to this animal, read off its own states. Most
+/// animals key a reel to the enemy-hit words (`A_DOSTAL`, asked by
+/// `AC_ENEMY`/`AC_ENEMY_ATC`) and this engine plays that reel. RAN's
+/// members write no reel at all and key the SAME word to their death:
+/// `[A_ATAK] … AC_ENEMY → A_DEAD`, the burst of feathers the
+/// `gptak_ra_uj03`/`uj014`/`nowy03`/`drugi04` sheets draw in four or five
+/// rows. So a balloon that meets a bird ends it because the bird's record
+/// says a bird that is met dies (the user, 2026-12-07: "birds shouldnt
+/// block ballon, they have animation of death after hit"); and the wall of
+/// `chmury.des` is NOT ended, because all 184 cloud records write
+/// `transitions: []` — the level states nothing happens to a cloud, and it
+/// is the level that says so.
+fn the_death_a_meeting_ends(object: &PlacedObject) -> bool {
+    object
+        .anims
+        .iter()
+        .any(|anim| anim.transitions.iter().any(|(to, word)| word.starts_with("AC_ENEMY") && to == "A_DEAD"))
+}
+
+/// THE NOTICE RANGE A FLOCK'S BIRD TAKES WHEN ITS RECORD NAMES NONE. The
+/// range the record states is the range it acts at; a generator's bird —
+/// one of `ptaki.des`'s `GPTAK` members, which fly one way and are
+/// generated, not placed — writes no `scope=` at all but does write
+/// `attack_dist=150`, the generator's word for how far off a bird acts.
+/// That distance IS its notice range then, and it is the same number the
+/// notice law and the opened `attack_box` already ask of a `scope=`: the
+/// ask at 150 px, the blow measured in the rows' own window, a wind-up the
+/// player can fly out of. §C2 quotes the block and names `attack_dist`
+/// among the fields the cook drops, so the reading is here, cited, and not
+/// invented; nothing else in the carried data writes the word, and nothing
+/// that writes it also writes a `scope=`.
+fn the_notice_a_flock_without_a_range_names(
+    authored: (f32, f32),
+    flock_bird: bool,
+    the_flocks_own_number: f32,
+) -> (f32, f32) {
+    if authored.0 == 0.0 && flock_bird { (the_flocks_own_number, the_flocks_own_number) } else { authored }
+}
+
+/// THE BLOCKS THE LEVEL LANES ITS PASSAGES WITH — ENA.03's `RBLOK`,
+/// placed in four diagonal chains across its corridor (x=1 600…1 980,
+/// 2 600…2 980, 3 600…3 980, 4 500…4 880), five steps and a foot stone
+/// each, the shape the plan's second reading called "narrow passages,
+/// moving hazards, and tight gaps frequently catch the hitbox". What the
+/// name answers is ONE thing the record leaves unwritten: what one costs
+/// him (`LANE_BLOCK_PRICE`). It answers no face, no hold and no box — the
+/// box its blow is asked in is its picture like every other body's
+/// (`Creature::blow_box`), and what its gesture reaches past that picture
+/// is what wakes and aims it (`attack_box`, unchanged for it).
+/// CITED, BOTH OF THE OWNER'S WORDS, the later one governing: on
+/// 2026-12-12 he said of these walls "Solid AND they hurt" and the
+/// family was named a body that holds — the hard half of
+/// `mechanics::body_push`, cited at the record that made it a swimmer
+/// (`[A_RUN] physics cap=(25,0) accel=(0,0)`, an `A_ATAK` with
+/// `AC_ENEMY` lines, no `SOLID` word in any state). The next day at the
+/// same window he took the holding back — "for now nothing is solid
+/// except that elements that i mentioned, i will tell what should be
+/// solid step by step" — and the named list is the law at
+/// docs/gameplay-mechanics.md §Walls and SOLID: in that level the wall
+/// and its foot stand faces, and no animal's body does. What "and they
+/// hurt" still owns is this price, and it is the whole of it.
+/// THE PICTURES AGREE WITH THE PHYSICS WORDS, NOT WITH THE OLD NAME:
+/// `rblok_0001` draws a red fish, and its `[A_ATAK]` sheet inflates it
+/// into a spiked ball, 76×76 of picture out of the 54×31 it rests in —
+/// what makes one hurt is what it does when he comes into it.
+/// The census is re-read over every staged bundle and stands: 44
+/// placements, all in ENA.03, no `damage=` on any of them — so no other
+/// accepted level's animals change at all.
+pub(crate) fn is_a_lane_block(object: &PlacedObject) -> bool {
+    object.kind.eq_ignore_ascii_case("RBLOK")
+}
+
+/// WHAT ONE OF THOSE BLOCKS COSTS HIM — the second half of the same
+/// owner's word ("Solid AND they hurt", 2026-12-12), which the records
+/// do not carry. Measured over the bundle the next day: ENA.03 authors a
+/// `damage=` for every hazard it put in the water — `KOLC`, `REKIN`,
+/// `RYBKA`, `KRAB`, `RPILA`, `PIRANIA`, `RMLOT`, `ROZGW`, every one of
+/// them 30 — and none for any of its 44 blocks, so a puffer that closes
+/// on him cost him nothing while an urchin a screen away cost 30. Asked
+/// directly, the owner chose the level's own number for it:
+/// **30** (2026-12-13). It is stated here, at the family, and not in
+/// `config/levels.ron`, for two reasons that are this repository's law: a
+/// per-level section may never reach what the level's own `manifest.ron`
+/// states, and this number is not a level's — it is what the family is,
+/// the same shape as the default life `from_placed` states for an animal
+/// that names none. It is still paid at the LEVEL's price scale
+/// (`Tunables::price_of`), so a level that asks another scale pays its
+/// own; ENA.03 asks 1.0 and pays 30.
+pub(crate) const LANE_BLOCK_PRICE: i32 = 30;
 
 /// Which of an object's baked states is its locomotion state.
 pub(crate) fn run_anim_index(object: &PlacedObject) -> usize {
@@ -572,6 +648,28 @@ pub fn rest_frame(object: &PlacedObject) -> usize {
         .iter()
         .find(|(frame_number, _, _)| *frame_number != NO_ART_FRAME)
         .map_or(anim.frame as usize, |(frame_number, _, _)| *frame_number)
+}
+
+/// THE TWO RECTANGLES ONE PLACEMENT'S ART SIZES, from one reading of one
+/// picture: the PHYSICS body (`half_width`, `top_off`) and the PICTURE
+/// the same art paints (`art_half`, `art_top` — the ink cell itself,
+/// which is the box its blow is asked in, `Creature::blow_box`,
+/// docs/gameplay-mechanics.md §Walls and SOLID). They are sized in one
+/// place because they are the same rectangle read two ways: the physics
+/// body is the picture less 16 px of side and 4 px of line — the inset
+/// that keeps a picture's fringe from stopping a body or spending a
+/// push — and its bottom line is the picture's own. CITED, NOT DROPPED:
+/// the floor of 8 px on the half-width and of 8 px on the height is
+/// what bodies smaller than a cell still answer (`KROPLA`'s 6×3 raindrop
+/// is one), so for those the physics body is deliberately BIGGER than
+/// the art, and the ask is the art.
+fn the_boxes_the_art_sizes(rest_frame: (i32, i32)) -> (f32, f32, f32, f32) {
+    (
+        ((rest_frame.0 - 16) / 2).max(8) as f32,
+        (rest_frame.1 - 4).max(8) as f32,
+        rest_frame.0 as f32 / 2.0,
+        rest_frame.1 as f32,
+    )
 }
 
 /// The actor spawn: the physics foot line at the rest frame's bottom line, so
@@ -788,6 +886,14 @@ pub struct Creature {
     /// (a spider's legs) does not count as shoulders.
     half_width: f32,
     top_off: f32,
+    /// The body's PICTURE, half as wide and as tall as the ink cell the
+    /// art paints: the rectangle `present::actor_sprite` stands on this
+    /// body's point, which is what a blow is asked in (`blow_box`). Not
+    /// the two above — those are the physics body, inset from the picture
+    /// by `from_placed`'s 16 px of side and 4 px of line so that a
+    /// picture's fringe neither stops a body nor spends a blow.
+    art_half: f32,
+    art_top: f32,
 
     /// STAGE ONE OF THE SKY (the user, 2026-12-07, at RAN.01): a
     /// `GPTAK*` member — the word `ptaki.des`'s `GEN_RAN` generator
@@ -1351,43 +1457,23 @@ impl Creature {
         // level whose records name no orzel has no eagle.
         let eagle_hunt =
             oneway_west && object.anims.iter().any(|anim| anim.sheet.to_ascii_lowercase().contains("orzel"));
-        // THE DISTANCE AN ACT AT. `ptaki.des` writes `attack_dist=150` on
-        // every member — the generator's word for how far off a bird ACTS
-        // (§C2 quotes the block: "a generator … says at what distance they
-        // act") — and the tenth word asked the mechanic to match ("that
-        // bird should have separated mechanic adjusted to animation of
-        // attacking", 2026-12-07). Nothing past the raw record has ever
-        // read that word — §C2 names it among the fields the cook drops,
-        // and nothing in `ll_cook` or `ll_format` asks it — so this is the
-        // same order as the bird's speed and its flight line: the record's
-        // number, stated here and cited there, not invented. No other record in the carried data writes
-        // the word, and none that writes it also writes a `scope=` — so
-        // where `scope=` is absent, for a generator's bird, THAT distance
-        // is its notice range: the same number the notice law and the
-        // opened `attack_box` already ask of a `scope=` — the ask at 150
-        // px, the blow measured in the rows' own window, a wind-up the
-        // player can fly out of.
-        if scope_across == 0.0 && oneway_west {
-            scope_across = props.flock_notice_px;
-            scope_down = props.flock_notice_px;
-        }
-        // What being HIT does to this animal, read off its own states.
-        // Most animals key a reel to the enemy-hit words (`A_DOSTAL`,
-        // asked by `AC_ENEMY`/`AC_ENEMY_ATC`) and this engine plays that
-        // reel. RAN's members write no reel at all and key the SAME word
-        // to their death: `[A_ATAK] … AC_ENEMY → A_DEAD`, the burst of
-        // feathers the `gptak_ra_uj03`/`uj014`/`nowy03`/`drugi04` sheets
-        // draw in four or five rows. So a balloon that meets a bird ends
-        // it because the bird's record says a bird that is met dies
-        // (the user, 2026-12-07: "birds shouldnt block ballon, they have
-        // animation of death after hit"); and the wall of `chmury.des`
-        // is NOT ended, because all 184 cloud records write
-        // `transitions: []` — the level states nothing happens to a
-        // cloud, and it is the level that says so.
-        let dies_when_met = object
-            .anims
-            .iter()
-            .any(|anim| anim.transitions.iter().any(|(to, word)| word.starts_with("AC_ENEMY") && to == "A_DEAD"));
+        // THE DISTANCE AN ACT AT, the record's own number where it states
+        // one and, for a generator's bird that states none, the range the
+        // same record's `attack_dist=` names — `the_notice_a_flock_without_a_range_names`.
+        let (scope_across, scope_down) =
+            the_notice_a_flock_without_a_range_names((scope_across, scope_down), oneway_west, props.flock_notice_px);
+        let dies_when_met = the_death_a_meeting_ends(object);
+        // The family the level lanes its passages with, asked once here
+        // because the load reads it after: what one of them costs him.
+        let lane_block = is_a_lane_block(object);
+        // The two rectangles this body starts with, from one reading of
+        // one picture — see `the_boxes_the_art_sizes`.
+        let (half_width, top_off, art_half, art_top) = the_boxes_the_art_sizes(rest_frame);
+        // What ending this body costs, stated once: the record's own
+        // `energy=`, the families this engine refuses an end for at all,
+        // and the engine's default where a record names none. `hp` starts
+        // there and `authored_hp` carries it for the records' sake.
+        let life = if is_deathless(object) { f32::INFINITY } else { object.energy.unwrap_or(20) as f32 };
         Some(Self {
             src_index,
             centre: spawn.0,
@@ -1435,8 +1521,10 @@ impl Creature {
             dir: -1.0,
             oneway_west,
             dies_when_met,
-            half_width: ((rest_frame.0 - 16) / 2).max(8) as f32,
-            top_off: (rest_frame.1 - 4).max(8) as f32,
+            half_width,
+            top_off,
+            art_half,
+            art_top,
             // THE SAWFISH ANSWERS NO END (the owner's word at the
             // ride's chase, 2026-12-12: "Sawfish unkillable"). Its
             // record cannot say it — no `energy=`, no `damage=`, and
@@ -1455,16 +1543,17 @@ impl Creature {
             // numbers, and the `RBLOK` that names none keeps this
             // engine's stated default below, cited there, not
             // raised to a new number.
-            hp: if is_deathless(object) { f32::INFINITY } else { object.energy.unwrap_or(20) as f32 },
-            authored_hp: if is_deathless(object) { f32::INFINITY } else { object.energy.unwrap_or(20) as f32 },
+            hp: life,
+            authored_hp: life,
             // What this body's `damage=` COSTS is the record's number at
             // the level's scale — the same ask the volcano class makes of
             // its own record (`combat::answer_the_volcanoes`), because it
-            // is one law for every body the level places, and what the
-            // records wrote stays in the bundle unchanged. The law and the
-            // one level that asks a scale other than 1.0:
-            // `combat::DAMAGE_PRICE_SCALE`.
-            damage: props.price_of(object.damage.unwrap_or(0) as f32),
+            // is one law for every body the level places; the one level
+            // that asks another scale is `combat::DAMAGE_PRICE_SCALE`. The
+            // one family answered a number its record does not write is
+            // the lane blocks, at `LANE_BLOCK_PRICE`, cited there; the law
+            // is docs/gameplay-mechanics.md §Walls and SOLID.
+            damage: props.price_of(object.damage.unwrap_or(if lane_block { LANE_BLOCK_PRICE } else { 0 }) as f32),
             painted_scenery: false,
             phase: Phase::Alive,
             phase_seconds: 0.0,
@@ -1552,16 +1641,52 @@ impl Creature {
         (self.centre - self.half_width, self.foot_line - self.top_off, self.centre + self.half_width, self.foot_line)
     }
 
-    /// Where its blow answers from while the attack runs: its own body,
-    /// reached out by the same distance the lion's blow uses
-    /// (`ATTACK_BOX`), or by the reach of a whole-body lunge when the
-    /// animal has something to throw (`MELEE_REACH`) — the near edge of
-    /// its throw is the far edge of its body, so an animal never lets go
-    /// of a body at a lion it could have reached. ENGINE READING: the
-    /// original arms the attack from the state and measures the hit
-    /// between shape boxes whose numbers it never writes; measuring the
-    /// reach from the body — not from the foot point — is what lets a
-    /// wide animal still reach what it is blocking.
+    /// THE BOX ITS BLOW IS ASKED IN: the picture it stands in —
+    /// `picture_box`, the ink cell exactly where the art is drawn. Every
+    /// body, one answer.
+    /// THE OWNER ASKED FOR THIS AT THE WINDOW, twice over: "lion is hurt
+    /// to much, its one hit and im not even touch it" (2026-12-13 — the
+    /// ask was 40 px of side and 10 px of line OUTSIDE the art, which
+    /// priced the lanes the level authors between its pictures); then,
+    /// shown the boxes side by side — the physics body is the ink cell
+    /// less 16 px of side and 4 px of line, so the ask sat 8 px inside
+    /// each edge of the fish he could see — "Exactly the picture it
+    /// draws… Every animal's blow". So the class reach is no longer a
+    /// question of hurting. It stays what WAKES and AIMS an animal
+    /// (`reach_covers`, `notice_range_covers`: the puffer still inflates
+    /// as he comes, exactly as its `atc=(3,18)` rows write, and a bird
+    /// still sees him with its wings out). Only the asking follows the
+    /// picture. Measured at the first chain's crown: the swimming lion's
+    /// own picture reaches y=77 at the water's line and that block's art
+    /// starts at y=81, so the 4 px the level drew between them is a lane,
+    /// not a price — asked in the class box it was a price, and the
+    /// accepted threading route paid its chains over and never reached its
+    /// mark. The law is docs/gameplay-mechanics.md §Walls and SOLID.
+    pub(crate) fn blow_box(&self) -> (f32, f32, f32, f32) {
+        self.picture_box()
+    }
+
+    /// The art's own rectangle: the ink cell the picture paints, stood on
+    /// this body's point exactly as `present::actor_sprite` stands it —
+    /// wider than the physics body by 8 px on each side and taller by the
+    /// 4 px `from_placed` takes off its top.
+    pub(crate) fn picture_box(&self) -> (f32, f32, f32, f32) {
+        (self.centre - self.art_half, self.foot_line - self.art_top, self.centre + self.art_half, self.foot_line)
+    }
+
+    /// Where its gesture ANSWERS FROM: its own body, reached out by the
+    /// same distance the lion's blow uses (`ATTACK_BOX`), or by the reach
+    /// of a whole-body lunge when the animal has something to throw
+    /// (`MELEE_REACH`) — the near edge of its throw is the far edge of
+    /// its body, so an animal never lets go of a body at a lion it could
+    /// have reached. This is the box the animal WAKES and AIMS in
+    /// (`reach_covers`, `notice_range_covers`); the box its blow is
+    /// MEASURED in is `blow_box`, which is this for every animal and its
+    /// own body for the one family whose answer is the hold. ENGINE
+    /// READING: the original arms the attack from the state and measures
+    /// the hit between shape boxes whose numbers it never writes;
+    /// measuring the reach from the body — not from the foot point — is
+    /// what lets a wide animal still reach what it is blocking.
     pub fn attack_box(&self) -> (f32, f32, f32, f32) {
         let (left, top, right, bottom) = self.body_box();
         let reach = if self.ammo { self.props.melee_reach } else { ATTACK_BOX.0 };

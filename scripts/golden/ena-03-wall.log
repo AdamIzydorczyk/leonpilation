@@ -17,7 +17,15 @@ the game hears the gamepads
 the crown at (1500,350) turns: a lost life comes back there
 the tool-key pose sends a bolt from (1582,308)
 the bolt from (1800,280) meets the skala at its face and its state walks
+the rblok hits the lion for 30 at (1640,310): energy 70
 skala's faces follow its state A_RUN → A_DESTROY: 2 taken back, 2 stood (x=1815 y=83..524, x=2013 y=83..524)
 skala's faces follow its state A_DESTROY → A_IDLE: 2 taken back, 2 stood (x=1716 y=519..702, x=2040 y=519..702)
-the tool-key pose sends a bolt from (1592,308)
-the tool-key pose sends a bolt from (1592,308)
+the tool-key pose sends a bolt from (1397,189)
+the bolt from (1854,161) reaches the rblok at (1880,170) and it goes down
+the tool-key pose sends a bolt from (1397,189)
+the rblok hits the lion for 30 at (1620,210): energy 40
+the question-mark box at (1450,100) opens: inverted controls — energy 40, 5 lives
+the lion is under inverted controls for 840 steps (7.0 s)
+the question-mark box at (1450,100) is spent and goes
+the balloon at (1150,70) pops and fills energy by 32: 72
+the lion is no longer under inverted controls

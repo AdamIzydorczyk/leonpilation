@@ -741,6 +741,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ),
     ("creatures.ATTACK_BOX", "the authored attack box"),
     (
+        "creatures.LANE_BLOCK_PRICE",
+        "what the family the level stands its passages with costs him where its record writes no `damage=` — the owner's own number for it (30, the number ENA.03 authors for every hazard it put in the water, 2026-12-13), stated at the family as `from_placed` states the default life, and PAID at the level's scale through `Tunables::price_of`, so it is not a knob of this table; and never a `config/levels.ron` section, which may not reach what that level's own `manifest.ron` states (docs/gameplay-mechanics.md §Walls and SOLID)",
+    ),
+    (
         "creatures.EAGLE_CORNER_INSET",
         "how far inside the picture the orzel's pass opens: the corner of the screen the player watches, a bound on being SEEN, not a pace",
     ),

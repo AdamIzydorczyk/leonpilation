@@ -711,12 +711,13 @@ fn answer_the_lions_blow(lion: &mut Lion, state: &mut FightState<'_>) {
                 continue; // the level's own bird, before its end stage
             }
             // The meet is the one the animal itself uses against him: its
-            // own reach box against his body (`Creature::attack_box`). A
-            // body that is solid against his is pushed out of his, so
-            // their bodies never overlap, and this is the only reach the
-            // level's own geometry has for a touch — which is also why a
-            // rhino can bite him and his armor can answer it.
-            if creature.phase() != Phase::Alive || !boxes_hit(creature.attack_box(), body) {
+            // own box against his body — the picture it stands, the same
+            // box its blow is asked in (`Creature::blow_box`). A body
+            // that is solid against his is pushed out of his, so their
+            // bodies never overlap, and this is the only reach the level's
+            // own geometry has for a touch — which is also why a rhino can
+            // bite him and his armor can answer it.
+            if creature.phase() != Phase::Alive || !boxes_hit(creature.blow_box(), body) {
                 continue;
             }
             let life = creature.hp().max(0.0);
@@ -1195,8 +1196,11 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
             }
             // The attack box is the reach when the rows are what put the
             // blow out; with no rows, the reach is the body he walked
-            // into.
-            let reach = if from_rows { creature.attack_box() } else { creature.body_box() };
+            // into. The one family that answers from its body while its
+            // rows run is the level's standing blocks — `Creature::
+            // blow_box` carries that law and why the block's blow is
+            // asked where its hold is.
+            let reach = if from_rows { creature.blow_box() } else { creature.body_box() };
             if !boxes_hit(reach, lion_box) {
                 // For a touch-biter the touching IS the attack: the
                 // blow is armed again when the touch ends, so one

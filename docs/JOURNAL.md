@@ -10,6 +10,92 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — "Price them at 30", and the blow asked where the body answers
+
+The same window, after the named list above: *"i see a lot of problems
+with solid elements"*, then *"lion is hurt to much, its one hit and im not
+even touch it"*, and, for the number the records do not carry, his own —
+*"Price them at 30"*. Two laws, both at the `RBLOK` family, and this
+entry is the second; the one that retires the block as a body is above.
+
+THE PRICE. `creatures::LANE_BLOCK_PRICE` is 30 and it is paid ONLY where
+the placement writes no `damage=`: ENA.03 authors a price for every hazard
+it put in the water — `KOLC`, `REKIN`, `RYBKA`, `KRAB`, `RPILA`,
+`PIRANIA`, `RMLOT`, `ROZGW`, every one 30 — and none for any of its 44
+blocks, so read out and asked, the level's own number is the answer. The
+authored number wins wherever a level states one: this level's zigzag
+step at (2 980,540) stands in the `DANGER` list at `damage=10`, and
+`ena-03-wall` measures that unchanged 10. It is a code value, registered
+in `tunables::EXCEPTIONS` with his words as its reason and never a
+`config/levels.ron` section — it belongs to a family this repository
+named, and no level authors it — and it is paid at the level's own price
+scale (`Tunables::price_of`) like every other body there. This closes the
+open question the 2026-12-12 entry left standing.
+
+THE BOX THE BLOW IS ASKED IN is what his sentence was really about. The
+meet asks a blow in the animal's ATTACK box — its body reached out by
+`ATTACK_BOX` on every side — which is the right question about a creature
+that strikes with a gesture and the wrong one about a body whose whole
+answer IS its body. Measured with the price in place and that box: at the
+first chain's second step (`--spawn 1500,225 --script w12.0`) the price
+was paid before any touch was possible, because the box reaches past the
+picture into the lane the level authors between its steps; along the
+level's own threading scripts the route paid seven 30s, its energy
+reaching 0, and never reached its mark; the ride and corridor runs, six
+each, stopped at the same place. Asked at `body_box` for this family —
+`Creature::blow_box` returns the box a creature answers with, every other
+animal keeps its reach — the same scripts pay nothing where they were
+being priced for standing in a lane the level drew, and a body 20 px out
+in that gap is met by nobody. The puffer keeps waking and inflating at
+the class reach its `atc=(3,18)` rows write: only the box the blow is
+measured in changes.
+
+WHY THE BODY AND NOT A SHRUNK REACH, for the picture's sake: the `RBLOK`
+sheet is a puffer-fish, and its `[A_ATAK]` rows inflate it to a spiked
+ball 76×76 out of the 54×31 it rests in — what it does to a body that
+comes into it is the whole of it. The spikes are the body, not a face.
+
+WHAT THE PRICE DOES TO THE LEVEL, said plainly because it is a
+playability change and not a cleanup: a lion who swims THROUGH a live
+puffer now pays 30 for it, twice if he stays inside it. The old
+threading tail did exactly that at the last chain's foot stone at
+(4 820,370) — paid, and its own line dropped from (4 793,364) to
+(4 637,292) in the same second — and the level's ending stopped being
+reached. With the blow asked in the picture instead, the three
+threading routes are re-authored whole and re-recorded (2026-12-13,
+their logs at `scripts/golden/`): the walked low lane pays exactly ONE
+blow on the whole level — the puffer at (1 680,510), his 30 — takes
+the puffers' crowns of every zigzag at the lane the shot clears, and
+reaches the mark. What the anchor pair now measures is the depth of
+the answer, not the held wall: at the mark the walked lane is already
+inside the 68 px band and the mount answers at (5 012,502) on first
+contact; `d0.2` is the key that answers on the ride route and `d0.25`
+sinks past the mark without answering at all. That boundary is this
+level's tightest place, and it is a window question now, not a wall
+one.
+
+THE RIDER'S OWN LAW, NAMED AT THE SAME SITTING, NOT BUILT. Asked what
+the ride should look like after the reins are used, his words were
+*"after use reins lion should sit on seahorse … and slowly swim to the
+edge of map and should start ending movie, short sequence"*, with two
+pictures attached — and those pictures are the level's own art: sheet
+`0021` is what its `A_FINISH_LEVEL` runs, and it draws the lion
+seated on the seahorse; `0022` is what `A_CHANGE_LEVEL` runs. Today
+the meet drives the mount's `A_RUN` rows while the lion's own chain
+keeps swimming, and a fire cycle running at the meet outlives it and
+throws bolts along the ride line (recorded at (5 172,548) through
+(6 162,568)); no vertical key answers on a ride, so the corridor's
+one `SURPRISE` at (6 515,160) sits above the line unreached. The law
+stands at the roadmap §(E)'s live entry: sit the lion, swim him
+slowly, end at his own rows — the ride's own line is what reaches that
+box again, and its acceptance re-records these routes.
+
+THE ANCHORS, the same ask, NOT shipped: asked what the anchors he named
+("should hurt but not block") should cost, his answer was *"Same 30"*.
+Both `KOTWICA` placements' only state is gated `K_NEVER`, so nothing
+meets them, and no static body in this engine prices anything yet — that
+half needs its own meet law and stands at the roadmap's v0.4 §(F).
+
 ## 2026-12-13 — "Nothing is solid except the elements I mention": the named list
 
 The owner came back to the window with screenshots and two X marks. The
@@ -83,7 +169,6 @@ sits deeper inside the block's picture at the moment it fires, which is
 the same 4.7 px measured at the window — and nothing else in any route
 moves: the wall anchor's faces, the mark's answer at (5 012,469) and the
 level's own finish rows are byte-identical.
-
 ## 2026-12-12 — "Solid AND they hurt": the blocks a level stands its passages with
 
 The second half of the same window report. Asked what the four zigzag

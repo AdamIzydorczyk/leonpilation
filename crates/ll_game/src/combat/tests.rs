@@ -6,8 +6,8 @@ use crate::creatures::LionStance;
 use crate::rides_a_plane;
 use crate::rows;
 use crate::terrain::Terrain;
-use ll_cook::manifest::Manifest;
 use ll_cook::manifest::PointI32;
+use ll_cook::manifest::{Manifest, PlacedObject};
 use std::path::Path;
 
 /// What a test asks when it wants every animal in the level: the line the
@@ -230,6 +230,42 @@ fn ena() -> Manifest {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
     let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
     ron::from_str(&text).expect("parse manifest.ron")
+}
+/// A placed animal of a cooked level, built the way the load builds one:
+/// its record's own locomotion sheet for the rest picture, the water the
+/// level authors, and the tunables the caller asks with — so a test never
+/// types a level's numbers by hand.
+fn placed_swimmer(manifest: &Manifest, kind: &str, props: Tunables) -> Creature {
+    let (index, object) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == kind)
+        .unwrap_or_else(|| panic!("this level places its {kind}"));
+    placed_at(manifest, index, object, props)
+}
+/// The same animal at the placement a test names — a chain's crown, say —
+/// so a pin can cite the exact body the level's own route meets instead
+/// of the first one in the list.
+fn placed_swimmer_at(manifest: &Manifest, kind: &str, at: (i32, i32), props: Tunables) -> Creature {
+    let (index, object) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == kind && (object.pos.left, object.pos.top) == at)
+        .unwrap_or_else(|| panic!("this level places its {kind} at ({}, {})", at.0, at.1));
+    placed_at(manifest, index, object, props)
+}
+fn placed_at(manifest: &Manifest, index: usize, object: &PlacedObject, props: Tunables) -> Creature {
+    let sheet = manifest
+        .sheets
+        .iter()
+        .find(|sheet| sheet.name == object.anims[creatures::run_anim_index(object)].sheet)
+        .expect("its swim sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(object)];
+    let sea = crate::level_build::the_water_the_level_authors(manifest);
+    Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), props, None, sea)
+        .unwrap_or_else(|| panic!("the {kind} is placed", kind = object.kind))
 }
 /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
 /// arming `atc` and writing `loops` — the shapes the lion's own
@@ -519,25 +555,16 @@ fn a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him() {
 fn nothing_stands_a_body_but_the_word_its_own_state_writes() {
     let manifest = ena();
     let objects = &manifest.objects;
-    let sea = crate::level_build::the_water_the_level_authors(&manifest);
-    let index_of = |kind: &str| {
-        objects.iter().position(|object| object.kind == kind).unwrap_or_else(|| panic!("ENA.03 places its {kind}"))
-    };
-    let (block_index, urchin_index) = (index_of("RBLOK"), index_of("KOLC"));
-    let met_as_body = |index: usize| {
-        let object = &objects[index];
-        let sheet = manifest
-            .sheets
-            .iter()
-            .find(|sheet| sheet.name == object.anims[creatures::run_anim_index(object)].sheet)
-            .expect("its swim sheet is baked");
-        let rest = &sheet.frames[creatures::rest_frame(object)];
-        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), None, sea)
-            .unwrap_or_else(|| panic!("the {} is placed", object.kind))
-    };
-    let (mut block, mut urchin) = (met_as_body(block_index), met_as_body(urchin_index));
+    let (mut block, mut urchin) = (
+        placed_swimmer(&manifest, "RBLOK", Tunables::default()),
+        placed_swimmer(&manifest, "KOLC", Tunables::default()),
+    );
     for creature in [&block, &urchin] {
         let placed = &objects[creature.src_index];
+        assert!(
+            !creatures::is_a_lane_block(placed) || placed.kind == "RBLOK",
+            "and the family name reaches no other animal of this level — or of any staged bundle, where these 44 are the only `RBLOK`"
+        );
         assert_eq!(
             solid_word(placed.anims[creature.active_anim()].solid.as_deref()),
             None,
@@ -571,6 +598,161 @@ fn nothing_stands_a_body_but_the_word_its_own_state_writes() {
         "and the urchin field beside it answers that same fifth, {urchin_push}: the two meetings are one answer"
     );
     assert_eq!(block_speed, urchin_speed, "…the same answer down to the speed pressing into it, which neither takes");
+}
+/// THE FAMILY THE RECORDS LEAVE UNPRICED COSTS WHAT THE LEVEL PRICES.
+/// `damage=` is what a blow costs, and ENA.03 writes one for every hazard
+/// it put in the water — the `KOLC` fields, the crab, the shark, the
+/// sawfish, all at 30 — and none for any of its 44 `RBLOK` (re-read over
+/// the shipped bundle the day this law landed: 44 placements, 0 prices).
+/// Read out and asked, the owner chose the level's own number — "Price
+/// them at 30" (2026-12-13). It stands at the family as
+/// `creatures::LANE_BLOCK_PRICE`, not in `config/levels.ron`: a per-level
+/// section may never reach what that level's own `manifest.ron` states,
+/// and this number is not one level's, it is what the family is. It is
+/// still paid at the level's price scale (`Tunables::price_of`), so a
+/// level that asks another scale pays its own. Pinned against the level's
+/// own price so the two cannot drift: the block costs the lion exactly
+/// what the field beside it costs him, and nothing else about the family
+/// raises or lowers a price. This family holds nothing — that half was
+/// taken back the same day and is pinned by
+/// `nothing_stands_a_body_but_the_word_its_own_state_writes` above; what
+/// his "and they hurt" still owns is this price, and the box below.
+#[test]
+fn the_family_the_records_leave_unpriced_costs_what_the_level_prices() {
+    let manifest = ena();
+    let (_, block) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "RBLOK")
+        .expect("ENA.03 places its blocks");
+    assert!(creatures::is_a_lane_block(block), "the family the records leave unpriced, named by what it is placed as");
+    let atak =
+        block.anims.iter().find(|anim| anim.state == "A_ATAK").expect("and its record writes its own bite state");
+    assert!(!atak.atc.is_empty(), "armed by its own `ATC_ON`…`ATC_OFF` rows, as authored");
+    assert_eq!(
+        solid_word(atak.solid.as_deref()),
+        None,
+        "…a bite the record asks and no word stands down: the word holds bodies, the name prices none of them"
+    );
+    let prices: Vec<(Option<i32>, &str)> = manifest
+        .objects
+        .iter()
+        .filter(|object| ["RBLOK", "KOLC", "REKIN", "RYBKA", "KRAB"].contains(&object.kind.as_str()))
+        .map(|object| (object.damage, object.kind.as_str()))
+        .collect();
+    for (price, kind) in &prices {
+        if *kind == "RBLOK" {
+            assert!(price.is_none(), "the block's record carries no price anywhere");
+        } else {
+            assert_eq!(*price, Some(30), "and the {kind} beside it carries the level's own 30");
+        }
+    }
+
+    // The engine's answer at the family, asked the way the load asks it
+    // and paid the way the meet pays it — at this level's OWN scale, not
+    // a test's.
+    let scale = Tunables::the_level_asks("ena-03");
+    let (mut unpriced, priced) = (placed_swimmer(&manifest, "RBLOK", scale), placed_swimmer(&manifest, "KOLC", scale));
+    assert_eq!(
+        unpriced.attack_damage(),
+        priced.attack_damage(),
+        "the block costs the lion exactly what the field beside it costs him"
+    );
+    assert_eq!(
+        unpriced.attack_damage(),
+        30.0,
+        "…which at this level's scale of 1.0 is the authored 30, neither scaled nor rounded"
+    );
+    let mut lion = Lion::new(unpriced.centre + 20.0, unpriced.foot_line, scale);
+    let (paid, price) = (lion.energy(), unpriced.attack_damage());
+    assert!(answer_blow(&mut unpriced, &mut lion, price, 8), "the blow lands on a lion who has taken nothing just now");
+    assert_eq!(lion.energy(), paid - 30.0, "and what it takes is the price, once");
+}
+/// EVERY BLOW IS ASKED IN THE PICTURE IT STANDS IN. The owner asked the
+/// same question twice at one window. First the feeling: "lion is hurt to
+/// much, its one hit and im not even touch it" — the meet was asking in
+/// `attack_box`, the body reached out by `ATTACK_BOX` (40 px of side, 10
+/// of line), a box whose whole point is that a striking animal REACHES
+/// past itself, and therefore a box that prices the lanes this level
+/// authors between its pictures. Then the boxes themselves, measured off
+/// the shipped bundle and read out to him: every body's physics box is its
+/// art's ink cell LESS `from_placed`'s 16 px of side and 4 px of line — a
+/// 38×27 ask over the red puffer's 54×31 fish, 38×26 over the urchin
+/// field's 54×30, 30×50 over the crab's 46×54 — so "I am touching it and
+/// nothing happened" and "nothing touched me and I paid" are both true, in
+/// the fringe of the picture. Asked which box is right: "Exactly the
+/// picture it draws… Every animal's blow". So the ask is the ink cell
+/// stood on the body point — the same rectangle `present::actor_sprite`
+/// paints, which is why its size is read here off the baked frame instead
+/// of being typed. THE REACH IS KEPT WHERE IT IS USED: `[A_ATAK]` draws
+/// this puffer inflating past the fish it rests in, and waking and aiming
+/// still ask the class reach (`reach_covers`, `notice_range_covers`) — the
+/// animal inflates as he comes, exactly as its `atc=(3,18)` rows write.
+/// Only the asking moves, on the playability invariant, cited at the
+/// record this engine's box came from (the reference recompile's 0x61b6e).
+/// The law is docs/gameplay-mechanics.md §Walls and SOLID; the lane the
+/// measurement protects is proved by the accepted threading route, which
+/// pays nothing at those chains.
+#[test]
+fn every_blow_is_asked_in_the_picture_it_stands_in() {
+    let manifest = ena();
+    let scale = Tunables::the_level_asks("ena-03");
+    // Three families of this one level: the puffer the owner was pointing
+    // at, the field beside it, and the shark of its west band — so "every
+    // animal" is said by the test and not by the comment.
+    let bodies = [
+        placed_swimmer_at(&manifest, "RBLOK", (1600, 80), scale),
+        placed_swimmer(&manifest, "KOLC", scale),
+        placed_swimmer(&manifest, "REKIN", scale),
+    ];
+    for creature in &bodies {
+        let placed = &manifest.objects[creature.src_index];
+        // What its standing state paints, read off the baked sheet.
+        let anim = &placed.anims[creatures::run_anim_index(placed)];
+        let sheet = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet).expect("its sheet is baked");
+        let art = &sheet.frames[creatures::rest_frame(placed)];
+        let ask = creature.blow_box();
+        assert_eq!(
+            creature.picture_box(),
+            ask,
+            "the {} is asked in its picture, like every body of this level",
+            placed.kind
+        );
+        assert_eq!(
+            (ask.2 - ask.0, ask.3 - ask.1),
+            (art.width as f32, art.height as f32),
+            "and that box IS the art its frame paints — {}×{}, not a cell built from it",
+            art.width,
+            art.height
+        );
+        // The offset the owner saw, pinned so it cannot come back: the
+        // physics body is that same cell inset, its bottom line shared.
+        let body = creature.body_box();
+        assert_eq!(
+            (body.0 - ask.0, ask.1 - body.1, ask.2 - body.2, body.3 - ask.3),
+            (8.0, -4.0, 8.0, 0.0),
+            "the body box sits 8 px inside each side and 4 px under the art's top, which is why a touch of the fringe answered nothing"
+        );
+        // And the reach is untouched, because it answers a different ask.
+        let reach = creature.attack_box();
+        assert!(
+            reach.0 < ask.0 && reach.2 > ask.2,
+            "the {} still wakes and aims past its own picture, as its records write",
+            placed.kind
+        );
+    }
+    // The meet, both ways, for the two of them the level's lane runs
+    // between: inside the picture is met; 20 px past its edge, in the gap
+    // the level drew, is not. One answer for every body, no family
+    // exception.
+    for creature in &bodies[..2] {
+        let art = creature.picture_box();
+        let inside = (art.2 - 6.0, art.1 + 2.0, art.2 - 2.0, art.3 - 2.0);
+        let in_the_lane = (art.2 + 20.0, art.1 + 2.0, art.2 + 26.0, art.3 - 2.0);
+        assert!(boxes_hit(creature.blow_box(), inside), "a body inside the picture is in it, {}", creature.src_index);
+        assert!(!boxes_hit(creature.blow_box(), in_the_lane), "…and 20 px past the art, in the lane, nobody is");
+    }
 }
 /// A blow his grace takes is spent on the grace. Asked on the
 /// level's bird mid-strike, with his window armed by another blow:
