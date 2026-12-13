@@ -10,6 +10,69 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — "They moving and hurt, but only by touch anchor part": the chain-hung anchors
+
+The next element of his list was the one his own sentence about the
+anchors had already described and this engine had left as paint. His words,
+asked at the window: **"the chain and anchor are moving and he takes dmg
+for hit but only for the hit in the anchor part… they moving and hurt but
+only by touch anchor part not chain"**.
+
+WHAT THE RECORDS SAY, AND WHAT THEY DON'T. ENA.03 hangs two `KOTWICA` at
+(1 580,50) and (1 400,50). Each has ONE state, `A_RUN`: 31 rows for
+`kotwica_0001` (frames 0..15 and back to 0, 260…410 ms each, one swing
+10.31 s) and 39 for `kotwica_1001` (0..19 and back, 13.75 s). No
+`physics=`, no `SOLID`, no ATC window, no `damage=`, no hand-off and no
+meeting — and their `sound=19` names `kotwica.wav` at rows 0 and 19. So
+nothing in the record answers "moving" or "hurt", and the level's own
+moving is authored somewhere else: both placements ride `plan1a`, whose
+scroll is (130,130), and the frames themselves ARE the swing — row 0 of
+the first is a 254×111 cell with the chain stretched along its width,
+row 5 a 128×247 cell with the same chain hung straight down.
+
+THE LAW AS SHIPPED. THREE questions, in the order the records can be
+asked. (1) The family is named by its kind word, as every element here
+is; measured over the bundles this cook carries, ENA.03 is the only level
+that hangs any. (2) THE SWING RUNS ON THE PHYSICS CLOCK, like the volcano
+cycle and the lightning, because one clock has to answer for a picture and
+for the box that picture's price is asked in: the rows advance at
+`PHYS_DT` in `combat::answer_the_chain_hung_anchors` and the plane pass
+draws the row they reached through `present::anchor_sprite`; the load
+takes the generic placed-object animator's slots away for these two. The
+measured proof that the draw did not move: `ena-03-rest`'s picture is
+`cdc03301…` bit for bit unchanged. (3) THE PRICE IS ASKED AT THE ANCHOR
+PART, and the anchor part is read off the frames rather than invented —
+the ring the chain hangs at IS the point the picture is drawn by
+(`frame.source_anchor`), so the metal is the square of the cell's narrow
+side at the edge away from it: 111×111 at (1 327,46)-(1 438,157) and
+57×57 at (1 222,26)-(1 279,83) at those first frames, and the box belongs
+to the row the chain has reached, because a box that stood still through
+the swing would price air where the metal is not. The number is the day's
+other 30 — the records price neither anchor — and `LANE_BLOCK_PRICE`
+became `creatures::UNPRICED_HAZARD_PRICE` in the same commit, because the
+constant belongs to "the records wrote no price" and not to the first
+family that asked for it. One price per touch, re-armed when the touch
+ends, exactly as a touch-biting animal is.
+
+WHAT HIS WORD DID NOT ASK stays unwritten: the anchor is not solid — his
+own list refuses it by name — it holds nothing, and it is not fellable,
+because no record writes life in it; and this engine adds no motion of its
+own to a swing or a drift. CITED, NOT DROPPED: the widening of
+`combat::the_state_loops_its_own_rows` to loop a state that names no edge
+at all, which the volcano clock shares — measured the same day over every
+bundle here, no state of the volcano class that clock runs writes no edge,
+so no volcano moves by one frame.
+
+At the bundle: the high lane of `ena-03-wall` is exactly where these two
+hang, and that route now says `the chain-hung anchor at (1580,50) hits
+the lion for 30 at (1402,118)` and prices him twice more at the second
+anchor on the way west; no other route of the level pays anything at them.
+Pinned by `level_build::tests::the_anchors_part_of_the_picture_is_the_metal_at_the_end_away_from_its_chain`,
+`combat::tests::the_chain_hung_anchor_prices_its_metal_and_never_its_chain`
+and the census `combat::tests::no_state_of_the_class_this_clock_runs_names_no_way_out_at_all`;
+the law is at gameplay-mechanics.md §Walls and SOLID, and the roadmap's
+open half for this element closes with it.
+
 ## 2026-12-13 — "Leave the picture, not the body": where the harpoon's bolt starts
 
 The next element he chose, the harpoon, went to the art before any code,

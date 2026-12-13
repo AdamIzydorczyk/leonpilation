@@ -118,6 +118,20 @@ pub(crate) fn volcano_sprite(
     object_state_sprite(level, object, state_index, frame_index, mirrored)
 }
 
+/// A chain-hung anchor, drawn at the row of its swing the physics reached — the
+/// same shape as [`volcano_sprite`] and for the same reason: the picture and the
+/// box the level's price is asked in are one row of one record
+/// (`level_build::Anchor`, `combat::answer_the_chain_hung_anchors`). Nothing
+/// here advances a clock.
+pub(crate) fn anchor_sprite(
+    level: &LevelAssets,
+    object: &PlacedObject,
+    anchor: &crate::level_build::Anchor,
+) -> Option<Sprite> {
+    let (state_index, frame_index, mirrored) = anchor.shown_picture(object)?;
+    object_state_sprite(level, object, state_index, frame_index, mirrored)
+}
+
 /// THE LEVEL'S OWN LIGHTNING, drawn at the row its own chain reached — the same
 /// shape as [`volcano_sprite`], because it is the same kind of record: a state
 /// chain, not a strip to loop. A row of a frame the level drew with NO ink in
@@ -1601,6 +1615,19 @@ impl Game {
                         self.world.creatures.iter().enumerate().map(|(at, animal)| (animal.src_index, at)).collect();
                     for (index, object) in level.manifest.objects.iter().enumerate() {
                         if object.plane != Some(position) || object.raw || self.world.hidden_objects.contains(&index) {
+                            continue;
+                        }
+                        // A chain-hung anchor draws the row of its own swing the
+                        // PHYSICS reached — the one row its metal's box is asked
+                        // at (`level_build::Anchor`, `combat::answer_the_chain_-
+                        // hung_anchors`), the same law the volcanoes and the
+                        // lightning are drawn on.
+                        if let Some(anchor) = self.world.anchors.iter().find(|anchor| anchor.object == index) {
+                            if let Some(mut sprite) = anchor_sprite(level, object, anchor) {
+                                sprite.dst[0] += shift.0;
+                                sprite.dst[1] += shift.1;
+                                sprites.push(sprite);
+                            }
                             continue;
                         }
                         let body = bodies.get(&index).map(|at| &self.world.creatures[*at]);

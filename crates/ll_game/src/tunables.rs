@@ -741,8 +741,8 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ),
     ("creatures.ATTACK_BOX", "the authored attack box"),
     (
-        "creatures.LANE_BLOCK_PRICE",
-        "what the family the level stands its passages with costs him where its record writes no `damage=` — the owner's own number for it (30, the number ENA.03 authors for every hazard it put in the water, 2026-12-13), stated at the family as `from_placed` states the default life, and PAID at the level's scale through `Tunables::price_of`, so it is not a knob of this table; and never a `config/levels.ron` section, which may not reach what that level's own `manifest.ron` states (docs/gameplay-mechanics.md §Walls and SOLID)",
+        "creatures.UNPRICED_HAZARD_PRICE",
+        "what a hazard the level placed costs him where its record writes no `damage=` — the owner's own number for it (30, the number ENA.03 authors for every hazard it put in the water, 2026-12-13), stated at the code as `from_placed` states the default life and answering every family the records leave unpriced — the `RBLOK` blocks it stands its passages with and the chain-hung `KOTWICA` anchors alike, one rule for every case that meets it (2026-12-13), and PAID at the level's scale through `Tunables::price_of`, so it is not a knob of this table; and never a `config/levels.ron` section, which may not reach what that level's own `manifest.ron` states (docs/gameplay-mechanics.md §Walls and SOLID)",
     ),
     (
         "creatures.EAGLE_CORNER_INSET",

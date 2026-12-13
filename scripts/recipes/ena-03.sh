@@ -142,6 +142,29 @@
 #    (1 860,40), in the west band the threading route swims; the ride
 #    runs 2 400 px with nothing meeting it, which `ena-03-ride` says by
 #    what its anchor does not print.
+#  * the element the owner named on the day the anchors were asked
+#    (2026-12-13): "the chain and anchor are moving and he takes dmg for
+#    hit but only for the hit in the anchor part… they moving and hurt but
+#    only by touch anchor part not chain". ENA.03 is the only level that
+#    hangs any — two `KOTWICA` at (1 580,50) and (1 400,50), one `A_RUN`
+#    state each and no word, no ask and no `damage=` — so the load says
+#    `the level hangs 2 chain-hung anchors at (1580,50) and (1400,50)`,
+#    their swing runs on the physics clock, and the price is asked at the
+#    anchor part of the picture and never the chain (gameplay-mechanics.md
+#    §Walls and SOLID). THE ROUTE THAT MEETS THEM IS `ena-03-wall`: its
+#    `i`/`w` legs swim the high lane, which is exactly where the metal
+#    swings, and the anchor keeps its word — `the chain-hung anchor at
+#    (1580,50) hits the lion for 30 at (1402,118)`, then the second anchor
+#    at (1 252,85) — nearly at its authored post — and again at
+#    (1 085,109), a hundred px west of it where `plan1a`'s (130,130)
+#    drift has carried the picture, which is where the draw puts it and
+#    where a body meets it. One price per touch, and
+#    the level's own arithmetic after it (the rybka field at x≈900) takes
+#    the route to `the lion is out of energy: 4 lives left` — the level
+#    read honestly at the lane the anchors own, with nothing held back.
+#    No other route of this level meets them; `ena-03-rest`'s picture is
+#    unchanged bit for bit, which is the proof the draw path moved and the
+#    picture did not.
 #  * what the plan claimed twice and the bundle answers once: the (D)
 #    paragraph and the census carry "ENA places two crowns" — the cooked
 #    records place exactly ONE `KORONA`, at (1500,350). CITED, NOT
@@ -264,7 +287,25 @@ log_routes=(
     # body UP — in this medium nothing held climbs, and the route's lane
     # is that climb — and `w6.0` swims the high line through where the
     # wall stood: at the water's line the crumbled wall is open water, and
-    # only the rubble at the ground line still holds.
+    # only the rubble at the ground line still holds. WHAT THAT HIGH LINE
+    # CARRIES SINCE 2026-12-13: the two chain-hung anchors hang in it, and
+    # the anchor law prices the metal and not the chain — this route pays
+    # 30 at (1 402,118) off the (1 580,50) anchor, then 30 twice off the
+    # (1 400,50) one, the second of those at (1 252,85) — all but at its
+    # authored post — and the third at (1 085,109), where the swing had
+    # carried that row's metal and the plan's (130,130) drift had carried the
+    # picture: which is where the draw puts it and where a body meets it. The
+    # chain itself takes nothing all the
+    # way along, and the level's own arithmetic after the anchors — the
+    # `RYBKA` field at x≈900 — ends the route at `the lion is out of
+    # energy: 4 lives left`. That is the level read honestly, not a route
+    # tuned around its hazards: the facts this anchor exists for (the
+    # crown's turn, the bolt from the picture's edge at the wall's face,
+    # the faces following the wall's states) are all above the divergence
+    # and unchanged. The question-mark box at (1 450,100), which this lane
+    # used to open, is no longer reached by any route: the box law stays
+    # accepted at `ena-03-boxes`, which opens three of the six and runs
+    # their stated windows.
     'ena-03-ride|--mute --assets $COOKED_BUNDLE --steps 24000 --script w1.5,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w2.0,d0.2,w2.0,w25.0,w25.0'
     # THE RIDE END, RUN HONESTLY AT THE ENGINE'S OWN NUMBERS — the level
     # from its own spawn to its own last row, no flags hiding anything:
@@ -353,4 +394,4 @@ shot_routes=(
     # not.
     'ena-03-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself; the harpoon is walked and aimed, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is broken by bolts only and its faces walk its states; the reins carry to the seahorse and only a body at the horse's height starts the ride; the meet seats the pair and they swim east slowly, and the level ends at the short change sequence its rows state at the corridor's far face. NOT yet window-verified for feel: the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 520 px/s bolt and its 1.5 s guard against a moving pike; the seated pair riding at the chosen 120 px/s along a corridor its own records leave empty of animals — the two sawfish generators stand at (1 860,40) in the west band, so the plan's sawfish corridor is the recordings' word and the swarm is really where the threading route swims — whether the slow ride reads as a release after the threading rather than as an empty stage, and whether the vertical keys that steer the pair under the drive — the u4.0 climb that reaches the corridor's single box at (6 515,160) — read as a line a player finds or as an arbitrary height to hold; the mount meet at one fifth of a second of the down key — 68 px of band against a body's height is this level's tightness at its tightest, and whether a player finds it or fights it is exactly the window question; and the ending itself — the seated pair cycling its stated 200 ms rows for the whole twenty-second crossing, then the change sequence's 36 ms of art, and the level's own film, which no scripted run ever sees: whether a slow ride that begins at the meet reads as the level letting go, and whether the far face reads as the dismount at the cave of the original's film (the C6 law and the meet-seat law are settled at the records; their feel is human)"
+feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself; the harpoon is walked and aimed, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is broken by bolts only and its faces walk its states; the reins carry to the seahorse and only a body at the horse's height starts the ride; the meet seats the pair and they swim east slowly, and the level ends at the short change sequence its rows state at the corridor's far face. NOT yet window-verified for feel: the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 520 px/s bolt and its 1.5 s guard against a moving pike; the seated pair riding at the chosen 120 px/s along a corridor its own records leave empty of animals — the two sawfish generators stand at (1 860,40) in the west band, so the plan's sawfish corridor is the recordings' word and the swarm is really where the threading route swims — whether the slow ride reads as a release after the threading rather than as an empty stage, and whether the vertical keys that steer the pair under the drive — the u4.0 climb that reaches the corridor's single box at (6 515,160) — read as a line a player finds or as an arbitrary height to hold; the mount meet at one fifth of a second of the down key — 68 px of band against a body's height is this level's tightness at its tightest, and whether a player finds it or fights it is exactly the window question; and the ending itself — the seated pair cycling its stated 200 ms rows for the whole twenty-second crossing, then the change sequence's 36 ms of art, and the level's own film, which no scripted run ever sees: whether a slow ride that begins at the meet reads as the level letting go, and whether the far face reads as the dismount at the cave of the original's film (the C6 law and the meet-seat law are settled at the records; their feel is human); and the chain-hung anchors of the west opening — whether a swing that takes 10.3 s and 13.75 s to run, on a plan that drifts at (130,130), reads as a timing a player can read and swim past, whether the metal being the only half that hurts is felt as fair or as invisible, and what the three 30s the wall route pays in that lane are worth to a person playing it rather than scripting it"

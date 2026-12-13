@@ -400,6 +400,13 @@ pub(crate) struct World {
     /// level that places none: measured over every bundle this cook carries,
     /// only RAN.01 does, 52 times.
     pub(crate) lightning: Vec<crate::level_build::Lightning>,
+    /// THE CHAIN-HUNG ANCHORS: the level's `KOTWICA` pictures, let down on
+    /// their chains, whose swing its own state rows are and whose metal is
+    /// the only part of them that costs a body a blow
+    /// (`level_build::Anchor`, `combat::answer_the_chain_hung_anchors`).
+    /// Empty for a level that places none: measured over every bundle this
+    /// cook carries, only ENA.03 does, twice.
+    pub(crate) anchors: Vec<crate::level_build::Anchor>,
     /// `--no-creatures`: the launch left the level's animals out, so
     /// their placements draw nothing and no body of the engine has an
     /// animal to answer. A test word — it is never a property and never
@@ -621,6 +628,7 @@ impl World {
             lava: Vec::new(),
             volcano_smoke: Vec::new(),
             lightning: Vec::new(),
+            anchors: Vec::new(),
             no_creatures: false,
             waiting_creatures: Vec::new(),
             gadgets: Vec::new(),

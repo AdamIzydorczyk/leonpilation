@@ -29,9 +29,9 @@ use crate::items::{self};
 use crate::kind_of;
 use crate::level_build::{
     Lightning, actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
-    palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_levels_lightning,
-    the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes, the_water_the_level_authors,
-    throw_state_ticks,
+    palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_chain_hung_anchors,
+    the_levels_lightning, the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes,
+    the_water_the_level_authors, throw_state_ticks,
 };
 use crate::lion::{PHYS_DT, load_balloon_ride, load_level_finish, load_mount_ride, load_swim_medium};
 use crate::mechanics::{Boulder, Supply};
@@ -676,6 +676,9 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     // THE LEVEL'S OWN LIGHTNING. The same reading as the class above, one
     // step further, kept in its own function: `read_the_levels_lightning`.
     read_the_levels_lightning(world, level);
+    // THE CHAIN-HUNG ANCHORS, on the same reading again: `read_the_levels_
+    // chain_hung_anchors`.
+    read_the_levels_chain_hung_anchors(world, level);
     // PAINTED SCENERY — the placements the level rides on one of its
     // drifting planes belong to its picture, not to its melee, and take
     // nothing from anybody who comes into them (`Creature::sit_in_the_
@@ -806,6 +809,41 @@ fn read_the_levels_lightning(world: &mut World, level: &LevelAssets) {
          {:.0} and {:.0} s apart",
         world.tunables.storm_gap_seconds,
         world.tunables.storm_gap_seconds + world.tunables.storm_gap_rand_seconds
+    );
+}
+
+/// THE CHAIN-HUNG ANCHORS — ENA.03's two `KOTWICA` pictures, let down on
+/// their chains from the top of the level's opening (the element the owner
+/// named 2026-12-13: "the chain and anchor are moving and he takes dmg for
+/// hit but only for the hit in the anchor part… they moving and hurt but
+/// only by touch anchor part not chain"). They are read like the level's
+/// volcanoes and its lightning are read above, for the same reason: the
+/// swing is a state chain, and one clock has to answer for that picture and
+/// for the metal's box — the box the price is asked in
+/// (`level_build::Anchor`, `combat::answer_the_chain_hung_anchors`).
+fn read_the_levels_chain_hung_anchors(world: &mut World, level: &LevelAssets) {
+    world.anchors = the_chain_hung_anchors(&level.manifest);
+    for anchor in &world.anchors {
+        if let Some(slot) = world.object_anims.get_mut(anchor.object) {
+            *slot = None;
+        }
+    }
+    if world.anchors.is_empty() {
+        return;
+    }
+    log::info!(
+        "the level hangs {} chain-hung anchors at {}; their swing runs on the physics clock, and the price is asked \
+         at the anchor part of the picture, never the chain",
+        world.anchors.len(),
+        world
+            .anchors
+            .iter()
+            .map(|anchor| {
+                let pos = level.manifest.objects[anchor.object].pos;
+                format!("({},{})", pos.left, pos.top)
+            })
+            .collect::<Vec<_>>()
+            .join(" and ")
     );
 }
 

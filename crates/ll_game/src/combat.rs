@@ -62,11 +62,14 @@ pub(crate) const BALLOON_MEET: u32 = u32::MAX;
 /// i dont see any demage when birds hit baloon with lion").
 pub const DAMAGE_PRICE_SCALE: f32 = 1.0;
 
+use crate::creatures::UNPRICED_HAZARD_PRICE;
 use crate::playback::{find_timeline, object_state_timeline};
 use crate::powerups::{grant, power_effects};
-use crate::present::lion_body;
+use crate::present::{lion_body, plane_shift};
 use crate::rows::{TIME_FEED_SCALE, Tempo, row_start_ticks, state_ticks};
-use crate::{animal_left_behind, kind_of, lion_strike_box, lose_a_life, object_picture_box, placed_picture_box};
+use crate::{
+    animal_left_behind, kind_of, lion_strike_box, lose_a_life, object_picture_box, placed_picture_box, rides_a_plane,
+};
 
 /// Is a clock position inside one of a state's armed windows? THE
 /// one test both directions of a blow pass through: a blow is out
@@ -498,6 +501,14 @@ pub(crate) struct FightState<'a> {
     /// thunder at the flash (`level_build::Lightning`). `World::lightning`;
     /// empty for every level that places none of them.
     pub(crate) lightning: &'a mut [crate::level_build::Lightning],
+    /// THE CHAIN-HUNG ANCHORS — the level's `KOTWICA` pictures, their swing and
+    /// the metal's box (`level_build::Anchor`, `answer_the_chain_hung_anchors`).
+    /// Empty for a level that hangs none.
+    pub(crate) anchors: &'a mut [crate::level_build::Anchor],
+    /// The camera, for one question: where the level's own drifting plans stand
+    /// their objects at this moment. A run with no camera has no drift, which is
+    /// the same answer `view_left` takes for a level's own width.
+    pub(crate) camera: Option<&'a crate::follow::FollowCam>,
     /// THE STORM: when one of those lightnings may appear at all, which one it
     /// was, and how much light it still has to give the picture. A level with
     /// no lightning has a storm that asks for nothing.
@@ -622,6 +633,11 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     // and it pays its authored damage once, not every touch (`answer_the_
     // volcanoes`). Asked right after the animals' bodies were asked.
     answer_the_volcanoes(lion, state);
+    // THE CHAIN-HUNG ANCHORS — the same reading of a level's placed picture,
+    // one step further: their swing runs on this clock, the plan they ride is
+    // where they stand, and only the metal of them costs a touch
+    // (`answer_the_chain_hung_anchors`).
+    answer_the_chain_hung_anchors(lion, state);
     // The level's own lightning, on the same clock as its volcanoes: their
     // chains open on a row with no art in it, so they are absent between their
     // flashes, and the flash is what asks the level's thunder (`answer_the_
@@ -2163,6 +2179,108 @@ fn answer_the_volcanoes(lion: &mut Lion, state: &mut FightState<'_>) {
     }
 }
 
+/// THE CHAIN-HUNG ANCHORS — their swing, and what touching the metal costs.
+///
+/// ENA.03 hangs two `KOTWICA` pictures from the top of its opening on the
+/// level's own nearest drifting plan (`level_build::Anchor` states the
+/// element, the owner's word that named it, and what the records leave
+/// unwritten). Three questions are answered here, in the order the records
+/// can be asked:
+///
+/// 1. THE SWING, on this clock. Like the volcanoes and the lightning, the
+///    picture is a state chain and one clock has to answer for the picture
+///    and for the body, so the rows run at `PHYS_DT` and the draw asks the
+///    row they reached (`present::anchor_sprite`); the row-word law asks the
+///    `kotwica.wav` these two states name at rows 0 and 19, gated to the
+///    picture like every other row word (`ask_the_rows_word`).
+/// 2. WHERE THEY STAND. Both placements ride the level's `plan1a`, whose
+///    scroll is (130,130): the plan drifts against the camera, and a body
+///    meets the anchor where the plan stands it, which is where the player
+///    sees it (`present::plane_shift`, the same shift the draw adds). That
+///    is the moving the owner described, and it is the level's own — this
+///    engine adds no motion of its own to the anchor.
+/// 3. WHAT TOUCHING IT COSTS — at the anchor part of the picture and
+///    nowhere else, so the chain a ride flies through takes nothing
+///    ("only by touch anchor part not chain", 2026-12-13). The number is
+///    the level's own for a hazard it did not price, at the level's own
+///    scale (`creatures::UNPRICED_HAZARD_PRICE`, `Tunables::price_of`), and one
+///    touch pays once: the metal is a window, and it re-arms when the touch
+///    ends, exactly as a touch-biting animal does (`Creature::open_touch_
+///    window`). The anchor itself is never hurt, never held and never felled:
+///    the records name no life in it and the owner asked for none.
+fn answer_the_chain_hung_anchors(lion: &mut Lion, state: &mut FightState<'_>) {
+    let level = state.level;
+    let objects = &level.manifest.objects;
+    let sound = state.sound;
+    let props = state.props;
+    let view = (state.view_left, state.view_right);
+    let hit_len = state.fight.map_or(1, |fight| fight.hit_len);
+    let held = state.inventory.selected();
+    let camera = state.camera;
+    for anchor in &mut *state.anchors {
+        let Some(object) = objects.get(anchor.object) else {
+            continue;
+        };
+        // The rows, at the milliseconds they were written in. The state
+        // names no hand-off and no meeting, so its rows ARE the loop — the
+        // anchor swings out along its chain and back, forever (`advance_the_
+        // placements_chain`, `the_state_loops_its_own_rows`).
+        advance_the_placements_chain(
+            object,
+            &mut anchor.state,
+            &mut anchor.row,
+            &mut anchor.clock,
+            PHYS_DT,
+            true,
+            |state_index, row| ask_the_rows_word(sound, object, view, state_index, row),
+        );
+        let Some(metal) = anchor.the_anchors_part_of_the_picture(object, &level.manifest) else {
+            continue;
+        };
+        let shift = match (rides_a_plane(&level.manifest.layers, object), camera) {
+            (Some(plane), Some(camera)) => plane_shift(&level.manifest.layers[plane], camera),
+            _ => (0.0, 0.0),
+        };
+        let metal = (metal.0 + shift.0, metal.1 + shift.1, metal.2 + shift.0, metal.3 + shift.1);
+        let Some(here) = lion_body(level, lion, held) else {
+            // A body the level draws no picture of meets nothing — but its
+            // swing has already run, and the next body that does arrive is
+            // a fresh touch.
+            anchor.met = false;
+            continue;
+        };
+        if !boxes_hit(metal, here) {
+            // Off the metal: the next touch may pay its price.
+            anchor.met = false;
+            continue;
+        }
+        if anchor.met {
+            continue;
+        }
+        let cost = props.price_of(object.damage.unwrap_or(UNPRICED_HAZARD_PRICE) as f32);
+        if cost <= 0.0 || !state.powers.takes_damage() {
+            continue;
+        }
+        anchor.met = true;
+        let landed = if lion.riding() {
+            lion.hit_in_the_air((metal.0 + metal.2) * 0.5, cost, hit_len)
+        } else {
+            lion.hit_from((metal.0 + metal.2) * 0.5, cost, hit_len)
+        };
+        if landed {
+            sound.play("au.wav");
+            log::info!(
+                "the chain-hung anchor at ({},{}) hits the lion for {cost:.0} at ({:.0},{:.0}): energy {:.0}",
+                object.pos.left,
+                object.pos.top,
+                (metal.0 + metal.2) * 0.5,
+                (metal.1 + metal.3) * 0.5,
+                lion.energy(),
+            );
+        }
+    }
+}
+
 /// Runs one volcano's own state chain for one physics tick: the rows of the
 /// state it is on, at the milliseconds those rows were written in, and at
 /// the end of them the hand-off its record names. `AC_TIME` is the state's
@@ -2245,7 +2363,7 @@ fn advance_the_placements_chain(
     // rows are a loop while it waits — the same loop the level's smoke and
     // bat pictures run on (`object_animator`'s `LegacyLoop`), applied to the
     // one class whose playback the physics owns.
-    if may_loop && names_only_the_meeting(object, *state) {
+    if may_loop && the_state_loops_its_own_rows(object, *state) {
         *row = 0;
         *clock = 0.0;
     }
@@ -2352,11 +2470,19 @@ fn answer_the_lightning(lion: &Lion, state: &mut FightState<'_>) {
     }
 }
 
-/// True when this state names a way out and every way out it names is the
-/// meeting (`K_GEN1`): the clock has nothing to take, so the state waits.
-fn names_only_the_meeting(object: &ll_cook::manifest::PlacedObject, state: usize) -> bool {
+/// True when this state's rows are a loop while the state waits: either it
+/// names a way out and every way out it names is the meeting (`K_GEN1`), so
+/// the clock has nothing to take, or it names no way out at all — ENA.03's
+/// `KOTWICA` swing, whose single `A_RUN` state writes 31 rows and an empty
+/// transition list, because the level meant it to swing out and back forever
+/// (2026-12-13). Measured the day this was widened, and pinned by
+/// `combat::tests::no_state_of_the_class_this_clock_runs_names_no_way_out_at_all`:
+/// over every bundle this repository carries, no state of the volcano class this
+/// clock runs writes no edge — RAN.01's nine machines and five lava channels
+/// every name one — so the second branch reaches the anchors and nothing else.
+fn the_state_loops_its_own_rows(object: &ll_cook::manifest::PlacedObject, state: usize) -> bool {
     object.anims.get(state).is_some_and(|anim| {
-        !anim.transitions.is_empty() && anim.transitions.iter().all(|(_, condition)| condition == "K_GEN1")
+        anim.transitions.is_empty() || anim.transitions.iter().all(|(_, condition)| condition == "K_GEN1")
     })
 }
 

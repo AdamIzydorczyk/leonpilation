@@ -589,7 +589,7 @@ fn the_notice_a_flock_without_a_range_names(
 /// each, the shape the plan's second reading called "narrow passages,
 /// moving hazards, and tight gaps frequently catch the hitbox". What the
 /// name answers is ONE thing the record leaves unwritten: what one costs
-/// him (`LANE_BLOCK_PRICE`). It answers no face, no hold and no box — the
+/// him (`UNPRICED_HAZARD_PRICE`). It answers no face, no hold and no box — the
 /// box its blow is asked in is its picture like every other body's
 /// (`Creature::blow_box`), and what its gesture reaches past that picture
 /// is what wakes and aims it (`attack_box`, unchanged for it).
@@ -616,23 +616,23 @@ pub(crate) fn is_a_lane_block(object: &PlacedObject) -> bool {
     object.kind.eq_ignore_ascii_case("RBLOK")
 }
 
-/// WHAT ONE OF THOSE BLOCKS COSTS HIM — the second half of the same
-/// owner's word ("Solid AND they hurt", 2026-12-12), which the records
-/// do not carry. Measured over the bundle the next day: ENA.03 authors a
-/// `damage=` for every hazard it put in the water — `KOLC`, `REKIN`,
-/// `RYBKA`, `KRAB`, `RPILA`, `PIRANIA`, `RMLOT`, `ROZGW`, every one of
-/// them 30 — and none for any of its 44 blocks, so a puffer that closes
-/// on him cost him nothing while an urchin a screen away cost 30. Asked
-/// directly, the owner chose the level's own number for it:
-/// **30** (2026-12-13). It is stated here, at the family, and not in
-/// `config/levels.ron`, for two reasons that are this repository's law: a
-/// per-level section may never reach what the level's own `manifest.ron`
-/// states, and this number is not a level's — it is what the family is,
-/// the same shape as the default life `from_placed` states for an animal
-/// that names none. It is still paid at the LEVEL's price scale
-/// (`Tunables::price_of`), so a level that asks another scale pays its
-/// own; ENA.03 asks 1.0 and pays 30.
-pub(crate) const LANE_BLOCK_PRICE: i32 = 30;
+/// WHAT A LEVEL-PLACED HAZARD COSTS WHEN ITS RECORD PRICES NOTHING — the
+/// second half of the same owner's word ("Solid AND they hurt", 2026-12-12),
+/// which the records do not carry. Measured over the bundle the next day:
+/// ENA.03 authors a `damage=` of 30 for every hazard it put in the water —
+/// `KOLC`, `REKIN`, `RYBKA`, `KRAB`, `RPILA`, `PIRANIA`, `RMLOT`, `ROZGW` —
+/// and none for any of its 44 blocks, so a puffer that closed on him cost
+/// nothing while an urchin a screen away cost 30. Asked directly, the owner
+/// chose the level's own number: **30** (2026-12-13). It is stated at the
+/// family, not in `config/levels.ron`, for two reasons that are this
+/// repository's law: a per-level section may never reach what the level's own
+/// `manifest.ron` states, and this number is not a level's — it is what the
+/// family is, the shape of the default life `from_placed` states for an animal
+/// that names none. It is paid at the LEVEL's price scale (`Tunables::price_-
+/// of`), so a level that asks another scale pays its own; ENA.03 asks 1.0.
+/// The chain-hung anchors answer here too (2026-12-13, `level_build::Anchor`):
+/// the level priced none of the hazards it placed — one rule, one number.
+pub(crate) const UNPRICED_HAZARD_PRICE: i32 = 30;
 
 /// Which of an object's baked states is its locomotion state.
 pub(crate) fn run_anim_index(object: &PlacedObject) -> usize {
@@ -1550,10 +1550,11 @@ impl Creature {
             // its own record (`combat::answer_the_volcanoes`), because it
             // is one law for every body the level places; the one level
             // that asks another scale is `combat::DAMAGE_PRICE_SCALE`. The
-            // one family answered a number its record does not write is
-            // the lane blocks, at `LANE_BLOCK_PRICE`, cited there; the law
-            // is docs/gameplay-mechanics.md §Walls and SOLID.
-            damage: props.price_of(object.damage.unwrap_or(if lane_block { LANE_BLOCK_PRICE } else { 0 }) as f32),
+            // one family of animals answered a number its record does not
+            // write is the lane blocks, at `UNPRICED_HAZARD_PRICE`, cited
+            // there — the level's other unpriced hazards answer at that same
+            // number; the law is docs/gameplay-mechanics.md §Walls and SOLID.
+            damage: props.price_of(object.damage.unwrap_or(if lane_block { UNPRICED_HAZARD_PRICE } else { 0 }) as f32),
             painted_scenery: false,
             phase: Phase::Alive,
             phase_seconds: 0.0,
