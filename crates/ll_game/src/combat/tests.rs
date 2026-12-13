@@ -496,35 +496,36 @@ fn a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him() {
     );
     assert_eq!(blind.centre, across, "the blink keeps the bodies off him, not just the bites");
 }
-/// THE BLOCKS A LEVEL STANDS ITS PASSAGES WITH DO NOT GIVE WAY. ENA.03
-/// places 44 `RBLOK` in four diagonal chains across its corridor — the
-/// shape the plan's second reading called "narrow passages, moving
-/// hazards, and tight gaps frequently catch the hitbox" — and the record
-/// makes every one of them a swimmer: `[A_RUN] physics cap=(25,0)
-/// accel=(0,0)`, an `A_ATAK` state with `AC_ENEMY` lines, and NO `SOLID`
-/// word anywhere. The engine read that as a body of the giving-way kind
-/// until the owner sat at the window, reported "walls doesnt works", and
-/// answered the census question about these walls with "Solid AND they
-/// hurt" (2026-12-12). That word is what the family exception at
-/// `creatures::is_a_standing_block` carries, cited at the record it
-/// OVERRIDES, and the ask is the same meeting twice in one level: the block
-/// takes the whole overlap and the speed that was pressing into it, while
-/// the urchin field beside it —
-/// same level, same state shape, no word — answers a fifth of it, as
-/// every other animal here does. The second half of his sentence is NOT
-/// in these records, and `holding_like_a_wall_does_not_make_the_block_a_
-/// wall` below says so with the numbers in front of it.
+/// NOTHING STANDS A BODY BUT THE WORD ITS OWN STATE WRITES. ENA.03
+/// places 44 `RBLOK` in four diagonal chains across its corridor — x=1
+/// 600…1 980, 2 600…2 980, 3 600…3 980, 4 500…4 880, five steps and a
+/// foot stone each — and the record makes every one of them a swimmer:
+/// `[A_RUN] physics cap=(25,0) accel=(0,0)`, an `A_ATAK` state with
+/// `AC_ENEMY` lines, no `SOLID`-family word in any state, and — read
+/// over the bundle the same day and this one — no `damage=` on any of the
+/// 44. For one day this family was named a body that HOLDS, at the
+/// owner's "Solid AND they hurt" (2026-12-12), cited at the record it
+/// overrode. He took the holding back at the same window the next day:
+/// "for now nothing is solid except that elements that i mentioned, i will
+/// tell what should be solid step by step". The list, and the measurement
+/// of what it costs, are docs/gameplay-mechanics.md §Walls and SOLID;
+/// what is pinned here is that the block now answers its meeting exactly
+/// like the urchin field beside it — same level, same state shape, no
+/// word, a fifth of the same overlap — so the retaking cannot be read as
+/// a slip. His "and they hurt" is the other half and is NOT dropped: it
+/// is the family's price, a question the records leave unanswered and the
+/// owner has priced, and it is met where a blow is asked, never here.
 #[test]
-fn the_blocks_a_level_stands_its_passages_with_do_not_give_way() {
+fn nothing_stands_a_body_but_the_word_its_own_state_writes() {
     let manifest = ena();
+    let objects = &manifest.objects;
     let sea = crate::level_build::the_water_the_level_authors(&manifest);
-    let block = |kind: &str| {
-        let (index, object) = manifest
-            .objects
-            .iter()
-            .enumerate()
-            .find(|(_, object)| object.kind == kind)
-            .unwrap_or_else(|| panic!("ENA.03 places its {kind}"));
+    let index_of = |kind: &str| {
+        objects.iter().position(|object| object.kind == kind).unwrap_or_else(|| panic!("ENA.03 places its {kind}"))
+    };
+    let (block_index, urchin_index) = (index_of("RBLOK"), index_of("KOLC"));
+    let met_as_body = |index: usize| {
+        let object = &objects[index];
         let sheet = manifest
             .sheets
             .iter()
@@ -532,30 +533,18 @@ fn the_blocks_a_level_stands_its_passages_with_do_not_give_way() {
             .expect("its swim sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(object)];
         Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), None, sea)
-            .unwrap_or_else(|| panic!("the {kind} is placed"))
+            .unwrap_or_else(|| panic!("the {} is placed", object.kind))
     };
-    let (block_index, urchin_index) = (
-        manifest.objects.iter().position(|o| o.kind == "RBLOK").expect("the block"),
-        manifest.objects.iter().position(|o| o.kind == "KOLC").expect("the urchin field"),
-    );
-    let objects = &manifest.objects;
-    assert!(
-        creatures::is_a_standing_block(&objects[block_index]),
-        "the block is the one family the level stands its passages with"
-    );
-    assert!(
-        !creatures::is_a_standing_block(&objects[urchin_index]),
-        "and nothing else in this level — or in any staged bundle, where these 44 are the only `RBLOK`"
-    );
-    let (mut held, mut gave) = (block("RBLOK"), block("KOLC"));
-    for (creature, kind) in [(&mut held, "RBLOK"), (&mut gave, "KOLC")] {
-        let placed = &objects[if kind == "RBLOK" { block_index } else { urchin_index }];
+    let (mut block, mut urchin) = (met_as_body(block_index), met_as_body(urchin_index));
+    for creature in [&block, &urchin] {
+        let placed = &objects[creature.src_index];
         assert_eq!(
             solid_word(placed.anims[creature.active_anim()].solid.as_deref()),
             None,
-            "neither record writes a `SOLID` word: the block's body is the family name, not the record"
+            "neither the {} nor its neighbour writes a `SOLID` word in the state it is met in",
+            placed.kind
         );
-        assert!(creature.is_body(), "and both are bodies, of the {kind} picture");
+        assert!(creature.is_body(), "and both are still bodies, of their own pictures");
     }
 
     // The same meeting, twice: 14 px of side overlap against the face he
@@ -570,71 +559,18 @@ fn the_blocks_a_level_stands_its_passages_with_do_not_give_way() {
         push_lion_off_bodies(&mut lion, std::slice::from_mut(creature), objects, THE_WHOLE_PICTURE, &his_box);
         (lion.centre - (body.0 + 4.0), lion.speed_across)
     };
-    let (block_push, block_speed) = ask(&mut held);
-    let (animal_push, _) = ask(&mut gave);
+    let (block_push, block_speed) = ask(&mut block);
+    let (urchin_push, urchin_speed) = ask(&mut urchin);
+    let a_fifth = 14.0 / 5.0;
     assert!(
-        (block_push + 14.0).abs() < 0.01,
-        "the block answers the whole overlap — 14 px in, back out to its face: {block_push}"
-    );
-    assert_eq!(block_speed, 0.0, "…and it takes the speed that was pressing into it, as the volcanoes do");
-    assert!(
-        (animal_push + 14.0 / 5.0).abs() < 0.01,
-        "the same level's urchin, the same state shape and no word, gives way: a fifth, {animal_push}"
+        (block_push + a_fifth).abs() < 0.01,
+        "the block gives way like every other animal of this level whose record writes no word: a fifth of 14 px, {block_push}"
     );
     assert!(
-        block_push.abs() > animal_push.abs(),
-        "and the two meetings are not the same answer: {} against {}",
-        block_push,
-        animal_push
+        (urchin_push + a_fifth).abs() < 0.01,
+        "and the urchin field beside it answers that same fifth, {urchin_push}: the two meetings are one answer"
     );
-}
-/// HOLDING LIKE A WALL DOES NOT MAKE IT ONE: the block keeps every other
-/// law its rows write. The owner's word was "Solid AND they hurt"
-/// (2026-12-12), and `is_a_standing_block` reaches `push_lion_off_bodies`
-/// and nothing else — the same placement still walks its `A_RUN` rows,
-/// still turns on its `AC_ENEMY` trigger into its own `A_ATAK`, and still
-/// goes down to his bolts (the accepted anchor says so five times: "the
-/// bolt from (4 753,155) reaches the rblok at (4 780,170) and it goes
-/// down"). Pinned here with the record in front of it, because the second
-/// half of his sentence is NOT in these records and must not be mistaken
-/// for a decision this engine made: `damage=` is what a bite costs, and
-/// ENA.03 writes one for every hazard it put in the water — the `KOLC`
-/// fields, the crab, the shark, the sawfish, all at 30 — and writes none
-/// for the blocks. So the block holds him and takes his speed and, at the
-/// records' own numbers, hurts him nothing. What it should cost is an
-/// authored value and his to set; the ask is in docs/JOURNAL.md of that
-/// date.
-#[test]
-fn holding_like_a_wall_does_not_make_the_block_a_wall() {
-    let manifest = ena();
-    let (_, block) = manifest
-        .objects
-        .iter()
-        .enumerate()
-        .find(|(_, object)| object.kind == "RBLOK")
-        .expect("ENA.03 places its blocks");
-    assert!(creatures::is_a_standing_block(block), "the family the body law reads harder than its word");
-    let atak =
-        block.anims.iter().find(|anim| anim.state == "A_ATAK").expect("and its record writes its own bite state");
-    assert!(!atak.atc.is_empty(), "armed by its own `ATC_ON`…`ATC_OFF` rows, as authored");
-    assert_eq!(
-        solid_word(atak.solid.as_deref()),
-        None,
-        "…a state the body law reaches by name, not by a word: the word stands nobody's bite down and the name raises nobody's"
-    );
-    let prices: Vec<(Option<i32>, &str)> = manifest
-        .objects
-        .iter()
-        .filter(|object| ["RBLOK", "KOLC", "REKIN", "RYBKA", "KRAB"].contains(&object.kind.as_str()))
-        .map(|object| (object.damage, object.kind.as_str()))
-        .collect();
-    for (price, kind) in &prices {
-        if *kind == "RBLOK" {
-            assert!(price.is_none(), "the block's record carries no price anywhere");
-        } else {
-            assert_eq!(*price, Some(30), "and the {kind} beside it carries the level's own 30");
-        }
-    }
+    assert_eq!(block_speed, urchin_speed, "…the same answer down to the speed pressing into it, which neither takes");
 }
 /// A blow his grace takes is spent on the grace. Asked on the
 /// level's bird mid-strike, with his window armed by another blow:

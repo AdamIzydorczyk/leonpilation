@@ -1940,20 +1940,20 @@ pub(crate) fn push_lion_off_bodies(
         // `None` for a state that writes no word. No word is no longer
         // no body — an animal that stands on the level's ground is one
         // whatever its record wrote, of the giving-way kind
-        // (`Creature::is_body`, where the why is written) — except the
-        // one family the level stands its passages with, whose blocks
-        // hold the body and still strike him. That exception is the
-        // owner's word of 2026-12-12 named at the record it overrides
-        // (`creatures::is_a_standing_block`, ENA.03's `RBLOK` chains);
-        // the volcano law at RAN.01 is its relative, a body that holds
-        // and prices at once.
-        let placed = objects.get(creature.src_index);
-        let authored = placed
+        // (`Creature::is_body`, where the why is written). And NOTHING
+        // IS HARDER THAN ITS OWN WORD: the one family that was held by
+        // name — ENA.03's `RBLOK` chains, named on the owner's word of
+        // 2026-12-12 — was taken back at the same window the next day,
+        // "for now nothing is solid except that elements that i
+        // mentioned, i will tell what should be solid step by step". The
+        // named list is the law at docs/gameplay-mechanics.md §Walls and
+        // SOLID: in that level the wall and its foot stand, and no
+        // animal's body does.
+        let authored = objects
+            .get(creature.src_index)
             .and_then(|object| object.anims.get(creature.active_anim()))
             .and_then(|anim| solid_word(anim.solid.as_deref()));
-        let Some(is_solid) =
-            authored.or_else(|| creature.is_body().then(|| placed.is_some_and(crate::creatures::is_a_standing_block)))
-        else {
+        let Some(is_solid) = authored.or_else(|| creature.is_body().then_some(false)) else {
             continue;
         };
         let body = creature.body_box();

@@ -2983,6 +2983,17 @@ The family names that CLAIM a machine (`is_wall_family`, `is_mount`,
 `is_deathless`) decide who is ASKED and who drives. This law decides what
 HOLDS. They are different questions and are kept in different functions.
 
+ONE WORD ABOUT THE CENSUS'S AUTHORITY, and it is the owner's (2026-12-13).
+The `SOLID` word is this engine's EVIDENCE for a face, not its authority.
+At the window his standing instruction is "for now nothing is solid except
+that elements that i mentioned, i will tell what should be solid step by
+step", so the authority is the named list — in ENA.03, the wall and its
+foot, and nothing else — and the same day took back the one time a family
+NAME ever stood a body instead of a word (`creatures::is_a_standing_block`
+at `combat::push_lion_off_bodies`, one day old, his own "Solid AND they
+hurt" of 2026-12-12). The list, the measurements it stands on and what it
+retires are at gameplay-mechanics.md §Walls and SOLID.
+
 ## THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS
 
 A level that places the mount family (`gadgets::is_mount` — ENA.03's

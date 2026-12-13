@@ -10,6 +10,80 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — "Nothing is solid except the elements I mention": the named list
+
+The owner came back to the window with screenshots and two X marks. The
+first was on a coral-and-kelp shape painted in ENA.03's `plan1a` layer at
+about (257,455) and his words were "i found problem, i dont know why
+walls are not solid and i think there is more not solid elements, look";
+the second pair of pictures named the anchors ("the wall and bridge"), the
+shootable boulder, and the wall itself — "the wall: before it solid, after
+fall penetrable, and after fall should appears check point crown", "SKALA
+should be solid", "the second one is interactive element to shoot to open
+way", "should hurt but not block". Asked which of the level's elements
+should stand a face, the answer was a rule, not a list: "for now nothing
+is solid except that elements that i mentioned, i will tell what should be
+solid step by step".
+
+WHAT THE RECORDS AND THE ENGINE ALREADY ANSWERED, read back item by item
+so that nothing was changed that did not need changing. The painted
+`plan1a` shape stands no face to a lion on the controls: that layer's
+802 faces are asked of a RIDE and of nothing else
+(`combat::answer_the_painted_faces`, `layer_art::PaintedGround::for_a_ride`),
+and the layer lays no ground for him anywhere. The coral bush at (305,610)
+— the `ANIBACK` his "the first one is not solid" was about — already
+stands nothing: `gadgets::is_painted_atmosphere` refuses the backdrop
+family and the oil film whatever word they carry, and the bush's own box
+is where the level hands its lion the reins. The wall is what he describes
+today: its `SOLID2` words stand its faces while it is whole
+(`gadgets::wall_faces`, `arm_the_wall_faces`), a bolt's `K_GEN1` walks
+`A_RUN → A_DESTROY → A_IDLE`, and after the fall the only faces left are
+the fallen row's at the sand, x=1716..2040, y=519..702, with open water
+above them. THE ONE PART OF THAT SENTENCE THE ENGINE DOES NOT ANSWER:
+"after fall should appears check point crown". The level's one `KORONA`
+stands at (1 500,350) and it is a checkpoint from the FIRST frame — the
+accepted wall anchor reads "the crown at (1 500,350) turns: a lost life
+comes back there" among the load lines — while its record carries
+`[A_IDLE] gate=K_NEVER` with one exit, `[A_TWIST]`, keyed `K_GEN1`.
+Nothing in this engine raises `K_GEN1` as a key the level's other
+placements are asked about (the wall's own states walk because a bolt
+meets its face, `gadgets::Gadget::touch`), and no run's log shows the
+crown's rows walked. So the crown is there before the fall and its twist
+is never asked: that half is the key-chain law, and it is written here as
+open, not closed.
+The boulder he calls the interactive element (`SKALA_A`) stands no face and
+never did; it is aimed at. The anchors (`KOTWICA`) hold nothing.
+
+WHAT CHANGED IS THE ONE THING THE LIST REFUSES THAT THE ENGINE HAD STOOD:
+the `RBLOK` blocks. The day before, at this same owner's word "Solid AND
+they hurt", the family had been named at `creatures::is_a_standing_block`
+and given the hard half of `mechanics::body_push` — his own ask, cited at
+the record it overrode. It is taken back: no family name stands a body,
+the block gives way like every other animal of this level whose record
+writes no word, and the authority for a face is the named list. The
+measurement that made the holding look needed is kept and not dropped:
+`--spawn 1500,225 --script w8.0` now comes to rest at x=1 572.8 — 4.7 px
+further inside the step's picture than the held body did (x=1 568) — and
+stands there, drawn on top of it. That
+is what "for now" costs, it is stated here so it is not discovered later,
+and his "and they hurt" was NOT withdrawn: the price, and the box the
+blow is asked in, are that half of the same window and their own entry.
+
+WHY THIS IS NOT A SECOND LAW BENDING THE FIRST: the face law of
+docs/engine-conventions.md §A `SOLID` WORD STANDS ITS FACES is untouched —
+the word is still what stands a face, and no kind name ever stands or
+refuses one. What the list decides is which of those faces the OWNER
+wants to exist in this level; the difference shows only where the engine
+had stood a body with no word at all, which is exactly one place, and this
+entry removes it. The level's accept routes were re-recorded against the
+change and their deltas read line by line: four bolt origins move 4–6 px
+EAST (`(4 762,425)` → `(4 768,425)` in the three threading routes,
+`(1 588,308)` → `(1 592,308)` twice in the wall route) — the body now
+sits deeper inside the block's picture at the moment it fires, which is
+the same 4.7 px measured at the window — and nothing else in any route
+moves: the wall anchor's faces, the mark's answer at (5 012,469) and the
+level's own finish rows are byte-identical.
+
 ## 2026-12-12 — "Solid AND they hurt": the blocks a level stands its passages with
 
 The second half of the same window report. Asked what the four zigzag
