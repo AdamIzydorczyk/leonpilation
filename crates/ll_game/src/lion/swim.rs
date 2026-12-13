@@ -65,6 +65,40 @@ pub const SWIM_ACCEL: f32 = 450.0;
 /// `swim_drag`).
 pub const SWIM_DRAG: f32 = 260.0;
 
+/// THE CLOCK EVERY STATE OF THIS FAMILY RUNS AT: one row list of the
+/// family per gait cycle — `playback::Animator::WALK_CYCLE_SECONDS`,
+/// the one tempo in this engine that is tuned and not sourced, the one
+/// `[A_WALK]` runs at and the one these two steers already played at.
+///
+/// CITED, NOT DROPPED: ENA.03 writes `A_TO_SWIM` as eleven rows
+/// totalling 2 700 ms and `A_SWIM`/`A_SWIM_WB` as twelve rows of 400 ms
+/// each. Read at that face value — which is what this engine did — the
+/// press off the seabed held the push-off pose for 324 ticks (2.7 s)
+/// and the stroke then ran 576 ticks (4.8 s) per half cycle, measured
+/// at the shipped bundle and pinned beside this clock by
+/// `lion::tests::the_way_in_and_the_gait_run_at_the_gaits_clock`. That
+/// is what the owner's word at his own window refused (2026-12-13:
+/// "when lion walking on the bottom it is impossible to back to swim",
+/// and the same day, asked what he meant: "switching between walking on
+/// the bottom and swimming should be fluent"). Playability and
+/// consistency outrank the literal record (AGENTS.md invariants), and
+/// the record keeps its half: the row COUNTS still set the shape of
+/// every state — all eleven push-off rows and all twelve stroke rows
+/// still play, in their order, at the gait's rate, and each state's
+/// picture ends exactly with the state (`Tempo::Cycle` divides the same
+/// cycle over the same rows; §One clock for the picture and the body).
+/// A gait's rows are one stroke, and how often a body strokes is the
+/// medium's, not a row sheet's: §Row grammar and the two feeds keeps
+/// the art clock for states whose rows ARE their length, and this
+/// family's lengths are what its physics decide — the way in ends when
+/// the push is over, the stroke ends at a key or at the bottom.
+const GAIT_CLOCK_SECONDS: f32 = crate::playback::Animator::WALK_CYCLE_SECONDS;
+
+/// One row list of the family at that clock, in fixed-step ticks.
+fn gait_clock_ticks() -> i64 {
+    (GAIT_CLOCK_SECONDS / PHYS_DT).round() as i64
+}
+
 /// The swim family a level's lion states author between them, read
 /// whole at load or not at all. Like the balloon's chain
 /// (`BalloonRide`), it is followed by the WORDS its states write, never
@@ -82,9 +116,9 @@ pub const SWIM_DRAG: f32 = 260.0;
 #[derive(Clone, Debug)]
 pub struct SwimMedium {
     /// The way in from standing: `[A_TO_SWIM]`'s rows run, then the
-    /// gait. The record's own length (its rows at their face value) is
-    /// what `entering_ticks` counts, so the state and its picture end
-    /// together like every pure-art state here (`rows::row_clock_*`).
+    /// gait. Its rows set the shape — every one of them plays, in
+    /// order — and `GAIT_CLOCK_SECONDS` sets how long they take, so the
+    /// push-off reads as a push and not as a wait.
     pub enter: StateTimeline,
     /// `[A_SWIM]` — the gait itself: `G=0,0` on every row (no gravity
     /// in this medium, the strongest authored fact of the family),
@@ -92,8 +126,9 @@ pub struct SwimMedium {
     pub swim: StateTimeline,
     /// `[A_SWIM_WB]` — the gait's second art cycle, physics identical
     /// to the gait's (`accel`/`cap`/`gravity` pairs equal); the engine
-    /// alternates the two pictures at their own row counts because the
-    /// records hand one to the other and back forever.
+    /// alternates the two pictures every cycle because the records hand
+    /// one to the other and back forever — the alternate paddling art,
+    /// the same rows counted again.
     pub swim_back: StateTimeline,
     /// `[A_UP]` while the up key is held (`!K_UP →` the gait) and
     /// `[A_DOWN]` while the down key is held (`!K_DOWN →` the gait).
@@ -104,8 +139,9 @@ pub struct SwimMedium {
     /// the same `hit_timeline` the `seq=hit` word feeds elsewhere: one
     /// reaction law, read by whichever word the level uses.
     pub hit: Option<StateTimeline>,
-    /// Rows of `enter`, `swim`, `swim_back` at their own art clock, in
-    /// fixed-step ticks — computed at the load, counted by the gait.
+    /// One row list each of `enter`, `swim`, `swim_back`, at the gait
+    /// clock, in fixed-step ticks — computed at the load, counted by the
+    /// gait, and the same division `Tempo::Cycle` applies to their art.
     /// The caller owns every row count (the feed-scale law keeps the
     /// clock out of this module's step functions).
     pub entering_ticks: i64,
@@ -183,6 +219,11 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             continue;
         };
         let hit = hit.cloned();
+        // One clock for the whole family: the gait's (`GAIT_CLOCK_SECONDS
+        // carries the law and the records it answers). The row lists
+        // still say how many rows each state has and in what order;
+        // their milliseconds do not set how long the state runs.
+        let gait = gait_clock_ticks();
         return Some(SwimMedium {
             enter: enter.clone(),
             swim: swim.clone(),
@@ -190,31 +231,49 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             up: up.clone(),
             down: down.clone(),
             hit,
-            entering_ticks: crate::rows::row_clock_ticks(enter),
-            cycle_ticks: crate::rows::row_clock_ticks(swim),
-            cycle_back_ticks: crate::rows::row_clock_ticks(back),
+            entering_ticks: gait,
+            cycle_ticks: gait,
+            cycle_back_ticks: gait,
             roofs: Vec::new(),
         });
     }
     None
 }
 
+/// THE UP-ASK OF THIS MEDIUM: either of the two keys the family's own
+/// way in names — `[A_IDLE(1)]=|K_JUMP,K_UP →A_TO_SWIM` spells the pair,
+/// so the press that raises the gait is the press that drives it.
+/// CITED, NOT DROPPED: the records write `K_UP` alone on the gait and
+/// its two steers, and `K_JUMP` on no water state but the way in; the
+/// engine answers the pair as one ask everywhere in the medium, because
+/// nothing else in the medium uses the jump key (no gravity, no jump,
+/// no coyote time — the medium law above) and a key that means “up” at
+/// the bottom and nothing one row later is the same press answered
+/// twice (the owner, 2026-12-13: “when lion walking on the bottom it is
+/// impossible to back to swim”).
+fn asked_up(input: &StepInput) -> bool {
+    input.up || input.jump_held
+}
+
 /// Which state of the family the gait is in, counted in the caller's
 /// ticks exactly as every other authored one-shot here is
 /// (docs/engine-conventions.md, the feed-scale law). The states end as
-/// their records end them: `enter` at its rows, the two art cycles at
-/// theirs (and into each other), the steers at their key's release —
-/// the only ends the family writes.
+/// their records end them — `enter` at its row list, the two art cycles
+/// at theirs (and into each other), the steers at their key's release,
+/// the only ends the family writes — and every row list is counted at
+/// one clock, the gait's (`GAIT_CLOCK_SECONDS`).
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Swimming {
-    /// `[A_TO_SWIM]`: rows of it left. ENGINE READING, cited: the
-    /// state's rows are `G=0,0 accel (0,0)` — the original stood him
-    /// still for 2.7 s while it played — but the press that raised it
-    /// was a press to MOVE, and a press answered by a wait is the
-    /// fault already refused at the balloon's ladder (the user,
-    /// 2026-12-08). The rows still run, at their own clock, and the
-    /// picture is the state's; the body belongs to the gait from the
-    /// first tick.
+    /// `[A_TO_SWIM]`: rows of it left. ENGINE READING, cited twice:
+    /// the state's rows are `G=0,0 accel (0,0)` — the original stood
+    /// him still while it played its face-value 2.7 s — but the press
+    /// that raised it was a press to MOVE, and a press answered by a
+    /// wait is the fault already refused at the balloon's ladder (the
+    /// user, 2026-12-08); and the wait itself is the 2.7 s this
+    /// engine's gait clock refuses (the user, 2026-12-13, at the
+    /// switch from the seabed to the gait). The rows all run, at the
+    /// gait's rate, and the picture is the state's; the body belongs
+    /// to the gait from the first tick.
     Entering {
         left: i64,
     },
@@ -256,23 +315,23 @@ impl Lion {
         self.swim_medium = Some(medium);
     }
 
-    /// The state the gait is running, with the tempo its own record
-    /// asks for: the gait and its art pair at their face value
-    /// (`Tempo::LegacyLoop`, the idle's pacing law — these rows ARE
-    /// their states' lengths), the way in once with its last row held
-    /// across its counted ticks (`LegacyHold`), and the two steers at
-    /// the walk's tuned cycle — their records write 4-6 ms rows like
-    /// `[A_WALK]` does, and `[A_WALK]` is run at `WALK_CYCLE_SECONDS`,
-    /// the tempo that class (rows.rs: the one tempo that is tuned, not
-    /// sourced).
+    /// The state the gait is running, with the tempo the family runs
+    /// at: every state of it, the way in, the two steers, the gait and
+    /// its art pair, at the gait clock (`GAIT_CLOCK_SECONDS` — the walk's
+    /// tuned cycle, the one tempo here that is tuned and not sourced),
+    /// the same division the state machine counts its rows in, so the
+    /// picture and the state end together. The way in plays its one
+    /// list in one cycle: `Cycle` would loop it, and the state never
+    /// outlives the cycle it was counted at.
     pub(crate) fn swim_playback(&self) -> Option<(&StateTimeline, Tempo)> {
         let medium = self.swim_medium.as_ref()?;
+        let gait = Tempo::Cycle(GAIT_CLOCK_SECONDS);
         match self.swimming? {
-            Swimming::Entering { .. } => Some((&medium.enter, Tempo::LegacyHold)),
-            Swimming::Gliding { back: false, .. } => Some((&medium.swim, Tempo::LegacyLoop)),
-            Swimming::Gliding { back: true, .. } => Some((&medium.swim_back, Tempo::LegacyLoop)),
-            Swimming::Up => Some((&medium.up, Tempo::Cycle(crate::playback::Animator::WALK_CYCLE_SECONDS))),
-            Swimming::Down => Some((&medium.down, Tempo::Cycle(crate::playback::Animator::WALK_CYCLE_SECONDS))),
+            Swimming::Entering { .. } => Some((&medium.enter, gait)),
+            Swimming::Gliding { back: false, .. } => Some((&medium.swim, gait)),
+            Swimming::Gliding { back: true, .. } => Some((&medium.swim_back, gait)),
+            Swimming::Up => Some((&medium.up, gait)),
+            Swimming::Down => Some((&medium.down, gait)),
         }
     }
 
@@ -349,7 +408,7 @@ impl Lion {
         } else if self.swimming.is_none()
             && let Some(medium) = self.swim_medium.as_ref()
             && !self.climbing
-            && (input.up || input.jump_held)
+            && asked_up(input)
         {
             self.grounding = None;
             self.speed_down = 0.0;
@@ -368,7 +427,7 @@ impl Lion {
         // — here, the gait never left).
         self.step_hit();
         let hit = self.hit_ticks > 0;
-        let (ask_x, ask_up, ask_down) = if hit { (0, false, false) } else { (input.push, input.up, input.down) };
+        let (ask_x, ask_up, ask_down) = if hit { (0, false, false) } else { (input.push, asked_up(input), input.down) };
         // A weapon pose under the gait: the pose owns its picture and
         // its ask, the gait keeps owning the body every tick — which
         // is what the pose records' own physics pairs say (the gait's

@@ -534,6 +534,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "the ride's own `[A_FLY_WUL]` writing `A_FLY_WUL(1)=AC_TIME` and `time=90,120` beside it, read as seconds with its unit cited as unreadable — a reading of the level's record, not a knob (docs/roadmap/v0.3-0.9.md, Pass XXIX)",
     ),
     (
+        "lion/swim.GAIT_CLOCK_SECONDS",
+        "this engine's own gait cycle, named where it is owned (`playback::Animator::WALK_CYCLE_SECONDS`, the property `walk_cycle_seconds` states): the swim family is counted at that SAME number and cites it, so a second property would be a second name for one knob — and it is not the level's row times, which are cited beside it (docs/engine-conventions.md §The water that IS the level)",
+    ),
+    (
         "plant_throw.REACH_DROP_PX",
         "one body of the lion (`BODY_TOP` + `STEP_TOL`): below that a surface is the way DOWN, not a step — a bound on reading the level, not a feel knob",
     ),

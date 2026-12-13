@@ -5046,6 +5046,13 @@ fn the_rides_keys_answer_with_the_records_own_thrust_and_caps() {
 
 // ── The water that IS the level: the swim family ──────────────────────
 
+/// The one clock the family is counted at — one row list of it per gait
+/// cycle (`lion::GAIT_CLOCK_SECONDS`, cited there with the row times it
+/// answers). Written out here so a test states the number it expects.
+fn gait_clock() -> i64 {
+    (crate::playback::Animator::WALK_CYCLE_SECONDS / PHYS_DT).round() as i64
+}
+
 /// A swim family of the shape ENA.03's `LEW.MOV` writes — the words
 /// and the hand-offs, at short rows so a test can count them.
 fn swim_state(name: &str, answers: &[(&str, &str)], rows: usize) -> StateTimeline {
@@ -5096,10 +5103,16 @@ fn the_swim_family_is_read_from_his_own_states_whole_or_not_at_all() {
     assert_eq!(medium.swim_back.state, "A_SWIM_WB", "the art pair cycles back");
     assert_eq!(medium.enter.state, "A_TO_SWIM", "the keyless state is the way in");
     assert_eq!(medium.hit.as_ref().map(|h| h.state.as_str()), Some("A_HIT"), "the reaction is the one they raise");
-    // Two 100 ms rows: twenty-four ticks at the art clock — the state
-    // and its picture end together, like every pure-art state here.
-    assert_eq!(medium.cycle_ticks, 24);
-    assert_eq!(medium.entering_ticks, 24);
+    // The clock is the gait's, not the rows': a fixture of 100 ms rows
+    // and a bundle of 400 ms ones are counted at the same rate, one
+    // row list per gait cycle — the law and the records it answers are
+    // at `lion::GAIT_CLOCK_SECONDS`.
+    let gait = gait_clock();
+    assert_eq!(
+        (medium.entering_ticks, medium.cycle_ticks, medium.cycle_back_ticks),
+        (gait, gait, gait),
+        "the way in and both art cycles are one row list of the gait clock each"
+    );
 
     // The art pair is half the family: with the pair's way back gone,
     // no gait runs.
@@ -5276,8 +5289,8 @@ fn the_swimmer_is_stopped_by_the_levels_own_faces_and_its_own_roof() {
 
 /// Feet on an authored bottom end the gait standing — the family's own
 /// `A_SWIM=AC_DUP →A_STAND` — and the press that leaves that floor is
-/// `[A_IDLE(1)]=|K_JUMP,K_UP →A_TO_SWIM`, whose rows run at their own
-/// clock and end into the gait.
+/// `[A_IDLE(1)]=|K_JUMP,K_UP →A_TO_SWIM`, whose rows run at the gait's
+/// clock and end into the gait: one row list of the push-off, no more.
 #[test]
 fn a_bottom_stands_him_and_the_press_off_it_runs_the_way_in() {
     let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
@@ -5300,39 +5313,47 @@ fn a_bottom_stands_him_and_the_press_off_it_runs_the_way_in() {
     assert_eq!(lion.foot_line, 500.0);
     assert!(matches!(lion.action(), Action::Idle), "standing is the stand, not a swim pose — `AC_DUP →A_STAND`");
 
-    // The press off the floor: `[A_TO_SWIM]`, rows counted at their
-    // own clock, and the body already belongs to the gait under the
-    // art (the cited reading at `Swimming::Entering`).
+    // The press off the floor: `[A_TO_SWIM]`, one row list of the gait
+    // clock and no longer, and the body already belongs to the gait
+    // under the art (the cited reading at `Swimming::Entering`).
     let up = StepInput { up: true, ..StepInput::default() };
-    lion.step(&up, &floor, 4000.0);
-    assert!(matches!(lion.action(), Action::ToSwim), "the press off a bottom is the way in");
-    for _ in 0..24 {
+    for tick in 0..gait_clock() - 1 {
         lion.step(&up, &floor, 4000.0);
+        assert!(matches!(lion.action(), Action::ToSwim), "the push-off pose holds across its own row {tick}");
     }
-    assert!(matches!(lion.action(), Action::SwimUp), "its rows ended into the gait and the held key ran the steer");
     assert!(lion.foot_line < 500.0, "and the body moved while its rows ran: {}", lion.foot_line);
+    lion.step(&up, &floor, 4000.0);
+    assert!(matches!(lion.action(), Action::Swim), "one cycle of the push-off, and the stroke owns the picture");
+    lion.step(&up, &floor, 4000.0);
+    assert!(matches!(lion.action(), Action::SwimUp), "and the held key runs the steer");
 }
 
-/// The two gait states hand `AC_BREAK_NEXT` to each other forever:
-/// the picture alternates at the records' own row counts and nothing
-/// about the body changes — one body law, two art cycles.
+/// The two gait states hand `AC_BREAK_NEXT` to each other forever: the
+/// picture alternates once a cycle of the gait clock, and nothing about
+/// the body changes — one body law, two art cycles, one clock for both
+/// (`lion::GAIT_CLOCK_SECONDS`).
 #[test]
-fn the_gait_art_alternates_at_the_records_own_row_counts() {
+fn the_gait_art_alternates_at_the_gaits_clock() {
     let water = Terrain::from_polylines(&[], 574.0);
     let mut lion = Lion::new(2000.0, 300.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
     let still = StepInput::default();
-    // The gait's rows are 2 × 100 ms = 24 ticks; the first tick both
-    // starts the gait and spends one row of it.
-    for tick in 0..23 {
+    // The first tick both starts the gait and spends one row of it, and
+    // the rows are the fixture's two — the clock is not their metres.
+    for tick in 0..gait_clock() - 1 {
         lion.step(&still, &water, 4000.0);
         assert!(matches!(lion.action(), Action::Swim), "the gait's own cycle, through its row {tick}");
     }
     lion.step(&still, &water, 4000.0);
-    assert!(matches!(lion.action(), Action::SwimTurnBack), "`A_SWIM(12)=AC_BREAK_NEXT →A_SWIM_WB`, at its rows");
-    for _ in 0..24 {
+    assert!(
+        matches!(lion.action(), Action::SwimTurnBack),
+        "`A_SWIM(12)=AC_BREAK_NEXT →A_SWIM_WB`, at the gait's clock"
+    );
+    for tick in 0..gait_clock() - 1 {
         lion.step(&still, &water, 4000.0);
+        assert!(matches!(lion.action(), Action::SwimTurnBack), "the second cycle, through its row {tick}");
     }
+    lion.step(&still, &water, 4000.0);
     assert!(matches!(lion.action(), Action::Swim), "and `A_SWIM_WB=AC_BREAK_NEXT` hands the gait back");
 }
 
@@ -5354,12 +5375,11 @@ fn being_in_the_medium_costs_him_nothing() {
 }
 
 /// What the picture draws for each state of the family, read from the
-/// shipped bundle: the gait and its art cycle at their face value
-/// (the idle's pacing — these rows ARE their states' lengths), the
-/// steers at the walk's tuned cycle (their records write the walk's
-/// 4-6 ms rows), and the sheet named by the state that runs.
+/// shipped bundle: every state of it — the gait, its art pair, the two
+/// steers — at the one gait clock, the walk's tuned cycle; and the
+/// sheet named by the state that runs.
 #[test]
-fn the_family_plays_at_the_clock_each_of_its_states_writes() {
+fn the_family_draws_every_state_at_the_gaits_clock() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
     let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
     let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
@@ -5373,20 +5393,76 @@ fn the_family_plays_at_the_clock_each_of_its_states_writes() {
     lion.set_swim_medium(medium);
 
     let water = Terrain::from_polylines(&[], 574.0);
+    let gait = Tempo::Cycle(crate::playback::Animator::WALK_CYCLE_SECONDS);
     let still = StepInput::default();
+    let down = StepInput { down: true, ..StepInput::default() };
     lion.step(&still, &water, 4000.0);
     let (tl, tempo) = lion.swim_playback().expect("the gait draws its own state");
     assert_eq!(tl.state, "A_SWIM");
-    assert_eq!(tempo, Tempo::LegacyLoop, "his stroke is his records' face value, like the idle's breathing");
+    assert_eq!(tempo, gait, "his stroke is a gait, and a gait runs at the tuned cycle, as his walk does");
     let up = StepInput { up: true, ..StepInput::default() };
     lion.step(&up, &water, 4000.0);
-    let (tl, _) = lion.swim_playback().expect("the steer draws its own state");
+    let (tl, tempo) = lion.swim_playback().expect("the steer draws its own state");
     assert_eq!(tl.state, "A_UP");
+    assert_eq!(tempo, gait, "and the steer, which already ran at it");
     assert_eq!(lion.running_sheet(), Some("0002"), "and the sheet is the one the state itself names");
+
+    // The way in, at the same clock: its own picture, divided over its
+    // own rows, ending when the state ends.
+    let mut stood = Lion::new(300.0, 500.0, Tunables::default());
+    stood.set_swim_medium(lion.swim_medium.clone().expect("the medium stays installed"));
+    let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
+    for _ in 0..40 {
+        stood.step(&down, &floor, 4000.0);
+    }
+    stood.step(&up, &floor, 4000.0);
+    let (tl, tempo) = stood.swim_playback().expect("the way in draws its own state");
+    assert_eq!(tl.state, "A_TO_SWIM", "the push-off is the state the records name");
+    assert_eq!(tempo, gait, "at the gait's clock, the same division its state is counted at");
 
     // The level's own roof, read with the family: ENA.03 writes one
     // `sufity=` span and it stands at y=20.
     assert_eq!(lion.swim_medium.as_ref().map(|m| m.roofs.len()), Some(1), "the water is roofed by the record");
+}
+
+/// THE CLOCK, AND THE RECORD IT ANSWERS — both pinned at the shipped
+/// bundle. ENA.03 writes the way in as 2 700 ms of rows and each half
+/// of the stroke as 4 800 ms of them; at that face value the press off
+/// his seabed held the push-off pose for 324 ticks and the stroke ran
+/// 576 ticks per half, and the switch from the bottom to the gait read
+/// as nothing happening — the owner's word at his own window
+/// (2026-12-13: "when lion walking on the bottom it is impossible to
+/// back to swim", and asked what he meant, "switching between walking
+/// on the bottom and swimming should be fluent"). The record is cited,
+/// not dropped: its row COUNTS still run, every one of them, and its
+/// milliseconds stay on the record books here as the numbers this
+/// engine answered.
+#[test]
+fn the_way_in_and_the_gait_run_at_the_gaits_clock() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let medium = load_swim_medium(&manifest.animations).expect("ENA's family is read from the shipped bundle");
+    assert_eq!(
+        (
+            rows::row_clock_ticks(&medium.enter),
+            rows::row_clock_ticks(&medium.swim),
+            rows::row_clock_ticks(&medium.swim_back)
+        ),
+        (324, 576, 576),
+        "the records' face value, at the row counts they write: 2.7 s of push-off, 4.8 s per half stroke"
+    );
+    let gait = gait_clock();
+    assert_eq!(
+        (medium.entering_ticks, medium.cycle_ticks, medium.cycle_back_ticks),
+        (gait, gait, gait),
+        "what the gait counts is one row list of its own clock each — and the row lists above are the shape it plays"
+    );
+    assert_eq!(
+        (medium.enter.timeline.len(), medium.swim.timeline.len(), medium.swim_back.timeline.len()),
+        (11, 12, 12),
+        "every row of the level's own states still runs — the clock sets their rate, never their number"
+    );
 }
 
 /// ONE STATE, ONE BODY. `[A_SWIM]` and `[A_SWIM_WB]` are one state's two
@@ -5498,6 +5574,104 @@ fn the_gait_presents_one_body_in_both_of_its_art_cycles() {
         armed.step(&press, &water, 4000.0);
     }
     assert_eq!(armed.gait_body_sheet(), Some("0001"), "one cycle later, with the pair's second half drawing, the same");
+}
+
+/// THE SWITCH ITSELF, both ways, at the shape of ENA.03's seabed: the
+/// press off the floor has him in the stroke within one cycle of the
+/// gait clock, the stroke is running while he rises, and coming down to
+/// the bottom and off it again a second time is answered on the tick it
+/// is asked — no latch at the floor, no pose past the push.
+#[test]
+fn the_switch_between_the_bottom_and_the_gait_is_fluent() {
+    let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
+    let mut lion = Lion::new(2000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    let up = StepInput { up: true, ..StepInput::default() };
+    let down = StepInput { down: true, ..StepInput::default() };
+    let walk = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    let gait = gait_clock();
+
+    // Stood and walked along the bottom, exactly as a player gets there.
+    for _ in 0..40 {
+        lion.step(&down, &floor, 4000.0);
+    }
+    for _ in 0..40 {
+        lion.step(&walk, &floor, 4000.0);
+    }
+    assert!(lion.grounded(), "he is walking on the bottom");
+
+    for cycle in 0..3 {
+        let stood = lion.foot_line;
+        // The first tick of the press already moves him.
+        lion.step(&up, &floor, 4000.0);
+        assert!(matches!(lion.action(), Action::ToSwim), "cycle {cycle}: the press off the floor is the way in");
+        assert!(lion.speed_down < 0.0, "cycle {cycle}: and it is a push, not a pose: {}", lion.speed_down);
+        // The stroke takes over at the end of one cycle and no later.
+        for tick in 1..gait - 1 {
+            lion.step(&up, &floor, 4000.0);
+            assert!(
+                matches!(lion.action(), Action::ToSwim),
+                "cycle {cycle}: the push-off holds across its own row {tick}"
+            );
+        }
+        lion.step(&up, &floor, 4000.0);
+        assert!(
+            !matches!(lion.action(), Action::ToSwim),
+            "cycle {cycle}: one cycle of push-off, and the gait owns the picture"
+        );
+        for _ in 0..120 {
+            lion.step(&up, &floor, 4000.0);
+        }
+        assert!(
+            lion.foot_line < stood - 100.0,
+            "cycle {cycle}: two seconds of the key is water, not a wait: {}",
+            lion.foot_line
+        );
+        // Down onto the bottom, and off it again: the hand-off is asked
+        // and answered at once, twice over.
+        for _ in 0..400 {
+            lion.step(&down, &floor, 4000.0);
+        }
+        assert!(lion.grounded(), "cycle {cycle}: his feet found the bottom and the ground law has him");
+        for _ in 0..20 {
+            lion.step(&walk, &floor, 4000.0);
+        }
+    }
+}
+
+/// THE KEY THAT RAISES THE GAIT DRIVES IT: the way in is spelled
+/// `|K_JUMP,K_UP` — either key — so holding the jump key off a bottom
+/// climbs him, and after the push-off ends the held key keeps running
+/// the steer. CITED, NOT DROPPED: the records name `K_UP` alone on the
+/// gait and its steers, and `K_JUMP` on no water state but the way in
+/// (`lion::asked_up`).
+#[test]
+fn the_key_that_raises_the_gait_drives_it() {
+    let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
+    let mut lion = Lion::new(2000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    let down = StepInput { down: true, ..StepInput::default() };
+    for _ in 0..40 {
+        lion.step(&down, &floor, 4000.0);
+    }
+    let stood = lion.foot_line;
+    let pressed = StepInput { jump_pressed: true, jump_held: true, ..StepInput::default() };
+    let held = StepInput { jump_held: true, ..StepInput::default() };
+    lion.step(&pressed, &floor, 4000.0);
+    assert!(matches!(lion.action(), Action::ToSwim), "the jump key off a bottom is the way in the record spells");
+    assert!(lion.speed_down < 0.0, "and it drives him up from that very tick: {}", lion.speed_down);
+    for _ in 0..40 {
+        lion.step(&held, &floor, 4000.0);
+    }
+    assert!(lion.foot_line < stood - 15.0, "and the key that raised it moves him: {}", lion.foot_line);
+    for _ in 0..80 {
+        lion.step(&held, &floor, 4000.0);
+    }
+    assert!(
+        matches!(lion.action(), Action::SwimUp),
+        "and it keeps running the steer when the push-off ends: {:?}",
+        lion.action()
+    );
 }
 
 // ── The weapon poses a level's lion states write ──────────────────────

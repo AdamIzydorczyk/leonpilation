@@ -10,6 +10,51 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — the family that is a gait runs at the gait's clock, and its own key drives it
+
+The fifth item of the same list, at the controls: *"when lion walking on the bottom it is
+impossible to back to swim"*, and asked what he meant, *"switching between walking on the
+bottom and swimming should be fluent"*. Measured at the shipped bundle first, so the word
+could be read against the run: the press off the seabed was NOT refused — the way-in state
+ran and the body moved under it — but everything about it read as nothing happening. The
+family's clock was its row sheets at face value, and ENA writes `A_TO_SWIM` as eleven rows
+summing 2 700 ms and `A_SWIM`/`A_SWIM_WB` as twelve rows of 400 ms each: 324 physics ticks
+of push-off pose before the stroke art began, then 576 ticks per half of the stroke, 9.6 s
+for one. And the key half was worse than the clock: the way in is spelled `|K_JUMP,K_UP`,
+either key, and the gait answered only `K_UP`, so a jump key HELD at his seabed kept the
+lion in the push-off pose for the whole 2.7 s and moved him 0 px.
+
+TWO LAWS, EACH CITING WHAT IT ANSWERS. THE WHOLE FAMILY AT ONE CLOCK, THE GAIT'S: one row
+list of a state per cycle of `playback::Animator::WALK_CYCLE_SECONDS` — the tuned tempo
+`[A_WALK]` runs at and the one this family's own two steers already played at — counted in
+the state machine at the same division `Tempo::Cycle` applies to the art, so the state and
+its picture end together and the records' `AC_BREAK_NEXT` art pair alternates once a cycle
+as it says (`lion::GAIT_CLOCK_SECONDS`, `lion::swim_playback`). This is the class
+§Row grammar and the two feeds already names: the art clock is for states whose rows ARE
+their length, and a gait's rows are one stroke — `[A_WALK]`'s rows never say how fast he
+walks either. The row COUNTS stay the level's: eleven push-off rows and twelve stroke rows
+of each half, all of them played in order, and the 2 700 ms and 4 800 ms are kept on the
+record books as the numbers answered
+(`the_way_in_and_the_gait_run_at_the_gaits_clock`). THE KEY THAT RAISES THE GAIT IS THE
+KEY THAT DRIVES IT: both keys are the up-ask everywhere in this medium (`lion::asked_up`),
+cited against the records naming `K_UP` alone on the gait and its steers — a medium with no
+gravity, no jump and no coyote time has no other use for that key, and one press must not
+be answered twice. Measured after: off the same seabed the held press carries him from its
+first tick, the stroke takes the picture at the end of one cycle, and
+bottom→swim→bottom→swim is answered on the tick it is asked, three times over
+(`the_switch_between_the_bottom_and_the_gait_is_fluent`,
+`the_key_that_raises_the_gait_drives_it`). Every accepted log and picture of every level is
+bit-for-bit what it was — the clock moves no position, because the gait's box no longer
+follows which half of the stroke is drawn (the entry below, written the same sitting for
+exactly that reason), and no accepted route of any level holds the jump key in water. What
+stays his, at the controls: whether one cycle is the right rate of a stroke and this much
+push-off the right push — the same numbers his tuning order of 2026-12-12 leaves for after
+playing — and that a 25 ms tap at the bottom still lifts him under a pixel, which is what the
+gait's own accel and drag give a tap. The law is at engine-conventions.md
+§The water that IS the level, with its three cited overrides of this level's rows and the
+body law that keeps the clock off the world, and the ENA.03 card of the roadmap carries the
+measurements.
+
 ## 2026-12-13 — one state, one body: the gait's cell, not the stroke half that is drawn
 
 Found while measuring the switch from ENA.03's seabed to his gait, at the same sitting.
@@ -43,7 +88,7 @@ alone — the family still at its rows' face value — every accepted log and pi
 four accepted levels is bit-for-bit what it was. The law is at engine-conventions.md
 §The water that IS the level.
 
-: the room rule
+## 2026-12-13 — the nearest plan stands on the level's own floor: the room rule
 
 The fourth item of the same list, said at the window with the cooked
 `layers/plan1a.png` attached: *"seem be to high, looks like that texture is above

@@ -212,9 +212,10 @@ ten-frame `hud_energia` face (it was 5 once — half a frame, which the meter's 
 plunge runs.
 
 **A LEVEL CAN BE ALL WATER, AND THEN NOTHING COSTS** (the v0.4 order, 2026-12-12). ENA.03 writes no `DRECT` at all — the two laws above ask it, and it answers nothing, so on that level there is no
-plunge and no cost to pay. Its water is the medium the whole level runs in, and the way through it is the lion's swim family: all four direction keys steer, 8-way, capped per axis; let go and the
+plunge and no cost to pay. Its water is the medium the whole level runs in, and the way through it is the lion's swim family: all four direction keys steer, 8-way, capped per axis (and the
+jump key is the up-ask too, because the record raises the way in on `|K_JUMP,K_UP`); let go and the
 water glides him to rest rather than stopping him; a bottom stands him, the press off a bottom is the way in, and the level's own faces and `sufity=` lines are its walls and roof. Air does not
-threaten there — the bubbles are scenery — and five seconds of swimming spend exactly nothing. The whole law, with the records it cites and the two it overrides, is
+threaten there — the bubbles are scenery — and five seconds of swimming spend exactly nothing. The whole law, with the records it cites and the three it overrides, is
 [engine conventions](engine-conventions.md) §The water that IS the level.
 
 ## Walls and SOLID — the level's own, never the engine's

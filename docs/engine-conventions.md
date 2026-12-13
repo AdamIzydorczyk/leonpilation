@@ -104,7 +104,10 @@ than hiding a third divisor in a local formula. What a record says when it write
 stays on the creature side (`FALLBACK_STATE_SECONDS`): that is an animal law, not a row-maths
 one.
 
-Idle/ambient loops play at source tempo; only walk tempo is tuned. One rest loop is not tuned
+Idle/ambient loops play at source tempo; only walk tempo is tuned — and a gait that is not a
+walk rides that same tuned clock, which is where the lion's swim family stands now (2026-12-13,
+§The water that IS the level: his stroke is twelve rows of 400 ms on the page and 4.8 s a half
+cycle is not a stroke). One rest loop is not tuned
 either, because it shares a clock: the question-mark box's `A_IDLE` is a turn, and its 31 rows of
 200 are row for row what the level's crown writes for its `A_TWIST` — so the box rides the
 crown's clock (50 ms a row, one turn per 1.55 s; `object_animator`, `Tempo::Cycle`).
@@ -2765,12 +2768,14 @@ that level the gait ends at the bottom, he stands, and the press off it is the w
 again; the level's death line (1 074) stands under the seabed, unreachable except past
 where the seabed is.
 
-TWO CITED OVERRIDES, both the playability invariant and both named in `lion/swim.rs`:
+THREE CITED OVERRIDES, all the playability invariant and all named in `lion/swim.rs`:
 `A_TURN` (`K_BKWD`, eight 100 ms rows — 0.8 s of turning before the other way may be
 swum) is NOT run: the direction keys swim directly and turn him as they do, as on the
 ground, because a turn-lockout in a level whose passages are its hard part is what the
-invariant refuses. And `A_TO_SWIM`'s 2.7 s is a picture, not a lock: the body answers its
-keys while the entry's rows run (the balloon ladder's precedent, the user 2026-12-08).
+invariant refuses. And `A_TO_SWIM` is a picture, never a lock: the body answers its keys
+while the entry's rows run (the balloon ladder's precedent, the user 2026-12-08), and those
+rows no longer run at their face value — the third override, the clock, is stated below,
+just after the body law it had to be measured against.
 `A_TURN` and its art stay unread, cited. The reaction is real — `action()` answers the hit
 state ahead of the gait — but the gait's laws keep running under it with no intent asked,
 and `world.hit_timeline` takes the family's `A_HIT` when the `seq=hit` word answers
@@ -2806,15 +2811,51 @@ envelope, the rope and the ladder too, and none of those are anything the world 
 physics words read off the shipped bundle, by
 `lion::tests::the_gait_presents_one_body_in_both_of_its_art_cycles`.
 
+THE WHOLE FAMILY RUNS AT ONE CLOCK, AND IT IS THE GAIT'S — the way in, the gait and its
+art pair, the two steers: one row list of the state per cycle of this engine's gait clock,
+`playback::Animator::WALK_CYCLE_SECONDS` (§Row grammar's tuned tempo, the one `[A_WALK]`
+runs at and the one these two steers already played at), counted in the state machine at the
+same division `Tempo::Cycle` applies to the art — one clock for the picture and the body,
+as the volcano's chain has one (`lion::GAIT_CLOCK_SECONDS`, `lion::swim_playback`).
+CITED, NOT DROPPED, and the record keeps its half: ENA spells the way in as eleven rows of
+200–400 ms (2 700 ms) and each half of the stroke as twelve of 400 ms (4 800 ms), and read
+at that face value the press off his seabed held the push-off pose for 2.7 s and one stroke
+took 9.6 s — measured at the shipped bundle at 324 and 576 fixed-step ticks, and pinned
+with its face-value numbers and its row counts beside the clock that answers them by
+`lion::tests::the_way_in_and_the_gait_run_at_the_gaits_clock`. The row COUNTS still say
+what each state is: all eleven push-off rows and all twelve stroke rows play, in their
+order, and each state's picture ends with the state. What the clock refuses is the LENGTH
+those milliseconds give a gait, and §Row grammar and the two feeds already names the class:
+a state whose length its own physics decide is not read at the art clock. A gait's rows are
+one stroke, and how often a body strokes is the medium's — `[A_WALK]`'s rows never say how
+fast he walks either. The order that moved it is the owner's, at his own window on this
+level (2026-12-13: "when lion walking on the bottom it is impossible to back to swim", and
+asked what he meant, "switching between walking on the bottom and swimming should be
+fluent"); the switch itself is pinned both ways by
+`lion::tests::the_switch_between_the_bottom_and_the_gait_is_fluent`. And because the gait's
+box stopped following the cycle being drawn (above), the clock moves no body: every golden
+and every accepted route of the four accepted levels is bit-for-bit what it was — verified
+the same day with only the clock changed and with only the body law changed.
+
+AND THE KEY THAT RAISES THE GAIT IS THE KEY THAT DRIVES IT: the way in is spelled
+`|K_JUMP,K_UP`, either key, so in this medium both of them are the up-ask — through the
+push-off and after it, at the gait and its steers (`lion::asked_up`). CITED, NOT DROPPED:
+the records write `K_UP` alone on the gait and its two steers and name `K_JUMP` on no water
+state but the way in. The reading is one key, one meaning — nothing else in a medium that
+owns no gravity, no jump and no coyote time uses that key, and a key that means “up” at the
+bottom and nothing one row later is the same press answered twice. Measured before it, at
+the shipped bundle: a jump key held at the seabed kept the lion in the push-off pose for
+its whole 2.7 s and moved him 0 px. Pinned by
+`lion::tests::the_key_that_raises_the_gait_drives_it`.
+
 The medium is locomotion, NOT a cost: nothing in it spends his energy. The `DRECT`
 dive-cost law (TEN, once per plunge) stays exactly where the records put it — at pools
 that author a `DRECT` — and must never be pulled into a medium that authors none (the v0.4
 order, 2026-12-12). Air does not threaten here either: the census answer stands, and
-KROPLA's bubbles are painted ambience. The picture follows the states: the gait and its
-art pair play at their rows' face value (those rows ARE the states' lengths — the idle's
-pacing), the steers at the walk's tuned cycle (their records write the walk's 4–6 ms row
-class), the way in once across its counted rows — and ENA spells every sheet as a number,
-so the state that runs IS the picture (`Lion::running_sheet`, and `lion_sheet_name`
+KROPLA's bubbles are painted ambience. The picture follows the states: every state of the
+family draws its own rows at the one gait clock its state machine counts them at (above) —
+and ENA spells every sheet as a number, so the state that runs IS the picture
+(`Lion::running_sheet`, and `lion_sheet_name`
 answers `""` for the family as it does for the ride's states).
 
 ## The weapon is asked by the role its poses play
