@@ -10,6 +10,45 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — "Hurts, doesn't hold": the green fish asked, and the law already stood
+
+Back at the same list — "i will tell what should be solid step by step" —
+this time pointed at one element: the green fish. Read at the bundle, the
+green sheet is `rybka_3001`, one variant of the `RYBKA` family, placed at
+(400,190), (1 040,200) and (1 050,400) among the family's 16. Asked what
+"solid" means for it — hold him, hurt him, both, neither — his answer was
+**"Hurts, doesn't hold"**.
+
+Nothing in the engine had to change, and the honest record of that is a
+measurement plus a pin, not a patch. HURTS: all 16 placements carry
+`damage=30` of their own, so the price is the record's — the code's
+`creatures::LANE_BLOCK_PRICE`, landed the day before, never reaches a
+family the records priced — and the blow is asked in the picture the fish
+stands in, the picture law of the same day. DOESN'T HOLD, at the plainest
+degree the records allow: its states are `A_RUN` and `A_ESCAPE` with no
+`ATC_ON`…`ATC_OFF` rows and no bite gesture anywhere, which is exactly the
+shape `creatures::bites_on_contact` names — the animal whose body IS its
+blow — so `Creature::is_body` is false and the meeting moves the lion not
+one pixel, where the block of `nothing_stands_a_body_but_the_word_its_
+own_state_writes` gives way a fifth. Measured at the bundle the day the
+answer was given: `--spawn 1010,150 --script d1.0,w1.0` pays `the rybka
+hits the lion for 30 at (1040,165): energy 70` and goes on west to the
+next animal 300 px away.
+
+What shipped is the element named inside the laws so they cannot drift:
+`combat::tests::the_green_fish_the_owner_named_hurts_and_holds_nothing` —
+its sheet by name, its authored 30 through the level's own price scale,
+the ask equal to the baked frame's cell with the lane 20 px past it met by
+nobody, and the zero displacement of the push. The law paragraph is
+docs/gameplay-mechanics.md §Walls and SOLID (the green fish, answered),
+and docs/roadmap/v0.3-0.9.md records that this item of the list closes
+without a law while the crown and the anchors stay open. Verification at
+this commit: `cargo fmt --all`, `cargo build --workspace`,
+`cargo clippy --workspace --all-targets` warning-free, the headless
+workspace suite green (the new pin included), `./scripts/golden.sh check`
+and `./scripts/accept.sh check` at ena-03, ran-01, zaria-01, zaria-02 —
+no log line moved anywhere, because no behaviour moved.
+
 ## 2026-12-13 — "Lion should sit on seahorse and slowly swim": the ride IS his ending walk
 
 His words, sent five times with two pictures: *"after use reins lion

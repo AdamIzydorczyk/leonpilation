@@ -754,6 +754,112 @@ fn every_blow_is_asked_in_the_picture_it_stands_in() {
         assert!(!boxes_hit(creature.blow_box(), in_the_lane), "…and 20 px past the art, in the lane, nobody is");
     }
 }
+
+/// THE GREEN FISH HE NAMED HURTS, AND HOLDS NOTHING. His rule of
+/// 2026-12-13 — "nothing is solid except that elements that i mentioned,
+/// i will tell what should be solid step by step" — came pointed at one
+/// element of this level in the window: the green fish, whose sheet is
+/// `rybka_3001` (placed three times, at (400,190), (1 040,200) and
+/// (1 050,400), read at the bundle). Asked what "solid" means for it,
+/// his answer was **"Hurts, doesn't hold"** (2026-12-13) — which is what
+/// the two laws above already answer, and this pin is that element named
+/// inside them so the answer cannot drift. The HURTS half is the
+/// placement's OWN number, not the code's: `damage=30` on every one of
+/// the 16 `RYBKA` (the `LANE_BLOCK_PRICE` of 30 is for families the
+/// records leave unpriced, and this is not one), asked in the picture the
+/// fish stands in. The HOLDS-NOTHING half is the record's silence taken
+/// at its plainest: `A_RUN` and `A_ESCAPE` only, no `ATC_ON`…`ATC_OFF`
+/// rows and no bite gesture anywhere — the shape `creatures::bites_on_
+/// contact` names, the animal whose body IS its blow — so it is no body
+/// at all and the meeting moves the lion not one pixel. Measured at the
+/// bundle the day the answer was given: `--spawn 1010,150 --script
+/// d1.0,w1.0` pays `the rybka hits the lion for 30 at (1040,165):
+/// energy 70` and goes on west — the next thing it meets is another
+/// animal 300 px away, not the fish. The boxes and the arithmetic are
+/// pinned here; the window's feel of that meeting stays human.
+#[test]
+fn the_green_fish_the_owner_named_hurts_and_holds_nothing() {
+    let manifest = ena();
+    let scale = Tunables::the_level_asks("ena-03");
+    let (index, placed) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "RYBKA" && (object.pos.left, object.pos.top) == (1040, 200))
+        .expect("ENA.03 places its green fish there");
+    assert_eq!(placed.anims[creatures::run_anim_index(placed)].sheet, "rybka_3001", "the sheet his window named");
+    assert_eq!(placed.damage, Some(30), "the record prices this fish itself, all 16 of them");
+    let mut creature = placed_at(&manifest, index, placed, scale);
+    assert_eq!(
+        creature.attack_damage(),
+        30.0,
+        "at this level's own scale that is what the blow costs, neither scaled nor rounded"
+    );
+
+    // The ask is the picture, like every body of this level.
+    let sheet = manifest
+        .sheets
+        .iter()
+        .find(|sheet| sheet.name == placed.anims[creatures::run_anim_index(placed)].sheet)
+        .expect("its sheet is baked");
+    let art = &sheet.frames[creatures::rest_frame(placed)];
+    let ask = creature.blow_box();
+    assert_eq!(creature.picture_box(), ask, "the green fish is asked in its picture, like every body");
+    assert_eq!(
+        (ask.2 - ask.0, ask.3 - ask.1),
+        (art.width as f32, art.height as f32),
+        "and that box IS the frame it paints — {}×{}",
+        art.width,
+        art.height
+    );
+    let inside = (ask.2 - 6.0, ask.1 + 2.0, ask.2 - 2.0, ask.3 - 2.0);
+    let in_the_lane = (ask.2 + 20.0, ask.1 + 2.0, ask.2 + 26.0, ask.3 - 2.0);
+    assert!(boxes_hit(ask, inside), "a body inside the picture is met");
+    assert!(!boxes_hit(ask, in_the_lane), "and 20 px past the art, in the lane the level drew, nobody is");
+
+    // HURTS: the meet, paid once, at the record's number.
+    let mut lion = Lion::new(creature.centre + 20.0, creature.foot_line, scale);
+    let (paid, price) = (lion.energy(), creature.attack_damage());
+    assert!(answer_blow(&mut creature, &mut lion, price, 8), "the fish the lion swims into asks its blow");
+    assert_eq!(lion.energy(), paid - 30.0, "and what it takes is the authored 30, once");
+
+    // DOESN'T HOLD, at the record's own degree: its states are `A_RUN`
+    // and `A_ESCAPE` with no `ATC_ON`…`ATC_OFF` rows and no bite
+    // gesture anywhere — the shape `creatures::bites_on_contact` names,
+    // the animal whose body IS its blow — so it is no body at all and
+    // the meeting asks no push in either direction. CITED, NOT DROPPED:
+    // the block and the urchin field of `nothing_stands_a_body_but_the_
+    // word_its_own_state_writes` give way a FIFTH of the penetration
+    // because their records have rows to bite with; this one gives way
+    // wholly, which is the owner's "doesn't hold" at its plainest.
+    assert_eq!(
+        solid_word(placed.anims[creature.active_anim()].solid.as_deref()),
+        None,
+        "the green fish writes no `SOLID`-family word in the state it is met in"
+    );
+    assert!(creature.bites_on_contact(), "…and no bite gesture to spend its price in: its body IS the blow");
+    assert!(!creature.is_body(), "…which is why it stands nobody, in any degree");
+    let his_box = |lion: &Lion| Some((lion.centre - 10.0, lion.foot_line - 30.0, lion.centre + 10.0, lion.foot_line));
+    let body = creature.body_box();
+    let mut pressing = Lion::new(body.0 + 4.0, body.3, scale);
+    pressing.speed_across = 90.0; // the lion's own swim cap, pressed into it
+    push_lion_off_bodies(
+        &mut pressing,
+        std::slice::from_mut(&mut creature),
+        &manifest.objects,
+        THE_WHOLE_PICTURE,
+        &his_box,
+    );
+    assert_eq!(
+        pressing.centre,
+        body.0 + 4.0,
+        "the fish moves him not one pixel, where the block of the same law moves him a fifth"
+    );
+    assert_eq!(
+        pressing.speed_across, 90.0,
+        "…and the speed pressing into it is untouched: he swims on through the fish that just cost him 30"
+    );
+}
 /// A blow his grace takes is spent on the grace. Asked on the
 /// level's bird mid-strike, with his window armed by another blow:
 /// the bite reaches a body that is not there to take it, takes
