@@ -2219,7 +2219,16 @@ fn answer_the_volcanoes(lion: &mut Lion, state: &mut FightState<'_>) {
 ///    meets the anchor where the plan stands it, which is where the player
 ///    sees it (`present::plane_shift`, the same shift the draw adds). That
 ///    is the moving the owner described, and it is the level's own — this
-///    engine adds no motion of its own to the anchor.
+///    engine adds no motion of its own to the anchor, on either axis. CITED,
+///    NOT DROPPED: since 2026-12-13 the plan's own PICTURE is pinned to the
+///    world's floor (`present::the_level_leaves_this_plan_no_vertical_room`
+///    — 700 px of picture standing in a 574 px world has no room to drift
+///    up and down), and that pinning deliberately stops at the picture.
+///    Pinning these two with it was tried and measured: their metal moved
+///    into the lane every accepted route of this level swims, and no route
+///    reached the mount again. The anchor law stays as accepted; if his own
+///    play at the window says the anchors hang wrong over a still seabed,
+///    that word moves them, and the place it lands is `present::plane_shift`.
 /// 3. WHAT TOUCHING IT COSTS — at the anchor part of the picture and
 ///    nowhere else, so the chain a ride flies through takes nothing
 ///    ("only by touch anchor part not chain", 2026-12-13). The number is

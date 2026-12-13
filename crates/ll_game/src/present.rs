@@ -2172,14 +2172,46 @@ pub(crate) fn backdrop_tiles(layer: &BakedLayer, camera: &FollowCam, world_heigh
 
 /// A layer's own top-left for this camera: the camera position scaled
 /// by `1.0 - authored speed` on each axis, with the never-uncovers-the-
-/// top rule on the vertical one.
+/// top rule on the vertical one — and the room rule below it, which
+/// decides whether that vertical term may move this picture at all.
 pub(crate) fn backdrop_anchor(layer: &BakedLayer, camera: &FollowCam, world_height: f32) -> (f32, f32) {
     let [authored_across, authored_down] = layer.scroll;
     let (fraction_across, fraction_down) = (authored_across as f32 / 100.0, authored_down as f32 / 100.0);
+    let floor_line = world_height - layer.size.height as f32;
     (
         camera.left * (1.0 - fraction_across),
-        (world_height - layer.size.height as f32 + camera.top * (1.0 - fraction_down)).min(camera.top),
+        if the_level_leaves_this_plan_no_vertical_room(layer, world_height) {
+            // Pinned to the world's floor: this is where the level's own
+            // picture paints its ground, and no camera position may lift it.
+            floor_line
+        } else {
+            (floor_line + camera.top * (1.0 - fraction_down)).min(camera.top)
+        },
     )
+}
+
+/// THE ROOM RULE (the owner, 2026-12-13: "seem be to high, looks like
+/// that texture is above ground, is visible empty space below"). A plan
+/// the level drew as tall as its own world or taller has nowhere to
+/// drift: the room is the difference between the two, and it is none.
+/// Such a plan keeps its bottom on the world's floor, where its own art
+/// paints the ground, at every camera position; the authored vertical
+/// percent is honoured wherever the level's own heights leave room for it
+/// and nowhere they do not. CITED, NOT DROPPED:
+/// ENA.03 writes `speed=59,59;100,100;130,130` for `plan3,plan2a,plan1a`,
+/// and 130 is a real number the level authored — it is why its chain-hung
+/// anchors drift at all (`combat::answer_the_chain_hung_anchors`). This
+/// engine ran that percent on the vertical axis of a 700 px plan standing
+/// in a 574 px world, which lifts the plan up to 64 px off the floor at
+/// the lowest the default 1280x720 view goes (0.3 × the 214 px of camera
+/// travel that view has): the level's painted seabed hung above its own
+/// ground line with the mid plan bare underneath it. The authored number
+/// keeps its horizontal half, and it keeps its vertical half for what the
+/// level PLACED on that plan (`plane_shift`, where the alternative was
+/// tried and measured); what it cannot buy a plan is room the level never
+/// gave it, and that is only ever the plan's own picture.
+fn the_level_leaves_this_plan_no_vertical_room(layer: &BakedLayer, world_height: f32) -> bool {
+    layer.size.height as f32 >= world_height
 }
 
 /// Where a placement that RIDES one of the level's parallax planes
@@ -2193,10 +2225,22 @@ pub(crate) fn backdrop_anchor(layer: &BakedLayer, camera: &FollowCam, world_heig
 /// added, and a placement the level never put on a plane stays exactly
 /// where it was placed.
 ///
-/// This is the plane's drift only, without the bottom-alignment the
-/// drawn plans get (`backdrop_anchor`): that keeps a short plan from
-/// uncovering the sky and is this engine's choice; the object's
-/// coordinates belong to the level's world, not to the plan image.
+/// This is the plane's drift ONLY, and the two rules above that place a
+/// plan's PICTURE — the bottom-alignment and the room rule — do NOT reach
+/// here: where a plan's picture stands is one question, where the level
+/// PLACED something on that plan another. So the authored percent runs
+/// here on both axes, at every plan and every camera, and a body meets the
+/// anchor, the snake or the web AT THE STANDING THIS FUNCTION GIVES IT,
+/// which is where the draw puts that same picture: an object's picture
+/// always moves with its own box, whatever the plan under it does. CITED,
+/// NOT DROPPED, the asymmetry the room rule of 2026-12-13 leaves: on
+/// ENA.03 its plan's art stands still while the chain-hung anchors that
+/// ride it still drift at the authored 130%. Pinning the two together was
+/// tried and measured, and it puts that anchor's metal into the lane every
+/// accepted route of this level swims — no route of this level reaches its
+/// mount any more. No record asks for that and the word was about a
+/// texture, so the drift stands; if his own play at the window says those
+/// anchors hang wrong over a still seabed, that word moves them.
 pub(crate) fn plane_shift(layer: &BakedLayer, camera: &FollowCam) -> (f32, f32) {
     let (fraction_across, fraction_down) = (layer.scroll[0] as f32 / 100.0, layer.scroll[1] as f32 / 100.0);
     (camera.left * (1.0 - fraction_across), camera.top * (1.0 - fraction_down))
@@ -3884,5 +3928,77 @@ mod tests {
             "the vertical bar, for the straight-up and straight-down poses"
         );
         assert!(sheet_frame(&level, "pocisk_nie_istnieje", 0).is_none(), "no such sheet is still nothing");
+    }
+    /// THE ROOM RULE AT THE REAL BUNDLE (the owner, 2026-12-13: "seem be
+    /// to high, looks like that texture is above ground, is visible empty
+    /// space below"). ENA.03 draws its nearest plan `plan1a.pcm` 6 720×700
+    /// and its own `world_size` is 7 500×574: the plan is 126 px TALLER
+    /// than the world it stands in, and `speed=` puts it at 130% on both
+    /// axes. There is no room in that pair for a vertical drift, and the
+    /// level's painted seabed is the only ground this level's picture has.
+    /// So the plan keeps its bottom on the world's floor at every camera,
+    /// and its authored sideways half is untouched. What the level PLACED on
+    /// that plan keeps the whole authored percent — its drift is a separate
+    /// law (`plane_shift`), and this level's accepted routes measure that it
+    /// stays so. The plan that DOES have room — `plan3` at 960×420 — keeps
+    /// drifting at its authored 59%: the rule is asked of the room, never of
+    /// the level.
+    #[test]
+    fn a_plan_the_level_made_taller_than_its_world_keeps_its_floor_at_every_view() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+        let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        let (world_width, world_height) =
+            (manifest.level.world_size.width as f32, manifest.level.world_size.height as f32);
+        assert_eq!((world_width, world_height), (7_500.0, 574.0), "the world this level's own records state");
+        let near = manifest.layers.iter().find(|layer| layer.name == "plan1a").expect("the near plan the level draws");
+        assert_eq!(
+            (near.size.width, near.size.height, near.scroll),
+            (6_720, 700, [130, 130]),
+            "the plan this law is about, at its records"
+        );
+        let far = manifest.layers.iter().find(|layer| layer.name == "plan3").expect("the far plan the level draws");
+        assert!(
+            (far.size.height as f32) < world_height,
+            "and that plan has room to drift, so this rule must not touch it"
+        );
+
+        // Where the default launch can put the view: 640×360 world px (the
+        // default 1280x720 window at the default zoom), its centre at the
+        // level's floor, mid-height and ceiling. `FollowCam` clamps those to
+        // the map, so the view's own top is 214, 120 and 0 px — the 214 is
+        // the deepest the default window goes, and the case this rule is about.
+        let views = [574.0, 300.0, 0.0];
+        for line in views {
+            let view = FollowCam::new(2_000.0, line, 640.0, 360.0, world_width, world_height, Tunables::default());
+            let (across, top) = backdrop_anchor(near, &view, world_height);
+            assert_eq!(
+                top,
+                world_height - 700.0,
+                "the near plan stands pinned to the world's floor at view top {}",
+                view.top
+            );
+            assert!(top + 700.0 >= world_height, "its art reaches the world's floor at view top {}", view.top);
+            assert!(top <= view.top, "and it still covers the top of the view");
+            assert_eq!(across, view.left * (1.0 - 1.3), "the authored 130% keeps its sideways half");
+            let (shift_across, shift_down) = plane_shift(near, &view);
+            assert_eq!(
+                (shift_across, shift_down),
+                (view.left * (1.0 - 1.3), view.top * (1.0 - 1.3)),
+                "what the level PLACED on the plan keeps both halves of its authored \
+                 percent, at view top {}",
+                view.top
+            );
+            assert_eq!(shift_across, across, "and it drifts with the plan sideways");
+            // The plan that has room still moves at its authored percent.
+            if view.top > 0.0 {
+                assert_ne!(
+                    backdrop_anchor(far, &view, world_height).1,
+                    world_height - far.size.height as f32,
+                    "the far plan drifts, view top {}",
+                    view.top
+                );
+            }
+        }
     }
 }

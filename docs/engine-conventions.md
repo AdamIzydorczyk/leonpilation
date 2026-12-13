@@ -1199,7 +1199,13 @@ posts — that is the plane's pace, which the level already draws with
 exactly as it has always been drawn, and only the FRAMES move. The same
 measurement is why the cloud bodies are not a per-cloud patrol for anything
 else either; their physics exists because their record wrote one, and the wall
-is the level's picture.
+is the level's picture. CITED HERE BECAUSE IT TOUCHES THIS READING: the room
+rule of 2026-12-13 (rendering-and-camera.md §BACKDROP / PARALLAX,
+`present::the_level_leaves_this_plan_no_vertical_room`) pins a plan's own
+PICTURE to the world's floor where the level gave it no vertical room —
+RAN.01's full-height plans are such plans — and it asks nothing of the drift
+above, which is what the level PLACED on the plan, not the plan. The x above
+is that measurement, before and after the rule alike.
 
 (Pinned by `present::tests::the_clouds_the_level_hung_on_its_plane_play_their_
 own_rows`: the placement rides plane 1 at scroll (70,70); its `[A_RUN]` names

@@ -2235,6 +2235,12 @@ fn the_chain_hung_anchor_prices_its_metal_and_never_its_chain() {
     assert_eq!(view.left, 1_000.0, "a view centred at x=1 480 of a 7 500-wide world stands at x=1 000");
     let shift = crate::present::plane_shift(&level.manifest.layers[2], &view);
     assert!(shift.0.abs() > 50.0, "and the plan the anchors ride has moved them: {shift:?}");
+    assert_eq!(
+        shift.1,
+        view.top * (1.0 - 1.3),
+        "on BOTH axes: the room rule pins a plan's own picture where the level left it no \
+         room, and asks nothing of what the level placed on that plan"
+    );
     let mut stayed = at((metal.0 + metal.2) * 0.5, (metal.1 + metal.3) * 0.5);
     let still_full = stayed.energy();
     the_anchors_ask_at(&level, &props, &mut stayed, &mut anchors, Some(&view));

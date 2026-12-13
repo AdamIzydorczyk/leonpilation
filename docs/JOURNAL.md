@@ -10,6 +10,44 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — the nearest plan stands on the level's own floor: the room rule
+
+The fourth item of the same list, said at the window with the cooked
+`layers/plan1a.png` attached: *"seem be to high, looks like that texture is above
+ground, is visible empty space below"*. What cannot both be honoured: that plan is
+6 720×700 and the level's own `world_size` is 7 500×574 — 126 px more picture than
+there is world — while `speed=` sets it at 130% on both axes. At the default launch a
+1280×720 view is 640×360 world px, so the view stands up to 214 px above the map's
+floor, and the vertical half of that 130% lifted the picture — seabed and all — up to
+64 px off the ground it paints, the mid plan bare underneath. THAT IS THE ROOM RULE: the
+room for a vertical drift is the plan's height against the world's, and where that room
+is none the plan's own picture keeps the world's floor
+(`present::the_level_leaves_this_plan_no_vertical_room`, read in `backdrop_anchor`).
+Nothing else gives anything up: the authored percent keeps every pixel of room it has,
+its sideways half everywhere, and — measured, not assumed — its whole vertical half for
+whatever the level PLACED on that plan: `plane_shift` was pinned with the plan, tried,
+and it moved those chain-hung anchors into the lane of every accepted route of the
+level, so no route reached the mount any more. The rule stops at the picture. What it
+changes anywhere else is small and stated: RAN.01's plans are as tall as their 400 px
+world, and their pictures move at most 12 px — a vertical drift that had nowhere to go;
+KARA.07 and LONA.05 author 100 on that axis, which moves nothing; and every plan with
+real room, like ZARIA.01's 475 px of a 700 px world, drifts at its percent as before.
+Measured at the bundle with a probe camera at the deepest view the default launch reaches
+(its centre at the level's floor, so the view's top is 214 px): the drawn strip matches
+the cooked `layers/plan1a.png` at the pinned standing — that picture's bottom row on the
+world's floor, mean error 15 per channel against 28 one row off — and the band he saw is
+that term's own arithmetic, 0.3 × 214 = 64 px. Every accepted log and picture of every
+level bit-for-bit unchanged.
+Pinned by `present::tests::a_plan_the_level_made_taller_than_its_world_keeps_its_floor_at_every_view`
+and, for the other half of the law, by the pin inside
+`combat::tests::the_chain_hung_anchor_prices_its_metal_and_never_its_chain` that the
+anchors' standing keeps both halves of that percent. The law is
+at rendering-and-camera.md §BACKDROP / PARALLAX; the ENA.03 card of the roadmap carries
+the measurements and the one thing seen on the way and NOT touched — at 1.3× this plan
+puts its SECOND copy in the view east of x≈5 216, a seam down the middle of this
+level's ride, which is the authored number working rather than a mistake of this
+engine's, and his to judge at the controls.
+
 ## 2026-12-13 — the ride ends where the level stands something: the corridor's own box
 
 The third item of the same list, and the one that took back two readings written the

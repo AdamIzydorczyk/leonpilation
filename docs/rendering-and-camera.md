@@ -271,6 +271,51 @@ bottom-aligned — the LP shows its own sky band up top, never a void and never 
 repeated band. (That bottom-alignment is this engine's choice; the object coordinates
 below belong to the level's world, not to the plan image.)
 
+THE ROOM RULE — a plan the level drew as tall as its own world, or taller, stands its
+PICTURE on the world's floor: that picture takes no vertical drift (2026-12-13, the
+owner at the window: "seem be to high, looks like that texture is above ground, is
+visible empty space below"). The room for a vertical drift is the difference between the
+two heights, and for such a plan the difference is none: any vertical motion at all
+lifts the ground the level painted off the ground a body stands on. ENA.03 is where this
+bites —
+`tlo=plan3.pcx,plan2a.pcm,plan1a.pcm` with `speed=59,59;100,100;130,130`, and
+`plan1a.pcm` is 6 720×700 of picture standing in the 7 500×574 world the level's own
+records state: 126 px more picture than there is world, and it is the only picture in
+this level that paints a seabed. At the default launch a 1280×720 view is 640×360 world
+px, so the view can stand 214 px above the map's floor; the 130% on the vertical axis
+lifted that plan up to 64 px off the floor — 0.3 × 214 — and the level's ground line
+stood bare under its own painted seabed. So `present::backdrop_anchor` asks the plan's
+height of the world's height first: no room pins it at `world_height − its height`, at
+every camera; wherever the level leaves room, the authored percent runs exactly as the
+two paragraphs above describe. CITED, NOT DROPPED: the 130 on the vertical axis is the
+level's own number and nothing here deletes it — its whole sideways half still runs, it
+is the number that makes this level's chain-hung anchors drift at all
+(`combat::answer_the_chain_hung_anchors`), and what a level with no vertical room
+cannot buy with it is a lift of its own ground.
+
+THE RULE STOPS AT THE PLAN'S PICTURE. What a level PLACES on a plan is not the plan:
+its coordinates belong to the level's world, and `plane_shift` adds the authored percent
+on both axes, at every plan and every camera, exactly as before. Pinning the two
+together was tried and measured on 2026-12-13, because the paragraph above asks whether
+a body should meet an anchor where its plan now stands: it moves that anchor's metal
+into the lane this level's routes swim — `ena-03-gaps`, `ena-03-ride` and
+`ena-03-corridor` each pay 30 to the (1 580,50) anchor at (1 283,288), the lion is out
+of energy twice, and no route of this level reaches its mount at all. No record asks
+for that and the word was about a texture, so the drift stands; the cost of keeping them
+apart is that the chain-hung pictures of ENA.03 drift up to 64 px against a near plan
+that now stands still, which is the authored percent doing what it says.
+
+Where this rule changes any picture: ENA.03's near plan, and the full-height plans of
+RAN.01 (`speed=40,80;70,70;100,100` over a 28 880×400 world) lose at most 12 px of a
+vertical drift that had nowhere to go — 0.3 × the 40 px of camera travel that world
+has. KARA.07 and LONA.05 author 100 on that axis and change not at all. No accepted log
+or picture moved: the `--shot` path runs a camera at the top of the map, where the
+drift this rule retires is zero.
+
+```sh
+cargo run -q -p ll_game -- --level ena-03   # at the window: the seabed ends at the bottom of the view, never a band of empty water under it
+```
+
 ```sh
 cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --shot left.png
 cargo run -p ll_game -q -- --spawn "2100,640" --script "i0.2" --shot right.png
