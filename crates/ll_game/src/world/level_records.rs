@@ -219,7 +219,9 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
 /// (5 044,444,5 056,456) east of it. The corridor's second zone,
 /// (5 170,0,5 300,1000), stands AT the wall the corridor is behind,
 /// outside any mount's reach: no read here names it, and its meaning
-/// stays with the corridor's end — the (E) step reads the far face.
+/// stays with the corridor's wall. The ride's FURTHER mark is read with
+/// the mount (`load_mount_ride`): the question box this level stands in
+/// its own corridor at (6 515,160), the column the ride ends at.
 pub(super) fn read_the_levels_mount(world: &mut World, level: &LevelAssets) {
     world.mount_ride = load_mount_ride(&level.manifest);
     if let Some(mount) = &world.mount_ride {
@@ -247,16 +249,27 @@ pub(super) fn read_the_levels_mount(world: &mut World, level: &LevelAssets) {
 /// `A_CHANGE_LEVEL(1)=AC_BREAK_NEXT` is the change of the level
 /// itself, and the walk's end IS the level's end — which is also why
 /// the far face asks nothing there: states before edge, census
-/// answer 7, read by `level_build::states_its_own_end`.
+/// answer 7, read by `level_build::states_its_own_end`. WHERE the ride
+/// reaches that walk is the mark the level places east of its mount —
+/// for ENA.03 its own question box at x=6 515 (`ride::MountRide::
+/// arrival`, the owner's word of 2026-12-13); only a level that places
+/// nothing there still rides to its own face.
 pub(super) fn read_the_levels_own_end(world: &mut World, level: &LevelAssets) {
     world.level_finish = load_level_finish(&level.manifest.animations);
     if let Some(walk) = &world.level_finish {
         log::info!(
             "the ending his own rows state is read: {} runs its rows once, its one exit walks {} \
-             at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at the \
-             corridor's far face",
+             at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at {}",
             walk.finish.state,
             walk.change.state,
+            // WHERE that walk is reached is the level's own placement, never
+            // a point this engine picks: the nearer thing it stands east of
+            // its mount (`ride::MountRide::arrival`). A level that places
+            // nothing there keeps its own face, as the C6 reading shipped.
+            match world.mount_ride.as_ref().and_then(|mount| mount.arrival) {
+                Some(x) => format!("the mark the level places at x={x:.0}"),
+                None => "the world's own face".to_string(),
+            }
         );
     }
 }

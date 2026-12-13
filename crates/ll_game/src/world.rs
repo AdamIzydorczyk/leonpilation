@@ -888,7 +888,7 @@ impl World {
             lion.set_his_mount(mount.clone());
         }
         // …and the end his own rows state, told the same way: from
-        // here the ride at the corridor's far face hands him to that
+        // here the ride at the mark the level places hands him to that
         // walk, its legs run at their rows' own clocks, and their
         // ending is the level's word to change (`Lion::step_finish`,
         // the v0.4 order C6 — and the level's far face is shut to

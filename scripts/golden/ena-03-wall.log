@@ -4,7 +4,7 @@ the level's painted first layer stands as 802 walls for a ride, at the size it d
 the water that IS this level: the swim family is read — A_SWIM is the gait and A_SWIM_WB its other art cycle, A_TO_SWIM is the way in, A_UP and A_DOWN steer, on 24 row-cycles of their own
 the mount is read: KONIK at (4996,450) — the ride runs when a body reaches the mark at (5044,444)-(5056,456) carrying the reins
 the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their first row, the bolt drawn from pocisk_harpun; the muzzle is the picture's edge: along 46.5 px at line 18.0 px up, up 37.0 px, down 0.0 px
-the ending his own rows state is read: A_FINISH_LEVEL runs its rows once, its one exit walks A_CHANGE_LEVEL at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at the corridor's far face
+the ending his own rows state is read: A_FINISH_LEVEL runs its rows once, its one exit walks A_CHANGE_LEVEL at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at the mark the level places at x=6515
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's hit reaction is the one the swim states raise: A_HIT
 the lion's fight: this level's lion has no attack states

@@ -486,8 +486,8 @@ pub enum Action {
     /// `[A_FINISH_LEVEL]` — the level's own finish walk, first leg:
     /// the walk off his mount and to the door, its rows at their face
     /// value (`lion::load_level_finish`, ENA.03, the v0.4 order C6).
-    /// The mount ride at the corridor's far face is its only raiser
-    /// (`ride::step_mount`); nothing else runs while it does.
+    /// The mount ride reaching the mark the level places is its only
+    /// raiser (`ride::step_mount`); nothing else runs while it does.
     FinishLevel,
     /// `[A_CHANGE_LEVEL]` — the second leg, the state whose name IS
     /// its role: the change of the level. The finish state's one exit
@@ -933,10 +933,12 @@ pub struct Lion {
     /// every level whose lion writes no such pair.
     his_finish: Option<LevelFinish>,
     /// The finish walk while it runs: which leg, how many of its own
-    /// ticks are left. No key raises it — the ride at the corridor's
-    /// far face is its only raiser (`step_mount`), and while it runs
-    /// no part of the platformer does (`step_finish`, the departure's
-    /// own order).
+    /// ticks are left. No key raises it — the meet seats the pair and
+    /// starts it (`ride::seat_the_pair_at_the_meet`), and the arrival
+    /// the level places in its own corridor asks its one exit
+    /// (`ride::step_mount`, `MountRide::arrival`); while it runs no
+    /// part of the platformer does (`step_finish`, the departure's own
+    /// order).
     finishing: Option<FinishLeg>,
     /// Whether the walk has run its rows: the level's own word, said.
     /// The ending flow the other endings already use takes it from
@@ -2801,7 +2803,7 @@ impl Lion {
 
     pub fn action(&self) -> Action {
         // THE LEVEL'S OWN ENDING WALK OUTRANKS EVERYTHING: the ride
-        // reaching the corridor's far face raised it and nothing else
+        // reaching the mark the level places raised it and nothing else
         // answers it — not a blow, not the deflation, not a key of
         // his. Its legs are his picture while they run, and their
         // ending IS the level's end (`step_mount`, `step_finish`).
@@ -3046,9 +3048,12 @@ impl Lion {
 
     /// THE LEVEL'S OWN ENDING WALK. Its raiser is the mount ride: the
     /// meet seats him and starts its first leg (`ride::step_ride`), and
-    /// the corridor's far face asks its one exit (`ride::step_mount`) —
-    /// no key of his and no animal raises it, as with the departure;
-    /// each leg runs exactly the ticks its own rows gave it at face
+    /// the arrival the level places in its own corridor asks its one
+    /// exit (`ride::step_mount`, `ride::MountRide::arrival` — the
+    /// owner's word of 2026-12-13, which retires the corridor's far
+    /// face as that raiser, cited there); no key of his and no animal
+    /// raises it, as with the departure; each leg runs exactly the ticks
+    /// its own rows gave it at face
     /// value (`ride::load_level_finish`, the pure-art clock of every
     /// authored one-shot here), and while it runs no part of the
     /// platformer is asked — his body is in the level's last rows,
@@ -3066,11 +3071,16 @@ impl Lion {
             Some(FinishLeg::Finish(left)) if left > 1 => Some(FinishLeg::Finish(left - 1)),
             // A MOUNT STILL CARRIES HIM: the seated pair's rows run once
             // and HOLD their last frame — the walk's one exit belongs to
-            // the arrival the level built, the corridor's far face
-            // (`step_mount`, the owner's law of 2026-12-13 cited there),
-            // not to this clock. While it is carried this leg does not
-            // own the tick: the ride keeps driving.
+            // the arrival the level built, the mark it stands in its own
+            // corridor (`step_mount`; for one hour of 2026-12-13 this
+            // engine read it as these rows' own count, which the owner's
+            // word and the recording he named both refuse), not to this
+            // clock. While it is carried this leg does not own the tick:
+            // the ride keeps driving.
             Some(FinishLeg::Finish(_)) if carried => Some(FinishLeg::Finish(1)),
+            // Only for a body these rows hold with no mount under it: no
+            // shipped level reaches it — a level that states these rows
+            // seats the pair at its mark — and nothing is invented here.
             Some(FinishLeg::Finish(_)) => Some(FinishLeg::Change(walk.change_ticks)),
             Some(FinishLeg::Change(left)) if left > 0 => Some(FinishLeg::Change(left - 1)),
             Some(FinishLeg::Change(_)) => {

@@ -3105,6 +3105,12 @@ The parts, each at its record:
   stands 31 px past the animal's box; its corridor zone stands 157 px
   away AT the wall and is not an arrival ask — `MOUNT_ARRIVAL_REACH_PX`
   is the exception-list reading that keeps that distinction honest).
+  The same read takes the ride's FURTHER mark from the level too — the
+  nearer thing it places east of the mount, its first question box past
+  the mark, where the ride ends (`MountRide::arrival`; stated as the end
+  law under §THE END HIS OWN ROWS STATE, AND THE RIDE WALKS IT). A level
+  that places nothing there states no further mark and keeps its own
+  face.
   The ride opens only where the mark and `Inventory::count(ItemKind::Reins)`
   meet: `step_bodies` says the count to the body every tick
   (`Lion::tell_of_his_reins`) exactly as it says the volcano band
@@ -3185,32 +3191,52 @@ the word on 2026-12-06 and this re-run agrees). The law:
   Nothing is invented for either, and no `seq=` word names them:
   the state that runs IS the picture (`Lion::finish_playback`,
   `Lion::running_sheet` — the swim family's reading).
-- THE MEET SEATS HIM, AND THE FACE ASKS THE ROWS ONE EXIT. The owner's
-  law of 2026-12-13 — "after use reins lion should sit on seahorse …
-  and slowly swim to the edge of map and should start ending movie,
-  short sequence" — and the level's own cells agree with it: sheet
-  `0021` is `A_FINISH_LEVEL`'s art and draws lion and seahorse as ONE
-  seated figure (21 rows at a 200 ms pace), `0022` is `A_CHANGE_
-  LEVEL`'s nine 4 ms rows (read off the baked frames, 2026-12-13). So
-  the meet starts the walk (`ride::step_ride` → `Lion::step_finish`,
-  which outranks every other verb in the step order and asks no key —
-  except that while a mount carries him the leg does not own the tick:
-  the drive keeps running it), the pair rides the corridor, and while
-  a mount still carries him the finish leg HOLDS its last row — the
-  walk's art clock is never
-  allowed to walk its exit mid-corridor. CITED, NOT DROPPED: the
-  earlier law started the walk at the far face, and the fire cycle a
-  meet caught running outlived it, the rider posing and throwing along
-  the ride line (`ena-03-gaps` recorded (5 172,548)…(6 162,568) the
-  same day); this law ends that cycle AT the meet and refuses a pose
-  to a body in the level's last rows (`lion/fire.rs::poseable_
-  state`). The corridor's end is still the far face of the world the
-  level's own records states, and no region marks a nearer point
-  (measured at the bundle): the face asks the rows' ONE exit. A ride
-  in a level that states no such walk just keeps riding to the clamp —
-  no level gets an end it did not state. Whether that face reads as
-  the dismount at the cave of the original's film is the acceptance
-  window's; no nearer point is authored, and none is invented.
+- THE MEET SEATS HIM, AND THE MARK THE LEVEL PLACES ASKS THE ROWS ONE
+  EXIT. The owner's law of 2026-12-13 — "after use reins lion should sit
+  on seahorse … and slowly swim to the edge of map and should start
+  ending movie, short sequence" — and the level's own cells agree with it:
+  sheet `0021` is `A_FINISH_LEVEL`'s art and draws lion and seahorse as
+  ONE seated figure (21 rows at a 200 ms pace), `0022` is `A_CHANGE_
+  LEVEL`'s nine 4 ms rows (read off the baked frames, 2026-12-13). So the
+  meet starts the walk (`ride::step_ride` → `Lion::step_finish`, which
+  outranks every other verb in the step order and asks no key — except
+  that while a mount carries him the leg does not own the tick: the drive
+  keeps running it), the pair rides the corridor, and while a mount still
+  carries him the finish leg HOLDS its last row — the walk's art clock is
+  never allowed to walk its exit mid-corridor. CITED, NOT DROPPED: the
+  earlier law started the walk at the far face, and the fire cycle a meet
+  caught running outlived it, the rider posing and throwing along the
+  ride line (`ena-03-gaps` recorded (5 172,548)…(6 162,568) the same
+  day); this law ends that cycle AT the meet and refuses a pose to a body
+  in the level's last rows (`lion/fire.rs::poseable_state`).
+- WHERE THE RIDE ENDS IS A PLACEMENT, NOT A POINT THIS ENGINE PICKS
+  (2026-12-13, the same correction list, the item asked a second time at
+  a recording the owner named: "26:02 to 26:21 you can look how it should
+  works" — `OvbbJTmp79I`, whose frames show the pair mounted, the corridor
+  scrolling under it, and the cut landing at the chain-hung question box).
+  `ride::MountRide::arrival` is the nearer thing the level itself stands
+  EAST of its mount — its first question-box placement past the mark
+  (`entities::is_surprise_box`), for ENA.03 the box at (6 515,160), the
+  only one of its six east of that mount. The drive runs to THAT column
+  and no further, the map scrolling as the ride has always scrolled, and
+  there the seated pair's rows walk their ONE recorded exit: `[A_CHANGE_
+  LEVEL]`, the change itself, the level's word, its `level_end` film and
+  the chain. The load says the mark out with the rest of the ending
+  reading (`the ride reaches it at the mark the level places at x=6515`).
+  Nothing is invented: the arrival is a placement the level wrote. CITED,
+  NOT DROPPED, the two readings this replaces, both of 2026-12-13: the C6
+  reading of the day before, in which the corridor's end was the far face
+  of the world the level's own records state (x=7 500, one ground line
+  that far, no region nearer — measured at the bundle) and the drive ran
+  to it, its 2 456 px in about twenty seconds; and, an hour earlier the
+  same day before the recording was named, a closing that stopped 150 px
+  past the mark inside a HELD frame, the map not scrolling at all — the
+  frames he pointed at do not hold still. A level that places nothing
+  east of its mount keeps its own face as the arrival (`arrival` is
+  `None`, the world's clamp is the mark, exactly as C6 shipped it), and a
+  ride in a level that states no such walk just keeps riding to the clamp
+  — no level gets an end it did not state. Whether that column reads as
+  the cave of the original's film is the acceptance window's.
 - THE WORD RAISES THE SAME DOOR THE OTHER ENDINGS RAISE. When the
   change's rows are out the level's word stands (`level_finished`)
   and `combat::answer_the_levels_endings` raises `level_change_
@@ -3224,9 +3250,14 @@ bundles), `combat::tests::the_far_face_ends_only_the_level_whose_
 records_state_no_end` (ENA's face now ends nothing), and
 `lion::tests::only_enas_lion_states_the_end_his_own_rows_walk`,
 `the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_
-all`, `the_ride_at_the_corridors_far_face_walks_the_levels_own_end`,
+all`, `the_ride_ends_at_the_mark_the_level_places_and_walks_its_own_end`
+—which stood as `the_ride_at_the_corridors_far_face_walks_the_levels_-
+own_end` while the far face was the arrival —
 `the_meet_seats_the_pair_and_no_pose_outlives_it` and
-`a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face`.
+`a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face`. The
+arrival itself is read whole at `gadgets::tests::the_mount_and_its_-
+arrival_are_read_whole_from_the_level`, which also holds that a level
+placing nothing east of its mount states no further mark.
 
 ## The climb poses play their authored rows and nothing else
 

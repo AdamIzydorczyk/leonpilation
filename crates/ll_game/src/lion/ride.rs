@@ -122,8 +122,9 @@ pub struct BoredWait {
 /// (5 170,0,5 300,1000), stands AT the wall the level builds its
 /// corridor behind; no mount is within its reach, so it is not an
 /// arrival ask and this load names it nowhere. Its meaning stays
-/// with the corridor's end — the (E) step reads what the far face
-/// asks.
+/// with the corridor's wall. The FURTHER mark of the ride is not a
+/// region at all: it is the nearer thing the level itself stands east
+/// of the mount, [`MountRide::arrival`].
 #[derive(Clone, Debug)]
 pub struct MountRide {
     /// The mount's placement — the index its machine was built from
@@ -132,6 +133,20 @@ pub struct MountRide {
     pub object: usize,
     /// The arrival the level authored, as (left, top, right, bottom).
     pub zone: (f32, f32, f32, f32),
+    /// THE RIDE'S FAR MARK: the nearer end the level itself places east
+    /// of the mark — the first question box its own `SURPRISE`
+    /// placements stand there (`entities::is_surprise_box`). ENA.03
+    /// places six boxes and exactly one of them is east of its mount:
+    /// (6 515,160), on the chain in the corridor (measured at the
+    /// bundle, 2026-12-13). The ride ends THERE, at that column, and
+    /// the level's ending runs — the owner's word of 2026-12-13 that
+    /// after the reins the pair swims right briefly and the ending
+    /// movie starts, read against the recording he named
+    /// (`OvbbJTmp79I`, 26:02–26:20: mounted east along the corridor,
+    /// the cut landing at that box). `None` when the level places no
+    /// such thing east of the mark, and then the ride runs to the
+    /// world's own face as the C6 reading shipped it.
+    pub arrival: Option<f32>,
 }
 
 /// THE MOUNT'S RIDE RUNS EAST AT THIS ENGINE'S PACE, in px/s. CITED,
@@ -200,7 +215,19 @@ pub(crate) fn load_mount_ride(manifest: &ll_cook::manifest::Manifest) -> Option<
             // band asks something else.
             *zl >= right && *zl - right <= MOUNT_ARRIVAL_REACH_PX && *zt < bottom && *zb > top
         })?;
-    Some(MountRide { object, zone })
+    // THE FAR MARK IS THE NEARER END THE LEVEL PLACES ITSELF: the first
+    // question box it stands EAST of that mark, at its own column. The
+    // reading and the one it replaces are cited at [`MountRide::arrival`].
+    // Nothing is invented here: the box is a placement the level wrote,
+    // and a level that places none east of its mark rides on to the face.
+    let arrival = manifest
+        .objects
+        .iter()
+        .filter(|placed| crate::entities::is_surprise_box(placed))
+        .map(|placed| placed.pos.left as f32)
+        .filter(|x| *x > zone.2)
+        .reduce(f32::min);
+    Some(MountRide { object, zone, arrival })
 }
 
 /// THE END THE LION'S OWN ROWS STATE — read whole or not at all, the
@@ -2260,33 +2287,49 @@ impl Lion {
         let drive = self.props.mount_ride_speed;
         self.centre = (from + drive * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
         self.speed_across = drive;
-        // THE RIDE'S ARRIVAL IS THE FAR FACE, AND IT OWNS THE ROWS' ONE
-        // EXIT: the walk itself began at the meet (the seated pair, the
-        // law above), and it runs at its own rows' clock — but the
-        // change to `A_CHANGE_LEVEL` is asked HERE and nowhere earlier:
-        // the corridor the level built for the ride runs to the far face
-        // of the world it states — the one ground line to x=7 500 IS the
-        // corridor's end (the (E)-reading note in the v0.4 order names
-        // it), and no region stands out there to mark any nearer point
-        // (measured at the bundle, C6's grounding). So the face the
-        // drive already stops at is the arrival the ride answers, and
-        // what the records carry ends the level, not the edge. Whether
-        // that face reads as the dismount at the cave of the original's
-        // film is the acceptance window's, as the order reserves; no
-        // nearer point is authored, and none is invented.
-        if self.centre >= world_width - BODY_HALF - 0.01
-            && let Some(walk) = &self.his_finish
-        {
+        // THE ARRIVAL IS THE MARK THE LEVEL PLACES, and it owns the
+        // rows' one exit. The pair swims east from the meet at the pace
+        // its header cites, the map scrolling under it, until the column
+        // the level itself stands in the corridor — its question box at
+        // (6 515,160), `MountRide::arrival`, the reading of the owner's
+        // word of 2026-12-13 and of the recording he named for it
+        // (`OvbbJTmp79I`, 26:02–26:20: mounted along the corridor, the
+        // cut landing at that box). At that column the seated pair's
+        // rows — started at the meet, `seat_the_pair_at_the_meet` —
+        // walk their ONE recorded exit here and nowhere earlier:
+        // `[A_CHANGE_LEVEL]`, the change itself, whose ending raises the
+        // level's word (`step_finish` → `combat::answer_the_levels_endings`)
+        // and the same door the departure and the death-word raise, the
+        // `level_end` film and the chain included. CITED, NOT DROPPED,
+        // both readings this replaces: the corridor's far face at
+        // x=7 500 — the world's own width, the only ground line that
+        // far, no region nearer (measured at the bundle, C6's grounding)
+        // — asked the exit from 2026-12-12 until this word, and the
+        // drive ran to it; and asked the same day, an hour earlier, a
+        // closing that stopped 150 px past the mark with the map held
+        // still, which the recording he pointed at does not show. A
+        // level that places nothing east of its mount still rides to the
+        // face it states — `arrival` is `None` there and the clamp is
+        // the arrival, exactly as C6 shipped it — and a level whose lion
+        // writes no finish rows never hands off at all.
+        let mark = self.his_mount.as_ref().and_then(|mount| mount.arrival);
+        let at_the_mark = match mark {
+            Some(x) => self.centre >= x,
+            None => self.centre >= world_width - BODY_HALF - 0.01,
+        };
+        if at_the_mark && let Some(walk) = self.his_finish.clone() {
             let seated_since_the_meet = self.finishing.is_some();
             self.mounted = None; // the ride hands him to his own rows
-            if !seated_since_the_meet {
+            self.finishing = Some(if seated_since_the_meet {
+                FinishLeg::Change(walk.change_ticks)
+            } else {
                 // The fallback of the earlier law, kept for a level whose
                 // rows state this end but whose meet did not seat him —
                 // no shipped level does, and none is invented.
-                self.finishing = Some(FinishLeg::Finish(walk.finish_ticks));
-            }
+                FinishLeg::Finish(walk.finish_ticks)
+            });
             log::info!(
-                "the ride reaches the corridor's far face at ({:.0},{:.0}): {}",
+                "the ride reaches the mark the level places at ({:.0},{:.0}): {}",
                 self.centre,
                 self.foot_line,
                 if seated_since_the_meet {
@@ -2296,6 +2339,13 @@ impl Lion {
                 }
             );
         }
+        // AND THE FACE ENDS NOTHING WITHOUT A STATED WALK — the half of
+        // the old reading that stands untouched: a level whose lion
+        // writes no finish rows rides on at the world's own clamp with
+        // no end asked, because `answer_the_levels_endings` answers a
+        // stated end only where the rows exist and its edge clause is
+        // open there (`level_build::states_its_own_end`). Pinned at
+        // `a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face`.
         true
     }
 

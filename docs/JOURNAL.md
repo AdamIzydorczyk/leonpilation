@@ -10,6 +10,63 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — the ride ends where the level stands something: the corridor's own box
+
+The third item of the same list, and the one that took back two readings written the
+same day. Asked what the end of the seahorse ride should be, the owner sent two stills
+from the game — the seated pair in front of the ship, then the chain-hung question box —
+and said *"here i mean and i dont know what its called, after use this ending is
+show"*. Asked which of three closings should stand, he chose *"Match the clip: end at
+the corridor's box"* and pointed at the recording itself:
+*"https://www.youtube.com/watch?v=OvbbJTmp79I&t=850s 26:02 to 26:21 you can look how
+it should works"*.
+
+THE RECORDING WAS READ AND IT ANSWERED THE QUESTION. Pulled at 1 fps
+(`yt-dlp -f 160`, frames 1560–1585): 26:02 and 26:06 are the same picture of the pair
+in front of the ship — that ship is this level's own `ANIBACK` at (5 305,675), so the
+ride is already east of the wall — 26:12 is a different stretch of the same corridor
+roughly 1 000 px further, and 26:18 has the pair at the frame's right edge passing the
+chain-hung box, our `SURPRISE` at (6 515,160); 26:20 is black. So the map DOES scroll
+under the pair, and the cut lands at that box — 985 px short of the world's far face.
+Two readings of that same day are retired on that evidence and cited at the law, not
+dropped: the C6 reading of the day before, in which the corridor ended at the far face
+the level's own `world_size` states (x=7 500) and that face asked the finish rows' one
+exit; and, an hour before the recording was named, a closing that stopped 150 px past
+the mark inside a HELD frame with the map standing still — written, measured, and taken
+back before it shipped.
+
+THE ARRIVAL IS A PLACEMENT, NOT A POINT THIS ENGINE PICKS.
+`lion::ride::MountRide::arrival` is the nearer thing the level itself stands EAST of its
+mount — its first question-box placement past the mark (`entities::is_surprise_box`) —
+and for ENA.03 there is exactly one such placement east of the animal among its six
+boxes. The drive runs to that column with the camera law untouched and hands the seated
+pair to its stated rows, which walk their ONE recorded exit `[A_CHANGE_LEVEL]` there;
+the load prints the mark with the rest of the ending reading (`the ride reaches it at
+the mark the level places at x=6515`). A level that places nothing east of its mount
+keeps `arrival: None` and rides to its own face — that half of the C6 reading ships
+untouched. Measured at the bundle: the crossing is 1 503 px of water at the 120 px/s the
+owner chose for "slowly", about twelve seconds; `ena-03-ride` now ends the level at
+(6 515,466) and its log differs from the recorded one by that line alone; and the
+corridor box is a LINE to hold, not a key to press — `u3.4` is met at (6 515,154) and
+opens and spends the box a hair before the ride ends, `u3.0` ends it at (6 515,190),
+`u3.8` climbs past the box's band, is never met, and ends at (6 515,118). Re-measured
+too: the `w8.0` before the climb is still the mark's own ask (three walking legs and
+the mount answers nothing), and shortening the route's tail stops the meet — the legs
+after the wall exist to keep the pair walking east while the drive carries it.
+
+PINNED AND RECORDED: `lion::tests::the_ride_ends_at_the_mark_the_level_places_and_
+walks_its_own_end` (the test that carried the far-face reading's name until this word),
+`the_meet_seats_the_pair_and_no_pose_outlives_it` re-authored for the same line, and
+`gadgets::tests::the_mount_and_its_arrival_are_read_whole_from_the_level` — the box's
+column at the real bundle, and the `None` a level placing nothing states. The seven
+ENA.03 anchors were re-recorded: the only line they gained is the mark in the load text
+and the ending line itself. The law is at engine-conventions.md §THE END HIS OWN ROWS
+STATE, AND THE RIDE WALKS IT and gameplay-mechanics.md §The mount carries him through
+the wall; the roadmap's (E) block of the same day is superseded by its own new note.
+What stays human: whether twelve seconds of seated swimming ending at that box reads as
+the level letting go, and whether the pair halting the tick it reaches the box reads as
+the original's cut or as a wall it ran into.
+
 ## 2026-12-13 — the steering keys stop aiming the weapon: up/down steer, never shoot
 
 The second item of the owner's ENA.03 correction list, read at the window: pressing up or

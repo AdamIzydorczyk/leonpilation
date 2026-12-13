@@ -1824,7 +1824,7 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
     }
     // THE END THE LION'S OWN ROWS STATE, walked to its end (the v0.4
     // order's C6, ENA.03, 2026-12-12). His finish walk — raised only
-    // by the mount ride reaching the corridor's far face
+    // by the mount ride reaching the mark the level places
     // (`lion/ride.rs`'s `step_mount`) — ends with its change state's
     // rows out; that is the level's own word that it is over, the
     // first clause of the order an end is asked in (census answer 7).

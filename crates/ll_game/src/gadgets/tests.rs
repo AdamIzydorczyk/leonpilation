@@ -3341,6 +3341,27 @@ fn the_mount_and_its_arrival_are_read_whole_from_the_level() {
         .map(|region| region.rect)
         .collect::<Vec<_>>();
     assert_eq!(zones.len(), 2, "the level writes two marks and this law reads one");
+    // THE FURTHER MARK IS THE BOX THE LEVEL ITSELF STANDS IN ITS
+    // CORRIDOR: of ENA.03's six `SURPRISE` placements exactly one is
+    // east of this mount — (6 515,160), on the chain — and that column,
+    // not the world's face at x=7 500, is where the ride ends
+    // (`lion::ride::MountRide::arrival`, 2026-12-13, the owner's word
+    // for the ending and the recording he named with it).
+    assert_eq!(
+        mount.arrival,
+        Some(6515.0),
+        "the ride's arrival is a placement the level wrote, not a point this engine chose"
+    );
+    // And a level that places nothing east of its mount states no further
+    // mark: the ride keeps the face it states, exactly as the C6 reading
+    // shipped it.
+    let mut no_box = level.manifest.clone();
+    no_box.objects.retain(|object| !(object.kind == "SURPRISE" && object.pos.left >= 5056));
+    assert_eq!(
+        crate::lion::load_mount_ride(&no_box).expect("the mount and its mark still read whole").arrival,
+        None,
+        "nothing east of the mark: no further mark is read, and the face stands"
+    );
     // A level with the mount and no zone asks no ride: whole or not
     // at all, like the balloon's chain.
     let mut bare = level.manifest.clone();

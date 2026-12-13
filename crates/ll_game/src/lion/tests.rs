@@ -5832,7 +5832,11 @@ fn the_bolt_leaves_the_picture_the_pose_draws() {
 /// level authored (its `ZONE`, (5 044,444)-(5 056,456)) at a mount
 /// placement index no body test reads art from.
 fn ena_mount_mark() -> MountRide {
-    MountRide { object: 77, zone: (5044.0, 444.0, 5056.0, 456.0) }
+    // The mark as `load_mount_ride` reads it from this bundle: the
+    // `ZONE` 31 px east of the animal's box, and the level's own
+    // further mark — the question box it places in the corridor at
+    // (6 515,160), the only one of its six east of the mount.
+    MountRide { object: 77, zone: (5044.0, 444.0, 5056.0, 456.0), arrival: Some(6515.0) }
 }
 
 /// THE MOUNT ANSWERS THE REINS AT THE MARK, AND NOTHING ELSE RIDES:
@@ -6061,18 +6065,26 @@ fn the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_all() {
     assert!(load_level_finish(&only_change).is_none(), "the change state alone states no walk to it");
 }
 
-/// THE RIDE AT THE CORRIDOR'S FAR FACE WALKS THE LEVEL'S OWN END: the
-/// meet seats him and his stated rows run from the mark (the seated
-/// pair, the law of 2026-12-13); the drive clamps at the face the
-/// level's `world_size` states, and that face asks the rows' ONE exit
-/// — off the mount, the change's rows at their own clock, then its
-/// last frame held with the word said (`level_finished`) while the
-/// ending flow the other endings already use takes the run. No key
-/// answers the walk, and a ride in a level that states no such walk
-/// just keeps riding to the face — the face ends the ride only for the
-/// level whose own rows say so.
+/// THE RIDE ENDS AT THE MARK THE LEVEL PLACES, AND WALKS THE LEVEL'S
+/// OWN END: the meet seats him, his stated rows run from the mark (the
+/// seated pair), the drive carries him east at the owner's pace with the
+/// map scrolling, and the arrival is the column the level itself stands
+/// in its corridor — its question box at (6 515,160),
+/// `ride::MountRide::arrival` — where the rows' ONE exit walks: off the
+/// mount, the change's rows at their own clock, then their last frame
+/// held with the word said (`level_finished`) while the ending flow the
+/// other endings already use takes the run. No key answers the walk, and
+/// a ride in a level that states no such walk just keeps riding to the
+/// face. CITED, NOT DROPPED, the two readings this replaces, both of
+/// 2026-12-13: this test was `the_ride_at_the_corridors_far_face_walks_
+/// the_levels_own_end`, the C6 reading in which the drive ran to the
+/// world's own face at x=7 500 and that face asked the exit; and later
+/// the same day, before the owner named the recording for it
+/// (`OvbbJTmp79I`, 26:02–26:20 — mounted along the corridor, the cut
+/// landing at that box), a law that stopped the pair 150 px past the
+/// mark with the map held still, which that recording does not show.
 #[test]
-fn the_ride_at_the_corridors_far_face_walks_the_levels_own_end() {
+fn the_ride_ends_at_the_mark_the_level_places_and_walks_its_own_end() {
     let mut sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
     sea.add_walls(&[
         crate::terrain::Wall { face: 0.0, top: 0.0, bottom: 1000.0 },
@@ -6093,22 +6105,32 @@ fn the_ride_at_the_corridors_far_face_walks_the_levels_own_end() {
     // the seated pair's sheet is the picture that rides.
     assert!(matches!(lion.action(), Action::FinishLevel), "the meet starts his own rows");
     assert_eq!(lion.running_sheet(), Some("0021"), "the seated pair's OWN sheet rides from the meet");
-    // The corridor: east at the constant while the rows run and hold —
-    // the one exit belongs to the face, not to the clock. (A)
-    let mut guard = 0;
+    // The drive runs east at the owner's pace, the map scrolling under
+    // it (the ride's camera law stands untouched — `follow::FollowCam::
+    // set_levels_drive`), until the column the level places.
+    let mut steps = 0;
     while lion.mounted_on().is_some() {
         lion.step(&hold, &sea, 7500.0);
-        guard += 1;
-        assert!(guard < 3_200, "the drive reaches the face: x={:.0}", lion.centre);
+        steps += 1;
+        assert!(steps < 3_200, "the ride ends at the level's own mark: x={:.0}", lion.centre);
     }
     assert!(
-        lion.centre >= 7500.0 - BODY_HALF - 0.01,
-        "the face the drive stops at is the world's own: x={:.0}",
+        lion.centre >= 6515.0 && lion.centre < 6515.0 + 2.0,
+        "the arrival is the box the level stands in its corridor: x={:.0}",
         lion.centre
     );
-    assert!(matches!(lion.action(), Action::FinishLevel), "the held last frame stands at the arrival");
-    lion.step(&hold, &sea, 7500.0);
-    assert!(matches!(lion.action(), Action::ChangeLevel), "the face asks the rows one exit, the change");
+    assert!(lion.centre < 7500.0 - BODY_HALF - 1.0, "the world's far face asks nothing: x={:.0}", lion.centre);
+    // The crossing it runs is the corridor to that box — 1 495 px at the
+    // 120 px/s he chose, about twelve seconds of water — measured against
+    // the 2 456 px the face asked and the 150 px the hour-earlier law.
+    assert!(
+        (steps as f32) > (6515.0 - 5020.0) / (120.0 * PHYS_DT) - 2.0,
+        "the pair swims the corridor at the named pace: {steps} steps"
+    );
+    assert!(
+        matches!(lion.action(), Action::ChangeLevel),
+        "the mark asks the rows their one exit: the change's rows run"
+    );
     assert_eq!(lion.running_sheet(), Some("0022"), "and the change draws its own sheet");
     for _ in 0..=change_ticks {
         lion.step(&hold, &sea, 7500.0);
@@ -6164,6 +6186,19 @@ fn the_meet_seats_the_pair_and_no_pose_outlives_it() {
         let press =
             StepInput { dir: 1, push: 1, down: true, use_pressed: true, use_held: true, ..StepInput::default() };
         lion.step(&press, &sea, 7500.0);
+        steps += 1;
+        if lion.mounted_on().is_none() {
+            // THE HAND-OFF TICK, one per ride: the level's own mark asks
+            // the seated pair's one exit in the same tick the ride ends —
+            // the only picture after the meet that is not the pair.
+            assert!(
+                matches!(lion.action(), Action::ChangeLevel),
+                "the mark asks the rows their one exit, the change: {:?}",
+                lion.action()
+            );
+            break;
+        }
+        assert!(steps < 3_200, "the ride ends at the level's own mark: x={:.0}", lion.centre);
         assert!(
             matches!(lion.action(), Action::FinishLevel),
             "from the meet his picture is the seated pair, whatever is pressed: {:?}",
@@ -6171,17 +6206,22 @@ fn the_meet_seats_the_pair_and_no_pose_outlives_it() {
         );
         assert_eq!(lion.running_sheet(), Some("0021"), "the pair's cells ride — no bare mount stands under them");
         assert!(lion.take_shot_ask().is_none(), "the tool asks no bolt along the ride line");
-        steps += 1;
-        if lion.mounted_on().is_none() || steps >= 3_200 {
-            break;
-        }
     }
-    assert!(lion.mounted_on().is_none(), "the drive reached the face: x={:.0}", lion.centre);
-    // And the pair crossed at the owner's slow pace: about twenty
-    // seconds of water, 120 px/s — half the earlier number.
+    assert!(lion.mounted_on().is_none(), "the ride ended at the mark the level places: x={:.0}", lion.centre);
+    // And it was the corridor to that mark at his chosen pace — 1 495 px
+    // at 120 px/s, about twelve seconds of water — not the whole corridor
+    // to the world's face. CITED, NOT DROPPED: this pin used to measure
+    // that crossing, "about twenty seconds of water" from the mark to
+    // x=7 500; the owner's word of 2026-12-13 and the recording he named
+    // for it (`OvbbJTmp79I`, 26:02–26:20) end it at the level's own box.
     assert!(
-        (steps as f32) > (7500.0 - 5020.0) / (120.0 * PHYS_DT) - 60.0,
-        "the corridor is crossed slowly: {steps} steps"
+        lion.centre >= 6515.0 && lion.centre < 6515.0 + 2.0,
+        "the pair stops at the mark the level places, not past it: x={:.0}",
+        lion.centre
+    );
+    assert!(
+        (steps as f32) > (6515.0 - 5020.0) / (120.0 * PHYS_DT) - 2.0,
+        "the corridor is swum at the named pace: {steps} steps"
     );
 }
 
