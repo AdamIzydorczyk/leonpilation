@@ -10,6 +10,81 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — "Lion should sit on seahorse and slowly swim": the ride IS his ending walk
+
+His words, sent five times with two pictures: *"after use reins lion
+should sit on seahorse, and slowly swim to the edge of map and should
+start ending movie, short sequence"*. The pictures settled what the law
+was before a line of code was written: both are the level's OWN cooked
+art. `assets_cooked/ena-03/sheets/0021.png` (2034×98, 21 frames) is what
+`A_FINISH_LEVEL` runs, and it draws the lion SEATED on the seahorse —
+the two as one figure, cycling at the rows' 200 ms pace, which IS the
+"slowly swim". `0022.png` (728×69, 9 frames) is what `A_CHANGE_LEVEL`
+runs: the "short sequence". So the request was already in the records and
+the engine was drawing the wrong picture of them: the meet started
+nothing, the rider kept his own chain, and the finish rows only began at
+the corridor's far face, 2 456 px late.
+
+THE LAW AS SHIPPED. The meet at the mark seats him: `ride::step_ride`
+starts `Lion::step_finish` there (`step_finish` outranks every other verb
+and asks no key), the pair's own cells are the picture for the whole
+corridor, and the placed mount's sprite is taken out from under them —
+`Lion::ride_draws_his_own_pair`, asked by `present::figure`, because a
+picture that already contains the animal must not have a second one at
+its feet. While a mount still carries him the finish leg HOLDS its last
+row: the walk's 600-tick art clock is never allowed to walk its exit
+mid-corridor, so the far face still owns that ONE exit, and there the
+short `A_CHANGE_LEVEL` sequence walks (its nine 4 ms rows at their face
+value — 36 row-ms, 4 ticks) and raises
+the same end door the other endings raise. The ride's own rows end his
+chain: `lion/fire.rs`'s pose door now refuses a mounted body and a body
+in the level's last rows, so a fire cycle running at the meet ends AT the
+meet. CITED, NOT DROPPED: measured eight hours earlier on the same route
+with that cycle alive, the rider posed and threw along the ride line —
+(5 172,548) through (6 162,568), one bolt per guard opening — and
+`ena-03-gaps` carried those bolts as recorded behaviour; this law retires
+them, and the bolts are gone from every anchor.
+
+THE PACE IS HIS NUMBER. `mount_ride_speed` was the code's own answer to
+the record's silence (the `KONIK` writes no `physics=` anywhere) and
+stood at 220 px/s. Asked which number "slowly" is, he chose 120 px/s:
+`lion::MOUNT_RIDE_SPEED` and `config/game.ron` state it as the code's
+own default, the 2 456 px corridor crossing in about twenty seconds
+instead of eleven. What that costs and buys was measured both ways with
+`--tune`: at 220 the same script legs landed at (7 468,371) — matching
+the same day's earlier measurement of `u3.2`…`u4.6` landing identically,
+which is why the (E) paragraph called the ride line unsteerable — while
+at 120 the legs answer per their length (`u3.2` → (7 468,273), `u3.6` →
+(7 468,237), `u4.0` → (7 468,201)). So the (E) open closes on its own
+terms: `ena-03-corridor`'s `u4.0` climb now reaches the one `SURPRISE`
+the corridor authored at (6 515,160), the box opens mid-ride at the
+draw `--seed 0` names, its stated 840-step window runs WHOLE while the
+drive keeps carrying the pair east, and the face takes them at
+(7 468,201). The route's key after the meet was re-authored from these
+logs, and the earlier reading belongs to the retired number — cited in
+the recipe, not dropped.
+
+Pinned by the new `lion::tests::the_meet_seats_the_pair_and_no_pose_
+outlives_it` — every step from the meet to the face is the seated sheet,
+whatever a player presses, and the tool asks no bolt — and by
+re-authoring `the_ride_at_the_corridors_far_face_walks_the_levels_own_
+end` (the meet asserts the seated art and its sheet; the held last frame
+stands at the arrival and the face asks the change); the no-stated-end
+ride pin keeps its law, its loop only widened for the slower crossing.
+All nine ENA.03 anchors re-recorded on the new line — `ena-03-ride` and
+`ena-03-gaps` now log `the seated pair runs his own finish rows from the
+meet` at (5 012,502) and the face at (7 468,568); `ena-03-corridor` adds
+the mid-ride box and its window. The law is docs/engine-conventions.md
+§THE END HIS OWN ROWS STATE, AND THE RIDE WALKS IT (the meet-seat
+paragraph, replacing the far-face handover) and docs/gameplay-mechanics.md
+§The mount carries him through the wall; docs/roadmap/v0.3-0.9.md marks
+the (E) open closed and names what stays human — whether the slow
+crossing reads as a release and whether the face reads as the dismount at
+the cave of the original's film. Verification, all green at this commit:
+the headless workspace suite, `cargo clippy --workspace --all-targets`
+warning-free, `./scripts/golden.sh check`, `./scripts/accept.sh check`
+over ena-03, ran-01, zaria-01, zaria-02.
+
 ## 2026-12-13 — "Price them at 30", and the blow asked where the body answers
 
 The same window, after the named list above: *"i see a lot of problems

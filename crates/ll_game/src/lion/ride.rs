@@ -141,14 +141,16 @@ pub struct MountRide {
 /// clock, not a pace of travel; what its machine says about motion
 /// is only which picture runs. The v0.4 order (C4) is explicit that
 /// the drive comes from the Tunables the code owns with the absence
-/// named — the `RIDE_VERTICAL_BOOST_PX` grammar. This engine sets it
-/// at just over 2× the swim cap: the ride is the level's only way
-/// past the wall it builds at x=5 170, and its corridor is 2 330 px
-/// the mount carries him down in about eleven seconds — plainer than
-/// swimming, and slow enough that the cast ahead of it stays a thing
-/// he can read. A property (`tunables`, `mount_ride_speed`) with
+/// named — the `RIDE_VERTICAL_BOOST_PX` grammar. His word of
+/// 2026-12-13 set the pace: *"after use reins lion should sit on
+/// seahorse … and slowly swim … to the edge of map"* — asked which
+/// number "slowly" is, he chose 120 px/s (2026-12-13): the corridor
+/// crosses in about twenty seconds, barely over the swim cap — a
+/// mounted body moves not much faster than the swimmer that raised
+/// the ride, which is the "slowly" he asked for in the picture's own
+/// 200 ms pace. A property (`tunables`, `mount_ride_speed`) with
 /// this as its default.
-pub const MOUNT_RIDE_SPEED: f32 = 220.0;
+pub const MOUNT_RIDE_SPEED: f32 = 120.0;
 
 /// HOW FAR FROM ITS MOUNT THE LEVEL'S ZONE IS STILL AN ARRIVAL ASK:
 /// the `ZONE` ENA.03 places stands 31 px east of the mount's box and
@@ -686,6 +688,10 @@ impl Lion {
                 self.centre,
                 self.foot_line
             );
+            // THE SEATED PAIR RIDES FROM THE MEET — his last rows start
+            // HERE, not at the far face (the owner's law, stated whole
+            // at `seat_the_pair_at_the_meet`).
+            self.seat_the_pair_at_the_meet();
         }
         if self.mounted.is_some() {
             return self.step_mount(input, terrain, world_width);
@@ -697,13 +703,8 @@ impl Lion {
             self.ride = None;
             return false;
         };
-        // Anything but the flight ends the wait: the picture belongs to
-        // the new state from its first tick, and the wait's clock starts
-        // again at the next flight.
-        if !matches!(phase, Ride::Flying) {
-            self.ride_bored = None;
-            self.ride_idle_for = 0.0;
-        }
+        // Anything but the flight ends the wait (`ends_the_bored_wait`).
+        self.ends_the_bored_wait(phase);
         // The hit counters tick while the ride runs — i-frames and the
         // blink keep their clocks — but no hit pose interrupts the
         // balloon: his own ride states are the only art that carries him.
@@ -822,6 +823,35 @@ impl Lion {
             self.ride_steer = None;
         }
         true
+    }
+
+    /// THE SEATED PAIR RIDES FROM THE MEET. The owner's law of
+    /// 2026-12-13: *"after use reins lion should sit on seahorse … and
+    /// slowly swim to the edge of map and should start ending movie,
+    /// short sequence"* — and the level's own rows say the same picture:
+    /// `A_FINISH_LEVEL` runs sheet `0021`, lion and seahorse drawn as
+    /// ONE seated figure at a 200 ms pace, and `A_CHANGE_LEVEL` runs
+    /// `0022`, the short leap at the edge (both read off the baked
+    /// frames, 2026-12-13). So the meet puts his body into his last
+    /// rows: the finish walk starts HERE, its art carries him east —
+    /// `Lion::step_finish` holds the walk's last row against the clock
+    /// while a mount carries him, and the arrival the level built still
+    /// owns the rows' ONE exit — and the pose chain ends: a body in the
+    /// level's last rows raises no weapon pose (`lion/fire.rs::poseable_
+    /// state`). CITED, NOT DROPPED: the earlier law began the walk only
+    /// at the far face, and the fire cycle a meet caught running outlived
+    /// it, the rider posing and throwing along the ride line
+    /// (`ena-03-gaps` recorded that at (5 172,548)…(6 162,568) on
+    /// 2026-12-13); this law is what ends that. A level whose lion
+    /// writes no such pair seats nothing and keeps riding to the clamp.
+    fn seat_the_pair_at_the_meet(&mut self) {
+        let Some(walk) = &self.his_finish else {
+            return;
+        };
+        let ticks = walk.finish_ticks;
+        self.firing = None;
+        self.finishing = Some(FinishLeg::Finish(ticks));
+        log::info!("the seated pair runs his own finish rows from the meet");
     }
 
     /// `[A_GO_TO_BALON_L/R]`: walked at the state's own `G` — the record
@@ -1254,6 +1284,17 @@ impl Lion {
             RIDE_IDLE_WAIT_SECONDS,
             bored.entry.state
         );
+    }
+
+    /// ANYTHING BUT THE FLIGHT ENDS THE WAIT: the picture belongs to the
+    /// new state from its first tick, and the wait's clock starts again
+    /// at the next flight. Asked by the ride's step (its own phase read
+    /// there), kept here beside the wait it answers.
+    fn ends_the_bored_wait(&mut self, phase: Ride) {
+        if !matches!(phase, Ride::Flying) {
+            self.ride_bored = None;
+            self.ride_idle_for = 0.0;
+        }
     }
 
     /// Walk the wait one physics tick: rows counted at their own
@@ -2173,6 +2214,16 @@ impl Lion {
         self.mounted
     }
 
+    /// Whether the ride's picture IS the lion's own finish rows — the
+    /// seated pair, animal and rider drawn as one figure. A level that
+    /// states this end seats him at the meet (2026-12-13) and its
+    /// `A_FINISH_LEVEL` cells carry the animal (ENA.03's sheet `0021`,
+    /// read at the baked frames); the bare mount's sprite must not
+    /// stand at his feet under a picture that already contains it.
+    pub(crate) fn ride_draws_his_own_pair(&self) -> bool {
+        self.mounted.is_some() && self.finishing.is_some()
+    }
+
     /// The mount placement goes out of the world at the meet, like
     /// the balloon at its boarding (`take_ride_boarded`): the picture
     /// now runs at his body, and the placed one drawn there too would
@@ -2209,29 +2260,40 @@ impl Lion {
         let drive = self.props.mount_ride_speed;
         self.centre = (from + drive * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
         self.speed_across = drive;
-        // THE RIDE ENDS AT THE LION'S STATED FINISH ROWS, NOT AT A
-        // MOORING: the corridor the level built for the ride runs to
-        // the far face of the world it states — the one ground line
-        // to x=7 500 IS the corridor's end (the (E)-reading note in
-        // the v0.4 order names it), and no region stands out there
-        // to mark any nearer point (measured at the bundle, C6's
-        // grounding). So the face the drive already stops at is the
-        // arrival the ride answers: the walk off and the level's
-        // change are HIS rows (`load_level_finish`, read whole at
-        // the load or not at all), and what the records carry ends
-        // the level, not the edge. Whether that face reads as the
-        // dismount at the cave of the original's film is the
-        // acceptance window's, as the order reserves; no nearer
-        // point is authored, and none is invented.
+        // THE RIDE'S ARRIVAL IS THE FAR FACE, AND IT OWNS THE ROWS' ONE
+        // EXIT: the walk itself began at the meet (the seated pair, the
+        // law above), and it runs at its own rows' clock — but the
+        // change to `A_CHANGE_LEVEL` is asked HERE and nowhere earlier:
+        // the corridor the level built for the ride runs to the far face
+        // of the world it states — the one ground line to x=7 500 IS the
+        // corridor's end (the (E)-reading note in the v0.4 order names
+        // it), and no region stands out there to mark any nearer point
+        // (measured at the bundle, C6's grounding). So the face the
+        // drive already stops at is the arrival the ride answers, and
+        // what the records carry ends the level, not the edge. Whether
+        // that face reads as the dismount at the cave of the original's
+        // film is the acceptance window's, as the order reserves; no
+        // nearer point is authored, and none is invented.
         if self.centre >= world_width - BODY_HALF - 0.01
-            && let (Some(walk), false) = (&self.his_finish, self.finishing.is_some())
+            && let Some(walk) = &self.his_finish
         {
+            let seated_since_the_meet = self.finishing.is_some();
             self.mounted = None; // the ride hands him to his own rows
-            self.finishing = Some(FinishLeg::Finish(walk.finish_ticks));
+            if !seated_since_the_meet {
+                // The fallback of the earlier law, kept for a level whose
+                // rows state this end but whose meet did not seat him —
+                // no shipped level does, and none is invented.
+                self.finishing = Some(FinishLeg::Finish(walk.finish_ticks));
+            }
             log::info!(
-                "the ride reaches the corridor's far face at ({:.0},{:.0}): the lion's own finish rows run",
+                "the ride reaches the corridor's far face at ({:.0},{:.0}): {}",
                 self.centre,
-                self.foot_line
+                self.foot_line,
+                if seated_since_the_meet {
+                    "the seated pair's rows walk their one exit"
+                } else {
+                    "the lion's own finish rows run"
+                }
             );
         }
         true

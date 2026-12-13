@@ -463,7 +463,20 @@ impl Lion {
     /// ride, the fight, the pickaxe, the throw, a blow taken and a
     /// life lost raise none.
     fn poseable_state(&self) -> Option<()> {
-        if self.death_ticks > 0 || self.departure_ticks > 0 || self.ride.is_some() || self.climbing {
+        if self.death_ticks > 0
+            || self.departure_ticks > 0
+            || self.ride.is_some()
+            // The ride raises none — and a body MOUNTED is on the ride:
+            // the old guard knew only the balloon-phase field, and the
+            // fire cycle a meet caught running outlived it and posed
+            // the rider along the corridor (measured 2026-12-13, the
+            // cited bolts at (5 172,548)… in `ena-03-gaps`).
+            || self.mounted.is_some()
+            // A body in the level's last rows raises no pose either —
+            // the seated pair is his picture now (2026-12-13 law).
+            || self.finishing.is_some()
+            || self.climbing
+        {
             return None;
         }
         if self.swimming.is_some() {

@@ -1984,6 +1984,11 @@ impl Game {
         // not to the mount — the i-frame flickers the lion, and the
         // ride he is on stays in the picture.
         if let Some(src) = lion.mounted_on()
+            // The seated pair is ONE picture: when the level states its
+            // end in that art (the meet seated him, 2026-12-13) his own
+            // rows' cells carry the animal, and no separate mount may
+            // stand at his feet under it.
+            && !lion.ride_draws_his_own_pair()
             && let Some(gadget) = self.world.gadgets.iter().find(|gadget| gadget.src_index == src)
             && let Some(object) = level.manifest.objects.get(src)
         {

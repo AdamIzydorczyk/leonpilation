@@ -300,7 +300,8 @@ opens: the animal runs its own `A_RUN` rows for the whole length of it (it paced
 a rider before that, and answers nothing else — neither a brush nor a harpoon), and
 what carries him is the level's own swim gait under a constant east drive — the
 mount's record writes no speed, so the drive is the code's named number,
-`mount_ride_speed` (220 px/s, just over 2× his swim, cited at the constant), its
+`mount_ride_speed`; its pace is the owner's, chosen when he asked that the swim be
+slow: 120 px/s, the corridor crossed in about twenty seconds (2026-12-13), its
 absence stated the way the plan asked. Up and down stay HIS keys; the way he is going
 is the ride's. The drive passes through the wall the level built (it is the only way
 through the level wrote), the seabed never sets him down, and no hit pose brakes it —
@@ -309,10 +310,27 @@ ride; the mark stays, and a new life that reaches it with the reins rides again.
 law, with every record it leans on and the ones it overrides, is
 [engine conventions](engine-conventions.md) §THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS.
 
-THE CORRIDOR ENDS AT THE END HIS ROWS STATE (v0.4 order C6, 2026-12-12). The drive runs to the far face
-of the world the level's own records state — the one ground line to x=7 500 IS the corridor's end, and no
-region marks a nearer point — and there the face hands him off the mount into his stated finish rows:
-`[A_FINISH_LEVEL]` at its own art clock, then `[A_CHANGE_LEVEL]` at its 36 ms, and their ending raises the
+THE MEET SEATS HIM (the owner, 2026-12-13: "after use reins lion should sit on
+seahorse … and slowly swim to the edge of map and should start ending movie, short
+sequence"). On a level that states its own end, the meet starts his finish walk at the
+mark, and the picture for the whole corridor is `A_FINISH_LEVEL`'s own cells: they
+draw lion and seahorse as ONE seated figure (ENA.03's sheet `0021`, read at the baked
+frames — 21 rows at a 200 ms pace, and that slow cycling IS the swimming), so no bare
+mount sprite stands at his feet under a picture that already carries the animal. A
+fire cycle running at the meet ends AT the meet — the seated pair raises no pose and
+asks no bolt along the ride (cited: the same day measured that cycle alive before the
+law, the rider posing and throwing from (5 172,548) through (6 162,568)). The vertical
+keys keep steering the pair through the water: `ena-03-corridor`'s `u4.0` climb is what
+reaches that level's corridor box at (6 515,160).
+`lion::tests::the_meet_seats_the_pair_and_no_pose_outlives_it`.
+
+THE CORRIDOR ENDS AT THE END HIS ROWS STATE (v0.4 order C6, 2026-12-12; the meet-start
+half restated by the owner's word of 2026-12-13, just above). His stated rows run from
+the meet and HOLD their last frame — the walk's own clock is never allowed to ask its
+exit mid-corridor — while the drive runs to the far face of the world the level's own
+records state: the one ground line to x=7 500 IS the corridor's end, and no region
+marks a nearer point. At that face the rows' ONE exit walks — `[A_CHANGE_LEVEL]`, its
+short 36 ms sequence, the ending movie of the picture — and their ending raises the
 same ending door the departure and the death-word raise, film and chain included. A level whose lion
 writes no such pair just keeps riding to the clamp — the face ends the ride only for the level whose own
 rows say so. Whether the face reads as the dismount at the cave of the original's film is the acceptance

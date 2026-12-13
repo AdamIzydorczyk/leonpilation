@@ -233,14 +233,12 @@ log_routes=(
     # answers at centre (5 012,502), the first centre from which the
     # mark's rect meets a `BODY_HALF`-wide body, and the ride carries
     # this route east too — the ride is not a reward for a keyed dive,
-    # it is what a carried tool does at the mark. Past the mount the
-    # rider's own pose keeps sending bolts along the ride line (from
-    # (5 172,548), one as each guard opens, to (6 162,568)) — the fire
-    # cycle the last `x0.4` started does NOT end at the mount meet: the
-    # rider swims and poses while the mount drives. This anchor keeps
-    # that as recorded, and the ride law named by the owner on
-    # 2026-12-13 — the lion sits the seahorse and slowly swims it — is
-    # what owns ending it.
+    # it is what a carried tool does at the mark. Past the mount he is
+    # the seated pair: his own finish rows run from the meet (`the
+    # seated pair runs his own finish rows from the meet`), the tool
+    # raises no pose and asks no bolt along the corridor, and this
+    # anchor keeps that silence — `lion::tests::the_meet_seats_the_pair_
+    # and_no_pose_outlives_it` is its test.
     'ena-03-wall|--mute --assets $COOKED_BUNDLE --spawn 1500,450 --steps 3000 --script u1.5,w1.0,x0.3,i2.5,x0.3,i2.5,x0.3,i6.0,w6.0'
     # BREAK THE WALL, AT THE CROWN THE LEVEL PLACED — stood west of the
     # one `SKALA`, at its own crown. The body's first metres meet the
@@ -285,48 +283,51 @@ log_routes=(
     # pre-picture-law line, where the body came in level at the
     # band's middle. That is this level's tightest place, said as the
     # log says it today.
-    # The ride is the C6 law end to end: the mount's meet-gated `A_RUN`
-    # rows drive it east — no chain exists on this level and none is
-    # invented, the speed is the code's own `lion::MOUNT_RIDE_SPEED`
-    # (220 px/s, the load of a `tunables` value, `config/game.ron`'s
-    # `mount_ride_speed` stating it as the code's own number). On the
-    # ride the vertical keys answer nothing — measured 2026-12-13, legs
-    # from `u3.2` to `u4.6` all land the rider on the same line — and
-    # the rider's own fire cycle outlives the meet, the pose sending
-    # bolts along the ride line; both are reads this anchor keeps, and
-    # the ride law named by the owner the same day — the lion sits the
-    # seahorse and slowly swims it — is the law that owns them. The far
-    # face at (7 468,569) is the arrival, and the level's stated finish
-    # rows run whole at their face-value numbers (600 ticks of art,
-    # then the change row at its 4) and end the level: `the lion's
-    # stated finish rows are run`, `the level's end has played`.
-    'ena-03-corridor|--mute --assets $COOKED_BUNDLE --steps 24000 --script w1.5,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w2.0,d0.25,w1.0,u3.2,w4.0,w25.0'
-    # THE CORRIDOR'S OWN CONTENTS, TAKEN FROM THE RIDE — the (E) route,
-    # re-authored whole 2026-12-13 with the picture law; the numbers are
-    # the recorded log. The same prefix, `d0.25,w1.0` at the mark — a
-    # route that answers the mount on the descent, first contact, at
-    # (5 012,502) — then the climb legs. What the climb legs measured
-    # the same day is the negative that matters: on the ride the vertical
-    # key answers nothing — `u3.2`, `u3.8`, `u4.2` and `u4.6` all land
-    # the rider at exactly (7 468,371) — the ride line belongs to the
-    # mount's line, not to the rider's keys, and the line from this
-    # boarding point climbs 131 px over the 2 456 px on its own.
-    # This route therefore does NOT reach the one `SURPRISE` the corridor
-    # authored at (6 515,160) today, and the anchor says so instead of
-    # quietly dropping its own claim: under the earlier held-block law
-    # the same legs rose from a higher boarding line — the mount met a
-    # body at (5 012,469), and the log records the box opening and the
-    # far face at (7 468,174). That reading belongs to a law this
-    # repository no longer stands; reaching that box is written as an
-    # open of the ride law the owner named on 2026-12-13 — the lion
-    # sits the seahorse and slowly swims it to the map's edge, and the
-    # ride's line is owned there — and it is named in the roadmap, not
-    # dropped. What this anchor keeps pinned today is the ride's own
-    # line end to end: the meet at the mark, a ride no key steers, and
-    # the far face taking the rider at a height that is not the horse's
-    # line, because the face asks the ride and no particular line
-    # (`lion::tests::the_ride_at_the_corridors_far_face_walks_the_levels_
-    # own_end`).
+    # The ride is the C6 law end to end, and the owner's law of
+    # 2026-12-13 through it: "after use reins lion should sit on
+    # seahorse … and slowly swim to the edge of map". The meet seats
+    # him — `the seated pair runs his own finish rows from the meet` —
+    # and the picture that rides is his own rows' cells (sheet `0021`,
+    # lion and seahorse drawn as one seated figure); no bare mount
+    # stands at his feet under it (`present::figure`). The drive is
+    # still the mount's meet-gated `A_RUN` rows — no chain exists on
+    # this level and none is invented — at `lion::MOUNT_RIDE_SPEED`,
+    # the number he chose for "slowly" when asked: 120 px/s, stated by
+    # `config/game.ron`'s `mount_ride_speed` as the code's own number,
+    # the 2 456 px corridor crossing in about twenty seconds. Under
+    # that drive the swim gait answers: the vertical keys steer the
+    # pair (the corridor route below is the proof), while the tool
+    # raises no pose and asks no bolt — the fire cycle a meet caught
+    # running ends AT the meet (the same day measured it alive before
+    # the law: the rider posing and throwing at (5 172,548) through
+    # (6 162,568); that reading belongs to what this law retired). The
+    # rows run their 600 ticks of art once at face value and HOLD
+    # their last frame — the rows' clock is not allowed to walk their
+    # exit mid-corridor; the far face at (7 468,568) asks that one
+    # exit, the short `A_CHANGE_LEVEL` sequence walks at its 36 ticks,
+    # and the level ends: `the lion's stated finish rows are run`,
+    # `the level's end has played`.
+    'ena-03-corridor|--mute --assets $COOKED_BUNDLE --steps 24000 --script w1.5,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w0.5,d0.6,x0.4,w2.0,d0.25,w1.0,u4.0,w4.0,w25.0'
+    # THE CORRIDOR'S OWN CONTENTS, TAKEN FROM THE RIDE — the (E) route;
+    # the numbers below are the recorded log. The same prefix,
+    # `d0.25,w1.0` at the mark — first contact with the band at
+    # (5 012,502) — and the seated pair rides from there. What this
+    # route exists to keep is the ride's OWN vertical: the swim gait
+    # under the drive answers, `u4.0` is four seconds of the up key at
+    # the gait's own rate climbing the pair up the water column, and
+    # `w4.0` holds that line east into the one `SURPRISE` the corridor
+    # authored at (6 515,160) — the box opens mid-ride at the draw
+    # `--seed 0` names (inverted controls), its stated 840-step window
+    # runs WHOLE while the mount keeps driving east, the box is spent
+    # and gone, and the pair reaches the far face at (7 468,201): the
+    # face asks the ride and no particular line, the reading the C6 law
+    # left standing and this one keeps (`lion::tests::the_ride_at_the_
+    # corridors_far_face_walks_the_levels_own_end`). Reaching that box
+    # is what the owner's ride law of 2026-12-13 made possible: at the
+    # earlier fast ride the vertical keys held the rider on one line
+    # (`u3.2`…`u4.6` measured identical, (7 468,371), 2026-12-13) and
+    # no leg reached that height — cited at that law's JOURNAL entry,
+    # not dropped.
 )
 shot_routes=(
     # The opening picture itself: the whole 7 500 px corridor at rest —
@@ -345,4 +346,4 @@ shot_routes=(
     # not.
     'ena-03-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself; the harpoon is walked and aimed, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is broken by bolts only and its faces walk its states; the reins carry to the seahorse and only a body at the horse's height starts the ride; the ride runs itself east and the level ends at its lion's own rows at the corridor's far face. NOT yet window-verified for feel: the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 520 px/s bolt and its 1.5 s guard against a moving pike; the ride at 220 px/s along a corridor its own records leave empty of animals — the two sawfish generators stand at (1 860,40) in the west band, so the plan's sawfish corridor is the recordings' word and the swarm is really where the threading route swims — whether the run reads as a release after the threading rather than as an empty stage, and whether the ride's own line — which no vertical key steers, measured 2026-12-13 — reads as the mount carrying him or as a body the level drags, with the corridor's single box at (6 515,160) sitting above that line as the ride law's open; the mount meet at one fifth of a second of the down key — 68 px of band against a body's height is this level's tightness at its tightest, and whether a player finds it or fights it is exactly the window question; and the ending itself — the finish rows at their stated 5 seconds of art with no film in a scripted run, which the window can show and no anchor can: whether his own last rows read as an ending (the C6 law is settled at the records; its feel is human)"
+feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself; the harpoon is walked and aimed, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is broken by bolts only and its faces walk its states; the reins carry to the seahorse and only a body at the horse's height starts the ride; the meet seats the pair and they swim east slowly, and the level ends at the short change sequence its rows state at the corridor's far face. NOT yet window-verified for feel: the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 520 px/s bolt and its 1.5 s guard against a moving pike; the seated pair riding at the chosen 120 px/s along a corridor its own records leave empty of animals — the two sawfish generators stand at (1 860,40) in the west band, so the plan's sawfish corridor is the recordings' word and the swarm is really where the threading route swims — whether the slow ride reads as a release after the threading rather than as an empty stage, and whether the vertical keys that steer the pair under the drive — the u4.0 climb that reaches the corridor's single box at (6 515,160) — read as a line a player finds or as an arbitrary height to hold; the mount meet at one fifth of a second of the down key — 68 px of band against a body's height is this level's tightness at its tightest, and whether a player finds it or fights it is exactly the window question; and the ending itself — the seated pair cycling its stated 200 ms rows for the whole twenty-second crossing, then the change sequence's 36 ms of art, and the level's own film, which no scripted run ever sees: whether a slow ride that begins at the meet reads as the level letting go, and whether the far face reads as the dismount at the cave of the original's film (the C6 law and the meet-seat law are settled at the records; their feel is human)"

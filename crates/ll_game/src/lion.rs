@@ -3044,13 +3044,15 @@ impl Lion {
         }
     }
 
-    /// THE LEVEL'S OWN ENDING WALK. Its one raiser is the mount ride
-    /// reaching the corridor's far face (`ride::step_mount` — no key
-    /// of his and no animal raises it, as with the departure); each
-    /// leg runs exactly the ticks its own rows gave it at face value
-    /// (`ride::load_level_finish`, the pure-art clock of every
+    /// THE LEVEL'S OWN ENDING WALK. Its raiser is the mount ride: the
+    /// meet seats him and starts its first leg (`ride::step_ride`), and
+    /// the corridor's far face asks its one exit (`ride::step_mount`) —
+    /// no key of his and no animal raises it, as with the departure;
+    /// each leg runs exactly the ticks its own rows gave it at face
+    /// value (`ride::load_level_finish`, the pure-art clock of every
     /// authored one-shot here), and while it runs no part of the
-    /// platformer is asked — his body is in the level's last rows.
+    /// platformer is asked — his body is in the level's last rows,
+    /// carried by the mount while they run.
     /// When the change's rows are out the word stands (`level_finished`),
     /// and the walk's last frame holds while the flow that already
     /// ends levels takes the run.
@@ -3058,9 +3060,17 @@ impl Lion {
         let Some(walk) = self.his_finish.as_ref() else {
             return false;
         };
+        let carried = self.mounted.is_some();
         let next = match self.finishing {
             None => return false,
             Some(FinishLeg::Finish(left)) if left > 1 => Some(FinishLeg::Finish(left - 1)),
+            // A MOUNT STILL CARRIES HIM: the seated pair's rows run once
+            // and HOLD their last frame — the walk's one exit belongs to
+            // the arrival the level built, the corridor's far face
+            // (`step_mount`, the owner's law of 2026-12-13 cited there),
+            // not to this clock. While it is carried this leg does not
+            // own the tick: the ride keeps driving.
+            Some(FinishLeg::Finish(_)) if carried => Some(FinishLeg::Finish(1)),
             Some(FinishLeg::Finish(_)) => Some(FinishLeg::Change(walk.change_ticks)),
             Some(FinishLeg::Change(left)) if left > 0 => Some(FinishLeg::Change(left - 1)),
             Some(FinishLeg::Change(_)) => {
@@ -3069,6 +3079,9 @@ impl Lion {
             }
         };
         self.finishing = next;
+        if carried && matches!(next, Some(FinishLeg::Finish(_))) {
+            return false;
+        }
         self.speed_across = 0.0;
         self.speed_down = 0.0;
         true
