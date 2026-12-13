@@ -670,8 +670,8 @@ mod tests {
         assert_eq!(state_of(&gadgets, rock), "A_IDLE", "crack → crumble → rubble, the states the record wrote");
         assert_eq!(
             terrain.wall_faces().collect::<Vec<_>>(),
-            vec![1734.0, 1958.0, 1716.0, 2040.0],
-            "the foot stone's two faces first, in the order the load stands them, then the rubble's — the wall's own faces are gone, x=1734..1958 to the sand is what stands"
+            vec![209.0, 375.0, 1734.0, 1958.0, 1716.0, 2040.0],
+            "the coral the owner stood at the opening, armed at the load and untouched by any of this, then the foot stone's two faces in the order the load stands them, then the rubble's — the wall's own faces are gone, x=1734..1958 to the sand is what stands"
         );
 
         // A bolt along the water line now passes the place entirely:

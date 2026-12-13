@@ -158,13 +158,13 @@ pub(crate) fn is_wall_family(kind: &str) -> bool {
 /// by family because the families' own letters say what they are, the
 /// same grammar that names `KONIK` a mount and `PILARYB` deathless.
 ///
-/// CITED, NOT DROPPED: two of the 42 `ANIBACK` — the coral bush at
-/// (305,610) and the ship's art at (1 467,0) — and the one `OLEJ` write
-/// `SOLID2`, and this is the only thing the face law refuses the word.
-/// The why is the level's own records, carried at length in
-/// docs/engine-conventions.md §A `SOLID` WORD STANDS ITS FACES: the bush's
-/// box holds the TOOL the level hands its lion (`grabobj_lejce` at
-/// (330,500)) and its opening lane runs through; the ship's box
+/// CITED, NOT DROPPED: three of those pictures write `SOLID2` — two of
+/// the 42 `ANIBACK`, the coral plant at (305,610) and the ship's art at
+/// (1 467,0), and the one `OLEJ`. Since the owner's list of 2026-12-13
+/// the face law refuses the word for TWO of them, and the plant is no
+/// longer one: his later word the same day stood it ("here lion should be
+/// blocked… solid plant is option", `is_a_solid_plant`). What stays
+/// refused, at the level's own records, is the ship and the oil: the ship's box
 /// x=1288..1630, y=0..481 walls the mid corridor (measured 2026-12-12 —
 /// a swimmer at y=300 stops at x=1592 and the level's own ride never
 /// reaches its mount); the oil's box x=1619..2241, y=10..60 IS the water's
@@ -176,6 +176,40 @@ pub(crate) fn is_wall_family(kind: &str) -> bool {
 /// these placements the day the family name was first read.
 pub(crate) fn is_painted_atmosphere(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("ANIBACK") || kind.eq_ignore_ascii_case("OLEJ")
+}
+
+/// THE PLANT THE OWNER STOOD SOLID (2026-12-13, at the window, pointing
+/// at the coral at the level's opening: "here lion should be blocked,
+/// find best way to do it, solid plant is option"). It is a painted
+/// atmosphere picture — its kind word says so — and the owner's list
+/// refused it by name the same day ("the first one is not solid"); his
+/// later word took that back, and the list being step by step is the
+/// whole of how one element of a refused family stands. Named as the
+/// records name everything: the `ANIBACK` placement that draws the
+/// plant's OWN art — `aniback_krzak`, the *krzak* whose sheet file the
+/// owner himself attached to the ask. The `SOLID` word is still asked
+/// where faces are stood (`wall_faces`), never here. Measured over every
+/// bundle this repository cooks: exactly one placement answers it,
+/// ENA.03's coral at (305,610), x=209..375 y=206..612, hung from its
+/// (305,610) ring at the ground line to y=206 at the high lane. The
+/// consequence is the level's own and was read before the word stood:
+/// the box holds the TOOL it hands its lion — the reins at (330,500) —
+/// and the way into it is over the top, above the faces' y=206 edge.
+/// MEASURED AT THE ACCEPTED ROUTES, the same day the word stood: held
+/// east along the opening lane the body comes to rest at centre 177
+/// (209 − `lion::BODY_HALF`) and goes no further at any depth down to
+/// the seabed, and every route of this level's recipe now crosses above
+/// the faces' top edge — the accepted ones carry foot 196 across it, bolts
+/// out at the `RYBKA` gauntlet the level authored above the plant — and
+/// reach the tool by diving in, `collected reins at (333,516)`. The
+/// worded backdrops of SADES.06 and TUNGA.11 draw other art and stay
+/// painted, and so do this level's own ship art and oil film beside it —
+/// he has not named those, and the ship's refusal keeps its own
+/// measurement (a body at y=300 stops at x=1 592 and the ride never
+/// reaches its mount).
+pub(crate) fn is_a_solid_plant(object: &PlacedObject) -> bool {
+    object.kind.eq_ignore_ascii_case("ANIBACK")
+        && object.anims.iter().any(|state| state.sheet.eq_ignore_ascii_case("aniback_krzak"))
 }
 
 /// THE MOUNT THE REINS ANSWER: ENA.03's `KONIK` at (4 996,450) — the
@@ -2485,10 +2519,14 @@ pub(crate) fn wall_faces(level: &LevelAssets, object: &PlacedObject, state: usiz
     if solid_word(anim.solid.as_deref()) != Some(true) {
         return Vec::new();
     }
-    // THE ONE EXCEPTION, CITED: the level's painted atmosphere — its
-    // backdrop and its surface film — stands no face whatever word it
-    // carries. `is_painted_atmosphere` names the records that say why.
-    if is_painted_atmosphere(&object.kind) {
+    // THE ONE EXCEPTION, CITED — and the one picture the owner has raised
+    // out of it. The level's painted atmosphere — its backdrop and its
+    // surface film — stands no face whatever word it carries
+    // (`is_painted_atmosphere` names the records and says which two stay
+    // refused); the plant at its opening stands, because the owner stood
+    // it at his window (2026-12-13: "here lion should be blocked, find
+    // best way to do it, solid plant is option") — `is_a_solid_plant`.
+    if is_painted_atmosphere(&object.kind) && !is_a_solid_plant(object) {
         return Vec::new();
     }
     let Some((left, top, right, bottom)) = state_box(level, object, state) else {
@@ -2503,7 +2541,8 @@ pub(crate) fn wall_faces(level: &LevelAssets, object: &PlacedObject, state: usiz
 /// live state writes the word stands that state's two side faces, read at
 /// the one `wall_faces` below, and who KEEPS them follows who owns the
 /// picture — never the kind's letters, except the one exception named at
-/// `is_painted_atmosphere`:
+/// `is_painted_atmosphere` and the one picture the owner has raised out
+/// of it at `is_a_solid_plant`:
 ///
 /// - A set-piece machine stands its LIVE state's faces and keeps them on
 ///   itself, so every later state boundary takes exactly those records

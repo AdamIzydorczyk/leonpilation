@@ -3179,8 +3179,9 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
         Terrain::from_polylines(&level.manifest.ground.polylines, level.manifest.level.world_size.height as f32);
     // Only the machine's half of the face law is under test here, so the
     // owner table says every picture is a machine's: the level's other
-    // `SOLID2` pictures (the glass, the coral) stand nothing and the
-    // faces below are the wall's alone. `the_solid_word_stands_faces_…`
+    // `SOLID2` pictures (the glass, the coral, the głaz at the wall's
+    // foot) belong to no machine in that table and are armed nowhere, and
+    // the faces below are the wall's alone. `the_solid_word_stands_faces_…`
     // below pins the whole level's table.
     let owners = vec![crate::level_build::Owner::Machine; level.manifest.objects.len()];
     arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
@@ -3385,22 +3386,28 @@ fn the_mount_is_a_machine_asked_only_by_the_arrival() {
 /// correction of 2026-12-12, at the owner's window: "walls doesnt works").
 /// ENA.03 marks five of its pictures `SOLID2` — the wall it threads, the
 /// głaz stone at that wall's foot, the oil film at the water's line, the
-/// coral bush at (305,610) and the ship's art at (1 467,0). Two stand the
-/// side faces of their own state's box, the same reading the wall already
-/// had; three are the level's painted atmosphere and stand nothing. The
-/// foot stone is the point: the rock's faces stop at y=525 and the sand
+/// coral plant at (305,610) and the ship's art at (1 467,0). Three stand
+/// the side faces of their own state's box, the same reading the wall
+/// already had; two are the level's painted atmosphere and stand nothing.
+/// The plant is the owner's correction of 2026-12-13 at his window: his
+/// list refused it by name that same day ("the first one is not solid")
+/// and his later word stood it — "here lion should be blocked, find best
+/// way to do it, solid plant is option" (`is_a_solid_plant`). The foot
+/// stone is the point: the rock's faces stop at y=525 and the sand
 /// runs at y≈560, so on the rock's faces alone a body at the ground line
 /// walks through a 35 px gap under a wall that is drawn whole; the głaz's
 /// box — x=1734..1958, y=499..705 — is what the level wrote to close it.
-/// The three exceptions are named at the level's own records (each at
-/// `is_painted_atmosphere`): the bush is one of 42 `ANIBACK` placements
-/// and the level places its TOOL inside that box (the reins at (330,500))
-/// and starts its lion west of it; the ship's art spans x=1288..1630 from
+/// The two that stay refused are named at the level's own records (each
+/// at `is_painted_atmosphere`): the ship's art spans x=1288..1630 from
 /// the surface to y=481 and would wall the mid corridor; the oil film is
 /// the water's own line at x=1619..2241 and closes the only lane the
-/// level's eight `RBLOK` staircases leave. The seated stone keeps its own
-/// law apart from all of them: its faces come when it comes to rest
-/// (`Boulder::side_walls`), so the load stands none of them here.
+/// level's eight `RBLOK` staircases leave. The plant's own consequence,
+/// read before the word stood and kept with it: its box holds the
+/// level's TOOL (the reins at (330,500)) and starts its lion west of it,
+/// and the way in is now over the top — the faces stop at y=206. The
+/// seated stone keeps its own law apart from all of them: its faces come
+/// when it comes to rest (`Boulder::side_walls`), so the load stands none
+/// of them here.
 #[test]
 fn the_solid_word_stands_faces_whatever_the_picture_is() {
     let level = ena03_records();
@@ -3415,8 +3422,8 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
     stood.sort_by(|a, b| a.total_cmp(b));
     assert_eq!(
         stood,
-        vec![1734.0, 1807.0, 1945.0, 1958.0],
-        "the wall's two faces and the two its foot stone stands — and nothing for the three painted-atmosphere pictures: the bush at x=209..375, the ship at x=1288..1630, the oil film at x=1619..2241"
+        vec![209.0, 375.0, 1734.0, 1807.0, 1945.0, 1958.0],
+        "the wall's two faces, the two its foot stone stands, and the plant the owner stood — and nothing for the two that stay painted atmosphere: the ship at x=1288..1630, the oil film at x=1619..2241"
     );
 
     // The wall is as thick as the two pictures draw it. The rock's own
@@ -3446,8 +3453,8 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
         "at the water's line it is the rock that holds, as its own picture draws"
     );
 
-    // The three painted-atmosphere pictures hold nobody, each at the
-    // measurement that says why. The oil film is the water's own line —
+    // TWO PAINTED PICTURES HOLD NOBODY, each at the measurement that
+    // says why. The oil film is the water's own line —
     // its box begins 10 px ABOVE the level's roof record at y=20 — and
     // standing it would close the one lane the level's staircases leave:
     // a body at the surface line, top at y=20 and foot at 76, threads the
@@ -3460,28 +3467,44 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
         "the surface line runs through the oil the level drew at the same word: the level's own lane is open"
     );
 
-    // The coral bush stands NO face: it is one of the level's 42
-    // `ANIBACK` backdrop placements, and the level's own lane runs
-    // through it — the lion starts at x=105.9 and the tool the level
-    // hands him stands at (330,500), inside the bush's own box.
+    // THE PLANT STANDS, at the owner's word of 2026-12-13 — "here lion
+    // should be blocked, find best way to do it, solid plant is option" —
+    // and the lane it walls is the level's own opening: the lion starts at
+    // x=105.9 and the tool the level hands him stands INSIDE the plant's
+    // box at (330,500). Read off the shipped art — one `A_RUN` state
+    // drawing `aniback_krzak`, a 166×406 picture hung from its (305,610)
+    // ring — the faces are x=209 and x=375, y=206..612: a body at the
+    // tool's line meets the west face, and the way round is what the
+    // faces' own edge says — above y=206 nothing holds anybody.
     assert_eq!(
         terrain.wall_ahead(120.0, 300.0, 32.0, 444.0, 500.0),
-        None,
-        "the backdrop the level marked `SOLID2` holds nobody: its box is the level's opening lane to its own tool"
+        Some(209.0),
+        "the plant the owner named holds the opening lane at its west face"
+    );
+    assert_eq!(
+        terrain.wall_ahead(420.0, 120.0, 32.0, 444.0, 500.0),
+        Some(375.0),
+        "…and at its east, from the tool side out"
     );
     assert_eq!(
         terrain.wall_ahead(120.0, 420.0, 32.0, 144.0, 200.0),
         None,
-        "…at no height of that picture does a face stand"
+        "…and over the top of its faces the water is open: that is the way the opening goes now"
     );
-    // The family's other worded picture is the ship drawn across the mid
-    // corridor, and the same answer: measured (2026-12-12) with it
-    // standing faces, a body pushing east at y=300 stopped at x=1592 and
-    // the level's own ride never reached its mount at x=4 996.
+    assert_eq!(
+        terrain.wall_ahead(120.0, 300.0, 32.0, 528.0, 560.0),
+        Some(209.0),
+        "the same at the seabed line — held east at ANY depth the body comes to rest at centre 177 (209 − `lion::BODY_HALF`), which is what the accepted routes of `scripts/recipes/ena-03.sh` measured and cross above instead"
+    );
+    // The ship drawn across the mid corridor keeps the same `SOLID2`
+    // word and the same refusal — the owner has not named it, and
+    // measured (2026-12-12) with it standing, a body pushing east at
+    // y=300 stopped at x=1592 and the level's own ride never reached its
+    // mount at x=4 996.
     assert_eq!(
         terrain.wall_ahead(1200.0, 1700.0, 32.0, 268.0, 324.0),
         None,
-        "the ship the level drew at the same word holds nobody either: it is scenery in a swim corridor"
+        "the ship the level drew at the same word holds nobody: it is scenery in a swim corridor, and its name has not been asked"
     );
 
     // The seated stone keeps its own law: ZARIA.01's three `KAMIEN`
@@ -3503,6 +3526,36 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
         0,
         "no face is stood at the load for a stone the boulder law settles on its own"
     );
+}
+
+/// THE EXCEPTION TO THE REFUSED FAMILY REACHES EXACTLY ONE PLACEMENT IN
+/// THIS REPOSITORY. Measured over every bundle this repository carries
+/// (2026-12-13): `is_a_solid_plant` answers to one placement, ENA.03's
+/// coral at (305,610). The other worded `ANIBACK` pictures — three of
+/// SADES.06's, five of TUNGA.11's, and ENA.03's own ship — draw other
+/// art and stay paint. The owner names his elements one at a time ("i
+/// will tell what should be solid step by step", 2026-12-13); this says
+/// the law does not run ahead of the naming.
+#[test]
+fn only_the_plant_the_owner_named_is_raised_out_of_the_refused_family() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked");
+    let mut named = Vec::new();
+    for entry in std::fs::read_dir(&root).expect("the cooked tree is carried here") {
+        let dir = entry.expect("a bundle directory").path();
+        let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
+        let manifest: ll_cook::manifest::Manifest = ron::from_str(&text).expect("manifest.ron parses");
+        for object in &manifest.objects {
+            if super::is_a_solid_plant(object) {
+                named.push(format!(
+                    "{} ({},{})",
+                    dir.file_name().expect("a bundle name").to_string_lossy(),
+                    object.pos.left,
+                    object.pos.top
+                ));
+            }
+        }
+    }
+    assert_eq!(named, vec!["ena-03 (305,610)".to_string()], "one element has been named, and the law stands that one");
 }
 
 /// ZARIA.01's bundle, for the exception beside the law above.

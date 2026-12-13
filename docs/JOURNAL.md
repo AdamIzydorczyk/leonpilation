@@ -10,6 +10,59 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-13 — "Here lion should be blocked": the plant at the opening stands
+
+The element the previous entry left as "a law of its own". Pointing at the
+coral the opening lane swims into, at the same window an hour after he had
+written it into his step-by-step list as not solid ("the first one is not
+solid"), he said **"here lion should be blocked, find best way to do it,
+solid plant is option"**; asked how much of it — its whole box or part —
+**"coral whole box"**. The list stands, and this names one element out of
+it: both of his words are cited at the law, and the reading he gave the
+same family an hour earlier ("the first one is not solid") is where it
+says what was taken back.
+
+NAMED BY ITS RECORDS, NOT BY COORDINATES. The thing he pointed at is the
+`ANIBACK` placement that draws the plant's own art — `aniback_krzak` — and
+measured over the twelve bundles this repository cooks, exactly one
+placement answers it: ENA.03's coral at (305,610). The family's refusal
+(`gadgets::is_painted_atmosphere`) is untouched and the kind's name still
+stands nothing: SADES.06 and TUNGA.11's worded backdrops, this level's
+own ship art and its oil film all stay painted. What narrows is that one
+picture (`gadgets::is_a_solid_plant`), and the faces are still stood by
+the `SOLID`-family word its state writes — the face law of 2026-12-12 is
+what does the work, which is why the load line moves from 4 faces armed
+to 6 and no other level's arithmetic changes at all.
+
+WHAT THE WORD COSTS THE LEVEL, MEASURED. The plant's box is x=209..375,
+y=206..612: a wall from the seabed to just under the high lane, with the
+tool the level hands its lion (`grabobj_lejce` at (330,500)) at the bottom
+of it. Held east along the opening lane at any depth the body comes to
+rest at centre x=177, so the level's opening stops being a corridor and
+becomes a walled pocket whose only way in and out is over the top of the
+plant at a foot line above y=206, straight through the six `RYBKA` the
+level authored directly above the coral (x=340…490, y=100…270 — the field
+it belongs to is sixteen strong, out to x=1 090) — the gauntlet sits
+exactly above
+the plant, which is what the crossing pays for or clears with its bolts.
+No low crossing survived authoring: every route that held the opening lane
+died in the `PERLOPL` school the level places over the same stretch
+(authored 60, thirteen placements), and the two that cleared the school
+were thrown back into it by the `RYBKA` prices. The re-authored routes
+cross at a foot line of 196 and dive in from above — `collected reins at
+(333,516)` — and every
+anchor of this level's recipe that reaches the corridor now crosses that
+way, so all nine were re-recorded: the two threading prefixes carry the
+same `u3.3,w1.5,d3.3,w0.8,u3.4` opening, and `ena-03-gaps` ends its
+threading held at the level's own x=5 170 wall with its foot line at
+371.8 — 72 px above the [444,512] band the mount's ask reads — where the
+route of the morning had come down into it.
+
+WHERE IT STANDS. `gadgets::is_a_solid_plant` and the exception paragraph
+at docs/engine-conventions.md §A `SOLID` WORD STANDS ITS FACES;
+docs/gameplay-mechanics.md §Walls and SOLID carries his words and the
+measurements; the recipe header says what each route pays on the crossing.
+
 ## 2026-12-13 — "Hurts, doesn't hold": the word at the state is the whole answer
 
 His third correction of the ENA.03 window was the coral at the level's

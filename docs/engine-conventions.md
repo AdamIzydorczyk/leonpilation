@@ -2956,8 +2956,9 @@ state `A_RUN` waits behind `K_GEN1` and whose chain answers it with
 The owner's first word at ENA.03 was "i got some bugs, first walls doesnt
 works" (2026-12-12), and the records say why it did. In one sentence:
 **every `SOLID` word a level's record writes stands the two side faces of
-that state's own box, whoever owns the picture — with one exception, the
-level's painted atmosphere, named by its own letters.** The kind's name
+that state's own box, whoever owns the picture — with one family refused
+by its own letters, the level's painted atmosphere, and one picture of
+that family stood back by the owner naming it.** The kind's name
 never stands a face and never refuses one.
 
 - **The word is read, once, at `wall_faces`.** Who KEEPS the faces
@@ -2982,21 +2983,48 @@ never stands a face and never refuses one.
 - **The exception is the atmosphere, and the level's own records name it**
   (`gadgets::is_painted_atmosphere`): the backdrop family `ANIBACK`
   (*animacja tła*) and the surface film `OLEJ`. Three of ENA.03's 42
-  `ANIBACK` placements… — two of them, the coral bush at (305,610) and
+  `ANIBACK` placements… — two of them, the coral plant at (305,610) and
   the ship's art at (1 467,0) — and its one `OLEJ` at (1 620,2) carry
-  the word, and none of the three is a boundary: the level hands its own
-  TOOL inside the bush's box (`grabobj_lejce` at (330,500)) and starts
-  its lion west of it, on the lane that walk leads there; the ship's box
-  x=1288..1630, y=0..481 walls the mid corridor, and measured with it
+  the word. ONE of the three is no longer refused — the owner's word later
+  on the day of his list stood the plant, and the bullet below carries it —
+  so TWO stay refused at the records: the ship and the oil: the ship's box
+  x=1288..1630, y=0..481 walls the mid corridor (measured with it
   stood a swimmer at y=300 stops dead at x=1592 and the level's own ride
-  never reaches its mount; the oil film's box x=1619..2241, y=10..60 IS
+  never reaches its mount); the oil film's box x=1619..2241, y=10..60 IS
   the water's line — it begins 10 px above the level's own roof record at
   y=20, and the level authors no water word at all (no `DRECT`, §THE
   WATER THAT IS THE LEVEL OWNS ITS ANIMALS), so nothing there asks the
   surface to stand 40 px lower over an eighth of the corridor; measured,
   it closes the one lane the level's eight `RBLOK` staircases leave at
   the world's edge. The owner's census answer 2 of 2026-12-11 said the
-  same of that art — "animated, not ground".
+  same of that art — "animated, not ground" — and his words of 2026-12-13
+  about this family's first element ("the first one is not solid") are
+  cited at the bullet below, which is where he took them back.
+- **The plant he pointed at stands, and it is named as the records name
+  everything** (`gadgets::is_a_solid_plant`, 2026-12-13, at the same
+  window: "here lion should be blocked, find best way to do it, solid
+  plant is option", and asked how much of it, "coral whole box"). It is
+  the `ANIBACK` placement that draws the plant's OWN art — `aniback_krzak`,
+  the *krzak* whose sheet he attached to the ask — and measured over every
+  bundle this repository cooks exactly one placement answers it: ENA.03's
+  coral at (305,610), whose box x=209..375, y=206..612 hangs from that
+  ring at the ground line up to the high lane. CITED, NOT DROPPED: the
+  reason this engine refused it is the level's own and still stands on the
+  records — the box holds the TOOL the level hands its lion
+  (`grabobj_lejce` at (330,500)) and its opening lane runs straight
+  through it — and what his word changes is the shape that makes: the tool
+  now lies at the bottom of a walled column whose only
+  way in and out is OVER the top. Measured the day it stood: held east
+  along the opening lane at any depth to the seabed the body comes to rest
+  at centre x=177 (209 − `lion::BODY_HALF`); crossing at a foot line above
+  the faces' y=206 edge (the accepted routes carry foot 196 across it) the
+  plant is passed at the surface and the tool is reached by diving in from
+  above, `collected reins at (333,516)`; and the level authored its `RYBKA`
+  gauntlet exactly above the plant, which is what the accepted routes pay
+  or clear with the bolts they fly on that crossing. The worded backdrops
+  of SADES.06 and TUNGA.11 draw other art and stay painted, as does this
+  level's own ship and oil beside it: he names elements one at a time, and
+  nothing else was named.
 - **What is NOT bent:** every other `SOLID` word in every staged bundle
   stands its faces exactly as above — measured (2026-12-12) the other
   worded pictures are `BRAMA`, `STULBIA`, `KOLUMNA` set pieces and
