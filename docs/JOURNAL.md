@@ -10,6 +10,54 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — the school asked at the models: no blink over the flag, a touch priced at 5, and no throw with it
+
+The same enemy, one sitting later, in the owner's words: *"in context of that enemy, it shouldnt blink on give up
+animation, and lion not getting demage on touch (phicical contact between lion and enemy model), touching should be only
+way to get demage from that enemy"*. Three laws and one number, each stated at the family (`creatures::is_a_giving_up_
+school`) with the record it answers or overrides named on it. The law as shipped is docs/gameplay-mechanics.md
+§ENA.03's cast, and the pins are named there; what follows is the measurement that set the number.
+
+WHAT THE ASK CHANGED IN THE ASK. Until today the school's price was asked at the reach its `[A_ATAK]` rows name —
+`ATC_ON…ATC_OFF` at rows 1…16 of eighteen, opened on its `contact` row 11 — which is why a lion swimming past paid
+nothing: the tell's bite window (2.40…3.40 s of its 3.80 s) never overlapped a body that was already gone. The order
+moves the ask to the meeting of the two models (`bites_on_contact` at `body_box`, the one ask the green fish are met
+at), and `striking()` refuses the rows' reach. The gesture, the standing and the row clock are untouched — that tell is
+what he had asked to be able to read. The flag state already hurt nobody; pinned now because he asked in words. And no
+blink over a give-up: the reel is a flag held out, not a wound, and the struck look this engine puts over a reaction
+reads as invulnerability across it.
+
+THE GEOMETRY THE ASK FELL INTO, MEASURED AT THE SHIPPED BUNDLE. A clam's model is 26×16 px (the 43×20 rest ink less
+the standing 16 px of side and 4 px of line). Thirteen placements lay those models as a ladder across the level's only
+opening — rungs at y=34, 64, 94 … 410, 30 px apart, 13-px gaps, never moving in line, each walking 100…200 px across
+its own strip — and the only way out of the opening is up that ladder, because the `ANIBACK` plant's faces stand
+x=209…375 from y=206 to the world's floor at 574 and the tool the level hides is in the cavity inside them. The
+accepted `ena-03-reins` dive therefore meets SIX landed touches in its first two seconds: at the record's `damage=60`
+that is 360 against the 100 a life starts with, and the run is out of energy at the second touch and never reaches the
+tool. That is the record cited, not quietly dropped — and it is a wall, not a cost.
+
+THE TWO ANSWERS, BOTH HIS (2026-12-14). Asked what the school should cost: **the lower price** — so `GIVE_UP_SCHOOL_PRICE` = 5, stated at the family and paid
+at the level's price scale exactly like `UNPRICED_HAZARD_PRICE`, never in `config/levels.ron` (which may not reach what
+the level's own `manifest.ron` states). The first number taken was 10 and the measurement refused it: the dive walked
+its marks, but the level's three long routes — the zigzag walls, the ride, the corridor — ran out of energy mid-level
+and never reached theirs, the school's 60 on top of the fields the level itself prices at 30 each. Asked again, the
+owner chose **5**, and every accepted route walks its line and pays 30 for the crossing.
+
+THE LINE BROKE FOR A SECOND REASON BEFORE EITHER NUMBER SETTLED. Every landed touch sets his speed to the hit
+reaction's impulse (`hit_impulse_across`, the same for every body in the game — the amount priced is nothing to it);
+six touches hurried him from x=177 to x=76 and then out to x=600, 400 px east of the dive's marks. Asked whether a
+clam's touch should throw him at all: **no — a give-up school's touch is not a blow.** The form was already written for
+the ride (`Lion::hit_in_the_air`): health, window and blink paid, the reaction's rows shown, nothing moving him
+(`Lion::price_without_throw`, asked at `combat::answer_blow`). No state of this family writes an `I` impulse of its own,
+so the throw refused was never the clam's word.
+
+THE LINE, MEASURED AFTER BOTH ORDERS. `--script u3.3,w1.5,d3.3,w0.8` walks the marks the clean run walks — x=100 up to
+y≈196, east to x≈242, down the cavity, `collected reins at (333,516) — holding 1` — and pays **30** for the crossing:
+six touches at 5 out of the 100 it starts with; `ena-03-gaps`, `ena-03-ride` and `ena-03-corridor` carry the same six
+lines and still reach their marks and the level's end. The level's route anchors gained those six lines and no other
+word; they are re-recorded, not excused. What is window-verified and is not mine to settle: whether six 5-point touches
+on the way out of the opening reads as a fair toll at the controls.
+
 ## 2026-12-14 — the clam school walked phase by phase: the four phases are its record's, and they already run
 
 The same level's cast, row by row. The report named ENA.03's `PERLOPL` school — the thirteen placements at

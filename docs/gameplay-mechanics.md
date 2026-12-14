@@ -724,18 +724,56 @@ the same shape every swimmer's patrol writes (`RYBKA` 4/24, `KOLC` 8/32, `REKIN`
 §THE ROW CLOCK HAS TWO FEEDS). `[A_ATAK]` is 18 rows of 15 200 ms → 3.80 s at this engine's ÷4 row tempo; its
 `ATC_ON…ATC_OFF` stands at rows 1…16 and its `contact` row is 11 — the row its shells reach open — so the tell is 2.4 s
 of shells opening on a clam that STANDS through its own rows (the coast-out is its authored drive braking, 8 px
-measured, then it holds) and the bite is out at 2.40…3.40 s for the authored 60. A lion swimming past covers the ask
+measured, then it holds). A lion swimming past covers the ask
 in a third of a second and outruns the whole gesture: seen from the saddle that is "no tell, costs nothing", and it is
-the 20 px `scope` and the row-11 bite, not a missing state. `[A_DOSTAL]` is 47 rows of 20 000 ms → 5.00 s, and its
+the 20 px `scope`, not a missing state. `[A_DOSTAL]` is 47 rows of 20 000 ms → 5.00 s, and its
 last ten cycles are frames 7…10 — the flag held. The record keys `AC_ENEMY_ATC` to that state from BOTH of its live
 states and keys `AC_BREAK_NEXT` back to `[A_RUN]`: a wound has one way out, and a flag that is not answered walks back
 to the patrol at its rows' end. While the flag runs the clam starts no gesture and lands no bite — the flag stops
-hurting — and its body already holds and prices nobody (2026-12-13, above). THE COUNT THE LEVEL PRICES: the authored 40
+hurting — and its body already holds nobody (2026-12-13, above). THE COUNT THE LEVEL PRICES: the authored 40
 against this engine's one throw price (35) is what makes the first bolt a wound and never an end — hit 1 raises the
 flag, hit 2 takes it under zero; the second throw is refused only by the grace floor every hit on both sides keeps
 (0.75 s), never by the flag. `[A_DEAD]` is eight 200 ms rows → 0.40 s of burst, and then the level takes the body
 out. NO ROW CLOCK HERE IS THIS ENGINE'S — both states run at the face value the bundle writes, at the one ÷4 reading
-every animal's rows already get. THE NUMBERS THAT REACHED THE REPORT, CITED AND DROPPED: energy 100, scope 50 and a
+every animal's rows already get. WHAT THE OWNER ORDERED OVER THOSE ROWS THE SAME DAY, AND ITS NUMBERS: *"in context of
+that enemy, it shouldnt blink on give up animation, and lion not getting demage on touch (phicical contact between lion
+and enemy model), touching should be only way to get demage from that enemy"*. Four things follow, each stated at the
+family (`creatures::is_a_giving_up_school`, named because no record word says it — the same grammar that names `PILARYB`
+deathless and `RBLOK` a priced lane) and each with the record it answers or overrides named on it. THE GIVE-UP IS NOT A
+WOUND, SO NOTHING FLICKERS OVER IT: the struck look this engine puts over a reaction (`present` asks `Creature::
+blinking`) is refused for this family — over a held flag it reads as invulnerability, not as giving up; its grace window
+still runs, what is turned off is the picture, never the law. THE TOUCH IS THE ONLY ASK: the price is met at the meeting
+of the two models — `bites_on_contact`, at `body_box`, the one ask the green fish below are met at, with the fish law
+that re-arms the blow only when the touch ends — and the reach its rows name asks nothing: `striking()` refuses the
+`ATC_ON…ATC_OFF` window at rows 1…16 opened on row 11, the 2.40…3.40 s of its 3.80 s tell this page just described. The
+gesture itself stays — the art, the standing, the rows — because that tell is what was asked to be readable; what its
+rows no longer arm is the REACH. ITS PRICE IS THIS ENGINE'S NUMBER, NOT THE RECORD'S: measured at the shipped bundle,
+the ask the order names is a 26×16 px model (the 43×20 rest ink less the standing 16 px of side and 4 px of line), and
+the thirteen placements lay those models as a LADDER across the level's only opening — rungs at y=34, 64, 94 … 410,
+30 px apart, 16-px bodies and 13-px gaps, never moving in line, each walking 100…200 px across its own strip; and the
+one way out of the opening is UP that ladder, because the `ANIBACK` plant's faces stand x=209…375 from y=206 to the
+world's own floor at 574 and the tool the level hides sits in the cavity inside them. So the accepted dive to the reins
+meets six landed touches in its first 2 s, and the authored 60 each is 360 against the 100 a life starts with — the
+level cannot be left at its own number. Asked what the school should cost, the owner chose the lower price (the record's
+`damage=60` cited here, not quietly dropped), and the number was measured rather than named: at **10** the dive still
+walked its marks (60 for the crossing) but the level's three long routes — the four zigzag walls, the ride, the corridor
+— ran out of energy mid-level and never reached their marks, because the level prices its own fields at 30 each on top
+of it; at **5** every accepted route walks its line and pays **30** for the crossing. `GIVE_UP_SCHOOL_PRICE` = **5**,
+then, stated at the family and paid at the level's scale exactly like `UNPRICED_HAZARD_PRICE`, never in
+`config/levels.ron`. AND THE TOUCH PRICES HIM WITHOUT
+THROWING HIM: with the price lowered the line still broke, because every landed touch sets his speed to the hit
+reaction's impulse (`hit_impulse_across` — the amount priced is nothing to it) and six of them hurried the dive from its
+own marks to 400 px east of them; asked, the owner refused the throw for this family too, a give-up school's touch being
+no blow. The form is the ride's, already written: the health, the window and the blink are paid and the reaction's rows
+are shown, and nothing moves him (`Lion::price_without_throw`, asked at `combat::answer_blow`). NO STATE OF THIS FAMILY
+WRITES AN `I` IMPULSE OF ITS OWN, so the throw refused was never the clam's word — it is this engine's general reaction,
+and what is refused is its application to a body that gives up. THE LINE, MEASURED AFTER: the accepted `ena-03-reins`
+dive walks its marks unchanged (x=100 up to y≈196, east to x≈242, down the cavity) and pays **30** for the crossing —
+6 touches × 5, out of the 100 it starts with — where at the record's 60 it was out of energy at the second touch and
+never reached the tool; `ena-03-gaps`, `ena-03-ride` and `ena-03-corridor` carry the same six lines and still reach the
+mark and the level's end. Pinned at the bundle by `combat::tests::the_clam_school_prices_the_meeting_of_its_model_with_
+his`: the record's 60 read and cited, the 10 asked, the two boxes shown apart, the touch paying without moving him, and
+nothing asked at all while the flag runs. THE NUMBERS THAT REACHED THE REPORT, CITED AND DROPPED: energy 100, scope 50 and a
 bounds box of (650,950) were quoted for the school; the first two are this level's `REKIN` row (30/100, scope 50 —
 the shark, the urchins and the puffer all act at 50 and the clam alone at 20), and no placement of any kind in this
 bundle carries a `bounds=` at all. THE READING THAT CALLED IT CORAL: roadmap answer 2 ("it is not ground… animated
