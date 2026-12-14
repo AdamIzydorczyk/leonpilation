@@ -280,10 +280,12 @@ const LION_BORED: Machine = Machine {
 
 const LION_FIRE: Machine = Machine {
     // `lion::fire::load_fire_family` reads the poses their ask words name and
-    // measures each one's muzzle; `water_pose` then asks the gait with the
-    // forward ask only. The up and down asks are read at the load and refused
-    // at the ask — the law is “THE STEERERS DO NOT AIM THE WEAPON”
-    // (docs/gameplay-mechanics.md, 2026-12-13) — so they raise no chain here.
+    // measures each one's muzzle; `water_pose` then asks the gait the forward
+    // pose on the tool key alone and the vertical pair with the matching steer
+    // key held — the law is “THE STEERERS AIM THE WEAPON WHEN THE TOOL KEY IS
+    // DOWN” (docs/gameplay-mechanics.md, 2026-12-14, reversing the law of
+    // 2026-12-13 its text cites). The vertical key-words themselves are still
+    // raised by the gait's machine, which is where the code spells them.
     name: "the lion's aim on the water",
     raises: &["K_FIRE", "K_F1", "AC_BREAK_NEXT", "AC_ENEMY_ATC"],
     walks_from: &["A_SWIM", "A_SWIM_WB", "A_UP", "A_DOWN"],

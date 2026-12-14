@@ -6925,18 +6925,74 @@ fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
     assert_eq!(ask.sound_sample, Some(3), "the shot and its sound are one moment, the record's own");
     assert_eq!(lion.energy(), energy, "a pose is a picture and an ask — the body pays nothing");
 
-    // THE STEERERS DO NOT AIM THE WEAPON (2026-12-13, the owner's
-    // ENA.03 list; his wording not recorded, so this is a paraphrase).
-    // CITED, NOT DROPPED: this block used to assert the records' cross-
-    // lines — `K_FIRE,K_UP,K_F1` moving the running pose to
-    // `[A_FIRE_UP]` and asking a bolt straight up. That reading is
-    // retired at `lion::fire::water_pose`, because in this medium the
-    // vertical keys are the swim's steering. So the same held key now
-    // leaves the pose and its flight where the tool key put them.
-    let held_up = StepInput { use_held: true, up: true, ..StepInput::default() };
-    lion.step(&held_up, &water, 4000.0);
-    assert!(matches!(lion.action(), Action::FireFwd), "the vertical key steers and moves the pose to nothing");
-    assert!(lion.take_shot_ask().is_none(), "and it asks no bolt of its own");
+    // THE TOOL KEY AND A STEERER ASK THE POSE THAT STEER NAMES
+    // (2026-12-14, item 3 of the owner's second list: *"the lion should
+    // tilt… and projectile should follow direction of tilt"*). CITED, NOT
+    // DROPPED: this block asserted the opposite for one day — the law
+    // "THE STEERERS DO NOT AIM THE WEAPON" of 2026-12-13, reversed at
+    // `lion::fire::water_pose` by his own later word. Both orders of the
+    // ask answer: the press itself, and a steerer that falls in during a
+    // running cycle, which is the records' own self-line chain.
+    let aimed_medium = load_swim_medium(&states).expect("the medium, once more");
+    let aimed_family = load_fire_family(&states, Some(&aimed_medium.swim), None, &[], &Default::default())
+        .expect("the water half, once more");
+    let mut aimed = Lion::new(1_000.0, 500.0, Tunables::default());
+    aimed.set_swim_medium(aimed_medium);
+    aimed.set_fire_family(aimed_family.clone());
+    aimed.tell_of_his_tool(Some(ItemKind::Machete));
+    aimed.step(&StepInput { use_pressed: true, use_held: true, up: true, ..StepInput::default() }, &water, 4000.0);
+    assert!(
+        matches!(aimed.action(), Action::FireUp),
+        "the tool key with Up held runs `[A_FIRE_UP]`, not the forward pose"
+    );
+    let up_ask = aimed.take_shot_ask().expect("its first row asks its shot on its start tick");
+    assert_eq!(up_ask.axis, ShotAxis::Up, "and the bolt flies the tilt the pose names, not the facing");
+    assert_eq!(up_ask.sound_sample, Some(3), "the same `sample=3` row the forward pose asks — the record's own");
+    aimed.step(&StepInput { use_held: true, down: true, ..StepInput::default() }, &water, 4000.0);
+    let mut carried_ask = false;
+    for _ in 0..30 {
+        aimed.step(&StepInput { use_held: true, down: true, ..StepInput::default() }, &water, 4000.0);
+        if let Some(ask) = aimed.take_shot_ask() {
+            assert_eq!(
+                ask.axis,
+                ShotAxis::Down,
+                "a steerer held mid-cycle carries the pose to `[A_FIRE_DN]`, records' chain"
+            );
+            carried_ask = true;
+            break;
+        }
+    }
+    assert!(
+        carried_ask,
+        "the carried pose asks its own row zero again — the records' chain is a real cycle, not a still frame"
+    );
+    assert!(matches!(aimed.action(), Action::FireDown), "…and the body is under that pose now");
+
+    // THE STEERING IS NOT THE POSE'S, MEASURED: the same held Up key
+    // that aimed the weapon goes on steering the body while the pose
+    // runs, because the pose is a picture over the gait and its physics
+    // pair IS the gait's. Forty ticks, side by side, one with the pose
+    // asked and one bare.
+    let mut bare = Lion::new(1_000.0, 500.0, Tunables::default());
+    bare.set_swim_medium(load_swim_medium(&states).expect("the medium, and again"));
+    let mut posed = Lion::new(1_000.0, 500.0, Tunables::default());
+    posed.set_swim_medium(load_swim_medium(&states).expect("…again"));
+    posed.set_fire_family(aimed_family);
+    posed.tell_of_his_tool(Some(ItemKind::Machete));
+    posed.step(&StepInput { use_pressed: true, use_held: true, up: true, ..StepInput::default() }, &water, 4000.0);
+    for _ in 0..40 {
+        bare.step(&StepInput { up: true, ..StepInput::default() }, &water, 4000.0);
+        posed.step(&StepInput { use_held: true, up: true, ..StepInput::default() }, &water, 4000.0);
+    }
+    assert!(matches!(posed.action(), Action::FireUp), "the pose is still running at the end of it");
+    assert!(
+        (posed.centre - bare.centre).abs() < 1.0 && (posed.foot_line - bare.foot_line).abs() < 1.0,
+        "aiming the weapon moves him not one px differently from the gait alone: ({:.1},{:.1}) vs ({:.1},{:.1})",
+        posed.centre,
+        posed.foot_line,
+        bare.centre,
+        bare.foot_line
+    );
 
     // The self-line: while the tool key stays down the pose's cycle
     // runs again, and its row zero asks again. Count the asks across
@@ -6949,7 +7005,10 @@ fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
         }
     }
     assert!(asked >= 2, "the held key re-loops the cycle and asks each row zero again: {asked} asks");
-    assert!(matches!(lion.action(), Action::FireFwd), "and the gait stays the body under the pose all along");
+    assert!(
+        matches!(lion.action(), Action::FireFwd),
+        "and with no steerer held the gait stays the body under the forward pose all along"
+    );
 }
 
 /// THE SLOT IN HAND IS IN THE ASK (the owner, 2026-12-14, asked what

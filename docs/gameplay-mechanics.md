@@ -485,23 +485,45 @@ the shipped PNG, and walks the box reading and the no-anchor fallback, built by 
 anchors out of the sheets — and the
 construction law at [engine conventions](engine-conventions.md) §THE BOLT HAS NO RECORD.
 
-THE STEERERS DO NOT AIM THE WEAPON (2026-12-13, the same correction list — he reported
-that pressing up or down with the tool key held sent the bolt up or down when those keys
-were meant to move him, and asked that they move him; his wording is not recorded, so
-this is a paraphrase). In the water the tool key asks `[A_FIRE_FWD]` and its bolt travels
-the way he faces, whatever else is held; up and down only steer (`lion::fire::water_pose`
-and `lion::fire::step_firing`, where a held steering key no longer switches a running
-cycle to another pose). CITED, NOT DROPPED: ENA's records spell the other reading on
-every water pose — `[A_FIRE_UP]` raised on `K_FIRE,K_UP,K_F1`, `[A_FIRE_DN]` on
-`K_FIRE,K_DOWN,K_F1`, chained between the three on the self-line — and the engine
-followed those lines at the press and at every tick of a held cycle. The reason it stops:
-in this medium those keys ARE the swim's steering (`A_UP`/`A_DOWN`), and one key cannot
-also aim his weapon. On the ground nothing changes — holding Down with the tool is the
-authored `A_FIGHT_DOWN` variant there, because Down is not how this lion walks. The
-vertical poses keep their art, their sound and their measured muzzle at the load; play
-just never asks them, and the nine ENA.03 anchors are bit-for-bit unchanged because none
-of their routes holds a steerer and the tool key at once — the difference is only on a
-real keyboard.
+THE STEERERS AIM THE WEAPON WHEN THE TOOL KEY IS DOWN (2026-12-14, the owner's second
+ENA.03 list, item 3: *"When you press the up and down buttons, the lion should tilt… and
+projectile should follow direction of tilt"*). In the water, with the tool key down, the
+records' own cross-lines are asked: the key alone runs `[A_FIRE_FWD]` and its bolt
+travels the way he faces; the key with Up runs `[A_FIRE_UP]` and asks a bolt UP; the key
+with Down runs `[A_FIRE_DN]` and asks one DOWN — each at its own first row, with its own
+`sample=3` sound and the muzzle measured off its own ask-row picture
+(`lion::fire::water_pose`, `lion::fire::step_firing`, `lion::fire::ask_shot`). Both keys
+held asks Up, the first of the two the pose list spells, stated because the records leave
+that tie open. A held steerer also carries a running cycle into the pose it names at its
+loop boundary — that IS the records' self-line chain.
+
+CITED, NOT DROPPED — THE LAW THIS REVERSES IS "THE STEERERS DO NOT AIM THE WEAPON" of
+2026-12-13 (same correction list, his wording paraphrased there: he had asked that the
+vertical keys move him). Its tension has not gone away: in this medium `K_UP`/`K_DOWN`
+ARE the swim's steering (`A_UP`/`A_DOWN`), and that law's reason for retiring the cross-
+lines — one key cannot mean two things at the player's hand — was a fair one. His own
+later word decides which meaning wins WHEN THE TOOL KEY IS DOWN, because the tilt is what
+the pose he is asking for looks like; and the other meaning stands in full when the tool
+key is not held, which is what the nine ENA.03 anchors record and keep recording: their
+routes hold no steerer and the tool key at once. The one part of the old retirement that
+stays retired is WHERE the cross-line is asked: not at every tick of a running cycle (the
+1996 build's live-key reading cut a pose short under a hand that was only steering), but
+at the cycle's own boundary, where its record writes the chain.
+
+WHAT THE BODY PAYS IS NOTHING, AND THAT IS WHAT LETS BOTH READINGS LIVE: a fire pose is a
+picture over the gait, and its physics pair IS the gait's (`cap: (10,10)`, `G=0,0` on
+every row of every water pose), so the steerer that aimed the weapon goes on steering the
+body the whole time the pose runs — the standing rule that an animation must not block
+movement, asked here by measurement and pinned by the same-name comparison in
+`lion::tests::the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot`: forty
+ticks of a held Up key walk the aimed lion and the bare gait to the same place.
+`Action::FireUp`/`FireDn` draw their states' own art, which the bake carries — 12 rows
+each of `0014`/`0015`, their tilt walking the tool from 10.5 px above the foot line to
+51.5 and back — and the bolt they ask leaves at that tool's point and flies the axis the
+pose's name says. On the ground nothing changes, and the reason is the same rule read off
+the other medium's records: the walked and stood poses are raised by the tool key alone,
+and `K_FIRE,K_DOWN,K_F1` on the ground is the machete family's authored `A_FIGHT_DOWN`,
+not this weapon's — down is not how this lion walks.
 
 ## The throw — the fruit in the bag, and what the birds' records carry
 

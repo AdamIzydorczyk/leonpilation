@@ -14,8 +14,8 @@
 //! by the swim gait and its steers, and `[A_FIRE_WALK1]`/`[A_FIRE_WALK2]`
 //! raised by the walk and the stand. Every one of them raises on the
 //! tool key (`K_FIRE,K_F1`, with `K_UP`/`K_DOWN` picking between the
-//! water poses — words the records write and play does not ask, see
-//! [`water_pose`]), every one names its state-header ask `sample=3` —
+//! water poses when the tool key is held with them — words the records
+//! write and, since 2026-12-14, play asks, see [`water_pose`]), every one names its state-header ask `sample=3` —
 //! `harpun.wav` — at its first row (`smpauto` row `[0]`), and every
 //! one ends by handing back to the state the body was running
 //! (`AC_BREAK_NEXT` → the gait, the walk or the stand; the water
@@ -71,20 +71,22 @@ const FIRE_KEYS: [&str; 2] = ["K_FIRE", "K_F1"];
 /// records there do write.
 #[derive(Clone, Debug)]
 pub struct FireFamily {
-    /// `[A_FIRE_FWD]` — the pose the tool key asks, and the ONLY one
-    /// play asks in the water: the shot goes the way he faces, with
-    /// any steering key held beside it (`water_pose`). `None` when
+    /// `[A_FIRE_FWD]` — the pose the tool key asks on its own; the
+    /// shot goes the way he faces. With a vertical steerer held beside
+    /// the tool key the pose asked is the vertical pair instead
+    /// (`water_pose`). `None` when
     /// this level authored no water half; the runtime never reaches
     /// those poses then, because the gait is not running.
     pub fwd: Option<StateTimeline>,
     /// `[A_FIRE_UP]` / `[A_FIRE_DN]` — the poses the records pick over
     /// the tool key on the vertical keys (`(that, 1, "K_FIRE,K_UP,K_F1")`
     /// and its `K_DOWN` twin, written on every water pose's transition
-    /// list), which is how the shot would go straight up or down. READ,
-    /// never asked in play since 2026-12-13 — in the water those keys
-    /// steer the gait; the law and the records it overrules are at
-    /// [`water_pose`]. Their art, sound and muzzle stay measured, so a
-    /// bundle that states them still answers every pin here.
+    /// list), which is how the shot goes straight up or down. READ at
+    /// the load and ASKED in play since 2026-12-14, at the key pair
+    /// the records spell — the law, the one of 2026-12-13 it reverses
+    /// and the records both cite are at
+    /// [`water_pose`]. Their art, sound and muzzle are measured, so a
+    /// bundle that states them answers every pin here.
     pub up: Option<StateTimeline>,
     pub dn: Option<StateTimeline>,
     /// The walk pair — the poses the walk and the stand raise, each
@@ -645,30 +647,48 @@ fn the_tools_point(cell: &SpriteFrame, picture: &RgbaImage) -> Option<(f32, f32)
     ))
 }
 
-/// THE TOOL KEY ASKS THE FORWARD POSE, AND THE STEERERS ONLY STEER
-/// (2026-12-13, at the owner's ENA.03 correction list: he reported that
-/// pressing up or down while the tool is held sent a bolt up or down
-/// when he meant it to move him, and asked that those keys move him —
-/// his own wording not recorded here, so this is a paraphrase, not a
-/// quote). CITED, NOT DROPPED: the records DO write the cross-lines —
-/// every water pose raises `[A_FIRE_UP]` on `K_UP` and `[A_FIRE_DN]` on
-/// `K_DOWN` beside the tool key, chains to them on its self-line, and
-/// the two states answer their own releases (`!K_UP`, `!K_DOWN`) back to
-/// the gait. That reading is what this retires IN THIS MEDIUM, and the
-/// reason is what the keys mean there: ENA's lion steers the swim with
-/// `A_UP`/`A_DOWN` — the vertical keys ARE the gait's steering
-/// (`load_swim_medium`, and every route of this level's recipe holds
-/// them to move the body), so one key cannot also aim the weapon at the
-/// player's hand. The same shape stays untouched on the ground, where
-/// holding Down with the tool is its own authored variant
-/// (`A_FIGHT_DOWN(1)=K_FIRE,K_DOWN,K_F1`) because down is not how this
-/// lion walks: the rule is that a key means what the state it belongs to
-/// says it means, applied the same way in both media. What the vertical
-/// poses keep is everything the records say of them — they are read,
-/// their rows, sounds and muzzles measured and named at the load, their
-/// cells still drawn by `fire_playback` — and nothing in play asks them.
-fn water_pose() -> Pose {
-    Pose::Fwd
+/// THE TOOL KEY AND A STEERER TOGETHER ASK THE POSE THAT STEER NAMES
+/// (2026-12-14, the owner's second ENA.03 list, item 3: *"When you press
+/// the up and down buttons, the lion should tilt… and projectile should
+/// follow direction of tilt"*). So the records' cross-lines are asked
+/// after all: `K_FIRE,K_UP,K_F1` runs `[A_FIRE_UP]` and `K_FIRE,K_DOWN,K_F1`
+/// runs `[A_FIRE_DN]`, each asking its shot at its own first row on the
+/// axis its name says, and a held steerer carries a running cycle into
+/// that pose at its loop boundary, which is the chain the records write
+/// on the self-line.
+///
+/// CITED, NOT DROPPED — THE LAW THIS REVERSES: "THE STEERERS DO NOT AIM
+/// THE WEAPON" (2026-12-13, at the first correction list, his wording
+/// paraphrased there). Its tension is real and still is: in this medium
+/// the vertical keys ARE the swim's steering (`A_UP`/`A_DOWN`,
+/// `load_swim_medium`), and that law's reason for retiring the cross-
+/// lines was that one key cannot mean two things at the player's hand.
+/// His own word a day later settles which meaning wins WHEN THE TOOL KEY
+/// IS DOWN — the tilt, because that is what the pose he asked for looks
+/// like — and the other meaning is untouched: with no tool key held, up
+/// and down steer and ask nothing else, exactly as that law's nine
+/// ENA.03 anchors still record. THE BODY IS STILL NOT THE POSE, which is
+/// what keeps both readings at once: a pose is a picture over the gait
+/// and its own physics pair is the gait's (`cap: (10,10)`, `G=0,0`), so
+/// the steerer that aimed the weapon goes on steering the body the whole
+/// time the pose runs (the standing rule: an animation must not block
+/// movement). Tie, stated because the records leave it open and the two
+/// chains are separate lines: both keys held asks UP, the first of the
+/// two the pose list spells.
+///
+/// On the ground nothing changes, and the reason is the same rule read
+/// off the other medium's records: the walked and stood poses are raised
+/// by the tool key alone, and holding Down there is the authored
+/// `A_FIGHT_DOWN(1)=K_FIRE,K_DOWN,K_F1` of the machete family, not this
+/// weapon's — down is not how this lion walks.
+fn water_pose(family: &FireFamily, input: &StepInput) -> Pose {
+    if input.up && family.up.is_some() {
+        Pose::Up
+    } else if input.down && family.dn.is_some() {
+        Pose::Dn
+    } else {
+        Pose::Fwd
+    }
 }
 
 impl Lion {
@@ -770,14 +790,16 @@ impl Lion {
             self.firing = None;
             return;
         }
-        // CITED, NOT DROPPED — THE CROSS-TRANSITIONS ARE NOT ASKED: the
-        // records chain the three water poses to each other while the
-        // tool key is held and a vertical key with it, and the engine
-        // used to follow that line at every tick of a running cycle,
-        // re-asking the pose the steerer named. That is the behaviour
-        // this law retires — a steering key aiming the weapon — and the
-        // reason, the records it contradicts and what stays read are at
-        // [`water_pose`]. A held tool key therefore re-asks the pose the
+        // THE CROSS-LINES ARE ASKED, AT THE BOUNDARY AND NOT AT EVERY
+        // TICK: the records chain the three water poses to each other
+        // while the tool key is held and a vertical key with it, and the
+        // engine followed that line at EVERY tick of a running cycle —
+        // which is the one part of that reading that stays retired,
+        // because it cut a pose short under a hand that was only
+        // steering. A held steerer now carries the cycle into the pose it
+        // names at the loop boundary, which is where the records' own
+        // self-line runs; the law, the order it reverses and why are at
+        // [`water_pose`]. A held tool key with no steerer re-asks the pose the
         // body is already in, which is the pose's own self-line (`x`)
         // and the walked shot every route of this level's recipe runs.
         let (left, up) = (run.left - 1, run.up + 1);
@@ -788,13 +810,13 @@ impl Lion {
         }
         // The cycle's rows are done: `AC_BREAK_NEXT` hands back to
         // the state the body runs. A water pose's self-line (`x`,
-        // while the key is held) runs THAT pose's cycle again. CITED,
-        // NOT DROPPED: the records write more on that line — every
-        // water pose also chains to the other two while their key is
-        // held, and this engine used to follow the vertical key there
-        // too, which is the behaviour [`water_pose`] retires. The walk
-        // poses write no self-line: one press, one shot.
-        let want = if run.which.is_water() { water_pose() } else { run.which };
+        // while the key is held) runs a pose's cycle again — and the
+        // records write more on that line: every water pose also
+        // chains to the other two while their key is held, and that
+        // chain IS the line asked here, at this boundary, by
+        // [`water_pose`]. The walk poses write no self-line: one
+        // press, one shot.
+        let want = if run.which.is_water() { water_pose(&family, input) } else { run.which };
         if input.use_held && run.which.is_water() && family.cycle_ticks[want as usize] > 0 {
             self.firing = Some(PoseRun::new(want, family.cycle_ticks[want as usize]));
             self.ask_shot(&family.shot_ticks, family.sound_sample, family.muzzles[want as usize], want, 0);
@@ -809,11 +831,11 @@ impl Lion {
     /// in the air, on a rope, in a ride, under another verb, or in a
     /// state this level paired with no pose — because no record of
     /// this lion writes those raisers.
-    fn pose_the_body_asks(&self, _input: &StepInput) -> Option<Pose> {
+    fn pose_the_body_asks(&self, input: &StepInput) -> Option<Pose> {
         let family = self.fire_family.as_ref()?;
         self.poseable_state()?;
         if self.swimming.is_some() {
-            return Some(water_pose());
+            return Some(water_pose(family, input));
         }
         if self.speed_across.abs() > self.props.walk_eps {
             family.walk.as_ref().map(|_| Pose::Walk)

@@ -10,6 +10,50 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — "the lion should tilt… and projectile should follow direction of tilt": the steerers aim the weapon while the tool key is down
+
+His word, in the second ENA.03 list (item 3b/3c): *"When you press the up and down
+buttons, the lion should tilt… and projectile should follow direction of tilt"*. The law
+it reverses is this journal's own of yesterday — "THE STEERERS DO NOT AIM THE WEAPON",
+which read the vertical poses at the load and refused them at the ask, because in this
+medium `K_UP`/`K_DOWN` ARE the swim's steering. The refusal is lifted where his word
+reaches: with the tool key down, the records' own cross-lines are asked — the key alone
+runs `[A_FIRE_FWD]` and its bolt travels the way he faces, the key with Up runs
+`[A_FIRE_UP]` and asks a bolt UP, the key with Down runs `[A_FIRE_DN]` and asks one
+DOWN, each at its own first row with its own `sample=3` sound and the muzzle measured
+off its own ask-row picture by yesterday's law. A steerer that falls in during a running
+cycle carries the cycle into the pose it names AT THE CYCLE'S BOUNDARY — that is the
+records' self-line chain — and not at every tick, which is the one part of yesterday's
+retirement that stands: a tick-by-tick reading cut a pose short under a hand that was
+only steering. Both keys held asks Up, the first of the two the pose list spells; the
+records leave the tie open and the tie is stated, not invented.
+
+WHAT YESTERDAY WAS RIGHT ABOUT STILL STANDS, AND IT IS WHAT LETS BOTH READINGS LIVE:
+without the tool key the vertical keys steer and ask nothing, which is what every route
+of the nine ENA.03 anchors does — no route holds a steerer and the tool key at once, and
+the anchors are checked to move not one line. And a pose is a picture over the gait:
+every row of every water pose carries the gait's own physics pair (`cap: (10,10)`,
+`G=0,0`), so the steerer that aimed the weapon goes on steering the body while the pose
+runs. That half is pinned by measurement, not assertion: forty ticks of a held Up key
+walk the pose-running lion and the bare gait to the same place, inside
+`lion::tests::the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot`, beside
+pins for both orders of the ask — the press, and the mid-cycle carry. On the ground
+nothing changes, and the reason is the same rule read off the other medium's records:
+the walked and stood poses are raised by the tool key alone, and `K_FIRE,K_DOWN,K_F1`
+there is the machete family's authored `A_FIGHT_DOWN`, not this weapon's.
+
+THE BOLT FLYING THE TILT needed no new law, and that is the point: `ask_shot` already
+turned a pose's name into its axis and `Bolt::launch` (yesterday's) already started any
+axis at the tool's drawn point — what was missing was the pose ever being asked. The
+kit confirms the reading: `pocisk_harpun` carries a 12×5 bar and a 12×13 bar, an
+orthogonal pair, and nothing in this renderer turns a sprite. The law, with yesterday's
+cited inside it, is at `docs/gameplay-mechanics.md` §THE STEERERS AIM THE WEAPON WHEN
+THE TOOL KEY IS DOWN and `docs/engine-conventions.md` §A KEY MEANS WHAT THE STATE IT
+BELONGS TO SAYS IT MEANS (corrected in place); `lion::fire::water_pose` carries it at
+the code. The animation audit's lion-fire machine row now states the ask it mirrors.
+Window half stays human: whether holding Up with the harpoon reads as aiming and not as
+a mode switch — `cargo run -q -p ll_game -- --level ena-03`.
+
 ## 2026-12-14 — "it should shoot out of the harpoon tip": the bolt starts at the tool's point in the picture, read out of its ink
 
 His word, in the ENA.03 list (item 3): *"The harpoon projectile appears too high, it

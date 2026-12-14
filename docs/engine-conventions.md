@@ -3129,25 +3129,35 @@ A KEY MEANS WHAT THE STATE IT BELONGS TO SAYS IT MEANS (2026-12-13, at the owner
 ENA.03 correction list — he reported that holding up or down while the tool key was held
 sent the bolt up or down when he meant those keys to move him, and asked that they move
 him; his own wording is not recorded here, so this is a paraphrase, not a quote). IN
-WATER THE TOOL KEY ASKS THE FORWARD POSE AND THE STEERERS ONLY STEER
-(`lion::fire::water_pose`), and a running cycle does not switch pose on a steering key.
-CITED, NOT DROPPED: the records write the other reading on every water pose — raise
-`[A_FIRE_UP]` on `K_FIRE,K_UP,K_F1` and `[A_FIRE_DN]` on `K_FIRE,K_DOWN,K_F1`, chain to
-them from each other on the self-line, and answer their releases (`!K_UP`, `!K_DOWN`)
-back to the gait — and the engine followed those cross-lines at the press and at every
-tick of a held cycle. What retires it is what those keys ARE in this medium: ENA's swim
-gait steers on the vertical keys (`A_UP`/`A_DOWN`, `load_swim_medium`), so one key cannot
-also aim his weapon at the player's hand; the law is the same one applied to the ground,
-where holding Down with the tool IS its own authored variant (`A_FIGHT_DOWN(1)=
-K_FIRE,K_DOWN,K_F1`) because Down is not how this lion walks. What the vertical poses
-keep is everything their records say: their rows, sounds and muzzles are read and named
-at the load, and `present` still draws their cells for the action those states name —
-nothing in play asks them. Pinned inside
-`lion::tests::the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot`, where a
-held steering key mid-cycle now changes no pose and asks no bolt. The nine ENA.03 anchors
-are bit for bit what they were — no route of that recipe holds a steerer and the tool key
-at once, so only the real keyboard, where both keys are held together, could read the
-difference.
+WATER THE TOOL KEY AND A HELD STEERER TOGETHER ASK THE POSE THAT STEER NAMES
+(`lion::fire::water_pose`): the tool key alone runs the forward pose, the key with Up
+runs `[A_FIRE_UP]` and asks its bolt up, the key with Down runs `[A_FIRE_DN]` and asks
+one down — and a steerer that falls in during a running cycle carries the cycle into that
+pose at ITS OWN boundary, the records' self-line chain, not at every tick. CITED, NOT
+DROPPED — THIS IS THE 2026-12-14 CORRECTION (item 3 of the owner's second list: *"When
+you press the up and down buttons, the lion should tilt… and projectile should follow
+direction of tilt"*) OF THIS PARAGRAPH'S FIRST SENTENCE, which on 2026-12-13 read "the
+tool key asks the forward pose and the steerers only steer" and refused the records'
+cross-lines outright. The tension it named is real and unargued away: ENA's swim gait
+steers on the vertical keys (`A_UP`/`A_DOWN`, `load_swim_medium`), so the same key means
+two things at the player's hand. His later word settles which meaning wins WHEN THE TOOL
+KEY IS DOWN — the tilt is what the pose he asks for looks like — and the 2026-12-13
+meaning stands in full while the tool key is not held, which is what every route of the
+nine ENA.03 anchors does and why they are bit for bit unchanged: no route holds a
+steerer and the tool key at once. What stays of the old retirement is WHERE the
+cross-line is asked — at the cycle's boundary, where its record writes the chain, not at
+every tick, which cut a pose short under a hand that was only steering — and the ground
+half of this law is untouched: the walked and stood poses are raised by the tool key
+alone, and on the ground `K_FIRE,K_DOWN,K_F1` is the machete family's authored
+`A_FIGHT_DOWN` because Down is not how this lion walks. What the vertical poses keep is
+everything their records say: their rows, sounds and muzzles are read and named at the
+load, and `present` draws their cells for the action those states name — and since
+2026-12-14 play asks them, at the key pair the records spell. Pinned inside
+`lion::tests::the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot`, where
+the press and the mid-cycle carry both answer, and where the body under an aimed pose is
+walked side by side against the bare gait and comes to the same place — a pose is a
+picture over the gait and never blocks the steering (the standing rule; the physics pair
+of every water pose IS the gait's).
 
 ## The pickaxe climbs exactly the one rock the level prepares for it
 
