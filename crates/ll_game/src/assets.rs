@@ -47,6 +47,16 @@ pub struct LevelAssets {
     /// `gadgets::plant_surface` for the law). Empty for every level that
     /// places no grown plant.
     pub plant_pictures: BTreeMap<usize, crate::plant_art::PlantArt>,
+    /// `SOLID` pictures read as the faces they stand, by the placement's
+    /// index in `manifest.objects` — the side edges its states' own art
+    /// draws, stepped down the height of the picture. Read from the same
+    /// PNGs uploaded above, once, here, for the same reason again: the
+    /// shape the player sees is the shape that stops him, and the frame
+    /// box around it is 57-68 px of open water at ENA.03's coral
+    /// (`wall_art`, and `gadgets::wall_faces` for the law). Empty for a
+    /// level whose pictures this engine has no art for, which is every
+    /// test fixture; those levels stand the box, as they did.
+    pub wall_pictures: BTreeMap<usize, crate::wall_art::WallArt>,
     /// How hard each grown plant throws, measured from the level: the next
     /// platform that plant's step goes to and the least let-go that reaches
     /// it (`plant_throw`). Read here, at the load, because the question needs
@@ -109,6 +119,11 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     // stands is where the lion must be able to walk (the reports, and the
     // measurements, are in `plant_art`).
     let plant_pictures = read_plants(&manifest, dir);
+    // A `SOLID` word's wall is its PICTURE too: the coral the owner cannot
+    // get past is 44-79 px of drawn plant inside a 166 px frame, and the
+    // faces that stop him must be the plant's edges, not the frame's
+    // (`wall_art`, at his window 2026-12-14).
+    let wall_pictures = read_walls(&manifest, dir);
     log::info!(
         "loaded level {} ({} layers, {} sheets, {} ground polylines)",
         manifest.level.name,
@@ -158,6 +173,7 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
         unclaimed,
         rope_pictures,
         plant_pictures,
+        wall_pictures,
         plant_throws,
         painted_ground: painted,
     })
@@ -281,6 +297,28 @@ fn read_plants(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::plant_
                 object.pos.left,
                 object.pos.top
             );
+        }
+    }
+    out
+}
+
+/// Read every `SOLID` picture's faces in this bundle — the pictures whose
+/// own records stand side faces, which is what `wall_faces` asks faces for.
+/// Its art is read at every state that writes the word, because a state
+/// boundary is where the picture changes and the faces change with it
+/// (`gadgets::reface_wall`). No `warn` here where the rope's and the
+/// plant's readers warn: a picture with no art to read still stands the
+/// faces its record's box gives, which is what every test fixture of this
+/// repository runs on and no level of the game's needs saying.
+pub(crate) fn read_walls(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::wall_art::WallArt> {
+    let mut out = BTreeMap::new();
+    for (index, object) in manifest.objects.iter().enumerate() {
+        if !crate::gadgets::ever_stands_a_face(object) {
+            continue;
+        }
+        let pixels = sheet_pixels(manifest, dir, object);
+        if let Some(art) = crate::wall_art::WallArt::measure(manifest, object, &pixels) {
+            out.insert(index, art);
         }
     }
     out

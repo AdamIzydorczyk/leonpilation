@@ -720,6 +720,18 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "the px the throw's picture must move the resting surface to be a bend at all — above the sheet's own 1 px drawing noise; the real bends are 4-105 px",
     ),
     (
+        "wall_art.INK",
+        "the sheet's own ink cutoff — where a wall's picture stops being paper, read off the art; one cutoff with `rope_art.INK`, `plant_art.INK` and `layer_art.INK`",
+    ),
+    (
+        "wall_art.EDGE_TOL",
+        "the px a drawn side edge may move and stay the same face — the art's own jitter, measured 1-10 px row to row on ENA.03's coral where its fronds overlap the stem and 10-40 px where the silhouette narrows (2026-12-14); a face count, not a feel number",
+    ),
+    (
+        "wall_art.MAX_SPAN",
+        "the tallest run of rows one face may speak for — a body's own height (`lion::BODY_TOP`), so no face ever walls water a body of that size cannot meet; a face count, not a feel number",
+    ),
+    (
         "layer_art.INK",
         "the layer's own ink cutoff — where its picture stops being sky, read off the art; one cutoff with `rope_art.INK` and `plant_art.INK`",
     ),

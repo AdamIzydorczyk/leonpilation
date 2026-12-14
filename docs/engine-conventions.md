@@ -3129,11 +3129,46 @@ state `A_RUN` waits behind `K_GEN1` and whose chain answers it with
 
 The owner's first word at ENA.03 was "i got some bugs, first walls doesnt
 works" (2026-12-12), and the records say why it did. In one sentence:
-**every `SOLID` word a level's record writes stands the two side faces of
-that state's own box, whoever owns the picture — with one family refused
-by its own letters, the level's painted atmosphere, and one picture of
-that family stood back by the owner naming it.** The kind's name
+**every `SOLID` word a level's record writes stands the side faces its
+own state's PICTURE draws — stepped, one face per stretch of the drawing
+that keeps its edge, at the height the picture draws — and the two side
+faces of that state's box only where no art can be read. Whoever owns the
+picture decides who is ASKED, never how wide the face is.** With one
+family refused by its own letters, the level's painted atmosphere, and one
+picture of that family stood back by the owner naming it. The kind's name
 never stands a face and never refuses one.
+
+- **The faces are measured off the shipped frames** (`wall_art::measure`,
+  2026-12-14, at the owner's controls on ENA.03's opening: his report was
+  that the coral there is *too thick* and the tool it walls is out of
+  reach): for each row of the state's own frames the outermost ink on
+  each side, one face stood for each stretch of rows whose edge keeps
+  within `wall_art::EDGE_TOL` = 8 px of where it started, no face spanning
+  more than `wall_art::MAX_SPAN` = `lion::BODY_TOP` rows, and a row with
+  no ink ending the stretch. The east faces stand on the drawn pixel's
+  outer boundary (+1); the mirror and the anchor of `lib.rs::frame_box`
+  are the same rectangle `present` paints, so the face IS the ink. `INK`
+  is `wall_art::INK` = 40, the same alpha floor `ll_cook::anim::crop_to_
+  content` trims by — the picture's edge, not a new number. The three are
+  art readings, not tuning, and sit in `tunables::EXCEPTIONS`.
+  A state whose frames cannot be read stands its box, which is what every
+  `SOLID` word stood before: the fallback is what keeps every test fixture
+  of this repository, whose manifest carries no sheets, and any worded
+  picture whose sheet cannot be decoded, standing exactly what they stood.
+  What that law never armed stays armed the same way for its own reason:
+  a `KAMIEN` is a seated stone, so its faces come when it comes to rest
+  (`Boulder::side_walls`) and never from the load, and the `blokady=`
+  faces are the level's own `walls` records, read by
+  `level_build::the_water_the_level_authors`.
+- **The height is NOT trimmed.** A word stands faces from the topmost ink
+  of that state down, so a wall keeps the height it draws and a body
+  still has to go over it. That half of the old box reading is kept on
+  purpose, and the owner's own condition asked for it (2026-12-14, asked
+  what the wall should become: **"the wall can be as thin as possible,
+  but it should be tall enough that the oysters can't be easily bypassed,
+  so the wall should align with the plant's stem"**). Thin at the ink,
+  whole in height: the two halves of that sentence are the two bullets
+  above.
 
 - **The word is read, once, at `wall_faces`.** Who KEEPS the faces
   follows the owner of the picture, and nothing else: a set-piece machine
@@ -3147,13 +3182,19 @@ never stands a face and never refuses one.
   second, stationary face. ENA.03 writes the word on five of its
   pictures; two stand faces — the wall's own states and the głaz `GLAZ`
   at (1 880,703), whose box x=1734..1958, y=499..705 is the wall's foot.
-- **Why that głaz is the bug.** The rock's own faces end at y=525 and the
+- **Why that głaz is the bug.** The rock's own faces ended at y=525 and the
   seabed runs at y≈560: a body at the ground line walked through 35 px of
   open water under a wall the level DRAWS whole, from the surface to the
   sand. Measured, same day: with the foot stone stood, a swimmer pushing
   east at foot 600 stops at x=1702 instead of swimming through to 1926.
   `gadgets::tests::the_solid_word_stands_faces_whatever_the_picture_is`
-  pins both numbers and the whole face list.
+  pins both numbers and the whole face list. MEASURED AGAIN THE DAY THE
+  FACES MOVED TO THE ART (2026-12-14): the same probe, `--spawn 1500,600
+  --script w8.0`, still comes to rest at centre 1 702 — the rock's art is
+  24 px wide there and its own west edge lands on the box's, so that
+  measurement is untouched — while the rock now stands ten faces instead
+  of two, hugging the drawing: west 1 734 at the sand, 1 781 at
+  y=499..555, and east 1 939 at y=555..611, 1 902 at y=499..555.
 - **The exception is the atmosphere, and the level's own records name it**
   (`gadgets::is_painted_atmosphere`): the backdrop family `ANIBACK`
   (*animacja tła*) and the surface film `OLEJ`. Three of ENA.03's 42
@@ -3181,24 +3222,44 @@ never stands a face and never refuses one.
   the `ANIBACK` placement that draws the plant's OWN art — `aniback_krzak`,
   the *krzak* whose sheet he attached to the ask — and measured over every
   bundle this repository cooks exactly one placement answers it: ENA.03's
-  coral at (305,610), whose box x=209..375, y=206..612 hangs from that
-  ring at the ground line up to the high lane. CITED, NOT DROPPED: the
-  reason this engine refused it is the level's own and still stands on the
-  records — the box holds the TOOL the level hands its lion
-  (`grabobj_lejce` at (330,500)) and its opening lane runs straight
-  through it — and what his word changes is the shape that makes: the tool
-  now lies at the bottom of a walled column whose only
-  way in and out is OVER the top. Measured the day it stood: held east
-  along the opening lane at any depth to the seabed the body comes to rest
-  at centre x=177 (209 − `lion::BODY_HALF`); crossing at a foot line above
-  the faces' y=206 edge (the accepted routes carry foot 196 across it) the
-  plant is passed at the surface and the tool is reached by diving in from
-  above, `collected reins at (333,516)`; and the level authored its `RYBKA`
-  gauntlet exactly above the plant, which is what the accepted routes pay
-  or clear with the bolts they fly on that crossing. The worded backdrops
-  of SADES.06 and TUNGA.11 draw other art and stay painted, as does this
-  level's own ship and oil beside it: he names elements one at a time, and
-  nothing else was named.
+  coral at (305,610). Its picture's ink runs from y=206 down to the sand
+  at y=611, and its drawn stem is NOTHING like the box: the edges step in
+  from x=209 and x=375 at the crown to x=270 and x=308 at the neck
+  (y≈478..539), 38 px of stem against a 166 px of box. Twenty-seven faces
+  stand it, one per stretch of the drawing. CITED, NOT DROPPED, the
+  measurement that opened this: **"the wall can be as thin as possible,
+  but it should be tall enough that the oysters can't be easily bypassed,
+  so the wall should align with the plant's stem"** (2026-12-14) — and the
+  record it overrode is his own answer of 2026-12-13, "coral whole box",
+  which is the SHAPE that is taken back, not the standing: the plant keeps
+  every face it had, at the same height, and what changes is that the
+  faces sit at the ink instead of at the box. What the box made at the
+  controls, measured the same day: a shaft 166 px wide, so the tool the
+  level hands its lion there — `grabobj_lejce` at (330,500), its drawn box
+  x=323..343, y=489..516, taken by the overlap of the lion's own box
+  (`items::WorldItem::collect`) — could only be reached by a body STANDING
+  inside the wall's own faces, and the accepted opening leg `u3.3,w1.5,
+  d3.3,w0.8` (the old prefix) is exactly a body that no longer gets there:
+  it comes to rest at centre 276, never at the tool. What the ink makes:
+  the neck is narrower than the 64 px body (`lion::BODY_HALF` × 2), so a
+  body down there is squeezed to one side of the stem, and the dive of
+  `ena-03-reins` — `u3.3,w2.2,d3.3` — takes the tool at centre 304.6,
+  foot 500, its east edge at 336.6 across the item's box. Held east
+  along the opening lane the body now stops where the drawing is: centre
+  177 at foot 300 (UNCHANGED, that depth is the crown's own edge), 220 at
+  foot 500, 243 at the sand. CITED, the box reading those numbers replace:
+  "held east at any depth to the seabed the body comes to rest at centre
+  x=177", one number for every depth, which is what a 166 px face is.
+  Crossing at a foot line above the faces' y=206 edge (the accepted routes'
+  `u3.3` leg is what carries them over it, and the picture's top ink is
+  still exactly
+  y=206 — the height is not trimmed) the plant is passed at the surface
+  and the tool is reached by diving in from above, `collected reins at
+  (333,516)`; and the level authored its `RYBKA` gauntlet exactly above
+  the plant, which is what the accepted routes pay or clear with the bolts
+  they fly on that crossing. The worded backdrops of SADES.06 and TUNGA.11
+  draw other art and stay painted, as does this level's own ship and oil
+  beside it: he names elements one at a time, and nothing else was named.
 - **What is NOT bent:** every other `SOLID` word in every staged bundle
   stands its faces exactly as above — measured (2026-12-12) the other
   worded pictures are `BRAMA`, `STULBIA`, `KOLUMNA` set pieces and

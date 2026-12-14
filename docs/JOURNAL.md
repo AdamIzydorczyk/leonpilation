@@ -10,6 +10,64 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — a `SOLID` word stands the faces its own picture draws: the coral read at its stem, and the reins are reachable again
+
+The same level's opening, at the controls, one sitting later. His report: *"this plant is to thick… i cannot get to
+the reins"* — the accepted route could no longer be walked by hand. Asked what the wall should become, he gave its two
+halves: **"the wall can be as thin as possible, but it should be tall enough that the oysters can't be easily bypassed,
+so the wall should align with the plant's stem."** Thin and tall is not a tuning of one number; it is the shape of the
+faces. The law as shipped is docs/engine-conventions.md §A `SOLID` WORD STANDS ITS FACES and docs/gameplay-mechanics.md
+§Walls and SOLID; the pins are named there. CITED AS THE READING THIS CHANGES, his own answer about the same plant one
+day earlier — *"coral whole box"* (2026-12-13, docs/JOURNAL.md below): the standing he asked for that day is kept whole
+and the width he has now refused is the box.
+
+WHAT THE BOX DID AT THE CONTROLS, MEASURED BEFORE ANY CODE. The plant's placement is 166 px wide and its state writes
+`SOLID`, so every face it stood was a flat side at x=209 and x=375 from y=206 to the sand. The level's tool is drawn at
+x=323..343, y=489..516 and is taken by the overlap of the lion's own body box (`items::WorldItem::collect` — no reach of
+its own), so a body has to be stood at the item, not near it. Walked at the accepted legs of that day,
+`--script u3.3,w1.5,d3.3,w0.8`, the body now comes to rest at centre **276**: its east edge at 308, fifteen px short of
+the item's box, and the run prints nothing. That is the whole of the report — a wall's width between a lion and his tool.
+
+WHAT THE INK MAKES (`wall_art::measure`). Every face a worded placement stands is measured off that state's own shipped
+frames: per row the outermost ink on each side; one face per stretch of rows whose edge keeps within `EDGE_TOL` = 8 px
+of where that stretch began; no face spans more than `MAX_SPAN` = `lion::BODY_TOP` rows; a row with no ink ends the
+stretch; east faces stand on the drawn pixel's outer boundary (+1); the mirror and the anchor are `lib.rs::frame_box`'s,
+the rectangle `present` paints, so the face is the ink and nothing outside it. A state whose frames cannot be read
+stands its BOX, exactly as every word did before — that fallback is what leaves ZARIA.01's three `KAMIEN` and this
+level's `blokady=` strip as they were. The load-side half of the same reading is `gadgets::ever_stands_a_face`, so
+asking whether a placement is a wall at all and asking how wide it is read one picture: ENA.03 now says `the faces this
+level's SOLID words stand are armed: 81` where it said 6 — 27 the plant, 10 the głaz, 44 the skala's standing state —
+and the wall's face-swap lines move 44 at `A_RUN → A_DESTROY` and 44 back / 17 at `A_DESTROY → A_IDLE`, at the edges
+those states draw.
+
+THE SHAPE THAT REACHES THE TOOL. The plant's own drawing steps in from x=209 and x=375 at the crown to x=270 and x=308
+at its neck (y≈478..539) and opens again to x=275..375 at the sand: **38 px of stem against a 64 px body**, so a body down there is
+squeezed to one side of it, and the dive `u3.3,w2.2,d3.3` is stood at the stem's east side — centre 304.6, foot line
+500, its box across the item's: `collected reins at (333,516) — holding 1`. Held east along that lane the body now
+stops where the drawing is: centre 177 at foot 300 (the crown's own edge, UNCHANGED), 220 at foot 500, 243 at the sand.
+CITED, the measurement this replaces, one number for every depth: *"held east at any depth the body comes to rest at
+centre x=177"*. WHAT IS NOT BENT is the height: the faces run from that state's topmost ink at y=206 down to the sand
+with no gap in the run of bands, the way in and out is still its top edge, and the `PERLOPL` ladder is still the
+crossing that pays for it — the price of 5 chosen the same day is untouched (docs/gameplay-mechanics.md §the school).
+And the głaz's own measurement stands unchanged: `--spawn 1500,600 --script w8.0` still comes to rest at centre 1 702,
+because that rock is 24 px wide at the sand and its drawn edge lands on its box edge; what changed there is only that it
+now stands ten faces hugging the drawing instead of two boxing it. That probe is the test of what this law is not.
+
+THE FOUR ROUTES THAT CARRIED THE OLD PREFIX, RE-AUTHORED AND RE-RECORDED. The opening legs are `u3.3,w2.2,d3.3`, and
+with the wall at its stem the crossing goes through two fewer of the school's models — **four landed touches, 20 of the
+100 a life starts with**, where the same dive paid six and 30; the price per touch is unchanged and so is the ladder.
+The mid lane the threads swim sits 28 px lower (bolts fly at y=344, not y=316), so the puffer crowns come down at their
+chains' TOP row, (2 920,370), (3 920,370), (4 820,370), where at the old line they were met one row lower, and the
+puffer at (1 660,410) asks nothing on this lane — it priced the old one, and its 30 was never a law. The mark's ask
+moved from an instant to a position: the body is stood at the mark's middle (5 051,476), the ask printing nothing at
+`w1.0` and `w2.4` and answering at 5 015 / 5 051 / 5 087 between them, nothing at `d0.8` and `d1.6` and answering at
+foot 458…494 between; CITED, the three-edge shape of the day before (`d1.3` refused, `d1.35` answered at (5 045,462),
+`d1.45` at (5 045,471), `d1.5` refused) belongs to a line that no longer exists, and the corridor's box asks a climb
+line the pair may be risen through: met at `u3.0`…`u3.6` and ending at (6 516,200)…(6 516,146), missed at `u3.8`. The
+accepted pictures are unchanged (`ena-03-rest` and `ena-03-animals-off` carry their same hashes) — what moved is the
+logs. The two window questions this leaves are his: whether the tall thin wall reads as an authored puzzle rather than
+an invisible ceiling, and whether the four 5-point touches on the way over read as a priced crossing at the controls.
+
 ## 2026-12-14 — the school asked at the models: no blink over the flag, a touch priced at 5, and no throw with it
 
 The same enemy, one sitting later, in the owner's words: *"in context of that enemy, it shouldnt blink on give up

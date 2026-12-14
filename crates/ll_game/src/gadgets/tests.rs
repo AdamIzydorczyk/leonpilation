@@ -3070,11 +3070,16 @@ fn ground_lines_are_solid_along_a_slope() {
 /// to the pixel, so the pins read the real cooked records, the same
 /// input the load takes.
 fn ena03_records() -> crate::assets::LevelAssets {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03/manifest.ron");
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
     let manifest: ll_cook::manifest::Manifest = ron::from_str(
-        &std::fs::read_to_string(&path).expect("the cooked ENA.03 bundle is an input this repository carries"),
+        &std::fs::read_to_string(dir.join("manifest.ron"))
+            .expect("the cooked ENA.03 bundle is an input this repository carries"),
     )
     .expect("the cooked manifest reads");
+    // The faces this level stands are read from its own sheets, exactly as
+    // `assets::load` reads them — the pictures are the law being pinned, so
+    // the fixture carries them.
+    let wall_pictures = crate::assets::read_walls(&manifest, &dir);
     crate::assets::LevelAssets {
         manifest,
         light_px: ll_render::TexId::zero(),
@@ -3084,6 +3089,7 @@ fn ena03_records() -> crate::assets::LevelAssets {
         unclaimed: Default::default(),
         rope_pictures: Default::default(),
         plant_pictures: Default::default(),
+        wall_pictures,
         plant_throws: Default::default(),
         painted_ground: Default::default(),
     }
@@ -3159,16 +3165,21 @@ fn the_wall_and_its_marked_target_are_named_families_the_glass_beside_them_is_no
 /// THE WALL STANDS THE FACES ITS STATES WRITE, AND THE FACES FOLLOW
 /// THE STATES (the C2b law): `SKALA` at (1896,704) rests on `A_RUN` —
 /// a `SOLID2` state whose 138×488 picture hangs at source anchor
-/// (89,667), so its box is x=1807..1945, y=37..525, and its two side
-/// faces stand there. A met bolt answers its gate; the state's rows
-/// then walk `A_DESTROY` (the wider 198×441 crumble, x=1815..2013,
+/// (89,667), so its box is x=1807..1945, y=37..525 and its states' faces
+/// stand at the edges that picture draws (`wall_art`): 44 of them down the
+/// rock's own sides — x=1866 at the middle of its height, x=1823..1830 at
+/// the waist its art steps in, x=1807 only at the foot flare it paints
+/// from y=448. A met bolt answers its gate; the state's rows
+/// then walk `A_DESTROY` (the wider 198×441 crumble, its box x=1815..2013,
 /// y=83..524 — its `sample=` row asks `walisie.wav` at its first row,
 /// the sound law this engine already runs) and `A_IDLE` — the 324×183
-/// rubble, x=1716..2040, top y=519 — and every boundary swaps exactly
-/// these records, no face accumulating, none left behind. After the
+/// rubble, x=1716..2040, top y=519, whose own 17 faces stand at the pile's
+/// slope (x=1892 at its crown) and at its buried base (x=1716 from y=610) —
+/// and every boundary swaps exactly the faces of the state it lands on, no
+/// face accumulating, none left behind. After the
 /// crumble a body at the water's line swims through where the wall
-/// stood; at the ground line the rubble still holds, as the picture
-/// says it does.
+/// stood; at the crown of the rubble pile the body is still stopped, as
+/// the picture says it is.
 #[test]
 fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state() {
     let level = ena03_records();
@@ -3185,25 +3196,44 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
     // below pins the whole level's table.
     let owners = vec![crate::level_build::Owner::Machine; level.manifest.objects.len()];
     arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
+    // The one reading of the swap law, asked at every boundary below: the
+    // faces standing in the terrain are exactly the live state's, and no
+    // others. Compared sorted, because the faces are built top-down down
+    // each side of the picture.
+    let stood = |terrain: &Terrain| {
+        let mut faces = terrain.wall_faces().collect::<Vec<_>>();
+        faces.sort_by(|left, right| left.total_cmp(right));
+        faces
+    };
+    let of_state = |state: usize| {
+        let mut faces = wall_faces(&level, rock, object, state).iter().map(|face| face.face).collect::<Vec<_>>();
+        faces.sort_by(|left, right| left.total_cmp(right));
+        faces
+    };
     assert_eq!(
-        terrain.wall_faces().collect::<Vec<_>>(),
-        vec![1807.0, 1945.0],
-        "the rest state's two side faces, at the box the picture draws"
+        stood(&terrain),
+        of_state(0),
+        "the rest state stands the 44 faces its own picture draws, and nothing else"
     );
     assert_eq!(
-        terrain.wall_ahead(1700.0, 1810.0, 20.0, 400.0, 470.0),
-        Some(1807.0),
-        "the water lane is stopped at the west face"
+        (of_state(0).len(), of_state(0).first(), of_state(0).last()),
+        (44, Some(&1807.0), Some(&1945.0)),
+        "…down the rock's two sides: the west face is x=1866 through the middle of its height and only x=1807 at the foot flare the art paints from y=448, and the east reaches the frame's x=1945 only where the ink is drawn to it (y=356..412) — measured 2026-12-14; the frame box alone stood both of those edges at every one of the 488 rows"
     );
     assert_eq!(
-        terrain.wall_ahead(1990.0, 1960.0, 20.0, 400.0, 470.0),
-        Some(1945.0),
-        "…and at the east from the other side"
+        terrain.wall_ahead(1700.0, 1880.0, 20.0, 200.0, 250.0),
+        Some(1866.0),
+        "at the middle of its height the water lane is stopped at the drawn west edge — 59 px inside the frame's x=1807, which is what the box stood there before the picture was read"
+    );
+    assert_eq!(
+        terrain.wall_ahead(2050.0, 1900.0, 20.0, 200.0, 250.0),
+        Some(1921.0),
+        "…and the same 24 px inside the frame from the east at the same height"
     );
 
     assert!(gadgets[0].answer_shot(object), "a met bolt answers the gate");
     let mut walked = Vec::new();
-    let mut faces_at = Vec::new();
+    let mut face_counts = Vec::new();
     for _ in 0..4_000 {
         let was = object.anims[gadgets[0].state_index()].state.clone();
         gadgets[0].step(object, PHYS_DT);
@@ -3211,7 +3241,13 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
         let now = object.anims[gadgets[0].state_index()].state.as_str();
         if now != was {
             walked.push(now.to_string());
-            faces_at.push(terrain.wall_faces().collect::<Vec<_>>());
+            face_counts.push(stood(&terrain).len());
+            let state = gadgets[0].state_index();
+            assert_eq!(
+                stood(&terrain),
+                of_state(state),
+                "every boundary stands exactly {now}'s own faces — none left behind, none doubled"
+            );
         }
         if now == "A_IDLE" {
             break;
@@ -3219,20 +3255,19 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
     }
     assert_eq!(walked, vec!["A_DESTROY", "A_IDLE"], "the chain is the record's, and it ends on the rubble");
     assert_eq!(
-        faces_at,
-        vec![vec![1815.0, 2013.0], vec![1716.0, 2040.0]],
-        "every state stands exactly its own two faces — none left behind, none doubled"
+        face_counts,
+        vec![44, 17],
+        "the crumble draws 44 edges and the rubble 17 — the wall's face count follows its pictures, and no state's faces outlive it"
     );
-    assert_eq!(terrain.wall_faces().count(), 2, "one wall, two faces, at the end as at the start");
     assert_eq!(
         terrain.wall_ahead(1750.0, 1850.0, 20.0, 400.0, 470.0),
         None,
         "the passage at the wall's own line is open now"
     );
     assert_eq!(
-        terrain.wall_ahead(1650.0, 1700.0, 20.0, 490.0, 560.0),
-        Some(1716.0),
-        "and the rubble still fences the ground line, as the rubble picture is drawn"
+        terrain.wall_ahead(1750.0, 1900.0, 20.0, 520.0, 545.0),
+        Some(1892.0),
+        "and the rubble still fences a body at the crown of its slope, where the pile is drawn — its wide x=1716 base stands from y=610, under the level's sand"
     );
 }
 
@@ -3296,7 +3331,7 @@ fn the_marked_target_walks_its_keyed_lines_and_then_answers_nothing() {
     assert_eq!(state(&gadget), "A_RUN3", "…and it stays at its shake");
 
     assert!(
-        wall_faces(&level, object, gadget.state_index()).is_empty(),
+        wall_faces(&level, index, object, gadget.state_index()).is_empty(),
         "no state of the target writes a `SOLID` word: it stands no face"
     );
     let mut armed = vec![gadget];
@@ -3408,8 +3443,9 @@ fn the_mount_is_a_machine_asked_only_by_the_arrival() {
 /// ENA.03 marks five of its pictures `SOLID2` — the wall it threads, the
 /// głaz stone at that wall's foot, the oil film at the water's line, the
 /// coral plant at (305,610) and the ship's art at (1 467,0). Three stand
-/// the side faces of their own state's box, the same reading the wall
-/// already had; two are the level's painted atmosphere and stand nothing.
+/// the side faces of the picture their own state draws (`wall_art`), the
+/// same reading the wall already had; two are the level's painted
+/// atmosphere and stand nothing.
 /// The plant is the owner's correction of 2026-12-13 at his window: his
 /// list refused it by name that same day ("the first one is not solid")
 /// and his later word stood it — "here lion should be blocked, find best
@@ -3417,7 +3453,9 @@ fn the_mount_is_a_machine_asked_only_by_the_arrival() {
 /// stone is the point: the rock's faces stop at y=525 and the sand
 /// runs at y≈560, so on the rock's faces alone a body at the ground line
 /// walks through a 35 px gap under a wall that is drawn whole; the głaz's
-/// box — x=1734..1958, y=499..705 — is what the level wrote to close it.
+/// record — its picture's box is x=1734..1958, y=499..705 — is what the
+/// level wrote to close it, and its own drawn edges (x=1734 at the sand,
+/// x=1781 at y=499..555) are what a body meets.
 /// The two that stay refused are named at the level's own records (each
 /// at `is_painted_atmosphere`): the ship's art spans x=1288..1630 from
 /// the surface to y=481 and would wall the mid corridor; the oil film is
@@ -3426,10 +3464,18 @@ fn the_mount_is_a_machine_asked_only_by_the_arrival() {
 /// read before the word stood and kept with it: its box holds the
 /// level's TOOL (the reins at (330,500)) and starts its lion west of it,
 /// and the way in is now over the top — the faces stop at y=206. The
+/// faces follow the art, so the tool sits in open water beside the stem
+/// and is reached from there (the owner's "too thick… i cant reach the
+/// reins", 2026-12-14; see §A `SOLID` WORD STANDS ITS FACES). The
 /// seated stone keeps its own law apart from all of them: its faces come
 /// when it comes to rest (`Boulder::side_walls`), so the load stands none
 /// of them here.
 #[test]
+#[allow(clippy::too_many_lines)]
+// This pin IS the armed list: it reads every face the load stands at the
+// bundle, kind by kind, and the edges of the bands a body meets at the
+// opening lane. Shortening it would mean the pin no longer covers the whole
+// reading the law makes.
 fn the_solid_word_stands_faces_whatever_the_picture_is() {
     let level = ena03_records();
     let owners = ena03_owners(&level);
@@ -3442,9 +3488,77 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
     let mut stood = terrain.wall_faces().collect::<Vec<_>>();
     stood.sort_by(|a, b| a.total_cmp(b));
     assert_eq!(
-        stood,
-        vec![209.0, 375.0, 1734.0, 1807.0, 1945.0, 1958.0],
-        "the wall's two faces, the two its foot stone stands, and the plant the owner stood — and nothing for the two that stay painted atmosphere: the ship at x=1288..1630, the oil film at x=1619..2241"
+        stood.len(),
+        81,
+        "the wall's picture stands 44 faces, its foot stone 10 and the coral the owner named 27 — the edges each state draws, not the two sides of a frame box — and nothing at all for the two that stay painted atmosphere: the ship at x=1288..1630, the oil film at x=1619..2241"
+    );
+
+    // THE SAME WORD, ASKED PICTURE BY PICTURE: the three the owner has
+    // named stand their art's edges, the two he has not stand nothing.
+    let stands = |kind: &str| {
+        level
+            .manifest
+            .objects
+            .iter()
+            .enumerate()
+            .filter(|(_, object)| object.kind == kind)
+            .map(|(index, object)| wall_faces(&level, index, object, 0).len())
+            .sum::<usize>()
+    };
+    assert_eq!(stands("SKALA"), 44, "the wall the level threads: `skala_0001` as it is drawn");
+    assert_eq!(stands("GLAZ"), 10, "the foot stone at its foot: `glaz_glaz` as it is drawn");
+    assert_eq!(
+        stands("OLEJ"),
+        0,
+        "the oil film at the water's line writes the word and stands nothing (`is_painted_atmosphere`)"
+    );
+    assert_eq!(
+        stands("ANIBACK"),
+        27,
+        "…and of the level's `ANIBACK` pictures only the coral at (305,610) is raised out of that refusal (`is_a_solid_plant`): its 27 faces. The ship's art at (1 467,0) stays paint."
+    );
+
+    // THE WALL IS AS THICK AS THE PLANT AND AS TALL AS ITS PICTURE — the
+    // owner's two conditions at his window, 2026-12-14: "the wall can be
+    // as thin as possible, but it should be tall enough that the oysters
+    // can't be easily bypassed", "and the wall should align with the
+    // plant's stem". Read at the bands a body is asked at.
+    let plant = level
+        .manifest
+        .objects
+        .iter()
+        .position(super::is_a_solid_plant)
+        .expect("the coral at (305,610) is the one picture the owner named");
+    let faces = wall_faces(&level, plant, &level.manifest.objects[plant], 0);
+    assert_eq!(
+        faces.len(),
+        27,
+        "one `A_RUN` state drawing `aniback_krzak`, a 166×406 picture, walked down both its sides: 13 faces west, 14 east (`wall_art`); the frame box stood two"
+    );
+    let tallest = (
+        faces.iter().map(|face| face.top).fold(f32::MAX, f32::min),
+        faces.iter().map(|face| face.bottom).fold(f32::MIN, f32::max),
+    );
+    assert_eq!(
+        tallest,
+        (206.0, 611.0),
+        "…and the wall keeps the height the art draws, topmost ink at y=206 to the foot at y=611, past the level's sand at y≈560: the opening is still crossed over the top and still priced by the school the level hung there"
+    );
+    let at_line = |head: f32, feet: f32| {
+        let mut edges =
+            faces.iter().filter(|face| face.top < feet && face.bottom > head).map(|face| face.face).collect::<Vec<_>>();
+        edges.sort_by(|left, right| left.total_cmp(right));
+        edges
+    };
+    assert_eq!(
+        at_line(444.0, 500.0),
+        vec![252.0, 261.0, 270.0, 308.0, 314.0, 329.0],
+        "at the tool's own line the wall is the stem the art draws: the edges live at that band are x=252..270 on the west and x=308..329 on the east, around 64 px of ink (measured 2026-12-14). The frame's box stood x=209 and x=375 there — 166 px of faces for one plant — and that is the thickness the owner was at when he said it was too thick"
+    );
+    assert_eq!(
+        at_line(514.0, 570.0),
+        vec![270.0, 279.0, 308.0, 325.0],
+        "…and at the seabed it is 55 px of coral, x=270..325, which is the plant's drawn base"
     );
 
     // The wall is as thick as the two pictures draw it. The rock's own
@@ -3452,26 +3566,26 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
     // głaz the level set at its foot stands faces from y=499 to 705 and
     // 73 px further west, and that is what a body at the sand meets.
     let mut rock_only = Terrain::from_polylines(&level.manifest.ground.polylines, height);
-    rock_only.add_walls(&wall_faces(&level, object, 0));
+    rock_only.add_walls(&wall_faces(&level, rock, object, 0));
     assert_eq!(
         rock_only.wall_ahead(1700.0, 1800.0, 20.0, 500.0, 556.0),
         Some(1807.0),
-        "the rock alone stops a body at the sand line"
+        "the rock alone stops a body at the sand line — at its foot flare, the one place its art is drawn to the frame's west edge"
     );
     assert_eq!(
         terrain.wall_ahead(1700.0, 1800.0, 20.0, 500.0, 556.0),
         Some(1734.0),
-        "…and the foot stone the level set there is met first: the wall is x=1734..1958, as its two pictures draw it"
+        "…and the foot stone the level set there is met first: the wall holds at x=1734 at the sand, as its two pictures draw it (the głaz's ink reaches its frame's west edge only at the sand line — at y=499..555 the same probe is met at x=1781)"
     );
     assert_eq!(
-        terrain.wall_ahead(1990.0, 1960.0, 20.0, 500.0, 556.0),
-        Some(1958.0),
-        "…and the same from the east, where the rubble of a crumbled wall will stand"
+        terrain.wall_ahead(1990.0, 1920.0, 20.0, 500.0, 556.0),
+        Some(1939.0),
+        "…and the same from the east, where the rubble of a crumbled wall will stand — the foot stone's drawn edge, x=1939, 19 px inside the box's x=1958"
     );
     assert_eq!(
-        terrain.wall_ahead(1700.0, 1800.0, 20.0, 60.0, 100.0),
-        Some(1807.0),
-        "at the water's line it is the rock that holds, as its own picture draws"
+        terrain.wall_ahead(1700.0, 1900.0, 20.0, 60.0, 100.0),
+        Some(1861.0),
+        "at the water's line it is the rock that holds, at the x=1861 of its own picture — 54 px inside the frame the box stood (measured 2026-12-14; the box said x=1807)"
     );
 
     // TWO PAINTED PICTURES HOLD NOBODY, each at the measurement that
@@ -3494,18 +3608,23 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
     // x=105.9 and the tool the level hands him stands INSIDE the plant's
     // box at (330,500). Read off the shipped art — one `A_RUN` state
     // drawing `aniback_krzak`, a 166×406 picture hung from its (305,610)
-    // ring — the faces are x=209 and x=375, y=206..612: a body at the
-    // tool's line meets the west face, and the way round is what the
-    // faces' own edge says — above y=206 nothing holds anybody.
+    // ring — the faces follow that picture down both its sides, 13 west and
+    // 14 east, and the way round is what the art's own top edge says:
+    // above y=206 nothing holds anybody. The faces hugging the stem are also
+    // what make the tool reachable: a body held against the stem's east face
+    // at x=329 spans x=329..393, and the tool's box (x=323..343) lies
+    // inside it — while the box faces held the same body at x=375..439, with
+    // the tool buried inside a wall it could never cross (the owner's "too
+    // thick… i cant reach the reins", 2026-12-14).
     assert_eq!(
         terrain.wall_ahead(120.0, 300.0, 32.0, 444.0, 500.0),
-        Some(209.0),
-        "the plant the owner named holds the opening lane at its west face"
+        Some(252.0),
+        "the plant the owner named holds the opening lane at its drawn west face — a body pushed east from the spawn comes to rest at centre 220, where the box left it at 177"
     );
     assert_eq!(
         terrain.wall_ahead(420.0, 120.0, 32.0, 444.0, 500.0),
-        Some(375.0),
-        "…and at its east, from the tool side out"
+        Some(329.0),
+        "…and at the stem's drawn east face, from the tool side out — x=329, not the frame's x=375; this is the face the accepted route stands against when it takes the tool"
     );
     assert_eq!(
         terrain.wall_ahead(120.0, 420.0, 32.0, 144.0, 200.0),
@@ -3514,8 +3633,8 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
     );
     assert_eq!(
         terrain.wall_ahead(120.0, 300.0, 32.0, 528.0, 560.0),
-        Some(209.0),
-        "the same at the seabed line — held east at ANY depth the body comes to rest at centre 177 (209 − `lion::BODY_HALF`), which is what the accepted routes of `scripts/recipes/ena-03.sh` measured and cross above instead"
+        Some(270.0),
+        "the same at the seabed line — held east at the sand the body comes to rest at centre 238 (270 − `lion::BODY_HALF`), against the drawn base of the stem; the box held it at 177 at every depth, which is what the routes of `scripts/recipes/ena-03.sh` measured before the picture was read"
     );
     // The ship drawn across the mid corridor keeps the same `SOLID2`
     // word and the same refusal — the owner has not named it, and
@@ -3595,6 +3714,7 @@ fn zaria01_records() -> crate::assets::LevelAssets {
         unclaimed: Default::default(),
         rope_pictures: Default::default(),
         plant_pictures: Default::default(),
+        wall_pictures: Default::default(),
         plant_throws: Default::default(),
         painted_ground: Default::default(),
     }

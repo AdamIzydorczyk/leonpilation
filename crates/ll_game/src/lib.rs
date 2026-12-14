@@ -63,6 +63,7 @@ pub mod terrain;
 pub mod thrown;
 pub mod tunables;
 pub mod view;
+pub mod wall_art;
 pub mod world;
 
 use combat::{FightState, step_fight};

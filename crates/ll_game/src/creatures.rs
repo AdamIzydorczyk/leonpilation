@@ -588,22 +588,31 @@ pub(crate) fn is_deathless(object: &PlacedObject) -> bool {
 /// 94 … 410, 30 px apart with 16-px bodies and 13-px gaps, never moving in
 /// line, each walking 100…200 px across its own strip. The level's one way
 /// out of its opening is UP that ladder: the `ANIBACK` plant's faces stand
-/// x=209…375 from y=206 to the world's own floor at 574, and the tool the
+/// from its top ink at y=206 down to the world's own floor with no gap in
+/// the run of bands (their edges are the plant's own drawing since
+/// 2026-12-14 — `wall_art::measure`; the box reading this replaced,
+/// x=209…375 to the floor at 574, is cited at `is_a_solid_plant`), and the
+/// tool the
 /// level hides sits in the cavity inside them. So the accepted dive to the
-/// reins (`u3.3,w1.5,d3.3,w0.8`) meets SIX landed touches in the first
-/// 1.5 s of its climb, and the authored 60 each is 360 against the 100 he
+/// reins (`u3.3,w2.2,d3.3`) meets landed touches on its way down — four at
+/// the stem's neck, six where the wall was the box — and the authored 60
+/// each is
+/// 360 against the 100 he
 /// starts a life with — he is out of energy at the second touch and never
 /// reaches the tool at any price, because the throw-back a hit gives him
 /// moves the line off its marks. Asked what the school should cost on that
 /// reading, the owner chose the lower price (2026-12-14): the record's
 /// `damage=60` is cited here, not quietly dropped, and the family is priced
 /// at `GIVE_UP_SCHOOL_PRICE`. That is a cost, not a wall — the same climb
-/// spends a third of what he carries, a lion who presses on the school or
+/// spends a fifth of what he carries today, a third of it at the wall the
+/// box made, a lion who presses on the school or
 /// stands in it pays again at the grace, and the bolts still open the lane,
 /// since a flagged clam asks nothing for its whole 5.00 s reel.
 ///
 /// AND THE TOUCH DOES NOT THROW HIM. Measured with the price lowered: the
-/// level's accepted dive met six touches in its first 1.5 s and each one
+/// level's accepted dive met six touches in its first 1.5 s — at the
+/// opening line the box faces made, the six this level's records now print
+/// are four, at the stem — and each one
 /// set his speed to the reaction's impulse (`hit_impulse_across`, the same
 /// for every body in the game — the amount priced is nothing to it), so he
 /// was hurried from x=177 to x=76 and then as far east as x=600, never

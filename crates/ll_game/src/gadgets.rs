@@ -190,18 +190,31 @@ pub(crate) fn is_painted_atmosphere(kind: &str) -> bool {
 /// owner himself attached to the ask. The `SOLID` word is still asked
 /// where faces are stood (`wall_faces`), never here. Measured over every
 /// bundle this repository cooks: exactly one placement answers it,
-/// ENA.03's coral at (305,610), x=209..375 y=206..612, hung from its
-/// (305,610) ring at the ground line to y=206 at the high lane. The
+/// ENA.03's coral at (305,610), its record's box x=209..375 y=206..612,
+/// hung from its
+/// (305,610) ring at the ground line to y=206 at the high lane. The faces
+/// it stands are that picture's own edges since 2026-12-14 — 27 of them,
+/// stepping in from x=209 and x=375 at the crown to x=270 and x=308 at the
+/// neck, 38 px of stem against a 64 px body (`wall_art::measure`; the
+/// owner's "the wall can be as thin as possible, but it should be tall
+/// enough that the oysters can't be easily bypassed, so the wall should
+/// align with the plant's stem"); his "coral whole box" of the day before
+/// is the shape that order took back, not the standing, and the height is
+/// unchanged.
+/// The
 /// consequence is the level's own and was read before the word stood:
 /// the box holds the TOOL it hands its lion — the reins at (330,500) —
 /// and the way into it is over the top, above the faces' y=206 edge.
 /// MEASURED AT THE ACCEPTED ROUTES, the same day the word stood: held
-/// east along the opening lane the body comes to rest at centre 177
-/// (209 − `lion::BODY_HALF`) and goes no further at any depth down to
+/// east along the opening lane the body came to rest at centre 177
+/// (209 − `lion::BODY_HALF`) at every depth down to
 /// the seabed, and every route of this level's recipe now crosses above
-/// the faces' top edge — the accepted ones carry foot 196 across it, bolts
+/// the faces' top edge — the accepted ones climb to it on their `u3.3` leg, bolts
 /// out at the `RYBKA` gauntlet the level authored above the plant — and
-/// reach the tool by diving in, `collected reins at (333,516)`. The
+/// reach the tool by diving in, `collected reins at (333,516)`. That one
+/// number for every depth is retired by the drawing: held east now stops
+/// the body at centre 177 at foot 300, 220 at foot 500 and 243 at the sand
+/// (2026-12-14, the same day the faces moved). The
 /// worded backdrops of SADES.06 and TUNGA.11 draw other art and stay
 /// painted, and so do this level's own ship art and oil film beside it —
 /// he has not named those, and the ship's refusal keeps its own
@@ -2499,11 +2512,11 @@ pub(crate) fn state_box(level: &LevelAssets, object: &PlacedObject, state: usize
 }
 
 /// THE WALL STANDS THE FACES ITS STATES WRITE (the v0.4 order's C2b):
-/// a machine whose LIVE state writes a `SOLID` word presents both side
-/// faces of that state's picture box — the seated stone's
-/// `Boulder::side_walls` grammar, asked of the record's state art
-/// instead of a settled body, and answered through `Terrain::wall_ahead`
-/// by every body that walks or swims, the lion included. Measured over
+/// a machine whose LIVE state writes a `SOLID` word presents the side
+/// faces of that state's picture — the seated stone's `Boulder::side_walls`
+/// grammar, asked of the record's state art instead of a settled body, and
+/// answered through `Terrain::wall_ahead` by every body that walks or
+/// swims, the lion included. Measured over
 /// every cooked bundle (2026-12-12): `SKALA` is the only claimed
 /// machine whose states write those words, so this is the whole of the
 /// wall law and nothing moves elsewhere. The target beside it
@@ -2512,7 +2525,18 @@ pub(crate) fn state_box(level: &LevelAssets, object: &PlacedObject, state: usize
 /// through it, and the wall's own faces stop the body. The `GLAZ`
 /// glass writes the word but is no machine at all (`is_wall_target`'s
 /// doc names why): the picture is scenery, the ask answers it alone.
-pub(crate) fn wall_faces(level: &LevelAssets, object: &PlacedObject, state: usize) -> Vec<Wall> {
+///
+/// WHERE THE FACES STAND (corrected at the owner's window, 2026-12-14):
+/// at the edges the picture DRAWS, not at the frame box around it. The
+/// box was the first reading and the owner's complaint is its thickness —
+/// ENA.03's coral "too thick": 166 px of faces around a plant 44-79 px
+/// wide, so he was held 57-68 px of open water short of the tool the
+/// level hangs inside it. The face is the state's own art, walked row by
+/// row by `wall_art`; the wall keeps the height the art draws, which is
+/// what still puts the opening above the school. Where there is no art to
+/// read — a fixture, a sheet this bundle does not carry — the box stands,
+/// as it did: `assets::read_walls` says which pictures were read.
+pub(crate) fn wall_faces(level: &LevelAssets, index: usize, object: &PlacedObject, state: usize) -> Vec<Wall> {
     let Some(anim) = object.anims.get(state) else {
         return Vec::new();
     };
@@ -2529,10 +2553,30 @@ pub(crate) fn wall_faces(level: &LevelAssets, object: &PlacedObject, state: usiz
     if is_painted_atmosphere(&object.kind) && !is_a_solid_plant(object) {
         return Vec::new();
     }
+    // THE FACE STANDS WHERE THE PICTURE DOES — the state's own art, read
+    // once at the load (`wall_art`), asked here by the state's name
+    // because a state boundary is where the picture changes.
+    if let Some(faces) = level.wall_pictures.get(&index).and_then(|art| art.faces_for(&anim.state)) {
+        return faces.to_vec();
+    }
+    // …and the box, where the art gives nothing to read: a fixture, or a
+    // sheet this bundle does not carry. That is what every test fixture
+    // here runs on, and it is what the law stood before the picture was
+    // read; the faces are the same two lines, at the frame's sides.
     let Some((left, top, right, bottom)) = state_box(level, object, state) else {
         return Vec::new();
     };
     vec![Wall { face: left, top, bottom }, Wall { face: right, top, bottom }]
+}
+
+/// Whether this picture is one whose faces the load should read its art
+/// for: any of its states writes the `SOLID` word, and it is not the
+/// level's painted atmosphere. `assets::read_walls` reads the art of
+/// exactly these placements, and `wall_faces` above answers the per-state
+/// half of the same law — one reading, asked in two places.
+pub(crate) fn ever_stands_a_face(object: &PlacedObject) -> bool {
+    object.anims.iter().any(|state| solid_word(state.solid.as_deref()) == Some(true))
+        && !(is_painted_atmosphere(&object.kind) && !is_a_solid_plant(object))
 }
 
 /// THE LOAD'S HALF OF THE FACE LAW: A `SOLID` WORD STANDS THE FACES,
@@ -2581,7 +2625,7 @@ pub(crate) fn arm_the_wall_faces(
         let Some(object) = level.manifest.objects.get(gadget.src_index) else {
             continue;
         };
-        let faces = wall_faces(level, object, gadget.state);
+        let faces = wall_faces(level, gadget.src_index, object, gadget.state);
         if faces.is_empty() {
             continue;
         }
@@ -2590,11 +2634,11 @@ pub(crate) fn arm_the_wall_faces(
         log_the_faces(object, &faces);
         gadget.wall_faces = faces;
     }
-    for (object, owner) in level.manifest.objects.iter().zip(owners) {
+    for (index, (object, owner)) in level.manifest.objects.iter().zip(owners).enumerate() {
         if !matches!(owner, crate::level_build::Owner::Plain) {
             continue;
         }
-        let faces = wall_faces(level, object, 0);
+        let faces = wall_faces(level, index, object, 0);
         if faces.is_empty() {
             continue;
         }
@@ -2653,7 +2697,7 @@ pub(crate) fn reface_wall(
     }
     let old = std::mem::take(&mut gadget.wall_faces);
     let taken = terrain.remove_walls(&old);
-    let faces = wall_faces(level, object, gadget.state);
+    let faces = wall_faces(level, gadget.src_index, object, gadget.state);
     let stated = faces.clone();
     gadget.wall_faces = faces;
     terrain.add_walls(&stated);

@@ -1139,6 +1139,7 @@ fn records_only(slug: &str) -> LevelAssets {
         unclaimed: Default::default(),
         rope_pictures: Default::default(),
         plant_pictures: Default::default(),
+        wall_pictures: Default::default(),
         plant_throws: Default::default(),
         // The painted first layer needs the bundle's own PNG, which a
         // records-only level does not read: its faces and its walkway are
