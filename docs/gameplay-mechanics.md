@@ -1349,6 +1349,76 @@ the fault: a repeating wait returning to frames WITHOUT the thing it waits with 
 and the jump cycle. One pass, then the hold. The crouch is the stance his Down-held blow rises from (`A_LOOKDOWN(4)=K_FIRE,K_F1` starts `A_FIGHT_DOWN` from row 4 of these rows), and it moves nothing:
 a direction key with Down held walks, because the state has no walk in it.
 
+## Who raises a condition — the machines of this engine, and the states that stay unasked (the owner's last bullet, 2026-12-14)
+
+*"last bullet, veryfication that every animation is used especialy in context of creatures"*. Asked that way the
+question has a census, not an answer: over the four bundles this repository stages, **390 `(kind, state)` pairs** are
+written — 117 at ENA.03 over 30 kinds, 109 at ZARIA.02 over 24, 93 at ZARIA.01 over 26, 71 at RAN.01 over 11. The
+audit that counts them is a test, `crates/ll_game/tests/animation_reach.rs`; the record side of it — what a `gate:` or
+a `transitions:` line means for reachability, and the census line it pins — is docs/asset-pipeline.md §Every state a
+level writes is read or named. What THIS page owns is the raiser table: a state is reached only if a machine of this
+engine stands on it, so the table of who raises which word is the whole of the answer, and it is checked against the
+code by `the_audit_table_names_words_the_cited_code_still_raises` — a row that outlives the literal it cites fails
+there first.
+
+THE RAISERS, AS THE CODE STANDS THEM. Each row is one machine, the words it follows a line or a gate on, and the role
+names it asks a state by — read as §A name names its role, not its letter means they are meant to be read. Nothing here
+invents a word: a machine that reads a switch word off the record (`Boulder::waits_for`) raises that word and no other,
+and a machine that never follows a line raises none.
+
+| machine | module | follows a line or gate on | asks a state by name |
+|---|---|---|---|
+| the animal's own play | `creatures` | `AC_ENEMY`, `AC_XCHG_LEVEL`, `K_NEVER` | `A_RUN`, `A_RUN1`, `A_ATAK`, `A_DEAD`, `A_DOSTAL*` |
+| a flying animal's chain | `creatures::fight` | `K_GEN1`, `K_GEN2`, `AC_BREAK_NEXT` | `A_START_FLY`, `A_ODLOT`, and the `A_FLY*` grammar |
+| a set piece's machine | `gadgets` | `AC_BREAK_NEXT`, `AC_TIME`, `AC_START`, `AC_OFF`, `K_GEN*`, `K_NEVER` | `A_RUN`, `A_IDLE`, `A_WAIT`, `A_GROW`, `A_BREAK`, `A_SHAKE`, `A_DROP`, `A_JUMP` |
+| the water and its boulders | `mechanics` | `AC_BREAK_NEXT`, and the held state's own switch word | `A_RUN`, `A_STOP`, `A_GO`, `A_STAND` |
+| the plant that grows | `plant_art` | `K_GEN2`, `AC_BREAK_NEXT` | `A_GROW`, `A_WAIT` |
+| the crown, the box, the pickable | `entities` | `AC_BREAK_NEXT` | `A_DEAD`, `A_DRAP`, `A_WAIT`, `A_TWIST`, `A_*_PR`, `A_KONEWKA` |
+| the body the level throws | `thrown` | `K_GEN2` | `A_RZUT`, `A_RZUT_UP`, `A_DEAD` |
+| the lion on the ground | `world::level_records` | `AC_TIME` (the standing state's own clock raises the Walkman) | his walk, stand, jump, looks, climb, dive, throw, death |
+| the lion's blows and aim | `combat` | `AC_BREAK_NEXT`, `AC_TIME`, `AC_SHOW_CROWN`, `AC_XCHG_LEVEL`, `K_FIRE`, `K_GEN1` | `A_FIGHT*`, `A_FG_PACKA*`, `A_DOSTAL`, `A_DEAD`, `A_TWIST` |
+| the props in his hands | `entities` | nothing — asked by name only | `A_KAMIEN_PR`, `A_KILOF_PR`, `A_KONEWKA`, `A_TWIST`, `A_WAIT` |
+| the lion's water gait | `lion::swim` | `AC_BREAK_NEXT`, `AC_DUP`, `AC_ENEMY_ATC`, and any key its own `asks_a_key` reads | no name — the family is read out of the words its states write |
+| the lion's aim on the water | `lion::fire` | `K_FIRE`, `K_F1`, `AC_BREAK_NEXT`, `AC_ENEMY_ATC` | the poses their ask words name, at load |
+| the lion's balloon ride | `lion::ride` | `AC_TIME`, `K_GEN1`, `K_GEN2`, `K_GEN3`, `AC_BREAK_NEXT`, `K_FWD`, `K_BKWD`, `K_UP`, `K_DOWN` | `A_CHANGE_LEVEL`, `A_FINISH_LEVEL`, and the flight grammars |
+
+WHAT THAT LEAVES UNASKED, AND WHY — every one of the 48 states is written out with its reason in the test's `REGISTER`,
+and the test refuses both directions: a state the engine reaches that is still listed, and a state nothing reaches that
+is not. Read by family, since the owner asked about the creatures first:
+
+- **Fifteen animal states.** The crab (`KRAB`) and the star (`ROZGW`) chain an alert stage — `A_READY = AC_TIME →
+  A_FOLLOW`, and `A_RUN = K_GEN2 → A_FOLLOW` — and the eel, the shark, the hammer and the saw each write a vertical
+  variant of the run (`A_RUN_UP`, `A_RUN_DN`); the little fish (`RYBKA`) flees on `A_RUN = AC_ENEMY_ATC → A_ESCAPE`.
+  None of it is asked, because the animal machine asks its play **by role** — the walk, the strike at its own `contact:`
+  row, the wound, the death — and never walks an animal's script. That is the reading of 2026-12-11 ("what makes an
+  animal here is the authored play, not the legs") carried to its census: the records' alert and turn stages are art
+  this engine does not stand on. Nothing was reached to make the count green — the owner's own words in that same bullet
+  forbid it — and each of these is a candidate for a later sitting with a word at the controls, not a fix for this one.
+- **Five generator states.** `A_GEN` is spelled in no `.rs` of this engine: the drop family (`KROPLA`'s swell and the
+  falling `KROPLAS`) and the saw generator (`PILAGEN`) release nothing today, and their `A_DEAD` is named by no line.
+  The owner's own words of the same day name that shape — *"should be implemented droped drops — dripping at designated
+  points, dealing damage on contact"* — so these five lines are expected to move under that order.
+- **Three set-piece ends** — the wall, its target and the mount spell an `A_DEAD` that nothing names and no line leads
+  to, because their records end them another way: the wall through `A_DESTROY`, the target at `A_RUN3` with no line out,
+  the ride on its own rows.
+- **Three painted pictures** — the atmosphere family (`ANIBACK`) is drawn at the state its record puts first and asked
+  by nothing (`gadgets::is_painted_atmosphere`): its `A_WAIT`/`A_SHOW`/`A_BLINK` are not states of anything.
+- **Nine of ZARIA's own lion and water states.** `AC_EDGE`, `AC_BLOK`, `AC_ONAIR` are words no machine of this engine
+  raises: the climb's entry and exit (`A_SCIAG`, `A_PODCIAG`), the blocked walk (`A_ZABLOK`), the jump-down and the
+  fall, and the flow's after-variant (`WODA A_RUN_AF`, spelled `A_RUN = K_GEN1 → A_RUN_AF` with no line out) stay on
+  the page unread. The engine reads the climb by state name (`A_WSP`, `A_WSP_LIN`) and the air as its own `Action::Air`
+  — so this is not a hole in ZARIA's play, which is what the accepted routes measure; it is the shape of what this
+  engine chose to read, and the census says it out loud instead of leaving it to be discovered.
+- **RAN.01's emitters, and a second spelling of one state.** The volcano gun and the flame jet chain nine stages
+  (`A_RUN → A_MIDDLE → … → A_HIGH2 → A_RUN`) on `AC_TIME`/`K_GEN1`; the engine reads an emitter's rows for its `F=`/
+  `T=` words and its children for the generator's own strip, and walks no stage ladder. And RAN.01 spells its lion's
+  death twice — `A_DEAD` and `A_DEAD1` — where the engine asks the death by one name.
+
+THE SCOPE HOLDS AS THE OWNER ORDERED IT. The audit reads records and changes no behaviour: every anchor of every staged
+level is byte-identical under it, and the two other things the list asked for at the same sitting (items 13 and 14) are
+where the generator and the animal rows above can start being reached — each with its own reason at the controls, cited
+against these lines.
+
 ## Further reading
 
 - [engine conventions](engine-conventions.md) — the construction these laws ride: row grammar and jump words,

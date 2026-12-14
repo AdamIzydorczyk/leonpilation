@@ -10,6 +10,38 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — every animation a staged level writes is counted; what this engine does not ask is written down with its reason
+
+The last bullet of the owner's ENA.03 list of this sitting: *"last bullet, veryfication that every animation is used
+especialy in context of creatures"*. Asked as a grep it answers nothing — a state name can appear in the engine and
+still be unreachable from anywhere. Asked as reachability it answers everything: for every `(kind, state)` pair the
+`manifest.ron` of every level in `config/catalog.ron` writes, can a machine of this engine stand on that state — the
+state its script puts first or names `A_RUN` (the load draws a placement there), a role name a module asks by, or one of
+the script's own `transitions:`/`gate:` lines followed on a word that machine raises, out of a state it could already
+stand on? The audit is a test the harness runs, not a note: `crates/ll_game/tests/animation_reach.rs`, and it checks its
+own table against the engine's source (`the_audit_table_names_words_the_cited_code_still_raises`), so a machine row
+cannot outlive the literal it cites. THE CENSUS, MEASURED AT THE SHIPPED BUNDLES: 390 pairs — ena-03 117 over 30 kinds
+(95 reached, 22 registered), zaria-02 109 over 24 (98/11), zaria-01 93 over 26 (88/5), ran-01 71 over 11 (61/10). THE
+48 UNASKED ONES ARE THE FINDING and each stands in the test's `REGISTER` with its reason; the test refuses both
+directions, so a register line cannot quietly outlive the fact. By family, because the owner asked about the creatures
+first: fifteen ANIMAL states (the crab's and the star's alert stages `A_READY`/`A_FOLLOW`, the eel's, shark's, hammer's
+and saw's `A_RUN_UP`/`A_RUN_DN`, the little fish's `A_ESCAPE`) — the animal machine asks the walk, the strike at its own
+`contact:` row, the wound and the death BY ROLE and never walks an animal's script, so the records' alert and turn stages
+are art this engine does not stand on; five GENERATOR states — `A_GEN` is spelled in no `.rs` here, so the drop family
+and the saw generator release nothing — the shape the owner's own words of that day name (*"should be implemented
+droped drops — dripping at designated points, dealing damage on contact"*); three set-piece ends (the wall,
+its target, the mount each spell an `A_DEAD` no line leads to, because their records end them another way); three
+PAINTED pictures (the atmosphere family is drawn at its first state and asked by nothing); nine ZARIA lion/water states
+(`AC_EDGE`, `AC_BLOK`, `AC_ONAIR` are words no machine here raises — the engine reads the climb by state name and the
+air as its own `Action::Air`); and RAN.01's emitter stage ladders plus a second spelling of its lion's death. NOTHING
+WAS REACHED TO MAKE THE COUNT GREEN — the owner's own words in that same bullet forbid it — and the audit changed no
+behaviour: every
+anchor of every staged level is byte-identical under it. The laws are docs/gameplay-mechanics.md §Who raises a condition
+(the raiser table, machine by machine, as the code stands it) and docs/asset-pipeline.md §Every state a level writes is
+read or named (the record side, the census line, and how a new level answers it). The owner scoped the sitting to ENA.03;
+this bullet is a census over all four staged bundles and reports what each one does, so the rule is general and the
+records that meet it are not.
+
 ## 2026-12-14 — a `SOLID` word stands the faces its own picture draws: the coral read at its stem, and the reins are reachable again
 
 The same level's opening, at the controls, one sitting later. His report: *"this plant is to thick… i cannot get to

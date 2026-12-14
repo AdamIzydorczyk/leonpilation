@@ -942,6 +942,46 @@ Same bakers, same PNGs — one carried fact sorted honestly
   screen behind the greens was black; the cook bakes index 0 as that
   black (`pipeline::bake_title`).
 
+## Every state a level writes is read or named (the owner's last bullet, 2026-12-14)
+
+A cooked `manifest.ron` is the record of what a level *can* show; the game's state machines are the record of what it
+does show. The audit between them is a test with a pinned census, not an inspection: `crates/ll_game/tests/
+animation_reach.rs` reads every `(kind, state)` pair the bundles of every level in `config/catalog.ron` write, works out
+whether a machine of this engine can stand on that state, and refuses the level unless each pair is either reached or
+listed with its reason. The census it pins is the one measured at the shipped bundles on 2026-12-14:
+
+```
+ena-03: 117 pairs over 30 kinds — 95 reached, 22 registered
+ran-01: 71 pairs over 11 kinds — 61 reached, 10 registered
+zaria-01: 93 pairs over 26 kinds — 88 reached, 5 registered
+zaria-02: 109 pairs over 24 kinds — 98 reached, 11 registered
+```
+
+WHAT THE AUDIT TREATS AS REACHED — the three ways, and no other. **Rest**: the state a placement's script puts first,
+or the one it names `A_RUN`, is what the load draws it at (`creatures::run_anim_index`, `creatures::rest_frame`); a
+lion has no rest state of his own, because his picture is his action's, so his script is never rooted that way.
+**Role**: a machine asks the state by the role its name states — §A name names its role, not its letter in
+docs/engine-conventions.md is what makes that readable at all, and the table of who asks what is
+docs/gameplay-mechanics.md §Who raises a condition. **Chain**: a machine that walks a script follows one of its
+`transitions:` lines, or releases a `gate:`, on a word that machine raises — and only out of a state it could already
+stand on, so a chain that starts nowhere is not a chain. A `gate:` whose word is empty is no gate; a `K_NEVER` gate is
+the park idiom, not a signal, which is why the audit classifies a kind by the play its states speak before it looks for
+a gate at all.
+
+WHAT THE REGISTER IS FOR. A state nothing reaches is not a bug and not a maybe: it is a fact about this engine and those
+records, and it is written down with its reason — a law, a record that makes it meaningless here, or no path in this
+engine reaches it, in the tone the load already uses ("this level's lion has no attack states"). The register is
+checked in both directions, so it cannot rot: a state the engine now reaches that is still listed fails, and so does a
+state nothing reaches that the list does not carry. Reaching a state needs a reason at the controls first — the owner's
+own words in that same bullet: *do not reach an animation just to make the count green* — so when a sitting does reach
+one, its commit deletes the register line and says which item reached it and why.
+
+WHAT A COOK OR A NEW LEVEL DOES ABOUT IT. Nothing: the audit reads the bundles and changes none of them, and no anchor
+moved under it. But it is the harness's answer the next time a level is staged or a re-cook changes a script — the
+census line moves first, and the new pairs must be answered by the model or by the register before the level is
+accepted. A kind the engine has no machine for (a painted atmosphere, a raw container) has its states unasked by that
+fact alone, and the register says so by family rather than by pair, so a reader sees the family rule, not 40 lines.
+
 ## Related
 
 - `docs/architecture.md` — the crate boundary between cook and game,
