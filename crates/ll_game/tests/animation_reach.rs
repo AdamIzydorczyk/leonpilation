@@ -263,6 +263,21 @@ const LION_WATER: Machine = Machine {
     built_by: &[("K", "asks_a_key")],
 };
 
+const LION_BORED: Machine = Machine {
+    // `lion::ladder::load_bored_ladder` reads the chain the gait's own
+    // `AC_TIME` word opens — the root that word names, and the stages
+    // behind its `K_GEN*` words — and `step_bored_ladder` walks it. The
+    // states' key words and `AC_BREAK_NEXT` returns stay the gait's
+    // machine's; this one raises only the chain's own lines.
+    name: "the idle chain his gait opens",
+    raises: &["AC_TIME", "K_GEN1", "K_GEN2", "K_GEN3", "K_GEN4"],
+    walks_from: &["A_SWIM", "A_SWIM_WB", "A_BORING"],
+    asks: &[],
+    asks_by_prefix: &["A_BORING"],
+    cited_in: "lion/ladder.rs",
+    built_by: &[],
+};
+
 const LION_FIRE: Machine = Machine {
     // `lion::fire::load_fire_family` reads the poses their ask words name and
     // measures each one's muzzle; `water_pose` then asks the gait with the
@@ -305,6 +320,7 @@ const ALL_MACHINES: &[&Machine] = &[
     &LION_FIGHT,
     &LION_PROPS,
     &LION_WATER,
+    &LION_BORED,
     &LION_FIRE,
     &LION_RIDE,
 ];
@@ -459,7 +475,7 @@ fn asked_by_role(machine: &Machine, state: &str) -> bool {
 /// several machines at once; every other kind has the one the load gave it.
 fn machines_for(kind: &str, manifest: &Manifest) -> Vec<&'static Machine> {
     if kind == "LION" {
-        return vec![&LION_GROUND, &LION_FIGHT, &LION_PROPS, &LION_WATER, &LION_FIRE, &LION_RIDE];
+        return vec![&LION_GROUND, &LION_FIGHT, &LION_PROPS, &LION_WATER, &LION_BORED, &LION_FIRE, &LION_RIDE];
     }
     let owner = machine_for_kind(kind, manifest);
     let mut machines: Vec<&'static Machine> = owner.into_iter().collect();

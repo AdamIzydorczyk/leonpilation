@@ -10,6 +10,29 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — the water gait that names its bored chain opens it when its own rows run out; `0012` is the last stage
+
+The middle of the owner's ENA.03 list: items 5, 7 and 8 — *"idle lion animation is not used, should works similar
+like walkman zaria animation"*, *"add also somehow that boring animation"*, his pictures `0010`, `0011`, `0012`,
+`0020` — with his settled shape for it: the first bored stage a coin from the pool the level writes, and `0012`
+always last. ENA.03's records carry the whole chain: `[A_SWIM]`/`[A_SWIM_WB]` write `=AC_TIME → A_BORING` and the
+root writes `K_GEN1…K_GEN4` to the four stages, 23+25+15+63 rows of 700 ms on sheets `0001`/`0011`/`0012`/`0020`.
+DECIDED AS THE LIST ORDERED IT: the entry is the record's own edge read as ZARIA.01's sit trigger reads one — one
+pass of the gait's own rows, 4.8 s at their face value — the root runs its rows at its own clock, each stage once at
+its own, and the wait BETWEEN stages, which ENA's twelve rows of 5 ms cannot carry, is this engine's at ZARIA.01's
+scale: 14.504 s, marked ours in `tunables::EXCEPTIONS` with the ZARIA `standing_cycle` cited. The coin is from the
+run's seeded stream (mixed and run-on at the seeding like `CallDraw` — measured: without the run-on one pool stage
+never opened across twenty-four seeds), so every `--seed` replay, the anchors included, replays one chain. WHAT THE
+RECORD AND THE LIST DO NOT AGREE ON IS SAID, NOT DROPPED: the record hangs its four stage words equal and marks no
+last (`LAST_BORED_STAGE` is the owner's word, registered); and the list said "in both media" while ENA.03 writes the
+chain on the water gait only — the ground's idle chain is ZARIA's Walkman at ZARIA's own edges, which ENA does not
+write, so the entry stays the record's edge and nothing is invented on land. THE STANDING RULE HOLDS: the chain is
+picture only — `action()`, `gait_body_sheet()`, movement, tools, jump and steering never know it; any key, a wound,
+or leaving the gait ends it on the tick asked. The code is `crates/ll_game/src/lion/ladder.rs` (read with the family,
+scope is the edge: RAN.01's `A_BORING` family stays the ride's wait and ZARIA's levels are asked nothing); the tests
+are the four named at `lion/tests.rs`, and the audit table gains its machine row (`LION_BORED`) with the census
+unchanged. The law is docs/gameplay-mechanics.md §The idle chain his own gait opens.
+
 ## 2026-12-14 — every animation a staged level writes is counted; what this engine does not ask is written down with its reason
 
 The last bullet of the owner's ENA.03 list of this sitting: *"last bullet, veryfication that every animation is used

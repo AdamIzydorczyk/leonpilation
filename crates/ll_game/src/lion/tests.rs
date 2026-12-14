@@ -5512,6 +5512,268 @@ fn the_poses_at_the_bottom_of_a_water_level_answer_his_ground_picture() {
     assert_eq!(lion.running_sheet(), Some("0016a"), "the picture asks the reaction's own record");
 }
 
+/// THE WATER GAIT THAT NAMES ITS BORED CHAIN is read with the family:
+/// the owner's list of 2026-12-14 (items 5, 7, 8: *"idle lion animation
+/// is not used, should works similar like walkman zaria animation"*,
+/// *"add also somehow that boring animation"*, his pictures `0010`,
+/// `0012`, `0020`). The record chain is ENA.03's own: `[A_SWIM]`/
+/// `[A_SWIM_WB]` write `A_BORING (x)=AC_TIME` — the gait's own clock
+/// running out — and `[A_BORING]` writes `K_GEN1…K_GEN4` to the four
+/// stages. The entry stays the record's own edge, read as ZARIA.01's
+/// sit trigger reads its standing state's clock: one pass of the state's
+/// own rows at their face value. The wait BETWEEN stages is this
+/// engine's, at ZARIA.01's scale (`BORED_CHAIN_GAP_SECONDS`, cited and
+/// marked there), and the last stage of the chain — `0012`, the one the
+/// owner's pictures named — is his word, not the record's (`LAST_BORED_STATE`).
+///
+/// THE SCOPE IS THE EDGE ITSELF: a level whose gait writes no such word
+/// is asked nothing. RAN.01's `A_BORING` family hangs off its balloon's
+/// flight state (`A_FLY_WUL`), which is the ride's machine and not the
+/// gait's; ZARIA.01 and ZARIA.02 write no `A_BORING` at all — their
+/// lion's idle chain is the Walkman, read elsewhere and untouched.
+#[test]
+fn the_water_gait_that_names_a_bored_chain_loads_it_as_the_record_writes_it() {
+    let medium = load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle");
+    let chain = medium.bored.as_ref().expect("the gait names `AC_TIME` to a root that names its stages");
+    assert_eq!(chain.root.state, "A_BORING", "the root the gait's own word names");
+    assert_eq!(
+        chain.stages.iter().map(|stage| stage.state.as_str()).collect::<Vec<_>>(),
+        ["A_BORING1", "A_BORING2", "A_BORING3", "A_BORING4"],
+        "the stages, in the order the root writes their words"
+    );
+    assert_eq!(
+        chain.last,
+        Some(2),
+        "0012 — `A_BORING3` — is the stage the chain always ends on, the owner's word and not the record's"
+    );
+    assert_eq!(chain.entry_ticks, 576, "one pass of the gait's own rows: twelve of 400 ms, at the fixed 120 Hz step");
+    assert_eq!(chain.root_ticks, 576, "one pass of the root's own rows");
+    assert_eq!(
+        chain.stage_ticks.as_slice(),
+        &[1932, 2100, 1260, 5292],
+        "each stage at its own rows' face value — 23, 25, 15 and 63 rows of 700 ms"
+    );
+    assert_eq!(
+        chain.gap_ticks,
+        (ladder::BORED_CHAIN_GAP_SECONDS / PHYS_DT).round() as i64,
+        "and the wait between stages is the number the load states, not the record's"
+    );
+
+    for slug in ["ran-01", "zaria-01", "zaria-02"] {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../assets_cooked/{slug}"));
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked manifest (test needs it)");
+        let other: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        if let Some(medium) = load_swim_medium(&other.animations) {
+            assert!(medium.bored.is_none(), "{slug}: its gait names no bored chain, and it is asked none");
+        }
+    }
+}
+
+/// AN UNKEYED SWIM WALKS THE CHAIN the level wrote: the gait until its
+/// own rows have run out, the root at its rows, a stage at its rows,
+/// the root again at the engine's wait, the other stages, each drawn
+/// once and no stage twice, and at the end `0012` looping its rows until
+/// a key ends it — the settled shape the owner gave this list's items
+/// 5, 7 and 8: the first bored stage a coin from the pool the level
+/// writes except `0012`, `0012` always last.
+#[test]
+fn an_unkeyed_swim_walks_the_bored_chain_the_level_wrote() {
+    let medium = load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle");
+    let chain = medium.bored.clone().expect("the chain is installed with the family");
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    lion.seed_bored_draw(Some(0));
+    lion.set_swim_medium(medium);
+    let water = Terrain::from_polylines(&[], 574.0);
+    let still = StepInput::default();
+
+    // The gait owns the picture until its own rows have run out — the
+    // record's entry edge, not an invented timer.
+    for _ in 0..chain.entry_ticks - 1 {
+        lion.step(&still, &water, 4000.0);
+        assert!(
+            ["A_SWIM", "A_SWIM_WB"].contains(&lion.swim_playback().expect("the gait draws").0.state.as_str()),
+            "nothing is asked and nothing is asked for: the gait's picture stands"
+        );
+    }
+    lion.step(&still, &water, 4000.0);
+    assert_eq!(
+        lion.swim_playback().expect("the gait draws").0.state,
+        "A_BORING",
+        "the gait's own clock running out opens the chain"
+    );
+
+    // Seed the walk with that first row of the root: the tick the edge
+    // fires on draws the root, and every phase below draws for exactly
+    // the ticks its own rows state — the ride's wait counts them the
+    // same way (`lion::ride::step_bored_wait`).
+    let mut drawn: Vec<(String, i64)> = vec![("A_BORING".to_string(), 1)];
+    let total = chain.root_ticks
+        + chain.root_ticks
+        + chain.stage_ticks.iter().sum::<i64>()
+        + chain.gap_ticks * chain.stages.len() as i64
+        + chain.stage_ticks[chain.last.unwrap()] * 2;
+    for _ in 0..total {
+        lion.step(&still, &water, 4000.0);
+        let state = lion.swim_playback().expect("the chain owns the gait's place, not his body").0.state.clone();
+        match drawn.last_mut() {
+            Some((last, length)) if *last == state => *length += 1,
+            _ => drawn.push((state, 1)),
+        }
+    }
+
+    // THE SHAPE: root, a stage, root, a stage, root, a stage, root, the
+    // last stage. Every pair of stages is separated by the root running
+    // the engine's wait — never one stage into the next, and never the
+    // last stage before the end. Each stage runs exactly its own rows.
+    let opened = drawn.iter().position(|(state, _)| state == "A_BORING").expect("the chain opened on its root");
+    let shape = &drawn[opened..];
+    assert_eq!(shape.len(), 8, "root, stage, root, stage, root, stage, root, last: {shape:?}");
+    assert_eq!(shape[0].1, chain.root_ticks, "the root of the entry runs its own rows");
+    let mut pool: Vec<&str> = ["A_BORING1", "A_BORING2", "A_BORING4"].to_vec();
+    for (state, length) in shape.iter().skip(1).step_by(2).take(3) {
+        let index = chain.stages.iter().position(|stage| &stage.state == state).expect("a stage the level wrote");
+        assert_ne!(Some(index), chain.last, "0012 is never among the drawn pool stages");
+        assert!(
+            pool.iter().any(|stage| state == *stage),
+            "{state} is drawn a second time: the chain draws each stage once"
+        );
+        pool.retain(|stage| state != *stage);
+        assert_eq!(*length, chain.stage_ticks[index], "stage {state} runs its own rows once, at their face value");
+    }
+    assert!(pool.is_empty(), "every stage the level wrote outside the last one was drawn");
+    for root in shape.iter().skip(2).step_by(2).take(3) {
+        assert_eq!(root.0, "A_BORING", "the root stands between two stages");
+        assert_eq!(
+            root.1, chain.gap_ticks,
+            "and holds the picture for the engine's wait, longer than the entry's own clock"
+        );
+    }
+    let (last_state, last_length) = shape.last().expect("the chain was walked");
+    assert_eq!(last_state, "A_BORING3", "and the chain ends on 0012, the stage the owner's word makes the last one");
+    assert!(
+        *last_length > chain.stage_ticks[chain.last.unwrap()],
+        "the last stage loops its own rows until a key ends it: {} ticks is past its one pass of {}",
+        last_length,
+        chain.stage_ticks[chain.last.unwrap()]
+    );
+}
+
+/// THE FIRST STAGE IS A COIN, NOT A FIXED ROTATION: the pool is drawn
+/// from the run's seeded stream, as the flock's passes and the boxes'
+/// effects are — the same `--seed` replays the same chain, and the
+/// first stage moves between seeds. `0012` is never among the pool's
+/// draws: the settled shape puts it last.
+#[test]
+fn the_stage_a_bored_chain_opens_with_is_a_coin_and_never_the_last_one() {
+    let medium = load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle");
+    let chain = medium.bored.clone().expect("the chain is installed with the family");
+    let first_stage = |seed: u64| -> String {
+        let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+        lion.seed_bored_draw(Some(seed));
+        lion.set_swim_medium(medium.clone());
+        let water = Terrain::from_polylines(&[], 574.0);
+        let still = StepInput::default();
+        for _ in 0..chain.entry_ticks + chain.root_ticks {
+            lion.step(&still, &water, 4000.0);
+        }
+        lion.step(&still, &water, 4000.0);
+        lion.swim_playback().expect("the root's rows end and a stage draws").0.state.clone()
+    };
+    let mut firsts: Vec<String> = Vec::new();
+    for seed in 0..12 {
+        let first = first_stage(seed);
+        assert!(
+            ["A_BORING1", "A_BORING2", "A_BORING4"].contains(&first.as_str()),
+            "the coin draws from the pool the level writes, never 0012 first: {first}"
+        );
+        if !firsts.contains(&first) {
+            firsts.push(first);
+        }
+    }
+    assert_eq!(
+        firsts.len(),
+        3,
+        "across the first twelve seeds every stage of the pool opens a chain at least once: {firsts:?}"
+    );
+    assert_eq!(first_stage(7), first_stage(7), "and the same `--seed` replays the same chain");
+}
+
+/// THE CHAIN IS HIS PICTURE AND NOTHING ELSE: every key ends it on the
+/// tick it is asked — the record writes `K_FWD`/`K_DOWN`/`K_UP`/
+/// `K_FIRE` words and an `AC_BREAK_NEXT` back to the gait at these very
+/// states, and the owner's settled word makes that any key at all, which
+/// is this engine's standing law for an animation state (it never blocks
+/// movement, tools, jump, steering or the body). A held key is no idle:
+/// the gait's own clock only counts while the gait runs and nothing is
+/// asked. A blow taken ends it: the reaction's picture outranks the
+/// chain's, as its record's `AC_ENEMY_ATC` words say.
+#[test]
+fn every_key_ends_a_bored_chain_on_the_tick_it_is_asked_and_his_body_never_knows_it() {
+    let medium = load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle");
+    let chain = medium.bored.clone().expect("the chain is installed with the family");
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    lion.seed_bored_draw(Some(0));
+    lion.set_swim_medium(medium);
+    let water = Terrain::from_polylines(&[], 574.0);
+    let still = StepInput::default();
+
+    // A held key is no idle: a minute of DOWN — the medium's own ask —
+    // never opens the chain, and its clock starts only with the release.
+    let sink = StepInput { down: true, ..StepInput::default() };
+    for _ in 0..chain.entry_ticks * 2 {
+        lion.step(&sink, &water, 4000.0);
+        assert_eq!(
+            lion.swim_playback().expect("the steer draws its own state").0.state,
+            "A_DOWN",
+            "the key owns the picture, not the chain"
+        );
+    }
+    for _ in 0..chain.entry_ticks - 1 {
+        lion.step(&still, &water, 4000.0);
+        assert!(["A_SWIM", "A_SWIM_WB"].contains(&lion.swim_playback().expect("the gait draws").0.state.as_str()));
+    }
+    lion.step(&still, &water, 4000.0);
+    assert_eq!(
+        lion.swim_playback().expect("the gait draws").0.state,
+        "A_BORING",
+        "the clock counted from the release, not the spawn"
+    );
+
+    // Into a stage, and hold the picture's facts: the ACTION and the
+    // BODY the world meets are the gait's throughout — `gait_body_sheet`
+    // answers the gait's cell while the chain draws, exactly as it does
+    // under a weapon pose.
+    for _ in 0..chain.root_ticks + 100 {
+        lion.step(&still, &water, 4000.0);
+    }
+    let stage = lion.swim_playback().expect("a stage draws").0.state.clone();
+    assert!(["A_BORING1", "A_BORING2", "A_BORING4"].contains(&stage.as_str()), "one pass of a stage: {stage}");
+    assert!(
+        matches!(lion.action(), Action::Swim | Action::SwimTurnBack),
+        "the state the world asks is still the gait's"
+    );
+    assert_eq!(lion.gait_body_sheet(), Some("0001"), "and the body he presents is the gait's cell, never the stage's");
+
+    // The key ends it on its own tick, and the gait's own scan answers
+    // the key from there — the same states the record's words name.
+    let left = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    lion.step(&left, &water, 4000.0);
+    assert!(lion.ladder.is_none(), "the key ends the chain on the tick it is asked");
+    assert!(
+        ["A_SWIM", "A_SWIM_WB"].contains(&lion.swim_playback().expect("the gait answers the key").0.state.as_str()),
+        "and the gait resumes, its own scan open to the keys the records write"
+    );
+
+    // A blow taken ends it too: the reaction outranks the chain, which
+    // is what the `AC_ENEMY_ATC` words at every one of these states say.
+    for _ in 0..chain.entry_ticks + chain.root_ticks + 10 {
+        lion.step(&still, &water, 4000.0);
+    }
+    assert!(lion.hit_from(900.0, 30.0, 12), "a body at his left pays the blow");
+    lion.step(&still, &water, 4000.0);
+    assert!(lion.ladder.is_none(), "the wound ends the chain: `AC_ENEMY_ATC` is the states' own word out");
+}
+
 /// THE ARRIVAL AT A WATER LEVEL'S BOTTOM IS A STATE ITS OWN RECORDS DRAW:
 /// `A_SWIM(1)=AC_DUP →A_STAND`, and ENA spells that state on `0004` —
 /// eleven rows of art that begins folded and ends upright, measured at the

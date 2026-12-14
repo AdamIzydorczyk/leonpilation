@@ -1349,6 +1349,42 @@ the fault: a repeating wait returning to frames WITHOUT the thing it waits with 
 and the jump cycle. One pass, then the hold. The crouch is the stance his Down-held blow rises from (`A_LOOKDOWN(4)=K_FIRE,K_F1` starts `A_FIGHT_DOWN` from row 4 of these rows), and it moves nothing:
 a direction key with Down held walks, because the state has no walk in it.
 
+## The idle chain his own gait opens — ENA.03's `A_BORING` family (the owner's list of 2026-12-14, items 5, 7 and 8)
+
+ONE LAW, ASKED ONLY OF A LEVEL WHOSE GAIT NAMES IT. A water gait that writes `=AC_TIME → A_BORING` at its own rows —
+ENA.03 spells it at `[A_SWIM]` and `[A_SWIM_WB]` — opens the chain when its own rows have run out with nothing asked:
+one pass of the gait's own rows at their face value is the entry clock, the same reading of `AC_TIME` as ZARIA.01's
+sit trigger (`lib::tick_sit_trigger`, which counts the standing state's rows and reaches the Walkman that way). The
+chain then walks the stages the root's `K_GEN*` words name — ENA.03 writes four — each ONE pass of its own rows at
+their face value; the root holds the picture between two stages for the engine's wait, `lion::ladder.BORED_CHAIN_GAP_SECONDS`
+(14.504 s — OURS, marked in `tunables::EXCEPTIONS`: ENA's idle rows are twelve of 5 ms, a gait cell and not a wait,
+so the number is taken at ZARIA.01's own scale, that level's `[A_DRAP]` one pass, 14 504 ms, cited and not shared);
+the first stages are a coin from the pool the level writes — from the run's seeded stream, mixed and run-on at the
+seeding like `creatures::CallDraw`, because a chain is only two draws and a bare small-seeded xorshift repeats itself
+(measured the same day) — and one stage, `A_BORING3` (sheet `0012`), is ALWAYS LAST and loops its own rows until a key
+ends it. WHAT THIS OVERRODE, SAID RATHER THAN DROPPED: the list of that day asked this to work *"similar like walkman
+zaria animation"* and asked the boring pictures *"somehow"* — his settled shape makes the first stage a coin, not the
+fixed alternation the record's equal `K_GEN*` words imply, and names `0012` (with `0010`, `0011`, `0020`) as his
+pictures; and the same list said "in both media" while ENA.03's records hang the chain off the water gait alone — the
+ground's idle chain IS ZARIA.01's Walkman, armed by that level's own `A_WALK → A_DRAP → A_TO_BOR` edges, which ENA.03
+does not write. The entry stays the record's own edge, in whatever medium the record wrote it; nothing is invented on
+the ground.
+
+IT IS HIS PICTURE AND NOTHING ELSE — the standing rule of that same day, again. The chain owns the state drawn and
+the sheet shown, exactly as a weapon pose runs under the gait: `action()` stays Swim or SwimTurnBack, `gait_body_sheet`
+keeps answering the gait's cell, and movement, tools, jump and steering answer their keys on this tick as ever. What
+ends it is ANY key (`asked_to_go` — the records themselves say this at the stages with their `K_FWD`/`K_UP`/`K_DOWN`/
+`K_FIRE` words and their `AC_BREAK_NEXT` returns), a wound (their `AC_ENEMY_ATC` words), leaving the gait (`AC_DUP`
+at the bottom, a mount, a crown's respawn), and the chain's own end where the level writes no last stage. A held key
+is no idle: the entry clock counts only while the gait runs and nothing is asked, and resets on every ask. The code is
+`lion/ladder.rs`, read with the family by `lion::swim::load_swim_medium`; the tests are the four it names
+(`the_water_gait_that_names_a_bored_chain_loads_it_as_the_record_writes_it` and its three) and they show the shape —
+root, a stage, root, a stage, root, a stage, root, `0012`.
+
+THE SCOPE IS THE EDGE ITSELF. A gait that writes no such word is asked nothing: RAN.01's `A_BORING` family hangs off
+its balloon's flight state and is the ride's wait (`lion::ride::bored`, untouched), and ZARIA.01 and ZARIA.02 write no
+`A_BORING` at all — their lion's idle chain is the Walkman and stays as it is.
+
 ## Who raises a condition — the machines of this engine, and the states that stay unasked (the owner's last bullet, 2026-12-14)
 
 *"last bullet, veryfication that every animation is used especialy in context of creatures"*. Asked that way the
@@ -1379,6 +1415,7 @@ and a machine that never follows a line raises none.
 | the lion's blows and aim | `combat` | `AC_BREAK_NEXT`, `AC_TIME`, `AC_SHOW_CROWN`, `AC_XCHG_LEVEL`, `K_FIRE`, `K_GEN1` | `A_FIGHT*`, `A_FG_PACKA*`, `A_DOSTAL`, `A_DEAD`, `A_TWIST` |
 | the props in his hands | `entities` | nothing — asked by name only | `A_KAMIEN_PR`, `A_KILOF_PR`, `A_KONEWKA`, `A_TWIST`, `A_WAIT` |
 | the lion's water gait | `lion::swim` | `AC_BREAK_NEXT`, `AC_DUP`, `AC_ENEMY_ATC`, and any key its own `asks_a_key` reads | no name — the family is read out of the words its states write |
+| the idle chain his gait opens | `lion::ladder` | `AC_TIME` (the gait's own rows running out), `K_GEN1`, `K_GEN2`, `K_GEN3`, `K_GEN4` | the `A_BORING*` family the root's words name, at load |
 | the lion's aim on the water | `lion::fire` | `K_FIRE`, `K_F1`, `AC_BREAK_NEXT`, `AC_ENEMY_ATC` | the poses their ask words name, at load |
 | the lion's balloon ride | `lion::ride` | `AC_TIME`, `K_GEN1`, `K_GEN2`, `K_GEN3`, `AC_BREAK_NEXT`, `K_FWD`, `K_BKWD`, `K_UP`, `K_DOWN` | `A_CHANGE_LEVEL`, `A_FINISH_LEVEL`, and the flight grammars |
 

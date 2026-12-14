@@ -82,7 +82,9 @@ pub use swim::{SWIM_ACCEL, SWIM_DRAG, SWIM_SPEED, SwimMedium};
 mod fire;
 use fire::PoseRun;
 pub(crate) use fire::load_fire_family;
+mod ladder;
 pub use fire::{FireFamily, Muzzle, ShotAsk, ShotAxis};
+use ladder::Ladder;
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
 /// interpolation is needed (physics never lags a rendered frame).
@@ -916,6 +918,23 @@ pub struct Lion {
     /// picture and its rows only — the body belongs to the ground laws
     /// from the tick the word fires.
     stand_ticks: i64,
+    /// The bored chain that is drawing, if one is: which part of it,
+    /// its rows left, and the stages still to come (`lion::ladder`).
+    /// The gait's own `AC_TIME` word — its clock running out with
+    /// nothing asked — is what arms it; every key, wound or state of
+    /// the family that is not the gait ends it. His picture only: the
+    /// action, the cell and the body stay the gait's throughout (the
+    /// owner's list of 2026-12-14, items 5, 7 and 8).
+    ladder: Option<Ladder>,
+    /// Fixed steps the gait has run with nothing asked: one pass of
+    /// its own rows is the record's entry word (`BoredLadder::
+    /// entry_ticks`), read as ZARIA.01's standing clock is
+    /// (`lib::tick_sit_trigger`). Reset by any ask, as the chain is.
+    ladder_idle: i64,
+    /// The chain's own draw — the same seeded xorshift as `FlockDraw`,
+    /// `CallDraw` and the box draw, seeded by `seed_bored_draw` from
+    /// the run's seed and kept a stream of its own on purpose.
+    ladder_draw: u64,
     /// The mount this level placed and the arrival its own `ZONE`
     /// marks (`ride::load_mount_ride`, whole or not at all — ENA.03,
     /// the v0.4 order C4 2026-12-12). Said at the load like the
@@ -2703,6 +2722,9 @@ impl Lion {
             swim_medium: None,
             swimming: None,
             stand_ticks: 0,
+            ladder: None,
+            ladder_idle: 0,
+            ladder_draw: 0x2d65 | 1,
             his_mount: None,
             mounted: None,
             held_tool: None,
@@ -2776,6 +2798,10 @@ impl Lion {
         // next tick's own rule puts him back in the water; if it does,
         // he stands there like any other level's next life does.
         self.swimming = None;
+        // A chain belongs to a running gait: the new life's idle clock
+        // starts fresh, as the ride's wait does below.
+        self.ladder = None;
+        self.ladder_idle = 0;
         // The mount ride is a ride: the crown's respawn drops it with
         // everything else (the balloon's law above, the same words).
         // The level's mount and its zone stay — the new life may

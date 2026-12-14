@@ -23,6 +23,7 @@
 //! The medium is locomotion: it changes how the body moves, not what it
 //! pays.
 
+use super::ladder::{BoredLadder, load_bored_ladder};
 use super::{Action, BODY_HALF, BODY_TOP, Facing, Lion, PHYS_DT, StepInput};
 use crate::rows::Tempo;
 use crate::terrain::Terrain;
@@ -153,6 +154,17 @@ pub struct SwimMedium {
     /// where the hand-off puts the body; its rows are the picture and the
     /// performance, and its physics pair is the engine's ground law already.
     pub stand: Option<StateTimeline>,
+    /// THE BORED CHAIN THE GAIT'S OWN `AC_TIME` WORD OPENS: `[A_BORING]`
+    /// and the stages its `K_GEN*` words name (`lion::ladder`, ENA.03,
+    /// the owner's list of 2026-12-14 items 5, 7 and 8). Read with the
+    /// family by the same word-reading load, and `None` for every level
+    /// whose gait writes no such edge — RAN.01's `A_BORING` family hangs
+    /// off its balloon's flight state and is the ride's machine
+    /// (`lion::ride::bored`), and ZARIA's levels write none: neither is
+    /// asked anything here. Optional, and read as a half: like `stand`,
+    /// it is not part of what MAKES the family, and a level with the
+    /// gait and no chain is asked the gait alone.
+    pub bored: Option<BoredLadder>,
     /// One row list each of `enter`, `swim`, `swim_back`, `stand`, at the
     /// gait clock, in fixed-step ticks — computed at the load, counted by
     /// the gait, and the same division `Tempo::Cycle` applies to their art.
@@ -258,6 +270,7 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             down: down.clone(),
             hit,
             stand: stand.clone(),
+            bored: load_bored_ladder(anims, swim, back),
             entering_ticks: gait,
             cycle_ticks: gait,
             cycle_back_ticks: gait,
@@ -357,6 +370,19 @@ impl Lion {
     pub(crate) fn swim_playback(&self) -> Option<(&StateTimeline, Tempo)> {
         let medium = self.swim_medium.as_ref()?;
         let gait = Tempo::Cycle(GAIT_CLOCK_SECONDS);
+        // THE BORED CHAIN HOLDS THE GAIT'S PLACE, not his body: when
+        // one is running it draws and the gait below keeps owning every
+        // physics tick, the cell `gait_body_sheet` presents, and the
+        // action every other system asks — the same standing the weapon
+        // poses have under the gait (`lion::fire`), and for the same
+        // reason: an animation state is picture and facing only (the
+        // owner's standing rule, 2026-12-14). `Lion::ladder_playback`
+        // answers the chain's rows at the clocks its own states carry;
+        // `Lion::running_sheet` asks THIS function first, so the two
+        // halves of the picture cannot disagree.
+        if let Some(chain) = self.ladder_playback() {
+            return Some(chain);
+        }
         match self.swimming? {
             Swimming::Entering { .. } => Some((&medium.enter, gait)),
             Swimming::Gliding { back: false, .. } => Some((&medium.swim, gait)),
@@ -529,6 +555,16 @@ impl Lion {
             Swimming::Up | Swimming::Down => Swimming::Gliding { back: false, left: cycle },
         });
 
+        // THE CHAIN HIS OWN GAIT OPENS WHEN NOTHING IS ASKED: the
+        // gait's `AC_TIME` word, one pass of its own rows — the
+        // record's entry edge, read as ZARIA.01's standing clock is
+        // (`lib::tick_sit_trigger`). Picture only: this runs after the
+        // state machine above and owns none of the body — the keys, the
+        // cell and the gait's laws answer this same tick as ever
+        // (`lion::ladder`, the owner's list of 2026-12-14, items 5, 7
+        // and 8).
+        self.step_bored_ladder(input);
+
         // A_TURNED BODY, AND TURNED BY THE KEY: `[A_SWIM(…)]` answers
         // `K_BKWD` with `A_TURN`, a state of eight 100 ms rows —
         // 0.8 s of standing still and turning before he may swim the
@@ -591,6 +627,11 @@ impl Lion {
             self.grounding = Some(surface);
             if self.mounted.is_none() {
                 self.swimming = None;
+                // A chain belongs to a running gait: `AC_DUP` ends the
+                // gait, and with it any chain that was drawing — the
+                // ground's own poses answer the bottom from here.
+                self.ladder = None;
+                self.ladder_idle = 0;
                 // AND THE STAND THAT WORD NAMES PLAYS THE ARRIVAL. The
                 // record the word answers is `[A_STAND]`, and ENA spells
                 // its eleven rows on `0004`: art that starts folded and

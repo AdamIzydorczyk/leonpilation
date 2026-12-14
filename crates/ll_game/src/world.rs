@@ -721,6 +721,11 @@ impl World {
         wd.water_speed = args.water_speed.unwrap_or(level.manifest.gameplay.water_speed);
         let (sx, sy) = spawn_point(args, &level);
         let mut lion = Lion::new(sx, sy, wd.tunables);
+        // The bored chain his gait can open draws from THIS run's
+        // stream, like the flocks, the calls and the boxes above: the
+        // same `--seed` replays the same chain, and an unseeded run is
+        // as varied as the sky (`lion::Lion::seed_bored_draw`).
+        lion.seed_bored_draw(args.seed);
         // The scenario's starting life when the command asks for
         // other than the level's own word (its `manifest.gameplay`,
         // see `Args::energy`).

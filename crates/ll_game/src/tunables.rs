@@ -538,6 +538,14 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "this engine's own gait cycle, named where it is owned (`playback::Animator::WALK_CYCLE_SECONDS`, the property `walk_cycle_seconds` states): the swim family is counted at that SAME number and cites it, so a second property would be a second name for one knob — and it is not the level's row times, which are cited beside it (docs/engine-conventions.md §The water that IS the level)",
     ),
     (
+        "lion/ladder.BORED_CHAIN_GAP_SECONDS",
+        "the wait a bored chain holds its root for between two stages: ENA.03's idle rows are twelve of 5 ms, a gait cell and not a wait, so this engine keeps one — at ZARIA.01's scale, that level's `[A_DRAP]=AC_TIME→A_TO_BOR` one pass of its own rows, 14 504 ms, cited here and not shared because no state of ENA's carries it (docs/gameplay-mechanics.md §The idle chain his own gait opens)",
+    ),
+    (
+        "lion/ladder.LAST_BORED_STAGE",
+        "the stage a bored chain always ends on, `0012`: the owner's word (his pictures named it, 2026-12-14), not the record's — ENA.03 hangs its four `K_GEN*` words equal off the root and marks no last. A name, not a number",
+    ),
+    (
         "plant_throw.REACH_DROP_PX",
         "one body of the lion (`BODY_TOP` + `STEP_TOL`): below that a surface is the way DOWN, not a step — a bound on reading the level, not a feel knob",
     ),
