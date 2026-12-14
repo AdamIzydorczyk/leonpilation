@@ -297,7 +297,7 @@ s of the level's 2100 authored ms — the same pace as the work it stops short o
 equipment key calls `end_wind`). Feet planted; a weapon in hand never gets it (the attack answers first); a long hold gets the pose ONCE, following the key, not a repeating press; a level whose lion
 writes no `_PR` state gets nothing — no invented shrug. Where a station or the rock answers, the real work wins.
 
-## The reins are carried, and no hand holds them
+## The reins are the belt slot this level's own art paints
 
 ENA.03's one `GRABOBJ` — `grabobj_lejce` at (330,500), placed as one group with its
 GWIAZDKI sparkles and asking sample 18, `przedm.wav`, at the placement itself — IS the
@@ -305,15 +305,23 @@ reins (the owner, 2026-12-12: "use the reins on the seahorse"), and `ItemKind::R
 what names it: the load's one census warn (`unknown GRABOBJ art grabobj_lejce — not
 pickable`) ends by being KNOWN, not silenced, and every pickup law the ZARIA tools
 already run does the rest — the one-ask meeting, the authored group taken whole, the
-placement's own sound played at the meeting (v0.4 order C3, 2026-12-12). What it is NOT
-is a held tool, and the measurement says so at the level's own belt: its cooked
-`hud/tools.png` is two EMPTY 28×31 framed slots and its `litm` is the digit strip — no
-icon exists there to draw (the v0.4 plan expected the icon from those sheets; cited and
-corrected, and this engine adds no icon art of its own), and no lion state anywhere in
-the level works the item. So its shape is the scepter's, one law: carried as a count,
-never in the cycle, never the slot (`the_reins_ena_places_are_a_pickable_kept_and_never_a_slot`).
-What spends it is not his hand but the mount's meet — the `KONIK`'s ask reads the carried
-count — and that half belongs to the ride law, the v0.4 order's C4, which cites this kind.
+placement's own sound played at the meeting (v0.4 order C3, 2026-12-12). WHAT SLOT IT
+TAKES IS THE LEVEL'S ART, NOT A TABLE: this level's cooked `hud/tools.png` is two
+28×31 frames — a red-tipped shaft at frame 0, the harpoon its lion's poses are drawn
+with, and a LOOPED STRAP at frame 1 — where ZARIA.01's sheet is four frames and its
+second is the fly-swatter, and its `litm` is the digit strip in both (the v0.4 plan
+expected an icon of its own; cited and corrected — the engine adds none). So frame 1 is
+the reins here and the kind whose icon this level does not paint has no place in this
+level's cycle: with the reins carried the packa steps out of the cycle while the kit
+still holds it (`Inventory::in_the_cycle`, and the earlier reading of those two frames
+as EMPTY — which made the reins "carried as a count, never in the cycle, never the
+slot" — is cited and corrected at `ItemKind::tools_frame`; the measurement re-taken
+against ZARIA.01's second frame says they are not empty).
+Pinned by `the_reins_ena_places_are_a_pickable_kept_and_held_at_the_levels_own_frame`
+and
+`the_belt_frame_a_level_paints_for_a_thing_it_places_belongs_to_that_thing`.
+What spends it is the tool key asked at the mount's meet with that slot in his hand —
+and that half belongs to the ride law, the v0.4 order's C4, which cites this kind.
 
 ## The mount carries him through the wall — the ride the reins were for
 
@@ -321,8 +329,12 @@ The same level that made him pick up the reins built the wall he cannot pass wit
 them: ENA.03's `blokady=` at x=5 170 stands the world's whole height, and its only
 mount — the `KONIK` the owner names the seahorse — waits on the near side of it with
 the level's own arrival mark, a 12 px band of `ZONE`, 31 px past the animal's box
-(v0.4 order C4, 2026-12-12). Swim into that mark carrying the reins and the ride
-opens: the animal runs its own `A_RUN` rows for the whole length of it (it paced for
+(v0.4 order C4, 2026-12-12). Swim into that mark with the reins IN HIS HAND and press
+the tool key there and the ride opens — the slot and its key are the player's half of
+the ask, the mark is the level's (2026-12-14, the owner asked what the belt's second
+slot is for: *"if is selected reins x on seahorse should start animation"*, and arriving
+with them was ruled not the ask; the carry-alone reading that shipped before that date is
+cited there, not dropped): the animal runs its own `A_RUN` rows for the whole length of it (it paced for
 a rider before that, and answers nothing else — neither a brush nor a harpoon), and
 what carries him is the level's own swim gait under a constant east drive — the
 mount's record writes no speed, so the drive is the code's named number,

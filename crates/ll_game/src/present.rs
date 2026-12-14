@@ -1293,6 +1293,11 @@ impl Game {
     /// them to the animator. The picture follows the ARMED blow, not
     /// the spec's index — `restart_fresh_pose` copied exactly the rows
     /// the state is running, and this plays those.
+    // One arm per pose the engine can be in: the record it plays and the
+    // clock it plays it at. This body's length IS that list — moving a pose
+    // out would take its rows away from the law that names them, which is
+    // the same reason `World::boot` and the tunables tables stay whole.
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn lion_playback(&mut self, action: Action, sim_dt: f32) -> (Option<(StateTimeline, Tempo)>, f32) {
         let Some(lion) = &mut self.world.lion else {
             return (None, 0.0);
@@ -2817,6 +2822,7 @@ mod tests {
             "the squat draws the crouch art, not the walk it once fell back to"
         );
     }
+
     #[test]
     fn the_way_out_of_the_water_is_the_only_lion_sheet_drawn_left_facing() {
         // Every other sheet of the lion's is drawn right-facing, so he

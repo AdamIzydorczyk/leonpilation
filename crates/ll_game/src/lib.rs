@@ -1057,13 +1057,13 @@ impl Game {
                 }
             }
         }
-        // WHAT HE CARRIES, SAID TO THE RIDE EVERY TICK: the mount asks
-        // arrival-with-the-reins at the mark the level authored
-        // (`lion::MountRide`, the v0.4 order C4) — the count is the
-        // kit's, the ask is the level's, and neither carries the
-        // other. Asked after this tick's pickups, so the one who
-        // lifted the last pair of reins here rides on the next.
-        lion.tell_of_his_reins(self.world.inventory.count(items::ItemKind::Reins) > 0);
+        // WHAT HIS HAND HOLDS, SAID EVERY TICK: the kit is the world's,
+        // what its key asks is the level's and the body's — the mount's
+        // meet at the mark the level authored (`lion::MountRide`, the
+        // v0.4 order C4) and the pose gate (`lion::fire`) are the two
+        // laws that answer it. Asked after this tick's pickups, so the
+        // one who lifted the reins here holds them on the next.
+        lion.tell_of_his_tool(self.world.inventory.selected());
         // The placed mount is his mount from the meet's edge: out of
         // the world once, like the balloon at its boarding
         // (`answer_the_mounts_picture` is its twin; his ride draws

@@ -10,6 +10,7 @@
 //! no caller or citation moved by the split (the same convention as
 //! `menu/` and `world/`; docs/architecture.md §Inside ll_game).
 use super::{Action, BODY_HALF, BODY_TOP, Bored, Facing, Lion, PHYS_DT, StepInput, asked_to_go, keys_verb};
+use crate::items::ItemKind;
 use crate::playback::Animator;
 use crate::rows::{self, Tempo};
 use crate::terrain::Terrain;
@@ -692,21 +693,39 @@ impl Lion {
     /// outranks the chain: the deflation runs above this in the step
     /// order and the respawn drops the ride with everything else.
     pub(super) fn step_ride(&mut self, input: &StepInput, terrain: &Terrain, world_width: f32) -> bool {
-        // THE MOUNT ANSWERS THE REINS. Asked here, in the ride's own
-        // door, because this IS the ride law: a body that reaches the
-        // arrival the level authored, carrying what the level made him
-        // carry for it, starts the level's only mount ride (the law,
-        // docs/engine-conventions.md §THE MOUNT ANSWERS THE REINS ITS
-        // LEVEL MARKS). The flag comes from the caller each tick
-        // (`tell_of_his_reins`) — the count is the world's, the ask
-        // is the body's, and neither carries the other.
+        // THE MOUNT ANSWERS THE REINS IN HIS HAND, ASKED WITH THE TOOL
+        // KEY. Asked here, in the ride's own door, because this IS the
+        // ride law: a body at the arrival the level authored, with the
+        // reins in his hand, pressing the tool key, starts the level's
+        // only mount ride (the law, docs/engine-conventions.md §THE
+        // MOUNT ANSWERS THE REINS ITS LEVEL MARKS). Two halves, each
+        // asked of its own owner: the mark is the level's (`MountRide`),
+        // the slot in hand and its key are the player's (`Inventory` and
+        // `KeyAction::Use`). THE OWNER'S WORD OF 2026-12-14, asked what
+        // the second belt slot is for: *"if is selected reins x on
+        // seahorse should start animation"* — and on whether arriving
+        // with them still rides: only with the key. CITED, the reading
+        // this replaces: the meet used to open on the carry alone,
+        // because the belt was read as holding no icon for the reins;
+        // the level's own `hud/tools.png` says otherwise (the note at
+        // `ItemKind::tools_frame`), so the reins are a slot like a tool
+        // is a slot, and their gesture is the key.
+        let at_his_mark = self.his_mount.as_ref().is_some_and(|mount| {
+            self.centre + BODY_HALF >= mount.zone.0
+                && self.centre - BODY_HALF <= mount.zone.2
+                && self.foot_line >= mount.zone.1
+                && self.foot_line - BODY_TOP <= mount.zone.3
+        });
+        // The key AND the slot: the tool key of a different frame is a
+        // spent press here, not this one's ask (the pose gate in
+        // `fire::step_firing` refuses it the same way). `mounted` is in
+        // the test because the ride asks once: a body already seated on
+        // the mount is not meeting it.
         if let Some(mount) = &self.his_mount
             && self.mounted.is_none()
-            && self.reins_carried
-            && self.centre + BODY_HALF >= mount.zone.0
-            && self.centre - BODY_HALF <= mount.zone.2
-            && self.foot_line >= mount.zone.1
-            && self.foot_line - BODY_TOP <= mount.zone.3
+            && at_his_mark
+            && input.use_pressed
+            && self.held_tool == Some(ItemKind::Reins)
         {
             self.mounted = Some(mount.object);
             self.mount_boarded = true;
@@ -2225,13 +2244,21 @@ impl Lion {
         self.his_mount = Some(mount);
     }
 
-    /// WHAT HE CARRIES, SAID EVERY TICK: whether the kit holds the
-    /// reins — the count is the world's (`items::Inventory::count`),
-    /// the ask of it is the level's (`MountRide::zone`). One word,
-    /// asked beside `tell_of_his_free_flight` for the same reason: a
-    /// placement and a kit are not a thing the body model carries.
-    pub fn tell_of_his_reins(&mut self, carried: bool) {
-        self.reins_carried = carried;
+    /// WHAT THE BELT'S CORNER SLOT HOLDS, SAID EVERY TICK: the kind is
+    /// the world's (`items::Inventory::selected`), what its key asks is
+    /// the level's and the body's. The one word stands beside the
+    /// mount's mark for the same reason a placement and a kit are not a
+    /// thing the body model carries. Two laws answer it: the pose gate
+    /// (`fire::FireFamily::asks_with_the_slot_in_hand`) and the meet at
+    /// the top of this file.
+    pub fn tell_of_his_tool(&mut self, held: Option<ItemKind>) {
+        self.held_tool = held;
+    }
+
+    /// The belt frame the kind in his hand paints — `None` for a hand
+    /// holding nothing with a frame (empty, the fruit, the scepter).
+    pub(super) fn slot_in_his_hand(&self) -> Option<usize> {
+        self.held_tool.and_then(ItemKind::tools_frame)
     }
 
     /// The placement he is riding, if he is riding one — asked by the

@@ -918,10 +918,15 @@ pub struct Lion {
     /// above this in the step order and the respawn drops the ride
     /// with everything else").
     mounted: Option<usize>,
-    /// Whether the kit carries the reins, said every tick by the
-    /// caller (`tell_of_his_reins`) — the count is the world's, the
-    /// ask of it is the level's.
-    reins_carried: bool,
+    /// What the belt's corner slot holds, said every tick by the caller
+    /// (`tell_of_his_tool`) — the kit is the world's, what the key asks
+    /// of it is the level's and the body's. THE SLOT IS PART OF THE ASK
+    /// (the owner, 2026-12-14): *"when is selected harpoon x should
+    /// invoke shot, if is selected reins x on seahorse should start
+    /// animation"*. `lion::fire` reads the frame the held kind paints
+    /// against the `K_F<n>` its pose rows name; `lion/ride` asks the
+    /// reins by the kind itself, the only kind that can work its mount.
+    held_tool: Option<ItemKind>,
     /// The meet's edge: said once so the world can take the placed
     /// mount out of the picture at the boarding (`take_mount_boarded`,
     /// the same reading as `ride_parked` for the balloon).
@@ -2600,7 +2605,7 @@ impl Lion {
             swimming: None,
             his_mount: None,
             mounted: None,
-            reins_carried: false,
+            held_tool: None,
             mount_boarded: false,
             his_finish: None,
             finishing: None,

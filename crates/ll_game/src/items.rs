@@ -91,15 +91,19 @@ pub enum ItemKind {
     /// item at (330,500) — the owner's 2026-12-12 word names it: "use
     /// the reins on the seahorse"). Named so the load knows it (the
     /// one `unknown GRABOBJ art` warn the census recorded goes away by
-    /// being known, not silenced) — and kept like the scepter is kept,
-    /// NOT held: `tools_frame` is none because the level's own belt
-    /// carries no tool icon — measured at its cooked `hud/tools.png`,
-    /// two empty 28×31 framed slots, and its `litm` is the digit strip
-    /// (the v0.4 plan expected an icon from those sheets; CITED AND
-    /// CORRECTED, and this engine adds no icon art of its own). No
-    /// lion state works it; what works it is the mount's meet at the
-    /// `KONIK`, which asks only that the count is carried
-    /// (`world::World`'s ride law cites this kind — the v0.4 order's C4).
+    /// being known, not silenced). KEPT like the scepter — it never
+    /// stacks and no lion state works it — but HELD like a tool is
+    /// held: the level's own belt names its second frame as a looped
+    /// strap (`hud/tools.png`, measured against ZARIA.01's swatter at
+    /// the same frame, 2026-12-14), which is the shape of the one thing
+    /// this level places, so the reins take that slot and the kind
+    /// another level paints there steps out of this level's cycle
+    /// (`Inventory::in_the_cycle`; ENA's lion states author no
+    /// `A_FG_PACKA*` family — measured). WHAT WORKS THEM is the tool
+    /// key at the `KONIK`, the owner's word of 2026-12-14 for what
+    /// "use the reins on the seahorse" is at the controls: with the
+    /// reins in hand, x at the level's mark seats the pair; carrying
+    /// them and arriving is not the ask.
     Reins,
 }
 
@@ -133,11 +137,20 @@ impl ItemKind {
             // The scepter has no belt icon: it is never held in the
             // slot, only kept as a chance (see `ItemKind::Berlo`).
             ItemKind::Berlo => None,
-            // The reins have none either: the level's own belt holds
-            // no icon for them — its `tools` sheet is two empty frames
-            // and its lion names no pose that works them (see
-            // `ItemKind::Reins`). They are carried, not held.
-            ItemKind::Reins => None,
+            // THE REINS ARE THIS LEVEL'S SECOND BELT FRAME. Measured
+            // 2026-12-14 at ENA.03's own cooked `hud/tools.png`: the
+            // sheet is two 28x31 frames — a red-tipped shaft at frame
+            // 0 and a LOOPED STRAP at frame 1 — and ZARIA.01's frame
+            // 1 is the fly-swatter, so the two frames are not the same
+            // thing: each level's belt says what its slot holds, and
+            // this level's second slot says the reins, the one thing
+            // the level places (`grabobj_lejce`, its one placement at
+            // (330,500)). The
+            // earlier reading here called those frames empty; they are
+            // not, and the correction is this line. ENA is the only
+            // level that places the reins, so no other level's art is
+            // reached by this frame.
+            ItemKind::Reins => Some(1),
         }
     }
 }
@@ -235,6 +248,11 @@ impl WorldItem {
 /// machete first.
 ///
 /// Nothing a pickup hands him takes that choice away, fruit or tool.
+/// The one thing that can change what a frame MEANS is the level's own
+/// belt: a frame a level paints for a thing it places belongs to that
+/// thing (`in_the_cycle`), so in ENA.03 the reins hold the second frame
+/// and the packa has no place there — the level's art and its own state
+/// lists say so, not this engine.
 /// The belt places `hud_ikoko` (the bowl) at exactly the coordinates
 /// of `hud_tools` (see `manifest.hud`), so the fruit is one MORE
 /// thing to hold in that one slot, not a second panel that overrides
@@ -290,31 +308,68 @@ impl Inventory {
         true
     }
 
-    /// The held tools in kit order.
+    /// The held tools in kit order — the ones THIS LEVEL's belt still
+    /// names for their frames (see `in_the_cycle`).
     pub fn tools(&self) -> Vec<ItemKind> {
         [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick, ItemKind::WateringCan]
             .into_iter()
-            .filter(|kind| self.count(*kind) > 0)
+            .filter(|kind| self.in_the_cycle(*kind))
             .collect()
     }
 
+    /// Does this level's belt still name this kind for its frame? Carried
+    /// is the first half; the second is the level's own right over its
+    /// slots, and there is one case: a placed thing that owns the frame
+    /// paints it. The reins are that case — ENA.03's belt paints a looped
+    /// strap at frame 1 (`hud/tools.png`, measured against ZARIA.01's
+    /// fly-swatter at the same frame) while its lion states author
+    /// nothing for that slot (no `A_FG_PACKA*` family anywhere in its
+    /// state lists, measured 2026-12-14), so when the reins are carried
+    /// they hold that frame and the packa is not this level's thing. A
+    /// kind the belt gives no frame — the scepter, the fruit — is not a
+    /// tool slot at all; the bowl is `kit`'s own last entry.
+    fn in_the_cycle(&self, kind: ItemKind) -> bool {
+        if self.count(kind) == 0 {
+            return false;
+        }
+        let Some(frame) = kind.tools_frame() else {
+            return false;
+        };
+        let reins_take_this_frame = ItemKind::Reins.tools_frame() == Some(frame) && self.count(ItemKind::Reins) > 0;
+        !(reins_take_this_frame && kind != ItemKind::Reins)
+    }
+
     /// Everything the corner slot can show, in cycle order: the
-    /// tools, and the fruit LAST while any is carried (the belt puts
+    /// tools, then what this level's belt names beyond them (the reins),
+    /// and the fruit LAST while any is carried (the belt puts
     /// the bowl exactly where the tool frame draws, so it is one
     /// more thing in the hand, not a second panel).
     pub fn kit(&self) -> Vec<ItemKind> {
         let mut kinds = self.tools();
+        // The cycle asks the same question for every kind: carried, and
+        // this level's belt still names its frame. The reins are a kind
+        // like any other there — ENA.03's belt paints their frame, so
+        // they are in its cycle; nowhere else are they carried.
+        if self.in_the_cycle(ItemKind::Reins) {
+            kinds.push(ItemKind::Reins);
+        }
         if self.count(ItemKind::Coconut) > 0 {
             kinds.push(ItemKind::Coconut);
         }
         kinds
     }
 
-    /// What the slot shows: what the player holds, if still held
-    /// (the starting kit is never lost, so in practice it always
-    /// is), else the first thing in the kit.
+    /// What the slot shows: what the player holds, if THIS LEVEL'S belt
+    /// still shows that thing (the starting kit is never lost, so in
+    /// practice it always is); else the first thing in the cycle — which
+    /// is the level's first slot, the one its own records raise. A kind
+    /// this level's belt has taken back (the packa's frame, in a level
+    /// that places the reins) therefore stops being what is held, and the
+    /// slot falls to the level's F1 tool rather than showing a frame the
+    /// level no longer means.
     pub fn selected(&self) -> Option<ItemKind> {
-        if self.count(self.selected) > 0 { Some(self.selected) } else { self.kit().first().copied() }
+        let kit = self.kit();
+        if kit.contains(&self.selected) { Some(self.selected) } else { kit.first().copied() }
     }
 
     /// Cycle to the next thing held (the player's equipment key).
@@ -738,14 +793,18 @@ mod tests {
         }
     }
 
-    /// The `tools` belt sheet holds four framed icons; read off the
-    /// art they are: machete, packa (bag on a stick), stick, pickaxe.
-    /// The THIRD slot belongs to the level: ZARIA.02's cooked
+    /// THE `tools` belt sheet holds framed icons; read off the art
+    /// they are: machete, packa (bag on a stick), stick, pickaxe.
+    /// THE FRAMES ARE THE LEVEL'S OWN: ZARIA.02's cooked
     /// `hud/tools.png` paints a watering can where ZARIA.01's paints
     /// the stick (compared pixel-for-pixel 2026-12-03; slots 0, 1 and
-    /// 3 byte-identical), and its records ask `K_F3` for the can and
-    /// `K_F3` for the stick respectively. No level places both, so
-    /// they share the frame index.
+    /// 3 byte-identical), and their records ask `K_F3` for the can and
+    /// the stick respectively. No level places both, so they share the
+    /// frame index. ENA.03 paints its SECOND frame as a looped strap
+    /// where ZARIA.01's paints the swatter (measured 2026-12-14, and
+    /// `the_belt_frame_a_level_paints_for_a_thing_it_places_belongs_to_that_thing`
+    /// stands on the comparison), and that is what the reins are held
+    /// at — the one thing that level places.
     #[test]
     fn every_tool_maps_to_its_frame_in_the_belt() {
         for (kind, frame) in [
@@ -754,15 +813,12 @@ mod tests {
             (ItemKind::Stick, 2),
             (ItemKind::WateringCan, 2),
             (ItemKind::Pickaxe, 3),
+            (ItemKind::Reins, 1),
         ] {
             assert_eq!(kind.tools_frame(), Some(frame));
         }
         assert_eq!(ItemKind::Coconut.tools_frame(), None, "fruit has its own panel");
-        assert_eq!(
-            ItemKind::Reins.tools_frame(),
-            None,
-            "carried, not held — the level's own belt carries no icon for it"
-        );
+        assert_eq!(ItemKind::Berlo.tools_frame(), None, "a chance is never held in the slot");
     }
 
     /// ZARIA.02's `GRABG` group places `grabobj_konewka` at
@@ -816,8 +872,9 @@ mod tests {
         ron::from_str(&text).expect("parse manifest.ron")
     }
 
-    /// THE CARRIED ITEM IS NAMED, AND KEPT — NOT HELD (the v0.4
-    /// order's C3). ENA.03's one `GRABOBJ` at (330,500) wears art the
+    /// THE CARRIED ITEM IS NAMED, KEPT, AND HELD AT THIS LEVEL'S
+    /// SECOND FRAME (the v0.4 order's C3, and its correction of
+    /// 2026-12-14). ENA.03's one `GRABOBJ` at (330,500) wears art the
     /// census recorded as unread (`unknown GRABOBJ art grabobj_lejce`
     /// — its load's ONLY warn, which ends by being known, not
     /// silenced); the owner's 2026-12-12 word names the thing: "use
@@ -825,16 +882,15 @@ mod tests {
     /// `GRABOBJ` member placed with its GWIAZDKI sparkles as one group
     /// (the group law every ZARIA tool already runs), asking sample 18
     /// — `przedm.wav`, the item's own word, which `pickup_sound`
-    /// plays as it plays any authored one. What it is NOT is a held
-    /// tool: measured at the level's own belt, `hud/tools.png` is two
-    /// EMPTY 28×31 framed slots and `litm` is the digit strip — no
-    /// icon exists to draw (the plan's "belt icon from the
-    /// tools/litm sheets" is cited here and corrected by the
-    /// measurement, and this engine adds no icon art) — and no lion
-    /// state works it; the mount's meet is what spends it (C4). Its
-    /// shape is the scepter's: a count carried, never a slot.
+    /// plays as it plays any authored one. What it IS, since 2026-12-14,
+    /// is a held slot: this level's own belt paints a LOOPED STRAP at
+    /// its second frame (`the_belt_frame_a_level_paints_for_a_thing_it_places_belongs_to_that_thing`
+    /// is the comparison, and the earlier reading of those frames as
+    /// EMPTY is cited and corrected there), which is the shape of the
+    /// one thing the level places. It never stacks and no lion state
+    /// works it; what works it is the tool key at the mount's meet (C4).
     #[test]
-    fn the_reins_ena_places_are_a_pickable_kept_and_never_a_slot() {
+    fn the_reins_ena_places_are_a_pickable_kept_and_held_at_the_levels_own_frame() {
         let manifest = ena03();
         let reins = manifest
             .objects
@@ -893,19 +949,78 @@ mod tests {
             "the sample named IS the item's"
         );
         assert!(matches!(crate::pickup_sound(ItemKind::Reins, Some(18)), crate::Pickup::Authored(18)));
-        // KEPT, NOT HELD: no belt icon (the level's belt carries
-        // none — see the doc above) and no place in the cycle; after
-        // picking it up, the slot's cycle and kit are untouched.
-        assert_eq!(ItemKind::Reins.tools_frame(), None, "the level's own art carries no icon for it");
+        // KEPT, AND HELD AT THIS LEVEL'S SECOND FRAME: the count never
+        // stacks, the slot does not move by itself, and the cycle the
+        // equipment key walks becomes this level's — its own first
+        // frame and the reins, not the swatter whose icon this level's
+        // art does not paint (`in_the_cycle`).
+        assert_eq!(ItemKind::Reins.tools_frame(), Some(1), "the frame this level's belt paints for them");
         let mut inv = Inventory::starting();
         assert_eq!(inv.add(ItemKind::Reins), 1, "a carried thing is carried once");
         assert_eq!(inv.add(ItemKind::Reins), 1, "it never stacks");
         assert_eq!(inv.count(ItemKind::Reins), 1, "the carry is a count the mount can ask");
-        assert!(
-            !inv.tools().contains(&ItemKind::Reins) && !inv.kit().contains(&ItemKind::Reins),
-            "never a held tool, never the slot — the scepter's shape"
+        assert_eq!(
+            inv.kit(),
+            [ItemKind::Machete, ItemKind::Reins],
+            "this level's cycle: its first frame and the reins — the packa's icon is not this level's art"
         );
-        assert_eq!(inv.selected(), Some(ItemKind::Machete), "and his hand is still his own");
+        assert_eq!(inv.selected(), Some(ItemKind::Machete), "a pickup never moves the slot");
+        inv.cycle_selected();
+        assert_eq!(inv.selected(), Some(ItemKind::Reins), "the key reaches them, one press from the first slot");
+    }
+
+    /// A FRAME A LEVEL PAINTS FOR A THING IT PLACES BELONGS TO THAT
+    /// THING (`Inventory::in_the_cycle`). Two records, read against
+    /// each other: ENA.03's cooked `hud/tools.png` is TWO 28×31 frames
+    /// and ZARIA.01's is FOUR, and their second frames are not the
+    /// same picture — ZARIA.01's is the bag-on-a-stick the Packa kind
+    /// draws, ENA.03's is a looped strap, the shape of the one thing
+    /// that level places (`grabobj_lejce`, its one placement at
+    /// (330,500)). So a
+    /// frame index is not a global icon table: it is this level's belt
+    /// saying what its slot holds, and where a level's art names a
+    /// placed thing, that thing holds the frame and the kind whose icon
+    /// is not painted here steps out of this level's cycle. The
+    /// starting kit is never lost — the packa is still carried, still
+    /// every other level's second slot; it simply has no frame in a
+    /// level that gave that frame to the reins.
+    #[test]
+    fn the_belt_frame_a_level_paints_for_a_thing_it_places_belongs_to_that_thing() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked");
+        let sheet_of = |level: &str| -> image::RgbaImage {
+            crate::assets::decode_png(&root.join(level).join("hud/tools.png"))
+                .unwrap_or_else(|e| panic!("{level}'s belt: {e}"))
+        };
+        let (enas, zaras) = (sheet_of("ena-03"), sheet_of("zaria-01"));
+        // The frames are 28 px wide, the pitch the belt's own draw
+        // counts them at (`ItemKind::tools_frame`, `present::frame_sprite`).
+        let frame_count = |sheet: &image::RgbaImage| usize::try_from(sheet.width()).unwrap() / 28;
+        assert_eq!((frame_count(&enas), frame_count(&zaras)), (2, 4), "each level's belt names its own slots");
+        let frame_of = |sheet: &image::RgbaImage, index: usize| -> Vec<u8> {
+            let mut pixels = Vec::new();
+            for y in 0..sheet.height() {
+                pixels.extend_from_slice(&sheet.get_pixel(28 * index as u32, y).0[..3]);
+                pixels.extend_from_slice(&sheet.get_pixel(28 * index as u32 + 27, y).0[..3]);
+            }
+            pixels
+        };
+        assert_ne!(frame_of(&enas, 1), frame_of(&zaras, 1), "the second frame is the level's own picture");
+        // And the inventory answers that: the same starting kit, with
+        // and without the thing this level places.
+        let without = Inventory::starting();
+        assert_eq!(without.kit(), [ItemKind::Machete, ItemKind::Packa], "the packa is every other level's second slot");
+        let mut with = Inventory::starting();
+        with.add(ItemKind::Reins);
+        assert_eq!(
+            with.tools(),
+            [ItemKind::Machete],
+            "the packa has no frame in a level that gave that frame to the reins"
+        );
+        assert_eq!(with.count(ItemKind::Packa), 1, "the kit is never lost — only this level's cycle changes");
+        let mut held = Inventory::starting();
+        held.add(ItemKind::Reins);
+        held.selected = ItemKind::Packa;
+        assert_eq!(held.selected(), Some(ItemKind::Machete), "a slot the level took back stops being what is held");
     }
 
     /// THE SCEPTER IS A PICKUP, NOT DECOR — and never a belt slot

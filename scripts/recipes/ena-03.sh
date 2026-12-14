@@ -35,9 +35,16 @@
 #    (`lion::tests::being_in_the_medium_costs_him_nothing`) — and the
 #    `KROPLA`/`KROPLAS` bubbles are painted scenery and ambience, so no
 #    anchor of this recipe carries a bubble blow; air never threatens.
-#  * the carried thing as the condition on a meet: the reins are the level's
-#    one `GRABOBJ` at (330,500) — `items::ItemKind::Reins`, carried-not-
-#    held, no belt icon — and SINCE THE PLANT LAW OF 2026-12-13 that tool
+#  * the held thing as the condition on a meet: the reins are the level's
+#    one `GRABOBJ` at (330,500) — `items::ItemKind::Reins`, and SINCE THE
+#    BELT-FRAME LAW OF 2026-12-14 HELD AT THIS LEVEL'S SECOND SLOT: its own
+#    `hud/tools.png` is two 28×31 frames — a red-tipped shaft at frame 0 and
+#    a looped strap at frame 1 — where ZARIA.01's sheet is four frames and
+#    its second is the fly-swatter, so the frame is this level's art saying
+#    what its slot holds and the packa has no frame here
+#    (`Inventory::in_the_cycle`; the earlier reading of those frames as EMPTY
+#    is cited and corrected at `ItemKind::tools_frame`) — and SINCE THE PLANT
+#    LAW OF 2026-12-13 that tool
 #    lies at the bottom of a walled column: the coral plant at (305,610)
 #    stands its faces x=209..375, y=206..612 (the owner named that one
 #    picture out of the painted-atmosphere refusal — "here lion should be
@@ -50,24 +57,31 @@
 #    above the plant, down into the pocket — `collected reins at (333,516)
 #    … holding 1`, and every threading route of this recipe crosses that
 #    same way. And the `ZONE` mark at (5044,444)-(5056,456) runs the mount
-#    ride ONLY for a body reaching it at the horse's own height carrying
-#    them (`lion::ride`'s ask, `lion::tests::the_mount_answers_the_reins_
-#    at_the_mark_and_an_empty_hands_arrival_is_refused`); `ena-03-ride`
-#    carries them and the ride runs. SINCE THE MUZZLE LINE OF THE SAME DAY
+#    ride ONLY for a body reaching it at the horse's own height with the
+#    reins IN ITS HAND and their key asked there — the slot in hand and its
+#    key are the player's half of the ask, the mark is the level's
+#    (`lion::ride`,
+#    `lion::tests::the_mount_answers_the_reins_at_the_mark_and_an_empty_-
+#    hands_arrival_is_refused`); `ena-03-ride` selects the reins after its
+#    last bolt leg and asks the key at the mark. SINCE THE MUZZLE LINE
+#    OF THE SAME DAY
 #    the threading prefix is the same dive, the same crossing of the
 #    `RYBKA` field and the same mid lane, and it arrives at the mark ABOVE
 #    the band — its foot line held at 339 by the level's own x=5 170 wall,
 #    105 px clear of the [444,512] band the ask reads — so `ena-03-gaps`
 #    carries the REFUSAL half in the log, and what the pair of anchors
 #    turns on is one `d` leg at the END of that lane: the ride and the
-#    corridor sink into the band and are answered — the recorded `d1.4` at
-#    (5 012,466), centre 5 012, foot line 466. Measured at that leg, the
-#    ask has TWO edges: `d1.3` prints nothing, `d1.35` is answered at
-#    (5 012,462), `d1.45` at (5 012,471), and `d1.5` prints nothing
-#    again — at that length the descent has finished and the swim has
-#    carried the body back up to foot line 237 before its x ever reaches
-#    the mark's window, and that is the other half of what the ask is
-#    made of. CITED, NOT DROPPED: the boundary this pair measured before
+#    corridor sink into the band, swim the last stretch with the reins
+#    selected, and are answered where the key is asked — the recorded
+#    `d1.4` at (5 045,466), centre 5 045, foot line 466. Measured at that
+#    leg the ask has THREE edges, and this is the level's tightness at its
+#    tightest: `d1.3` prints nothing, `d1.35` is answered at (5 045,462),
+#    `d1.45` at (5 045,471), and `d1.5` prints nothing again — at that
+#    length the descent has finished and the swim has carried the body back
+#    up to foot line 237 before its x ever reaches the mark's window; and
+#    the key must be asked INSIDE that window, which is 76 px of map, the
+#    numbers of that edge at the anchor's own comment. CITED, NOT DROPPED:
+#    the boundary this pair measured before
 #    the muzzle line — one `d1.0` refused, `d1.1` answered at (5 012,477),
 #    `d1.2` at (5 012,486), the same lane held at foot 371.8 at that same
 #    wall — belongs to the prefix that reading moved: the same legs, but
@@ -460,7 +474,7 @@ log_routes=(
     # happens to be drawing, and the taller half (`1001`, 94x66) reaches this
     # rblok. This route is what pinned the scope; the law and its numbers are in
     # the history at `lion::gait_body_sheet`.
-    'ena-03-ride|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,w1.5,d3.3,w0.8,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,W2.0,W2.0,W2.0,W2.0,d1.6,W2.0,W2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d1.4,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w25.0,w25.0'
+    'ena-03-ride|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,w1.5,d3.3,w0.8,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,W2.0,W2.0,W2.0,W2.0,d1.6,W2.0,W2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d1.4,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,e0.2,w6.2,x0.2,w25.0,w25.0'
     # THE RIDE END, RUN HONESTLY AT THE ENGINE'S OWN NUMBERS — the level
     # from its own spawn to its own last row, no flags hiding anything:
     # the same prefix as `ena-03-gaps` and ONE `d1.4` leg at the end of
@@ -476,21 +490,39 @@ log_routes=(
     # (333,516) the whole 4 679 px to the mark without spending a life:
     # the lane is passable at the level's own numbers, energy 100 → 70 →
     # 40 by the time the ride starts.
-    # THAT ONE LEG IS THE WHOLE DIFFERENCE at the mark, and it does two
+    # THAT ONE LEG IS THE FIRST HALF of what the mark asks, and it does two
     # things at once: the mid lane the crossing leaves the route in
     # arrives with its foot line 105 px CLEAR of the band's floor (444) —
     # which is what `ena-03-gaps` shows, held at the level's own wall and
     # answered by nothing — and `d1.4` sinks the body into the band, where
-    # the mount answers at (5 012,466) — centre 5 012, foot line 466 —
-    # and the ride runs. It is also what moves the shot line: from there
+    # the gait then holds it; the route swims east along that band and,
+    # SINCE THE SLOT LAW OF 2026-12-14, with its LAST `e0.2` leg puts the
+    # reins in his hand — the level's own second belt frame, the looped
+    # strap (`items::Inventory::in_the_cycle`) — swims the last 558 px on
+    # `w6.2` at the gait's own 90 px/s (measured: `w6.0` reaches 5 027 and
+    # `w6.6` reaches 5 081), and its `x0.2` is the ask: the mount answers
+    # at (5 045,466) —
+    # centre 5 045, foot line 466 — and the ride runs. CITED, the reading
+    # this replaces: the same prefix reaching the mark with the machete
+    # selected, or with the reins carried but not held, or with the reins
+    # held and the key never asked, prints nothing there — the meet opened
+    # on the carry alone until that date. It is also what moves the shot
+    # line: from the descent
     # the walking bolts fly at y=448 and the last three puffer crowns,
     # (2 940,470), (3 940,470) and (4 840,470), come down — the lane that
-    # line clears, and only the two anchors that carry this leg reach it.
-    # Measured at that leg the ask has two edges: `d1.3` prints nothing,
-    # `d1.35` is answered at (5 012,462), `d1.45` at (5 012,471), and
+    # line clears, and only the two anchors that carry this leg reach it;
+    # the `e0.2` leg stands AFTER the last of those bolts for exactly that
+    # reason, because with the second slot in hand the tool key asks no
+    # pose and throws no bolt (`lion::fire`, and its pin
+    # `the_tool_key_of_the_second_slot_asks_nothing_of_the_weapon`).
+    # Measured at that leg the ask has THREE edges: `d1.3` prints nothing,
+    # `d1.35` is answered at (5 045,462), `d1.45` at (5 045,471), and
     # `d1.5` prints nothing again — at that length the descent is over and
     # the swim has carried the body back to foot line 237 before its x
-    # ever reaches the mark's window. CITED,
+    # ever reaches the mark's window; and the key must be asked INSIDE that
+    # window, which is 76 px of map — `w6.0` is answered at (5 027,466)
+    # and `w6.6` at (5 081,466) while `w5.6` and `w7.0` print nothing —
+    # so the route aims at its middle at `w6.2`. CITED,
     # NOT DROPPED: the boundary these anchors measured before the plant law
     # — the walked low lane running level at the band's TOP edge, answering
     # at (5 012,456) with or without any key, and the `d0.2`/`d0.25`
@@ -541,13 +573,14 @@ log_routes=(
     # is ever run. A level that places nothing east of its mount still
     # rides to the face its own records state, and a level whose lion
     # writes no finish rows has no ending to reach.
-    'ena-03-corridor|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,w1.5,d3.3,w0.8,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,W2.0,W2.0,W2.0,W2.0,d1.6,W2.0,W2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d1.4,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w8.0,u3.4,w25.0'
+    'ena-03-corridor|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,w1.5,d3.3,w0.8,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,W2.0,W2.0,W2.0,W2.0,d1.6,W2.0,W2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d1.4,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,e0.2,w6.2,x0.2,w8.0,u3.4,w25.0'
     # THE CORRIDOR'S OWN CONTENTS, TAKEN FROM THE RIDE — the (E) route,
     # and the ride's own end: the numbers below are the recorded log. The
     # same prefix and the same `d1.4` leg that answers the mark at
-    # (5 012,466), the seven `W3.0` legs that walk east through the band —
+    # (5 045,466), the seven `W3.0` legs that walk east through the band —
     # the last three puffer crowns come down at their y=448 line on the
-    # way — then `w8.0,u3.4`. What this route exists to keep is the RIDE'S
+    # way — then the `e0.2,w6.2,x0.2` that selects the reins and asks the
+    # meet, and `w8.0,u3.4`. What this route exists to keep is the RIDE'S
     # OWN VERTICAL, and since this level's own mark is the arrival, that
     # vertical is also how the box is met: the swim gait under the drive
     # answers, `u3.4` is three and a half seconds of the up key at the
@@ -561,7 +594,10 @@ log_routes=(
     # exit`. Measured at this prefix, the box asks a LINE and not merely a
     # key: `u3.0` is met and ends the ride at (6 515,190), `u3.4` is met
     # and ends at (6 515,154), and `u3.8` climbs past the
-    # box's band — the box is never met — and ends at (6 515,118). So the
+    # box's band — the box is never met — and ends at (6 515,119) (the
+    # one number of this trio that moved when the meet asked the key: the
+    # pair starts 33 px further east now, and one pixel of the climb's
+    # arithmetic follows; re-measured at this prefix 2026-12-14). So the
     # corridor's single box is the last thing this level's ride passes,
     # which is the shape of the recording the owner named for the item
     # (`OvbbJTmp79I`, 26:02–26:21: the pair mounted along the corridor,
@@ -582,15 +618,18 @@ log_routes=(
     # the earlier fast
     # ride, where the vertical keys held the rider on one line (`u3.2`…
     # `u4.6` measured identical, (7 468,371)), cited at that law's JOURNAL
-    # entry. THE `w8.0` BEFORE
-    # THE CLIMB STILL IS THE MARK'S OWN ASK, not a style: re-measured today
-    # with the climbing key taken straight after three walking legs, and
-    # before with only `w4.0` between them, the mount answers NOTHING — the
-    # pair leaves the band going up before its x has reached the mark's
-    # window, the same refusal `ena-03-gaps` carries from above it. CITED,
-    # NOT DROPPED: the `u4.0` climb and the faces at (7 468,201) and
+    # entry. AND THE KEY MUST BE ASKED INSIDE THE MARK, not near it: the
+    # reach measures 76 px of map, and the route's `w6.2` leg aims at its
+    # middle — `w6.0` is answered at (5 027,466) and `w6.6` at
+    # (5 081,466) while `w5.6` and `w7.0` print NOTHING, the body arriving
+    # on the same lane at the same foot line either side of the window.
+    # CITED, NOT DROPPED: the `u4.0` climb and the faces at (7 468,201) and
     # (7 468,192) belong to the lane and prefix the plant law and the
-    # muzzle line retired, one after the other.
+    # muzzle line retired, one after the other; and the claim beside them
+    # that a climb taken straight after the walking legs leaves the band
+    # before its x reaches the mark — measured then against the CARRY, at
+    # the same three-edge shape the descent now measures, and this route
+    # keeps a swimming leg between the two for that reason.
 )
 shot_routes=(
     # The opening picture itself: the whole 7 500 px corridor at rest —

@@ -5559,6 +5559,8 @@ fn the_gait_presents_one_body_in_both_of_its_art_cycles() {
     let mut armed = Lion::new(1000.0, 500.0, Tunables::default());
     armed.set_swim_medium(medium);
     armed.set_fire_family(family);
+    // The frame those poses name — said as the caller says it.
+    armed.tell_of_his_tool(Some(ItemKind::Machete));
     let press = StepInput { use_pressed: true, use_held: true, ..StepInput::default() };
     armed.step(&press, &water, 4000.0);
     assert!(
@@ -5834,6 +5836,14 @@ fn only_enas_lion_writes_weapon_poses_on_the_tool_key() {
                 );
             }
             assert_eq!(family.sound_sample, Some(3), "and their ask is `harpun.wav` — the level's sounds index 3");
+            // THE SLOT IS IN THE SENTENCE: every one of these pose lines
+            // also names a belt frame (`K_FIRE,K_F1` on all twenty of
+            // ENA's rows, measured 2026-12-14), and the frame it names
+            // is the first. That is the ask `fire::FireFamily::slots`
+            // carries to `step_firing`, where the second slot's key is
+            // refused the weapon — the level's reins, and their thing is
+            // the mount (`the_mount_answers_the_reins_at_the_mark…`).
+            assert_eq!(family.slots, [Some(0); 5], "the weapon is the first frame's gesture in this level");
             for (which, named) in
                 [(0usize, "A_FIRE_FWD"), (1, "A_FIRE_UP"), (2, "A_FIRE_DN"), (3, "A_FIRE_WALK1"), (4, "A_FIRE_WALK2")]
             {
@@ -5853,6 +5863,13 @@ fn only_enas_lion_writes_weapon_poses_on_the_tool_key() {
 /// picture over the gait: the body's energy is untouched (the
 /// DRECT dive-cost law stays the pool's own — the medium asks it of
 /// no gait, and a pose even less so).
+///
+/// THE SLOT IS IN THE ASK: the records raise every one of these poses
+/// `K_FIRE,K_F1` — the key AND the belt's first frame — so the test
+/// says what the caller says every tick (`step_bodies` →
+/// `Lion::tell_of_his_tool`): his hand holds the thing that frame
+/// paints. The companion pin below asks the same key of the level's
+/// second slot.
 #[test]
 fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
     let states = fire_family_states();
@@ -5862,6 +5879,7 @@ fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
     let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
     lion.set_swim_medium(medium);
     lion.set_fire_family(family);
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
 
     let press = StepInput { use_pressed: true, use_held: true, ..StepInput::default() };
     let energy = lion.energy();
@@ -5899,6 +5917,74 @@ fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
     assert!(matches!(lion.action(), Action::FireFwd), "and the gait stays the body under the pose all along");
 }
 
+/// THE SLOT IN HAND IS IN THE ASK (the owner, 2026-12-14, asked what
+/// the belt's second slot is for: *"when is selected harpoon x should
+/// invoke shot, if is selected reins x on seahorse should start
+/// animation"*). Every one of these poses is raised `K_FIRE,K_F1` —
+/// the key AND the belt's first frame — so the tool key of the level's
+/// SECOND slot asks nothing of the weapon: no pose, no bolt, and the
+/// gait or the ground state runs on as if the key had never been
+/// touched. Tab back to the frame the records name and the same press
+/// works. CITED, NOT DROPPED: the engine read the `K_F1` half as a
+/// description of the role and asked only the key, so the harpoon
+/// answered whatever the belt happened to be showing — the same rule
+/// a wind-up (`world::wind_ups`, keyed by the held kind) and a blow
+/// (`combat`, asked of `Inventory::selected`) already followed.
+#[test]
+fn the_tool_key_of_the_second_slot_asks_nothing_of_the_weapon() {
+    let states = fire_family_states();
+    let medium = load_swim_medium(&states).expect("the fixture's medium reads whole");
+    let walk = states.iter().find(|state| state.state == "A_WALK");
+    let family = load_fire_family(&states, Some(&medium.swim), walk, &[]).expect("both halves read whole");
+    let press = StepInput { use_pressed: true, use_held: true, ..StepInput::default() };
+
+    // In the water, where the gait is the body and the pose its picture.
+    let water = Terrain::from_polylines(&[], 4000.0);
+    let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(medium.clone());
+    lion.set_fire_family(family.clone());
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
+    for _ in 0..30 {
+        lion.step(&StepInput { up: true, ..StepInput::default() }, &water, 4000.0);
+    }
+    assert!(lion.swimming.is_some(), "the gait is running, as it is in ENA.03");
+    lion.step(&press, &water, 4000.0);
+    assert!(
+        !matches!(
+            lion.action(),
+            Action::FireFwd | Action::FireUp | Action::FireDown | Action::FireWalk | Action::FireStand
+        ),
+        "the reins in his hand: the tool key asks no pose"
+    );
+    assert!(lion.take_shot_ask().is_none(), "and asks no bolt");
+    assert!(lion.swimming.is_some(), "the gait runs on, untouched");
+    // The other frame of the same belt, one press of the equipment key
+    // away, answers the same press whole.
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
+    lion.step(&press, &water, 4000.0);
+    assert!(matches!(lion.action(), Action::FireFwd), "the frame the records name: the pose runs");
+    assert!(lion.take_shot_ask().is_some(), "and its first row asks the shot");
+
+    // On the ground the same rule: the walk's and the stand's poses
+    // belong to that frame too.
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(4000, 600)]], 4000.0);
+    let mut on_shore = Lion::new(1000.0, 600.0, Tunables::default());
+    on_shore.set_fire_family(family);
+    on_shore.tell_of_his_tool(Some(ItemKind::Reins));
+    for _ in 0..3 {
+        on_shore.step(&StepInput::default(), &ground, 4000.0);
+    }
+    assert!(on_shore.grounded(), "a standing body");
+    on_shore.step(&press, &ground, 4000.0);
+    assert!(
+        !matches!(on_shore.action(), Action::FireWalk | Action::FireStand),
+        "and on the ground the second slot asks no pose either"
+    );
+    on_shore.tell_of_his_tool(Some(ItemKind::Machete));
+    on_shore.step(&press, &ground, 4000.0);
+    assert!(matches!(on_shore.action(), Action::FireStand), "the first frame's key raises the stand's pose");
+}
+
 /// The ground pair: the walk raises its pose and the idle raises its,
 /// each asking its shot once — they write NO self-line, so a held
 /// key is one shot, and the pose ends with its rows. The pose only
@@ -5915,6 +6001,10 @@ fn the_walk_and_the_idle_raise_their_poses_once_and_the_air_raises_none() {
     let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(4000, 600)]], 4000.0);
     let mut lion = Lion::new(1000.0, 600.0, Tunables::default());
     lion.set_fire_family(family.clone());
+    // The slot the records raise these poses with (`K_FIRE,K_F1`) —
+    // said as the caller says it, so what is refused below is refused
+    // for the body's state and not for the hand.
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
     for _ in 0..3 {
         // Settle: the poseable state is the ground state the records
         // raise poses from, and a body is in it only once a floor
@@ -5953,6 +6043,7 @@ fn the_walk_and_the_idle_raise_their_poses_once_and_the_air_raises_none() {
     // pressed key there asks nothing.
     let mut air = Lion::new(1000.0, 300.0, Tunables::default());
     air.set_fire_family(family);
+    air.tell_of_his_tool(Some(ItemKind::Machete));
     air.step(&press, &ground, 4000.0); // launched off nothing: `Lion::new` stands in the air
     assert!(
         !matches!(
@@ -6124,11 +6215,22 @@ fn ena_mount_mark() -> MountRide {
     MountRide { object: 77, zone: (5044.0, 444.0, 5056.0, 456.0), arrival: Some(6515.0) }
 }
 
-/// THE MOUNT ANSWERS THE REINS AT THE MARK, AND NOTHING ELSE RIDES:
-/// the arrival is the level's `ZONE`, the carry is the kit's — each
-/// half asked of its own owner, and the ride opens only at their
-/// meeting. A body at the mark with empty hands asks nothing; the
-/// mark itself answers once, not every tick after.
+/// THE MEET'S ASK AT THE CONTROLS: the reins in his hand and the tool
+/// key pressed. Every test that rides presses it — the owner's word of
+/// 2026-12-14, asked what the belt's second slot is for: *"if is
+/// selected reins x on seahorse should start animation"*.
+fn the_key_at_the_mark() -> StepInput {
+    StepInput { use_pressed: true, ..StepInput::default() }
+}
+
+/// THE MOUNT ANSWERS THE REINS IN HIS HAND, ASKED WITH THE KEY, AND
+/// NOTHING ELSE RIDES: the arrival is the level's `ZONE`, the slot is
+/// the player's and the key is his — each half asked of its own owner,
+/// and the ride opens only at their meeting. A body at the mark with
+/// empty hands asks nothing; the reins carried and selected with the
+/// key held still ask nothing until the key is pressed; and the key
+/// with another slot in hand asks nothing either. The mark itself
+/// answers once, not every tick after.
 #[test]
 fn the_mount_answers_the_reins_at_the_mark_and_an_empty_hands_arrival_is_refused() {
     let water = Terrain::from_polylines(&[], 574.0);
@@ -6137,15 +6239,19 @@ fn the_mount_answers_the_reins_at_the_mark_and_an_empty_hands_arrival_is_refused
     lion.set_his_mount(ena_mount_mark());
     // At the mark, hands empty: nothing mounts. (Said from the
     // caller's side, as `step_bodies` says it every tick.)
-    lion.tell_of_his_reins(false);
+    lion.tell_of_his_tool(None);
     for _ in 0..10 {
-        lion.step(&StepInput::default(), &water, 7500.0);
+        lion.step(&the_key_at_the_mark(), &water, 7500.0);
     }
-    assert_eq!(lion.mounted_on(), None, "the mark asks the reins too — arrival alone is not the ask");
-    // Now carrying: the same body, still at the mark, rides.
-    lion.tell_of_his_reins(true);
+    assert_eq!(lion.mounted_on(), None, "the mark asks the reins too — arrival and the key are not the ask");
+    // The reins in his hand, and the key pressed every tick except
+    // one: the carry alone and the key alone each ask nothing, and
+    // only their meeting opens the ride.
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
     lion.step(&StepInput::default(), &water, 7500.0);
-    assert_eq!(lion.mounted_on(), Some(77), "the mark answers the reins; the ride opens");
+    assert_eq!(lion.mounted_on(), None, "carrying them is not using them — the key is the gesture");
+    lion.step(&the_key_at_the_mark(), &water, 7500.0);
+    assert_eq!(lion.mounted_on(), Some(77), "the reins in his hand, asked with the key: the ride opens");
     // The meet's edge fires once, for the picture's hand-off.
     assert_eq!(lion.take_mount_boarded(), Some(77), "the placed mount goes out of the world once");
     assert_eq!(lion.take_mount_boarded(), None, "and not again");
@@ -6170,8 +6276,12 @@ fn the_ride_carries_him_through_the_wall_the_level_builds_and_never_stands_at_th
     let mut lion = Lion::new(4990.0, 500.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
     lion.set_his_mount(ena_mount_mark());
-    lion.tell_of_his_reins(true);
-    let swim = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
+    // The reins in his hand and the key pressed on every one of these
+    // steps: the meet asks the press, and it is the mark that decides
+    // which press answers — so a test that swims through the zone holds
+    // the press out and lets the level's box do the asking.
+    let swim = StepInput { dir: 1, push: 1, use_pressed: true, ..StepInput::default() };
     for _ in 0..60 {
         lion.step(&swim, &sea, 7500.0);
     }
@@ -6227,8 +6337,8 @@ fn a_blow_while_ridden_spends_its_cost_and_the_drive_does_not_wait() {
     let mut lion = Lion::new(5015.0, 500.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
     lion.set_his_mount(ena_mount_mark());
-    lion.tell_of_his_reins(true);
-    lion.step(&StepInput::default(), &sea, 7500.0);
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
+    lion.step(&the_key_at_the_mark(), &sea, 7500.0);
     assert_eq!(lion.mounted_on(), Some(77));
     let before = lion.centre;
     let energy_before = lion.energy();
@@ -6251,8 +6361,8 @@ fn a_spent_life_ends_the_ride_and_the_level_keeps_its_mark() {
     let mut lion = Lion::new(5015.0, 500.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
     lion.set_his_mount(ena_mount_mark());
-    lion.tell_of_his_reins(true);
-    lion.step(&StepInput::default(), &sea, 7500.0);
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
+    lion.step(&the_key_at_the_mark(), &sea, 7500.0);
     assert_eq!(lion.mounted_on(), Some(77));
     assert!(lion.hit_from(5015.0, 1_000.0, 30), "a blow that spends the life");
     assert_eq!(lion.energy(), 0.0, "the blow spends it to nothing");
@@ -6268,10 +6378,10 @@ fn a_spent_life_ends_the_ride_and_the_level_keeps_its_mark() {
     assert!(!lion.deflating(), "its rows end at their own clock");
     lion.respawn(5014.0, 500.0);
     assert_eq!(lion.mounted_on(), None, "the respawn drops the ride with everything else");
-    // From the respawn place — still near the mark, still carrying —
-    // the same arrival answers again.
+    // From the respawn place — still near the mark, still carrying,
+    // and asked with the key again — the same meeting answers again.
     for _ in 0..4 {
-        lion.step(&StepInput::default(), &sea, 7500.0);
+        lion.step(&the_key_at_the_mark(), &sea, 7500.0);
     }
     assert_eq!(lion.mounted_on(), Some(77), "the mark and the mount belong to the level, not to the life");
 }
@@ -6381,10 +6491,10 @@ fn the_ride_ends_at_the_mark_the_level_places_and_walks_its_own_end() {
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
     lion.set_his_mount(ena_mount_mark());
     lion.set_his_levels_finish(walk);
-    lion.tell_of_his_reins(true);
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
     let hold = StepInput::default();
-    lion.step(&hold, &sea, 7500.0);
-    assert_eq!(lion.mounted_on(), Some(77), "the ride opens at the mark as ever");
+    lion.step(&the_key_at_the_mark(), &sea, 7500.0);
+    assert_eq!(lion.mounted_on(), Some(77), "the ride opens at the mark, asked with the key");
     // THE MEET SEATS HIM (the owner, 2026-12-13: "after use reins lion
     // should sit on seahorse"): his stated rows run FROM the mark, and
     // the seated pair's sheet is the picture that rides.
@@ -6461,7 +6571,7 @@ fn the_meet_seats_the_pair_and_no_pose_outlives_it() {
     lion.set_fire_family(family);
     lion.set_his_mount(ena_mount_mark());
     lion.set_his_levels_finish(end);
-    lion.tell_of_his_reins(true);
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
     // Press everything a player can press along the corridor — the tool
     // especially, the key that posed him at the west end, re-pressed at
     // every step's start so the pose door is asked on every tick. The
@@ -6526,9 +6636,10 @@ fn a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face() {
     let mut lion = Lion::new(5020.0, 500.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
     lion.set_his_mount(ena_mount_mark()); // the mark, but no finish read
-    lion.tell_of_his_reins(true);
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
     let hold = StepInput::default();
-    for _ in 0..3_000 {
+    lion.step(&the_key_at_the_mark(), &sea, 7500.0);
+    for _ in 0..2_999 {
         lion.step(&hold, &sea, 7500.0);
     }
     assert_eq!(lion.mounted_on(), Some(77), "no stated walk — the ride does not hand him off");

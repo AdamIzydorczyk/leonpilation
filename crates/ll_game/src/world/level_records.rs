@@ -228,7 +228,7 @@ pub(super) fn read_the_levels_mount(world: &mut World, level: &LevelAssets) {
         let placed = &level.manifest.objects[mount.object];
         log::info!(
             "the mount is read: {} at ({},{}) — the ride runs when a body reaches the mark at \
-             ({},{})-({},{}) carrying the reins",
+             ({},{})-({},{}) with the reins in his hand, asked with their key",
             placed.kind,
             placed.pos.left,
             placed.pos.top,

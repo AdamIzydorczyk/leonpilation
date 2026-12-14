@@ -95,6 +95,23 @@ pub struct FireFamily {
     /// discriminant; `0` for a pose this level did not write, and a
     /// pose with no rows is never started (see `step_firing`).
     pub cycle_ticks: [i64; 5],
+    /// THE SLOT THE RECORDS ASK EACH POSE WITH, read out of the very
+    /// lines that made it a pose: the `K_F<n>` word among the words of
+    /// its self-line and every raiser's line (`FIRE_KEYS` is that
+    /// sentence, and the frame numbers are the belt's own — the frames
+    /// `ItemKind::tools_frame` counts from zero, the same reading that
+    /// gives ZARIA.01's stick its `K_F3`). ENA spells `K_F1` on all of
+    /// its pose rows (measured 2026-12-14), so its harpoon is the first
+    /// slot's gesture and nothing else. `None` where the lines name no
+    /// frame or disagree — a cited absence, never a guess. THE OWNER'S
+    /// WORD OF 2026-12-14 MAKES THE SENTENCE AN ASK, NOT A DECORATION:
+    /// *"when is selected harpoon x should invoke shot, if is selected
+    /// reins x on seahorse should start animation"*. The ground tools
+    /// already answered that rule — a wind-up is keyed to the held kind
+    /// (`world::wind_ups`) and a blow to it (`combat` asks
+    /// `Inventory::selected`) — and `Lion::step_firing` is where the
+    /// poses now answer it too.
+    pub slots: [Option<usize>; 5],
     /// The rows of a pose cycle that ASK, and what they ask: the
     /// poses' own state-header word (`sample=3` on all five of
     /// ENA's, the level's `sounds` index for `harpun.wav`) and the
@@ -135,6 +152,20 @@ pub struct FireFamily {
     /// and the launch keeps the body's numbers and says so at debug if
     /// it ever happens.
     pub muzzles: [Option<Muzzle>; 5],
+}
+
+impl FireFamily {
+    /// THE POSE IS ASKED BY THE SLOT IN HAND: the tool key works a pose
+    /// only when the belt frame that pose's own records name is the frame
+    /// the lion holds. This is the records' sentence read as what it
+    /// says — `K_FIRE,K_F1` names the key AND the slot — and it is the
+    /// owner's word of 2026-12-14 on what the key does with the second
+    /// slot in hand. A pose whose lines name no frame is asked by the key
+    /// alone, and that is a cited absence, not a default: no level of
+    /// this tree writes one.
+    pub(super) fn asks_with_the_slot_in_hand(&self, pose: Pose, held: Option<usize>) -> bool {
+        self.slots[pose as usize].is_none_or(|frame| held == Some(frame))
+    }
 }
 
 /// Where one pose's bolt leaves its lion: how far along the direction
@@ -367,8 +398,34 @@ pub(crate) fn load_fire_family(
     // its sound at, which is the row the step asks the shot at.
     let ask_row = shot_rows.first().copied().unwrap_or(0);
     let muzzles = the_pictures_muzzles(poses, ask_row, sheets);
+    let slots = the_poses_slots(poses, anims);
     let (walk, stand) = (walk_pose.clone(), stand_pose);
-    Some(FireFamily { fwd, up, dn, walk, stand, cycle_ticks, sound_sample, shot_ticks, muzzles })
+    Some(FireFamily { fwd, up, dn, walk, stand, cycle_ticks, slots, sound_sample, shot_ticks, muzzles })
+}
+
+/// THE SLOT EACH POSE IS ASKED WITH, read out of the very lines that
+/// made it a pose: every transition that names the pose — its own
+/// self-line and every raiser's line — and the `K_F<n>` word among
+/// their words. ENA is consistent to the letter: `K_F1` on all of them,
+/// so the harpoon is the first belt frame's gesture and nothing else is.
+/// `None` when no line names a frame, or when the lines name more than
+/// one — a pose whose records are not one slot's is not this engine's to
+/// guess.
+fn the_poses_slots(poses: [&Option<StateTimeline>; 5], anims: &[StateTimeline]) -> [Option<usize>; 5] {
+    let one_slot = |pose: &StateTimeline| -> Option<usize> {
+        let frames: Vec<usize> = anims
+            .iter()
+            .flat_map(|state| state.transitions.iter())
+            .filter(|(to, _, _)| to == &pose.state)
+            .flat_map(|(_, _, condition)| condition_words(condition))
+            .filter_map(|word| word.strip_prefix("K_F"))
+            .filter_map(|digits| digits.parse::<usize>().ok())
+            .filter_map(|number| number.checked_sub(1))
+            .collect();
+        let first = *frames.first()?;
+        frames.iter().all(|frame| *frame == first).then_some(first)
+    };
+    poses.map(|pose| pose.as_ref().and_then(one_slot))
 }
 
 /// The ask rows at each pose's own art clock — the same clock the
@@ -536,6 +593,21 @@ impl Lion {
             let Some(which) = self.pose_the_body_asks(input) else {
                 return;
             };
+            // THE SLOT IN HAND IS PART OF THE ASK: the records raise a
+            // pose with the belt frame they name (`K_FIRE,K_F1`), so the
+            // key of a level's second slot asks that slot's thing — in
+            // ENA.03 the reins, and their thing is the mount at the
+            // mark (`lion/ride.rs`), not a bolt. CITED: the engine used
+            // to read the `K_F1` half as a description of the role and
+            // ask only the key.
+            if !family.asks_with_the_slot_in_hand(which, self.slot_in_his_hand()) {
+                log::debug!(
+                    "the tool key asks the belt's {} slot, and this pose is the {} slot's — nothing is asked",
+                    self.slot_in_his_hand().map_or("no".to_string(), |slot| (slot + 1).to_string()),
+                    (family.slots[which as usize].unwrap_or(0) + 1)
+                );
+                return;
+            }
             if family.cycle_ticks[which as usize] <= 0 {
                 return; // a pose this level wrote no rows for asks nothing
             }

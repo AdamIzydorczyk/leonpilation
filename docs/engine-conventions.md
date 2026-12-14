@@ -2878,6 +2878,30 @@ A wind-up that asks no shot is no weapon pose. Measured over every staged bundle
 is the only lion whose states write these roles, and ZARIA's, KARA's and TUNGA's
 tool-key wind-ups answer the ask clause with nothing.
 
+THE SENTENCE NAMES THE SLOT, AND THE SLOT IS PART OF THE ASK (2026-12-14). That
+first clause spells TWO words — `K_FIRE` and `K_F1` — and the second is a belt
+frame, not a decoration: `K_F<n>` is the belt's own frame `ItemKind::tools_frame`
+counts from zero, the same reading that gives ZARIA.01's stick its `K_F3` and its can
+the same frame in ZARIA.02 (the note above `ItemKind` in `items.rs`). So the pose is
+asked by the tool key AND by the frame the records name, and the key of another
+slot asks nothing of the weapon: no pose, no bolt, and the body's state runs on as
+if the key had never been touched. `FireFamily::slots` reads the frame per pose out
+of the very lines that made it a pose (its self-line and every raiser's line; a
+pose whose lines name no frame, or more than one, is left unasked-by-slot and that
+absence is cited, never guessed — no level of this tree writes one), and
+`Lion::step_firing` asks it. THE GROUND VERBS ALREADY WORKED THIS RULE — a wind-up
+is keyed to the held kind (`world::wind_ups`) and a blow to it (`combat` asks
+`Inventory::selected`) — so this is one rule applied the same way in every case
+that meets it, not an ENA quirk. CITED, NOT DROPPED: the engine read `K_F1` as
+part of the role's description and asked only the key, so the harpoon answered
+whatever the belt happened to be showing. Asked what the belt's second slot is
+FOR, the owner chose the ask: *"when is selected harpoon x should invoke shot, if
+is selected reins x on seahorse should start animation"*. Pinned by
+`the_tool_key_of_the_second_slot_asks_nothing_of_the_weapon` (the water and the
+ground halves) and by the slots line of
+`only_enas_lion_writes_weapon_poses_on_the_tool_key` (every pose line of the
+shipped bundle names frame 1 and no other).
+
 THE BODY IS NOT THE POSE. A pose is a picture over a body the running state already
 owns plus the ask its rows name — it never ends a tick and never touches a velocity.
 In the medium the water poses carry the gait's own physics (`cap: (10,10)`, `G=0,0`
@@ -3170,12 +3194,12 @@ mount's reach east authored a SECOND ride, beside the balloon's and
 sharing nothing of its chain (v0.4 order C4, 2026-12-12; the owner's
 own word at that animal: "use the reins on the seahorse"). The law
 in its one sentence: a body that reaches the mark the level authored,
-carrying what the level made him carry for it, rides — and the ride
-is the GAIT WITH THE LEVEL'S DRIVE UNDER IT.
+with the reins in his hand, ASKED WITH THEIR KEY, rides — and the
+ride is the GAIT WITH THE LEVEL'S DRIVE UNDER IT.
 
 The parts, each at its record:
 
-- THE ASK IS THE LEVEL'S, THE CARRY IS THE KIT'S. `lion::load_mount_ride`
+- THE MARK IS THE LEVEL'S. `lion::load_mount_ride`
   reads the pair from one manifest and accepts it only whole: the
   placement of the family, a state it names `A_RUN`, and a `ZONE` at
   the mount's box reach east sharing its vertical band (ENA.03's mark
@@ -3188,10 +3212,30 @@ The parts, each at its record:
   law under §THE END HIS OWN ROWS STATE, AND THE RIDE WALKS IT). A level
   that places nothing there states no further mark and keeps its own
   face.
-  The ride opens only where the mark and `Inventory::count(ItemKind::Reins)`
-  meet: `step_bodies` says the count to the body every tick
-  (`Lion::tell_of_his_reins`) exactly as it says the volcano band
-  (`tell_of_his_free_flight`) — neither model carries the other.
+- THE SLOT IN HAND AND ITS KEY ARE THE OTHER HALF (2026-12-14). The
+  ride opens where the mark meets the tool key asked BY THE REINS:
+  `step_bodies` says the kit's selected slot to the body every tick
+  (`Lion::tell_of_his_tool`) exactly as it says the volcano band
+  (`tell_of_his_free_flight`) — neither model carries the other — and
+  `step_ride` opens the ride only on that key with that slot in hand.
+  THE REINS ARE HELD, NOT MERELY CARRIED: this level's own belt paints
+  a LOOPED STRAP at its second frame (`hud/tools.png`, measured against
+  ZARIA.01's fly-swatter at the same frame — the two frames are not the
+  same picture, so a frame index is a level's art, not a global icon
+  table), which is the shape of the one thing the level places
+  (`grabobj_lejce`); `ItemKind::Reins` takes that frame and the kind
+  whose icon this level does not paint steps out of this level's cycle
+  (`Inventory::in_the_cycle`, pinned by
+  `the_belt_frame_a_level_paints_for_a_thing_it_places_belongs_to_that_thing`).
+  CITED, AND CORRECTED: the earlier reading of those two frames as
+  EMPTY made the reins carried-and-never-held and the meet opened on
+  the CARRY alone; the level's art says otherwise, and the owner's word
+  of this date says what the key does with that slot — *"if is selected
+  reins x on seahorse should start animation"* — and, asked whether
+  arriving with them still rides, chose the key alone. The ride's
+  further half is unchanged: a body at the mark with nothing in hand,
+  or with another slot's key, asks nothing
+  (`the_mount_answers_the_reins_at_the_mark_and_an_empty_hands_arrival_is_refused`).
 - THE PICTURE IS THE MOUNT'S OWN MACHINE. The `KONIK` is claimed by
   family name as the third spelling of a wound machine (first state
   ungated, its only exit keyed to the level's ask —

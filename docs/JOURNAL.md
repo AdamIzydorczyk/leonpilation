@@ -10,6 +10,121 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — the tool key asks the slot the records name, and the reins are that slot
+
+The sixth item of the same list, in the owner's own words: *"harpoon
+shoting on x even when are selected reins"*, and for what "selected"
+means: *"selected mean after pressing tab and in hud is visible reins"*.
+Measured before anything was changed, at the shipped bundle and at a
+picture: ENA.03's own belt (`hud/tools.png`) is TWO 28×31 frames — a
+red-tipped shaft at frame 0, the harpoon its lion poses with, and a
+LOOPED STRAP at frame 1 — where ZARIA.01's sheet is four frames and its
+second is the fly-swatter. So the frame index is not a global icon
+table; it is this level's belt saying what its slot holds, and what the
+owner sees in the corner after Tab IS this level's reins art — the one
+thing the level places (`grabobj_lejce`, one placement at (330,500)). This
+repository had measured those two frames as EMPTY (the C3 correction of
+2026-12-12) and had made the reins carried-and-never-held on that
+reading; the measurement re-taken against ZARIA.01's second frame says
+they are not empty, and the C3 sentence is corrected where it stands.
+
+THE OTHER HALF WAS IN THE RECORDS ALL ALONG. Every one of ENA's twenty
+pose lines — its self-lines and every raiser's line — spells
+`K_FIRE,K_F1`: the key AND the belt's first frame. The engine read that
+second word as part of the role's description and asked only the key,
+so `step_firing` shot the harpoon whatever the belt was showing. On the
+ground the same sentence was already an ask: the wind-ups are keyed to
+the held kind (`world::wind_ups`, `K_F3` for the stick and the can,
+`K_F4` for the pickaxe) and a blow is asked of `Inventory::selected`.
+So the water's poses were the one case where a rule this engine already
+followed was not applied — and playability and consistency outrank a
+literal reading of a record anyway.
+
+ASKED, THE OWNER SET THE ASK: *"when is selected harpoon x should invoke
+shot, if is selected reins x on seahorse should start animation"*. THE
+POSE IS ASKED BY THE SLOT IN HAND: `FireFamily::slots` reads, out of the
+very lines that made each pose, the `K_F<n>` frame those lines name (the
+belt's own numbering, the one that gives ZARIA.01's stick its `K_F3`), and
+`Lion::step_firing` refuses the key of any other frame — no pose, no bolt,
+the gait or the ground state running on as if the key had never been
+touched. THE REINS ARE THIS LEVEL'S SECOND FRAME: `ItemKind::Reins` takes
+frame 1, and a kind whose icon this level does not paint steps out of this
+level's cycle while the reins are carried (`Inventory::in_the_cycle` — the
+packa is still carried, still every other level's second slot, and no
+other level places the reins, so no other level's art is touched). What the
+key does with that slot is the other half of the owner's sentence and
+stands in the entry below, cut the same day.
+
+WHAT MOVED BY THIS LAW ALONE: no recorded log. No accepted route of any
+level presses the equipment key, so no route ever held the second slot;
+ENA's own poses read frame 1 on every line, and the level's first slot
+is what the starting kit holds, so the harpoon answers exactly as it
+did. The body learns the kit's selected slot the same way it learns the
+volcano band — `step_bodies` says it every tick
+(`Lion::tell_of_his_tool`), neither model carrying the other — and that
+word is what the entry below puts at the seahorse.
+
+Pinned by `the_tool_key_of_the_second_slot_asks_nothing_of_the_weapon`
+(the water half and the ground half),
+`the_belt_frame_a_level_paints_for_a_thing_it_places_belongs_to_that_thing`
+— which decodes both levels' cooked `hud/tools.png` and compares frame for
+frame — the reins' frame line of `every_tool_maps_to_its_frame_in_the_belt`,
+and the slots line of
+`only_enas_lion_writes_weapon_poses_on_the_tool_key`. The law is
+docs/engine-conventions.md §THE SENTENCE NAMES THE SLOT, and the census
+card's two corrected sentences stand where the wrong measurement was
+written.
+
+## 2026-12-14 — the seahorse answers the key, not the carry
+
+The second half of the same item, and the owner's own words for it: *"if
+is selected reins x on seahorse should start animation"*. Asked whether
+reaching the level's mark with the reins in his hand should still ride by
+itself, he chose the key alone — *"Only x with the reins selected"*.
+
+So the meet is now asked by a PRESS: `step_ride` opens the ride only where
+the mark the level authored, the reins in his hand, and `KeyAction::Use`
+meet, and the tool key of another slot is a spent press there, not this
+one's ask — the same shape `lion::tests` already pinned for the pry at the
+skala (one authored place, the tool held, the press) and the same gate
+`fire::step_firing` puts on the weapon. CITED, the reading this replaces:
+the meet opened on the CARRY alone, because the belt of 2026-12-12 had been
+measured as holding no icon for the reins; the re-taken measurement says the
+second frame is this level's reins art, so they are a slot like a tool is a
+slot, and the carry with no key asks nothing.
+
+THE ROUTES MOVED BECAUSE THE ASK MOVED, and the level's tightness kept its
+shape. `ena-03-ride` and `ena-03-corridor` now reach the mark with the
+machete in hand, press the equipment key after their LAST bolt leg — the
+order is not decoration, because with the second slot in hand the tool key
+throws no bolt and the puffers above are still alive — swim the last 558 px
+with the reins selected, and press the key inside the mark. Re-measured at
+that ask the same edges stand, 33 px east: `d1.3` prints nothing,
+`d1.35` answers at (5 045,462), `d1.4` at (5 045,466), `d1.45` at
+(5 045,471), `d1.5` prints nothing again — and the key must be asked inside
+the mark's reach, which measures 76 px of map: `w6.0` answers at (5 027,466)
+and `w6.6` at (5 081,466) while `w5.6` and `w7.0` print nothing, so the
+route aims at the middle at `w6.2`. Everything else of both logs is
+byte-identical: the same two blows paid, the same 100 → 70 → 40 energy
+arithmetic, the same bolt line and the same crowns, the same box at
+(6 515,160) opened mid-ride, the same stated finish rows. The corridor's
+climb keeps `u3.4` and its arrival at (6 515,154); asked at the longer
+climbs, `u3.0` ends at (6 515,190) and `u3.8` at (6 515,119) — one pixel
+off the number the card carried, the pair now starting 33 px further east.
+
+Pinned by the rewritten
+`the_mount_answers_the_reins_at_the_mark_and_an_empty_hands_arrival_is_refused`
+(empty hands refused, the carry WITHOUT the key refused, the meeting opening
+it once) and by the ride tests that press the key at every tick and let the
+level's own box decide which of those presses answers. The law is the
+amended clause of
+docs/engine-conventions.md §THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS,
+and the two ride routes and their numbers are the re-worded
+`scripts/recipes/ena-03.sh` with its logs re-recorded. What stays the
+human's half is unchanged: the ride's feel, the swim's weight, and whether a
+player finds the equipment key and then the tool key at the seahorse —
+`cargo run -q -p ll_game -- --level ena-03`.
+
 ## 2026-12-13 — the family that is a gait runs at the gait's clock, and its own key drives it
 
 The fifth item of the same list, at the controls: *"when lion walking on the bottom it is
