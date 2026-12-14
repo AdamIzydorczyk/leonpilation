@@ -907,6 +907,15 @@ pub struct Lion {
     /// `None` while his feet stand on an authored floor — which is
     /// what the family itself writes (`A_SWIM=AC_DUP →A_STAND`).
     swimming: Option<Swimming>,
+    /// The stand his feet are met with, in ticks: `[A_SWIM(1)]=AC_DUP
+    /// →A_STAND` is the word his gait writes when they reach the bottom,
+    /// and the state it names (`0004` — eleven rows of art that starts
+    /// folded and ends upright, measured at the sheet) is the landing.
+    /// Set by that hand-off and counted on both paths (`step_stand`);
+    /// `Lion::stand_playback` says what it draws and at which clock. A
+    /// picture and its rows only — the body belongs to the ground laws
+    /// from the tick the word fires.
+    stand_ticks: i64,
     /// The mount this level placed and the arrival its own `ZONE`
     /// marks (`ride::load_mount_ride`, whole or not at all — ENA.03,
     /// the v0.4 order C4 2026-12-12). Said at the load like the
@@ -1742,6 +1751,9 @@ impl Lion {
         self.fight_phase = 0;
         self.hit_ticks = 0;
         self.pry_ticks = 0;
+        // …and so does the stand his feet were met with: the level is
+        // over, and its arrival's art is not to be played over the ending.
+        self.stand_ticks = 0;
         self.throw_ticks = 0;
         self.chisel_ticks = 0;
         self.chisel_chop = false;
@@ -1981,11 +1993,24 @@ impl Lion {
             // answered its ground picture, as that pose was before this
             // record was read: the reach never answers NOTHING.
             Action::Hit => self.hit_sheet().or_else(|| self.ground_picture()),
+            // THE STAND HIS OWN FAMILY HANDS HIM at the bottom of the water,
+            // while its rows run: `[A_STAND]`, the record `A_SWIM(1)=AC_DUP`
+            // names, is the state his feet are met with and the owner called
+            // it what it is (2026-12-14: *"i dont see animation of 'landing'
+            // at the bottom"*). Asked by the three poses the engine runs in
+            // that state's place — the stand and the two looks, one of which
+            // is the key a player holds while he sinks — and by no other:
+            // his walk, his blows and his weapon poses are states with their
+            // own art, in the order `Lion::action` already gives them.
+            // `present::lion_playback` plays their rows from the same record
+            // at the same clock, so the two halves never disagree.
+            Action::Idle | Action::LookUp | Action::LookDown => {
+                self.stand_playback().map(|(tl, _)| tl.sheet.as_str()).or_else(|| self.ground_picture())
+            }
             // AND EVERY OTHER GROUND POSE a level draws no art of its own is
             // his ground picture: the stand, and behind it the frame he stands
             // on (`Lion::ground_picture`, the one place that order is written).
-            // The two look gestures, the deflation and the rest are the
-            // ENGINE's poses, not states
+            // The deflation and the rest are the ENGINE's poses, not states
             // such a level writes — `lion_playback`
             // already plays their rows from the level's stand and walk — and a
             // picture that asked no sheet then drew NOTHING. Measured at
@@ -2660,6 +2685,7 @@ impl Lion {
             idle_sheet: None,
             swim_medium: None,
             swimming: None,
+            stand_ticks: 0,
             his_mount: None,
             mounted: None,
             held_tool: None,
@@ -2761,6 +2787,9 @@ impl Lion {
         self.dive_carry_to = None;
         // An attack or a hit reaction cut short dies with the fall.
         self.hit_ticks = 0;
+        // …and so does an arrival at the bottom: the spawn puts him on his
+        // feet, not in the middle of his stand (`Lion::stand_playback`).
+        self.stand_ticks = 0;
         self.hurt_cd = 0.0;
         self.blink_cd = 0.0;
         self.fight_phase = 0;
@@ -3042,6 +3071,9 @@ impl Lion {
         }
 
         self.step_hit();
+        // The stand his feet were met with, if it is still running: a
+        // picture over the body the ground laws own, and nothing else.
+        self.step_stand();
 
         // A weapon pose this level's states author, over the body the
         // ground states run: a picture and an ask, never a body law
@@ -3533,6 +3565,17 @@ impl Lion {
             self.hurt_cd = PHYS_DT;
         }
         self.blink_cd = (self.blink_cd - PHYS_DT).max(0.0);
+    }
+
+    /// THE STAND HIS FEET ARE MET WITH is counted here: while this runs,
+    /// `[A_STAND]`'s rows are his picture (`Lion::stand_playback`, and the
+    /// field that carries the count). Counted on the water's path too —
+    /// the performance belongs to the arrival, and a body that pushed off
+    /// again in the middle of it has no half-played stand to come back to.
+    /// Nothing of the body is counted here: the hand-off leaves him to the
+    /// ground laws on the tick the word fires (`lion/swim.rs`).
+    fn step_stand(&mut self) {
+        self.stand_ticks = (self.stand_ticks - 1).max(0);
     }
 
     /// Fighting: the state's own row list runs at the caller's

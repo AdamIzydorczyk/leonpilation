@@ -10,6 +10,59 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — the arrival at the water level's bottom plays the stand its own records draw
+
+The same level, the next word: *"i dont see animation of 'landing' at the bottom"*, with the
+level's own `0004` sheet attached. The sheet is the answer: ENA spells `[A_STAND]` there —
+eleven rows, and the cells run 94×38 → 58×59 px, art that begins folded and ends upright. That
+state is not something this engine invented: it is what the gait's own hand-off word names,
+`A_SWIM(1)=AC_DUP →A_STAND`, and `[A_SWIM_WB]` and `[A_DOWN]` write the same word to the same
+state. The hand-off was read on 2026-12-12 and the record it names was not: his feet touched the
+seabed, `swimming` was cleared, and he was standing with no performance.
+
+THE FIX READS THE WORD, NOT THE NAME. `load_swim_medium` follows `AC_DUP` out of the gait, its
+art cycle or its down-steer and takes the record it answers — a HALF of the family, not part of
+what makes one: a level that writes the family with no stand is stood with no performance, which
+is what this did before. Measured over the twelve staged bundles: other lions write `AC_DUP` too
+(ZARIA's and TUNGA's to `A_DRAP`/`A_JUMP`, SADES.06's to a state it also calls `A_STAND`), but
+that word is asked only of the three states of a family that exists, and ENA.03 is the only lion
+whose states write one — the scope `only_enas_lion_writes_a_water_that_is_the_whole_level`
+already holds, so no other level is reached by this at all.
+
+IT IS A PICTURE AND ITS ROWS, NEVER A BODY LAW. The body belongs to the ground from the tick the
+word fires — the record itself says so, `gravity: (0,50)` on every row — so the walk, the looks
+and the press that leaves the bottom are answered on the next tick, with the performance still
+running: the fluency word of 2026-12-13 is not traded away for an animation. Both halves ask the
+same record at the same clock, `present::lion_playback` for the rows and `Lion::running_sheet`
+for the sheet, and they ask it only for the three ground poses the engine runs in that state's
+place — the stance and the two looks, the second of which is the key a player is holding while he
+sinks. CITED, NOT DROPPED: those rows are 300–800 ms each, 4.3 s at face value. The family runs
+at one clock — `[A_TO_SWIM]`'s 2.7 s was refused for exactly this reason, at the owner's own
+window — and a landing is the reverse of that push-off, so it runs one pass of its rows at
+`GAIT_CLOCK_SECONDS`, 0.5 s, and never loops.
+
+PROOF, AT THE PICTURE AND THE LOG. At the shipped bundle, fauna off and seed pinned (`--level
+ena-03 --seed 0 --no-creatures --spawn 3000,400 --steps 400 --script "d2,i2" --mute`): his feet
+find the bottom at (3000,564), and the picture log then walks the STAND's row list — `action=
+LookDown frame=3`, `Idle frame=7`, `Idle frame=10` — and only at the next frame falls to
+`frame=11`, the held ground cell the law above gives a level of this shape. Cropped at those
+steps: folded at 233, upright at 247, standing on the walk's cell at 300. Pinned by
+`lion::tests::the_arrival_at_the_bottom_of_a_water_level_plays_the_stand_its_word_names` (the
+record, its eleven rows, its clock, the picture asking it, the crouch asking it while the key is
+held, the walk outranking it mid-performance, and one pass with no more) and
+`present::tests::a_lion_arriving_at_the_bottom_of_a_water_level_draws_the_stand_his_word_names`
+(the drawn cell is one of `0004`'s and not one of `0017`'s, and `lion_body` answers while it
+plays). The standing-with-nothing-asked pins of the same level are unchanged, including the one
+that walks him to the bottom and then asks the poses LEFT there. The accept anchors of all four
+accepted levels are unchanged — the picture changes and no body law does — and
+`scripts/size-budget.tsv` is re-recorded for the five files this law lives in: the record is read
+where the family is read, the countdown with the body that owns the gait, the rows and the sheet in
+the two halves that own them, the pins in the test file that owns the body's laws. The law, with
+its clock and its scope, is in [engine conventions](engine-conventions.md) at §The water that IS
+the level, and
+cross-referenced from §A lion's sheet is the word its own state writes and §A held look gesture
+is played once, then held.
+
 ## 2026-12-14 — the lion at the bottom of the water level was drawing NOTHING
 
 The report: *"in ena level lion becomes invisible when it reaches the bottom, find fix"*.

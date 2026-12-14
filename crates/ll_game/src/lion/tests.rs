@@ -5477,9 +5477,15 @@ fn the_poses_at_the_bottom_of_a_water_level_answer_his_ground_picture() {
     }
     assert!(lion.grounded(), "his feet are on the level's seabed: x={}, line={}", lion.centre, lion.foot_line);
     assert!(lion.swimming.is_none(), "and the gait ended there, as the record ends it");
-    for _ in 0..40 {
+    // Past his arrival first: the key that sank him ends on the seabed,
+    // and the stand that word names plays there — `[A_STAND]`, pinned by
+    // `the_arrival_at_the_bottom_of_a_water_level_plays_the_stand_its_word_names`.
+    // What is asked below is the pose LEFT after those rows have run.
+    for _ in 0..120 {
         lion.step(&StepInput::default(), &floor, 7500.0);
     }
+    assert_eq!(lion.stand_ticks, 0, "one pass of the arrival, and no more: it is not a loop");
+    assert!(lion.stand_playback().is_none(), "asked after its rows it answers nothing");
 
     // The two poses a body at the bottom of THIS level can be left in.
     // Looking UP is not one of them: in this medium the up key is the
@@ -5504,6 +5510,101 @@ fn the_poses_at_the_bottom_of_a_water_level_answer_his_ground_picture() {
     assert!(lion.hit_from(3010.0, 30.0, 12), "a blow at the bottom is paid");
     assert_eq!(lion.action(), Action::Hit, "and the reaction owns the state while it runs");
     assert_eq!(lion.running_sheet(), Some("0016a"), "the picture asks the reaction's own record");
+}
+
+/// THE ARRIVAL AT A WATER LEVEL'S BOTTOM IS A STATE ITS OWN RECORDS DRAW:
+/// `A_SWIM(1)=AC_DUP →A_STAND`, and ENA spells that state on `0004` —
+/// eleven rows of art that begins folded and ends upright, measured at the
+/// sheet: its cells go 94×38 → 58×59 px, a body coming out of the gait
+/// into a stand. The owner named it what it is (2026-12-14: *"i dont see
+/// animation of 'landing' at the bottom"*); before this the hand-off stood
+/// him with no performance, because nothing read the word.
+///
+/// WHAT IT IS NOT is a hold on the body. `AC_DUP` ends the gait and the
+/// state it names carries `gravity: (0,50)` on every row, so his feet are
+/// the ground's from that tick and the walk, the looks and the press that
+/// leaves the bottom are answered on the next one: the switch between this
+/// level's bottom and its water stays fluent (the owner, 2026-12-13).
+/// CITED, NOT DROPPED: those rows are 300–800 ms each, 4.3 s at face
+/// value — one clock runs this family, and `GAIT_CLOCK_SECONDS` carries
+/// that law and the reasons for it.
+#[test]
+fn the_arrival_at_the_bottom_of_a_water_level_plays_the_stand_its_word_names() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let walk = playback::find_timeline(&manifest.animations, "A_WALK", "walk").expect("ENA spells its walk A_WALK");
+    let medium = load_swim_medium(&manifest.animations).expect("ENA's family is read from the shipped bundle");
+    let stand = medium.stand.clone().expect("the stand the family's own hand-off word names");
+    assert_eq!(
+        (stand.state.as_str(), stand.sheet.as_str()),
+        ("A_STAND", "0004"),
+        "the landing as this level spells it"
+    );
+    assert_eq!(stand.timeline.len(), 11, "eleven rows — a performance, not a cycle");
+    let one_pass = (playback::Animator::WALK_CYCLE_SECONDS / PHYS_DT).round() as i64;
+    assert_eq!(medium.stand_ticks, one_pass, "one row list of it per landing, at the family's clock");
+
+    // The way a player gets there: the down key is how a body sinks in
+    // this medium, and his feet finding the bottom is the family's own
+    // `AC_DUP` (`Lion::step_swimming`).
+    let floor = Terrain::from_polylines(&[vec![pt(0, 564), pt(7500, 564)]], 574.0);
+    let mut lion = Lion::new(3000.0, 300.0, Tunables::default());
+    lion.set_ground_picture(Some(&walk.sheet), None);
+    lion.set_swim_medium(medium);
+    // Down to the seabed, and STOPPED at the tick his feet get there:
+    // the performance this pin is about lasts one pass of its rows.
+    let mut sinking = 0;
+    while !lion.grounded() && sinking < 900 {
+        lion.step(&StepInput { down: true, ..StepInput::default() }, &floor, 7500.0);
+        sinking += 1;
+    }
+    assert!(lion.grounded(), "his feet are on the level's seabed: x={}, line={}", lion.centre, lion.foot_line);
+    assert!(lion.swimming.is_none(), "the gait ended there, as the record ends it");
+
+    // BOTH HALVES ASK THE SAME RECORD while its rows run: the rows at the
+    // family's one clock, the picture at that record's own sheet.
+    let (playing, tempo) = lion.stand_playback().expect("and it is playing: his feet just got there");
+    assert_eq!(
+        (playing.state.as_str(), playing.sheet.as_str()),
+        ("A_STAND", "0004"),
+        "the rows asked are that record's"
+    );
+    assert_eq!(tempo, Tempo::Cycle(playback::Animator::WALK_CYCLE_SECONDS), "at the family's one clock");
+    assert_eq!(lion.running_sheet(), Some("0004"), "the picture asks the same record, never his ground fallback");
+    // The pose the engine runs in that state's place. On the tick the
+    // medium hands him over it is his plain ground stance — the water lets
+    // go of the key's intent with the gait — and holding that same key on
+    // asks the crouch a tick later. Both are answered from this record
+    // while its rows run, which is why `present::lion_playback` asks it in
+    // the three ground poses and not in one.
+    assert_eq!(lion.action(), Action::Idle, "the stance the engine runs in that state's place");
+    let still_down = StepInput { down: true, ..StepInput::default() };
+    for _ in 0..3 {
+        lion.step(&still_down, &floor, 7500.0);
+    }
+    assert_eq!(lion.action(), Action::LookDown, "and the key he is holding is the crouch");
+    assert_eq!(lion.running_sheet(), Some("0004"), "still his stand, not the crouch art this level never drew");
+
+    // AND THE REACH STOPS AT ANY STATE WITH ITS OWN ART: the walk outranks
+    // the arrival on the tick the key asks it, with the stand still
+    // running, and the performance runs out on its own rows either way.
+    let walk_off = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    for _ in 0..5 {
+        lion.step(&walk_off, &floor, 7500.0);
+    }
+    assert!(lion.stand_ticks > 0, "the stand was still running when he walked");
+    assert_eq!(lion.action(), Action::Walk, "and the walk owns the state from that tick");
+    assert_eq!(
+        lion.running_sheet(),
+        Some(walk.sheet.as_str()),
+        "the walk's art — the reach stops at a state that has one"
+    );
+    for _ in 0..120 {
+        lion.step(&StepInput::default(), &floor, 7500.0);
+    }
+    assert_eq!(lion.stand_ticks, 0, "one pass, and no more");
+    assert!(lion.stand_playback().is_none(), "asked after its rows it answers nothing");
 }
 
 /// THE REACH NEVER ANSWERS NOTHING. A level that spells its lion's art

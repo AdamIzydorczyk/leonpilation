@@ -1302,6 +1302,16 @@ impl Game {
         let Some(lion) = &mut self.world.lion else {
             return (None, 0.0);
         };
+        // THE STAND HIS OWN FAMILY HANDS HIM AT THE BOTTOM (`[A_STAND]`,
+        // the record `A_SWIM(1)=AC_DUP` names): asked once, before the
+        // match, and answered only by the three ground poses below — the
+        // poses the engine runs in that state's place. It outranks the
+        // level's stand and the walk's cell because it is the RUNNING
+        // state, and it is asked by no other pose: his walk, his blows
+        // and his weapon poses are states with their own art. The picture
+        // half asks the same order (`Lion::running_sheet`), so the rows
+        // and the sheet can never disagree about what is playing.
+        let stand = lion.stand_playback();
         let timeline = match action {
             Action::Walk => {
                 self.world.walk_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(Animator::WALK_CYCLE_SECONDS)))
@@ -1316,11 +1326,17 @@ impl Game {
             // the spot at the bottom, the fault already refused for the crouch
             // drawn walking (§A held look gesture is played once, then held),
             // and `Lion::running_sheet` is the picture half of this answer.
-            Action::Idle => self
-                .world
-                .idle_timeline
-                .as_ref()
-                .map(|timeline| (timeline, Tempo::LegacyLoop))
+            // FIRST of all, the stand the water's own family hands him
+            // (`[A_STAND]`, above): at that moment it IS the RUNNING state,
+            // and the order this engine asks the reaches in puts the running
+            // state before the level's stand (§a lion's sheet is the word its
+            // own state writes) — the picture half asks it the same way, the
+            // level's own `seq=idle` sheet having been answered before
+            // `Lion::running_sheet` is reached at all. Measured: no level
+            // writes a stand of that kind AND this family, so the two cannot
+            // be asked at the same moment.
+            Action::Idle => stand
+                .or_else(|| self.world.idle_timeline.as_ref().map(|timeline| (timeline, Tempo::LegacyLoop)))
                 .or_else(|| self.world.walk_timeline.as_ref().map(|timeline| (timeline, Tempo::LegacyHold))),
             // Working on a boulder (A_KAMIEN): the authored row list,
             // played once across exactly the ticks the physics gave the
@@ -1484,8 +1500,9 @@ impl Game {
             // the authored gesture — it rises, glances, and HOLDS the
             // glance while the key is held (`rows::look_tempo`: one pass at
             // the state-feed clock, then the last frame). A level that draws
-            // no look of its own is answered the ground it DOES have — his
-            // stand, and behind it the frame his walk stands on. That is the
+            // no look of its own is answered the ground it DOES have — the
+            // stand his own family hands him at a seabed, then his stand, and
+            // behind it the frame his walk stands on. That is the
             // reach `Action::Air` takes above and `Lion::running_sheet` takes
             // for the picture: one answer, never two. A pose may be played
             // from the level's stand, but it may never ask NOTHING: measured
@@ -1497,9 +1514,15 @@ impl Game {
                 .world
                 .lookup_timeline
                 .as_ref()
-                .or(self.world.idle_timeline.as_ref())
-                .or(self.world.walk_timeline.as_ref())
-                .map(|timeline| (timeline, rows::look_tempo(timeline))),
+                .map(|timeline| (timeline, rows::look_tempo(timeline)))
+                .or(stand)
+                .or_else(|| {
+                    self.world
+                        .idle_timeline
+                        .as_ref()
+                        .or(self.world.walk_timeline.as_ref())
+                        .map(|timeline| (timeline, rows::look_tempo(timeline)))
+                }),
             // Crouching (Down held on the ground, no climbable near):
             // his own `A_LOOKDOWN` rows — squat to row 5 and HOLD it:
             // the record writes `WAIT !K_DOWN` right there, and the
@@ -1507,14 +1530,22 @@ impl Game {
             // (`look_timeline`). The physics do not change: the state
             // is `F=0,0 G=0,200`, feet planted, no walk in it. The down key
             // is also how a body sinks in water, so this is the pose a player
-            // of ENA.03 is HOLDING when he reaches its seabed.
+            // of ENA.03 is HOLDING when he reaches its seabed — and the stand
+            // his own family hands him there (`stand`, above) is what plays
+            // while its rows run, before this pose's empty reaches.
             Action::LookDown => self
                 .world
                 .lookdown_timeline
                 .as_ref()
-                .or(self.world.idle_timeline.as_ref())
-                .or(self.world.walk_timeline.as_ref())
-                .map(|timeline| (timeline, rows::look_tempo(timeline))),
+                .map(|timeline| (timeline, rows::look_tempo(timeline)))
+                .or(stand)
+                .or_else(|| {
+                    self.world
+                        .idle_timeline
+                        .as_ref()
+                        .or(self.world.walk_timeline.as_ref())
+                        .map(|timeline| (timeline, rows::look_tempo(timeline)))
+                }),
             // Hand-over-hand: the authored rows at the state-feed clock,
             // exactly as the record wrote them (A_WSP: 300, eight rows of
             // 200, 300 = 2200 row-ms; A_WSP_LIN: 300 then seven of 200 =
@@ -2918,6 +2949,85 @@ mod tests {
                 "{what:?}: a body the world can meet, not just a picture"
             );
         }
+    }
+
+    /// THE ARRIVAL AT THAT SAME SEABED IS NOT A SNAP INTO THE STAND. The
+    /// family's own hand-off word — `A_SWIM(1)=AC_DUP →A_STAND` — names the
+    /// state his feet are met with, and the owner asked for it by what it
+    /// looks like (2026-12-14: *"i dont see animation of 'landing' at the
+    /// bottom"*). Read at the shipped bundle: at that moment his picture
+    /// comes from `[A_STAND]`'s cells — art that begins folded and ends
+    /// upright — and he keeps a body the world can meet while it plays; when
+    /// its rows are out he stands on the cell his walk is spelled on, which
+    /// is the pin above. The no-GPU half of this law, the state and its
+    /// clock and what outranks it, is
+    /// `lion::tests::the_arrival_at_the_bottom_of_a_water_level_plays_the_stand_its_word_names`.
+    #[test]
+    fn a_lion_arriving_at_the_bottom_of_a_water_level_draws_the_stand_his_word_names() {
+        let Some((_device, level)) = belt_bundle_at("ena-03") else {
+            eprintln!("skip: no GPU adapter for ENA.03's art");
+            return;
+        };
+        let walk = find_timeline(&level.manifest.animations, "A_WALK", "walk").expect("ENA spells its walk A_WALK");
+        let medium = crate::lion::load_swim_medium(&level.manifest.animations)
+            .expect("ENA's family is read from the shipped bundle");
+        let (stand_sheet, stand_rows) = medium
+            .stand
+            .as_ref()
+            .map(|state| (state.sheet.clone(), state.timeline.len()))
+            .expect("the stand the family's own hand-off word names");
+        assert_eq!(stand_rows, 11, "one pass of eleven rows, as this level spells it");
+
+        // The way a player gets there: the down key sinks a body in this
+        // medium, and the bottom answers with the family's `AC_DUP`.
+        let floor = Terrain::from_polylines(&[vec![pt(0, 564), pt(7500, 564)]], 574.0);
+        let mut lion = Lion::new(3000.0, 300.0, Tunables::default());
+        lion.set_ground_picture(Some(&walk.sheet), None);
+        lion.set_swim_medium(medium);
+        // Down to the seabed, and stopped at the tick his feet get there:
+        // the performance asked about here lasts one pass of its rows.
+        let mut sinking = 0;
+        while !lion.grounded() && sinking < 900 {
+            lion.step(&StepInput { down: true, ..StepInput::default() }, &floor, 7500.0);
+            sinking += 1;
+        }
+        assert!(lion.grounded(), "his feet are on the level's seabed");
+        assert!(lion.stand_playback().is_some(), "and the stand that word names is what is running");
+
+        // Drawn from the stand's cells and no others — and with a body, so
+        // the fauna of this level meets a lion, not the water.
+        let drawn_at = |sheet: &str| {
+            let sprite = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal).expect("a picture is drawn");
+            level
+                .manifest
+                .sheets
+                .iter()
+                .find(|s| s.name == sheet)
+                .expect("the level carries that art")
+                .frames
+                .iter()
+                .any(|f| {
+                    [sprite.src[0], sprite.src[1], sprite.src[2], sprite.src[3]] == [f.left, f.top, f.width, f.height]
+                })
+        };
+        assert!(drawn_at(&stand_sheet), "the arrival draws `[A_STAND]`, the record the word names");
+        assert!(!drawn_at(&walk.sheet), "…and not the ground picture he is not standing in yet");
+        assert!(lion_body(&level, &lion, None).is_some(), "a body the world can meet, while the art runs");
+
+        // Out of its rows he is where the pin above leaves him: the cell his
+        // walk stands on, which is the one body a level of this shape has.
+        for _ in 0..120 {
+            lion.step(&StepInput::default(), &floor, 7500.0);
+        }
+        assert!(lion.stand_playback().is_none(), "one pass of the arrival, and no more");
+        let cell = {
+            let frame =
+                &level.manifest.sheets.iter().find(|s| s.name == walk.sheet).expect("the walk's own sheet").frames[0];
+            (frame.width, frame.height)
+        };
+        let sprite = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal)
+            .expect("standing on his seabed draws the level's own ground picture");
+        assert_eq!((sprite.src[2], sprite.src[3]), cell, "back to the cell his walk is spelled on");
     }
 
     #[test]

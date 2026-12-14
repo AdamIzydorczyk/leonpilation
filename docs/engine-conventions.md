@@ -2848,6 +2848,41 @@ the shipped bundle: a jump key held at the seabed kept the lion in the push-off 
 its whole 2.7 s and moved him 0 px. Pinned by
 `lion::tests::the_key_that_raises_the_gait_drives_it`.
 
+HIS FEET ON THE BOTTOM ARE ANSWERED BY THE STAND THAT WORD NAMES (2026-12-14, at the
+owner's second word about this level: *"i dont see animation of 'landing' at the bottom"*).
+`A_SWIM(1)=AC_DUP →A_STAND` does not only END the gait: it names a STATE, and the level draws
+it — `0004`, eleven rows of art that begins folded and ends upright, measured at the sheet as
+cells of 94×38 → 58×59 px, a body coming out of the gait into a stand. `load_swim_medium`
+reads that record by the hand-off WORD, never the state's name (the gait writes it, and so do
+`[A_SWIM_WB]` and `[A_DOWN]`, all three to the one state), and it is a HALF, not part of what
+makes the family: a level whose gait writes no such word is stood at the bottom with no
+performance, exactly as this engine did until the word was read. The six states that make the
+family are unchanged; nothing here reaches a level that does not write the word, and measured
+over the staged bundles ENA.03 is the only one that does.
+
+IT IS A PICTURE AND ITS ROWS, NEVER A BODY LAW, and it is asked in both halves at once:
+`present::lion_playback` feeds `[A_STAND]` at the gait clock and `Lion::running_sheet` draws
+the same record, for the three ground poses the engine runs in that state's place — the stance
+and the two looks, one of which is the key a player is HOLDING when he sinks. The body belongs
+to the ground from the tick the word fires, and the record agrees with that: `[A_STAND]`
+carries `gravity: (0,50)` and `cap: (10,10)` on every row, a state under the ground's laws,
+not the water's — which is where the hand-off already put him. The walk, the blows and the
+weapon poses are states with their own art and they outrank it, on the tick a key asks them,
+with the performance still running: the owner's fluency word of 2026-12-13 stands, and a
+landing is never what a press is made to wait for. CITED, NOT DROPPED: those eleven rows are
+300–800 ms each, 4.3 s at face value — the family runs at ONE clock (the paragraph above),
+and this is the family's own hand-off, the reverse of `[A_TO_SWIM]`, whose face value was
+refused for the same reason. Pinned at the shipped bundle by
+`lion::tests::the_arrival_at_the_bottom_of_a_water_level_plays_the_stand_its_word_names`
+(the record, its clock, the picture asking it, the walk outranking it mid-performance, and one
+pass with no more) and by
+`present::tests::a_lion_arriving_at_the_bottom_of_a_water_level_draws_the_stand_his_word_names`
+(the drawn cell IS one of `0004`'s and not one of `0017`'s, and a body the world can meet
+while it plays). Measured at the picture: the same run at `--seed 0 --no-creatures --spawn
+3000,400 --script "d2,i2"` draws the folded cell at step 233, the upright one at step 247, and
+the held ground cell — which is the pose LEFT after those rows, §a lion's sheet is the word its
+own state writes — from step 300.
+
 The medium is locomotion, NOT a cost: nothing in it spends his energy. The `DRECT`
 dive-cost law (TEN, once per plunge) stays exactly where the records put it — at pools
 that author a `DRECT` — and must never be pulled into a medium that authors none (the v0.4
@@ -3435,6 +3470,10 @@ What the level does have is what is used: its own `A_LOOKDOWN` before any of it,
 its last row unchanged — only the SHEET of a pose the level never drew is its ground picture, and
 that is the same cell its walk stands on, so one state keeps one body
 (§[A lion's sheet is the word its own state writes](#a-lions-sheet-is-the-word-its-own-state-writes)).
+AT THE MOMENT HE ARRIVES, NEITHER OF THOSE REACHES IS ASKED FIRST: at a water level's bottom his
+feet are answered by the state the gait's own `AC_DUP` word names (`[A_STAND]`), and the crouch
+and the glance are played from that record while its rows run — the water law, §[the water that
+IS the level](#the-water-that-is-the-level-a-medium-read-whole-from-the-lions-own-states).
 
 ## THE PICTURE IS A FUNCTION OF THE SIMULATION, NOT OF THE FRAME RATE
 
@@ -4208,6 +4247,14 @@ one pixel with it — five lines of that leg, and nothing else in those 21 000 s
 differently. Cited as the worth of this law past the reported level: the reaction is a pose the
 engine runs in every level, and a body the world can meet is the same body in every pose
 (§one state, one body, `Lion::gait_body_sheet`).
+
+THE FIRST OF THOSE FOUR IS NOT THE WALK'S CELL BUT THE STATE HIS FEET ARE MET WITH, at the moment
+he arrives. `AC_DUP` names `[A_STAND]` (`0004`) and that record's rows play once at the water's
+own clock over a body the ground already owns; the stand and the two looks are answered from it
+while its rows run, and only after them does the reach fall through to the ground picture above.
+That half is the water law, with its clock, its scope and its measurements: §[the water that IS
+the level](#the-water-that-is-the-level-a-medium-read-whole-from-the-lions-own-states), at “his
+feet on the bottom are answered by the stand that word names”.
 
 **THE CUT OF A SPENT LIFE DRAWS THE SHEET THE DYING STATE NAMES** (the
 user, 2026-12-07, at stage one of the sky: "after death should appears

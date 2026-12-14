@@ -139,14 +139,29 @@ pub struct SwimMedium {
     /// the same `hit_timeline` the `seq=hit` word feeds elsewhere: one
     /// reaction law, read by whichever word the level uses.
     pub hit: Option<StateTimeline>,
-    /// One row list each of `enter`, `swim`, `swim_back`, at the gait
-    /// clock, in fixed-step ticks — computed at the load, counted by the
-    /// gait, and the same division `Tempo::Cycle` applies to their art.
+    /// THE STAND HIS FEET ARE MET WITH: `[A_STAND]`, the state the family
+    /// names at its `AC_DUP` word (`A_SWIM(1)=AC_DUP →A_STAND`, and the
+    /// same word from `[A_DOWN]` and `[A_SWIM_WB]`). ENA spells it on
+    /// `0004`, eleven frames that start streamlined and end upright —
+    /// measured at the sheet: the cells run 94×38 to 58×59 px, the art of
+    /// a body folding out of the gait into a stand. Optional, and the one
+    /// half of the family that is: a level that writes the gait with no
+    /// stand is stood at the bottom with no performance, which is what this
+    /// engine did before the word was read. CITED, NOT DROPPED: the record
+    /// carries `gravity: (0.0, 50.0)` and `cap: (10.0, 10.0)` — it is a
+    /// state under the ground's laws, not a swimming one, which is exactly
+    /// where the hand-off puts the body; its rows are the picture and the
+    /// performance, and its physics pair is the engine's ground law already.
+    pub stand: Option<StateTimeline>,
+    /// One row list each of `enter`, `swim`, `swim_back`, `stand`, at the
+    /// gait clock, in fixed-step ticks — computed at the load, counted by
+    /// the gait, and the same division `Tempo::Cycle` applies to their art.
     /// The caller owns every row count (the feed-scale law keeps the
     /// clock out of this module's step functions).
     pub entering_ticks: i64,
     pub cycle_ticks: i64,
     pub cycle_back_ticks: i64,
+    pub stand_ticks: i64,
     /// THE LINES THIS LEVEL ROOFS ITS WATER WITH: the `sufity=` spans
     /// (`manifest.ceilings`), `(left, right, top)` each. ENA.03 writes
     /// one, x 0..6720 at y=20 — the top of its authored water, the
@@ -219,6 +234,17 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             continue;
         };
         let hit = hit.cloned();
+        // THE STAND THE FAMILY HANDS HIM, by its own hand-off word — never
+        // by the state's name. `AC_DUP` is what the gait writes when his
+        // feet reach the bottom; ENA answers it from the gait, its art
+        // cycle and its down-steer alike, all three to the one state, so
+        // any of those words is the record. Read as a half, not as part of
+        // what makes the family: a level that stands him with no
+        // performance writes no such word and is asked for none.
+        let stand = answered(anims, swim, "AC_DUP")
+            .or_else(|| answered(anims, back, "AC_DUP"))
+            .or_else(|| answered(anims, down, "AC_DUP"))
+            .cloned();
         // One clock for the whole family: the gait's (`GAIT_CLOCK_SECONDS
         // carries the law and the records it answers). The row lists
         // still say how many rows each state has and in what order;
@@ -231,9 +257,14 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             up: up.clone(),
             down: down.clone(),
             hit,
+            stand: stand.clone(),
             entering_ticks: gait,
             cycle_ticks: gait,
             cycle_back_ticks: gait,
+            // One row list of the stand per landing — the same clock, so
+            // the performance ends with the state exactly as the way in
+            // does. A level that names no stand gets no count with it.
+            stand_ticks: if stand.is_some() { gait } else { 0 },
             roofs: Vec::new(),
         });
     }
@@ -335,6 +366,33 @@ impl Lion {
         }
     }
 
+    /// THE STAND THE FAMILY HANDS HIM AT THE BOTTOM, and the clock its
+    /// rows run at: `[A_STAND]`, the record the gait's own `AC_DUP` word
+    /// names, played ONCE at the gait's clock, exactly like the way in
+    /// (`entering_ticks` and the state's own list are the same pairing).
+    /// Asked by the two halves of the picture — `present::lion_playback`
+    /// for the rows, `Lion::running_sheet` for the sheet — while
+    /// `stand_ticks` runs, and by nothing else: the walk, a blow and a
+    /// weapon pose are states with their own art and they outrank it,
+    /// which is how `Lion::action` and `lion_playback` already order them.
+    ///
+    /// WHY A COUNT AND NOT A STATE OF THE GAIT: the body this plays over
+    /// is the ground's from that tick — `AC_DUP` ends the gait and the
+    /// record it names carries `gravity: (0,50)` on every row — and the
+    /// owner's word about this level is that the switch between its
+    /// bottom and its water is fluent (2026-12-13). A stand that held the
+    /// body for its own length would be a press answered by a wait, the
+    /// fault `GAIT_CLOCK_SECONDS` already refuses. CITED, NOT DROPPED: the
+    /// record's rows are eleven of 300–800 ms, 4.3 s at face value; the
+    /// family runs at one clock and this is the family's own hand-off.
+    pub(crate) fn stand_playback(&self) -> Option<(&StateTimeline, Tempo)> {
+        if self.stand_ticks == 0 {
+            return None;
+        }
+        let medium = self.swim_medium.as_ref()?;
+        Some((medium.stand.as_ref()?, Tempo::Cycle(GAIT_CLOCK_SECONDS)))
+    }
+
     /// THE BODY THE GAIT PRESENTS: its own cell, whichever half of the
     /// stroke is drawing. `[A_SWIM]` and `[A_SWIM_WB]` are ONE state's
     /// two art cycles — the records give them equal `accel`/`cap`/
@@ -426,6 +484,10 @@ impl Lion {
         // record hands back to the gait (`A_HIT=AC_BREAK_NEXT →A_SWIM`
         // — here, the gait never left).
         self.step_hit();
+        // The stand of an arrival is counted here too: a body that
+        // pushes off the bottom again in the middle of it leaves that
+        // performance, it does not hold the body for it (`Lion::step_stand`).
+        self.step_stand();
         let hit = self.hit_ticks > 0;
         let (ask_x, ask_up, ask_down) = if hit { (0, false, false) } else { (input.push, asked_up(input), input.down) };
         // A weapon pose under the gait: the pose owns its picture and
@@ -529,6 +591,19 @@ impl Lion {
             self.grounding = Some(surface);
             if self.mounted.is_none() {
                 self.swimming = None;
+                // AND THE STAND THAT WORD NAMES PLAYS THE ARRIVAL. The
+                // record the word answers is `[A_STAND]`, and ENA spells
+                // its eleven rows on `0004`: art that starts folded and
+                // ends upright, which is the landing the owner asked for
+                // (2026-12-14: *"i dont see animation of 'landing' at the
+                // bottom"*). It runs over the body the ground laws already
+                // own — a picture and its rows, never a body law, the way
+                // a weapon pose runs under the gait (`lion/fire.rs`), and
+                // its own record agrees: `gravity: (0,50)` on every row,
+                // a state under the ground's laws. Counted here, played by
+                // `Lion::stand_playback`; a key that asks him off the
+                // bottom is answered the next tick, as ever.
+                self.stand_ticks = self.swim_medium.as_ref().map_or(0, |medium| medium.stand_ticks);
                 log::debug!("his feet find the bottom at ({:.0},{:.0}) and he stands", self.centre, self.foot_line);
             }
             // THE RIDE IS NEVER SET DOWN AT THE BOTTOM: the seabed is

@@ -42,6 +42,9 @@ impl Lion {
         self.chisel_ticks = 0;
         self.chisel_chop = false;
         self.dive_ticks = 0;
+        // …and the stand his feet were met with: a life spent is not
+        // standing up from one (`Lion::stand_playback`).
+        self.stand_ticks = 0;
         self.walkman = None;
         self.climbing = false;
         self.wind_tool = None;
