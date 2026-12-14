@@ -5594,3 +5594,112 @@ fn the_sawfish_answers_no_end_and_the_fauna_answer_their_own_energies_to_the_bol
     }
     assert_eq!(sawfish.hp(), f32::INFINITY, "the unspendable life is the named engine answer, not a big number");
 }
+
+/// ENA.03's `PERLOPL` school answers the four phases its own record
+/// writes, end to end: the patrol, the standing tell, the reel that
+/// stops hurting and walks back, and the end. Read from the staged
+/// bundle and cross-checked against the running game 2026-12-14: the
+/// record writes `damage=60 energy=40`, `scope=20`, and four states —
+/// `[A_RUN]` (a BY_X list, one art step per 4 px travelled, 62 px a
+/// cycle), `[A_ATAK]` (18 rows, 15 200 ms, `ATC_ON…ATC_OFF` at rows
+/// 1…16 opened on row 11, the row its shells reach open), `[A_DOSTAL]`
+/// (47 rows, 20 000 ms, its last ten cycles frames 7…10 — the flag
+/// held), `[A_DEAD]` (eight 200 ms rows, the burst). What its
+/// transitions name is a wound with ONE way out — `[A_RUN]` and
+/// `[A_ATAK]` key `AC_ENEMY_ATC` to `A_DOSTAL`, and `[A_DOSTAL]` keys
+/// `AC_BREAK_NEXT` back to `[A_RUN]` — and at this engine's row tempo
+/// (÷4, the same reading every animal's rows get) that is a 3.80 s
+/// tell with its bite out at 2.40…3.40, and a 5.00 s reel. The
+/// authored 40 against this engine's one throw price (35) is what
+/// makes the first bolt a wound and never an end.
+#[test]
+fn the_clam_school_answers_the_four_phases_its_own_record_writes() {
+    let manifest = ena03();
+    let sea = level_build::the_water_the_level_authors(&manifest).expect("the level authors its sea");
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let far = (world_height * 10.0, world_height * 10.0);
+    let (index, object) =
+        manifest.objects.iter().enumerate().find(|(_, object)| object.kind == "PERLOPL").expect("the level places it");
+    let run_state =
+        object.anims.iter().position(|anim| anim.state == "A_RUN").expect("the animal has its moving state");
+    let sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run_state].sheet).expect("its art is baked");
+    let rest = &sheet.frames[creatures::rest_frame(object)];
+    let mut clam = Creature::from_placed(
+        index,
+        object,
+        (rest.width as i32, rest.height as i32),
+        Tunables::default(),
+        None,
+        Some(sea),
+    )
+    .expect("the animal is built");
+    let state = |animal: &Creature| object.anims[animal.active_anim()].state.as_str();
+    let step = |animal: &mut Creature, lion: (f32, f32), ticks: usize| {
+        for _ in 0..ticks {
+            animal.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_height);
+        }
+    };
+    // PHASE ONE — the patrol. The animal walks its sea and its art is
+    // the swim list.
+    assert_eq!(clam.hp(), 40.0, "the authored `energy=40`, not the engine's default and not the shark's 100");
+    step(&mut clam, far, 240);
+    assert!(!clam.attacking, "with the lion out of its ask the clam only swims");
+    assert_eq!(state(&clam), "A_RUN", "the patrol wears `[A_RUN]`");
+    // PHASE TWO — the tell. A lion inside the ask starts the gesture,
+    // and the animal STANDS through its own rows (the engine's one
+    // law for every animal); the bite is its rows', not the first row's.
+    let beside = (clam.centre + 30.0, clam.foot_line);
+    step(&mut clam, beside, 1);
+    assert!(clam.attacking, "inside the ask: the gesture starts, so the school is not inert");
+    assert_eq!(state(&clam), "A_ATAK", "the tell wears `[A_ATAK]`");
+    let coasted_to = {
+        step(&mut clam, beside, 60);
+        clam.centre
+    };
+    step(&mut clam, beside, 120);
+    assert!(
+        (clam.centre - coasted_to).abs() < 1.0,
+        "the record caps its `A_ATAK` below its run — and the engine's law stands it through its own rows: the coast-out is its authored drive braking (8 px measured), then it holds — the easy shot the owner asked for"
+    );
+    assert!(!clam.striking(), "row 1 of 18 is not where the bite is");
+    step(&mut clam, beside, 180);
+    assert!(
+        clam.striking(),
+        "its own rows arm the bite at 2.40…3.40 of 3.80 s — the `ATC_ON…ATC_OFF` rows and the row its art reaches on"
+    );
+    // The gesture runs to the end its record wrote and the animal is
+    // back to its patrol before the bolt is asked (a blow that lands
+    // mid-gesture is the other branch, and the crocodile's test owns it).
+    step(&mut clam, far, 480);
+    assert!(!clam.attacking, "the tell ends at its own rows — 3.80 s — and the patrol takes over");
+    // PHASE THREE — the reel. The first bolt (35) meets 40 of authored
+    // life: it wounds, it does not end. The record keys `AC_ENEMY_ATC`
+    // to `A_DOSTAL` from BOTH of its live states, and this engine
+    // plays that reel: the flag art, no bite out of it while it runs
+    // (the flag stops hurting), and its rows back to the patrol.
+    let before_reel = clam.hp();
+    assert!(clam.hit_by_lion(1, LION_CONTACT_DAMAGE, LionBlow::Thrown), "the bolt lands");
+    assert!(clam.hp() > 0.0, "40 of authored life does not end at 35 — {before_reel} − 35 leaves it standing");
+    assert_eq!(clam.phase(), Phase::Hit, "the wound's only way out is the reel the record keys");
+    assert_eq!(state(&clam), "A_DOSTAL", "the reel wears the flag rows — frames 0…10 then 7…10 held");
+    assert!(!clam.striking(), "a flagged clam hurts no one");
+    // …and it cannot start a new gesture while the flag runs, even
+    // with the lion still beside it: `can_attack` asks for `Alive`.
+    step(&mut clam, beside, 300);
+    assert!(!clam.attacking, "the flag holds the bite off, not just the art");
+    // The reel is 20 000 source ms at the engine's ÷4 row tempo —
+    // 5.00 s — and `AC_BREAK_NEXT → A_RUN` is its last word.
+    step(&mut clam, far, 60 * 120);
+    assert_eq!(clam.phase(), Phase::Alive, "not finished, the flag ends at its own rows and walks back to the patrol");
+    assert_eq!(state(&clam), "A_RUN", "the return is `[A_RUN]`, as its transition states");
+    // PHASE FOUR — the end. A bolt after the reel takes the animal
+    // below zero: the burst its `[A_DEAD]` draws, eight 200 ms rows
+    // at the engine's tempo = 0.40 s, and then the level takes it out.
+    assert!(clam.hit_by_lion(2, LION_CONTACT_DAMAGE, LionBlow::Thrown), "the finishing bolt lands");
+    assert_eq!(clam.phase(), Phase::Dying, "40 of authored life has met two throws of 35");
+    assert_eq!(state(&clam), "A_DEAD", "the end wears the burst rows, and its sound row, as written");
+    step(&mut clam, far, 100);
+    assert!(clam.dying_finished(), "the burst runs its rows out and the level takes the body out");
+}
