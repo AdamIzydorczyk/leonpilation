@@ -82,9 +82,9 @@ crates/ll_game/src/lion/deflate.rs	140	25	4
 crates/ll_game/src/lion/fire.rs	754	59	15
 crates/ll_game/src/lion/ladder.rs	297	58	17
 crates/ll_game/src/lion/ride.rs	2442	85	30
-crates/ll_game/src/lion.rs	4499	113	33
-crates/ll_game/src/lion/swim.rs	892	93	34
-crates/ll_game/src/lion/tests.rs	7451	97	18
+crates/ll_game/src/lion.rs	4519	114	33
+crates/ll_game/src/lion/swim.rs	1022	100	37
+crates/ll_game/src/lion/tests.rs	7674	97	18
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	190	41	3
 crates/ll_game/src/mechanics.rs	1473	43	8

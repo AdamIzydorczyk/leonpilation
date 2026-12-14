@@ -25,6 +25,7 @@
 
 use super::ladder::{BoredLadder, load_bored_ladder};
 use super::{Action, BODY_HALF, BODY_TOP, Facing, Lion, PHYS_DT, StepInput};
+use crate::rows;
 use crate::rows::Tempo;
 use crate::terrain::Terrain;
 use ll_cook::manifest::StateTimeline;
@@ -127,9 +128,12 @@ pub struct SwimMedium {
     pub swim: StateTimeline,
     /// `[A_SWIM_WB]` — the gait's second art cycle, physics identical
     /// to the gait's (`accel`/`cap`/`gravity` pairs equal); the engine
-    /// alternates the two pictures every cycle because the records hand
-    /// one to the other and back forever — the alternate paddling art,
-    /// the same rows counted again.
+    /// hands the picture to it and back forever, because that is what
+    /// the records write — `AC_BREAK_NEXT` out of one and into the other
+    /// at the end of each one's rows, which is also the length each
+    /// cycle stands (`cycle_ticks`/`cycle_back_ticks`). The alternate
+    /// paddling art, the same rows counted again; NO direction key asks
+    /// it, and the level's own `[A_DOWN]`/`A_UP` are the direction art.
     pub swim_back: StateTimeline,
     /// `[A_UP]` while the up key is held (`!K_UP →` the gait) and
     /// `[A_DOWN]` while the down key is held (`!K_DOWN →` the gait).
@@ -184,14 +188,34 @@ pub struct SwimMedium {
     /// rows' own count bounds the flip at their middle, not a taste.
     pub turn_ticks: i64,
     pub turn_flip_ticks: i64,
-    /// One row list each of `enter`, `swim`, `swim_back`, `stand`, at the
-    /// gait clock, in fixed-step ticks — computed at the load, counted by
-    /// the gait, and the same division `Tempo::Cycle` applies to their art.
-    /// The caller owns every row count (the feed-scale law keeps the
-    /// clock out of this module's step functions).
+    /// One row list each of `enter` and `stand`, at the gait clock, in
+    /// fixed-step ticks — computed at the load, counted by the gait, and
+    /// the same division `Tempo::Cycle` applies to their art. The caller
+    /// owns every row count (the feed-scale law keeps the clock out of
+    /// this module's step functions).
+    ///
+    /// THE GAIT'S TWO ART CYCLES are NOT counted that way: each runs the
+    /// length its own rows state, because the only edge either record
+    /// writes for the change is its `AC_BREAK_NEXT` hand-off at the end
+    /// of those rows. Their ART still draws at the family's one clock —
+    /// the tempo is `swim_playback`'s, and `GAIT_CLOCK_SECONDS` carries
+    /// that law; what the face value sets is how long one cycle stands
+    /// before the other takes the picture, and that hand-off answers no
+    /// key and stops no body (the why, the measurement and the records
+    /// are at the load, and the pin is
+    /// `lion::tests::his_gaits_two_art_cycles_hand_over_at_the_edge_their_records_write`).
     pub entering_ticks: i64,
     pub cycle_ticks: i64,
     pub cycle_back_ticks: i64,
+    /// THE SOUND EACH ART CYCLE ASKS, indexed by the same `back` flag the
+    /// state machine carries: `(row of this level's sound list, ticks into
+    /// the cycle the record asks it at)`, `None` for a cycle that names
+    /// nothing. `[A_SWIM]` names nothing; `[A_SWIM_WB sample=14]` writes
+    /// `smpauto` on its first row, so its bubbles are asked on the tick
+    /// that cycle's art takes the picture. The ask belongs to the art:
+    /// `Lion::ask_his_cycles_row` asks it only while that cycle IS the
+    /// picture, and the frame plays it (`Lion::take_row_sound_ask`).
+    pub cycle_asks: [Option<(u32, i64)>; 2],
     pub stand_ticks: i64,
     /// THE LINES THIS LEVEL ROOFS ITS WATER WITH: the `sufity=` spans
     /// (`manifest.ceilings`), `(left, right, top)` each. ENA.03 writes
@@ -296,8 +320,33 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
         // One clock for the whole family: the gait's (`GAIT_CLOCK_SECONDS
         // carries the law and the records it answers). The row lists
         // still say how many rows each state has and in what order;
-        // their milliseconds do not set how long the state runs.
+        // their milliseconds do not set how fast those rows are drawn.
         let gait = gait_clock_ticks();
+        // …AND THE HAND-OFF BETWEEN THE GAIT'S TWO ART CYCLES IS THE
+        // RECORDS' OWN EDGE, not a row list of the gait clock. Measured
+        // at the shipped bundle and this code on 2026-12-14, at the
+        // owner's word about that very cycle (his list, item 10: *"here
+        // is animation of swimming down"*, his picture `1001.png`): one
+        // cycle per gait clock swapped the level stroke for the
+        // bubble-trail cycle twice a second. The two records are one
+        // locomotion state's alternate paddling art — `K_FWD` self-lines,
+        // `AC_BREAK_NEXT` both ways, equal `F`/`T`/`G` pairs — and the
+        // only edge either of them writes for the change is that hand-off
+        // at the end of its own rows. CITED, NOT DROPPED: the clock of
+        // 2026-12-13 stands for everything it was asked about — the art
+        // rate of every state of this family, the way in and the stand,
+        // whose face-value 2.7 s and 4.3 s were the waits his window
+        // refused — and a hand-off between two art cycles of a state that
+        // is already running answers no press and stops nothing, so the
+        // reason does not reach it. Pinned by
+        // `lion::tests::his_gaits_two_art_cycles_hand_over_at_the_edge_their_records_write`;
+        // `rows::row_clock_ticks` is the same face-value count the bored
+        // chain's entry edge is read at.
+        // `max(1)` for one degenerate case, a state with no rows at all:
+        // a countdown of zero would swap the pair every tick. The face
+        // value itself is never raised to the gait clock — the point of
+        // the law is that the records' numbers are the length.
+        let (cycle_ticks, cycle_back_ticks) = (rows::row_clock_ticks(swim).max(1), rows::row_clock_ticks(back).max(1));
         // The spin is counted on the rows the record itself writes, at
         // the one clock the family runs them at — the same division
         // `Tempo::Cycle` applies, so the picture and the state end
@@ -316,8 +365,9 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             turn_flip_ticks: if turn.is_some() { gait * (turn_rows / 2) / turn_rows } else { 0 },
             turn,
             entering_ticks: gait,
-            cycle_ticks: gait,
-            cycle_back_ticks: gait,
+            cycle_ticks,
+            cycle_back_ticks,
+            cycle_asks: [the_cycle_ask(swim), the_cycle_ask(back)],
             // One row list of the stand per landing — the same clock, so
             // the performance ends with the state exactly as the way in
             // does. A level that names no stand gets no count with it.
@@ -326,6 +376,30 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
         });
     }
     None
+}
+
+/// THE SOUND ONE ART CYCLE OF THE GAIT ASKS, and how far into its own
+/// cycle the record asks it: `sample=N` on the state's header names row
+/// N of this level's sound list and `smpauto` on a frame row names the
+/// row of the state's own list that asks it — the same two words every
+/// animal state here is read by (`rows::the_sample_this_row_asks`), and
+/// a state that names a sample with no such row asks at its first row,
+/// the load's standing reading (`ll_cook::manifest::StateTimeline::sound`).
+/// ENA.03 writes `sample=14` and `1,400,smpauto` on the FIRST row of
+/// `[A_SWIM_WB]` — row 14 of its list, `bombel1.wav`, 2.4 s of a bubble
+/// stream — and nothing on `[A_SWIM]`. The row becomes a tick along the
+/// cycle by the state's own row list, which is the length that cycle now
+/// runs: row `r` of `n` is asked `cycle × r ÷ n` ticks in, the same
+/// face-value count `rows::row_clock_ticks` states the cycle by. For row
+/// 0 — the only row any lion state here writes `smpauto` on, and the row
+/// this record writes it on — that is the first tick of the cycle, which
+/// is also the tick its art takes the picture: the two readings of a row,
+/// the record's timing and the moment that art stands, are one tick here.
+fn the_cycle_ask(cycle: &StateTimeline) -> Option<(u32, i64)> {
+    let (sample, asked_at) = cycle.sound.as_ref()?;
+    let rows = cycle.timeline.len().max(1) as i64;
+    let asked_row = asked_at.first().copied().unwrap_or(0).min(rows as usize - 1) as i64;
+    Some((*sample, rows::row_clock_ticks(cycle).max(1) * asked_row / rows))
 }
 
 /// THE UP-ASK OF THIS MEDIUM: either of the two keys the family's own
@@ -408,7 +482,11 @@ impl Lion {
     /// its art pair, at the gait clock (`GAIT_CLOCK_SECONDS` — the walk's
     /// tuned cycle, the one tempo here that is tuned and not sourced),
     /// the same division the state machine counts its rows in, so the
-    /// picture and the state end together. The way in plays its one
+    /// picture and the state end together. THIS IS THE RATE OF THE ROWS:
+    /// how long one of the gait's two art cycles STANDS is the records'
+    /// own `AC_BREAK_NEXT` edge (`cycle_ticks`, `cycle_back_ticks`), and
+    /// which cycle's art stands is what picks a `smpauto` row of theirs
+    /// to sound (`ask_his_cycles_row`). The way in plays its one
     /// list in one cycle: `Cycle` would loop it, and the state never
     /// outlives the cycle it was counted at.
     pub(crate) fn swim_playback(&self) -> Option<(&StateTimeline, Tempo)> {
@@ -576,6 +654,44 @@ impl Lion {
         Some((medium.hit.as_ref()?, Tempo::Cycle(GAIT_CLOCK_SECONDS)))
     }
 
+    /// THE SAMPLE ONE OF HIS OWN STATES ASKED AT ONE OF ITS ROWS, for the
+    /// frame that owns the sound desk (`Game::step_lion`, beside the bolt
+    /// a fire pose asks at its own row): the ask is set by
+    /// `Lion::ask_his_cycles_row` and taken here, one shot per ask.
+    pub(crate) fn take_row_sound_ask(&mut self) -> Option<u32> {
+        self.row_sound_ask.take()
+    }
+
+    /// THE SOUND OF THE CYCLE THAT STANDS, asked at the row that record
+    /// writes: `[A_SWIM_WB sample=14]` puts `smpauto` on its first row,
+    /// so its bubbles are asked on the tick that cycle's art takes the
+    /// picture — and by that art only. A wound, a spin, the idle chain or
+    /// a tool pose over the gait draws another state's picture, and what
+    /// it asks is that state's rows (`lion::fire`'s shot rows, the
+    /// reaction's own `sample=`), never these. `SwimMedium::cycle_asks`
+    /// carries the row→tick reading; the play itself is the frame's,
+    /// because a `Lion` step has no sound desk — the ask waits beside the
+    /// bolt a fire pose asks at its own row (`Lion::take_shot_ask`).
+    fn ask_his_cycles_row(&mut self, entered_a_cycle: bool) {
+        let Some(Swimming::Gliding { back, left }) = self.swimming else { return };
+        let Some(medium) = self.swim_medium.as_ref() else { return };
+        let Some((sample, at)) = medium.cycle_asks[back as usize] else { return };
+        // The rows of this cycle drawn so far, at the clock its art runs
+        // at. A cycle that begins on this tick is at its first row: the
+        // countdown is set full on that tick and spent in the same step.
+        let whole = if back { medium.cycle_back_ticks } else { medium.cycle_ticks };
+        if (if entered_a_cycle { 0 } else { whole - left }) != at {
+            return;
+        }
+        let (his_gait, his_bubbles) = (medium.swim.state.as_str(), medium.swim_back.state.as_str());
+        if !self.swim_playback().is_some_and(|(drawing, _)| drawing.state == if back { his_bubbles } else { his_gait })
+        {
+            return;
+        }
+        self.row_sound_ask = Some(sample);
+        log::debug!("the lion's own swim cycle asks row {sample} of this level's sound list");
+    }
+
     /// THE SPIN, ASKED OF THE TICK THE GAIT RUNS. A fresh reversal —
     /// the model's facing landing this tick, which is the steering's
     /// own ask, not a new one — starts it; a reversal while it runs
@@ -629,6 +745,10 @@ impl Lion {
     /// (1,560)→(7500,570), spanned end to end — so on that level the
     /// gait ends at the bottom and begins again from it.
     pub(super) fn step_swimming(&mut self, input: &StepInput, terrain: &Terrain, world_width: f32) -> bool {
+        // Whether this tick RAISES the gait: the ask of a cycle's own row
+        // belongs to the tick the cycle begins, and this is that tick when
+        // the gait did not exist a moment ago (`ask_his_cycles_row`).
+        let was_in_his_water = self.swimming.is_some();
         // Start the gait when the medium is installed and the body is
         // not standing on a floor: the press that leaves a floor is
         // `[A_IDLE(1)]=|K_JUMP,K_UP →A_TO_SWIM`, and a body that has
@@ -679,9 +799,9 @@ impl Lion {
         self.step_firing(input);
 
         // The gait moves as its records end their states — the steers
-        // at their key words, the art pair at its own rows. The row
-        // counts and the roof lines come off the model first: the step
-        // owns `self` from here.
+        // at their key words, the art pair at the hand-off its own rows
+        // state. The row counts and the roof lines come off the model
+        // first: the step owns `self` from here.
         let (cycle, cycle_back, roofs) = self
             .swim_medium
             .as_ref()
@@ -710,6 +830,16 @@ impl Lion {
             Swimming::Down if ask_down && !ask_up => Swimming::Down,
             Swimming::Up | Swimming::Down => Swimming::Gliding { back: false, left: cycle },
         });
+
+        // Which cycle draws, and the sound that cycle's own row asks.
+        let entered_a_cycle = match (gait, self.swimming) {
+            (Swimming::Gliding { back: was, .. }, Some(Swimming::Gliding { back: now, .. })) => was != now,
+            // Raised with the gait on this very tick: the cycle starts
+            // here, and its first row is this tick.
+            (_, Some(Swimming::Gliding { .. })) => true,
+            _ => false,
+        };
+        self.ask_his_cycles_row(entered_a_cycle || !was_in_his_water);
 
         // THE CHAIN HIS OWN GAIT OPENS WHEN NOTHING IS ASKED: the
         // gait's `AC_TIME` word, one pass of its own rows — the

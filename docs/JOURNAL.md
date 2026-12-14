@@ -10,6 +10,45 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — ENA's gait draws the state it IS; its two art cycles stand the length the records hand them, and its bubble cycle asks its own sound row
+
+Item 10 of the owner's ENA.03 list: *"here is animation of swimming down"*, his picture
+`assets_cooked/ena-03/sheets/1001.png`. The list ordered the question settled at the records
+and not at the art (*"is it the descend-gait, a bubble-trail variant, or a down-then-level
+transition? … do not infer from the picture's look"*), so it was read at the level's own script
+(`data/original/hd/ANIMACJE`) and its cooked states. THE ANSWER, in two halves: `[A_DOWN]` on
+`0003` IS the descend art — `K_DOWN` raised at the gait, at BOTH art cycles and at the
+up-steer, released by `!K_DOWN` to the gait's first row — and the engine already drew it (the
+up-steer's `0002` has been pinned since 2026-12-13), now pinned for both directions and with
+the pair's art proven absent under a held direction key. And `1001` is NOT a direction:
+`[A_SWIM_WB]` writes a `K_FWD` self-line, `AC_BREAK_NEXT` out and straight back, the identical
+`F=50,40 T=10,10 G=0,0` pair, and `sample=14` with `smpauto` on its first row — it is the
+gait's alternate paddling cycle with a bubble trail, and no key and no velocity re-keys it.
+WHAT MOVED is the length a cycle stands: measured at the code, the pair swapped every 60 ticks
+— twice a second, the level stroke flickering into the bubble cycle, which is what his picture
+points at — and the only edge either record writes for that change is `AC_BREAK_NEXT` at the
+end of its own rows, so the hand-off now runs there (576 ticks a cycle at ENA's twelve rows of
+400 ms, `rows::row_clock_ticks`). CITED, NOT DROPPED: the one-clock law of 2026-12-13 stands
+for everything it was asked about — the rate every state's rows draw at, and the 2.7 s
+push-off and 4.3 s stand it refused as waits — and a hand-off between two pictures of a state
+that is already running answers no press and stops no body. THE SOUND QUESTION THE LIST ASKED,
+settled: a state that IS asked asks its `sound=` row, and by the art that stands —
+`sample=14`/`smpauto` asked on the tick the bubble cycle takes the picture, once per 4.8 s as
+its own record states it, through `SwimMedium::cycle_asks` → `Lion::ask_his_cycles_row` →
+`row_sound_ask`, played by the frame beside the bolt a fire pose asks at its row (an EVENT ask,
+one voice); a wound, a spin, the chain or a tool pose over the gait asks its own rows instead.
+TWO CONSEQUENCES STATED BECAUSE THEY ARE WHAT A PLAYER SEES: the gait's `AC_TIME` word — the
+idle chain's entry — is the SAME tick as the first hand-off, so idling opens the chain and
+swimming shows the second cycle; and `A_TO_SWIM` is NOT asked on an entry from the air (the way
+in stays the record's own press off a floor; a body with no floor is in the medium, cited in
+`step_swimming`). LOCOMOTION UNTOUCHED, as the list required it said: speed, accel, drag, the
+four keys, the roofs and the body cell are where they were, and the two records' physics pairs
+are equal as written (asserted off the bundle). MEASURED OVER ALL FOUR STAGED LEVELS: every
+anchor of every level byte-for-bit, motion lines *and* this level's two picture anchors — both
+shots stand at frame 0, in the first cycle, so the order's expectation that the picture anchors
+would move did not land. The law is docs/engine-conventions.md (the gait draws the state it is,
+inside the medium's own section, qualifying the one-clock paragraph it sits under).
+
 ## 2026-12-14 — a blow taken in ENA's water draws the reaction its family names; the mechanism was already ZARIA's
 
 Item 9 of the owner's ENA.03 list: *"should be added animation of getting hit, getting

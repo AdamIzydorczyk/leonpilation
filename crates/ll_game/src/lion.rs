@@ -1000,6 +1000,14 @@ pub struct Lion {
     /// and asks the sound the same row named — `take_pour_ask`'s
     /// one-shot shape.
     shot_ask: Option<ShotAsk>,
+    /// A sample one of his OWN states asked at one of its rows and nobody
+    /// has played yet: `sample=` on a state header names the row of this
+    /// level's sound list and `smpauto` names the row that asks it
+    /// (`ll_cook::manifest::StateTimeline::sound`), the ask is the
+    /// state's (`lion::swim`'s art cycle that draws its own bubbles), and
+    /// the frame that owns the sound desk takes it — `take_row_sound_ask`,
+    /// the same one-shot shape as `shot_ask` above.
+    row_sound_ask: Option<u32>,
     /// `K_GEN2` asked and still standing — raised at a popped balloon's
     /// own `A_DEAD` row 6, spent when the state that sets him down
     /// begins, as `A_START_LAD1(1)=K_GEN2` re-asking it says.
@@ -2748,6 +2756,7 @@ impl Lion {
             fire_family: None,
             firing: None,
             shot_ask: None,
+            row_sound_ask: None,
             props,
         }
     }
@@ -2834,6 +2843,7 @@ impl Lion {
         // not put a bolt into the water the new life has not thrown.
         self.firing = None;
         self.shot_ask = None;
+        self.row_sound_ask = None;
         self.up_intent = false;
         self.down_intent = false;
         // A dive that was cut short by falling out of the world is over;
@@ -4258,6 +4268,16 @@ impl Game {
                 from,
                 at_line
             );
+        }
+        // …and a sample one of his OWN states asked at one of its rows:
+        // the level's list at the index its header named. His swim cycle
+        // that draws the bubble trail is the record that names the
+        // bubbles (`Lion::ask_his_cycles_row`, `SwimMedium::cycle_asks`);
+        // the ask arrives already scoped to the art that owns it, and an
+        // EVENT ask keeps one voice, the law this same block already
+        // follows for the bolt above.
+        if let Some(sample) = lion.take_row_sound_ask() {
+            self.world.sound.play_index(sample);
         }
         // The pickaxe at the rock: once per PULL, not once per
         // press. `A_KILOF`'s rows loop (`GOTO_REL 3`) and every

@@ -2825,7 +2825,9 @@ art pair, the two steers: one row list of the state per cycle of this engine's g
 `playback::Animator::WALK_CYCLE_SECONDS` (§Row grammar's tuned tempo, the one `[A_WALK]`
 runs at and the one these two steers already played at), counted in the state machine at the
 same division `Tempo::Cycle` applies to the art — one clock for the picture and the body,
-as the volcano's chain has one (`lion::GAIT_CLOCK_SECONDS`, `lion::swim_playback`).
+as the volcano's chain has one (`lion::GAIT_CLOCK_SECONDS`, `lion::swim_playback`). That is
+the RATE at which a state's rows are drawn; how long one of the gait's two art cycles STANDS
+is the next paragraph's law, not this one's.
 CITED, NOT DROPPED, and the record keeps its half: ENA spells the way in as eleven rows of
 200–400 ms (2 700 ms) and each half of the stroke as twelve of 400 ms (4 800 ms), and read
 at that face value the press off his seabed held the push-off pose for 2.7 s and one stroke
@@ -2845,6 +2847,75 @@ fluent"); the switch itself is pinned both ways by
 box stopped following the cycle being drawn (above), the clock moves no body: every golden
 and every accepted route of the four accepted levels is bit-for-bit what it was — verified
 the same day with only the clock changed and with only the body law changed.
+
+THE GAIT DRAWS THE STATE IT IS; THE TWO ART CYCLES STAND THE LENGTH THEIR RECORDS HAND THEM
+(2026-12-14, the owner's list, item 10: *"here is animation of swimming down"*, his picture
+`assets_cooked/ena-03/sheets/1001.png`). The ask was settled at the records before any picture
+moved, as that list ordered (*"is it the descend-gait, a bubble-trail variant, or a down-then-level
+transition? Read the `.SEQ`/`.des` rows … do not infer from the picture's look"*), and the records
+answer it in two halves:
+
+* **The direction he takes is the art he draws, and the level's keyed states are what say it.**
+  `[A_DOWN]` on `0003` IS the descend art — raised by `K_DOWN` at the gait, at BOTH of its art
+  cycles and at the up-steer, released by `!K_DOWN` back to the gait at its first row — and
+  `[A_UP]` on `0002` is the rise, keyed `K_UP` the same way. This half was already this engine's
+  law; it is pinned again with the pair's art proven absent through a whole hand-off held under
+  a direction key, by `lion::tests::a_direction_key_draws_the_state_it_names_and_holds_his_other_cycle_off_the_picture`.
+* **`1001` is not a direction.** `[A_SWIM_WB]` writes a `K_FWD` self-line, `AC_BREAK_NEXT` from
+  the gait and straight back, the same `F=50,40 T=10,10 G=0,0` words `[A_SWIM]` writes, and
+  `sample=14` with `smpauto` on its first row — this level's bubble stream, `bombel1.wav`. It is
+  the gait's ALTERNATE cycle of paddling with a bubble trail over it; no direction key and no
+  velocity of the body asks it, and it stays one locomotion state's second picture — the body law
+  above is what keeps its taller canvas from becoming his box.
+
+WHAT MOVED IS THE LENGTH EACH CYCLE STANDS. Measured at this code and the shipped bundle the same
+day: at one row list per gait clock the pair swapped every 60 ticks — twice a second, the level
+stroke flickering into the bubble cycle and back — and that cycle is what the owner's picture
+points at. The only edge either state writes for the change is its `AC_BREAK_NEXT` at the end of
+its own rows, so that is where it happens: ENA's twelve rows of 400 ms each, 576 fixed-step ticks
+a cycle, the same face-value count `rows::row_clock_ticks` states and `lion::ladder` reads the
+chain's entry at. CITED, NOT DROPPED: the clock above, of 2026-12-13, stands for every one of the
+things it was asked about — the rate every state's rows draw at, and the 2.7 s push-off and 4.3 s
+stand it refused as waits — and its reason does not reach a hand-off between two art cycles of a
+state that is already running: it answers no press and stops no body, and no number that moves him
+comes from either side of it, because the two records write the SAME `F`/`T`/`G` pair (read off the
+shipped bundle and asserted beside the pin,
+`lion::tests::his_gaits_two_art_cycles_hand_over_at_the_edge_their_records_write`). Two
+consequences of that same edge, stated because they are what a player sees: the gait's `AC_TIME`
+word — the idle chain's entry, one pass of its own rows — is the SAME tick as the first hand-off,
+so idling opens the chain and it is swimming that shows the second cycle (`lion::ladder`); and a
+state's own sound row, read below, lands with its art.
+
+AND A ROW'S SOUND GOES WITH THE ART THAT STANDS (the same list's settled answer to its own
+question, *"whether a state that is asked asks its `sound=` row (`combat::ask_the_rows_word`) or
+why not"*): it does, and by the cycle that draws. `sample=14` on `[A_SWIM_WB]`'s header with
+`smpauto` on its first row is asked on the tick that cycle takes the picture and nowhere else —
+once each 4.8 s of swimming, which is the interval the record's own cycle states, not twice a
+second as the old hand-off would have asked it. A wound, a spin, the chain or a tool pose over the
+gait draws another state's art and asks THAT state's rows (`lion::fire`'s shot rows, `[A_HIT]`'s
+own ask), never these. A row becomes a tick along the state's own row list — row `r` of `n` at
+`cycle × r ÷ n` — which for row 0, the only row any lion state here names, is that cycle's first
+tick, the same tick its art stands (`SwimMedium::cycle_asks`, `lion::swim::the_cycle_ask`,
+`Lion::ask_his_cycles_row`; the pins are at
+`lion::tests::his_bubble_cycle_asks_the_sound_his_own_row_names`). The play is the frame's, because
+a `Lion` step owns no sound desk: the ask waits in `row_sound_ask` beside the bolt a fire pose
+asked at its own row, and it is an EVENT ask — one voice per event, `sound.rs` and
+docs/audio.md §Things ask at the row their own art plays at.
+
+WHAT THIS DID NOT TOUCH, as the same list ordered it said (*"explicitly that the drawing change
+does not re-derive or alter the locomotion numbers already read from those rows"*): the swim speed,
+accel and drag are still the engine's numbers with the records' pairs cited in their headers
+(`lion::SWIM_SPEED`, `lion::SWIM_ACCEL`, `lion::SWIM_DRAG`), the four keys' asks, the roofs and the
+body cell are untouched, and no route's motion line moved — every anchor of all four accepted levels
+checked byte-for-bit that day, positions, `sends a bolt from` and `hits the lion for` alike; this
+level's two picture anchors did not move either, because both stand at frame 0, in the first cycle.
+AND `A_TO_SWIM` IS NOT ASKED ON AN ENTRY FROM THE AIR: the way in is the record's own press off a
+floor (`[A_IDLE(1)]=|K_JUMP,K_UP →A_TO_SWIM`); a body with no floor under it IS in the medium and
+the gait owns it from that tick — at a spawn, a crown's respawn, the end of a stand — and no record
+writes an entry from falling in, because no authored floor of this level has an edge to fall off
+(the citation is carried in `lion::swim::step_swimming`). The scope is the family: only ENA.03's
+lion writes it (`lion::tests::only_enas_lion_writes_a_water_that_is_the_whole_level`), and
+ZARIA.01, ZARIA.02 and RAN.01 were asked nothing by any of it.
 
 AND THE KEY THAT RAISES THE GAIT IS THE KEY THAT DRIVES IT: the way in is spelled
 `|K_JUMP,K_UP`, either key, so in this medium both of them are the up-ask — through the
