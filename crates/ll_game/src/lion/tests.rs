@@ -6010,6 +6010,104 @@ fn his_turn_is_asked_once_per_reversal_and_ends_at_what_outranks_his_picture() {
     assert_eq!(lion.picture_facing(), lion.facing, "the pose's art mirrors with the model's side, not the spin's");
 }
 
+/// A BLOW TAKEN IN THE WATER DRAWS THE REACTION HIS FAMILY NAMES: the
+/// owner's list of 2026-12-14, item 9 — *"should be added animation of
+/// getting hit, getting hit mehanism should works like in zaria"*, his
+/// picture `0016a`. The record was read long ago — `[A_HIT]`, seventeen
+/// rows, the `AC_ENEMY_ATC` word at the gait, its art pair and both
+/// steers — and only the DRAWING refused it: `Lion::running_sheet`'s
+/// `Action::Hit` arm said *"a blow taken in the water keeps the gait's
+/// picture"*, and this is that sentence changed. While the reaction
+/// runs, his picture IS the reaction's record, at the family's one
+/// clock; the body stays the gait's every tick — its cell, its laws,
+/// the throw the mechanism pays — and the window the mechanism arms
+/// ends the picture, as it always ended the mechanism.
+#[test]
+fn a_blow_taken_in_the_water_draws_the_reaction_his_family_names() {
+    let medium = load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle");
+    assert_eq!(medium.hit.as_ref().expect("the family names its reaction by its word").state, "A_HIT");
+    assert_eq!(medium.hit.as_ref().expect("same").sheet, "0016a", "the owner's picture");
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    lion.set_swim_medium(medium);
+    let water = Terrain::from_polylines(&[], 574.0);
+    let still = StepInput::default();
+    for _ in 0..20 {
+        lion.step(&still, &water, 4000.0);
+    }
+    let before = lion.centre;
+    assert!(lion.hit_from(900.0, 30.0, 24), "a body at his right pays the blow");
+    lion.step(&still, &water, 4000.0);
+    assert_eq!(lion.action(), Action::Hit, "the reaction owns the state the mechanism already arms");
+    assert_eq!(lion.running_sheet(), Some("0016a"), "and his picture IS the reaction his family names");
+    assert_eq!(lion.swim_playback().expect("the family still answers the picture").0.state, "A_HIT");
+    assert_eq!(lion.gait_body_sheet(), Some("0001"), "while the body the world meets stays the gait's cell");
+    for _ in 0..20 {
+        lion.step(&still, &water, 4000.0);
+    }
+    assert!(
+        lion.centre < before,
+        "the throw the mechanism pays is the water's own laws moving him — the picture asked nothing of the body"
+    );
+    assert_eq!(lion.running_sheet(), Some("0016a"), "the reaction draws while its window runs");
+    for _ in 0..40 {
+        lion.step(&still, &water, 4000.0);
+    }
+    assert!(!lion.hurting(), "the window the mechanism arms — no redesign of it — ends the reaction");
+    let state = lion.swim_playback().expect("the gait answers again").0.state.clone();
+    assert!(["A_SWIM", "A_SWIM_WB"].contains(&state.as_str()), "and the gait's picture stands again: {state}");
+}
+
+/// THE MECHANISM IS NOT THE THING TO REDESIGN — and this pins it, at
+/// the work order's asking: *"getting hit mehanism should works like in
+/// zaria"*. The controls already answer it: ZARIA.01's accepted
+/// `opening-cat` records `the sep hits the lion for 10 at (300,518):
+/// energy 90` and ENA.03's own accepted anchors record
+/// `the perlopl hits the lion for 5 …: energy 95`, `90`, `85` at the
+/// same spaced window and `the rblok hits the lion for 30 …: energy
+/// 70` — the same `Lion::hit_from`, one cost ledger, one grace window,
+/// one throw. Pinned here at the model, side by side: the same blow
+/// taken in the water and on the ground pays the same energy, throws
+/// back the same impulse, and spends the same immunity.
+#[test]
+fn a_blow_in_the_water_costs_graces_and_throws_exactly_as_one_on_the_ground() {
+    let ground = flat_terrain();
+    let mut on_ground = Lion::new(300.0, 640.0, Tunables::default());
+    settle(&mut on_ground, &ground);
+    let mut in_water = Lion::new(300.0, 300.0, Tunables::default());
+    in_water.set_swim_medium(
+        load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle"),
+    );
+    let water = Terrain::from_polylines(&[], 574.0);
+    for _ in 0..10 {
+        in_water.step(&StepInput::default(), &water, 4000.0);
+    }
+
+    for (lion, label) in [(&mut on_ground, "on the ground"), (&mut in_water, "in the water")] {
+        let from = lion.centre - 60.0;
+        assert!(lion.hit_from(from, 30.0, 12), "{label}: the blow is paid");
+        assert_eq!(lion.energy, 70.0, "{label}: the cost is the record's stated damage, off one ledger");
+        assert!(!lion.hit_from(from, 30.0, 12), "{label}: the window the first blow arms admits no second one");
+    }
+    assert_eq!(
+        on_ground.speed_across.to_bits(),
+        in_water.speed_across.to_bits(),
+        "the throw back is one impulse, not a medium's"
+    );
+    assert_eq!(on_ground.speed_down.to_bits(), in_water.speed_down.to_bits(), "and it lifts the same way from either");
+    for _ in 0..400 {
+        on_ground.step(&StepInput::default(), &ground, 4000.0);
+        in_water.step(&StepInput::default(), &water, 4000.0);
+    }
+    for (lion, label) in [(&mut on_ground, "on the ground"), (&mut in_water, "in the water")] {
+        let from = lion.centre - 60.0;
+        assert!(
+            lion.hit_from(from, 30.0, 12),
+            "{label}: past the window a blow is paid again — the same window, both media"
+        );
+        assert_eq!(lion.energy, 40.0, "{label}: and the same ledger pays it");
+    }
+}
+
 /// THE ARRIVAL AT A WATER LEVEL'S BOTTOM IS A STATE ITS OWN RECORDS DRAW:
 /// `A_SWIM(1)=AC_DUP →A_STAND`, and ENA spells that state on `0004` —
 /// eleven rows of art that begins folded and ends upright, measured at the

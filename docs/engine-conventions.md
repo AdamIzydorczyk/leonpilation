@@ -2776,9 +2776,18 @@ invariant refuses. And `A_TO_SWIM` is a picture, never a lock: the body answers 
 while the entry's rows run (the balloon ladder's precedent, the user 2026-12-08), and those
 rows no longer run at their face value — the third override, the clock, is stated below,
 just after the body law it had to be measured against.
-`A_TURN` and its art stay unread, cited. The reaction is real — `action()` answers the hit
-state ahead of the gait — but the gait's laws keep running under it with no intent asked,
-and `world.hit_timeline` takes the family's `A_HIT` when the `seq=hit` word answers
+`A_TURN` and its lockout stay refused for the body, cited — but its art is now READ, as
+a picture only: see THE REVERSAL'S SPIN below (item 6 of the owner's list of 2026-12-14,
+*it must not block* — the model's facing and the body still answer on the tick of the key).
+The reaction is real — `action()` answers the hit state ahead of the gait — and the gait's
+laws keep running under it with no intent asked; and the PICTURE asks it now too, over the
+gait, while the mechanism's window runs (item 9 of that same list, *"should be added
+animation of getting hit, getting hit mehanism should works like in zaria"* — the mechanism
+already WAS one law for both media, `Lion::hit_from` untouched, and the drawing now matches
+it: `lion::hit_playback` feeds the family's `A_HIT` at the family's one clock, pinned
+side by side with the ground's by `lion::tests::a_blow_in_the_water_costs_graces_and_throws_exactly_as_one_on_the_ground`
+and drawn by `a_blow_taken_in_the_water_draws_the_reaction_his_family_names`). And
+`world.hit_timeline` takes the family's `A_HIT` when the `seq=hit` word answers
 nothing: one reaction law, read by whichever word the level uses.
 
 ONE STATE, ONE BODY — EVEN WHEN THE RECORDS GIVE IT TWO PICTURES. `[A_SWIM]` and

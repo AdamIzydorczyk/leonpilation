@@ -1489,7 +1489,15 @@ impl Game {
                 strike.end_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(strike.end_seconds())))
             }),
             // The hit reaction (`A_DOSTAL`): his own nine rows, once.
-            Action::Hit => self.world.hit_timeline.as_ref().map(|timeline| (timeline, Tempo::LegacyHold)),
+            // A medium that names its reaction by its own word —
+            // ENA.03's `[A_HIT]` on `0016a`, read into the swim
+            // family — is asked FIRST: the family's window, the
+            // family's clock (the owner's list of 2026-12-14, item 9:
+            // *"should be added animation of getting hit"* — the
+            // mechanism already answered, this feeds the rows).
+            Action::Hit => lion
+                .hit_playback()
+                .or_else(|| self.world.hit_timeline.as_ref().map(|timeline| (timeline, Tempo::LegacyHold))),
             Action::Air => self
                 .world
                 .jump_timeline

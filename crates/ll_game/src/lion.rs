@@ -2029,10 +2029,14 @@ impl Lion {
             // `AC_ENEMY_ATC` word its family writes and hands it to the swim
             // family (`world::level_records::read_the_lions_fight`), which is
             // where this engine keeps it. The reaction's ROWS are already
-            // played from that record, so its picture asks it too — this arm
-            // is reached only with no family running, since a blow taken in
-            // the water keeps the gait's picture, exactly as `action()` and
-            // `swim_playback` already order it. A level that spells its
+            // played from that record, so its picture asks it too. This arm
+            // is still reached only with no family running — but the sentence
+            // it used to carry, *"a blow taken in the water keeps the gait's
+            // picture"*, is changed: the owner's list of 2026-12-14 (item 9,
+            // *"should be added animation of getting hit"*) and the family
+            // itself now answer it — `swim_playback` puts the reaction over
+            // the gait while the mechanism's window runs, the body staying
+            // the water's every tick. A level that spells its
             // reaction by no name this engine asks AND carries no family is
             // answered its ground picture, as that pose was before this
             // record was read: the reach never answers NOTHING.

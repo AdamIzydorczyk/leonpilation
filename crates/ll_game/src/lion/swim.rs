@@ -414,6 +414,20 @@ impl Lion {
     pub(crate) fn swim_playback(&self) -> Option<(&StateTimeline, Tempo)> {
         let medium = self.swim_medium.as_ref()?;
         let gait = Tempo::Cycle(GAIT_CLOCK_SECONDS);
+        // THE BLOW TAKEN OWNS THE FAMILY'S PICTURE, not its body:
+        // while the reaction's window runs, the reaction's record
+        // draws — the state every one of these states names with its
+        // `AC_ENEMY_ATC` word — at the family's one clock, the same
+        // one-list-per-cycle pairing the way in and the stand carry.
+        // The body below keeps answering the water's laws every tick,
+        // the throw included (item 9 of the owner's list, 2026-12-14:
+        // *"getting hit mehanism should works like in zaria"* — the
+        // mechanism already did, untouched; this is the picture). It
+        // outranks the spin and the chain outright: the records raise
+        // their `AC_ENEMY_ATC` words above every one of those states.
+        if let Some(reaction) = self.hit_playback() {
+            return Some(reaction);
+        }
         // THE SPIN HOLDS THE GAIT'S PLACE, ONE PICTURE AT A TIME:
         // while the reversal's spin runs, its state draws — the same
         // standing as the bored chain and the weapon poses, picture
@@ -544,6 +558,22 @@ impl Lion {
         self.turn_run?;
         let medium = self.swim_medium.as_ref()?;
         Some((medium.turn.as_ref()?, Tempo::Cycle(GAIT_CLOCK_SECONDS)))
+    }
+
+    /// THE REACTION, while the mechanism's window runs: `[A_HIT]`, the
+    /// state the family's `AC_ENEMY_ATC` words name, at the family's
+    /// one clock — the same one-list-per-cycle pairing the way in and
+    /// the stand run at, so the rows move at the family's pace and
+    /// the window the mechanism arms, not a second clock, is what
+    /// ends the picture. Asked by `Lion::swim_playback` (which the
+    /// picture halves ask first) and by `present::lion_playback`'s
+    /// `Action::Hit` arm; the ground path is untouched.
+    pub(crate) fn hit_playback(&self) -> Option<(&StateTimeline, Tempo)> {
+        if self.hit_ticks == 0 {
+            return None;
+        }
+        let medium = self.swim_medium.as_ref()?;
+        Some((medium.hit.as_ref()?, Tempo::Cycle(GAIT_CLOCK_SECONDS)))
     }
 
     /// THE SPIN, ASKED OF THE TICK THE GAIT RUNS. A fresh reversal —

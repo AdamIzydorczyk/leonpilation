@@ -10,6 +10,31 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — a blow taken in ENA's water draws the reaction its family names; the mechanism was already ZARIA's
+
+Item 9 of the owner's ENA.03 list: *"should be added animation of getting hit, getting
+hit mehanism should works like in zaria"*, his picture `0016a`. Re-measured the order's
+own way first — at the controls: ZARIA.01's accepted `opening-cat` records
+`the sep hits the lion for 10 at (300,518): energy 90` and ENA.03's accepted anchors
+record `the perlopl … for 5 …: energy 95`, `90`, `85` at one spaced window and
+`the rblok … for 30 …: energy 70` — one cost ledger, one grace window, one throw
+(`Lion::hit_from`, both media, unchanged); the order asked the mechanism be proven before
+anything visual moved, and it already stands, now pinned at the model side by side
+(`a_blow_in_the_water_costs_graces_and_throws_exactly_as_one_on_the_ground`). WHAT MOVED
+IS THE DRAWING, and it moved one sentence deep: `Lion::running_sheet`'s `Action::Hit` arm
+carried *"a blow taken in the water keeps the gait's picture"* — cited and changed. While
+the window runs, the family's `[A_HIT]` (seventeen rows, `AC_ENEMY_ATC` at the gait, its
+pair and both steers, `AC_BREAK_NEXT` back) draws OVER the gait at the family's one clock
+— `lion::hit_playback` at the head of `swim_playback` and `present::lion_playback`'s Hit
+arm — the body the whole time the water's: cell, laws, the throw's arc included (pinned).
+The window the mechanism arms ends the picture; no second clock was introduced, the reaction
+was NOT made a body state, and the ground path answers exactly as before (the seabed test
+at `0016a` predates this and stays). ZARIA.01 writes no lion `A_HIT` — it stayed the
+reference for the mechanism, its anchors not one line. Measured over all four staged
+levels: every anchor of every level byte-identical. The law, inside the medium's own
+section: docs/engine-conventions.md (the reaction paragraph) and the JOURNAL entry above it
+for the spin.
+
 ## 2026-12-14 — a reversal in ENA's water plays the spin its gait names; the body is asked nothing
 
 Item 6 of the owner's ENA.03 list: *"turning left and right animation is not used,
