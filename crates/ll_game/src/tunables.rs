@@ -749,6 +749,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "what a hazard the level placed costs him where its record writes no `damage=` — the owner's own number for it (30, the number ENA.03 authors for every hazard it put in the water, 2026-12-13), stated at the code as `from_placed` states the default life and answering every family the records leave unpriced — the `RBLOK` blocks it stands its passages with and the chain-hung `KOTWICA` anchors alike, one rule for every case that meets it (2026-12-13), and PAID at the level's scale through `Tunables::price_of`, so it is not a knob of this table; and never a `config/levels.ron` section, which may not reach what that level's own `manifest.ron` states (docs/gameplay-mechanics.md §Walls and SOLID)",
     ),
     (
+        "creatures.GIVE_UP_SCHOOL_PRICE",
+        "what ENA.03's clam school costs a touch — the owner's number over the record's: the thirteen `PERLOPL` write `damage=60`, and the level lays those bodies as a 13-rung ladder across its only opening (rungs 30 px apart, models 26×16, one way out and it is up), so the authored 60 spent a life in two touches and no line through the opening survived (measured at the shipped bundle 2026-12-14). Asked what the school should cost, the owner chose the lower price; the number was then measured, not named — at 10 the level's three long routes (its zigzag walls, its ride, its corridor) run out of energy mid-level and never reach their marks, because the level prices its own `RYBKA` and `RBLOK` fields at 30 each on top of the crossing, and at 5 every accepted route walks its line and pays 30. Stated at the family like `UNPRICED_HAZARD_PRICE` and paid at the level's scale through `Tunables::price_of`, so it is not a knob of this table and never a `config/levels.ron` section, which may not reach what that level's own `manifest.ron` states (creatures::is_a_giving_up_school)",
+    ),
+    (
         "creatures.EAGLE_CORNER_INSET",
         "how far inside the picture the orzel's pass opens: the corner of the screen the player watches, a bound on being SEEN, not a pace",
     ),

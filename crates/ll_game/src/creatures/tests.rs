@@ -5649,7 +5649,11 @@ fn the_clam_school_answers_the_four_phases_its_own_record_writes() {
     assert_eq!(state(&clam), "A_RUN", "the patrol wears `[A_RUN]`");
     // PHASE TWO — the tell. A lion inside the ask starts the gesture,
     // and the animal STANDS through its own rows (the engine's one
-    // law for every animal); the bite is its rows', not the first row's.
+    // law for every animal). What its rows no longer arm is a REACH:
+    // the owner's order of 2026-12-14 is that "touching should be only
+    // way to get demage from that enemy", so the price is asked at the
+    // meeting of the two models — `bites_on_contact`, at `body_box` —
+    // and never past its picture.
     let beside = (clam.centre + 30.0, clam.foot_line);
     step(&mut clam, beside, 1);
     assert!(clam.attacking, "inside the ask: the gesture starts, so the school is not inert");
@@ -5663,11 +5667,12 @@ fn the_clam_school_answers_the_four_phases_its_own_record_writes() {
         (clam.centre - coasted_to).abs() < 1.0,
         "the record caps its `A_ATAK` below its run — and the engine's law stands it through its own rows: the coast-out is its authored drive braking (8 px measured), then it holds — the easy shot the owner asked for"
     );
-    assert!(!clam.striking(), "row 1 of 18 is not where the bite is");
+    assert!(clam.bites_on_contact(), "the meeting of the two models is what its `damage=60` is asked at");
     step(&mut clam, beside, 180);
+    assert!(clam.attacking, "the tell runs to the rows its record wrote (2.50 s of its 3.80 s)");
     assert!(
-        clam.striking(),
-        "its own rows arm the bite at 2.40…3.40 of 3.80 s — the `ATC_ON…ATC_OFF` rows and the row its art reaches on"
+        !clam.striking(),
+        "and its `ATC_ON…ATC_OFF` rows 1…16 arm no bite past its picture — the reach that record wrote is overridden, cited at `is_a_giving_up_school`"
     );
     // The gesture runs to the end its record wrote and the animal is
     // back to its patrol before the bolt is asked (a blow that lands
@@ -5677,18 +5682,28 @@ fn the_clam_school_answers_the_four_phases_its_own_record_writes() {
     // PHASE THREE — the reel. The first bolt (35) meets 40 of authored
     // life: it wounds, it does not end. The record keys `AC_ENEMY_ATC`
     // to `A_DOSTAL` from BOTH of its live states, and this engine
-    // plays that reel: the flag art, no bite out of it while it runs
-    // (the flag stops hurting), and its rows back to the patrol.
+    // plays that reel: the flag art, no blow out of it at all (the
+    // give-up hurts nobody), nothing flickering over it, and its rows
+    // back to the patrol.
     let before_reel = clam.hp();
     assert!(clam.hit_by_lion(1, LION_CONTACT_DAMAGE, LionBlow::Thrown), "the bolt lands");
     assert!(clam.hp() > 0.0, "40 of authored life does not end at 35 — {before_reel} − 35 leaves it standing");
     assert_eq!(clam.phase(), Phase::Hit, "the wound's only way out is the reel the record keys");
     assert_eq!(state(&clam), "A_DOSTAL", "the reel wears the flag rows — frames 0…10 then 7…10 held");
+    assert!(
+        !clam.blinking(),
+        "and nothing flickers over it: the give-up is not a wound (the owner, 2026-12-14: it shouldnt blink on give up animation)"
+    );
     assert!(!clam.striking(), "a flagged clam hurts no one");
+    assert!(
+        !clam.may_bite_now(),
+        "…nor does its body: the level's bite loop asks `may_bite_now`, and a body in its give-up answers nothing to a lion pressed on it"
+    );
     // …and it cannot start a new gesture while the flag runs, even
     // with the lion still beside it: `can_attack` asks for `Alive`.
     step(&mut clam, beside, 300);
     assert!(!clam.attacking, "the flag holds the bite off, not just the art");
+    assert!(!clam.may_bite_now(), "…and the flag, mid-window, still asks him nothing");
     // The reel is 20 000 source ms at the engine's ÷4 row tempo —
     // 5.00 s — and `AC_BREAK_NEXT → A_RUN` is its last word.
     step(&mut clam, far, 60 * 120);

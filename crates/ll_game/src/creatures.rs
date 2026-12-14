@@ -544,6 +544,98 @@ pub(crate) fn is_deathless(object: &PlacedObject) -> bool {
     object.kind.eq_ignore_ascii_case("PILARYB")
 }
 
+/// THE SCHOOL THAT GIVES UP RATHER THAN BLEEDS — ENA.03's `PERLOPL`,
+/// thirteen clams over the level's opening (the owner, 2026-12-14, at the
+/// four phases this family had just been walked through: "in context of
+/// that enemy, it shouldnt blink on give up animation, and lion not
+/// getting demage on touch (phicical contact between lion and enemy model),
+/// touching should be only way to get demage from that enemy"). Five laws
+/// follow, each with the record it answers or overrides named on it.
+///
+/// THE GIVE-UP IS NOT A WOUND, SO NOTHING FLICKERS OVER IT. The reel this
+/// family plays is its own `[A_DOSTAL]` — 47 rows whose last ten cycles
+/// hold frames 7…10, a flag held out — and the struck look this engine
+/// puts over a reaction is the same blink it puts over the lion's own hurt
+/// (`present` asks `Creature::blinking`). Over a flag that reads as
+/// invulnerability, not as giving up, and the owner refused it by name.
+///
+/// WHILE THE GIVE-UP RUNS IT HURTS NOBODY. That half needed no new law:
+/// `may_bite_now` asks an animal for its `Alive` phase, so a flagged clam
+/// puts out no blow, and no state of this family writes a `SOLID`-family
+/// word, so its body holds nobody either (`combat::push_lion_off_bodies`).
+/// Pinned now, because the owner asked for it in words.
+///
+/// WHAT IT COSTS, IT COSTS AT THE MEETING OF THE TWO MODELS. Its price is
+/// asked through `bites_on_contact`, at its own `body_box`, and the touch is
+/// what arms the blow again (`open_touch_window`, the fish law) with the
+/// lion's own grace keeping one press to one hit. THE ROWS THIS OVERRIDES,
+/// CITED: `[A_ATAK]` writes `ATC_ON…ATC_OFF` at rows 1…16 of eighteen,
+/// opened on its `contact` row 11, which this engine read as a bite reaching
+/// past its picture at 2.40…3.40 s of its 3.80 s tell. The gesture itself is
+/// kept — the art, the standing, the rows — because that tell is what the
+/// owner asked to be able to read; what its rows no longer arm is the REACH,
+/// and `striking()` says so. Named by family because no record word says it:
+/// this is the same grammar that names `PILARYB` deathless and `RBLOK` a
+/// priced lane. The census over the staged bundles is this: `PERLOPL` is
+/// placed in ENA.03 alone, so no other accepted level's animals are reached
+/// by any of it.
+///
+/// AND WHAT IT COSTS IS THIS ENGINE'S NUMBER, NOT THE RECORD'S. Measured at
+/// the shipped bundle the same day the ask was given: the ask the order
+/// names is a 26×16 px model (the rest cell's 43×20 ink less the standing
+/// 16 px of side and 4 px of line), and the thirteen placements lay those
+/// models as a ladder across the level's only opening — rungs at y=34, 64,
+/// 94 … 410, 30 px apart with 16-px bodies and 13-px gaps, never moving in
+/// line, each walking 100…200 px across its own strip. The level's one way
+/// out of its opening is UP that ladder: the `ANIBACK` plant's faces stand
+/// x=209…375 from y=206 to the world's own floor at 574, and the tool the
+/// level hides sits in the cavity inside them. So the accepted dive to the
+/// reins (`u3.3,w1.5,d3.3,w0.8`) meets SIX landed touches in the first
+/// 1.5 s of its climb, and the authored 60 each is 360 against the 100 he
+/// starts a life with — he is out of energy at the second touch and never
+/// reaches the tool at any price, because the throw-back a hit gives him
+/// moves the line off its marks. Asked what the school should cost on that
+/// reading, the owner chose the lower price (2026-12-14): the record's
+/// `damage=60` is cited here, not quietly dropped, and the family is priced
+/// at `GIVE_UP_SCHOOL_PRICE`. That is a cost, not a wall — the same climb
+/// spends a third of what he carries, a lion who presses on the school or
+/// stands in it pays again at the grace, and the bolts still open the lane,
+/// since a flagged clam asks nothing for its whole 5.00 s reel.
+///
+/// AND THE TOUCH DOES NOT THROW HIM. Measured with the price lowered: the
+/// level's accepted dive met six touches in its first 1.5 s and each one
+/// set his speed to the reaction's impulse (`hit_impulse_across`, the same
+/// for every body in the game — the amount priced is nothing to it), so he
+/// was hurried from x=177 to x=76 and then as far east as x=600, never
+/// reaching the tool the route exists to carry. The same order the ride
+/// keeps — its drive holds its line through every blow of RAN.01's flock,
+/// `Lion::hit_in_the_air` — is what the family is given: the health, the
+/// window and the blink are paid, the reaction's rows are shown, and
+/// nothing moves him (`Lion::price_without_throw`, asked at
+/// `combat::answer_blow`). Cited against the record: no state of this
+/// family writes an `I` impulse of its own, so the throw this engine drops
+/// was never the clam's word — it is this engine's general hit reaction,
+/// and what is being refused is its application to a body that gives up.
+pub(crate) fn is_a_giving_up_school(object: &PlacedObject) -> bool {
+    object.kind.eq_ignore_ascii_case("PERLOPL")
+}
+
+/// WHAT A GIVE-UP SCHOOL COSTS THE LION — see `is_a_giving_up_school` for
+/// the order and the measurement, and note the record it overrides: ENA.03
+/// writes `damage=60` on all thirteen `PERLOPL`. Five is this engine's number
+/// because the level's own geometry decides what a price means there: its only
+/// opening is crossed through a 13-rung ladder of these models, and the
+/// accepted line up it lands six touches — 360 at the authored number, 60 at
+/// ten, against the 100 a life starts with and on top of the fields the level
+/// itself prices at 30 each. Measured over all four of the level's accepted
+/// routes the same day the number was asked (2026-12-14): at ten the long
+/// routes run out of energy mid-level and never reach their marks; at five
+/// every one of them walks its line and pays 30 for the crossing. Like
+/// `UNPRICED_HAZARD_PRICE`, it is stated at the family and paid at
+/// the LEVEL's price scale (`Tunables::price_of`), so a level that asks
+/// another scale pays its own; ENA.03 asks 1.0.
+pub(crate) const GIVE_UP_SCHOOL_PRICE: i32 = 5;
+
 /// What being MET does to this animal, read off its own states. Most
 /// animals key a reel to the enemy-hit words (`A_DOSTAL`, asked by
 /// `AC_ENEMY`/`AC_ENEMY_ATC`) and this engine plays that reel. RAN's
@@ -919,6 +1011,12 @@ pub struct Creature {
     /// rather than a reel — see `from_placed` (RAN's `AC_ENEMY →
     /// A_DEAD` birds). What the balloon's meet may do is this answer.
     dies_when_met: bool,
+
+    /// Whether this animal gives up instead of taking a wound — see
+    /// `is_a_giving_up_school` for the three laws the word carries: no
+    /// blink over its reel, no blow out of a reel, and its price asked
+    /// at the meeting of the two models, never at a reach its rows name.
+    gives_up: bool,
 
     /// Life: the authored `energy=` (worm 20, spider 50, rhino 60 —
     /// the reference's PR-551 read that these placement properties ARE
@@ -1463,6 +1561,11 @@ impl Creature {
         let (scope_across, scope_down) =
             the_notice_a_flock_without_a_range_names((scope_across, scope_down), oneway_west, props.flock_notice_px);
         let dies_when_met = the_death_a_meeting_ends(object);
+        // The family that gives up rather than bleeds, asked once here
+        // because three gates read it: `striking`, `bites_on_contact`,
+        // `blinking`. `is_a_giving_up_school` carries the laws and the
+        // records each one answers or overrides.
+        let gives_up = is_a_giving_up_school(object);
         // The family the level lanes its passages with, asked once here
         // because the load reads it after: what one of them costs him.
         let lane_block = is_a_lane_block(object);
@@ -1521,6 +1624,7 @@ impl Creature {
             dir: -1.0,
             oneway_west,
             dies_when_met,
+            gives_up,
             half_width,
             top_off,
             art_half,
@@ -1554,7 +1658,15 @@ impl Creature {
             // write is the lane blocks, at `UNPRICED_HAZARD_PRICE`, cited
             // there — the level's other unpriced hazards answer at that same
             // number; the law is docs/gameplay-mechanics.md §Walls and SOLID.
-            damage: props.price_of(object.damage.unwrap_or(if lane_block { UNPRICED_HAZARD_PRICE } else { 0 }) as f32),
+            // The one family answered a number its record DOES write and this
+            // engine overruled is the give-up school, at `GIVE_UP_SCHOOL_-
+            // PRICE`: the record's `damage=60` is cited there, with the
+            // geometry that made it a wall and the owner's order of the day.
+            damage: props.price_of(if gives_up {
+                GIVE_UP_SCHOOL_PRICE
+            } else {
+                object.damage.unwrap_or(if lane_block { UNPRICED_HAZARD_PRICE } else { 0 })
+            } as f32),
             painted_scenery: false,
             phase: Phase::Alive,
             phase_seconds: 0.0,
@@ -2024,6 +2136,15 @@ impl Creature {
         if !self.attacking || self.attack_len <= 0.0 {
             return false;
         }
+        // A give-up's rows arm no reach. Its gesture still runs — the
+        // art, the standing, the rows are the warning the owner asked to
+        // read — but what meets him is the body, asked at
+        // `bites_on_contact`, and not a blow measured past its picture
+        // at rows 1…16 of eighteen. `is_a_giving_up_school` cites the
+        // record those rows are and the order that overrode them.
+        if self.gives_up {
+            return false;
+        }
         let into = self.attack_len - self.attack_timer;
         // The same window test the lion's own blow passes through —
         // this clock runs in seconds of the state, his in fixed
@@ -2041,6 +2162,15 @@ impl Creature {
         self.strike_at.unwrap_or((self.attack_len * self.props.strike_start, self.attack_len * self.props.strike_end))
     }
 
+    /// Whether this body asks its price with a throw-back — the give-up
+    /// school, whose touch takes energy and a window and moves nothing
+    /// (`is_a_giving_up_school` carries the owner's order and the measured
+    /// geometry behind it; `Lion::price_without_throw` is the form). Every
+    /// other body's blow is a reaction, and a reaction throws.
+    pub(crate) fn prices_without_a_throw(&self) -> bool {
+        self.gives_up
+    }
+
     /// Whether this animal's body IS the bite. Its record writes
     /// `damage=` — what a blow costs the lion — and gives it no attack
     /// state to spend it in: every `RYBA` of this level carries
@@ -2052,8 +2182,16 @@ impl Creature {
     /// (`Lion::hit_from`) is what stops one fish biting on every step
     /// he is touching it, and an animal he has just struck is in its
     /// `A_DOSTAL` or its `A_DEAD` and answers nothing.
+    ///
+    /// A give-up school joins that second clause by name, not by its
+    /// rows: ENA.03's clams DO write an attack state, and the owner's
+    /// order of 2026-12-14 is that "touching should be only way to get
+    /// demage from that enemy" — so the price is asked at the meeting of
+    /// the two models and `striking()` refuses the reach its rows name.
+    /// The same grace and the same re-arm-at-the-end-of-the-touch law
+    /// govern it, one rule with the fish.
     pub fn bites_on_contact(&self) -> bool {
-        self.atk_anim.is_none() && self.attack_damage() > 0.0
+        (self.atk_anim.is_none() || self.gives_up) && self.attack_damage() > 0.0
     }
 
     /// Whether this animal's record answers being hit with its own
@@ -2373,6 +2511,16 @@ impl Creature {
         // "death animation should cancel blinking in context of
         // creatures"). The window itself keeps running — `hit_cd` — so
         // nothing else is asked of a body that is going out of the game.
+        //
+        // Nor is a give-up asked to blink at all: the reel this family
+        // plays is a flag held out, not a wound, and the owner refused
+        // the flicker over it by name (2026-12-14, cited at
+        // `is_a_giving_up_school`). Its grace window keeps running all
+        // the same — what is turned off here is the picture, never the
+        // law.
+        if self.gives_up {
+            return false;
+        }
         self.phase != Phase::Dying && (self.phase == Phase::Hit || self.hit_cd > 0.0)
     }
 

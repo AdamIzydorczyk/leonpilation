@@ -1922,6 +1922,23 @@ impl Lion {
     /// picture — which is the body his body is IN.
     pub fn hit_in_the_air(&mut self, from_centre: f32, damage: f32, for_ticks: i64) -> bool {
         let _ = from_centre; // no throw-back: the drive keeps its line
+        self.price_without_throw(damage, for_ticks)
+    }
+
+    /// THE PRICE WITH NO THROW-BACK — the half of a blow a ride and a
+    /// give-up school both take and neither gives: the health is spent,
+    /// the window is armed, the reaction's rows are shown, and NOTHING
+    /// MOVES HIM. The ride had this law first (`hit_in_the_air`, RAN.01's
+    /// belt of 2026-12-11: "balloon shell and lion shouldnt have separated
+    /// hp" — the same ledger, and the drive keeps its line); the give-up
+    /// school joins it by the owner's order of 2026-12-14, asked which a
+    /// clam's touch should do once its price no longer ended the level:
+    /// a body that gives up does not throw a lion 100 px down its own
+    /// opening (`Creature::prices_without_a_throw`, `is_a_giving_up_-
+    /// school`). No impulse, no cancelling of the tool, the throw or the
+    /// radio — those belong to the reaction `hit_from` raises, and this is
+    /// not a reaction.
+    pub(crate) fn price_without_throw(&mut self, damage: f32, for_ticks: i64) -> bool {
         if self.hurt_cd > 0.0 || damage <= 0.0 {
             // A body that takes nothing is not a blow: no window spent and
             // nothing to blink — the same order the volcano law already

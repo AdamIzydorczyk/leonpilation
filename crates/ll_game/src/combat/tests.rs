@@ -870,6 +870,83 @@ fn the_green_fish_the_owner_named_hurts_and_holds_nothing() {
         "…and the speed pressing into it is untouched: he swims on through the fish that just cost him 30"
     );
 }
+
+/// THE CLAM SCHOOL PRICES THE MEETING OF ITS MODEL WITH HIS, AND NOTHING
+/// ELSE (the owner, 2026-12-14, at the four phases this family had just
+/// been walked through: "lion not getting demage on touch (phicical
+/// contact between lion and enemy model), touching should be only way to
+/// get demage from that enemy"). Two halves, both read at the shipped
+/// bundle. What the school costs is THIS ENGINE'S number — `GIVE_UP_-
+/// SCHOOL_PRICE`, 10, which `is_a_giving_up_school` states with the record
+/// it overrides (`damage=60` on all thirteen) and the level geometry that
+/// made that 60 a wall rather than a cost — asked where its model meets
+/// his: `body_box`, the ink cell less the 16 px of side and 4 px of line
+/// this engine keeps off every model, the one ask the green fish above is
+/// met at — with the fish law that re-arms the blow only when the touch
+/// ends and the lion's own grace keeping one press to one hit. And the
+/// reach its `[A_ATAK]` rows name asks nothing: the picture box sits 8 px
+/// wider on every side than the model, and a lion held in that lane is
+/// asked nothing at all. `is_a_giving_up_school` carries the record those
+/// rows are, the order that overrode them, and the census that reaches
+/// (`PERLOPL` is placed in ENA.03 alone); the half about the give-up — no
+/// blow and no flicker out of a reel — is pinned at
+/// `creatures::tests::the_clam_school_answers_the_four_phases_
+/// its_own_record_writes`.
+#[test]
+fn the_clam_school_prices_the_meeting_of_its_model_with_his() {
+    let manifest = ena();
+    let scale = Tunables::the_level_asks("ena-03");
+    let record = manifest.objects.iter().find(|object| object.kind == "PERLOPL").expect("the level places it");
+    let mut clam = placed_swimmer(&manifest, "PERLOPL", scale);
+    assert_eq!(record.damage, Some(60), "the record prices the school at 60 — cited, and overridden");
+    assert_eq!(
+        clam.attack_damage(),
+        creatures::GIVE_UP_SCHOOL_PRICE as f32,
+        "what it asks is the engine's number, stated at the family with the geometry that made 60 a wall"
+    );
+    assert!(clam.bites_on_contact(), "the meeting of the two models is what asks it");
+
+    // The lane between the two boxes: inside the picture its rows reach,
+    // outside the model. A row-armed animal is asked in the first; this
+    // family is asked in the second, because its rows arm no reach
+    // (`Creature::striking` says so, cited there).
+    let (body, picture) = (clam.body_box(), clam.picture_box());
+    assert!(picture.0 < body.0 && body.2 < picture.2, "…and the two boxes are not the same box");
+    let in_the_lane = (body.2 + 0.5, body.1 + 1.0, body.2 + 2.5, body.3 - 1.0);
+    assert!(boxes_hit(picture, in_the_lane), "the lane IS inside the picture its `[A_ATAK]` reaches in");
+    assert!(!boxes_hit(body, in_the_lane), "…and outside its model, where nothing is asked");
+
+    // The meeting, paid once, and paid WITHOUT a throw: the health and the
+    // window are his, the body he is in is his own (the owner, 2026-12-14,
+    // at the school's ladder across the level's only opening — the touch is
+    // the only way it reaches him, and it is not a blow).
+    let mut lion = Lion::new(clam.centre, clam.foot_line, scale);
+    lion.speed_across = 40.0;
+    lion.speed_down = -12.0;
+    let (energy, price) = (lion.energy(), clam.attack_damage());
+    assert!(answer_blow(&mut clam, &mut lion, price, 8), "a body pressed into the school asks its blow");
+    assert_eq!(
+        lion.energy(),
+        energy - creatures::GIVE_UP_SCHOOL_PRICE as f32,
+        "and what it takes is the engine's number, once — the record's 60 cited above, the geometry that made it a wall stated at the family"
+    );
+    assert_eq!(
+        (lion.speed_across, lion.speed_down),
+        (40.0, -12.0),
+        "…and nothing moves him: no impulse, no throw-back — the line he was swimming stays his"
+    );
+    assert!(lion.in_hit_window(), "the window is armed like any other price, so one press asks one hit");
+    assert!(clam.lion_bitten(), "one touch puts one hit");
+    clam.open_touch_window();
+    assert!(!clam.lion_bitten(), "and the blow is armed again only when the touch ends — the fish law, one rule");
+
+    // And while it gives up it asks nothing at all: the level's bite
+    // loop gates on `may_bite_now`, and a body in its reel is not Alive.
+    assert!(clam.hit_by_lion(1, LION_CONTACT_DAMAGE, LionBlow::Thrown), "a bolt wounds it");
+    assert_eq!(clam.phase(), Phase::Hit, "and the wound's only way out is the give-up its record keys");
+    assert!(!clam.may_bite_now(), "…and a lion pressed on a giving-up clam is asked nothing");
+    assert!(!clam.blinking(), "…while nothing flickers over the flag it holds out");
+}
 /// A blow his grace takes is spent on the grace. Asked on the
 /// level's bird mid-strike, with his window armed by another blow:
 /// the bite reaches a body that is not there to take it, takes

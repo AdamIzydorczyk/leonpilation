@@ -1889,8 +1889,14 @@ pub(crate) fn answer_blow(creature: &mut Creature, lion: &mut Lion, damage: f32,
     // its states — and pays in the air (`Lion::hit_in_the_air`); a lion
     // standing takes it as his own (`hit_from`). One ledger for both
     // (2026-12-11: "balloon shell and lion shouldnt have separated hp").
+    // And a body that GIVES UP asks its price without a throw at all
+    // (`Creature::prices_without_a_throw`, the owner's order of 2026-12-14
+    // at ENA.03's clam school — the touch is the only way it reaches him,
+    // and it is not a blow that hurls him out of the level's opening).
     let landed = if lion.riding() {
         lion.hit_in_the_air(creature.centre, damage, hit_len)
+    } else if creature.prices_without_a_throw() {
+        lion.price_without_throw(damage, hit_len)
     } else {
         lion.hit_from(creature.centre, damage, hit_len)
     };

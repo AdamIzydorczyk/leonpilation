@@ -15,9 +15,15 @@ creatures alive: 132, waiting in the water: 0, gadgets armed: 3, lake: none, wat
 pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
+the perlopl hits the lion for 5 at (51,409): energy 95
+the perlopl hits the lion for 5 at (47,349): energy 90
+the perlopl hits the lion for 5 at (78,260): energy 85
+the perlopl hits the lion for 5 at (119,169): energy 80
+the perlopl hits the lion for 5 at (202,289): energy 75
+the perlopl hits the lion for 5 at (200,380): energy 70
 collected reins at (333,516) — holding 1
-the rybka hits the lion for 30 at (438,178): energy 70
-the question-mark box at (280,100) opens: inverted controls — energy 70, 5 lives
+the rybka hits the lion for 30 at (438,178): energy 40
+the question-mark box at (280,100) opens: inverted controls — energy 40, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (280,100) is spent and goes
 the lion is no longer under inverted controls
@@ -45,7 +51,7 @@ the bolt from (1798,494) meets the skala_a at its face and its state walks
 the tool-key pose sends a bolt from (1748,494)
 the tool-key pose sends a bolt from (1748,494)
 the tool-key pose sends a bolt from (1748,494)
-the rblok hits the lion for 30 at (1660,410): energy 40
+the rblok hits the lion for 30 at (1660,410): energy 10
 the tool-key pose sends a bolt from (1906,330)
 the tool-key pose sends a bolt from (2013,316)
 the tool-key pose sends a bolt from (2117,316)
@@ -57,7 +63,7 @@ the tool-key pose sends a bolt from (2638,316)
 the tool-key pose sends a bolt from (2742,316)
 the tool-key pose sends a bolt from (2847,316)
 the tool-key pose sends a bolt from (2951,316)
-the question-mark box at (2970,340) opens: inverted controls — energy 40, 5 lives
+the question-mark box at (2970,340) opens: inverted controls — energy 10, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (2970,340) is spent and goes
 the tool-key pose sends a bolt from (2831,316)
