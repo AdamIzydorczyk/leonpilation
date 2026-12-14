@@ -165,6 +165,25 @@ pub struct SwimMedium {
     /// it is not part of what MAKES the family, and a level with the
     /// gait and no chain is asked the gait alone.
     pub bored: Option<BoredLadder>,
+    /// THE SPIN HIS REVERSAL DRAWS, if the gait names one (`K_BKWD`
+    /// → `A_TURN` at ENA.03, eight 100 ms rows on sheet `0011`, the
+    /// owner's picture of 2026-12-14, item 6). Picture and picture-
+    /// facing ONLY, settled by the owner the same day: *"it must not
+    /// block"* — the body, the cell and the action stay the gait's
+    /// every tick (`lion::ladder` and `lion::fire` are the same
+    /// standing), the model's facing lands on the tick of the key,
+    /// and only the drawn side runs the art's own rows
+    /// (`Lion::picture_facing`).
+    pub turn: Option<StateTimeline>,
+    /// One pass of the spin's own rows at the family's one clock —
+    /// the gait's `Cycle` divides its rows evenly, so its own count
+    /// says both how long the spin runs and where its picture turns
+    /// to the far side. Measured at the shipped sheet `0011` the same
+    /// day: frame 0 IS the gait's pre-turn stance (IoU 0.48 with its
+    /// frames) while the later rows read on that other side — the
+    /// rows' own count bounds the flip at their middle, not a taste.
+    pub turn_ticks: i64,
+    pub turn_flip_ticks: i64,
     /// One row list each of `enter`, `swim`, `swim_back`, `stand`, at the
     /// gait clock, in fixed-step ticks — computed at the load, counted by
     /// the gait, and the same division `Tempo::Cycle` applies to their art.
@@ -257,11 +276,33 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             .or_else(|| answered(anims, back, "AC_DUP"))
             .or_else(|| answered(anims, down, "AC_DUP"))
             .cloned();
+        // THE SPIN HIS REVERSAL NAMES, if the gait names one: ENA.03
+        // writes `K_BKWD → A_TURN` at both halves of the art pair and
+        // the state writes its `AC_BREAK_NEXT` back. Read as a half,
+        // never as part of what makes the family — and by the word,
+        // not the name: ZARIA's levels spell an `A_TURN` off their
+        // WALK, which is the ground's machine and its own, and RAN.01
+        // spells none; a gait that writes no such word is asked none.
+        // A state that is already part of the family is no spin.
+        let turn = answered(anims, swim, "K_BKWD")
+            .or_else(|| answered(anims, back, "K_BKWD"))
+            .filter(|spin| {
+                !std::ptr::eq(*spin, swim)
+                    && !std::ptr::eq(*spin, back)
+                    && !std::ptr::eq(*spin, up)
+                    && !std::ptr::eq(*spin, down)
+            })
+            .cloned();
         // One clock for the whole family: the gait's (`GAIT_CLOCK_SECONDS
         // carries the law and the records it answers). The row lists
         // still say how many rows each state has and in what order;
         // their milliseconds do not set how long the state runs.
         let gait = gait_clock_ticks();
+        // The spin is counted on the rows the record itself writes, at
+        // the one clock the family runs them at — the same division
+        // `Tempo::Cycle` applies, so the picture and the state end
+        // together as they do everywhere here.
+        let turn_rows = turn.as_ref().map_or(1, |spin| spin.timeline.len().max(1)) as i64;
         return Some(SwimMedium {
             enter: enter.clone(),
             swim: swim.clone(),
@@ -271,6 +312,9 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             hit,
             stand: stand.clone(),
             bored: load_bored_ladder(anims, swim, back),
+            turn_ticks: if turn.is_some() { gait } else { 0 },
+            turn_flip_ticks: if turn.is_some() { gait * (turn_rows / 2) / turn_rows } else { 0 },
+            turn,
             entering_ticks: gait,
             cycle_ticks: gait,
             cycle_back_ticks: gait,
@@ -370,6 +414,14 @@ impl Lion {
     pub(crate) fn swim_playback(&self) -> Option<(&StateTimeline, Tempo)> {
         let medium = self.swim_medium.as_ref()?;
         let gait = Tempo::Cycle(GAIT_CLOCK_SECONDS);
+        // THE SPIN HOLDS THE GAIT'S PLACE, ONE PICTURE AT A TIME:
+        // while the reversal's spin runs, its state draws — the same
+        // standing as the bored chain and the weapon poses, picture
+        // and picture-facing only, the body untouched (`lion::fire`,
+        // `lion::ladder`).
+        if let Some(spin) = self.turn_playback() {
+            return Some(spin);
+        }
         // THE BORED CHAIN HOLDS THE GAIT'S PLACE, not his body: when
         // one is running it draws and the gait below keeps owning every
         // physics tick, the cell `gait_body_sheet` presents, and the
@@ -456,6 +508,80 @@ impl Lion {
         }
         let medium = self.swim_medium.as_ref()?;
         matches!(self.swimming, Some(Swimming::Gliding { .. })).then_some(medium.swim.sheet.as_str())
+    }
+
+    /// THE SIDE THE PICTURE DRAWS: his own facing, except while the
+    /// spin his reversal names is drawing its first half — then the
+    /// art's own rows say where the body turns, and the drawn side
+    /// lands at their middle while the model's landed on the tick of
+    /// the key. `present::lion_mirrored` asks this and nothing else
+    /// does; the model's `facing` — which the steering, the aim and
+    /// every meet answer — never moved (the owner's settled word of
+    /// 2026-12-14, item 6: the spin *"must not block"*). `turn_run`
+    /// is only Some while the spin is what draws, so no other art
+    /// can meet the lagged side.
+    pub(crate) fn picture_facing(&self) -> Facing {
+        let lagged = self
+            .turn_run
+            .is_some_and(|elapsed| self.swim_medium.as_ref().is_some_and(|medium| elapsed < medium.turn_flip_ticks));
+        if lagged {
+            return match self.facing {
+                Facing::Left => Facing::Right,
+                Facing::Right => Facing::Left,
+            };
+        }
+        self.facing
+    }
+
+    /// THE SPIN, if it is drawing: the state the gait's `K_BKWD` word
+    /// names, once through its own rows at the family's one clock —
+    /// the same division every state of the family runs at, so the
+    /// picture and the state end together. Asked by
+    /// `Lion::swim_playback` before the gait, and by nothing else:
+    /// the action, the cell and the body stay the gait's throughout,
+    /// as under the bored chain and a weapon pose.
+    pub(crate) fn turn_playback(&self) -> Option<(&StateTimeline, Tempo)> {
+        self.turn_run?;
+        let medium = self.swim_medium.as_ref()?;
+        Some((medium.turn.as_ref()?, Tempo::Cycle(GAIT_CLOCK_SECONDS)))
+    }
+
+    /// THE SPIN, ASKED OF THE TICK THE GAIT RUNS. A fresh reversal —
+    /// the model's facing landing this tick, which is the steering's
+    /// own ask, not a new one — starts it; a reversal while it runs
+    /// is a fresh ask and restarts it; a key merely held asks no
+    /// second one. What ends it is its own rows (`SwimMedium::
+    /// turn_ticks`, the one clock the family runs them at) and the
+    /// states the records raise off these very rows, which outrank
+    /// its picture: a wound (`AC_ENEMY_ATC`), any state of the family
+    /// that is not the gait, a tool pose (`K_FIRE,K_F1`), a mount.
+    /// It asks nothing of the body and runs after the state machine
+    /// for that reason — the owner's settled word of 2026-12-14: the
+    /// spin is *"decorative and simultaneous"*, he keeps his speed,
+    /// position and box.
+    fn step_turn_spin(&mut self, turned: bool) {
+        let Some(medium) = self.swim_medium.as_ref() else {
+            return;
+        };
+        if medium.turn.is_none()
+            || self.hit_ticks > 0
+            || self.firing.is_some()
+            || self.mounted.is_some()
+            || !matches!(self.swimming, Some(Swimming::Gliding { .. }))
+        {
+            if self.turn_run.take().is_some() {
+                log::debug!("his turn ends: a wound, a pose or another state asks");
+            }
+            return;
+        }
+        if turned {
+            self.turn_run = Some(0);
+            log::debug!("his gait turns: the spin its own word names draws");
+            return;
+        }
+        if let Some(elapsed) = self.turn_run {
+            self.turn_run = if elapsed + 1 >= medium.turn_ticks { None } else { Some(elapsed + 1) };
+        }
     }
 
     /// The medium, answering the tick. It owns the body whenever it is
@@ -565,20 +691,31 @@ impl Lion {
         // and 8).
         self.step_bored_ladder(input);
 
-        // A_TURNED BODY, AND TURNED BY THE KEY: `[A_SWIM(…)]` answers
-        // `K_BKWD` with `A_TURN`, a state of eight 100 ms rows —
-        // 0.8 s of standing still and turning before he may swim the
-        // other way. CITED, NOT DROPPED: the direction keys swim
-        // directly and turn him as they do, the ground walk's own law;
+        // A TURNED BODY, AND TURNED BY THE KEY — WITH THE SPIN HIS
+        // GAIT NAMES OVER THE PICTURE. The model's facing lands on the
+        // tick the key is asked, as this engine's steering law has
+        // always run it — the spin never blocks the keys, the tool,
+        // the throw or the body (the owner's settled word for this
+        // list, 2026-12-14: *"it must not block"*). What CHANGED is
+        // the sentence this arm used to end with — *"A_TURN and its
+        // art stay unread here"*: ENA.03's gait names that state
+        // behind its own `K_BKWD` word, eight rows of 100 ms, and
+        // the spin now draws at the gait's clock, ended by its own
+        // rows, with the picture's side turning where the art's rows
+        // turn (`step_turn_spin`, `Lion::picture_facing`). CITED, NOT
+        // DROPPED: the record's `A_TURN` would have him stand still
+        // for its face-value 0.8 s before he may swim the other way;
         // a 0.8 s lockout in a level whose passages are its hard part
         // is the playability invariant refused by name (the user,
-        // 2026-12-12, at the plan itself: playability and consistency
-        // over faithfulness). `A_TURN` and its art stay unread here.
+        // 2026-12-12, at the plan itself), and the owner's settled
+        // word makes the spin decorative and simultaneous instead.
+        let was_facing = self.facing;
         if ask_x > 0 {
             self.facing = Facing::Right;
         } else if ask_x < 0 {
             self.facing = Facing::Left;
         }
+        self.step_turn_spin(self.facing != was_facing);
 
         // The velocity, per axis — the record's `cap: (10.0, 10.0)`
         // shape: the cap is on each axis, so a diagonal is a diagonal.
@@ -632,6 +769,7 @@ impl Lion {
                 // ground's own poses answer the bottom from here.
                 self.ladder = None;
                 self.ladder_idle = 0;
+                self.turn_run = None;
                 // AND THE STAND THAT WORD NAMES PLAYS THE ARRIVAL. The
                 // record the word answers is `[A_STAND]`, and ENA spells
                 // its eleven rows on `0004`: art that starts folded and

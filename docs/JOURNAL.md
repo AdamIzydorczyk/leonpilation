@@ -10,6 +10,32 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — a reversal in ENA's water plays the spin its gait names; the body is asked nothing
+
+Item 6 of the owner's ENA.03 list: *"turning left and right animation is not used,
+should be"*, his picture `0011` — the spin end to end. The record was there unread:
+`[A_SWIM]` and `[A_SWIM_WB]` both write `K_BKWD → A_TURN`, eight rows of 100 ms with
+`accel (50,20)`/`cap (10,10)` under it, and the state writes its `AC_BREAK_NEXT` back.
+The engine had refused that record once already — the 0.8 s standing-still lockout is
+cited in the code as refused by the named invariant of 2026-12-12 — and the owner's
+settled word for this list goes further: *"it must not block"*, the spin decorative and
+simultaneous. DONE THAT WAY: the gait that names the word loads the state as a half
+(`SwimMedium::turn`) and the spin draws over the gait at the family's one clock, once
+through its own rows, ended there or by what the records raise off those rows — a wound,
+a steer that leaves the gait, a tool pose, a mount; one ask per reversal, a held key asks
+none. The model's facing, the speed, the position and the box land on the tick of the key,
+untouched; ONLY the drawn side runs the art's rows — `Lion::picture_facing` holds the old
+side for the spin's first half, and WHERE it flips is measured at the shipped sheet
+(2026-12-14: frame 0 is the gait's own pre-turn stance, IoU 0.48 against its frames; the
+later rows read on the far side — the rows' own count bounds the flip at their middle).
+THE BLAST RADIUS THE ORDER WARNED OF did not land: the anchors of all four staged levels
+check with not one line changed — the spin never was allowed to touch what the logs and
+shots measure — and the two bodies, with the state named and with it removed, agree to
+the bit through a whole spin (pinned). The tests are the four named at `lion/tests.rs`;
+the law is docs/engine-conventions.md §The reversal's spin, inside the medium's own
+section, and ZARIA's `A_TURN` — spelled off its WALK, a ground state — was not asked
+anything.
+
 ## 2026-12-14 — the water gait that names its bored chain opens it when its own rows run out; `0012` is the last stage
 
 The middle of the owner's ENA.03 list: items 5, 7 and 8 — *"idle lion animation is not used, should works similar

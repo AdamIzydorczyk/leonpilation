@@ -935,6 +935,14 @@ pub struct Lion {
     /// `CallDraw` and the box draw, seeded by `seed_bored_draw` from
     /// the run's seed and kept a stream of its own on purpose.
     ladder_draw: u64,
+    /// The spin his reversal draws, if one is running: ticks of it
+    /// since the ask (`lion::swim::step_turn_spin`). The gait's
+    /// `K_BKWD` word is what names it; its own rows end it, and
+    /// nothing about his body is asked for it — only the drawn side
+    /// lags the model's facing while its first rows run
+    /// (`Lion::picture_facing`, the owner's settled word of 2026-12-14:
+    /// *"it must not block"*).
+    turn_run: Option<i64>,
     /// The mount this level placed and the arrival its own `ZONE`
     /// marks (`ride::load_mount_ride`, whole or not at all — ENA.03,
     /// the v0.4 order C4 2026-12-12). Said at the load like the
@@ -2725,6 +2733,7 @@ impl Lion {
             ladder: None,
             ladder_idle: 0,
             ladder_draw: 0x2d65 | 1,
+            turn_run: None,
             his_mount: None,
             mounted: None,
             held_tool: None,
@@ -2802,6 +2811,7 @@ impl Lion {
         // starts fresh, as the ride's wait does below.
         self.ladder = None;
         self.ladder_idle = 0;
+        self.turn_run = None;
         // The mount ride is a ride: the crown's respawn drops it with
         // everything else (the balloon's law above, the same words).
         // The level's mount and its zone stay — the new life may

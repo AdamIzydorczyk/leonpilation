@@ -5759,6 +5759,13 @@ fn every_key_ends_a_bored_chain_on_the_tick_it_is_asked_and_his_body_never_knows
     let left = StepInput { dir: -1, push: -1, ..StepInput::default() };
     lion.step(&left, &water, 4000.0);
     assert!(lion.ladder.is_none(), "the key ends the chain on the tick it is asked");
+    // The reversal asks its own spin — item 6 of that same list — and
+    // the gait resumes when the spin's rows end: the spin holds the
+    // picture, never the body, and never a chain.
+    assert_eq!(lion.swim_playback().expect("the turn the reversal names draws").0.state, "A_TURN");
+    for _ in 0..gait_clock() {
+        lion.step(&left, &water, 4000.0);
+    }
     assert!(
         ["A_SWIM", "A_SWIM_WB"].contains(&lion.swim_playback().expect("the gait answers the key").0.state.as_str()),
         "and the gait resumes, its own scan open to the keys the records write"
@@ -5772,6 +5779,235 @@ fn every_key_ends_a_bored_chain_on_the_tick_it_is_asked_and_his_body_never_knows
     assert!(lion.hit_from(900.0, 30.0, 12), "a body at his left pays the blow");
     lion.step(&still, &water, 4000.0);
     assert!(lion.ladder.is_none(), "the wound ends the chain: `AC_ENEMY_ATC` is the states' own word out");
+}
+
+/// THE WATER GAIT THAT NAMES ITS TURN STATE is read with the family:
+/// the owner's list of 2026-12-14, item 6 — *"turning left and right
+/// animation is not used, should be"*, his picture `0011`, the spin
+/// drawn end to end. ENA.03 writes the edge at BOTH halves of the art
+/// pair (`[A_SWIM]`/`[A_SWIM_WB]` = `K_BKWD` → `A_TURN`, eight rows of
+/// 100 ms on sheet `0011`) and the state's own `AC_BREAK_NEXT` back.
+/// THE SCOPE IS THE EDGE ITSELF: ZARIA's levels spell an `A_TURN` off
+/// their WALK — the ground's machine, and its own — and RAN.01 spells
+/// none; a gait that writes no such word is asked nothing.
+#[test]
+fn the_water_gait_that_names_a_turn_state_loads_it_as_the_record_writes_it() {
+    let medium = load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle");
+    let spin = medium.turn.as_ref().expect("both halves of the gait name `A_TURN` behind their `K_BKWD` word");
+    assert_eq!(spin.state, "A_TURN", "the state the gait's own word names");
+    assert_eq!(spin.sheet, "0011", "the spin drawn end to end — the owner's picture");
+    assert_eq!(spin.timeline.len(), 8, "its eight rows, all of them");
+    assert_eq!(
+        medium.turn_ticks,
+        gait_clock(),
+        "it runs at the gait's own clock — one pass of its own rows there is one cycle"
+    );
+    assert_eq!(
+        medium.turn_flip_ticks,
+        medium.turn_ticks / 2,
+        "and the picture's side flips at the middle of its own rows: measured at the sheet the same day, frame 0 IS the gait's pre-turn stance (IoU 0.48 with its frames) while the later rows read on the far side — the rows' own count bounds the flip at row 4 of 8"
+    );
+
+    for slug in ["ran-01", "zaria-01", "zaria-02"] {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../assets_cooked/{slug}"));
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked manifest (test needs it)");
+        let other: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        if let Some(medium) = load_swim_medium(&other.animations) {
+            assert!(medium.turn.is_none(), "{slug}: its gait names no turn state, and it is asked none");
+        }
+    }
+}
+
+/// THE REVERSAL PLAYS HIS TURN AND ASKS HIS BODY NOTHING: settled by
+/// the owner for this list — *"it must not block"*. The spin is
+/// decorative and simultaneous: his speed, position and body box are
+/// the gait's to the bit (the test runs the same route twice, once on
+/// a family that names the spin and once with that state removed, and
+/// the two bodies agree exactly); the model's facing flips on the tick
+/// the key is asked, as the steering's law has always run it; the
+/// picture is the spin until its own rows end it — no key asked to
+/// end it, and none needed to keep it.
+#[test]
+fn a_reversal_in_the_water_plays_his_turn_and_asks_his_body_nothing() {
+    let medium = load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle");
+    assert!(medium.turn.is_some(), "the family the level writes names its spin");
+    let mut with = Lion::new(300.0, 300.0, Tunables::default());
+    with.set_swim_medium(medium.clone());
+    let mut bare_medium = medium.clone();
+    bare_medium.turn = None;
+    let mut without = Lion::new(300.0, 300.0, Tunables::default());
+    without.set_swim_medium(bare_medium);
+    let water = Terrain::from_polylines(&[], 574.0);
+    let east = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    for _ in 0..40 {
+        with.step(&east, &water, 4000.0);
+        without.step(&east, &water, 4000.0);
+    }
+    assert_eq!(with.facing, Facing::Right, "he was going one way");
+    let west = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    with.step(&west, &water, 4000.0);
+    without.step(&west, &water, 4000.0);
+    assert_eq!(
+        with.facing,
+        Facing::Left,
+        "the model turns on the tick the key is asked — the steering is never blocked"
+    );
+    assert_eq!(
+        with.swim_playback().expect("the gait draws").0.state,
+        "A_TURN",
+        "and his picture is the spin the gait names"
+    );
+    assert!(
+        ["A_SWIM", "A_SWIM_WB"].contains(&without.swim_playback().expect("the gait draws").0.state.as_str()),
+        "a family without that state keeps the gait's picture — the scope is the record's word"
+    );
+    for (asked, label) in [(west, "the reversal's own tick"), (west, "and the spin's whole length")] {
+        for _ in 0..100 {
+            with.step(&asked, &water, 4000.0);
+            without.step(&asked, &water, 4000.0);
+        }
+        assert_eq!(with.centre.to_bits(), without.centre.to_bits(), "{label}: the spin asked his position nothing");
+        assert_eq!(with.foot_line.to_bits(), without.foot_line.to_bits(), "{label}: nor his line");
+        assert_eq!(with.speed_across.to_bits(), without.speed_across.to_bits(), "{label}: nor his speed");
+    }
+    assert!(
+        matches!(with.action(), Action::Swim | Action::SwimTurnBack),
+        "and the action the world asks stayed the gait's throughout"
+    );
+    assert_eq!(with.gait_body_sheet(), Some("0001"), "and the body the world meets stayed the gait's cell");
+    assert!(with.turn_run.is_none(), "the spin ended at its own rows — no key asked to end it");
+    let state = with.swim_playback().expect("the gait draws again").0.state.clone();
+    assert!(["A_SWIM", "A_SWIM_WB"].contains(&state.as_str()), "and the gait's picture stands again: {state}");
+}
+
+/// THE PICTURE FLIPS WHERE THE ROWS HAVE TURNED: the model's facing
+/// lands on the tick of the key — that is the steering's law and it
+/// does not move — but the sheet's art runs the spin itself: frame 0
+/// is the pre-turn stance (measured against the gait's frames at the
+/// shipped sheet, 2026-12-14), and the body only reads on the far
+/// side from the middle of its own rows. `Lion::picture_facing` is
+/// the picture's answer; `lion_mirrored` asks it and nothing else
+/// does.
+#[test]
+fn his_turn_picture_holds_the_side_his_rows_have_not_left_yet() {
+    let medium = load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle");
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    lion.set_swim_medium(medium.clone());
+    let water = Terrain::from_polylines(&[], 574.0);
+    let east = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    for _ in 0..40 {
+        lion.step(&east, &water, 4000.0);
+    }
+    let west = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    lion.step(&west, &water, 4000.0);
+    assert_eq!(lion.facing, Facing::Left);
+    assert_eq!(
+        lion.picture_facing(),
+        Facing::Right,
+        "the first half of the spin's own rows still draws the side he was on"
+    );
+    for _ in 0..medium.turn_flip_ticks - 1 {
+        lion.step(&west, &water, 4000.0);
+        assert_eq!(lion.picture_facing(), Facing::Right, "the rows have not reached their middle yet");
+    }
+    lion.step(&west, &water, 4000.0);
+    assert_eq!(
+        lion.picture_facing(),
+        Facing::Left,
+        "row 4 of 8 is the far side — the rows' own count said where, not a taste"
+    );
+    for _ in 0..medium.turn_ticks - medium.turn_flip_ticks - 1 {
+        lion.step(&west, &water, 4000.0);
+        assert_eq!(lion.swim_playback().expect("the spin draws to its last row").0.state, "A_TURN");
+    }
+    lion.step(&west, &water, 4000.0);
+    assert!(lion.turn_run.is_none(), "its own rows end it");
+    assert_eq!(lion.picture_facing(), lion.facing, "and the picture and the model are one side again");
+}
+
+/// ONE SPIN PER REVERSAL, AND WHAT OUTRANKS HIS PICTURE ENDS IT: a
+/// held key asks no second spin; a fresh reversal mid-spin is a fresh
+/// ask and restarts it; a wound, a steer that leaves the gait, and a
+/// tool pose — the states the records themselves raise off these very
+/// rows (`AC_ENEMY_ATC`, `K_DOWN`, `K_FIRE,K_F1`) — end it, and the
+/// picture's side lands with the model the tick it ends.
+#[test]
+fn his_turn_is_asked_once_per_reversal_and_ends_at_what_outranks_his_picture() {
+    let medium = load_swim_medium(&ena_manifest().animations).expect("ENA.03's family is read from the shipped bundle");
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    lion.set_swim_medium(medium.clone());
+    let water = Terrain::from_polylines(&[], 574.0);
+    let east = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    let west = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    for _ in 0..40 {
+        lion.step(&east, &water, 4000.0);
+    }
+    lion.step(&west, &water, 4000.0);
+    assert_eq!(lion.swim_playback().expect("the spin draws").0.state, "A_TURN");
+    // A held key is no second ask: past the first spin's rows the
+    // gait's picture stands, however long the same key is held.
+    for _ in 0..medium.turn_ticks + 40 {
+        lion.step(&west, &water, 4000.0);
+    }
+    assert!(lion.turn_run.is_none(), "one spin per reversal — a held key asks no second one");
+    assert!(["A_SWIM", "A_SWIM_WB"].contains(&lion.swim_playback().expect("the gait draws").0.state.as_str()));
+    // A fresh reversal IS a fresh ask: the spin restarts, its picture
+    // and its side with it.
+    lion.step(&east, &water, 4000.0);
+    assert_eq!(lion.swim_playback().expect("the spin draws again").0.state, "A_TURN");
+    assert_eq!(lion.picture_facing(), Facing::Left, "the new spin holds the side its rows have not left");
+    for _ in 0..10 {
+        lion.step(&east, &water, 4000.0);
+    }
+    // The states the records raise off these rows outrank the picture.
+    for (asked, act) in [(StepInput { down: true, ..StepInput::default() }, "the medium's own ask DOWN")] {
+        let mut lion = {
+            let mut again = Lion::new(300.0, 300.0, Tunables::default());
+            again.set_swim_medium(medium.clone());
+            for _ in 0..40 {
+                again.step(&east, &water, 4000.0);
+            }
+            again.step(&west, &water, 4000.0);
+            again
+        };
+        assert_eq!(lion.turn_run, Some(0), "{act}: the spin runs");
+        lion.step(&asked, &water, 4000.0);
+        assert!(lion.turn_run.is_none(), "{act}: what the records raise off these rows outranks the spin");
+        assert_eq!(
+            lion.picture_facing(),
+            lion.facing,
+            "{act}: and the picture's side lands with the model the tick it ends"
+        );
+    }
+    // A wound ends it: the reaction's rows outrank the spin, as the
+    // `AC_ENEMY_ATC` word at the state itself says.
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    lion.set_swim_medium(medium.clone());
+    for _ in 0..40 {
+        lion.step(&east, &water, 4000.0);
+    }
+    lion.step(&west, &water, 4000.0);
+    assert!(lion.hit_from(900.0, 30.0, 12), "a body at his left pays the blow");
+    lion.step(&west, &water, 4000.0);
+    assert!(lion.turn_run.is_none(), "the wound ends the spin: `AC_ENEMY_ATC` is the state's own word out");
+    // And the tool asked of the gait — the pose the records raise on
+    // `K_FIRE,K_F1` — is a picture of its own and takes the ask.
+    let mut lion = Lion::new(300.0, 300.0, Tunables::default());
+    lion.set_swim_medium(medium.clone());
+    let family = load_fire_family(&ena_manifest().animations, Some(&medium.swim), None, &ena_manifest().sheets)
+        .expect("ENA's poses read whole");
+    lion.set_fire_family(family);
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
+    for _ in 0..40 {
+        lion.step(&east, &water, 4000.0);
+    }
+    lion.step(&west, &water, 4000.0);
+    assert_eq!(lion.turn_run, Some(0), "the spin runs");
+    let tool = StepInput { use_pressed: true, use_held: true, ..StepInput::default() };
+    lion.step(&tool, &water, 4000.0);
+    assert!(lion.firing.is_some(), "the pose the gait names draws");
+    assert!(lion.turn_run.is_none(), "and the spin yields to it — one picture at a time");
+    assert_eq!(lion.picture_facing(), lion.facing, "the pose's art mirrors with the model's side, not the spin's");
 }
 
 /// THE ARRIVAL AT A WATER LEVEL'S BOTTOM IS A STATE ITS OWN RECORDS DRAW:

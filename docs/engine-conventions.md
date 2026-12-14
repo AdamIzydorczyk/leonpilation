@@ -2893,6 +2893,34 @@ and ENA spells every sheet as a number, so the state that runs IS the picture
 (`Lion::running_sheet`, and `lion_sheet_name`
 answers `""` for the family as it does for the ride's states).
 
+THE REVERSAL'S SPIN IS A STATE OF THE PICTURE, NOT OF THE BODY (the owner's list of
+2026-12-14, item 6 — *"turning left and right animation is not used, should be"*, his
+picture `0011`, the spin drawn end to end). A gait that names one — ENA.03 writes
+`K_BKWD → A_TURN` at BOTH halves of its art pair, eight rows of 100 ms — is asked it: the
+spin draws over the gait at the family's one clock, once through its own rows, and ends
+there with no key asked to end it. WHAT THE RECORD WOULD HAVE DONE, CITED NOT DROPPED:
+`A_TURN` carries `accel (50,20)`, `cap (10,10)` and face-value 0.8 s of standing still
+before the swimmer may go the other way, and the engine refused that lockout by the named
+invariant on 2026-12-12; the owner settled it further the same week — *"it must not block"*
+— so the model's facing, the speed, the position and the body box land on the tick of the
+key exactly as this engine has always run them, and ONLY the drawn side runs the art's
+rows: `Lion::picture_facing` answers the old side for the spin's first half and the new
+side from its middle, because the shipped sheet says so — measured at it on 2026-12-14,
+frame 0 IS the gait's pre-turn stance (IoU 0.48 against its frames) while the later rows
+read on the far side. The spin is a picture over the gait in every other way too: same
+standing as a weapon pose and the bored chain — the action, the cell and every physics tick
+stay the gait's (`lion::swim::step_turn_spin`, `Lion::turn_playback` fed at
+`swim_playback`'s head). It is asked once per reversal — a fresh reversal mid-spin is a
+fresh ask, a key merely held asks none — and what ends it is its own rows or the states
+the records themselves raise off those rows: a wound (`AC_ENEMY_ATC`), any state of the
+family that is not the gait, a tool pose (`K_FIRE,K_F1`), a mount. THE SCOPE IS THE EDGE
+ITSELF: ZARIA's levels spell an `A_TURN` off their WALK — that is the ground's machine and
+its own, and its anchors did not move a line — and RAN.01 spells none. Pinned at the
+shipped bundle by the four tests named at `lion/tests.rs`
+(`the_water_gait_that_names_a_turn_state_loads_it_as_the_record_writes_it` and its three),
+which also prove the two bodies — with the spin named and with it removed — agree to the
+bit through the whole spin.
+
 ## The weapon is asked by the role its poses play
 
 ENA.03's lion states author no fight kit — nothing `load_fight` reads — yet they DO

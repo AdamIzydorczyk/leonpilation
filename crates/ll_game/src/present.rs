@@ -1281,7 +1281,7 @@ pub(crate) fn lion_sprite(
             [anchor.0, anchor.1],
             at.0,
             at.1,
-            lion_mirrored(&sheet.name, lion.facing),
+            lion_mirrored(&sheet.name, lion.picture_facing()),
         )
         .with_mode(mode),
     )
