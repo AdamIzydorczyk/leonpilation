@@ -937,6 +937,7 @@ mod tests {
             rope_pictures: Default::default(),
             plant_pictures: Default::default(),
             wall_pictures: Default::default(),
+            weapon_pictures: Default::default(),
             plant_throws: Default::default(),
             painted_ground: Default::default(),
         }

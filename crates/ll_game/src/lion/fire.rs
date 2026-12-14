@@ -45,9 +45,12 @@
 //! `Swimming::Entering` precedent, read from records that state it
 //! themselves.
 
+use std::collections::BTreeMap;
+
 use super::{Action, Facing, Lion, StepInput};
 use crate::rows::Tempo;
-use ll_cook::manifest::{SpriteSheet, StateTimeline};
+use image::RgbaImage;
+use ll_cook::manifest::{SpriteFrame, SpriteSheet, StateTimeline};
 
 /// The tool-key words every one of these poses raises on, in the
 /// order the condition strings write them (`"K_FIRE,K_F1"`).
@@ -123,23 +126,29 @@ pub struct FireFamily {
     /// because the ask is a state-header word, not an engine promise.
     pub sound_sample: Option<u32>,
     pub shot_ticks: Vec<i64>,
-    /// THE MUZZLE IS THE PICTURE'S LEADING EDGE (the owner, 2026-12-13,
-    /// asked which law the harpoon follows: "Leave the picture, not the
-    /// body"). How far the pose's OWN art reaches in the direction that
-    /// pose's shot travels, read at the load off the baked frame its ask
-    /// row draws — the same rectangle `present::actor_sprite` paints and
-    /// `present::art_anchor` stands on the body, so its extents are the
-    /// ink box's own: half its width ahead of the body for the poses
-    /// that shoot along the facing, its full height above the foot line
-    /// for `[A_FIRE_UP]`, and zero for `[A_FIRE_DN]`, because the same
-    /// anchor law puts the picture's lowest row AT the foot line. CITED,
-    /// NOT DROPPED: the launch used to stand at `BODY_HALF` and
-    /// `BODY_TOP / 2` — the body's own numbers — which is what made a
-    /// bolt appear out of the lion's middle rather than out of the
-    /// harpoon his pose is holding. Measured at ENA's baked frames the
-    /// day this law landed: `[A_FIRE_FWD]` row 0 paints 93 px of lion
-    /// and levelled harpoon, `[A_FIRE_UP]` row 0 reaches 37 px above the
-    /// foot, `[A_FIRE_DN]` row 0 nothing below it. THE FLIGHT STAYS
+    /// THE MUZZLE IS THE PICTURE'S OWN TOOL POINT — where the tool the pose
+    /// holds actually ends, read at the load out of the ink of the baked
+    /// frame its ask row draws (`Muzzle`, `the_tools_point`): the outermost
+    /// inked column of that frame, along the facing, on the middle line of
+    /// its last columns' ink. The frame is the same rectangle
+    /// `present::actor_sprite` paints and `present::art_anchor` stands on
+    /// the body, so what is read is what is drawn. Measured at this
+    /// bundle's ask-row frames, 2026-12-14: 41 px along / 10.5 up for
+    /// `[A_FIRE_FWD]`, 43 and 42 for `[A_FIRE_UP]`/`[A_FIRE_DN]`, 22 along /
+    /// 37.5 up for the walked pair. CITED, NOT DROPPED, TWICE OVER: the law
+    /// of 2026-12-13 that this refines — the owner asked which law the
+    /// harpoon follows and answered "Leave the picture, not the body", and
+    /// the launch had stood at `BODY_HALF` and `BODY_TOP / 2`, the body's
+    /// own numbers, which is what made a bolt appear out of the lion's
+    /// middle rather than out of the harpoon his pose is holding. That law
+    /// keeps its answer and its reading of the frame's `source_anchor`
+    /// wherever the ink gives no tool to read
+    /// ([`MuzzleRead::PicturesBox`]: a test fixture's sheet, a frame with no
+    /// ink) — and its numbers stay on the record books here: that reading
+    /// asked 46.5 along and 18 up for `[A_FIRE_FWD]` row 0, which is 5.5 px
+    /// past the drawn point and 7.5 px above it, and asking 18 was what the
+    /// owner's next word named: *"The harpoon projectile appears too high,
+    /// it should shoot out of the harpoon tip"*. THE FLIGHT STAYS
     /// ORTHOGONAL because the kit's art says so: `pocisk_harpun` carries
     /// exactly two frames — a 12×5 bar and a 12×13 bar — and nothing in
     /// this renderer turns a sprite, so a diagonal bolt would be drawn
@@ -168,31 +177,56 @@ impl FireFamily {
     }
 }
 
-/// Where one pose's bolt leaves its lion: how far along the direction
-/// that pose's name travels (`lead`), and the LINE a horizontal bolt
-/// leaves on — measured up from the foot line (`line`), which only the
-/// poses that shoot along the facing carry.
+/// Where one pose's bolt leaves its lion: the POINT its own picture puts
+/// it — `across` along the facing from the body's centre, and `up` above
+/// the foot line the anchor stands the picture on. The launch of
+/// `harpoon.rs` starts the body there for every direction the pose names:
+/// the picture says where the tool is, the pose's name says which way the
+/// shot goes.
 ///
-/// THE LINE IS THE PICTURE'S OWN BODY ORIGIN (2026-12-13, at the same
-/// window that stood the picture law, asked what the bolt's line was
-/// measured against: the answer this law replaced stood it at
-/// `BODY_TOP / 2` — a fifth of the lion's DRAWN height above where his
-/// art holds the tool, so the bolt came out at his eyes). Baked frames
-/// carry two anchors: `anchor`, which this engine normalizes to the art's
-/// foot line, and `source_anchor`, "the source anchor verbatim… the
-/// point the level's object placements were authored against"
-/// (`ll_cook::manifest::SpriteFrame`) — the point the ORIGINAL stood the
-/// body at while it held the thing. The distance between them is where
-/// that body line sits above the feet: 18 px for the 38 px-tight frame
-/// `[A_FIRE_FWD]` row 0 paints, against the 28 the body's own middle
-/// asked for. CITED, NOT DROPPED: the picture's forward edge stays the
-/// forward edge (`lead` is unchanged by this), and a frame whose source
-/// carries no anchor (`source_anchor.top` 0, the bake's own marker) asks
-/// nothing of this and falls back to the body's middle, as before.
+/// THE MUZZLE IS THE TOOL'S OWN POINT (2026-12-14, the owner's ENA.03
+/// list, item 3: *"The harpoon projectile appears too high, it should
+/// shoot out of the harpoon tip"*). Read out of the baked ink of the frame
+/// the pose asks its shot at, the way `wall_art`, `plant_art` and
+/// `layer_art` read theirs: the outermost inked column of that frame is
+/// the tool's point, and its line is the middle of the ink in the last
+/// columns — a face stands on a pixel's OUTER boundary, never inside the
+/// ink it stands for. Measured at this bundle's five ask-row frames the
+/// day it landed: `[A_FIRE_FWD]` 41 px along and 10.5 px up,
+/// `[A_FIRE_UP]` 43, `[A_FIRE_DN]` 42, and 22 along / 37.5 up for the
+/// walked pair — while the box reading below asked 46.5 along and 18 up
+/// for the first of them: 5.5 px past the drawn point and 7.5 px above it,
+/// which is the "too high" he saw.
+///
+/// CITED, NOT DROPPED: [`MuzzleRead::PicturesBox`] keeps the reading of
+/// 2026-12-13 — half the ink box's width along, and the line between the
+/// frame's `anchor` (which this bake normalizes to the art's foot line)
+/// and its `source_anchor` ("the point the level's object placements were
+/// authored against", `ll_cook::manifest::SpriteFrame`), which the owner
+/// chose then with *"Leave the picture, not the body"*. That law stands
+/// for what it was asked about — the bolt leaves the picture, never the
+/// body's middle — and the ink reading refines where in the picture its
+/// tool actually is. A frame whose source named no anchor (`source_anchor.top`
+/// 0, the bake's own marker) asks nothing of the line and the launch keeps
+/// the body's middle, as before.
 #[derive(Clone, Copy, Debug)]
 pub struct Muzzle {
-    pub lead: f32,
-    pub line: Option<f32>,
+    pub across: f32,
+    pub up: Option<f32>,
+    /// Which of the two readings a bundle gave — named because the load
+    /// line tells a reader which one this level's art answered with.
+    pub read: MuzzleRead,
+}
+
+/// How a pose's muzzle was read; see [`Muzzle`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MuzzleRead {
+    /// The tool's own point, out of the ink of the frame the pose asks at.
+    ToolsPoint,
+    /// The frame's box and its source anchor: the law of 2026-12-13, what
+    /// a picture this engine cannot read still answers — a test fixture
+    /// carries no PNG, and a sheet this bundle does not carry is `None`.
+    PicturesBox,
 }
 
 /// Which pose. Named by what the records raise it on and to whom
@@ -276,6 +310,37 @@ fn condition_words(condition: &str) -> Vec<&str> {
     condition.split(',').map(str::trim).collect()
 }
 
+/// Does this state's own record name the tool key anywhere — the sentence
+/// that makes one of its transitions a weapon ask (`FIRE_KEYS`). The
+/// level's load decodes the pictures of the states this answers
+/// (`assets::read_weapon_pictures`), so the words that choose what is
+/// measured are the words that choose what is opened: one census, read in
+/// two places.
+pub(crate) fn ever_writes_the_tool_key(state: &StateTimeline) -> bool {
+    state
+        .transitions
+        .iter()
+        .any(|(_, _, condition)| condition_words(condition).iter().any(|word| FIRE_KEYS.contains(word)))
+}
+
+/// The states a level's WEAPON art is read from: every state that writes
+/// the tool key itself — a water pose's self-line, and every raiser's line
+/// — AND every state some record raises on it. The second half is not
+/// decoration: ENA's walked pair writes only its hand-back in its own
+/// record (`("A_WALK", "AC_BREAK_NEXT")`), and the tool-key sentence that
+/// makes it a pose is written on its raiser, so a reader that asked only
+/// the first half would have no picture to measure it against.
+pub(crate) fn states_the_tool_key_reaches(anims: &[StateTimeline]) -> Vec<&StateTimeline> {
+    let raised: Vec<&str> = anims
+        .iter()
+        .filter(|state| ever_writes_the_tool_key(state))
+        .flat_map(|state| state.transitions.iter())
+        .filter(|(_, _, condition)| condition_words(condition).iter().any(|word| FIRE_KEYS.contains(word)))
+        .map(|(to, _, _)| to.as_str())
+        .collect();
+    anims.iter().filter(|state| ever_writes_the_tool_key(state) || raised.contains(&state.state.as_str())).collect()
+}
+
 /// Does this state name `other` under exactly the tool-key words?
 /// The pose's raiser says yes, and a water pose's self-line is the
 /// same sentence about itself.
@@ -315,12 +380,19 @@ fn hands_back(state: &StateTimeline) -> Option<&str> {
 /// `sheets` is the bundle's baked art table: it is what the poses'
 /// muzzles are measured off (`FireFamily::muzzles`), and a family
 /// whose poses name sheets this table has no entry for is still read —
-/// its muzzles are `None` and the launch says so.
+/// its muzzles are `None` and the launch says so. `pictures` is that
+/// art decoded once by the level's load
+/// (`LevelAssets::weapon_pictures`), which is where the tool's own point
+/// is read from; a caller with no decoded art — every test fixture of
+/// this repository — still gets the frame's box and its anchor, the
+/// reading of 2026-12-13, and the pin at
+/// `lion::tests::the_bolt_leaves_the_picture_the_pose_draws` walks both.
 pub(crate) fn load_fire_family(
     anims: &[StateTimeline],
     gait: Option<&StateTimeline>,
     walk: Option<&StateTimeline>,
     sheets: &[SpriteSheet],
+    pictures: &BTreeMap<String, RgbaImage>,
 ) -> Option<FireFamily> {
     // The water poses: each self-loops on the tool key — ENA spells
     // FWD's self-line with the two words alone and UP/DN's with
@@ -397,7 +469,7 @@ pub(crate) fn load_fire_family(
     // The ask row is the family's own word — the row its header names
     // its sound at, which is the row the step asks the shot at.
     let ask_row = shot_rows.first().copied().unwrap_or(0);
-    let muzzles = the_pictures_muzzles(poses, ask_row, sheets);
+    let muzzles = the_pictures_muzzles(poses, ask_row, sheets, pictures);
     let slots = the_poses_slots(poses, anims);
     let (walk, stand) = (walk_pose.clone(), stand_pose);
     Some(FireFamily { fwd, up, dn, walk, stand, cycle_ticks, slots, sound_sample, shot_ticks, muzzles })
@@ -453,18 +525,21 @@ fn the_poses_clocks(poses: [&Option<StateTimeline>; 5]) -> [i64; 5] {
 
 /// The muzzle of each pose in the family, measured at this load off the
 /// baked frame its ask row draws — see [`FireFamily::muzzles`] for the
-/// law and the numbers it reads at ENA. `None` only for a pose whose
-/// art this bundle does not carry, which no level of this repository
-/// does; the launch keeps the body's numbers and says so.
+/// law and the numbers it reads at ENA. `pictures` is that art decoded
+/// once by the level's load (`assets::LevelAssets::weapon_pictures`), the
+/// same way `wall_art` and `plant_art` are handed theirs. `None` only for
+/// a pose whose art this bundle does not carry, which no level of this
+/// repository does; the launch keeps the body's numbers and says so.
 fn the_pictures_muzzles(
     poses: [&Option<StateTimeline>; 5],
     ask_row: usize,
     sheets: &[SpriteSheet],
+    pictures: &BTreeMap<String, RgbaImage>,
 ) -> [Option<Muzzle>; 5] {
     let which: [Pose; 5] = [Pose::Fwd, Pose::Up, Pose::Dn, Pose::Walk, Pose::Stand];
     std::array::from_fn(|at| {
         let pose = poses[at].as_ref()?;
-        the_pictures_muzzle(pose, ask_row, which[at], sheets).or_else(|| {
+        the_pictures_muzzle(pose, ask_row, which[at], sheets, pictures).or_else(|| {
             log::debug!(
                 "the {} pose's ask-row art is not in this bundle: its bolt leaves at the body's own numbers",
                 pose.state
@@ -474,39 +549,100 @@ fn the_pictures_muzzles(
     })
 }
 
-/// What the pose's OWN picture says about the body it throws: how far
-/// that picture reaches in the direction the shot travels — half the ink
-/// box's width along the facing, its full height above the foot line for
-/// `[A_FIRE_UP]`, and nothing below the foot line for `[A_FIRE_DN]`,
-/// because `present::art_anchor` stands the picture by the foot-centre of
-/// exactly that box — and, for the poses that shoot along the facing, the
-/// LINE their own art holds the tool at
-/// (`FireFamily::muzzles`: the frame's source anchor, the point the
-/// original stood this body at, under the foot line the bake normalized).
-/// The row's sheet is the state's own unless an authored `s <stem>` line
-/// names other art for that row (`StateTimeline::art`), and the frame
-/// index counts that sheet's frames — the same reading the draw follows.
-fn the_pictures_muzzle(pose: &StateTimeline, row: usize, which: Pose, sheets: &[SpriteSheet]) -> Option<Muzzle> {
+/// What the pose's OWN picture says about the body it throws: the point
+/// its tool reaches, along the facing and above the foot line the anchor
+/// stands the picture on. The row's sheet is the state's own unless an
+/// authored `s <stem>` line names other art for that row
+/// (`StateTimeline::art`), and the frame index counts that sheet's frames
+/// — the same reading the draw follows. Where the ink of that frame can
+/// be read, the tool's own point answers ([`the_tools_point`]); where it
+/// cannot, the frame's box and its source anchor do, as the law of
+/// 2026-12-13 states it ([`MuzzleRead::PicturesBox`]).
+fn the_pictures_muzzle(
+    pose: &StateTimeline,
+    row: usize,
+    which: Pose,
+    sheets: &[SpriteSheet],
+    pictures: &BTreeMap<String, RgbaImage>,
+) -> Option<Muzzle> {
     let frame = pose.timeline.get(row).map(|(frame, _)| *frame)?;
     let sheet_name = pose.art.iter().find(|(at, _)| *at == row).map_or(pose.sheet.as_str(), |(_, name)| name.as_str());
     let sheet = sheets.iter().find(|sheet| sheet.name == sheet_name)?;
     let cell = sheet.frames.get(frame)?;
+    if let Some(picture) = pictures.get(sheet_name) {
+        if let Some((across, up)) = the_tools_point(cell, picture) {
+            return Some(Muzzle { across, up: Some(up), read: MuzzleRead::ToolsPoint });
+        }
+        log::debug!("the {} pose's ask-row frame draws no ink to read a tool in: its box answers", pose.state);
+    }
     let (width, height) = cell.ink.map_or((cell.width, cell.height), |ink| (ink.width, ink.height));
-    match which {
+    Some(match which {
         // The bake's marker for "the source named no anchor" is (0,0);
         // such a frame asks nothing of the line and the launch keeps the
         // body's own middle, as it did before this was read.
-        Pose::Fwd | Pose::Walk | Pose::Stand => Some(Muzzle {
-            lead: width as f32 / 2.0,
-            line: (cell.source_anchor.top > 0).then(|| (cell.anchor.top - cell.source_anchor.top) as f32),
-        }),
-        Pose::Up => Some(Muzzle { lead: height as f32, line: None }),
+        Pose::Fwd | Pose::Walk | Pose::Stand => Muzzle {
+            across: width as f32 / 2.0,
+            up: (cell.source_anchor.top > 0).then(|| (cell.anchor.top - cell.source_anchor.top) as f32),
+            read: MuzzleRead::PicturesBox,
+        },
+        // The picture's own top edge, above the foot line, is as far as
+        // the box says a shot going up leaves from.
+        Pose::Up => Muzzle { across: 0.0, up: Some(height as f32), read: MuzzleRead::PicturesBox },
         // The picture's lowest row IS the foot line: an anchor stands the
         // art there, so a downward bolt starts at his feet and not at his
         // middle — which is what the owner's word asks for, and it is the
         // anchor's own number, not an authored one.
-        Pose::Dn => Some(Muzzle { lead: 0.0, line: None }),
+        Pose::Dn => Muzzle { across: 0.0, up: Some(0.0), read: MuzzleRead::PicturesBox },
+    })
+}
+
+/// A pixel belongs to the drawn picture at this opacity — the same ink
+/// threshold `wall_art`, `plant_art`, `rope_art` and `layer_art` read
+/// their art at, so the point a bolt leaves from and the edge that stops
+/// a body are read out of one picture, by one rule.
+const INK: u8 = 40;
+
+/// THE TOOL'S POINT IN THE PICTURE (the owner, 2026-12-14: *"it should
+/// shoot out of the harpoon tip"*). The pose's ask-row frame holds its
+/// tool out in front of him — measured at this bundle, the same levelled
+/// harpoon in the row 0 of all three water poses — and the tool's point is
+/// the outermost ink that frame draws along the facing: the outer boundary
+/// of its rightmost inked column, on the middle of the ink in its last
+/// three columns. Three columns and not one, because a drawn point is
+/// blunt: at `[A_FIRE_FWD]` row 0 the last column carries one inked row
+/// and the three before it carry three, and their middle is the shaft's
+/// line. `None` where the frame draws no ink at all — a test fixture's
+/// sheet, or a frame off the end of a decoded picture — and then the
+/// frame's box answers, as [`the_pictures_muzzle`] says.
+///
+/// Measured at the shipped bundle the day this law landed: 41 px along the
+/// facing and 10.5 px up for `[A_FIRE_FWD]` row 0, 43 and 42 for
+/// `[A_FIRE_UP]`/`[A_FIRE_DN]` at theirs, 22 along and 37.5 up for the
+/// walked pair, whose row 0 draws frame 10 of its sheet — the frame the
+/// draw stands, not the first one.
+fn the_tools_point(cell: &SpriteFrame, picture: &RgbaImage) -> Option<(f32, f32)> {
+    let (across, line) = (i64::from(cell.left) + i64::from(cell.width), i64::from(cell.top) + i64::from(cell.height));
+    if across > i64::from(picture.width()) || line > i64::from(picture.height()) {
+        return None;
     }
+    let inked =
+        |column: u32| (cell.top..cell.top + cell.height).filter(move |row| picture.get_pixel(column, *row).0[3] >= INK);
+    // The outermost inked column along the facing: the tool's point.
+    let edge = (cell.left..cell.left + cell.width).rev().find(|column| inked(*column).next().is_some())?;
+    // The last three inked columns are the point's own band — at
+    // `[A_FIRE_FWD]` row 0 the last column carries one inked row and the
+    // three together carry the shaft's three. Any earlier ink belongs to
+    // the arm or the body, not to the point.
+    let band: Vec<u32> = (cell.left.max(edge.saturating_sub(2))..=edge).flat_map(inked).collect();
+    let (top, lowest) = (*band.iter().min()?, *band.iter().max()?);
+    // Both numbers are boundaries, not pixel indexes: the tip stands past
+    // the last inked column, and the line is the middle of the band's
+    // outer edges.
+    Some((
+        (i64::from(edge) + 1 - i64::from(cell.left) - i64::from(cell.anchor.left)) as f32,
+        -((i64::from(top) + i64::from(lowest) + 1 - 2 * i64::from(cell.top) - 2 * i64::from(cell.anchor.top)) as f32
+            / 2.0),
+    ))
 }
 
 /// THE TOOL KEY ASKS THE FORWARD POSE, AND THE STEERERS ONLY STEER

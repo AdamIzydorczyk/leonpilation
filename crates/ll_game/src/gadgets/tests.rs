@@ -3090,6 +3090,7 @@ fn ena03_records() -> crate::assets::LevelAssets {
         rope_pictures: Default::default(),
         plant_pictures: Default::default(),
         wall_pictures,
+        weapon_pictures: Default::default(),
         plant_throws: Default::default(),
         painted_ground: Default::default(),
     }
@@ -3715,6 +3716,7 @@ fn zaria01_records() -> crate::assets::LevelAssets {
         rope_pictures: Default::default(),
         plant_pictures: Default::default(),
         wall_pictures: Default::default(),
+        weapon_pictures: Default::default(),
         plant_throws: Default::default(),
         painted_ground: Default::default(),
     }

@@ -81,9 +81,9 @@ pub use swim::{SWIM_ACCEL, SWIM_DRAG, SWIM_SPEED, SwimMedium};
 // convention as the two above; docs/architecture.md §Inside ll_game).
 mod fire;
 use fire::PoseRun;
-pub(crate) use fire::load_fire_family;
+pub(crate) use fire::{load_fire_family, states_the_tool_key_reaches};
 mod ladder;
-pub use fire::{FireFamily, Muzzle, ShotAsk, ShotAxis};
+pub use fire::{FireFamily, Muzzle, MuzzleRead, ShotAsk, ShotAxis};
 use ladder::Ladder;
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render

@@ -57,6 +57,12 @@ pub struct LevelAssets {
     /// level whose pictures this engine has no art for, which is every
     /// test fixture; those levels stand the box, as they did.
     pub wall_pictures: BTreeMap<usize, crate::wall_art::WallArt>,
+    /// The lion's weapon poses' pictures, decoded for the load that
+    /// measures where the tool in them ends (`read_weapon_pictures`,
+    /// `lion::fire::the_tools_point`). Empty for a level whose lion writes
+    /// no tool key — every level of this repository but ENA.03, and every
+    /// test fixture — and those poses answer with their frames' boxes.
+    pub weapon_pictures: BTreeMap<String, image::RgbaImage>,
     /// How hard each grown plant throws, measured from the level: the next
     /// platform that plant's step goes to and the least let-go that reaches
     /// it (`plant_throw`). Read here, at the load, because the question needs
@@ -124,6 +130,15 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     // faces that stop him must be the plant's edges, not the frame's
     // (`wall_art`, at his window 2026-12-14).
     let wall_pictures = read_walls(&manifest, dir);
+    // THE TOOL HIS POSES HOLD, decoded for the load that measures where
+    // its point is: a bolt leaves the harpoon's own tip in the frame the
+    // pose asks its shot at, and the tip is a thing in the pixels, not a
+    // number in the manifest (the owner, 2026-12-14: *"The harpoon
+    // projectile appears too high, it should shoot out of the harpoon
+    // tip"*). `lion::fire::load_fire_family` does the measuring; nothing
+    // else asks these pictures, and a level whose lion writes no tool key
+    // decodes nothing.
+    let weapon_pictures = read_weapon_pictures(&manifest, dir);
     log::info!(
         "loaded level {} ({} layers, {} sheets, {} ground polylines)",
         manifest.level.name,
@@ -174,6 +189,7 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
         rope_pictures,
         plant_pictures,
         wall_pictures,
+        weapon_pictures,
         plant_throws,
         painted_ground: painted,
     })
@@ -324,7 +340,50 @@ pub(crate) fn read_walls(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, cra
     out
 }
 
-/// The pixels of the sheets one placement's states draw — each sheet
+/// The pictures the lion's WEAPON poses draw, decoded once for the load
+/// that measures them: the sheets of the states the tool key reaches
+/// (`lion::fire::states_the_tool_key_reaches` — the poses, and the raisers
+/// whose lines make them poses: the same sentences `load_fire_family` reads
+/// a weapon family from), with the sheets an authored `s <stem>` line names
+/// for one of their rows. Their muzzles are the tool's own point in those
+/// frames (`lion::fire::the_tools_point`), and that is a reading of pixels,
+/// not of the manifest's boxes: the same art
+/// `wall_art`/`plant_art`/`layer_art` are handed, for the same reason —
+/// only this load has the pictures and the records in hand. Empty for every
+/// level whose lion writes no tool key, which is every level of this
+/// repository but ENA.03, and for every test fixture: those poses answer
+/// with their frames' boxes, as the law of 2026-12-13 states it.
+pub(crate) fn read_weapon_pictures(manifest: &Manifest, dir: &Path) -> BTreeMap<String, image::RgbaImage> {
+    let mut pixels = BTreeMap::new();
+    for state in crate::lion::states_the_tool_key_reaches(&manifest.animations) {
+        let mut sheets = vec![state.sheet.clone()];
+        sheets.extend(state.art.iter().map(|(_, name)| name.clone()));
+        for name in sheets {
+            if pixels.contains_key(&name) {
+                continue;
+            }
+            let Some(sheet) = manifest.sheets.iter().find(|listed| listed.name == name) else {
+                continue;
+            };
+            match decode_png(&dir.join(&sheet.png)) {
+                Ok(img) => {
+                    pixels.insert(sheet.name.clone(), img);
+                }
+                Err(error) => {
+                    log::warn!(
+                        "reading the lion's {} pose art {} at {} failed: {error}",
+                        state.state,
+                        sheet.name,
+                        sheet.png
+                    );
+                }
+            }
+        }
+    }
+    pixels
+}
+
+/// The pixels of the sheets one placement draws — each sheet
 /// decoded once, whether several states share it. A sheet that cannot be
 /// read is said at `warn` and left out, which leaves the machine with a
 /// shorter set of rows to find a line in and that machine back on its

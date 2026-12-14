@@ -10,6 +10,57 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — "it should shoot out of the harpoon tip": the bolt starts at the tool's point in the picture, read out of its ink
+
+His word, in the ENA.03 list (item 3): *"The harpoon projectile appears too high, it
+should shoot out of the harpoon tip"*. The law it corrects is this journal's own of
+yesterday (§"Leave the picture, not the body" and §"the bolt's line is the picture's own
+body line"): the launch had moved off the BODY — `BODY_HALF` and `BODY_TOP / 2`, 32 and
+28 px — onto the frame's BOX: half the ink box's width ahead, and on the line
+`anchor.top − source_anchor.top`, the point the original stood that body at. That answer
+was right about the picture and wrong about where in it the tool is: at ENA's ask-row
+frame the box reading asked 46.5 px along and 18 px up, which stands the bolt 5.5 px past
+the end of the drawn harpoon and 7.5 px above the line its shaft is drawn on.
+
+THE POINT IS READ OUT OF THE ART, THE WAY A WALL'S FACES AND A ROPE'S BED ARE READ.
+`lion::fire::the_tools_point` takes the outermost inked column of the frame the ASK ROW
+draws, and the middle line of the ink in its last three columns — three, because a drawn
+point is blunt: at `[A_FIRE_FWD]` row 0 the last column carries one inked row and the
+three before it the shaft's three. One ink cutoff (`INK` 40) with `wall_art`, `plant_art`,
+`rope_art` and `layer_art`, so the edge that stops a body and the point a bolt leaves
+from come out of one picture by one rule. The pictures are decoded once by the level's
+load (`assets::read_weapon_pictures`), and the census that chooses which sheets are
+decoded is the census that chooses which poses are measured
+(`lion::fire::states_the_tool_key_reaches`) — the walked pair's own record writes only
+its hand-back, and the tool-key sentence that makes it a pose is written on its raiser, so
+a reader that asked only the states naming the key themselves would have no picture to
+measure it against. Measured at the shipped bundle: 41 px along / 10.5 up for
+`[A_FIRE_FWD]`, 43 and 42 px along at the same 10.5 up for `[A_FIRE_UP]`/`[A_FIRE_DN]` —
+all three water poses draw that same levelled harpoon at the row their records ask the
+throw — and 22 px along / 37.5 up for the walked and stood pair, whose row 0 stands frame
+10 of `0023` and not its first. His hands throw it: an up- or down-going bolt starts at
+the same tool point, on the side he faces.
+
+WHAT IS KEPT, CITED. The box-and-anchor reading is the tier that answers where the ink
+gives no tool to read (`MuzzleRead::PicturesBox`) — every test fixture of this repository,
+and a frame that draws no ink — and the body's own numbers stay the last fallback for a
+pose whose art a bundle does not carry. The load now says which tier it used (`… the
+tool's own point in the frame its ask row draws: …` / `… its box, no ink to read`), so a
+moved anchor names its own reason. The flight stays orthogonal, unchanged from yesterday:
+the kit's two frames are a 12×5 and a 12×13 bar and nothing in this renderer turns a
+sprite.
+
+Nine ENA.03 anchors re-recorded: the load's line, and every `sends a bolt from` / `the
+bolt from …` pair, which moved 5 px west and 7 px down (mid lane y=344 → y=351, the high
+line y=173 → y=181); no animal, wall or state anywhere in those routes changed hands.
+RAN.01, ZARIA.01 and ZARIA.02 check with not one line changed — no other level's lion
+writes the tool key. Pinned by `lion::tests::the_bolt_leaves_the_picture_the_pose_draws`,
+which now decodes the shipped PNG and scans the point itself, so the pin asks the reading
+and not the code's numbers. The laws are docs/gameplay-mechanics.md §THE BOLT LEAVES THE
+PICTURE'S OWN HARPOON and docs/engine-conventions.md §THE BOLT HAS NO RECORD. What stays
+human: whether the bolt now reads as coming out of the harpoon, in the window —
+`cargo run -q -p ll_game -- --level ena-03`.
+
 ## 2026-12-14 — ENA's gait draws the state it IS; its two art cycles stand the length the records hand them, and its bubble cycle asks its own sound row
 
 Item 10 of the owner's ENA.03 list: *"here is animation of swimming down"*, his picture

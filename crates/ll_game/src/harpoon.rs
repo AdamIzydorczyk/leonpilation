@@ -101,27 +101,40 @@ pub struct Bolt {
 }
 
 impl Bolt {
-    /// Launch: the body leaves where the POSE'S OWN PICTURE reaches —
-    /// the leading edge of the art that pose draws, in the direction its
-    /// name travels, and on the line that art holds its tool at
-    /// (`lion::fire::FireFamily::muzzles`: the owner's law of 2026-12-13,
-    /// asked which law the harpoon follows, "Leave the picture, not the
-    /// body", and read again the same day at his word that a forward bolt
-    /// came out at the lion's EYES). `muzzle` is what the load measured
-    /// off that frame; the body's own numbers are the fallback only for a
-    /// pose whose art this bundle does not carry, which no level of this
+    /// Launch: the body leaves where the POSE'S OWN PICTURE puts its
+    /// tool — the point the ask-row frame's ink reaches along the facing
+    /// and above the foot line, whichever way that pose's name says the
+    /// shot travels (`lion::fire::FireFamily::muzzles`, `the_tools_point`:
+    /// the owner's law of 2026-12-13, asked which law the harpoon follows,
+    /// "Leave the picture, not the body", read off his word of 2026-12-14
+    /// that it must be the harpoon's own point and not the picture's
+    /// middle: *"The harpoon projectile appears too high, it should shoot
+    /// out of the harpoon tip"*). `muzzle` is what the load measured off
+    /// that frame; the body's own numbers are the fallback only for a pose
+    /// whose art this bundle does not carry, which no level of this
     /// repository does (the debug line at the load says so if one ever
-    /// did).
+    /// did). The point is drawn on the side he faces, so a shot going up
+    /// or down leaves from the tool in his hands too — it is his hands, not
+    /// the middle of his body, that throw it.
     pub fn launch(lion: &Lion, axis: ShotAxis, muzzle: Option<Muzzle>, id: u32, props: &Tunables) -> Self {
-        let (lead, line) = muzzle.map_or((None, None), |muzzle| (Some(muzzle.lead), muzzle.line));
-        let aim = lion.foot_line - line.unwrap_or(BODY_TOP / 2.0);
-        let (centre, line, vx, vy) = match axis {
-            ShotAxis::Across(Facing::Right) => (lion.centre + lead.unwrap_or(BODY_HALF), aim, props.harpoon_speed, 0.0),
-            ShotAxis::Across(Facing::Left) => (lion.centre - lead.unwrap_or(BODY_HALF), aim, -props.harpoon_speed, 0.0),
-            ShotAxis::Up => (lion.centre, lion.foot_line - lead.unwrap_or(BODY_TOP / 2.0), 0.0, -props.harpoon_speed),
-            ShotAxis::Down => (lion.centre, lion.foot_line + lead.unwrap_or(-BODY_TOP / 2.0), 0.0, props.harpoon_speed),
+        let (across, up) = muzzle.map_or((BODY_HALF, None), |muzzle| (muzzle.across, muzzle.up));
+        let up = up.unwrap_or(BODY_TOP / 2.0);
+        let (side, vx, vy) = match axis {
+            ShotAxis::Across(Facing::Right) => (Facing::Right, props.harpoon_speed, 0.0),
+            ShotAxis::Across(Facing::Left) => (Facing::Left, -props.harpoon_speed, 0.0),
+            // The axis says where the shot goes; the lion says which way
+            // the tool is held.
+            ShotAxis::Up => (lion.facing, 0.0, -props.harpoon_speed),
+            ShotAxis::Down => (lion.facing, 0.0, props.harpoon_speed),
         };
-        Self { centre, line, vx, vy, id, flown: 0.0 }
+        let (across, line) = (
+            match side {
+                Facing::Right => across,
+                Facing::Left => -across,
+            },
+            lion.foot_line - up,
+        );
+        Self { centre: lion.centre + across, line, vx, vy, id, flown: 0.0 }
     }
 
     pub fn id(&self) -> u32 {
@@ -380,6 +393,7 @@ mod tests {
             rope_pictures: Default::default(),
             plant_pictures: Default::default(),
             wall_pictures: Default::default(),
+            weapon_pictures: Default::default(),
             plant_throws: Default::default(),
             painted_ground: Default::default(),
         }
@@ -416,8 +430,9 @@ mod tests {
     /// axis keeps its own line; the velocity never turns. WHERE the
     /// launch stands is a separate law and has its own pin —
     /// `lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — so
-    /// these asks pass `lead: None`, the fallback that stands at the
-    /// body's numbers, and read the flight from there.
+    /// these asks pass `muzzle: None`, the fallback that stands at the
+    /// BODY's own numbers (its forward edge and its middle, the same point
+    /// for every axis), and read the flight from there.
     #[test]
     fn the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down() {
         let level = level_records("ena-03");
@@ -445,7 +460,11 @@ mod tests {
         }
         let (x, line, axis) = up[0].pose();
         assert_eq!(axis, ShotAxis::Up);
-        assert_eq!(x, 100.0);
+        assert_eq!(
+            x,
+            100.0 + BODY_HALF,
+            "the across holds — and with no picture to read it stands at the body's own forward edge, the same fallback point every axis gets"
+        );
         assert!(line < line0, "up is up, and only up");
     }
 

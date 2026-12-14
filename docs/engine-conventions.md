@@ -3064,43 +3064,58 @@ is the engine's — `harpoon_speed` 520 px/s and `harpoon_guard_seconds` 1.5 on
 `thrown.rs`'s grammar, no gravity because every physics pair of this level writes
 `G=0,0` — while everything the records DO say is kept: the shot's MOMENT is each
 pose's own row zero, its SOUND is the pose's own `sample=` row, its DIRECTION is the
-pose's own name and cross-lines. THE LAUNCH STANDS AT THE PICTURE, NOT THE BODY (the
+pose's own name and cross-lines. THE LAUNCH STANDS AT THE PICTURE'S OWN TOOL (the
 owner, 2026-12-13, asked which law the harpoon follows: "Leave the picture, not the
-body"). `lion::fire::FireFamily::muzzles` measures at the load, for each pose, where the art
-that pose draws puts the body it throws: how far that picture reaches in the direction
-the shot travels — half the ink box's width ahead of the body for the poses that shoot
-along the facing, its full height above the foot line for `[A_FIRE_UP]`, and nothing
-below the foot line for `[A_FIRE_DN]`, because `present::art_anchor` stands a picture on
-the body by the foot-centre of exactly that box, so its lowest row IS the foot line —
-and, for the poses that shoot along the facing, the LINE that art holds its tool at,
-`cell.anchor.top − cell.source_anchor.top`: the frame's own normalized foot line under
-the anchor its source named, the point the original stood this body at while it held the
-thing. At ENA's baked frames that reads 46.5 px along (half of the 93-px ink box that
-pose paints) at line 18 px up, 37 px up, 0
-px down; the launch used to stand at `BODY_HALF` (32) and `BODY_TOP / 2`, which is
+body"; asked again at the picture itself on 2026-12-14 — *"The harpoon projectile
+appears too high, it should shoot out of the harpoon tip"* — and this is that second
+answer). `lion::fire::FireFamily::muzzles` measures at the load, for each pose, where
+the art that pose draws holds the thing it throws: THE TOOL'S POINT in the frame its ask
+row paints — the outermost inked column of that frame along the facing, on the middle
+line of the ink in its last three columns (`lion::fire::the_tools_point`, at
+`wall_art`/`plant_art`/`rope_art`/`layer_art`'s own ink cutoff, so the point a bolt
+leaves from and the edge that stops a body are read out of one picture by one rule).
+The frame is the same rectangle `present::actor_sprite` paints and `present::art_anchor`
+stands on the body, so what is measured is what is drawn. At ENA's ask-row frames that
+reads 41 px along the facing and 10.5 px up for `[A_FIRE_FWD]`, 43 and 42 px along at
+the same 10.5 up for `[A_FIRE_UP]`/`[A_FIRE_DN]` — the row those records ask the throw
+at draws the same levelled harpoon in all three water poses — and 22 px along at 37.5 up
+for the walked and stood pair, whose row 0 stands frame 10 of `0023`, the frame the draw
+is stood on and not the sheet's first. A THREE-COLUMN BAND and not one column because a
+drawn point is blunt: at `[A_FIRE_FWD]` row 0 the last inked column carries one row of
+ink and the three before it the shaft's three, and their middle is the shaft's line.
+The launch used to stand at `BODY_HALF` (32) and `BODY_TOP / 2`, which is
 what made a bolt appear out of the lion's middle — at his EYES, in the owner's word —
 rather than out of the harpoon his pose is holding. THE FLIGHT STAYS ORTHOGONAL because the art and the
 record both say so: `pocisk_harpun` carries exactly two frames — a 12×5 bar and a
 12×13 bar — nothing in this renderer turns a sprite, and the row-0 art of all three
 water poses is the same forward-held weapon (94×37), so there is no drawn barrel angle
 to follow at the row the record asks the throw; asked with those facts in front of him,
-the owner chose the picture's edge over an invented angle. THE LINE A HORIZONTAL BOLT
-LEAVES ON IS THE PICTURE'S OWN BODY LINE, read the same day
-at his word that the bolts came out "from the eyes": 18 px above the foot line at ENA,
-measured as above — and it replaced the aim line this section first shipped
-(`BODY_TOP / 2`, 28 px), which was a body number standing in for a picture that does
-carry one. NOTHING IS INVENTED WHERE THE PICTURE IS SILENT: a baked frame whose source
+the owner chose the picture's edge over an invented angle, and 2026-12-14's word is
+where inside that picture the edge is. THE LINE THE BOLT LEAVES ON IS THE TOOL'S OWN
+LINE, not the picture's body line: this section's reading of 2026-12-13 —
+`cell.anchor.top − cell.source_anchor.top`, the frame's normalized foot line under the
+anchor its source named, 18 px above the foot line at ENA, against the 28 px the body's
+own middle asked for — CITED AND KEPT as the tier that answers where the ink gives no
+tool to read (`MuzzleRead::PicturesBox`): a caller with no decoded pictures, which is
+every test fixture of this repository, and a frame that draws no ink. Its numbers stay
+on the record books: that reading asked 46.5 px along (the half of the 93-px ink box
+`[A_FIRE_FWD]` row 0 paints) at line 18 px up, 37 px up, 0 px down — 5.5 px past the
+drawn point and 7.5 px above it, and asking 18 px is what the owner's next word named.
+NOTHING IS INVENTED WHERE THE PICTURE IS SILENT: a baked frame whose source
 names no anchor (the cook's marker is `source_anchor.top` 0) carries no such line, and the
 launch falls back to the body's middle — the number this law replaced — and says so at
 `debug` (`the {} pose's ask-row art is not in this bundle: its bolt leaves at the body's
 own numbers`); no bundle of this repository reaches that branch, and a fixture built by
-taking the anchors out of the sheets proves it answers. The load names what it read —
-`the muzzle is the picture's edge: along 46.5 px at line 18.0 px up, up 37.0 px, down
-0.0 px`, at one decimal because the half of a 93-px frame is not a whole pixel — and an
+taking the anchors out of the sheets proves it answers. The load names what it read and
+WHICH READING gave it — `the muzzle is the tool's own point in the frame its ask row
+draws: forward 41 px along the facing, 10.5 px up, up-pose 43 px …, walked 22 px along
+the facing, 37.5 px up`, or `… its box, no ink to read`, at one decimal because the
+middle of an inked band is not a whole pixel — and an
 anchor's
 `sends a bolt from (x,y)` line names the BOLT's start and not the lion's place, which
 is where the difference can be read at a recorded run. Pinned by
-`lion::tests::the_bolt_leaves_the_picture_the_pose_draws`, and by the every-bundle
+`lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — which scans the point out of
+the shipped PNG itself, so the pin asks the reading and not the code's numbers — and by the every-bundle
 half of `only_enas_lion_writes_weapon_poses_on_the_tool_key`: a bundle that states a
 pose bakes the art its muzzle is measured from. Its ends are the fruit throw's ends in the throw's
 own order — an animal (the one blow law, `lion_contact_damage`, the authored energy

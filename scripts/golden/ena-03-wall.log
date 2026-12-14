@@ -3,7 +3,7 @@ backdrop drift (authored speed): plan3 59%/59%, plan2a 100%/100%, plan1a 130%/13
 the level's painted first layer stands as 802 walls for a ride, at the size it draws; its highest top is y=112; it lays no ground for a lion anywhere; the level's end stage — its last whole picture — begins at x=5760
 the water that IS this level: the swim family is read — A_SWIM is the gait and A_SWIM_WB its other art cycle, A_TO_SWIM is the way in, A_UP and A_DOWN steer, on 24 row-cycles of their own
 the mount is read: KONIK at (4996,450) — the ride runs when a body reaches the mark at (5044,444)-(5056,456) with the reins in his hand, asked with their key
-the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their first row, the bolt drawn from pocisk_harpun; the muzzle is the picture's edge: along 46.5 px at line 18.0 px up, up 37.0 px, down 0.0 px
+the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their first row, the bolt drawn from pocisk_harpun; the muzzle is the tool's own point in the frame its ask row draws: forward 41 px along the facing, 10.5 px up, up-pose 43 px along the facing, 10.5 px up, down-pose 42 px along the facing, 10.5 px up, walked 22 px along the facing, 37.5 px up, stood 22 px along the facing, 37.5 px up
 the ending his own rows state is read: A_FINISH_LEVEL runs its rows once, its one exit walks A_CHANGE_LEVEL at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at the mark the level places at x=6515
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's hit reaction is the one the swim states raise: A_HIT
@@ -16,9 +16,9 @@ pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
 the crown at (1500,350) turns: a lost life comes back there
-the tool-key pose sends a bolt from (1629,173)
+the tool-key pose sends a bolt from (1623,181)
 the rblok hits the lion for 30 at (1620,210): energy 70
-the bolt from (1798,173) meets the skala at its face and its state walks
+the bolt from (1801,181) meets the skala at its face and its state walks
 the question-mark box at (1450,100) opens: inverted controls — energy 70, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (1450,100) is spent and goes

@@ -426,43 +426,63 @@ ground, and the ground rows carry ONLY while the player holds a direction toward
 as the animal lunging unasked. BOTH ORDERS OF THE KEYS ANSWER: the walk raises the ground attacks exactly as standing still does, and the stride's speed goes at the entry — what moves him through the
 swing after that is that state's `FC` rows and nothing else.
 
-THE BOLT LEAVES THE PICTURE, NOT THE BODY (the owner, 2026-12-13, asked what law the
-harpoon follows: "Leave the picture, not the body"). The weapon ENA's lion states is a
-picture over the gait, and its throw has no record — the flight is this engine's
+THE BOLT LEAVES THE PICTURE'S OWN HARPOON (the owner, 2026-12-13, asked what law the
+harpoon follows: "Leave the picture, not the body"; and at the pictures again on
+2026-12-14: *"The harpoon projectile appears too high, it should shoot out of the
+harpoon tip"*). The weapon ENA's lion states is a picture over the gait, and its throw has no record — the flight is this engine's
 numbers, and where the bolt appears was standing at his body's midline, so a bolt came
 out of his belly rather than out of the harpoon his pose holds. It now appears at the
-edge of the art that pose draws, measured at the load off the baked frame the ask row
-paints: 46.5 px ahead of him for the forward pose (its frame draws 93 px of lion and
-levelled harpoon), 37 px above his feet for `[A_FIRE_UP]`, and at his feet for
-`[A_FIRE_DN]` — that last number is the draw anchor's own, not a chosen one. The shot
+point that picture's tool reaches, measured at the load out of the ink of the frame the
+ask row paints: 41 px ahead of him and 10.5 px above his foot line for the forward pose,
+43 and 42 px ahead at that same line for `[A_FIRE_UP]`/`[A_FIRE_DN]` — the row those
+records ask the throw at draws the same levelled harpoon in all three water poses, which
+is why the aimed poses start at their tool as well: his hands throw it, not the middle of
+his body — and 22 px ahead at 37.5 up for the walked and stood pair. The point is the
+outermost inked column of that frame, on the middle line of the ink in its last three
+columns (`lion::fire::the_tools_point`), at the ink cutoff `wall_art`, `plant_art`,
+`rope_art` and `layer_art` read their art at: the edge that stops a body and the point a
+bolt leaves from come out of one picture, by one rule. CITED, NOT DROPPED: the law this
+refines read the frame's BOX instead — 46.5 px ahead (half the 93-px ink box that row
+paints) on the line its `source_anchor` stands its body at, 18 px up — which stood the
+bolt 5.5 px past the tool's end and 7.5 px above its line, and that 18 px is what his
+next word named. The box-and-anchor reading is still what a pose gets where no ink can
+be read — a fixture's sheet, a frame that draws no ink — and the load says which of the
+two it was. The shot
 still travels the way the pose's name says, because the kit's art is a horizontal bar
 and a vertical bar and this renderer turns no sprite; asked with that said, he chose the
 edge of the picture over an angle invented from it.
 
-THE LINE IS WHERE THAT PICTURE STANDS ITS OWN BODY (asked at the same window, a few
-minutes later, at the picture itself: "harpoon bolts looks like they going from the
+THE FIRST VERSION OF THAT LINE STOOD AT THE PICTURE'S BODY (asked at the same window, a
+few
+minutes after the paragraph above, at the picture itself: "harpoon bolts looks like they going from the
 eyes"). The forward edge was right and the HEIGHT was not: a horizontal bolt left at
 `BODY_TOP / 2` — 28 px above the foot line, a fifth of the lion's drawn height above the
 line his art holds the harpoon at — which is what put the bolt at his eyes. Baked frames
 carry two anchors: `anchor`, which the cook normalizes to the art's foot line, and
 `source_anchor`, "the source anchor verbatim… the point the level's object placements were
 authored against" (`ll_cook::manifest::SpriteFrame`) — the point the original stood THIS
-body at while it held the thing. The distance between them is the line that picture holds
+body at while it held the thing. The distance between them was the line that picture holds
 its tool at: `line = anchor.top − source_anchor.top`, **18 px** for the 38 px-tight frame
 `[A_FIRE_FWD]`'s row 0 paints, against the 28 the body's own middle asked for. A frame
 whose source names no anchor — the bake writes `source_anchor.top` 0 for that — asks
 nothing of this and the launch keeps the body's middle, exactly as it did before; that
-fallback is now the only place a body number starts a bolt anywhere, and no level of this
-repository reaches it (the load says so at `debug` if one ever does). The forward `lead`
-is untouched — the edge stays the edge — and `[A_FIRE_UP]`/`[A_FIRE_DN]` need no line at
-all, since their shots travel along it. The load names what it measured, `the muzzle is
-the picture's edge: along 46.5 px at line 18.0 px up, up 37.0 px, down 0.0 px`, and the
-level reads the same number back: ENA.03's mid lane holds the body at foot line ≈362 and
-every bolt that lane sends flies at y=344 (`scripts/golden/ena-03-gaps.log`). CITED: at the line this level's plant
-stood its BOX faces on, that same lane read ≈334 and y=316 — the muzzle has not moved by a pixel, the lane has
+fallback is where a body number still starts a bolt, and no level of this
+repository reaches it (the load says so at `debug` if one ever does). The forward reach
+was left at the box's edge that day — it is the same measurement today, kept as the tier
+that answers when the ink cannot be read — and `[A_FIRE_UP]`/`[A_FIRE_DN]` needed no line at
+all, since their shots travel along it. The day's next word moved the line off the body
+and onto the tool. The load names what it measured and which reading gave
+it — `the muzzle is the tool's own point in the frame its ask row draws: forward 41 px
+along the facing, 10.5 px up, …` — and the
+level reads the same numbers back: ENA.03's mid lane holds the body at foot line ≈362 and
+every bolt that lane sends now flies at y=351 (`scripts/golden/ena-03-gaps.log`). CITED:
+at the line this level's plant
+stood its BOX faces on, that same lane read ≈334 and y=316, and the muzzle of 2026-12-13
+put those bolts at y=344 — the lane has moved twice, and the muzzle with it
 (2026-12-14, §the faces a word stands are the edges its own picture draws). Pinned by
-`lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — the line, the poses that carry
-none, and the fallback, built by taking the anchors out of the sheets — and the
+`lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — which scans the point out of
+the shipped PNG, and walks the box reading and the no-anchor fallback, built by taking the
+anchors out of the sheets — and the
 construction law at [engine conventions](engine-conventions.md) §THE BOLT HAS NO RECORD.
 
 THE STEERERS DO NOT AIM THE WEAPON (2026-12-13, the same correction list — he reported

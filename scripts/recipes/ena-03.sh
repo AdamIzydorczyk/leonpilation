@@ -124,17 +124,22 @@
 #    `lion::tests::the_mount_answers_the_reins_at_the_mark_and_an_empty_-
 #    hands_arrival_is_refused`.
 #  * the harpoon and the hazard cast: the tool-key pose sends a bolt from
-#    where the picture that pose draws holds its tool — `lion::fire::
-#    Muzzle`, measured at the load off the ask row's own baked frame: 46.5
-#    px ahead of the body along the facing (half of the 93-px ink box that
-#    row paints) on the line that frame's `source_anchor` stands its body
-#    at, 18 px above the foot line (`lion::tests::the_bolt_leaves_the_-
-#    picture_the_pose_draws`). That line used to be the body's own middle,
-#    `BODY_TOP / 2` = 28 px up; the owner asked this law the same day at
-#    the window, in his words "harpoon bolts looks like they going from
-#    the eyes", and the 10 px is the difference. It reads in the recorded
+#    the point the picture that pose draws holds its tool at — `lion::fire::
+#    Muzzle` and `the_tools_point`, measured at the load out of the INK of
+#    the ask row's own baked frame: 41 px ahead of the body along the
+#    facing and 10.5 px above its foot line — the outermost inked column
+#    of that frame, on the middle line of the ink in its last three
+#    columns (`lion::tests::the_bolt_leaves_the_picture_the_pose_draws`).
+#    CITED, NOT DROPPED, twice over: the launch stood at the body's own
+#    middle, `BODY_TOP / 2` = 28 px up, until the owner asked this law at
+#    his window, in his words "harpoon bolts looks like they going from
+#    the eyes"; that day's answer — the frame's box, 46.5 px, on the line
+#    its `source_anchor` stands its body at, 18 px up — is now the tier
+#    that answers where no ink can be read, and his next word is what
+#    this law is: "The harpoon projectile appears too high, it should
+#    shoot out of the harpoon tip". It reads in the recorded
 #    logs: the mid lane holds the body at foot line ≈362 and its bolts fly
-#    at y=344, and the band line holds it at ≈476 and flies them at y=494.
+#    at y=351, and the band line holds it at ≈513 and flies them at y=502.
 #    (The mid lane sits 28 px lower than the day this line was measured —
 #    the opening dive that feeds it goes down the plant's neck now, not
 #    along its west face, and the crossing carries that line with it.)
@@ -142,8 +147,8 @@
 #    (`harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_-
 #    nothing_pulls_it_down`), killable animals take more than one bolt and
 #    go down at their authored `energy` — the threading anchors keep a
-#    first bolt REACHING the `pirania` at (1 259,500) at (1 264,344) and a
-#    second one, (1 247,344), sending it `down`, and one `RYBKA` of the
+#    first bolt REACHING the `pirania` at (1 259,500) at (1 263,351) and a
+#    second one, (1 245,351), sending it `down`, and one `RYBKA` of the
 #    field the level stands at x≈900 goes down at (959,341) under the
 #    lane's first bolt —
 #    and the cast the owner named is the hazard that does NOT fall to it:
@@ -508,12 +513,14 @@ log_routes=(
     # crown (the plan said
     # two; the records place one, and the sentence is cited at the head of
     # this file). Then `u2.8` climbs to the high line and `w1.0,x0.3` asks
-    # the tool in it: the pose answers with its own picture's muzzle — the
-    # log's `sends a bolt from (1629,173)`, which reads back as the body
-    # at centre 1 582, foot line 191, and the bolt 46.5 px ahead along the
-    # facing and 18 px above that line (`lion::fire::FireFamily::muzzles`;
-    # the same press wrote (1 629,280) before the muzzle line, at the
-    # body's own middle) —
+    # the tool in it: the pose answers with its own picture's tool point — the
+    # log's `sends a bolt from (1623,181)`, which reads back as the body
+    # at centre 1 582, foot line 191, and the bolt 41 px ahead along the
+    # facing and 10.5 px above that line, out of the drawn harpoon's own
+    # point (`lion::fire::FireFamily::muzzles`, `the_tools_point`; the
+    # same press wrote (1 629,280) at the body's middle and, on the law of
+    # 2026-12-13, (1 629,173) at the picture's box — both cited, neither
+    # the law now) —
     # and that bolt meets the wall's face, and its states walk:
     # `A_RUN → A_DESTROY`
     # takes back the standing column's 44 faces and stands the wider

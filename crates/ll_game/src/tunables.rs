@@ -740,6 +740,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "the tallest run of rows one face may speak for — a body's own height (`lion::BODY_TOP`), so no face ever walls water a body of that size cannot meet; a face count, not a feel number",
     ),
     (
+        "lion/fire.INK",
+        "the sheet's own ink cutoff — where the lion's pose picture stops being paper, read off the art, and the point his bolt leaves from; one cutoff with `wall_art.INK`, `plant_art.INK`, `rope_art.INK` and `layer_art.INK`",
+    ),
+    (
         "layer_art.INK",
         "the layer's own ink cutoff — where its picture stops being sky, read off the art; one cutoff with `rope_art.INK` and `plant_art.INK`",
     ),
