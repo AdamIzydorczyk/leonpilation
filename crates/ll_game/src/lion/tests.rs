@@ -5425,6 +5425,108 @@ fn the_family_draws_every_state_at_the_gaits_clock() {
     assert_eq!(lion.swim_medium.as_ref().map(|m| m.roofs.len()), Some(1), "the water is roofed by the record");
 }
 
+/// THE GROUND POSES A LEVEL DRAWS NO ART OF ITS OWN are answered by his
+/// ground picture — the stand, and behind it the frame he stands on. This is
+/// the reach `Action::Air` already took; it was not taken for the rest of
+/// them, and ENA.03 is the level that shows the hole: its lion states spell
+/// their sheets by number and write no stand, no look-up and no crouch, so
+/// both reaches of `present::lion_sheet`'s name table came up empty and the
+/// pose drew NOTHING. Measured at that level's seabed before this — a lion
+/// standing there, which is what the down key that sinks him leaves him in,
+/// was invisible; and with no picture `present::lion_body` answered None, so
+/// every `combat` ask bailed out and the fauna of the level that IS water
+/// passed through him.
+///
+/// Where the reach stops: the gait and the ride keep their own sheets (asked
+/// before this, and pinned by `the_family_draws_every_state_at_the_gaits_clock`),
+/// a blow taken answers the reaction this level's own states name — the record
+/// the load hands to the family at `AC_ENEMY_ATC` — and a level that writes
+/// the `seq=` words never reaches here at all
+/// (`present::tests::every_lion_state_names_a_sheet_the_cook_actually_writes`
+/// holds that of ZARIA's).
+#[test]
+fn the_poses_at_the_bottom_of_a_water_level_answer_his_ground_picture() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let walk = playback::find_timeline(&manifest.animations, "A_WALK", "walk").expect("ENA spells its walk A_WALK");
+    assert_eq!(
+        playback::find_timeline(&manifest.animations, "A_DRAP", "idle"),
+        None,
+        "no stand of its own: the level's ground poses have no name to ask"
+    );
+    let medium = load_swim_medium(&manifest.animations).expect("ENA's family is read from the shipped bundle");
+    let reaction = medium.hit.clone().expect("and the reaction the family raises with it");
+    assert_eq!(
+        (reaction.state.as_str(), reaction.sheet.as_str()),
+        ("A_HIT", "0016a"),
+        "the reaction as this level spells it"
+    );
+
+    let floor = Terrain::from_polylines(&[vec![pt(0, 564), pt(7500, 564)]], 574.0);
+    let mut lion = Lion::new(3000.0, 300.0, Tunables::default());
+    lion.set_ground_picture(Some(&walk.sheet), None);
+    lion.set_swim_medium(medium);
+    // The way a player gets there: the down key is how a body sinks in
+    // this medium, and his feet finding the bottom is the family's own
+    // `AC_DUP` — it stands him and hands him to the ground laws
+    // (`Lion::step_swimming`).
+    let sink = StepInput { down: true, ..StepInput::default() };
+    for _ in 0..600 {
+        lion.step(&sink, &floor, 7500.0);
+    }
+    assert!(lion.grounded(), "his feet are on the level's seabed: x={}, line={}", lion.centre, lion.foot_line);
+    assert!(lion.swimming.is_none(), "and the gait ended there, as the record ends it");
+    for _ in 0..40 {
+        lion.step(&StepInput::default(), &floor, 7500.0);
+    }
+
+    // The two poses a body at the bottom of THIS level can be left in.
+    // Looking UP is not one of them: in this medium the up key is the
+    // medium's own ask — the press that leaves the seabed
+    // (`lion::swim::asked_up`, the gait-clock law of 2026-12-13) — so an
+    // up key down there raises the gait, and the look-up pose belongs to
+    // the levels that have no medium. The present-side pin
+    // (`present::tests::a_lion_standing_at_the_bottom_of_a_water_level_-
+    // draws_and_keeps_his_body`) asks it of the same level's records.
+    for (asked, what) in
+        [(StepInput::default(), Action::Idle), (StepInput { down: true, ..StepInput::default() }, Action::LookDown)]
+    {
+        for _ in 0..10 {
+            lion.step(&asked, &floor, 7500.0);
+        }
+        assert_eq!(lion.action(), what, "the key asked at the bottom is the ground pose it asks");
+        assert_eq!(lion.running_sheet(), Some(walk.sheet.as_str()), "{what:?}: his ground picture, not nothing");
+    }
+
+    // The reaction, taken on the bottom, answers the record this level's
+    // family names — the sheet its rows are played from, never the walk's.
+    assert!(lion.hit_from(3010.0, 30.0, 12), "a blow at the bottom is paid");
+    assert_eq!(lion.action(), Action::Hit, "and the reaction owns the state while it runs");
+    assert_eq!(lion.running_sheet(), Some("0016a"), "the picture asks the reaction's own record");
+}
+
+/// THE REACH NEVER ANSWERS NOTHING. A level that spells its lion's art
+/// itself AND writes no swim family has no reaction this engine can ask by
+/// name — `Lion::hit_sheet` answers None, because the record it reads is the
+/// family's `AC_ENEMY_ATC` half — and its reaction pose is then answered its
+/// ground picture, which is what it drew before that record was read at all.
+/// The words are RAN.01's resolved ground pair (`uj09` for both poses, the
+/// census answer this engine reads by shape); no bundle is asked, because
+/// what is pinned is the ordering of the body's own reaches.
+#[test]
+fn a_reaction_with_no_name_this_engine_asks_is_answered_the_ground_picture() {
+    let floor = Terrain::from_polylines(&[vec![pt(0, 400), pt(4000, 400)]], 500.0);
+    let mut lion = Lion::new(300.0, 400.0, Tunables::default());
+    lion.set_ground_picture(Some("uj09"), Some("uj09"));
+    for _ in 0..10 {
+        lion.step(&StepInput::default(), &floor, 4000.0);
+    }
+    assert!(lion.hit_from(310.0, 30.0, 12), "a blow is paid");
+    assert_eq!(lion.action(), Action::Hit, "and the reaction owns the state while it runs");
+    assert_eq!(lion.running_sheet(), Some("uj09"), "no family, no reaction name: the ground picture, not nothing");
+}
+
 /// THE CLOCK, AND THE RECORD IT ANSWERS — both pinned at the shipped
 /// bundle. ENA.03 writes the way in as 2 700 ms of rows and each half
 /// of the stroke as 4 800 ms of them; at that face value the press off

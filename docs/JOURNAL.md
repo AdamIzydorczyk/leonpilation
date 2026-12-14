@@ -10,6 +10,70 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — the lion at the bottom of the water level was drawing NOTHING
+
+The report: *"in ena level lion becomes invisible when it reaches the bottom, find fix"*.
+Reproduced at the shipped bundle before anything was read or changed: `--level ena-03 --spawn
+3000,400 --steps 700 --script "d2,i2"` sets his feet on that level's seabed at y=564 and the
+picture log says `action=Idle` — while the frame shows no lion. A run that HOLDS the down key
+(the key that sinks a body in this medium) says `action=LookDown`, and its picture is
+byte-identical to the same run asked with `--under invisibility`: 0 differing px, which is the
+engine agreeing that there was nothing of him in either.
+
+THEN THE REASON, READ OUT OF THE TWO ASKS THAT MAKE A PICTURE. ENA's lion states spell their
+sheets by number (`0001`–`0023`, `1001`) and write no `seq=` word for any of them — that half this
+engine already answers, by the word the running state carries. What it did not answer is the
+ENGINE's OWN ground poses: standing with nothing asked, and the two looks. Their names in
+`present::lion_sheet_name` are `idle`, `look_up`, `look_dn`; this level has no sheet of those
+names, writes no `[A_DRAP]`, and the last old reach asks a sheet called `walk`, which it carries
+under no name. `find` answered None → `lion_sprite` answered None. And the body is the drawn
+frame's cell (`present::lion_body`), so with no picture he had no BODY either: every `combat` ask
+bailed out and the fauna of the level that IS water swam through a lion standing on its bottom.
+The row side had the same hole: `world.idle_timeline` is None on this level, so `Action::Idle` fed
+no rows at all and the animator went on cycling the swim gait's rows against a picture that asked
+no sheet.
+
+THE FIX IS ONE ORDER, ASKED THE SAME WAY IN BOTH HALVES — the level's `seq=` word, the RUNNING
+state's own record, the level's stand, and behind that the frame its walk stands on. That is the
+reach `Action::Air` and the picture side have always taken for the air pose, written down once
+instead of once per pose; `present::lion_playback` takes it for the rows and
+`Lion::running_sheet` for the sheet, so a pose can never be an art with no body or a body with no
+art. A blow taken answers the reaction THIS level's states name (`A_HIT` on `0016a`, the record the
+load reads from the family's `AC_ENEMY_ATC` words and hands to the swim family) — its rows were
+already played from it, now its picture asks it too. What a level of ENA's shape HAS for standing
+is the cell its walk is spelled on: it spells `[A_IDLE]` on `[A_WALK]`'s sheet `0017`, opening
+those rows on frame 0 — so picture and body are the one cell he walks on, and a pose cannot trade
+him for a different body.
+
+CITED, NOT DROPPED: ENA's `[A_IDLE]` ROWS stay unread. Twelve rows of 4–6 ms are that walk's gait
+spelled a second time, and playing them at the bottom would walk him on the spot — the fault this
+doc set already refuses for the crouch drawn walking. The standing arm feeds the walk's held frame,
+`Tempo::LegacyHold`, and never runs it. Measured over all twelve staged bundles, only ENA.03 and
+RAN.01 resolve ground records at all, so this reach is a sheet answer on two levels and nothing on
+the others; RAN.01's ride still draws its own `uj01`/`uj02a`/`uj11`, asked by its chain before
+this reach, and that level lays no ground for a lion anywhere.
+
+PROOF, AT THE PICTURE. With the fauna off and the seed pinned (`--level ena-03 --seed 0
+--no-creatures --spawn 3000,400 --steps 700 --script "d2,i2" --mute --shot`), the two builds
+differ in exactly one region of the frame — (284,283)–(344,349), 1 276 px: his cell — and nowhere
+else. Nine ENA.03 accept anchors, including its two whole-opening pictures, the golden anchors and
+the `zaria-01`/`zaria-02` sets are unchanged. One accept anchor does move, and it is the same hole
+in another level: RAN.01 spells no `A_DOSTAL` and no `hit` word either, so its lion took the
+`sep_ran` birds' blows with no picture and no body — and a body is the thing a bird's ask about him
+reads — so that leg now has the bird let go at (14638,112) where it read (14639,112) and its pocisk
+fall and reach the lion one pixel with it: five lines, nothing else in 21 000 steps. The anchor is
+re-recorded for that, and the measurement is cited in the law. Pinned by
+`present::tests::a_lion_standing_at_the_bottom_of_a_water_level_draws_and_keeps_his_body` (the
+shipped bundle asked at its own seabed: a sprite whose cell is the walk's, and a body) and
+`lion::tests::the_poses_at_the_bottom_of_a_water_level_answer_his_ground_picture` (the same at the
+body alone, and the reaction asking its own `0016a`). The law, with the order and the two
+cross-references, is in [engine conventions](engine-conventions.md) at §A lion's sheet is the word
+its own state writes and §A held look gesture is played once, then held. `scripts/size-budget.tsv`
+is re-recorded for three grown files: the law is written where both halves run, and the two pins
+are in the two test files that own those halves — `present.rs`'s largest function carries its
+named `#[allow(clippy::too_many_lines)]` (the action→row-list table stays one table, as
+`World::boot` does).
+
 ## 2026-12-14 — the tool key asks the slot the records name, and the reins are that slot
 
 The sixth item of the same list, in the owner's own words: *"harpoon

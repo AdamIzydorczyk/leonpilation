@@ -1968,9 +1968,66 @@ impl Lion {
             // walk's held frame — the same pairing `lion_playback`
             // feeds for `Action::Air`.
             Action::Walk | Action::Air => self.walk_sheet.as_deref(),
-            Action::Idle => self.idle_sheet.as_deref(),
-            _ => None,
+            // THE BLOW HE TAKES is the reaction his own states name. ENA.03
+            // spells it `[A_HIT]` on `0016a`; the load reads it from the
+            // `AC_ENEMY_ATC` word its family writes and hands it to the swim
+            // family (`world::level_records::read_the_lions_fight`), which is
+            // where this engine keeps it. The reaction's ROWS are already
+            // played from that record, so its picture asks it too — this arm
+            // is reached only with no family running, since a blow taken in
+            // the water keeps the gait's picture, exactly as `action()` and
+            // `swim_playback` already order it. A level that spells its
+            // reaction by no name this engine asks AND carries no family is
+            // answered its ground picture, as that pose was before this
+            // record was read: the reach never answers NOTHING.
+            Action::Hit => self.hit_sheet().or_else(|| self.ground_picture()),
+            // AND EVERY OTHER GROUND POSE a level draws no art of its own is
+            // his ground picture: the stand, and behind it the frame he stands
+            // on (`Lion::ground_picture`, the one place that order is written).
+            // The two look gestures, the deflation and the rest are the
+            // ENGINE's poses, not states
+            // such a level writes — `lion_playback`
+            // already plays their rows from the level's stand and walk — and a
+            // picture that asked no sheet then drew NOTHING. Measured at
+            // ENA.03, where both of its ground reaches are empty (no `A_DRAP`,
+            // no `idle`/`look_dn` sheet — its lion states spell their sheets by
+            // number): a lion who reached the seabed was invisible, and with no
+            // picture he had no body either, `present::lion_body` answering
+            // None and every `combat` ask with it, so the fauna of the level
+            // that IS water swam through him while he stood on its bottom.
+            // CITED, NOT DROPPED: the `seq=`-word table still answers first,
+            // and every accepted level reaches it — `present::tests` keeps that
+            // true of ZARIA's, so this reach can no longer hide a mistyped
+            // name. What the level's rows end with is unchanged: the look is
+            // still held at its last row and a reaction still plays once; only
+            // the SHEET of a pose the level never drew is his ground picture,
+            // and it is the same cell his walk stands on, so the body the
+            // world meets does not change with the pose (§one state, one body,
+            // `Lion::gait_body_sheet`).
+            _ => self.ground_picture(),
         }
+    }
+
+    /// THE GROUND PICTURE of a level that spells its lion's art itself: the
+    /// stand the load resolved for him, and behind it the frame his walk
+    /// stands on. One place for that order, because three arms of
+    /// `running_sheet` ask it and `present::lion_playback` plays their rows in
+    /// the same order — the picture and the rows cannot disagree about what he
+    /// is wearing, and the body box is drawn from the same cell
+    /// (`present::lion_body`).
+    fn ground_picture(&self) -> Option<&str> {
+        self.idle_sheet.as_deref().or(self.walk_sheet.as_deref())
+    }
+
+    /// The reaction this level's own states raise and the sheet it names —
+    /// held here because the swim family is what carries it (`SwimMedium::hit`,
+    /// the record read from the family's `AC_ENEMY_ATC` words). Asked only
+    /// while the reaction runs: see the `Action::Hit` arm of `running_sheet`.
+    fn hit_sheet(&self) -> Option<&str> {
+        if self.hit_ticks == 0 {
+            return None;
+        }
+        self.swim_medium.as_ref().and_then(|medium| medium.hit.as_ref()).map(|reaction| reaction.sheet.as_str())
     }
 
     /// The words the load resolved with his ground states — carried to

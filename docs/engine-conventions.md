@@ -3424,6 +3424,18 @@ sheet the level actually has; the template-matching check on a squat shot answer
 (`A_LOOKDOWN(4)=K_FIRE,K_F1` starts `A_FIGHT_DOWN` from row 4 of these rows) — that is a combat
 law, in [gameplay mechanics](gameplay-mechanics.md).
 
+**A LEVEL THAT WRITES NO LOOK RECORD IS ANSWERED THE GROUND IT HAS** (2026-12-14, at the
+invisible lion of ENA.03). The two poses above are the ENGINE's, not states every level writes:
+ENA.03 spells no `A_LOOKUP`, no `A_LOOKDOWN` and no stand, so both reaches of the name table came
+up empty and the pose asked no rows and no sheet — it drew NOTHING. Both arms now reach past the
+look to the level's stand and then to the frame its walk stands on, which is the reach the air
+pose has always taken (`Action::Air` → the walk's held frame), and the picture half asks the same
+order (`Lion::running_sheet`) so the pose can never be a body with no art or an art with no body.
+What the level does have is what is used: its own `A_LOOKDOWN` before any of it, and the hold at
+its last row unchanged — only the SHEET of a pose the level never drew is its ground picture, and
+that is the same cell its walk stands on, so one state keeps one body
+(§[A lion's sheet is the word its own state writes](#a-lions-sheet-is-the-word-its-own-state-writes)).
+
 ## THE PICTURE IS A FUNCTION OF THE SIMULATION, NOT OF THE FRAME RATE
 
 This is the engine's determinism law, written once here; every other doc points at it. Physics
@@ -4155,6 +4167,47 @@ the picture unchanged. The body box is drawn from the same sheet, so
 the physics box and the picture cannot disagree about what he is
 wearing. (Pinned by
 `lion::tests::the_states_of_the_ride_name_their_own_pictures_and_the_bundle_has_them`.)
+
+**THE GROUND POSES A LEVEL NEVER DREW ARE ANSWERED ITS OWN GROUND PICTURE** (2026-12-14, at the
+reported bug — *"in ena level lion becomes invisible when it reaches the bottom"*). ENA.03 is a
+level whose lion states spell their sheets by NUMBER and write no `seq=` word for any of them, and
+no `[A_DRAP]`: the load resolves his `[A_WALK]` (`A_WALK`, sheet `0017`) and the swim family, and
+nothing answers the stand. So `world.idle_timeline` is None, and the name table (`idle`, `look_up`,
+`look_dn`) and the old `walk` reach both miss — measured at the shipped bundle, `lion_sprite`
+answered NOTHING for standing-with-nothing-asked and for both looks, which are the ENGINE's poses,
+not states such a level writes. And with no picture there is no body: `present::lion_body` answers
+None from the drawn frame, so every `combat` ask bailed out — at the bottom of the level that IS
+water the fauna swam through a lion standing on its seabed. The order is now stated once and asked
+in both halves, `present::lion_playback` for the rows and `Lion::running_sheet` for the picture:
+the level's `seq=` word, the RUNNING state's own record, the level's stand, and behind that the
+frame its walk stands on. What a level of that shape HAS for standing is the cell its walk is
+spelled on — it spells `[A_IDLE]` on `0017` too, opening those rows on frame 0 — so the picture and
+the body are the one cell he walks on and a pose can never trade him for a different body (the
+one-state-one-body line of `Lion::gait_body_sheet`).
+
+CITED, NOT DROPPED: ENA's `[A_IDLE]` ROWS stay unread. Its twelve rows of 4–6 ms are the walk's
+gait spelled a second time, and running them at the bottom would walk him on the spot — the fault
+this doc already refuses for the crouch drawn walking (§[a held look gesture is played once, then
+held](#a-held-look-gesture-is-played-once-then-held)); the standing arm feeds the walk's frame at
+`Tempo::LegacyHold`, held and never run. And this reach answers a SHEET, never a new state: a
+level that answers the `seq=` words — every accepted one — never comes here, and
+`present::tests::every_lion_state_names_a_sheet_the_cook_actually_writes` keeps that true of
+ZARIA's, so the reach can no longer hide a mistyped name. Measured proof, at the shipped bundle
+with the fauna off and the seed pinned (`--level ena-03 --seed 0 --no-creatures --spawn 3000,400
+--steps 700 --script "d2,i2" --mute --shot`): the two builds differ in exactly one region of the
+picture, (284,283)–(344,349), 1 276 px — his cell — and nowhere else. Pinned by
+`present::tests::a_lion_standing_at_the_bottom_of_a_water_level_draws_and_keeps_his_body` and
+`lion::tests::the_poses_at_the_bottom_of_a_water_level_answer_his_ground_picture`.
+
+THE SAME REACH REACHES A LEVEL THAT NAMES NO REACTION EITHER, and the accept harness said so.
+RAN.01 spells no `A_DOSTAL` and no `hit` word either (measured at its bundle: neither), so at the
+blows its `sep_ran` birds price it drew NOTHING — no cell, and with no cell no body, which is the
+very thing a bird's ask about him reads. Its `ran-01-sky` leg moves once he has one: the bird lets
+go at (14638,112) where it read (14639,112) and the pocisk it releases falls and reaches the lion
+one pixel with it — five lines of that leg, and nothing else in those 21 000 steps says a word
+differently. Cited as the worth of this law past the reported level: the reaction is a pose the
+engine runs in every level, and a body the world can meet is the same body in every pose
+(§one state, one body, `Lion::gait_body_sheet`).
 
 **THE CUT OF A SPENT LIFE DRAWS THE SHEET THE DYING STATE NAMES** (the
 user, 2026-12-07, at stage one of the sky: "after death should appears

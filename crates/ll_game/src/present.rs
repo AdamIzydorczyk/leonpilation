@@ -1306,7 +1306,22 @@ impl Game {
             Action::Walk => {
                 self.world.walk_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(Animator::WALK_CYCLE_SECONDS)))
             }
-            Action::Idle => self.world.idle_timeline.as_ref().map(|timeline| (timeline, Tempo::LegacyLoop)),
+            // HIS OWN STAND, OR THE FRAME HE STANDS ON. A level that draws a
+            // standing performance of its own (`[A_DRAP]`: 30 rows, 14.5 s of
+            // it on ZARIA) is played from that record at its own pacing; a
+            // level that draws none is answered as its AIR pose already is —
+            // the walk's held frame, held, never run: those twelve rows of
+            // 4–6 ms are a gait, not a stand. CITED, NOT DROPPED: ENA.03's
+            // own `[A_IDLE]` stays unread — running its rows would walk him on
+            // the spot at the bottom, the fault already refused for the crouch
+            // drawn walking (§A held look gesture is played once, then held),
+            // and `Lion::running_sheet` is the picture half of this answer.
+            Action::Idle => self
+                .world
+                .idle_timeline
+                .as_ref()
+                .map(|timeline| (timeline, Tempo::LegacyLoop))
+                .or_else(|| self.world.walk_timeline.as_ref().map(|timeline| (timeline, Tempo::LegacyHold))),
             // Working on a boulder (A_KAMIEN): the authored row list,
             // played once across exactly the ticks the physics gave the
             // gesture, so the stick bites at the row the art does it.
@@ -1468,24 +1483,37 @@ impl Game {
             // Looking up (Up held on the ground, no climbable near):
             // the authored gesture — it rises, glances, and HOLDS the
             // glance while the key is held (`rows::look_tempo`: one pass at
-            // the state-feed clock, then the last frame).
+            // the state-feed clock, then the last frame). A level that draws
+            // no look of its own is answered the ground it DOES have — his
+            // stand, and behind it the frame his walk stands on. That is the
+            // reach `Action::Air` takes above and `Lion::running_sheet` takes
+            // for the picture: one answer, never two. A pose may be played
+            // from the level's stand, but it may never ask NOTHING: measured
+            // at ENA.03, which writes no `A_LOOK_UP`, no `[A_DRAP]` and no
+            // `seq=` sheet for any pose of his, these two empty reaches and
+            // the empty one in `running_sheet` are what made a lion standing
+            // on that level's seabed invisible.
             Action::LookUp => self
                 .world
                 .lookup_timeline
                 .as_ref()
                 .or(self.world.idle_timeline.as_ref())
+                .or(self.world.walk_timeline.as_ref())
                 .map(|timeline| (timeline, rows::look_tempo(timeline))),
             // Crouching (Down held on the ground, no climbable near):
             // his own `A_LOOKDOWN` rows — squat to row 5 and HOLD it:
             // the record writes `WAIT !K_DOWN` right there, and the
             // way-up rows belong to letting go, which leaves for Idle
             // (`look_timeline`). The physics do not change: the state
-            // is `F=0,0 G=0,200`, feet planted, no walk in it.
+            // is `F=0,0 G=0,200`, feet planted, no walk in it. The down key
+            // is also how a body sinks in water, so this is the pose a player
+            // of ENA.03 is HOLDING when he reaches its seabed.
             Action::LookDown => self
                 .world
                 .lookdown_timeline
                 .as_ref()
                 .or(self.world.idle_timeline.as_ref())
+                .or(self.world.walk_timeline.as_ref())
                 .map(|timeline| (timeline, rows::look_tempo(timeline))),
             // Hand-over-hand: the authored rows at the state-feed clock,
             // exactly as the record wrote them (A_WSP: 300, eight rows of
@@ -2409,8 +2437,14 @@ pub(crate) fn lion_body(level: &LevelAssets, lion: &Lion, held: Option<ItemKind>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lion::{ENERGY_AT_START, PHYS_DT};
+    use crate::lion::{ENERGY_AT_START, PHYS_DT, StepInput};
+    use crate::terrain::Terrain;
     use crate::tunables::Tunables;
+
+    /// A ground line's point, as the level's own records spell one.
+    fn pt(across: i32, line: i32) -> ll_cook::manifest::PointI32 {
+        ll_cook::manifest::PointI32 { left: across, top: line }
+    }
 
     use crate::attached_pictures;
     use crate::config;
@@ -2821,6 +2855,69 @@ mod tests {
             "look_dn",
             "the squat draws the crouch art, not the walk it once fell back to"
         );
+    }
+
+    /// THE OTHER HALF OF THAT PIN — a level whose lion states name their
+    /// sheets by NUMBER, so the `seq=`-word table above answers nothing.
+    /// ENA.03 is that level: it writes no `A_DRAP`, no `idle`, no `look_dn`,
+    /// and the engine's own ground poses — standing with nothing asked, and
+    /// the two looks, one of which is the key a player holds while he sinks
+    /// to the seabed — ask exactly those names. Measured at the shipped
+    /// bundle before this was fixed, `lion_sheet` answered NONE for all three:
+    /// a lion who reached the bottom of the level that is all water was
+    /// invisible, and with no picture `lion_body` answered None too, so every
+    /// `combat` ask bailed out and the fauna swam through him where he stood.
+    /// What the level does draw for standing is the cell its own walk is
+    /// spelled on: `[A_IDLE]` is spelled on `[A_WALK]`'s sheet (`0017`) and
+    /// opens its rows on frame 0 — so the picture and the body are that cell,
+    /// the same one he walks on, and the fix cannot trade a pose for a
+    /// different body (`Lion::gait_body_sheet`'s one-state-one-body line).
+    #[test]
+    fn a_lion_standing_at_the_bottom_of_a_water_level_draws_and_keeps_his_body() {
+        let Some((_device, level)) = belt_bundle_at("ena-03") else {
+            eprintln!("skip: no GPU adapter for ENA.03's art");
+            return;
+        };
+        let walk = find_timeline(&level.manifest.animations, "A_WALK", "walk").expect("ENA spells its walk A_WALK");
+        let cell = {
+            let frame =
+                &level.manifest.sheets.iter().find(|s| s.name == walk.sheet).expect("the walk's own sheet").frames[0];
+            (frame.width, frame.height)
+        };
+        assert_eq!(
+            find_timeline(&level.manifest.animations, "A_DRAP", "idle"),
+            None,
+            "this level writes no stand this engine asks by — that is the whole bug"
+        );
+
+        // His feet on the seabed and nothing asked: the ground state.
+        let floor = Terrain::from_polylines(&[vec![pt(0, 564), pt(7500, 564)]], 574.0);
+        let mut lion = Lion::new(3000.0, 564.0, Tunables::default());
+        lion.set_ground_picture(Some(&walk.sheet), None);
+        for _ in 0..40 {
+            lion.step(&StepInput::default(), &floor, 7500.0);
+        }
+        for (asked, what) in [
+            (StepInput::default(), Action::Idle),
+            (StepInput { up: true, ..StepInput::default() }, Action::LookUp),
+            (StepInput { down: true, ..StepInput::default() }, Action::LookDown),
+        ] {
+            for _ in 0..10 {
+                lion.step(&asked, &floor, 7500.0);
+            }
+            assert_eq!(lion.action(), what, "the key asked at the bottom is the ground pose it asks");
+            let sprite = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal)
+                .unwrap_or_else(|| panic!("{what:?}: standing on his seabed draws the level's own ground picture"));
+            assert_eq!(
+                (sprite.src[2], sprite.src[3]),
+                cell,
+                "{what:?}: drawn on the cell the level spells its walk and its stand on"
+            );
+            assert!(
+                lion_body(&level, &lion, None).is_some(),
+                "{what:?}: a body the world can meet, not just a picture"
+            );
+        }
     }
 
     #[test]
