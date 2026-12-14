@@ -10,6 +10,62 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — the clam school walked phase by phase: the four phases are its record's, and they already run
+
+The same level's cast, row by row. The report named ENA.03's `PERLOPL` school — the thirteen placements at
+x=50…270, y=30…390 over the level's opening — as costing nothing to touch, warning of nothing, and dying in one
+step, and asked for the four phases its own states describe: the patrol, the pause that is an easy shot, the reel
+with a white flag that stops hurting and walks back if it is not finished, and the end that finishes in the burst.
+Before any code, three numbers were to be stated: when the flag comes, whether a throw answered into the flag
+finishes the animal in one, and how long the flag and the tell hold.
+
+WHAT THE RECORDS SAY, READ AT THE BUNDLE THE SAME DAY. The placements live in a `PERLOPL` leaf of `ENA.03`'s
+`ANIMACJE` block — ten `.SEQ` tables and a four-state script — and every one of the thirteen carries
+`damage=60 energy=40 scope=20` and no `bounds=`. `[A_RUN]` is BY_X: one art step per 4 px travelled, 62 px a cycle
+(the two-feed row clock, not a wall of 4 ms frames). `[A_ATAK]` is 18 rows totalling 15 200 ms, `ATC_ON…ATC_OFF`
+at rows 1…16, its `contact` row 11 — the row its shells reach open. `[A_DOSTAL]` is 47 rows totalling 20 000 ms and
+its last ten cycles are frames 7…10 — a flag held. `[A_DEAD]` is eight 200 ms rows of burst. Its transitions are a
+wound with one way out: `[A_RUN]` and `[A_ATAK]` key `AC_ENEMY_ATC` to `A_DOSTAL`, and `[A_DOSTAL]` keys
+`AC_BREAK_NEXT` back to `[A_RUN]`.
+
+WHAT THE RUNNING GAME DOES TODAY. All four phases, at those rows. The receipts, from `--script` runs at this level
+the same afternoon: the clams beside a standing lion log `starts its attack … 3.80 s of rows, its bite out at
+2.40..3.40` — the 15 200 ms at the engine's ÷4 row tempo, the row-11 opening — and one of them bit, `the perlopl
+hits the lion for 60`; a throw at a full-priced clam leaves it standing (40 − 35) and takes it into its 5.00 s reel,
+which presents `[A_DOSTAL]` and holds no bite; and two throws a moment apart log `the bolt … reaches the perlopl
+at (288,79)` then `… reaches the perlopl at (296,79) and it goes down`. The flag, the return and the burst are the
+engine's own animal law (the reel of 2026-12-05, the stand-through-the-rows law, the grace floor), and the school
+runs on it like every other animal.
+
+THE THREE NUMBERS AS GIVEN, all of them the record's: **(1)** the flag comes on the hit that does not end it — with
+the authored 40 against this engine's one throw price of 35 that is always one throw before the end, which for this
+animal means throw 1 = flag, throw 2 = burst; its transitions are what make the flag the wound's only way out, not a
+count invented here. **(2)** A throw into the flag finishes it in one — the flag states no defence; the only thing
+that holds the second throw off is the same 0.75 s grace floor every hit on both sides keeps, never the flag itself.
+**(3)** Both windows at face value, at the one ÷4 reading every animal's rows already get: the tell is 3.80 s with
+its bite out at 2.40…3.40, the flag is 5.00 s and then `AC_BREAK_NEXT` walks it back to the patrol. Nothing is
+shortened, so no stated order is needed; the `A_TO_SWIM` refusal of 2026-12-14 was refused because it broke a gait
+clock, and these states ARE the clock.
+
+WHY IT READS AS NOTHING ANYWAY. A lion swimming past crosses the clam's 20 px ask in a third of a second and the
+whole gesture at its own pace: the shell opens, the lion is past, nothing is paid — the "no tell, costs nothing" of
+the report. And a player who does stop is met: the 2.4 s tell, then 60. That is the record's design read at the
+controls, and it stays; if the school is ever asked to bite a passing lion, that is an order against the `scope=20`
+and the row-11 bite, and it belongs to the owner, not to this engine.
+
+THE NUMBERS THE REPORT CARRIED, CITED AND DROPPED: energy 100 and scope 50 quoted for the school are this level's
+`REKIN` row's (30/100, scope 50); the urchin and the puffer act at 50 too, the clam alone at 20. No `bounds=` box
+of (650,950) exists in any placement of this bundle. The old road-map answer that called the school "animated coral,
+an `ANIBACK` cousin" is corrected where it stands (docs/roadmap/v0.3-0.9.md, CENSUS ENA.03 answer 2): its "not
+ground" half holds — what made the dense frames look like ground was the BY_X patrol feed.
+
+WHERE IT STANDS. No behaviour changed — what ships today is what the four phases ask for — so nothing was re-recorded
+and no anchor moved: the change is the reading, the law, and a pin. The law is
+docs/gameplay-mechanics.md §THE SCHOOL'S FOUR PHASES ARE ITS RECORD'S, PHASE BY PHASE; the pin is
+`creatures::tests::the_clam_school_answers_the_four_phases_its_own_record_writes`, end to end at the staged bundle:
+patrol art, the standing tell with its bite at its own rows, the first throw into the flag, the flag holding the
+bite off, the return to `[A_RUN]`, the second throw into the burst, the burst run out to `dying_finished`.
+
 ## 2026-12-14 — the arrival at the water level's bottom plays the stand its own records draw
 
 The same level, the next word: *"i dont see animation of 'landing' at the bottom"*, with the

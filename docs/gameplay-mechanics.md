@@ -713,6 +713,39 @@ energies_to_the_bolt`; the anchored `--script` run that walks a bolt into an `RB
 (1920,370) and it goes down") is measured in the commit body and the acceptance recipe. What the herds' placement at
 one point and the lane's read AT THE CONTROLS are stays with the level's acceptance window, as the order reserves.
 
+THE SCHOOL'S FOUR PHASES ARE ITS RECORD'S, PHASE BY PHASE (2026-12-14). Asked whether the `PERLOPL` has an attack at
+all — the report, in a table the level's cast was walked through row by row, was that the school costs nothing to touch,
+warns of nothing, and dies in one step — the reading went back to the leaf the placements name and its four states, and
+was measured against the running game the same day. The phases ARE the record's and this engine already runs them at the
+record's numbers; what the report saw is what a moving lion does to them. The placements, all thirteen (x=50…270,
+y=30…390): `damage=60 energy=40 scope=20`, and no `bounds=` — their strip is the sea between the level's own walls,
+the law above. `[A_RUN]` is a BY_X list: its numbers are px, not ms — one art step per 4 px travelled, 62 px a cycle,
+the same shape every swimmer's patrol writes (`RYBKA` 4/24, `KOLC` 8/32, `REKIN` 33/132; docs/engine-conventions.md
+§THE ROW CLOCK HAS TWO FEEDS). `[A_ATAK]` is 18 rows of 15 200 ms → 3.80 s at this engine's ÷4 row tempo; its
+`ATC_ON…ATC_OFF` stands at rows 1…16 and its `contact` row is 11 — the row its shells reach open — so the tell is 2.4 s
+of shells opening on a clam that STANDS through its own rows (the coast-out is its authored drive braking, 8 px
+measured, then it holds) and the bite is out at 2.40…3.40 s for the authored 60. A lion swimming past covers the ask
+in a third of a second and outruns the whole gesture: seen from the saddle that is "no tell, costs nothing", and it is
+the 20 px `scope` and the row-11 bite, not a missing state. `[A_DOSTAL]` is 47 rows of 20 000 ms → 5.00 s, and its
+last ten cycles are frames 7…10 — the flag held. The record keys `AC_ENEMY_ATC` to that state from BOTH of its live
+states and keys `AC_BREAK_NEXT` back to `[A_RUN]`: a wound has one way out, and a flag that is not answered walks back
+to the patrol at its rows' end. While the flag runs the clam starts no gesture and lands no bite — the flag stops
+hurting — and its body already holds and prices nobody (2026-12-13, above). THE COUNT THE LEVEL PRICES: the authored 40
+against this engine's one throw price (35) is what makes the first bolt a wound and never an end — hit 1 raises the
+flag, hit 2 takes it under zero; the second throw is refused only by the grace floor every hit on both sides keeps
+(0.75 s), never by the flag. `[A_DEAD]` is eight 200 ms rows → 0.40 s of burst, and then the level takes the body
+out. NO ROW CLOCK HERE IS THIS ENGINE'S — both states run at the face value the bundle writes, at the one ÷4 reading
+every animal's rows already get. THE NUMBERS THAT REACHED THE REPORT, CITED AND DROPPED: energy 100, scope 50 and a
+bounds box of (650,950) were quoted for the school; the first two are this level's `REKIN` row (30/100, scope 50 —
+the shark, the urchins and the puffer all act at 50 and the clam alone at 20), and no placement of any kind in this
+bundle carries a `bounds=` at all. THE READING THAT CALLED IT CORAL: roadmap answer 2 ("it is not ground… animated
+coral, an `ANIBACK` cousin") was half right — it is not ground — and wrong about what it is: the placements live in a
+`PERLOPL` leaf with ten `.SEQ` tables and a four-state script, and the cook has carried them as animals since the
+level was staged (`creatures alive: 132` counts them). Pinned end to end at the bundle by
+`creatures::tests::the_clam_school_answers_the_four_phases_its_own_record_writes`: the patrol art, the standing tell
+with its bite at its own rows, the first bolt into the flag, the flag holding the bite off, the return to `[A_RUN]`
+at the rows' end, the second bolt into the burst, and the burst run out to `dying_finished`.
+
 ## The fish — met by the body, drawn at the water line
 
 The two RYBA in the pool write `damage=20` and ONE art state, `A_RUN`. No attack rows means no strike window and no attack box — and an authored number never asked of anybody is a number the level
