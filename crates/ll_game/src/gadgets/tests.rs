@@ -3183,13 +3183,17 @@ fn the_wall_and_its_marked_target_are_named_families_the_glass_beside_them_is_no
 /// closed, not the 138 px the one picture happens to be (`stair_west_-
 /// line`, the owner's three blocking lines at this wall of the same
 /// day, docs/JOURNAL.md; every stair NO wall stands in still holds
-/// nothing). A met bolt answers its gate; the state's rows then
-/// walk `A_DESTROY` (the wider 198×441 crumble, its box x=1815..2013,
-/// y=83..524 — its `sample=` row asks `walisie.wav` at its first row,
-/// the sound law this engine already runs), and that crumble comes
-/// down one stage per bolt (`WALL_CRUMBLE_SHOTS`, the staged law of
-/// the same day — pinned by `the_wall_crumble_holds_one_stage_until_
-/// the_next_bolt` beside this one). `A_IDLE` — the 324×183 rubble,
+/// nothing). A met bolt answers its gate; the wall then LOOSENS one row
+/// of its own standing cycle per bolt — parked at its `A_RUN` rows, the
+/// base slab out a little further at every tap and the closed column
+/// standing all the while — and only the fifth bolt takes the record's
+/// hand-off to `A_DESTROY` (the wider 198×441 crumble, its box
+/// x=1815..2013, y=83..524 — its `sample=` row asks `walisie.wav` at
+/// its first row, the sound law this engine already runs), and that
+/// fall runs with no cut in it (`WALL_CRUMBLE_SHOTS`, the law and its
+/// measurement at this art of the same day — pinned by
+/// `the_wall_loosens_one_row_per_bolt_until_the_fifth_brings_the_-
+/// fall` beside this one). `A_IDLE` — the 324×183 rubble,
 /// x=1716..2040, top y=519 — is the terminal picture: it is down, so
 /// its own 17 faces stand at the pile's slope (x=1892 at its crown)
 /// and at its buried base (x=1716 from y=610), and the passage is open
@@ -3272,25 +3276,18 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
         }
     };
     assert!(gadgets[0].answer_shot(object), "a met bolt answers the gate");
-    walk_to(&mut gadgets, &mut terrain, &|gadget: &Gadget, standing: &str| {
-        standing == "A_DESTROY" && gadget.crumble_frozen
-    });
+    walk_to(&mut gadgets, &mut terrain, &|gadget: &Gadget, standing: &str| standing == "A_RUN" && gadget.wall_parked);
     assert_eq!(
         stood(&terrain),
         of_state(gadgets[0].state_index()),
-        "the held first stage stands its `A_DESTROY` faces too — the closed column at the wider picture's edges"
+        "a wall PARKED MID-LOOSENING stands its standing state's column — the faces follow the states, and a park inside a state changes nothing"
     );
     // The owner's count of 2026-12-15 (docs/JOURNAL.md): the way opens
-    // after FIVE marked taps — taps two through four take the next
-    // stages and hold, the fifth runs the rest of the rows.
-    for stage in 2..=5 {
-        assert!(gadgets[0].answer_shot(object), "tap {stage} asks the next stage");
-        if stage < 5 {
-            walk_to(&mut gadgets, &mut terrain, &|gadget: &Gadget, standing: &str| {
-                standing == "A_DESTROY" && gadget.crumble_frozen
-            });
-            assert!(gadgets[0].crumble_frozen, "tap {stage} holds at its stage, the column still closed");
-        }
+    // after FIVE met bolts — the first four park the wall one row deeper
+    // into its own loosening each, the fifth takes the record's
+    // hand-off and the fall runs as the record wrote it.
+    for tap in 2..=5 {
+        assert!(gadgets[0].answer_shot(object), "tap {tap} asks the next row of the wall's own cycle");
     }
     walk_to(&mut gadgets, &mut terrain, &|_: &Gadget, standing: &str| standing == "A_IDLE");
     assert_eq!(
@@ -3310,20 +3307,22 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
     );
 }
 
-/// THE CRUMBLE HOLDS ONE STAGE UNTIL THE NEXT BOLT ASKS THE NEXT ONE
-/// (the staged law of 2026-12-15 at this wall, docs/JOURNAL.md — the
-/// wall comes down a stage at a time, not one continuous collapse, and
-/// `WALL_CRUMBLE_SHOTS` counts the stages). The first met bolt only
-/// INVOKES the crumble: it walks the `A_DESTROY` state, stands the FIRST
-/// frame its rows draw and HOLDS there — the engine's own frozen flag
-/// stands, the picture answers the same frame frame after frame, and the
-/// faces keep the closed column. Each later bolt runs the next share of
-/// the record's row list and holds again, so the four holds stand rows
-/// 0, 3, 6 and 9 of thirteen (`stage_rows`); the fifth runs the closing
-/// rows out, and `A_IDLE` takes the state — with the pile's own faces,
-/// the column's two taken back at that same boundary.
+/// THE WALL LOOSENS ONE ROW OF ITS OWN CYCLE PER BOLT, AND THE FIFTH
+/// BRINGS THE FALL (the law at this wall of 2026-12-15, docs/JOURNAL.md:
+/// `WALL_CRUMBLE_SHOTS` counts the bolts, and the sheet the level ships
+/// says what each of them may show). The first met bolt PARKS the wall's
+/// row clock at the first row of its STANDING cycle that moves the base:
+/// the engine's own park flag stands, the picture answers the same frame
+/// frame after frame, and the faces keep the closed column. Each later
+/// bolt takes the next row of that cycle and parks there, so the four
+/// holds stand rows 2, 3, 4 and 6 of the record's seven (`loosen_row`) —
+/// the slab out a little further every time, the tower standing. The
+/// fifth lets that cycle finish and the `AC_BREAK_NEXT` the record wrote
+/// carries the wall through `A_DESTROY` to `A_IDLE` with no hold
+/// anywhere; the pile's own faces come at that last boundary and the
+/// column's two go with it.
 #[test]
-fn the_wall_crumble_holds_one_stage_until_the_next_bolt() {
+fn the_wall_loosens_one_row_per_bolt_until_the_fifth_brings_the_fall() {
     let level = ena03_records();
     let rock = level.manifest.objects.iter().position(|object| object.kind == "SKALA").expect("ENA places its wall");
     let object = &level.manifest.objects[rock];
@@ -3353,59 +3352,63 @@ fn the_wall_crumble_holds_one_stage_until_the_next_bolt() {
             }
         }
     };
-    walk(&mut gadgets, &mut terrain, &mut face_counts, &|gadget: &Gadget, standing: &str| {
-        standing == "A_DESTROY" && gadget.crumble_frozen
-    });
+    let park_is_asked = |gadget: &Gadget, standing: &str| standing == "A_RUN" && gadget.wall_parked;
+    walk(&mut gadgets, &mut terrain, &mut face_counts, &park_is_asked);
     let held = gadgets[0].current_frame(object).0;
-    // The frames the held stages stand, asked of the record's own rows:
-    // row 0 first, then the rows the later taps share the line at
-    // (`stage_rows`).
-    let crumble_rows = object.anims[gadgets[0].state_index()].timeline.clone();
+    // The frames the taps park the wall at, asked of the record's own
+    // standing rows (`loosen_row` shares them out first..last).
+    let standing_rows = object.anims[gadgets[0].state_index()].timeline.clone();
     let frame_at_row =
-        |row: usize| ll_format::manifest::frame_at(&crumble_rows, row).expect("the record writes its rows").0;
+        |row: usize| ll_format::manifest::frame_at(&standing_rows, row).expect("the record writes its rows").0;
     assert_eq!(
         held,
-        frame_at_row(0),
-        "the first bolt only INVOKES the crumble: the wall stands the FIRST frame its destroying state's rows draw, not a frame partway into the line (the owner's scenario at this wall of 2026-12-15, docs/JOURNAL.md)"
+        frame_at_row(2),
+        "THE FIRST BOLT MOVES THE BASE STONE AND NOTHING ELSE: it parks the wall at the first row of its OWN cycle that differs from the standing picture — the rows before it draw the wall intact (measured over `skala_0001` on 2026-12-15: frame 1 differs from frame 0 by zero px), and the tower only breaks at the first row of `A_DESTROY`, which no tap before the fifth reaches (the owner's correction at this wall of the same day, docs/JOURNAL.md)"
     );
     assert_eq!(
         face_counts,
-        vec![2],
-        "the first bolt takes the wall to its crumble and no further — and the held stage keeps the column closed"
+        Vec::<usize>::new(),
+        "the wall never left its standing state — no boundary, nothing swapped, the column still closed"
     );
     for _ in 0..300 {
         gadgets[0].step(object, PHYS_DT);
         assert_eq!(
             gadgets[0].current_frame(object).0,
             held,
-            "the same picture, frame after frame, until another bolt asks the next stage"
+            "the same picture, frame after frame, until another bolt asks the next row"
         );
     }
     // The owner's count of 2026-12-15 (docs/JOURNAL.md): the way opens
-    // after FIVE marked taps — taps two through four take a stage and
-    // hold it, the fifth runs the rest of the rows.
-    let mut stage_frames = vec![held];
-    for stage in 2..=5 {
-        assert!(gadgets[0].answer_shot(object), "tap {stage} asks the next stage");
-        if stage < 5 {
-            walk(&mut gadgets, &mut terrain, &mut face_counts, &|gadget: &Gadget, standing: &str| {
-                standing == "A_DESTROY" && gadget.crumble_frozen
-            });
-            assert!(gadgets[0].crumble_frozen, "tap {stage} of the owner's five takes its stage and holds it");
-            stage_frames.push(gadgets[0].current_frame(object).0);
-        }
+    // after FIVE met bolts — the first four park one row deeper into the
+    // wall's own loosening each.
+    let mut loosen_frames = vec![held];
+    for tap in 2..=4 {
+        assert!(gadgets[0].answer_shot(object), "tap {tap} asks the next row of the wall's own cycle");
+        walk(&mut gadgets, &mut terrain, &mut face_counts, &park_is_asked);
+        assert!(gadgets[0].wall_parked, "tap {tap} of the owner's five parks there, the column still closed");
+        loosen_frames.push(gadgets[0].current_frame(object).0);
     }
     assert_eq!(
-        stage_frames,
-        (0..4).map(|tap| frame_at_row(tap * crumble_rows.len() / 4)).collect::<Vec<_>>(),
-        "THE FOUR HOLDS STAND ROWS 0, 3, 6 AND 9 OF THE RECORD'S {} — the first tap invokes the animation at its first frame and the taps that follow share what is left, so the closing rows are the ones the FIFTH tap runs (`stage_rows`, the owner's same-day scenario at this wall)",
-        crumble_rows.len()
+        loosen_frames,
+        (0..4).map(|tap| frame_at_row(loosen_row(standing_rows.len(), tap, 4))).collect::<Vec<_>>(),
+        "THE FOUR HOLDS STAND ROWS 2, 3, 4 AND 6 OF THE RECORD'S {} — the rows of its own STANDING cycle, shared first..last, so the base slab is out a little further at every tap and the last hold is that cycle's closing picture (`loosen_row`, the owner's correction at this wall of the same day)",
+        standing_rows.len()
     );
-    walk(&mut gadgets, &mut terrain, &mut face_counts, &|_: &Gadget, standing: &str| standing == "A_IDLE");
+    assert!(gadgets[0].answer_shot(object), "the fifth bolt asks the wall's own hand-off");
+    assert!(!gadgets[0].wall_parked, "and nothing stands between it and the record's fall");
+    let saw_the_fall = std::cell::Cell::new(false);
+    walk(&mut gadgets, &mut terrain, &mut face_counts, &|_: &Gadget, standing: &str| {
+        saw_the_fall.set(saw_the_fall.get() || standing == "A_DESTROY");
+        standing == "A_IDLE"
+    });
+    assert!(
+        saw_the_fall.get(),
+        "the fifth bolt's hand-off is the record's own: its crumble rows run whole, with no engine hold cut into them"
+    );
     assert_eq!(
         face_counts,
         vec![2, 17],
-        "the closed column through the whole staged crumble, the pile's own 17 faces only once the fifth tap has run it — one stage per bolt, and no state's faces outlive it"
+        "the closed column through the whole loosening, the pile's own 17 faces only once the fifth bolt has run the fall — the faces change at the record's two boundaries and nowhere else"
     );
 }
 
@@ -3504,8 +3507,18 @@ fn the_wall_answers_the_bolt_and_never_the_lions_body() {
     assert!(!gadget.touch(object), "the body's `K_GEN1` ask is replaced HERE: the rock does not answer a brush");
     assert!(gadget.held(), "…and it stays waiting");
     assert!(gadget.answer_shot(object), "a bolt that meets it answers the gate");
-    assert!(!gadget.held(), "the state's own rows start");
-    assert!(!gadget.answer_shot(object), "one met bolt, one answer");
+    assert!(!gadget.held(), "the wall's own cycle answers from this press");
+    assert!(gadget.wall_parked, "…and stands parked at the first row of its own loosening");
+    // EVERY met bolt is answered, one row of that cycle at a time, until
+    // the fifth takes the fall (the owner's count and his correction at
+    // this wall, 2026-12-15, docs/JOURNAL.md). CITED AS REPLACED: this
+    // asked for one met bolt and one answer, which was the parked-machine
+    // refusal — it still stands for every other family, and `answer_shot`
+    // sends a wall to its own law first.
+    for tap in 2..=5 {
+        assert!(gadget.answer_shot(object), "tap {tap} is the same met ask, answered");
+    }
+    assert!(!gadget.wall_parked, "the fifth leaves nothing between the wall and its fall");
 }
 
 /// THE MARKED TARGET WALKS ITS ONE KEYED LINE AND THEN IS GONE: every
@@ -4167,9 +4180,10 @@ fn a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_set() {
         .position(|gadget| level.manifest.objects[gadget.src_index].kind == "SKALA")
         .expect("the level places its wall");
 
-    // BREAK IT: a met bolt answers the gate, and its own rows run the
-    // crumble to the rubble, the faces swapping state by state — one
-    // stage per bolt. One walked clock, asked twice: run to a stop.
+    // BREAK IT: a met bolt answers the gate, and the wall's own cycle
+    // loosens one row per bolt until the fifth takes the hand-off that
+    // runs the crumble to the rubble, the faces swapping state by state.
+    // One walked clock, asked once: run to a stop.
     let object = &level.manifest.objects[gadgets[rock].src_index];
     assert!(gadgets[rock].answer_shot(object), "one met bolt is the wall's whole ask");
     let state = |gadgets: &[Gadget]| {
@@ -4185,23 +4199,24 @@ fn a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_set() {
             }
         }
     };
-    walk(&mut gadgets, &|standing: &str| standing != "A_RUN" && standing != "A_DESTROY");
     assert_eq!(
         state(&gadgets),
-        "A_DESTROY",
-        "one bolt takes the crumble ONE STAGE and holds it there (`WALL_CRUMBLE_SHOTS`, the owner's staged-wall ruling of 2026-12-15)"
+        "A_RUN",
+        "one bolt loosens the BASE AND HOLDS THERE: the wall stands one row deeper in its own cycle and the way stays shut (`WALL_CRUMBLE_SHOTS`, the owner's count and his correction at this wall of 2026-12-15)"
     );
-    // …and the owner's count of the same day is FIVE marked taps: taps
-    // two through four take their stages and hold, the fifth runs the
-    // rest of the rows and the way opens (docs/JOURNAL.md).
-    for _stage in 2..=5 {
-        assert!(gadgets[rock].answer_shot(object), "the next tap asks the next stage");
-        walk(&mut gadgets, &|standing: &str| standing == "A_IDLE");
+    assert!(gadgets[rock].wall_parked, "…parked at that row, the park itself the ask of the next bolt");
+    // …and the owner's count of the same day is FIVE met bolts: the
+    // first four park one row deeper into that loosening each, the fifth
+    // takes the hand-off the record wrote and the way opens
+    // (docs/JOURNAL.md).
+    for tap in 2..=5 {
+        assert!(gadgets[rock].answer_shot(object), "tap {tap} asks the wall's next row");
     }
+    walk(&mut gadgets, &|standing: &str| standing == "A_IDLE");
     assert_eq!(
         state(&gadgets),
         "A_IDLE",
-        "crack → four held stages → rubble, the states its records wrote, one stage per bolt"
+        "loosen, loosen, loosen, loosen, then the record's own fall to the rubble — the states its records wrote, one row per bolt"
     );
 
     // EVERY LINE HE CAN REACH, BOTH WAYS — and the line where the answer
@@ -4274,10 +4289,9 @@ fn the_fallen_wall_stands_only_its_pile_and_the_levels_own_stone_in_its_columns(
         .position(|gadget| level.manifest.objects[gadget.src_index].kind == "SKALA")
         .expect("the level places its wall");
     let object = &level.manifest.objects[gadgets[rock].src_index];
-    // Walk engine ticks until the asked condition holds: the first
-    // walk runs to the crumble's stage HOLD (state and the engine's
-    // own frozen flag — the hold is what the next bolt asks), the
-    // second to the rubble.
+    // Walk engine ticks until the asked condition holds: the wall PARKED
+    // mid-loosening in its own standing cycle (the park is what the next
+    // bolt asks), then the rubble.
     let walk_until = |gadgets: &mut Vec<Gadget>, terrain: &mut Terrain, asked: &dyn Fn(&Gadget, &str) -> bool| {
         for _ in 0..6_000 {
             let was = object.anims[gadgets[rock].state_index()].state.clone();
@@ -4291,15 +4305,15 @@ fn the_fallen_wall_stands_only_its_pile_and_the_levels_own_stone_in_its_columns(
     };
     assert!(gadgets[rock].answer_shot(object), "one met bolt is the wall's whole ask");
     walk_until(&mut gadgets, &mut terrain, &|gadget: &Gadget, standing: &str| {
-        standing == "A_DESTROY" && gadget.crumble_frozen
+        standing == "A_RUN" && gadget.wall_parked
     });
-    // Five marked taps to the ground (the owner's count of 2026-12-15,
-    // docs/JOURNAL.md): taps two through four take their stages, the
-    // fifth runs the rest of the rows to the rubble.
-    for _stage in 2..=5 {
-        assert!(gadgets[rock].answer_shot(object), "the next tap asks the next stage");
-        walk_until(&mut gadgets, &mut terrain, &|_: &Gadget, standing: &str| standing == "A_IDLE");
+    // Five met bolts to the ground (the owner's count of 2026-12-15,
+    // docs/JOURNAL.md): the first four park one row deeper into the
+    // wall's own loosening each, the fifth takes its hand-off to the fall.
+    for tap in 2..=5 {
+        assert!(gadgets[rock].answer_shot(object), "tap {tap} asks the wall's next row");
     }
+    walk_until(&mut gadgets, &mut terrain, &|_: &Gadget, standing: &str| standing == "A_IDLE");
     let place = gadgets[rock].src_index;
     let stone =
         level.manifest.objects.iter().position(|object| object.kind == "GLAZ").expect("the level sets its foot stone");

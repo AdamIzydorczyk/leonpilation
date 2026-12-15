@@ -3390,11 +3390,11 @@ line keyed to it. CITED AS CHANGED, not dropped: this engine's own pin
 `gadgets::tests::the_marked_target_walks_its_keyed_lines_and_then_answers_nothing` read
 the opposite — `assert!(gadget.held(), "a first state keyed to start is the same
 waiting")` — and the end-to-end harness at the marked place (now
-`harpoon::tests::five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_
-press`) waited between shots on that `held()`. Both now name the wait by the
+`harpoon::tests::five_bolts_at_the_marked_place_loosen_the_base_and_bring_the_pile_-
+down`) waited between shots on that `held()`. Both now name the wait by the
 state the records leave the mark in; that pin keeps owning the chain order, the mid-move
 refusal and the spent chain answering nothing, all unchanged, and the bolt order at the
-mark still passes as it did, one stage longer at each press. AT THE PICTURE, the same
+mark still passes as it did, the wall's own cycle one row deeper at each press. AT THE PICTURE, the same
 day: `--spawn 1500,500 --steps 74` draws
 **115 px of frame 1's bright colour** inside the mark's box — all of the ink that frame
 adds — where `--steps 38` and `--steps 60`, stopped inside its dark rows, draw none.
@@ -3421,27 +3421,41 @@ wherever its walked bolts happened to fly — `ena-03-wall`'s high-line bolt at
 (1 801,181) and the threading lane's shots at every height — and the wall answered its
 face, its states and its fall to any of them; that reading is what the owner refused.
 THE COUNT AND ITS SHAPE: FIVE marked taps take it down — `wall_crumble_shots`, the
-owner's own count of the same day, docs/JOURNAL.md — and the SHAPE of the fall is the
-record's rows, not a new animation: the FIRST tap only INVOKES the crumble, standing the
-first frame its `A_DESTROY` rows draw and holding there, and the taps that follow share
-what is left of the row list (`gadgets::stage_rows`), so the five holds stand at rows
-**0, 3, 6 and 9 of the record's thirteen** and the fifth press runs the closing rows to
-the rubble. Each tap must be its OWN press — consecutive legs with no
+owner's own count of the same day, docs/JOURNAL.md — and WHAT EACH TAP MAY SHOW is read
+off the sheet the level ships, not invented. Measured over `skala_0001` with every frame
+aligned to its own anchor: frames 0-1 are the wall intact (frame 1 differs from frame 0 by
+ZERO px), frames 2…6 work the BASE SLAB out while the tower stands — the base band
+y≥560 changes by 1 448, 2 912, 3 888, 4 926 and 5 972 px at frames 2…6 — and the first
+`A_DESTROY` row, frame 7, is where the tower band's change passes the base's and the pile
+starts to fall. So the wall's own STANDING cycle is where the base loosens, and the four
+first taps park its row clock one row deeper into it each — `gadgets::loosen_row` shares
+out the rows past the record's two-row lead-in (`STANDING_LEAD_IN_ROWS`, measured above),
+first..last inclusive, so the taps stand **rows 2, 3, 4 and 6 of the record's seven** and
+the last hold is that cycle's closing picture. The FIFTH tap releases it and the record's
+own `AC_BREAK_NEXT` carries the wall into `A_DESTROY`, whose thirteen rows then run WHOLE,
+at their own 300 ms, with no engine hold cut into them. CITED AS REPLACED, the same
+sitting's first reading: it cut the `A_DESTROY` rows into five frozen stages and stood the
+first tap at their first frame — the owner saw the whole tower come down on shot one and
+refused it (docs/JOURNAL.md, later the same day). Each tap must be its OWN press —
+consecutive legs with no
 release between them walk one ask, which is what the recorded route spells with `i`
 legs between its `x` legs. AT THE CONTROLS, animals out, from the corridor's mouth:
 `--spawn 1450,450 --script w3.0,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5` — the
-column's west face holds the body at centre 1 531, all five throws read from one line
+column's west face holds the body at centre 1 531, every throw reads from one line
 ("the tool-key pose sends a bolt from (1572,440)"), and the log is the set piece's whole
 order: the plate spent,
-"skala's crumble takes stage 1 of 5: it holds until the next bolt", stage after stage to
-"stage 4 of 5", the fifth bolt walking the last rows, the rubble's 17
+"the wall's base stone works loose at row 2 of its own a_run cycle and holds there until
+the next bolt (1 of 4 taps before the fall)", rows 3, 4 and 6 the same way, then "the
+wall's 5 bolts are answered: its own hand-off brings the pile down", the whole crumble,
+the rubble's 17
 faces stood, "the wall at (1896,704) is down". The same level from the high line,
 `--spawn 1500,450 --script u2.8,w1.0,x0.3`, throws from (1 572,181) across the same
 column and prints NOTHING about the wall. Pinned by
 `harpoon::tests::a_bolt_outside_the_marked_place_spends_at_the_rock_and_asks_the_wall_-
-nothing` (the bolt is spent at the rock's face, the machine stays in its rest state at
-its first stage), by the zone's own measure below, and by the five-bolt order at
-`harpoon::tests::five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_press`.
+nothing` (the bolt is spent at the rock's face, the machine stays in its rest state, its
+cycle not even started), by the zone's own measure below, and by the five-bolt order at
+`harpoon::tests::five_bolts_at_the_marked_place_loosen_the_base_and_bring_the_pile_-
+down`.
 
 THE ZONE IS MEASURED, NOT GUESSED (same day, at his three blocking scenarios). The marked
 place is the plate's own picture box **widened to the wall's own column** — the same two
@@ -3478,10 +3492,11 @@ bolt is the chain itself — the flash pauses in the `A_MOVE` state and starts a
 next `A_RUN` — and the wall's own cracking frames, `A_RUN` rows 0..6, which reach the
 picture for the first time since that read was fixed. *"Eventually"* is the five the
 owner gave this set piece the same day (docs/JOURNAL.md): the mark's two keyed lines,
-then the wall's own gate, five stages standing between. That number IS an engine-side
+then the wall's own gate, four parks standing between. That number IS an engine-side
 count now — `wall_crumble_shots` in `config/game.ron`, in `tunables::EXCEPTIONS` beside
-it — and it carries no rows of its own: every frame the wall stands between those five
-presses is a row of the record's `A_DESTROY`, shared out by `stage_rows`.
+it — and it carries no frames of its own: every picture the wall shows between those five
+presses is a row of the record's own `A_RUN`, shared out by `loosen_row` past the
+measured `STANDING_LEAD_IN_ROWS`.
 
 **AND ITS FALL OPENS THE PASSAGE; WHAT STILL STANDS IS THE LEVEL'S OWN STONE**
 (his same list: *"…eventually the entire structure should collapse, unlocking the
@@ -3541,8 +3556,9 @@ the checkpoint before the wall had cost anything — while this tree logs only t
 own reason ("the crown at (1500,350) stands behind the wall the level places at
 (1896,704)…") and meets nothing. The same keys with five bolts at the mark first
 (`w3.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0`, from foot line 450)
-run the records' order end to end — the first bolt spends the plate and invokes the
-crumble, the next three hold a stage each, the fifth runs the last rows and meets the
+run the records' order end to end — the first bolt spends the plate and answers the wall's
+gate, the next three take rows 3, 4 and 6 of its own loosening, and the fifth hands the
+wall to its fall and meets the
 wall — and then: *"the wall at (1896,704) is
 down: the crown at (1500,350) stands where the level placed it, and a life lost from here
 comes back there"*, one second before *"the crown at (1500,350) turns"*. AT THE PICTURE,

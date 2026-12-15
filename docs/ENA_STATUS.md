@@ -101,7 +101,7 @@ route tests (run via `cargo test-sim ena_`):
    property `harpoon_range_px` (default 480 px = half the picture's width),
    replacing the unbounded 1.5 s time-guard; a bolt over the opened wall
    place flies past every face and drops at the limit
-    (`harpoon::tests::five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_press`).
+    (`harpoon::tests::five_bolts_at_the_marked_place_loosen_the_base_and_bring_the_pile_down`).
 10. **The standing wall blocks its whole column
     (`crates/ll_game/src/gadgets/surfaces.rs`):** While a `SKALA` stands in
     any state before the last, its faces are the column that corridor holds
@@ -116,16 +116,27 @@ route tests (run via `cargo test-sim ena_`):
     gap to the ceiling (pinned by
     `gadgets::tests::the_wall_stands_the_faces_its_states_write…` and the
     corridor sweep `…closes_the_corridor_at_every_line_he_can_reach`).
-11. **Staged wall crumble, one stage per bolt
-    (`crates/ll_game/src/gadgets.rs`, `crates/ll_game/src/tunables.rs`):**
-    The `SKALA` `A_DESTROY` rows are cut at counted boundaries by the
-    named property `wall_crumble_shots` (default **5**, the owner's count of
-    2026-12-15) and the first tap only INVOKES the animation: the row a
-    stage holds at is `stage_rows(total, stage, stages)` — rows 0, 3, 6 and 9
-    of the record's thirteen, its closing rows run by the fifth press.
-    Between stages the machine stands frozen at that frame — picture, faces,
-    sound order unchanged — until the next met bolt (pinned by
-    `gadgets::tests::the_wall_crumble_holds_one_stage_until_the_next_bolt`).
+11. **A wall loosens one row of its OWN cycle per bolt, and the fifth
+     bolt brings the pile down (`crates/ll_game/src/gadgets.rs`,
+     `crates/ll_game/src/tunables.rs`):** The named property
+     `wall_crumble_shots` (default **5**, the owner's count of 2026-12-15)
+     counts the BOLTS; which picture each may show is read off the shipped
+     sheet. Measured over `skala_0001` with every frame aligned to its own
+     anchor: frames 0-1 are the wall intact (frame 1 differs from frame 0
+     by zero px), frames 2…6 work the BASE SLAB out while the tower
+     stands, and the first `A_DESTROY` row (frame 7) is where the tower
+     breaks — so the loosening lives in the wall's own `A_RUN` cycle. The
+     four taps before the fall park its row clock at
+     `loosen_row(total_rows, tap, taps)` — rows 2, 3, 4 and 6 of the
+     record's seven, past the measured `STANDING_LEAD_IN_ROWS` — and the
+     fifth releases it, after which the record's own `AC_BREAK_NEXT` runs
+     its thirteen `A_DESTROY` rows whole, at their own 300 ms. CITED AS
+     REPLACED: this sitting's first reading cut those `A_DESTROY` rows
+     into five frozen stages (`stage_rows`, `crumble_frozen`) and stood
+     the first tap at their first frame — the owner refused the whole
+     tower coming down on shot one. Picture, faces and sound order stand
+     unchanged through the parks (pinned by
+     `gadgets::tests::the_wall_loosens_one_row_per_bolt_until_the_fifth_brings_the_fall`).
 12. **The wall's marked plate is gone after its first shot
     (`crates/ll_game/src/gadgets.rs`):** When the `AC_BREAK_NEXT` edge would
     carry the `SKALA_A` mark to its second keyed line, the mark is instead

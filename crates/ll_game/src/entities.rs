@@ -1344,12 +1344,13 @@ mod tests {
         for _ in 0..6_000 {
             gadgets[0].step(wall, PHYS_DT);
             let state = wall.anims[gadgets[0].state_index()].state.clone();
-            // The staged crumble holds at each stage until the next
-            // bolt (`WALL_CRUMBLE_SHOTS`, 2026-12-15, five taps to the
-            // ground): the walk asks the held stage whenever the hold
-            // is there — an ask before it answers nothing, so this
-            // retries until every stage has been taken.
-            if state == "A_DESTROY" && gadgets[0].crumble_holds() {
+            // The wall's row clock parks at each row of its own
+            // loosening until the fifth bolt takes its hand-off
+            // (`WALL_CRUMBLE_SHOTS`, 2026-12-15, five bolts to the
+            // ground): the walk asks the park whenever it is there — an
+            // ask before it answers nothing, so this retries until every
+            // row has been taken.
+            if gadgets[0].wall_park_holds() {
                 gadgets[0].answer_shot(wall);
             }
             open_the_fallen_walls_crowns(&mut crowns, &gadgets, &manifest.objects);

@@ -622,6 +622,16 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "gadgets/surfaces.WALL_BAND_REACH_PX",
         "the measured reach between one wall's art and the stair it stands in — a reading of the records, not a property",
     ),
+    // The row of a standing wall's own cycle at which its picture starts
+    // to move (`gadgets.rs`, the owner's animation correction of
+    // 2026-12-15). Measured off the shipped sheet: `skala_0001` frame 1
+    // differs from frame 0 by zero px over the whole aligned canvas, so
+    // the base slab only moves at row 2 — a reading of the art that
+    // decides WHICH rows a tap may hold, not a pace anything tunes.
+    (
+        "gadgets.STANDING_LEAD_IN_ROWS",
+        "the measured lead-in of a wall's own cycle, the rows that draw the standing picture — a reading of the records, not a property",
+    ),
     // The air two birds of one strip keep at the entry: arithmetic on
     // the bodies the game already states (their half-widths) and the
     // shared speed that holds the gap; the user asked the shape ("birds

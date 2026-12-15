@@ -170,48 +170,67 @@ pub(crate) fn wall_is_down(object: &PlacedObject, state: usize) -> bool {
     is_wall_rock(&object.kind) && state > 0 && object.anims.get(state).is_some_and(|anim| anim.transitions.is_empty())
 }
 
-/// HOW MANY BOLTS LET A STANDING WALL DOWN, one stage of its crumble at a
-/// time — the owner's ruling at ENA's wall (2026-12-15, docs/JOURNAL.md):
-/// the wall must come down a stage per shot, CITED AGAINST what the
-/// records run as: `SKALA`'s
-/// `A_DESTROY` is thirteen rows of one continuous crumble, and the owner
-/// refused the wall falling in one go. The rows stay the records' — their
-/// order, their clock, their sound (`walisie.wav` on the first row still
-/// asks when the state asks, not when a stage does); the engine cuts them
-/// at evenly counted rows and waits for the next bolt between stages
-/// (`Gadget::step`). FIVE: the owner's count of the same day — the first
-/// marked tap changes the wall's state (opens the crumble and stands its
-/// FIRST frame, with the target's line walked on the same press), taps
-/// two through four take the next stages, and the fifth runs the rest of
-/// the rows: the way is unlocked after five, not before (docs/JOURNAL.md,
-/// the follow-up that raised this from the first reading's three, and the
-/// owner's scenario of the same day that made the first stage the
-/// animation's first frame). A named property (`tunables`,
-/// `wall_crumble_shots`); one is the record's own single crumble.
+/// HOW MANY BOLTS BRING A STANDING WALL DOWN, and what each of them is
+/// allowed to show — the owner's count at ENA's wall (2026-12-15,
+/// docs/JOURNAL.md): FIVE, and the first four are not the fall.
+///
+/// THE ART SAYS WHERE THE FALL BEGINS. `SKALA`'s own STANDING cycle, not
+/// its `A_DESTROY`, is where the bottom stone works loose: `A_RUN` is
+/// seven rows — `(0,100)` then six of 400 ms — and its pictures go
+/// intact, then out, then broken (measured over `skala_0001` on
+/// 2026-12-15, every frame aligned to its anchor: frame 1 differs from
+/// frame 0 by ZERO px; frames 2…6 change the base band y≥560 by 1 448,
+/// 2 912, 3 888, 4 926 and 5 972 px while the tower band above it moves
+/// by less than that again; the first `A_DESTROY` row — frame 7 — is
+/// where the tower band's change jumps past the base's and the whole
+/// pile starts to fall). So the first four bolts walk that loosening,
+/// one row per bolt, and the fifth releases the record's OWN
+/// `AC_BREAK_NEXT` hand-off: the crumble then runs as the record wrote,
+/// 13 rows of 300 ms of fall to the rubble, with nothing cut into it.
+///
+/// CITED, NOT DROPPED, twice over. The same sitting's first reading cut
+/// the record's `A_DESTROY` rows into five frozen stages and stood the
+/// first tap at its first frame — the owner saw the whole tower come
+/// down on shot one and refused it (docs/JOURNAL.md, the same day: the
+/// first four shots may only move the bottom stone, the fifth brings the
+/// rest of the pile down). And no record asks a bolt for any of this:
+/// the records run the whole chain as one unprompted cycle. The rows,
+/// their order, their clock and their sound stay the record's — only the
+/// holds between taps are the engine's (`Gadget::answer_the_wall`). A
+/// named property (`tunables`, `wall_crumble_shots`); one is the
+/// record's own single cycle.
 pub(crate) const WALL_CRUMBLE_SHOTS: i64 = 5;
 
-/// The seconds at which stage `stage` of `stages` of a crumble line ENDS.
-/// THE FIRST BOLT ONLY INVOKES THE ANIMATION (the owner's scenario at the
-/// wall of 2026-12-15, docs/JOURNAL.md): the first shot leaves the wall at
-/// the FIRST frame of its destroying animation, and the asks that remain
-/// share the whole line, so the frames nobody has run yet are the ones the
-/// LAST tap runs. At ENA.03 the crumble line is the record's 13 rows
-/// (sheet frames 7…19): five taps hold it at rows 0, 3, 6 and 9 — frames
-/// 7, 10, 13, 16 — and the fifth runs rows 10…12 and hands off to the
-/// rubble. The row clock is `current_frame`'s, so the picture stands
-/// exactly at the frame each boundary row draws; the rows are the record's
-/// and only the cut is the engine's (`WALL_CRUMBLE_SHOTS`).
-fn stage_span_seconds(anim: &ll_format::manifest::ObjectAnim, feed: f32, stage: usize, stages: usize) -> f32 {
-    let rows = stage_rows(anim.timeline.len(), stage, stages);
-    anim.timeline.iter().take(rows).map(|(_, hold, _)| row_seconds(*hold, feed)).sum()
+/// The first row of a standing wall's own cycle whose picture differs
+/// from the standing picture. `SKALA`'s row 0 is the wall intact and its
+/// row 1 is the SAME picture again — measured over `skala_0001` on
+/// 2026-12-15, frame 1 differs from frame 0 by zero px over the whole
+/// aligned canvas — so its base slab only starts to move at row 2. A
+/// cycle shorter than this has nothing to loosen; `answer_the_wall`
+/// refuses the ask and the record's own hand-off stands.
+const STANDING_LEAD_IN_ROWS: usize = 2;
+
+/// The row of a standing wall's cycle that tap `tap` (from nought) of
+/// `taps` parks it at: the rows that move the base — the first past the
+/// record's lead-in through the cycle's own last — shared out
+/// first..last inclusive, so the last tap before the fall stands the
+/// wall at the closing picture of its cycle and the record's hand-off is
+/// the next thing that happens. At ENA.03 (`A_RUN`'s 7 rows, four taps):
+/// rows 2, 3, 4 and 6 — the slab out a little further at every tap, the
+/// tower standing all the while.
+fn loosen_row(total_rows: usize, tap: usize, taps: usize) -> usize {
+    let (first, last) = (STANDING_LEAD_IN_ROWS, total_rows - 1);
+    if taps < 2 || tap + 1 >= taps {
+        return last;
+    }
+    (first + (tap * (last - first) / (taps - 1))).min(last)
 }
 
-/// How many of a crumble line's `total` rows are over by stage `stage` of
-/// `stages`: stage nought is the INVOCATION and plays none, and the taps
-/// that are left share the line evenly, so the last tap owns its end.
-/// `stages > 1` is the caller's gate; `stage < stages` is `step`'s counter.
-fn stage_rows(total: usize, stage: usize, stages: usize) -> usize {
-    (stage * total / stages.saturating_sub(1)).min(total)
+/// The seconds a state's row clock has run when it REACHES row `row`: the
+/// summed hold of every row before it. This is the clock `current_frame`
+/// draws at, so parking it at this point draws exactly that row.
+fn row_start_seconds(anim: &ll_format::manifest::ObjectAnim, row: usize, feed: f32) -> f32 {
+    anim.timeline.iter().take(row).map(|(_, hold, _)| row_seconds(*hold, feed)).sum()
 }
 
 /// THE PICTURES THE LEVEL PAINTS ITS ATMOSPHERE WITH — the `ANIBACK`
@@ -546,14 +565,13 @@ pub struct Gadget {
     /// picture are the record's; only the tempo of the answered line
     /// is the engine's, on the same authority as `LETDOWN_SPEEDUP`.
     mark_line_walked: bool,
-    /// A wall's shot-by-shot crumble: how many stage boundaries of the
-    /// CURRENT state's rows have run, and whether the machine stands
-    /// frozen at one (its picture held at the frame that boundary
-    /// drew, faces and all, until the next bolt). The law and its
-    /// sizing are on `WALL_CRUMBLE_SHOTS`; `answer_shot` lets the next
-    /// stage down.
-    crumble_stages: usize,
-    crumble_frozen: bool,
+    /// A standing wall's shot-by-shot loosening: how many bolts its own
+    /// cycle has answered, and whether its row clock stands PARKED at a
+    /// loosening row (its picture held there, faces and all, until the
+    /// next bolt). The law and its sizing are on `WALL_CRUMBLE_SHOTS`;
+    /// `answer_the_wall` sets the park and the last bolt releases it.
+    wall_taps: usize,
+    wall_parked: bool,
 }
 
 impl Gadget {
@@ -597,8 +615,8 @@ impl Gadget {
             wall_faces: Vec::new(),
             gone: false,
             mark_line_walked: false,
-            crumble_stages: 0,
-            crumble_frozen: false,
+            wall_taps: 0,
+            wall_parked: false,
             props,
         })
     }
@@ -607,14 +625,14 @@ impl Gadget {
         self.held
     }
 
-    /// Whether a wall's staged crumble is HOLDING at a stage boundary —
-    /// the moment the next press asks (the law is on `answer_shot` and
-    /// `WALL_CRUMBLE_SHOTS`). Test-facing: the live engine reads the
-    /// flag where it stands, inside this module, and nothing outside it
-    /// asks — a plain build must carry no dead getter.
+    /// Whether a wall's row clock is PARKED at a loosening row of its own
+    /// cycle — the moment the next press asks (the law is on
+    /// `answer_the_wall` and `WALL_CRUMBLE_SHOTS`). Test-facing: the live
+    /// engine reads the flag where it stands, inside this module, and
+    /// nothing outside it asks — a plain build must carry no dead getter.
     #[cfg(test)]
-    pub(crate) fn crumble_holds(&self) -> bool {
-        self.crumble_frozen
+    pub(crate) fn wall_park_holds(&self) -> bool {
+        self.wall_parked
     }
 
     /// Let this machine down to the state that simply STAYS — the one its
@@ -773,11 +791,11 @@ impl Gadget {
     /// Advance one physics tick: play the one-shot, follow its
     /// authored `AC_BREAK_NEXT` edge, or re-arm when there is none.
     pub fn step(&mut self, object: &PlacedObject, dt: f32) {
-        if self.held || self.gone || self.crumble_frozen {
+        if self.held || self.gone || self.wall_parked {
             // A held machine waits for its ask; a GONE mark is out of the
-            // level; a wall held mid-crumble keeps the picture its last row
-            // drew — rows, faces and all — until the next bolt (`answer_shot`
-            // and `WALL_CRUMBLE_SHOTS`).
+            // level; a wall PARKED at a loosening row keeps the picture
+            // that row drew — rows, faces and all — until the next bolt
+            // (`answer_the_wall` and `WALL_CRUMBLE_SHOTS`).
             return;
         }
         self.clock += dt;
@@ -797,29 +815,16 @@ impl Gadget {
             self.asked = Some(row);
             self.asked_done = true;
         }
-        // THE WALL COMES DOWN ONE STAGE PER BOLT (the owner's ruling at
-        // ENA's wall, 2026-12-15, docs/JOURNAL.md, against the one
-        // continuous crumble the record's rows run as). An INTERMEDIATE
-        // state of a wall rock — past its first, and still naming its own
-        // hand-off, so not the rubble (`wall_is_down` reads the same
-        // structure) — plays to the row boundary that ends its current
-        // stage and stops there, at the frame that boundary drew, until the
-        // next bolt asks the next stage. The rows, their order, their clock
-        // and their sound are the record's; the engine only cuts them, at
-        // `WALL_CRUMBLE_SHOTS` evenly counted rows.
-        let feed = self.row_feed(object);
-        let stages = self.props.wall_crumble_shots.max(1) as usize;
-        let staged = is_wall_rock(&object.kind)
-            && self.state > 0
-            && !anim.transitions.is_empty()
-            && stages > 1
-            && !anim.timeline.is_empty()
-            && self.crumble_stages + 1 < stages;
-        let total = if staged {
-            stage_span_seconds(anim, feed, self.crumble_stages, stages)
-        } else {
-            rows::object_span_seconds(anim, feed)
-        };
+        // THE WALL'S FALL IS NOT CUT. An earlier law of the same day
+        // stopped an intermediate state of a wall rock at each stage
+        // boundary until the next bolt; the owner refused it, because the
+        // frames past the first row of `A_DESTROY` are the TOWER already
+        // coming down and his four first shots may only move the bottom
+        // stone (docs/JOURNAL.md, 2026-12-15). The holds now live in the
+        // wall's own standing cycle — `answer_the_wall` parks its clock —
+        // and once the record's hand-off is taken the rows run as the
+        // record wrote them: their order, their clock, their sound.
+        let total = rows::object_span_seconds(anim, self.row_feed(object));
         let total = total.max(0.05) + self.state_hold;
         // The launch moment: the upswing, a beat before the gesture
         // fully settles — full cocking motion first, but the impulse
@@ -829,17 +834,6 @@ impl Gadget {
             self.fling_ready = true;
         }
         if self.clock < total {
-            return;
-        }
-        if staged {
-            self.crumble_stages += 1;
-            self.crumble_frozen = true;
-            log::info!(
-                "{}'s crumble takes stage {} of {}: it holds until the next bolt",
-                object.kind.to_lowercase(),
-                self.crumble_stages,
-                stages
-            );
             return;
         }
         // The two authored hand-offs a state's rows can end on: the
@@ -877,8 +871,8 @@ impl Gadget {
             log::debug!("gadget {} state → {target}", object.kind.to_lowercase());
             self.state = next;
             self.held = object.anims[next].gate.is_some();
-            self.crumble_stages = 0;
-            self.crumble_frozen = false;
+            self.wall_taps = 0;
+            self.wall_parked = false;
         } else if is_wall_target(&object.kind) {
             // THE MARK KEEPS FLASHING WHILE ITS LINE WAITS (his list of
             // 2026-12-15, his wall element: "Before the first shot, the
@@ -969,16 +963,15 @@ impl Gadget {
     /// record wrote — a `WAIT K_GEN1` gate, which releases the state's
     /// own rows, or a transition keyed `K_GEN1`, which walks the chain
     /// (`is_asked_machine`'s second spelling) — and nothing else.
-    /// WHAT THREE BOLTS DO at ENA's set piece, since his list of
+    /// WHAT THE BOLTS DO at ENA's set piece, since his list of
     /// 2026-12-15 (the two laws this engine runs over the records —
     /// each cited at its place in `step`): the FIRST met bolt walks
     /// the target's first keyed line, and when that line's rows end
     /// the mark is GONE — the owner's ruling that a marked plate
-    /// disappears after its first shot; the SECOND meets the wall's
-    /// gate, and its rows crack
-    /// the rock and take the crumble's FIRST STAGE, which holds until
-    /// the next bolt — the same ruling's staged wall; the THIRD
-    /// lets the last stage down and the wall comes to its rubble. The
+    /// disappears after its first shot; every met bolt after it asks
+    /// the wall, whose own standing cycle is what those taps walk,
+    /// one row each, until the last takes the record's hand-off and
+    /// the pile comes down (`answer_the_wall`). The
     /// records' own thirds — two keyed lines on the mark, one gate on
     /// the wall — are CITED AT EACH of those two overrides, not
     /// dropped. The state's rows, the hand-offs and the crumble's own
@@ -993,19 +986,15 @@ impl Gadget {
             return false;
         }
         // A GONE MARK answers nothing — it is out of the level (the plate
-        // law in `step`). And a WALL HELD AT A CRUMBLE STAGE answers the
-        // next bolt with its NEXT STAGE: the same met ask, one stage at a
-        // time (`WALL_CRUMBLE_SHOTS`, the owner's staged-wall ruling of
-        // 2026-12-15)
-        // — the machine is not parked here, so this ask comes before the
-        // parked-machine law below.
+        // law in `step`).
         if self.gone {
             return false;
         }
-        if is_wall_rock(&object.kind) && self.crumble_frozen {
-            self.crumble_frozen = false;
-            log::info!("the next bolt takes the wall's crumble down another stage");
-            return true;
+        // A WALL answers every met bolt itself, parked or not: its own
+        // cycle is what the taps walk (`answer_the_wall`), and the
+        // parked-machine law below would refuse a wall mid-cycle.
+        if is_wall_rock(&object.kind) {
+            return self.answer_the_wall(object);
         }
         // A PARKED machine answers a bolt. ONE OF THEM ANSWERS WHILE ITS OWN
         // ROWS ARE RUNNING, because the mark of a wall set piece is never
@@ -1028,8 +1017,8 @@ impl Gadget {
             self.state = next;
             self.held = false;
             self.mark_line_walked = is_wall_target(&object.kind);
-            self.crumble_stages = 0;
-            self.crumble_frozen = false;
+            self.wall_taps = 0;
+            self.wall_parked = false;
             self.rewind();
             return true;
         }
@@ -1041,6 +1030,68 @@ impl Gadget {
         }
         self.held = false;
         self.rewind();
+        true
+    }
+
+    /// A WALL'S OWN ANSWER, one met bolt at a time (the law and its
+    /// measurement are on `WALL_CRUMBLE_SHOTS`). Every tap is the same
+    /// met ask; what differs is where it leaves the wall's ROW CLOCK.
+    /// While taps remain before the last, the clock is PARKED at the next
+    /// row of the wall's own standing cycle — the cycle the record wrote
+    /// as the wall's idle, which is where this art actually loosens its
+    /// base slab — so each shot moves the bottom stone a little further
+    /// and nothing else, and the wall stays exactly as solid as it was.
+    /// The last tap lets that cycle finish, and the record's own
+    /// `AC_BREAK_NEXT` carries the wall into its fall, which then runs
+    /// with no cut in it. A wall past its first state is falling or is
+    /// rubble: its rows answer themselves and a bolt asks nothing of them.
+    fn answer_the_wall(&mut self, object: &PlacedObject) -> bool {
+        let anim = &object.anims[self.state];
+        if self.state > 0 {
+            return false;
+        }
+        // The taps that walk the cycle, and the one that ends it: the
+        // property is the TOTAL count, so a property of one is the
+        // record's own single cycle and parks nothing. A cycle with no
+        // loosening rows past the lead-in is that case too — there is
+        // nothing to hold, and the record's own rows are the answer.
+        let taps_before_the_fall = (self.props.wall_crumble_shots.max(1) as usize) - 1;
+        let loosens = anim.timeline.len() > STANDING_LEAD_IN_ROWS;
+        if loosens && self.wall_taps < taps_before_the_fall {
+            let row = loosen_row(anim.timeline.len(), self.wall_taps, taps_before_the_fall);
+            self.held = false;
+            self.wall_parked = true;
+            self.clock = row_start_seconds(anim, row, self.row_feed(object));
+            self.wall_taps += 1;
+            log::info!(
+                "the wall's base stone works loose at row {row} of its own {} cycle and holds there until the next bolt ({} of {} taps before the fall)",
+                anim.state.to_lowercase(),
+                self.wall_taps,
+                taps_before_the_fall,
+            );
+            return true;
+        }
+        self.held = false;
+        self.wall_parked = false;
+        if self.wall_taps == 0 {
+            // Nothing has been walked yet — the record's cycle runs from
+            // its first row, as its own record runs it.
+            self.rewind();
+        } else {
+            // The cycle has been walked to its last row by the taps: this
+            // bolt ends it, and the hand-off the record wrote is what
+            // follows — not a stage of an engine-authored cut.
+            self.clock = rows::object_span_seconds(anim, self.row_feed(object));
+        }
+        self.wall_taps += 1;
+        if loosens {
+            log::info!(
+                "the wall's {} bolts are answered: its own hand-off brings the pile down",
+                self.props.wall_crumble_shots
+            );
+        } else {
+            log::info!("the wall's cycle writes no rows to hold: its own hand-off runs the fall from this bolt");
+        }
         true
     }
 

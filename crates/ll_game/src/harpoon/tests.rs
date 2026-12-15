@@ -307,8 +307,8 @@ fn the_bolt_reaches_a_levels_own_animal_once_and_pays_its_authored_energy() {
 /// at that part change the state too), so the refusal is the high
 /// line ALONE. The same test then asks at the plate's line: the
 /// mark walks and the wall's state changes on that same first
-/// press — the order `five_bolts_at_the_marked_place_take_the_wall_-
-/// down_one_stage_per_press` then walks to the rubble, five presses
+/// press — the order `five_bolts_at_the_marked_place_loosen_the_-
+/// base_and_bring_the_pile_down` then walks to the rubble, five presses
 /// and all.
 #[test]
 fn a_bolt_outside_the_marked_place_spends_at_the_rock_and_asks_the_wall_nothing() {
@@ -411,23 +411,99 @@ fn walk_the_machines(
     }
 }
 
-/// THE WALL COMES DOWN ONE STAGE PER PRESS, FIVE PRESSES, ON THE
-/// LEVEL'S OWN RECORDS (the owner's count at the set piece,
-/// 2026-12-15, docs/JOURNAL.md): the first press walks the mark's
-/// keyed line AND opens the wall's gate, presses two through four
-/// take the next stage each, and the fifth runs the rest of the
-/// rows. Between presses the machines are walked to the moment they
+/// The state one machine of this level stands in, by NAME — asked of the
+/// level's own records, which is the list the machine indexes into.
+fn state_of(level: &LevelAssets, walked: &[crate::gadgets::Gadget], which: usize) -> String {
+    level.manifest.objects[walked[which].src_index].anims[walked[which].state_index()].state.clone()
+}
+
+/// The moment this set piece waits again between presses. At the load the
+/// walk stops at once: the wall stands parked behind its own gate word,
+/// which is what `gadgets::tests::the_wall_answers_the_bolt_and_never_the_lions_body`
+/// pins. After a press, BOTH machines have to have reached the next place
+/// they wait — the mark out of the level (`gone`), and the wall parked at
+/// the row the last press left it at (`wall_park_holds`; or already
+/// rubble, once its hand-off has been taken, which is the fifth press's
+/// walk).
+fn wall_waits_again(
+    level: &LevelAssets,
+    walked: &[crate::gadgets::Gadget],
+    rock: usize,
+    mark: usize,
+    first_press: bool,
+) -> bool {
+    first_press
+        || (walked[mark].gone() && (walked[rock].wall_park_holds() || state_of(level, walked, rock) == "A_IDLE"))
+}
+
+/// What the wall looks like when a press between the first and the fifth
+/// has been answered: still STANDING, parked at the next row of its own
+/// cycle, the base slab out one step further. `frames` is the row →
+/// frame list of that cycle, which this record writes in order (the
+/// measurement is at the test).
+fn assert_stands_loosening(
+    level: &LevelAssets,
+    walked: &[crate::gadgets::Gadget],
+    rock: usize,
+    press: usize,
+    frames: &[usize],
+) {
+    assert_eq!(
+        state_of(level, walked, rock),
+        "A_RUN",
+        "press {press} finds the wall still standing — the taps walk its own cycle, and the tower only breaks at the first row of `A_DESTROY`, which no press before the fifth reaches (the owner's correction at this wall of 2026-12-15, docs/JOURNAL.md)"
+    );
+    assert!(walked[rock].wall_park_holds(), "press {press} is the ask that park waits for");
+    let rock_object = &level.manifest.objects[walked[rock].src_index];
+    assert_eq!(
+        walked[rock].current_frame(rock_object).0,
+        frames[press - 2],
+        "press {} stands the wall at frame {} of its own cycle: the base slab out a little further than the last press, the tower above it unmoved",
+        press,
+        frames[press - 2],
+    );
+}
+
+/// What the machines look like the instant a press has been answered: the
+/// mark's line walked and the wall's own cycle answering from the SAME
+/// press — and the fifth press leaving nothing between the wall and the
+/// hand-off the record wrote.
+fn assert_answered(level: &LevelAssets, walked: &[crate::gadgets::Gadget], rock: usize, mark: usize, press: u32) {
+    if press == 1 {
+        assert_ne!(state_of(level, walked, mark), "A_RUN1", "the first press walked the target's first keyed line");
+        assert!(
+            !walked[rock].held(),
+            "…and the SAME press answered the wall's gate too — its own cycle answers from this press, not from a later one (the owner's ask of 2026-12-15, docs/JOURNAL.md)"
+        );
+    }
+    if press == 5 {
+        assert!(
+            !walked[rock].wall_park_holds(),
+            "the fifth press leaves nothing between the wall and its fall: the hand-off the record wrote is what comes next"
+        );
+    }
+}
+
+/// THE WALL LOOSENS ONE ROW PER PRESS AND THE FIFTH PRESS BRINGS THE
+/// PILE DOWN, ON THE LEVEL'S OWN RECORDS (the owner's count and his
+/// correction at the set piece, 2026-12-15, docs/JOURNAL.md): the first
+/// press walks the mark's keyed line AND answers the wall's gate, presses
+/// two through four take the next row of the wall's own standing cycle
+/// each — the base slab out a little further, the tower standing — and
+/// the fifth takes the record's hand-off, after which its crumble rows
+/// run whole. Between presses the machines are walked to the moment they
 /// wait again — the wall parks behind its `WAIT K_GEN1` at the load
-/// and, once its crumble is open, waits when it HOLDS at a stage
-/// boundary (`crumble_holds`: the staged crumble never sets `held`,
-/// the hold is the frozen flag). CITED AS CHANGED: this walked
-/// `gadgets[target].held()` between presses before the mark's flash
-/// law of the same day, which leaves the mark never held.
+/// and, once a bolt has met it, waits at its PARK
+/// (`wall_park_holds`: the park never sets `held`, it is its own flag).
+/// CITED AS CHANGED: this walked `gadgets[target].held()` between
+/// presses before the mark's flash law of the same day, which leaves the
+/// mark never held.
 #[test]
 // One live recipe on the shipped bundle — the level loaded, five
-// bolts walked at the mark, the wall taken down one stage per press.
+// bolts walked at the mark, the wall loosened one row per press and
+// brought down by the fifth.
 // Splitting it would move the bolts away from the level they cite.
-fn five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_press() {
+fn five_bolts_at_the_marked_place_loosen_the_base_and_bring_the_pile_down() {
     let level = level_records("ena-03");
     let props = Tunables::default();
     let air = crate::level_build::the_air_the_level_authors(&level.manifest);
@@ -449,31 +525,27 @@ fn five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_press() {
             .expect("the level places its set piece")
     };
     let (rock, target) = (which("SKALA"), which("SKALA_A"));
-    let state_of = |gadgets: &[crate::gadgets::Gadget], which: usize| {
-        level.manifest.objects[gadgets[which].src_index].anims[gadgets[which].state_index()].state.clone()
-    };
-
     // One bolt, fired and followed to its end. The engine's order:
     // `step_bolts` asks, `tick_gadgets` walks the rows — here both
     // are walked by hand, the same calls in the same order.
     let lion = Lion::new(1500.0, 500.0, props);
+    // The frames the owner's four first presses park the wall at, asked
+    // of its own standing cycle: the first row whose picture moves the
+    // base slab, then a little further at every press. This record's
+    // `A_RUN` rows name frames 0..6 in order, so the row IS the frame
+    // the wall stands at (measured over `skala_0001` on 2026-12-15:
+    // frames 0-1 are the wall intact, frames 2…6 work the base slab out
+    // while the tower stands, frame 7 is where the tower breaks).
+    let loosen_frames = [2usize, 3, 4, 6];
     for id in 1..=5u32 {
         walk_the_machines(&level, &mut gadgets, &mut terrain, &|walked| {
-            if id == 1 {
-                walked[rock].held()
-            } else {
-                walked[rock].crumble_holds() || state_of(walked, rock) == "A_IDLE"
-            }
+            wall_waits_again(&level, walked, rock, target, id == 1)
         });
         if id >= 2 {
-            let (standing, held_stage) = (state_of(&gadgets, rock), gadgets[rock].crumble_holds());
-            assert_eq!(
-                standing, "A_DESTROY",
-                "press {} finds the wall mid-collapse — its rows walk `A_RUN → A_DESTROY` from the FIRST press's ask, the owner's ask of 2026-12-15 that the first shot change the state (docs/JOURNAL.md)",
-                id
-            );
-            assert!(held_stage, "press {} is the ask that stage {} waits for", id, id - 1);
             assert!(gadgets[target].gone(), "the mark retired at its one line's end — the walk above walked it");
+        }
+        if (2..=4).contains(&id) {
+            assert_stands_loosening(&level, &gadgets, rock, id as usize, &loosen_frames);
         }
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, id, &props)];
         let env = BoltStepEnv { level: &level, terrain: &terrain, roofs: &[], view_left: 0.0, props: &props };
@@ -483,18 +555,21 @@ fn five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_press() {
             ticks += 1;
         }
         assert!(ticks < 400, "bolt {id} ended, as every meet does");
-        if id == 1 {
-            assert_ne!(state_of(&gadgets, target), "A_RUN1", "the first press walked the target's first keyed line");
-            assert!(
-                !gadgets[rock].held(),
-                "…and the SAME press answered the wall's gate too — its crumble rows run from this press, not from a later one (the owner's ask of 2026-12-15, docs/JOURNAL.md)"
-            );
-        }
+        assert_answered(&level, &gadgets, rock, target, id);
     }
 
-    // The wall then walks the rest of its authored crumble, faces and all.
-    walk_the_machines(&level, &mut gadgets, &mut terrain, &|walked| state_of(walked, rock) == "A_IDLE");
-    assert_eq!(state_of(&gadgets, rock), "A_IDLE", "crack → crumble → rubble, the states the record wrote");
+    // The fifth press's hand-off, then the record's crumble whole —
+    // rows, faces and all.
+    let saw_the_whole_fall = std::cell::Cell::new(false);
+    walk_the_machines(&level, &mut gadgets, &mut terrain, &|walked| {
+        saw_the_whole_fall.set(saw_the_whole_fall.get() || state_of(&level, walked, rock) == "A_DESTROY");
+        state_of(&level, walked, rock) == "A_IDLE"
+    });
+    assert!(
+        saw_the_whole_fall.get(),
+        "the fall runs `A_RUN → A_DESTROY` on the record's own edge, with no engine hold cut into its rows (the owner's correction at this wall of 2026-12-15: only the fifth press brings the pile down)"
+    );
+    assert_eq!(state_of(&level, &gadgets, rock), "A_IDLE", "crack → crumble → rubble, the states the record wrote");
     assert_eq!(
         terrain.wall_faces().collect::<Vec<_>>(),
         vec![209.0, 375.0, 1734.0, 1958.0, 1716.0, 2040.0],

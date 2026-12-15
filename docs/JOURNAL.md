@@ -10,6 +10,50 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the wall's first four shots may only move the bottom stone
+
+His word at the picture, the same day as the entry below and correcting it: *"there is
+something wrong with animation, after the first shot, the stones come crashing down, after
+first 4 shots should only move first stone on the bottom, after that 5 shot should crash
+rest of pile"*. THE ART WAS ASKED BEFORE THE LAW WAS CUT, over `skala_0001` with every
+frame aligned to its own anchor: frames 0-1 are the wall INTACT — frame 1 differs from
+frame 0 by ZERO px over the whole canvas — frames 2…6 work the BASE SLAB out while the
+tower stands (the base band y≥560 changes by 1 448, 2 912, 3 888, 4 926 and 5 972 px at
+frames 2…6), and the first `A_DESTROY` row, frame 7, is where the tower band's change
+passes the base's and the whole pile starts to fall. So the loosening this level wants
+shot by shot is already in the wall's own STANDING cycle (`A_RUN` is seven rows,
+`(0,100)` then six of 400 ms), and the previous sitting's cut was made in the wrong
+state: it froze the `A_DESTROY` rows and stood the first tap at their first frame — the
+tower already airborne — which is exactly the "stones come crashing down" he refused.
+THE LAW: the four taps before the fall PARK the wall's row clock one row deeper into its
+own cycle each — `gadgets::loosen_row` shares out the rows past the record's lead-in
+first..last, so they stand rows **2, 3, 4 and 6** of the record's seven, the last hold
+being that cycle's closing picture — and the FIFTH releases it, after which the record's
+own `AC_BREAK_NEXT` carries the wall into `A_DESTROY` and its thirteen rows run WHOLE, at
+their own 300 ms (3.9 s of fall, his answer to the timing question asked at the same
+sitting), to the rubble and the open way. The lead-in is measured, not assumed:
+`STANDING_LEAD_IN_ROWS` = 2, because frame 1 redraws frame 0 — it sits in
+`tunables::EXCEPTIONS` as a reading of the art. CITED AS REPLACED, at its place in the
+entry below and in every doc that carried it: `gadgets::stage_rows`, `crumble_frozen` and
+the five-stage cut of the `A_DESTROY` rows; the count stays his five, the rows stay the
+record's, and what the engine now owns is only the parks between taps. THE COST, STATED:
+the same day's scenario item that asked the first shot to show "the FIRST frame of the
+destroying animation" is amended by its own author — a first tap that shows a *crack*, not
+a *fall*, is what the picture can carry; the wall keeps the closed column through all four
+parks, so nothing that was blocked became passable early. The walk that had taken three
+bolts still takes five, and the crown still opens at the tick the rubble stands. Pinned by
+`gadgets::tests::the_wall_loosens_one_row_per_bolt_until_the_fifth_brings_the_fall` (the
+frames the taps park the wall at, asked of its own rows; the face census unchanged at the
+record's two boundaries), `harpoon::tests::five_bolts_at_the_marked_place_loosen_the_base_-
+and_bring_the_pile_down` (the same on the shipped bundle, through the bolt path), and
+`gadgets::tests::the_wall_answers_the_bolt_and_never_the_lions_body` (every met bolt is
+answered — the one-answer refusal is cited there as replaced). At the controls, animals
+out: `--spawn 1500,500 --script w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i22.0`
+logs `the wall's base stone works loose at row 2 of its own a_run cycle and holds there
+until the next bolt (1 of 4 taps before the fall)`, then rows 3, 4 and 6, then `the wall's
+5 bolts are answered: its own hand-off brings the pile down`, then the whole crumble and
+the crown.
+
 ## 2026-12-15 — the wall holds where its picture is, and its fall is invoked before it runs
 
 The owner's five scenarios at the ENA.03 wall, the same day: three approaches to be
