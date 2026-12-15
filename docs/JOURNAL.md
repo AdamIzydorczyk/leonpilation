@@ -10,6 +10,32 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the wall already closes the corridor: what his “impossible to bypass” measures at the records
+
+The owner's second ENA.03 list, item 12, first part: *"This element should block the path
+ahead and be impossible to bypass, either from above or below."* ASKED BEFORE ANYTHING WAS
+CHANGED, and the answer is that it already does — and that what makes it so is two records,
+not a number of this engine's. The wall's `A_RUN` picture stands 44 stepped faces, its
+topmost ink at y=37 to its last drawn row at y=523; the `GLAZ` the level set at its foot
+stands 10 more from y=499 below the world's floor. Above y=37 there is open water, 17 px of
+it, and a body standing with its feet at or above that line is over the whole wall. The lane
+is closed by the level's own `ceilings` record — ENA.03 writes exactly one line, `x=0 y=20
+width=6 720`, over the corridor the wall stands in — because a ceiling holds his HEAD at its
+line, so his feet cannot come above y=76, 39 px under the art's top. AT THE CONTROLS, with
+every animal out of the way so only the terrain the records stand answers him: held east 12 s
+from x=1 700 at foot lines 40 through 556 (sixteen of them, 20 px apart) he was stopped every
+time, at x=1 869 down to x=1 734 as the line went down; held west from x=2 150 at the same
+sixteen, stopped every time, 1 926 down to 1 939 by way of 1 902; held `u` from foot 300 he
+comes to rest at 76 — the ceiling line plus his own height, to the px — and is stopped from
+both sides from there. The only runs that crossed were the two `--spawn`ed above the level's
+own ceiling line, at foot 20 and 30, which is a place the record does not let him swim to.
+NOTHING WAS MADE TALLER AND NOTHING MOVED: the pin is new, the behaviour was already the
+records'. This is the boundary his own plant ruling a day earlier had already drawn — *"the
+wall can be as thin as possible, but it should be tall enough that the oysters can't be easily
+bypassed"* — and it is why the other four parts of item 12 are asked of a wall that holds.
+Pinned by `the_wall_closes_the_corridor_at_every_line_he_can_reach`; the measurement and its
+reading are at docs/engine-conventions.md §THE WALL STANDS THE FACES ITS STATES WRITE.
+
 ## 2026-12-15 — the near plan is the foreground plane: what a level's own `speed=` puts nearer than its world paints over its actors
 
 The owner's second ENA.03 list, item 11: *"that texture should be foreground, currently other

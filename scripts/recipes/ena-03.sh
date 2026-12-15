@@ -648,7 +648,19 @@ log_routes=(
     # accumulating (`gadgets::tests::the_wall_stands_
     # the_faces_its_states_write_and_they_follow_it_state_by_state`, the
     # C2b law; only the bolt asks this family, `the_wall_answers_the_bolt_
-    # and_never_the_lions_body`). The `i` legs after each press float the
+    # and_never_the_lions_body`). AND THAT IT CLOSES THE CORRIDOR, measured
+    # BEFORE anything was changed, for his 2026-12-15 ask ("impossible to
+    # bypass, either from above or below"): held east 12 s from x=1 700 at
+    # every foot line 40…556 the body is stopped EVERY time — at the wall's
+    # drawn 1 869 at the high lines, down to the głaz's 1 734 at the seabed —
+    # and held west from x=2 150 at those same lines likewise. Above the
+    # wall's topmost ink (y=37) there are 17 px of open water, and what closes
+    # that lane is this level's own `ceilings` record (x=0 y=20 width=6 720):
+    # it holds his head at y=20, so his feet never come above y=76 — 39 px
+    # under the top of the art. That lane is the record's doing, not a route's
+    # and not a taller wall; the sweep of every line both ways is the pin
+    # `gadgets::tests::the_wall_closes_the_corridor_at_every_line_he_can_reach`.
+    # The `i` legs after each press float the
     # body UP — in this medium nothing held climbs, and the route's lane
     # is that climb — and the `a4.0` at the end holds the BACK key, which
     # carries the body west along the water's line, back through the swing

@@ -3271,6 +3271,37 @@ state `A_RUN` waits behind `K_GEN1` and whose chain answers it with
   third shot. The whole three-bolt order is pinned end-to-end by
   `harpoon::tests::three_bolts_at_the_marked_place_walk_the_target_and_ask_the_walls_own_gate`.
 
+**IT CLOSES THE CORRIDOR — MEASURED, AND IT ALREADY DOES** (the owner's list of
+2026-12-15, his wall element: *"This element should block the path ahead and be
+impossible to bypass, either from above or below."*). Asked at the controls before
+anything was changed, and the answer is that the set piece already does what he asks,
+by two records read together rather than by any number of this engine's. The wall's own
+`A_RUN` picture stands 44 stepped faces from its topmost ink at y=37 down to its last
+drawn row at y=523; the `GLAZ` the level set at its foot stands 10 more from y=499 to
+below the world's floor. Above y=37 there IS open water — 17 px of it, and a body whose
+foot line stands at or above y=37 is over the whole wall. What closes that lane is the
+level's own `ceilings` record: ENA.03 writes exactly one line, `x=0 y=20 width=6 720`,
+over the corridor the wall stands in, and a ceiling holds his HEAD at its line, so his
+feet can never come above y=76 — 39 px below the top of the art. Measured with every
+animal out of the way (`--no-creatures`, so only the terrain the records stand answers
+him), held east 12 s from x=1 700 at foot lines 40, 60, 90, 120, 150, 200, 250, 300,
+350, 400, 450, 480, 500, 520, 540, 556 he was stopped every time, at x=1 869, 1 869,
+1 869, 1 861, 1 861, 1 866, 1 866, 1 823, 1 823, 1 823, 1 807, 1 807, 1 781, 1 781,
+1 781, 1 734; held west from x=2 150 at the same sixteen lines, stopped every time too
+(1 926, 1 926, 1 935, 1 935, 1 935, 1 908, 1 921, 1 931, 1 920, 1 945, 1 945, 1 943,
+1 924, 1 902, 1 902, 1 939). Held
+`u` first from foot 300 he comes to rest at 76 — the ceiling line plus his own height,
+to the px — and is still stopped, at 1 869 from the west and 1 926 from the east. The two
+runs that did cross started above the level's ceiling line, at foot 20 and 30: `--spawn`
+can put a body there, the level's record does not let him swim there. Pinned by
+`gadgets::tests::the_wall_closes_the_corridor_at_every_line_he_can_reach`, which asks
+every foot line from the ceiling's own line to the seabed in both directions and refuses
+any lane, and refuses any face that is not one of these two pictures' drawn edges — the
+same boundary the owner set for the plant at the opening one day earlier: *"the wall can
+be as thin as possible, but it should be tall enough that the oysters can't be easily
+bypassed"*. Nothing was made taller, and nothing moved: this is the record's doing, and
+it is why the parts below are asked of a wall that already holds.
+
 ## A `SOLID` WORD STANDS ITS FACES, WHATEVER PICTURE CARRIES IT
 
 The owner's first word at ENA.03 was "i got some bugs, first walls doesnt

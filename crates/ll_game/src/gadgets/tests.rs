@@ -3669,6 +3669,155 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
     );
 }
 
+/// THE WALL CLOSES THE CORRIDOR AT EVERY LINE HE CAN REACH. The owner's
+/// twelfth element, first part (2026-12-15): *"This element should block
+/// the path ahead and be impossible to bypass, either from above or
+/// below."* Measured at the controls before anything was changed, and it
+/// already holds — this is the pin that says so, and the reading of two
+/// records that makes it so:
+///
+/// - the wall's own 44 faces, stepped down the picture its `A_RUN` state
+///   draws, from its topmost ink at y=37 to its last drawn row at y=523
+///   (`wall_art`, the face law of 2026-12-14), and
+/// - the głaz the level set at its foot, 10 faces from y=499 to y=705 —
+///   the two pictures together stand one wall from y=37 to below the sand.
+///
+/// Above y=37 there IS open water: a body whose FOOT line stands at or
+/// above it is over the wall's art, and 17 px of clear water run to the
+/// ceiling. What closes that lane is not this engine's number but the
+/// level's own `ceilings` record — ENA.03 writes one line, `x=0 y=20
+/// width=6720`, over the whole corridor the wall stands in — and a ceiling
+/// holds his HEAD at its line, so his feet can never come above y=76,
+/// 39 px below the top of the art. That is the whole of the "from above"
+/// half, and it is a record's doing, not a wall made taller.
+///
+/// AT THE CONTROLS, THE SAME DAY, with every animal out of the way
+/// (`--no-creatures`, so only the terrain the records stand answers him):
+/// held `u` from foot line 300 he comes to rest at 76 — the ceiling line
+/// plus his own height, to the px; held east from x=1 700 for 12 s at foot
+/// lines 40, 60, 90, 120, 150, 200, 250, 300, 350, 400, 450, 480, 500,
+/// 520, 540 and 556 he is stopped at the wall or its foot stone EVERY time
+/// (x=1 869, 1 869, 1 869, 1 861, 1 861, 1 866, 1 866, 1 823, 1 823,
+/// 1 823, 1 807, 1 807, 1 781, 1 781, 1 781, 1 734); held west from
+/// x=2 150 at those lines, every time too. The two runs that got across
+/// started above the level's own ceiling line, at foot 20 and 30 — a place
+/// `--spawn` can put a body and the level's record does not let him swim
+/// to. His own word for why this is asked, from the same list's plant
+/// ruling one day earlier: *"the wall can be as thin as possible, but it
+/// should be tall enough that the oysters can't be easily bypassed."*
+#[test]
+fn the_wall_closes_the_corridor_at_every_line_he_can_reach() {
+    let level = ena03_records();
+    let owners = ena03_owners(&level);
+    let mut gadgets = crate::level_build::level_gadgets(&level.manifest.objects, &owners, Tunables::default());
+    let height = level.manifest.level.world_size.height as f32;
+    let mut terrain = Terrain::from_polylines(&level.manifest.ground.polylines, height);
+    arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
+    let (body_half, body_top) = (crate::lion::BODY_HALF, crate::lion::BODY_TOP);
+
+    // THE TWO PICTURES THAT STAND IT, at their own edges.
+    let drawn = |kind: &str| {
+        let index = level.manifest.objects.iter().position(|object| object.kind == kind).expect("the level places it");
+        let faces = wall_faces(&level, index, &level.manifest.objects[index], 0);
+        (
+            faces.iter().map(|face| face.top).fold(f32::MAX, f32::min),
+            faces.iter().map(|face| face.bottom).fold(f32::MIN, f32::max),
+            faces.len(),
+        )
+    };
+    assert_eq!(
+        drawn("SKALA"),
+        (37.0, 524.0, 44),
+        "the wall's `A_RUN` picture stands its 44 drawn edges, y=37 to the last drawn row at 523"
+    );
+    assert_eq!(
+        drawn("GLAZ"),
+        (499.0, 704.0, 10),
+        "…and the foot stone the level set under it, 10 more, y=499 to below the sand"
+    );
+
+    // THE LEVEL'S OWN CEILING, read off its records: one line at y=20
+    // across 6 720 px, which covers the wall's columns (x=1 807..1 945)
+    // and is therefore the highest his head may stand where the wall is.
+    let ceilings = level.manifest.ceilings.iter().map(|line| (line.left, line.top, line.width)).collect::<Vec<_>>();
+    assert_eq!(ceilings, vec![(0, 20, 6_720)], "the one ceiling line this level writes");
+    assert_eq!((body_top, body_half), (56.0, 32.0), "a body of this engine is 64 px wide and 56 px tall");
+    let his_highest_feet = ceilings[0].1 as f32 + body_top;
+    assert_eq!(
+        his_highest_feet, 76.0,
+        "the ceiling line plus his own height is where his feet stop: 39 px below the top of the wall's art"
+    );
+
+    // EVERY LINE HE CAN REACH, BOTH WAYS. `wall_ahead` is exactly the
+    // question a body asks: a face answers only if it spans part of the
+    // head-to-feet band, so `None` would be an open lane. The spans asked
+    // reach past the set piece on both sides — 270 px of travel, the
+    // wall's own 151 px and the foot stone's 224 covered — so an open
+    // lane anywhere in it is reported.
+    let met_from_the_west = |feet: f32| terrain.wall_ahead(1_700.0, 2_000.0, body_half, feet - body_top, feet);
+    let met_from_the_east = |feet: f32| terrain.wall_ahead(2_200.0, 1_850.0, body_half, feet - body_top, feet);
+    let mut lanes = Vec::new();
+    let mut feet = his_highest_feet;
+    while feet <= 556.0 {
+        let (west, east) = (met_from_the_west(feet), met_from_the_east(feet));
+        if west.is_none() || east.is_none() {
+            lanes.push((feet, west, east));
+        }
+        feet += 20.0;
+    }
+    assert!(
+        lanes.is_empty(),
+        "no open lane from the ceiling's own line to the seabed, and every line between: {lanes:?}"
+    );
+
+    // AND WHAT HOLDS HIM IS THIS SET PIECE'S OWN ART, at every one of
+    // those lines: the face that answers stands where the wall or its
+    // foot stone draws, x=1 734..1 958 — the two boxes the level placed,
+    // not some face this engine added around them.
+    let held_by_the_set_piece = |feet: f32| {
+        [met_from_the_west(feet), met_from_the_east(feet)]
+            .into_iter()
+            .map(|met| met.expect("asked above: every line is met"))
+            .filter(|face| (1_734.0..=1_958.0).contains(face))
+            .count()
+    };
+    let mut feet = his_highest_feet;
+    while feet <= 556.0 {
+        assert_eq!(
+            held_by_the_set_piece(feet),
+            2,
+            "foot line {feet}: both approaches are met by the wall or its foot stone, at their drawn edges"
+        );
+        feet += 20.0;
+    }
+
+    // THE FACES THAT ANSWER, at the two extremes — so the sweep above
+    // cannot pass on some face that stopped existing.
+    assert_eq!(
+        met_from_the_west(76.0),
+        Some(1869.0),
+        "at the highest line the ceiling leaves, the wall's own art holds him, at its x=1 869"
+    );
+    assert_eq!(met_from_the_east(76.0), Some(1926.0), "…and from the east at its x=1 926");
+    assert_eq!(
+        met_from_the_west(556.0),
+        Some(1_734.0),
+        "at the seabed it is the foot stone's drawn edge that holds him"
+    );
+    assert_eq!(met_from_the_east(556.0), Some(1_939.0), "…and its east edge from that side");
+
+    // AND THE ONE LANE THAT IS OPEN: a body placed with its feet above
+    // the wall's topmost ink is over the wall. This is what the ceiling
+    // record, not this engine, refuses him — the gap is 17 px of water,
+    // and his body is 56 px tall.
+    assert_eq!(met_from_the_west(34.0), None, "a body whose feet stand at y=34 is above every face the wall draws");
+    assert_eq!(met_from_the_east(34.0), None, "…from either side");
+    assert!(
+        34.0 > 20.0 && his_highest_feet > 37.0,
+        "the ceiling's line plus his height is 39 px below the top of the art, which is the whole of the ask"
+    );
+}
+
 /// THE EXCEPTION TO THE REFUSED FAMILY REACHES EXACTLY ONE PLACEMENT IN
 /// THIS REPOSITORY. Measured over every bundle this repository carries
 /// (2026-12-13): `is_a_solid_plant` answers to one placement, ENA.03's
