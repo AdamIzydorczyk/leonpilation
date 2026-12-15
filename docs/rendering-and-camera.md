@@ -438,6 +438,61 @@ cargo run -q -p ll_game -- --level ena-03 --spawn 2600,563 --steps 40 --shot cor
 cargo test -p ll_game --lib         # the two scope pins above
 ```
 
+### A MACHINE ON A PLAN PAINTS THE STATE ITS MACHINE REACHED
+
+A plan's own pictures are its art and the placements its `plany=` hangs on it
+(`rides_a_plane`), and a placement this engine runs as a machine draws **the state its
+machine reached** — `Gadget::current_frame` and `Gadget::state_index`, the one read
+`placement_sprites` makes for every machine that does NOT ride a plan. There is no second
+draw path. This is the other half of the set piece's picture (the owner's list of
+2026-12-15, his wall element: *"…it should move further with each shot, and eventually the
+entire structure should collapse"*): ENA.03 hangs its wall `SKALA` and its mark `SKALA_A`
+on `plan1a`, and since §THE NEAR PLAN IS THE FOREGROUND PLANE that plan's riders paint in
+the plane pass. That pass asked the generic placed-object animator, and
+`level_build::object_animator` refuses a machine-owned placement (it answers only
+`Owner::Crown` and `Owner::Plain`), so `the_plane_pictures_frame` had no animator to ask and
+fell back to the authored first row. **The state machine walked and the frame never moved.**
+Measured at the controls the day the read was fixed (`--no-creatures`, three bolts at the
+mark from foot line 500, the route `scripts/recipes/ena-03.sh` now keeps as
+`ena-03-wall-down`): the log ran the wall's chain `A_RUN → A_DESTROY → A_IDLE` and the
+picture still carried **2 001 of 2 017** sampled ink px of the standing wall's first frame
+and **9 of 501** of the rubble's. At the same probe after the read: **487 of 501** carry the
+rubble's row and 403 of 2 017 the standing one — the collapse reaches the picture.
+
+ITS BOUNDARY, MEASURED OVER EVERY STAGED LEVEL. A placement on a plan that moves at the
+world's own pace does not ride it (`rides_a_plane`), and RAN.01, ZARIA.01 and ZARIA.02 hang
+every machine they claim on exactly that plan — their `plan1` at `speed=100,100` (3, 29 and
+38 claimed placements) — so they are drawn by the placement pass, as they have always been.
+The only claimed machines on a drifting plan in this repository are those two ENA.03
+placements; `present::tests::only_the_set_pieces_of_a_wall_ride_a_drifting_plan` pins that
+census at the manifests, and `./scripts/accept.sh check` moved not one line of any other
+level's logs or pictures.
+
+### THE MARK ON A PICTURE PAINTS AFTER THE PICTURE IT IS ON
+
+The set piece's mark is drawn **on** its wall: the two cooked sheets carry the same colour at
+every one of the **3 119 px** where their ink overlaps. So the mark's own picture — the flash
+its `A_RUN1` rows spell, the frames its `A_MOVE*` states name — is invisible under the wall's
+art, and that, not a blend mode or a colour key, is what the owner saw as
+*"currently the object is transparent"* (same list). Checked as he asked
+(whether `present`'s blend or an ink-thin dark sheet keyed away was eating it): the mark **is**
+drawn, and painted over. Counted over the whole mark box: 3 119 px where both sheets have ink
+and the two sheets agree at every one of them, and at the **80 px** where they disagree the
+accepted frame carried the wall's colour at all 80 and the mark's at none. `present::plane_paint_order`
+answers: within one plan, a wall's marked target is pushed after every other picture of it.
+`sort_by_key` is stable, so the level's own order among everything else on the plan is
+untouched, and the scope is the family, not the level — `is_wall_target` is `SKALA_A`, which
+no staged level but ENA.03 places. After the fix the same probe carries **800 of 800**
+sampled px of the mark's own ink, where 33 of them had carried the wall's colour.
+`present::tests::the_mark_on_a_walls_picture_paints_after_the_wall` pins both halves: the
+mark last on the plan it hangs on, and every other plan in the repository at the manifest's
+own order.
+
+```sh
+./scripts/accept.sh check ena-03   # the set piece's own anchor is `ena-03-wall-down`
+cargo test -p ll_game --lib        # the two scope pins above
+```
+
 ### `--no-bg` is the test view
 
 `--no-bg` drops the backdrop layers AND the painted scenery placed as objects

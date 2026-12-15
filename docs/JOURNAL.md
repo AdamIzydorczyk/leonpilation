@@ -10,6 +10,35 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the wall's picture follows its states, and its mark paints over the wall
+
+The same item, second and fifth parts: *"it should move further with each shot, and
+eventually the entire structure should collapse"* and *"currently the object is
+transparent"*. THE CAUSE WAS A DRAW PATH, NOT THE ART AND NOT A BLEND MODE. ENA.03 hangs its
+wall and its mark on `plan1a`, and the near plan of the law above paints its riders; that
+pass asked the generic placed-object animator, which refuses a machine-owned placement, and
+fell back to the authored first frame. So the set piece's state machine walked — two bolts
+walk the mark's keyed lines, the third runs the wall's `A_RUN → A_DESTROY → A_IDLE`, with its
+own `walisie.wav` — and the frame never moved. AT THE CONTROLS BEFORE THE FIX
+(`--no-creatures`, three bolts at the mark from foot 500), at the wall's own columns the
+picture carried 2 001/2 017 sampled ink px of the standing wall's first frame and 9/501 of
+the rubble's; the mark was drawn and painted over — at the 80 px where the two sheets
+disagree the accepted frame carried the wall's colour at all 80 and the mark's at none, while
+the two agree at every one of the 3 119 px of overlapping ink. AFTER: the machine's live
+state draws in the plan pass (the same read the placement pass already made), and
+`plane_paint_order` pushes a wall's mark after every other picture of that plan — 487/501 of
+the rubble's row, 800/800 of the mark's own ink. NOTHING ELSE IS REACHED: RAN.01, ZARIA.01
+and ZARIA.02 hang every machine they claim on a plan at the world's own pace, which is not a
+plan anything rides, and no other staged level places `SKALA_A`; both scope laws are pinned
+at the four manifests (`only_the_set_pieces_of_a_wall_ride_a_drifting_plan`,
+`the_mark_on_a_walls_picture_paints_after_the_wall`) and none of those three levels' accepted
+lines or pictures moved. The set piece keeps its own anchor now,
+`ena-03-wall-down`, whose log is the records' shot order and whose picture is the rubble.
+Law and measurements at docs/rendering-and-camera.md §A MACHINE ON A PLAN PAINTS THE STATE
+ITS MACHINE REACHED and §THE MARK ON A PICTURE PAINTS AFTER THE PICTURE IT IS ON. What stays
+open in item 12 is the flash itself (the mark's `A_RUN1` rows have never been played) and the
+crown that is visible before its wall has fallen.
+
 ## 2026-12-15 — the wall already closes the corridor: what his “impossible to bypass” measures at the records
 
 The owner's second ENA.03 list, item 12, first part: *"This element should block the path

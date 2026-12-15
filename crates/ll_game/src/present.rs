@@ -28,7 +28,7 @@ use ll_render::{Camera, Lens, Sprite, SpriteMode, TexId};
 use crate::assets::{self, LevelAssets};
 use crate::creatures;
 use crate::follow::FollowCam;
-use crate::gadgets::ground_line_sprites;
+use crate::gadgets::{ground_line_sprites, is_wall_target};
 use crate::items::{Inventory, ItemKind};
 use crate::level_build::{Owner, world_size};
 use crate::lion::{self, Action, Facing, Lion, PHYS_DT};
@@ -1765,10 +1765,18 @@ impl Game {
         // per placement, not per frame.
         let bodies: HashMap<usize, usize> =
             self.world.creatures.iter().enumerate().map(|(at, animal)| (animal.src_index, at)).collect();
-        for (index, object) in level.manifest.objects.iter().enumerate() {
-            if object.plane != Some(position) || object.raw || self.world.hidden_objects.contains(&index) {
-                continue;
-            }
+        // THE MARK ON A PICTURE PAINTS AFTER THE PICTURE IT IS ON. A wall set
+        // piece's target is drawn ON its wall's own art — measured 2026-12-15,
+        // the two sheets carry the same colour at every one of the 3 119 px
+        // where their ink overlaps — so the mark must be pushed after the wall
+        // it sits on, whichever order the level lists them in: `ena-03-wall`
+        // asks for the mark's flash and its walking frames, and with the wall
+        // pushed later the accepted picture carried the WALL's colour at all
+        // 80 px where the two sheets disagree. Only the mark defers; the order
+        // among everything else on the plan stays the level's own.
+        let riders = plane_paint_order(&level.manifest.objects, &self.world.hidden_objects, position);
+        for index in riders {
+            let object = &level.manifest.objects[index];
             // A chain-hung anchor draws the row of its own swing the
             // PHYSICS reached — the one row its metal's box is asked
             // at (`level_build::Anchor`, `combat::answer_the_chain_-
@@ -1827,6 +1835,36 @@ impl Game {
             // seven frozen drops at the world corner, and that is the bug
             // the machine above replaces.
             if self.world.drips.iter().any(|drip| drip.member == Some(index)) {
+                continue;
+            }
+            // A placement this engine runs as a MACHINE draws the state its
+            // machine reached — the same read `placement_sprites` makes below,
+            // not its first frame. CITED, because this is where ENA.03's set
+            // piece had lost its animation: the wall and its mark ride that
+            // level's near plan (`plany=`), and since 2026-12-15 the near
+            // plan's riders paint in this pass; the path below is the generic
+            // placed-object animator, which has no animator to ask for a
+            // machine-owned placement (`object_animator` refuses one) and fell
+            // back to the authored first row. Measured 2026-12-15 at the
+            // controls with the wall's chain run to its end — three bolts,
+            // `A_RUN → A_DESTROY → A_IDLE` in the log — the picture still
+            // carried 2 001/2 017 sampled ink px of the STANDING wall's frame
+            // and 9/501 of the rubble's: the collapse was never drawn.
+            // NO OTHER STAGED LEVEL IS REACHED HERE: a placement on a plan
+            // that moves at the world's own pace does not ride it
+            // (`rides_a_plane`), and RAN.01/ZARIA.01/ZARIA.02 put every
+            // machine they claim on exactly that plan (their `plan1` at
+            // `speed=100,100`), so they are drawn by the pass below, as they
+            // have been. The census of 2026-12-15 over all four cooked
+            // manifests: the only claimed machines on a drifting plan are
+            // these two.
+            if let Some(gadget) = self.world.gadgets.iter().find(|gadget| gadget.src_index == index) {
+                let (frame, mirrored) = gadget.current_frame(object);
+                if let Some(mut sprite) = object_state_sprite(level, object, gadget.state_index(), frame, mirrored) {
+                    sprite.dst[0] += shift.0;
+                    sprite.dst[1] += shift.1;
+                    sprites.push(sprite);
+                }
                 continue;
             }
             let body = bodies.get(&index).map(|at| &self.world.creatures[*at]);
@@ -2490,6 +2528,31 @@ pub(crate) fn planes_of(layers: &[BakedLayer], which: Planes) -> Vec<usize> {
         .filter(|(_, layer)| is_the_foreground_plane(layer) == in_front)
         .map(|(position, _)| position)
         .collect()
+}
+
+/// THE ORDER ONE PLAN'S PICTURES ARE PUSHED IN — the level's own manifest
+/// order, with ONE exception. A wall set piece's marked target is the mark
+/// drawn ON its wall's own picture: measured 2026-12-15 over the two cooked
+/// sheets, they carry the same colour at every one of the 3 119 px where
+/// their ink overlaps, and at the 80 px where they disagree the accepted
+/// picture carried the WALL's colour at all 80 — the mark was there and
+/// painted under, which is the owner's "currently the object is transparent"
+/// (his list of 2026-12-15, item 12). So the mark is pushed after the wall
+/// it is drawn on. `sort_by_key` is stable, so nothing else moves and no
+/// other order on the plan changes; and the scope is the family, not the
+/// level — `is_wall_target` is `SKALA_A`, which no staged level but ENA.03
+/// places (`gadgets::tests::the_wall_answers_the_bolt_and_never_the_lions_-
+/// body`), so the picture of every other plan in this repository is the
+/// manifest's own order, pinned below.
+pub(crate) fn plane_paint_order(objects: &[PlacedObject], hidden: &[usize], position: usize) -> Vec<usize> {
+    let mut riders: Vec<usize> = objects
+        .iter()
+        .enumerate()
+        .filter(|(index, object)| object.plane == Some(position) && !object.raw && !hidden.contains(index))
+        .map(|(index, _)| index)
+        .collect();
+    riders.sort_by_key(|index| usize::from(is_wall_target(&objects[*index].kind)));
+    riders
 }
 
 /// The sheet the lion's current state draws from. Every name here is
@@ -4511,6 +4574,106 @@ mod tests {
             assert!(
                 hung_on_the_front_plane(&staged(slug)).is_empty(),
                 "{slug} writes no front plane, so it defers nothing"
+            );
+        }
+    }
+
+    /// THE MARK ON A PICTURE PAINTS AFTER THE PICTURE IT IS ON, AND NOTHING
+    /// ELSE MOVES (the scope half of the picture law at
+    /// docs/rendering-and-camera.md §THE MARK ON A PICTURE PAINTS AFTER IT;
+    /// `plane_paint_order`). The order of one plan's pictures is the level's
+    /// own, and this engine moves exactly one kind in it: a wall's marked
+    /// target, which is the mark drawn on the wall's own art (measured
+    /// 2026-12-15 — the two sheets agree at all 3 119 px of overlapping ink,
+    /// and the accepted picture carried the wall's colour at all 80 px where
+    /// they disagree). Of the four staged bundles only ENA.03 places that
+    /// kind, so the other three are pinned here at their untouched manifest
+    /// order: their pictures cannot move under this rule.
+    #[test]
+    fn the_mark_on_a_walls_picture_paints_after_the_wall() {
+        for slug in ["ena-03", "ran-01", "zaria-01", "zaria-02"] {
+            let manifest = staged(slug);
+            let marks: Vec<usize> = manifest
+                .objects
+                .iter()
+                .enumerate()
+                .filter(|(_, object)| is_wall_target(&object.kind))
+                .map(|(index, _)| index)
+                .collect();
+            for position in 0..manifest.layers.len() {
+                let the_levels_own_order: Vec<usize> = manifest
+                    .objects
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, object)| object.plane == Some(position) && !object.raw)
+                    .map(|(index, _)| index)
+                    .collect();
+                let order = plane_paint_order(&manifest.objects, &[], position);
+                assert_eq!(
+                    order.len(),
+                    the_levels_own_order.len(),
+                    "{slug} plan {position}: the same placements, none added and none dropped"
+                );
+                assert_eq!(
+                    order.iter().filter(|index| !marks.contains(index)).copied().collect::<Vec<_>>(),
+                    the_levels_own_order.iter().filter(|index| !marks.contains(index)).copied().collect::<Vec<_>>(),
+                    "{slug} plan {position}: nothing but a mark moves, and it keeps the level's order among the rest"
+                );
+                if marks.is_empty() {
+                    assert_eq!(
+                        order, the_levels_own_order,
+                        "{slug} places no wall's mark, so its plan is the manifest's own order"
+                    );
+                    continue;
+                }
+                if !the_levels_own_order.contains(&marks[0]) {
+                    // This plan does not carry the mark: it is the level's
+                    // own order, whatever plan this is.
+                    assert_eq!(order, the_levels_own_order, "{slug} plan {position}: the mark is not on it");
+                    continue;
+                }
+                assert_eq!(marks.len(), 1, "{slug}: ENA.03 places exactly one mark");
+                let mark = marks[0];
+                assert_eq!(order.last(), Some(&mark), "{slug}: the mark is pushed after every picture on its plan");
+                let wall =
+                    manifest.objects.iter().position(|object| object.kind == "SKALA").expect("ENA.03 places its wall");
+                let (at_wall, at_mark) = (
+                    order.iter().position(|index| *index == wall).expect("the wall is on the plan"),
+                    order.iter().position(|index| *index == mark).expect("the mark is on the plan"),
+                );
+                assert!(
+                    at_wall < at_mark,
+                    "and the wall the mark is drawn on comes before it: {at_wall} then {at_mark}"
+                );
+            }
+        }
+    }
+
+    /// ONLY ENA.03'S SET PIECE IS A MACHINE THAT RIDES A PLAN. A placement on
+    /// a plan that moves at the world's own pace does not ride it
+    /// (`rides_a_plane`), and RAN.01, ZARIA.01 and ZARIA.02 claim every
+    /// machine they place on exactly that plan — their `plan1` at
+    /// `speed=100,100` — so those machines are drawn by the placement pass,
+    /// as they have always been. Measured 2026-12-15 over all four cooked
+    /// manifests, the only claimed machines on a drifting plan are ENA.03's
+    /// wall and its mark; that is the boundary of the read
+    /// `Game::plane_riders` now makes (a machine draws the state its machine
+    /// reached, `Gadget::current_frame`), so no other level's picture moves
+    /// with it.
+    #[test]
+    fn only_the_set_pieces_of_a_wall_ride_a_drifting_plan() {
+        for slug in ["ena-03", "ran-01", "zaria-01", "zaria-02"] {
+            let manifest = staged(slug);
+            let riders: Vec<&str> = manifest
+                .objects
+                .iter()
+                .filter(|object| rides_a_plane(&manifest.layers, object).is_some() && crate::gadgets::is_gadget(object))
+                .map(|object| object.kind.as_str())
+                .collect();
+            let expected: &[&str] = if slug == "ena-03" { &["SKALA_A", "SKALA"] } else { &[] };
+            assert_eq!(
+                riders, expected,
+                "{slug}: which of its machines rides a plan that does not move at the world's pace"
             );
         }
     }
