@@ -477,6 +477,19 @@ impl Lion {
         self.swim_medium = Some(medium);
     }
 
+    /// Whether the body is under the swim gait right now — in the
+    /// medium this level's lion rows told of. This is THE record-scoped
+    /// question the scope law asks instead of a level name: only a
+    /// level whose lion states author the medium can ever answer true
+    /// (`load_swim_medium` is the census, and measured over the staged
+    /// bundles, 2026-12-14, ENA.03 is the only one), and no other
+    /// lion's step reaches it. `combat::push_lion_off_bodies` asks it
+    /// of every living animal's body (the owner, 2026-12-14: "enemies
+    /// should be blocking, not penetrable, same like in zarias level").
+    pub(crate) fn in_his_water(&self) -> bool {
+        self.swimming.is_some()
+    }
+
     /// The state the gait is running, with the tempo the family runs
     /// at: every state of it, the way in, the two steers, the gait and
     /// its art pair, at the gait clock (`GAIT_CLOCK_SECONDS` — the walk's

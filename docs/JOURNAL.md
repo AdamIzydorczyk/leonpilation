@@ -10,6 +10,49 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-14 — "enemies should be blocking, not penetrable": every living animal holds a lion swimming in its own water
+
+His word, in the second ENA.03 list (item 2): *"enemies should be blocking, not
+penetrable, same like in zarias level"*. Asked at the measured controls which of
+ZARIA's two effects he means — its rhinoceros shoves him out of its body (into it
+at x=1 645, out at 1 631) before its bite throws him, and the throw-back alone
+already runs everywhere — **"A hold — bodies physically stop him"**; asked which of
+ENA's animals, against the PERLOPL ladder and the 13-px gaps measured here in
+2026-12-02, **"Every living animal holds"**. The law narrows this journal's own of
+yesterday — "nothing stands a body but the word its own state writes" — and keeps
+its whole ground half cited: his 2026-12-02 retirement of `Creature::is_body`
+stands, and ZARIA's `SEP`, RAN's birds and every painted or unworded thing ON LAND
+move him not one pixel. The narrowing is keyed on the medium, not on a level name:
+the widened answer runs exactly where a lion runs the swim gait his own states
+author (`Lion::in_his_water`; `load_swim_medium` is the census, and no other
+staged bundle's lion rows speak it — so this is ENA's water by the records, with no
+level name in the code). WHAT THE ANIMAL ANSWERS IS ZARIA'S OWN NUMBER, CARRIED
+NOT INVENTED: the giving-way half of `mechanics::body_push`, a fifth of the
+penetration, nothing under 5 px, the speed pressing into the meeting left his. The
+element he named permeable yesterday — the green `RYBKA`, "Hurts, doesn't hold" —
+is taken back by his own later word; their prices are untouched. The law stands at
+`docs/gameplay-mechanics.md` §Walls and SOLID, pinned by
+`combat::tests::every_animal_holds_a_lion_swimming_in_the_water_his_rows_told_of`
+while yesterday's ground pin keeps the land answer asked side by side.
+
+WHAT IT MOVES, MEASURED: `ran-01`, `zaria-01` and `zaria-02` answer their meetings
+exactly as before, anchor for anchor, not one line changed; ENA.03's `open`,
+`boxes`, `rest` and `animals-off` stand bit-identical. The five routes that touch
+the water's animals moved, and every move is the law doing what it says: the
+PERLOPL ladder is now a wall of bodies, so the opening dive bolts a gap in the
+rung that holds the crossing (the tap takes (190,199) `down`) before it swims
+through — `collected reins at (333,516)` at the same pixels as ever; the walking
+KOLC meets the threaded lane in the open gap and asks its authored 30 at (691,269);
+the wall route's press is asked 9 px west of where the old record stood it,
+because the puffer at (1 620,210) now gives way with its body while its picture
+asks the same 30 to the number; and the mount, being one of the level's animals,
+stands in the mark's own box and holds a west arrival out of it — the ride end
+was re-authored to come at the mark from the east and be answered over the
+mount's head at (5 057,447), the corridor's box-line climb retimed from the new
+meet, and the level's own ending still reached. All nine ENA.03 anchors re-recorded
+(`./scripts/accept.sh record ena-03`), the recipe's comments rewritten to the new
+logs with the retired readings cited inside them; window-verified feel stays human.
+
 ## 2026-12-14 — "the lion should tilt… and projectile should follow direction of tilt": the steerers aim the weapon while the tool key is down
 
 His word, in the second ENA.03 list (item 3b/3c): *"When you press the up and down

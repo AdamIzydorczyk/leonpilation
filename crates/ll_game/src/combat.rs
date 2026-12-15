@@ -1914,7 +1914,10 @@ pub(crate) fn answer_blow(creature: &mut Creature, lion: &mut Lion, damage: f32,
 /// permeable"). WHICH state is WHICH kind of body is authored, state by
 /// state (`solid_word`): `SOLID` holds and neither side gives way,
 /// `SEMI_SOLID` gives way, and a state that writes no word holds nothing —
-/// it prices him where its picture stands and moves him not one pixel.
+/// it prices him where its picture stands and moves him not one pixel,
+/// EXCEPT to a lion in the water his own rows told of, where every living
+/// animal's body answers the giving-way half (the law, with the order it
+/// narrows cited, is at the meeting below).
 /// THE ENGINE'S OWN DEFAULT IS RETIRED, ITS MEASUREMENT KEPT: `Creature::
 /// is_body` used to make any animal with rows to bite with a giving-way
 /// body whatever its record wrote, so that a lion could not walk through a
@@ -2000,8 +2003,36 @@ pub(crate) fn push_lion_off_bodies(
             .get(creature.src_index)
             .and_then(|object| object.anims.get(creature.active_anim()))
             .and_then(|anim| solid_word(anim.solid.as_deref()));
-        let Some(is_solid) = authored else {
-            continue;
+        // EVERY LIVING ANIMAL IS A GIVING-WAY BODY TO A LION IN THE
+        // WATER HIS OWN ROWS TOLD OF (the owner, 2026-12-14, at his
+        // second ENA.03 list: *"enemies should be blocking, not
+        // penetrable, same like in zarias level"*; asked at the
+        // controls which of ZARIA's two effects he means — the
+        // rhino's hold or the blow's throw-back — "A hold — bodies
+        // physically stop him", and asked which of ENA's animals,
+        // "Every living animal holds"). CARRIED, NOT INVENTED: the
+        // answer is ZARIA's own `SEMI_SOLID` answer — gives way, a
+        // fifth of the penetration, nothing at a touch of 5 px or
+        // less — the same `separate_from_body` numbers the measured
+        // rhino gave (into it at x=1645, out at 1631, the bite's
+        // throw from there). CITED, NOT DROPPED — THE LAW THIS
+        // NARROWS IS "nothing stands a body but the word its own
+        // state writes" of 2026-12-13, and its ground half stands in
+        // full: his order of 2026-12-02 that retired `Creature::
+        // is_body` keeps every unworded animal of the land — ZARIA's
+        // `SEP`, RAN's birds, every `KROPLA` and drop — moving him
+        // not one pixel, exactly as pinned there. The scope is the
+        // medium, not a level name: this widens only where a lion
+        // runs the gait his own states author (`Lion::in_his_water`,
+        // and the census measured 2026-12-14: ENA.03's lion rows are
+        // the only ones that speak it). A dead animal is already out
+        // of this loop, and one the level has taken out of its
+        // picture; the reaction's window keeps bodies off him here
+        // too, so a hold never stacks on a throw.
+        let is_solid = match authored {
+            Some(answer) => answer,
+            None if lion.in_his_water() => false,
+            None => continue,
         };
         let body = creature.body_box();
         if lion.foot_line <= body.1 {

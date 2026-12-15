@@ -258,11 +258,13 @@ words and the game. WHAT THE DEFAULT MEASURED, KEPT NOT DROPPED: without it the 
 clean past the body's box (`combat::tests::a_lion_walks_through_the_bird_the_owner_called_permeable`), and one meeting in that bird's picture still prices him; under the default the same meeting stopped
 him at the near side and shoved him west. THE CENSUS, read of the records themselves so a reader can see what this law reaches: of the animals in the twelve bundles this repository carries, the families
 whose states write a SOLID-family word — ZARIA.01/02's `PAJAK`/`NOSOROG`/`LICHA`/`CROCODIL`/`PARROT`/`SNAKE` and the animals of KADMAR.07, KARA.07, SADES.06 and TUNGA.11 — answer their meetings exactly
-as before, and the families that write none — ENA.03's `PERLOPL`/`KOLC`/`REKIN`/`RYBKA`/44 `RBLOK`, ZARIA.01's `SEP`/`SEP2` — stand him nothing. Pinned by
+as before, and the families that write none — ENA.03's `PERLOPL`/`KOLC`/`REKIN`/`RYBKA`/44 `RBLOK`, ZARIA.01's `SEP`/`SEP2` — stand him nothing on the land; in the water a lion's own rows told of, every living animal of this family answers the giving-way half (2026-12-14, the paragraph below that one). Pinned by
 `creatures::tests::what_a_meeting_is_is_what_the_state_it_is_met_in_writes` (ZARIA.01 read whole: the two bird families write no word in any state, the animals that answer wrote `SEMI_SOLID` themselves,
 the fish write none) and by `combat::tests::nothing_stands_a_body_but_the_word_its_own_state_writes` (ENA.03's block and its urchin field answer one and the same nothing, down to the speed pressing into
-the meeting). WHAT THE ACCEPTED ROUTES SAY AFTER IT: the threading lanes of `ena-03-gaps`/`-wall`/`-ride`/`-corridor` no longer bounce off the block chains, their bolt lines move by a few px, and the
-mount's mark is answered from its band's TOP edge at (5 012,456) instead of its middle at (5 012,502) — the numbers and the re-measurements are in `scripts/recipes/ena-03.sh`.
+the meeting). WHAT THE ROUTES SAID AFTER IT, CITED: at that acceptance the threading lanes of `ena-03-gaps`/`-wall`/`-ride`/`-corridor` no longer bounced off the block chains, their bolt lines moved by a few px, and the
+mount's mark was answered from its band's TOP edge at (5 012,456) instead of its middle at (5 012,502) — that lane is retired by the paragraph below, which re-authored the routes whole; what the anchors record now, with its numbers, stands in `scripts/recipes/ena-03.sh`.
+
+EVERY LIVING ANIMAL HOLDS A LION SWIMMING IN THE WATER HIS OWN ROWS TOLD OF (2026-12-14, at the owner's second ENA.03 list: **"enemies should be blocking, not penetrable, same like in zarias level"**. Asked at the measured controls which of ZARIA's two effects he means — that level's rhinoceros shoves him out of its body (into it at x=1 645, out at 1 631) before its bite throws him, and the throw-back alone already exists everywhere — **"A hold — bodies physically stop him"**; asked which of ENA's animals, against the PERLOPL ladder and the 13-px gaps measured here in 2026-12-02, **"Every living animal holds"**). WHAT THIS NARROWS IS THE ENGINE LAW ABOVE, CITED NOT DROPPED: "nothing stands a body but the word its own state writes" keeps its whole ground half — his 2026-12-02 retirement of `Creature::is_body` stands, ZARIA's `SEP` and RAN's birds and every painted or unworded thing on land move him not one pixel — and the narrowing is keyed on the medium, not on a level name: the widened answer runs exactly where a lion runs the swim gait his own states author (`Lion::in_his_water`; `load_swim_medium` is the census, and measured again 2026-12-14 no other staged bundle's lion rows speak it, so the other three bundles answer their meetings exactly as the paragraph above pins, anchor for anchor). WHAT THE ANIMAL THEN ANSWERS IS ZARIA'S OWN NUMBER, CARRIED NOT INVENTED: the giving-way half of `mechanics::body_push` — a fifth of the penetration, nothing at a touch of 5 px or less, the speed pressing into the meeting left his — the same `separate_from_body` numbers the measured rhino gave; a `SOLID`-worded state keeps its own harder answer wherever one is met, and these bodies still never hold anyone up or pull anyone down. "LIVING" is read as the loop already reads it: a `Dying` animal, an animal the level has taken out of its picture, and a body under his own reaction's window — the paragraph below — hold nothing; and a placement that never became an animal at all (the `KROPLA` family, read by `creatures::is_actor` and outside this loop entirely) is unworded on land too and holds nothing here, which is what §the drops keeps. THE ELEMENT HE NAMED PERMEABLE ON 2026-12-13 — the green `RYBKA`, "Hurts, doesn't hold" — is taken back by his own later word: "every living animal" reaches the school, the fields and the blocks alike, and their prices are untouched. Pinned by `combat::tests::every_animal_holds_a_lion_swimming_in_the_water_his_rows_told_of` (ENA.03's unworded block and urchin field, the same 14-px meeting the ground-day pin asked, answered out of the body by 14/5 px under the gait, speed his) while `nothing_stands_a_body_but_the_word_its_own_state_writes` keeps the ground answer asked side by side.
 
 THE BLINK KEEPS THE BODIES OFF HIM TOO: while `Lion::in_hit_window()` runs — the countdown of which the blink is only the visible half — no animal is moved and no velocity is taken. The guard reads
 the window `hit_from` armed, the reaction's rows with the grace floor under them, not the flicker: up the rock with the pickaxe he is not blinking and still is not shoved.
@@ -474,11 +476,13 @@ all, since their shots travel along it. The day's next word moved the line off t
 and onto the tool. The load names what it measured and which reading gave
 it — `the muzzle is the tool's own point in the frame its ask row draws: forward 41 px
 along the facing, 10.5 px up, …` — and the
-level reads the same numbers back: ENA.03's mid lane holds the body at foot line ≈362 and
-every bolt that lane sends now flies at y=351 (`scripts/golden/ena-03-gaps.log`). CITED:
+level reads the same numbers back: ENA.03's walk's first lane holds the body at foot line ≈325 and
+every bolt that lane sends now flies at y=314, and its sand line under the first chain
+reads ≈540 and y=530 (`scripts/golden/ena-03-gaps.log`). CITED:
 at the line this level's plant
-stood its BOX faces on, that same lane read ≈334 and y=316, and the muzzle of 2026-12-13
-put those bolts at y=344 — the lane has moved twice, and the muzzle with it
+stood its BOX faces on, that same lane read ≈334 and y=316; the muzzle of 2026-12-13
+put those bolts at y=344 and that day's face law at y=351 — the lane has moved again
+since the animals began to hold, and the muzzle with it
 (2026-12-14, §the faces a word stands are the edges its own picture draws). Pinned by
 `lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — which scans the point out of
 the shipped PNG, and walks the box reading and the no-anchor fallback, built by taking the
@@ -815,6 +819,7 @@ are shown, and nothing moves him (`Lion::price_without_throw`, asked at `combat:
 WRITES AN `I` IMPULSE OF ITS OWN, so the throw refused was never the clam's word — it is this engine's general reaction,
 and what is refused is its application to a body that gives up. THE LINE, MEASURED AFTER: the accepted `ena-03-reins`
 dive climbs the ladder's west side (its four landed touches printed at (51,409), (47,349), (78,260) and (119,169)),
+and since the animals began to hold the next day, bolts a gap in the rung that walls the crossing — the tap sends from (141,200) and (141,186) and takes the model at (190,199) `down` —
 crosses the plant's top ink, and comes down the stem's neck at x≈305 to the tool — 4 touches × 5, 20 of the 100 it
 starts with — where at the record's 60 it was out of energy at the second touch and
 never reached the tool; `ena-03-gaps`, `ena-03-ride` and `ena-03-corridor` carry the same four lines and still reach the

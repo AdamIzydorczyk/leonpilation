@@ -2471,7 +2471,11 @@ impl Creature {
     // `SOLID` holds, `SEMI_SOLID` gives way, and no word is no body at all
     // — the owner's "hurts, doesn't hold" of 2026-12-13, which is what he
     // had already asked of these families on 2026-12-02 ("SEP and SEP2
-    // models are permeable"). The engine's own default that used to answer
+    // models are permeable") — EXCEPT to a lion in the swim medium his own
+    // rows author, where every living animal answers the giving-way half
+    // (his "enemies should be blocking, not penetrable, same like in
+    // zarias level" of 2026-12-14, the law at `push_lion_off_bodies`).
+    // The engine's own default that used to answer
     // here — any animal with rows to bite with is a giving-way body — is
     // retired with its measurement kept at `docs/gameplay-mechanics.md`
     // §Walls and SOLID and at `combat::tests::a_lion_walks_through_the_

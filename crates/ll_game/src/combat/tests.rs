@@ -609,6 +609,57 @@ fn nothing_stands_a_body_but_the_word_its_own_state_writes() {
     assert_eq!(block_speed, 90.0, "…and the speed pressing into the meeting is his, untouched: {block_speed}");
     assert_eq!(urchin_speed, block_speed, "…the same answer down to the speed pressing into it");
 }
+/// EVERY LIVING ANIMAL HOLDS A LION SWIMMING IN THE WATER HIS OWN ROWS
+/// TOLD OF (the owner, 2026-12-14, at his second ENA.03 list: *"enemies
+/// should be blocking, not penetrable, same like in zarias level"*;
+/// asked at the measured controls — the rhino meeting that shoves him
+/// from 1645 to 1631 before the bite throws him — whether he meant a
+/// hold or the throw-back, "A hold — bodies physically stop him", and
+/// asked which of ENA's animals, "Every living animal holds"). This
+/// narrows "nothing stands a body but the word its own state writes"
+/// at the medium, cited there; the ground half of that pin above is
+/// untouched by construction. THE NUMBERS ARE ZARIA'S, CARRIED NOT
+/// INVENTED: the same two unworded animals of ENA.03 the ground-day
+/// pin asked, answered now with the `SEMI_SOLID` answer — a fifth of
+/// the penetration, the speed his — at the one changed fact: the lion
+/// runs the gait this level's lion rows author, which no other staged
+/// bundle's lion can (`lion::load_swim_medium` is the census).
+#[test]
+fn every_animal_holds_a_lion_swimming_in_the_water_his_rows_told_of() {
+    let manifest = ena();
+    let medium = crate::lion::load_swim_medium(&manifest.animations).expect("this level's lion rows author the medium");
+    let objects = &manifest.objects;
+    let mut block = placed_swimmer(&manifest, "RBLOK", Tunables::default());
+    let mut urchin = placed_swimmer(&manifest, "KOLC", Tunables::default());
+    let his_box = |lion: &Lion| Some((lion.centre - 10.0, lion.foot_line - 30.0, lion.centre + 10.0, lion.foot_line));
+    for creature in [&mut block, &mut urchin] {
+        // The same meeting the ground-day pin asked: 14 px in past the
+        // face, feet on the creature's floor line, x the shallow side.
+        let body = creature.body_box();
+        let ask = |creature: &mut Creature| {
+            let mut lion = Lion::new(body.0 + 4.0, body.3, Tunables::default());
+            lion.set_swim_medium(medium.clone());
+            let water = Terrain::from_polylines(&[], 4000.0);
+            // The gait starts itself where no floor stands — this
+            // level's own load law (`step_swimming`), not a fixture's
+            // favour. Stand him back at the meeting the pin asks.
+            lion.step(&crate::lion::StepInput::default(), &water, 4000.0);
+            assert!(lion.in_his_water(), "the body is under the gait, as it is at every spawn of this level");
+            lion.centre = body.0 + 4.0;
+            lion.foot_line = body.3;
+            lion.speed_across = 90.0; // the lion's own swim cap, pressed into it
+            push_lion_off_bodies(&mut lion, std::slice::from_mut(creature), objects, THE_WHOLE_PICTURE, &his_box);
+            (lion.centre - (body.0 + 4.0), lion.speed_across)
+        };
+        let kind = objects[creature.src_index].kind.clone();
+        let (moved, speed) = ask(&mut *creature);
+        assert!(
+            (moved.abs() - 14.0 / 5.0).abs() < 0.01 && moved.signum() == (body.0 + 4.0 - creature.centre).signum(),
+            "the {kind} holds him now — out of the body by a fifth of the penetration, the rhino's own answer: {moved:+.2} px"
+        );
+        assert_eq!(speed, 90.0, "…a body that gives way never takes the speed, whatever its record wrote: {speed}");
+    }
+}
 /// THE FAMILY THE RECORDS LEAVE UNPRICED COSTS WHAT THE LEVEL PRICES.
 /// `damage=` is what a blow costs, and ENA.03 writes one for every hazard
 /// it put in the water — the `KOLC` fields, the crab, the shark, the
