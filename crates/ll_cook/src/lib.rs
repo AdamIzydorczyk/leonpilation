@@ -15,6 +15,7 @@ pub mod bake_laws;
 pub mod cli;
 pub mod cook;
 pub mod extract;
+pub mod interface_colour;
 pub mod manifest;
 pub mod objects;
 pub mod pictures;

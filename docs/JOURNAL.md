@@ -10,6 +10,64 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the belt's numbers are one colour where a level's own would bury them
+
+The first item of his ENA.03 list that is not the level's own element: *"number of lifes on hud have
+wrong color should be whole red — that asset seems bugged, use same as in ZARIA's"*. Read first, and
+the words "that asset seems bugged" are wrong in an interesting way: the asset is not. ENA.03 has drawn
+the reference block's digit art — one font, one record, the law of 2026-12-06 — since then; what is
+ENA.03's own is the `paleta=` set those indices are coloured with. Measured at the cooked bundle and at
+the game's own window: its lives digits are rgb(19,27,52) against the water ENA.03's own planes stand,
+WCAG 1.19 with 80% of that water under 1.5:1 and nothing further than ΔE 18.4; at the real place of the
+number on screen, 1.34:1 and 86% of the box under 1.5:1. The number IS the water. Its other counter —
+the per-value strip, which the cook takes from `CYFRY_M.SEQ` like every other level's and ENA.03's belt
+draws as `hud_litm` — measures 1.17 / ΔE 14.5, as invisible as the first, so it is in the same law.
+
+THE LAW: the cook counts the colours this level's own `tlo=` planes stand while it bakes them
+(`ll_cook::interface_colour::Backdrop`, filled in `bake_layers` — the same pass, the same bytes), and
+when a digit strip's own ink is that picture on **both** axes — half or more of the area within WCAG
+2.1's 1.5:1, and an area-weighted median CIE76 ΔE under 25 — the same indices are coloured with the
+reference block's palette (`canonical_palette`, reading `ZARIA.01`'s own `paleta=` from the descriptors
+under `data/original/des`). The second axis is the one that keeps the model he named standing: ZARIA.01's
+red digits measure only 2.92:1 against ZARIA.01's own green and ΔE 103 — a hard edge, not a bright one —
+so a luminance rule alone would have repainted the interface he asked to copy. RAN.01's grey lives digits
+measure 10.34:1 / ΔE 79.4 and are left exactly as they are. ENA.03's two strips come out byte-identical
+to ZARIA.01's; its head, meter, tool slot and bowl are byte-identical to what they were.
+
+AT THE PICTURE, THE SAME KEYS AND THE SAME PLACE, before and after (the route this level's own recipe
+keeps as `ena-03-wall-down`, whose picture is the only anchor of this recipe with the belt in it — the
+level-wide `--shot` panoramas draw no interface): the lives number stands at (40,335) with all 160 of its
+px drawn either way. Before, its ink rgb(19,27,52) measured 1.16:1 against the colour most of that box is,
+rgb(0,12,25) — median 1.11:1, 100% of the box under 1.5:1, ΔE 13. After, the same pixels at the same
+place measure 3.53:1 — median 3.39:1, 0% under 1.5:1, ΔE 105. At the opening shallows the same strip
+moves from 1.33:1 with 86% of the box under 1.5:1 to 2.30:1 with 7%; it is not a brighter number there, it
+is a red one, which is the reading the owner asked for and the one his model carries. The fruit counter is
+measured at its sheet, not at a window: neither ENA.03's nor ZARIA.02's window frame draws it at all
+before any fruit is held, so no screen number is claimed for it.
+
+THE REACH IS STATED, and it is not ENA.03 alone — asked of the owner before the code was written, and he
+chose the measured rule: the same census fires for ENA2 (1.13 / ΔE 14.5), KADMAR2 (1.00 / **ΔE 0.0** —
+its digits are the same colour as its own backdrop) and TUNGA.11 (1.25 and 1.34). Those three are cooked
+copies this repository carries for the format pins and are not levels in `config/catalog.ron`, so they
+have no anchors and nothing here re-cooks them; what changes for them is their next cook. Two bundles sit
+on the bars and refuse, which is what says the bars were read off the measure and not tuned to a pass:
+SADES.06 has 78% of its backdrop at flat luminance but ΔE 27.1 — an edge — and TUNGA2.12 has ΔE 28.8
+with only 39% of its area flat. What moves among the accepted anchors is exactly one picture: this
+level's `ena-03-wall-down`, the only anchor of any recipe that draws the interface; its eight log anchors
+say the same words, its two level-wide `--shot` panoramas hash the same, and ran-01, zaria-01 and
+zaria-02 re-check with not one line different.
+The law, its full census and both bars are at docs/asset-pipeline.md §The interface digits are one
+colour, where a level's own would bury them, and its controls half at docs/gameplay-mechanics.md §the
+belt's two counters; pinned at the shipped inputs by
+`interface_digits_colour::the_digits_a_levels_own_palette_would_bury_are_drawn_in_the_reference_colours`
+and at the measure's own arithmetic by `interface_colour`'s tests. CITED, not dropped: this stands in the
+place of the cooking level's `paleta=` colours for these two strips — the half of the 2026-12-06 law
+that left the palette per level ("it is still baked through the level's own palette — so ENA.03 draws the
+reference's digits in ENA.03's colours") — and that paragraph now says so. What was NOT asked, and so
+was not done: the belt's other parts (the head, the bowl, the meter, the tool slot) are not touched even
+where their level's colours are soft, and no `FORMAT_VERSION` field records the substitution — the pixels
+and the cook's `info` line are the record.
+
 ## 2026-12-15 — the crown behind the wall appears when the wall comes down
 
 The fourth part of his wall element, and the one that changes the level's spine: *"In its

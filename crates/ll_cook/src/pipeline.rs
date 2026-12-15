@@ -137,7 +137,12 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     // fall below, and it is no longer the answer itself — see
     // `the_levels_own_extent`, which reads the extent from the level's
     // own records and so is asked after the surface ones are baked.
-    let painted = bake_layers(opts, &level_dir, &etapy_cd, &etapy_hd, &level_des, &palette, &mut manifest)?;
+    // The same pass counts what these pictures stand, which is the only
+    // honest measure of whether this level's own belt colours would leave
+    // its numbers readable (`interface_colour`).
+    let mut backdrop = crate::interface_colour::Backdrop::default();
+    let painted =
+        bake_layers(opts, &level_dir, &etapy_cd, &etapy_hd, &level_des, &palette, &mut backdrop, &mut manifest)?;
     summary.layers = manifest.layers.len();
 
     // Ground polylines.
@@ -212,7 +217,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     // (energy head + lives digits bottom-left, item slot
     // bottom-right) and names the SEQ art of every part. Bake it
     // like any sheet; the game draws it at the authored positions.
-    summary.hud = bake_hud(opts, &level_dir, &level_des, &etapy_cd, &etapy_hd, &palette, &mut manifest)?;
+    summary.hud = bake_hud(opts, &level_dir, &level_des, &etapy_cd, &etapy_hd, &palette, &backdrop, &mut manifest)?;
 
     // The level's sound list (`sample=`), its samples copied verbatim
     // into the bundle, and the music track it names. ZARIA.01: 27 rows —
@@ -484,7 +489,12 @@ fn bake_palette(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes
 
 /// Bake every `tlo=` background in list order; z-order follows the list.
 /// Returns the `main_back` picture's size: the floor of the world's
-/// extent (`the_levels_own_extent`), not the extent itself.
+/// extent (`the_levels_own_extent`), not the extent itself. Every colour
+/// these pictures stand is counted into `backdrop` as they are baked —
+/// the same pass, the same bytes — because that census, and no opinion,
+/// is what says whether this level's own interface digits would be
+/// readable on it (`interface_colour`, `bake_hud`).
+#[allow(clippy::too_many_arguments)] // the level's own art roots, its palette, and the two outputs this pass writes
 fn bake_layers(
     opts: &CookOptions<'_>,
     level_dir: &Path,
@@ -492,6 +502,7 @@ fn bake_layers(
     etapy_hd: &Container<'_>,
     level_des: &des::LevelDes,
     palette: &pal::Palette,
+    backdrop: &mut crate::interface_colour::Backdrop,
     manifest: &mut Manifest,
 ) -> Result<SizeU32, CookError> {
     let tlo = level_des.get("tlo").unwrap_or("");
@@ -523,6 +534,7 @@ fn bake_layers(
         };
 
         let rel = format!("layers/{stem}.png");
+        backdrop.paint_rgba(&rgba);
         write_png(&level_dir.join(&rel), width, height, &rgba)?;
         manifest.layers.push(BakedLayer {
             name: stem,
@@ -2026,6 +2038,113 @@ fn borrowed(from: String, level: &str) -> Option<String> {
     (from != level).then_some(from)
 }
 
+/// The colour a belt strip would be drawn in most — what its number READS
+/// as, and the only colour the readability question is about (`interface_colour`).
+fn dominant_ink(rendered: &[seq::RasterFrame], rgb: &[[u8; 3]]) -> Option<[u8; 3]> {
+    let mut counts: BTreeMap<[u8; 3], u64> = BTreeMap::new();
+    for pane in rendered {
+        for (index, &palette_index) in pane.indices.iter().enumerate() {
+            if pane.mask.get(index) == Some(&0) {
+                continue;
+            }
+            let Some(&colour) = rgb.get(usize::from(palette_index)) else {
+                continue;
+            };
+            *counts.entry(colour).or_insert(0) += 1;
+        }
+    }
+    counts.into_iter().max_by_key(|(_, count)| *count).map(|(colour, _)| colour)
+}
+
+/// The palette the reference block's own interface records are drawn with:
+/// `CANONICAL_BELT_FONT`'s descriptor among the level records this
+/// repository carries (all thirteen are here — `data/original/des`), and its
+/// `paleta=` record read exactly as a level reads its own (`bake_palette`).
+/// `None` is the honest hole, and it is only reachable on a tree that lacks
+/// those records; the caller says so and leaves the level's own colours.
+fn canonical_palette(opts: &CookOptions<'_>, etapy_hd: &Container<'_>) -> Option<pal::Palette> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(opts.originals.join("des"))
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("des")))
+        .collect();
+    files.sort();
+    for path in files {
+        let Ok(bytes) = read_file(&path) else { continue };
+        let Ok(parsed) = des::LevelDes::parse(&decode_text(&bytes)) else { continue };
+        if parsed.get("dir").is_some_and(|dir| dir.eq_ignore_ascii_case(CANONICAL_BELT_FONT)) {
+            return bake_palette(etapy_hd, CANONICAL_BELT_FONT, &parsed).ok();
+        }
+    }
+    None
+}
+
+/// A colour as the log says it, so a reader can put it next to the game's.
+fn format_rgb(rgb: [u8; 3]) -> String {
+    format!("rgb({},{},{})", rgb[0], rgb[1], rgb[2])
+}
+
+/// The colour set a belt strip is baked with: the level's own palette, or
+/// the reference block's where the level's own would bury the number.
+///
+/// ONE INTERFACE, ONE COLOUR — WHERE A LEVEL'S OWN WOULD BURRY IT (the
+/// owner, 2026-12-14, at a picture of ENA.03's lives number: "number of
+/// lifes on hud have wrong color should be whole red — that asset seems
+/// bugged, use same as in ZARIA's"). The digits have been drawn from the
+/// reference record since 2026-12-06 (`INTERFACE_DIGITS`, `digit_art`);
+/// what stayed the level's own was its palette. Measured at ENA.03, that
+/// palette puts its lives number at WCAG 1.19 against the water ENA.03's
+/// own planes stand, 80% of that water under 1.5:1 and nothing further
+/// than ΔE 18.4 — the number IS the water; at its real place on the
+/// screen, 1.11:1 with every pixel of the box under 1.5:1. Asked the same
+/// way, ZARIA.01's red sits ΔE 103 from its own green backdrop and reads,
+/// which is why the question is measured on two axes and never on a level
+/// name (`interface_colour`). When both axes say the ink is the picture,
+/// the very same indices are coloured with the reference block's own
+/// palette, and the record this stands in the place of — this level's
+/// `paleta=` colours — is said by name. Nothing else moves: only a digit
+/// strip is asked, the sheet keeps its name, frames, place and role rules,
+/// and every other belt part keeps its own art in its own level's colours.
+fn belt_paint(
+    opts: &CookOptions<'_>,
+    stem: &str,
+    left: i32,
+    rendered: &[seq::RasterFrame],
+    palette_rgb: &[[u8; 3]],
+    backdrop: &crate::interface_colour::Backdrop,
+    etapy_hd: &Container<'_>,
+) -> Vec<[u8; 3]> {
+    let Some(ink) = digit_kind(stem, left)
+        .and_then(|_| dominant_ink(rendered, palette_rgb))
+        .filter(|ink| !backdrop.separates(*ink))
+    else {
+        return palette_rgb.to_vec();
+    };
+    let Some(reference) = canonical_palette(opts, etapy_hd) else {
+        log::warn!(
+            "{}'s belt digits would stand {} on its own backdrop and {} carries no palette to take its place: \
+             the level's own colours stand",
+            opts.level,
+            format_rgb(ink),
+            CANONICAL_BELT_FONT
+        );
+        return palette_rgb.to_vec();
+    };
+    log::info!(
+        "{}'s belt digits in its own palette measure WCAG {} and ΔE {} against the colour its own backdrop \
+         stands most — the interface digits are one colour wherever a level's own would bury them, so {}'s \
+         colours stand here and {}'s `paleta=` colours do not",
+        opts.level,
+        backdrop.worst_common_ratio(ink).map_or("no backdrop".to_string(), |ratio| format!("{ratio:.2}:1")),
+        backdrop.worst_common_delta_e(ink).map_or("none".to_string(), |delta| format!("{delta:.0}")),
+        CANONICAL_BELT_FONT,
+        opts.level
+    );
+    pal_rgb(&reference)
+}
+
+#[allow(clippy::too_many_arguments)] // the level's own belt records, its palette, the backdrop census, and the manifest this pass writes
 fn bake_hud(
     opts: &CookOptions,
     level_dir: &Path,
@@ -2033,6 +2152,7 @@ fn bake_hud(
     etapy_cd: &Container,
     etapy_hd: &Container,
     palette: &pal::Palette,
+    backdrop: &crate::interface_colour::Backdrop,
     manifest: &mut Manifest,
 ) -> Result<usize, CookError> {
     // `belka=none` is the authored word for "this level draws no belt":
@@ -2107,6 +2227,7 @@ fn bake_hud(
             .map_err(|cause| CookError::Format { what: item.name.clone(), message: cause.to_string() })?;
         let canvas_width: usize = rendered.iter().map(|pane| pane.width).sum();
         let height: usize = rendered.iter().map(|pane| pane.height).max().unwrap_or(0);
+        let paint_rgb = belt_paint(opts, stem, item.left, &rendered, &palette_rgb, backdrop, etapy_hd);
         let mut rgba = vec![0u8; canvas_width * height * 4];
         let mut frames = Vec::with_capacity(rendered.len());
         let mut column_offset = 0usize;
@@ -2117,7 +2238,7 @@ fn bake_hud(
                     if pane.mask[src] == 0 {
                         continue;
                     }
-                    let [red, green, blue] = palette_rgb[pane.indices[src] as usize];
+                    let [red, green, blue] = paint_rgb[pane.indices[src] as usize];
                     let dst = (row * canvas_width + column_offset + column) * 4;
                     rgba[dst..dst + 4].copy_from_slice(&[red, green, blue, 255]);
                 }

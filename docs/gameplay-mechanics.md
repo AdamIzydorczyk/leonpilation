@@ -1134,10 +1134,21 @@ the lives stand at the left end of the authored belt (x=40..50) and the fruit co
 WHAT THIS OVERRIDES, CITED: 23 belt lines across 11 bundles ask for digits their own block carries at another size — and ZARIA.01's two lines, which ask for the reference records themselves, are the only ones still drawing their own level's art. The cook says which it took, at
 `info`, one line per part ("ZARIA.02's belt names litt.seq — the interface digits are one font, taking CYFRYD.SEQ from ZARIA.01"), never quietly. What does NOT move is the level's: the sheet keeps the name its belt line wrote, so `hud_litt` and
 `hud_litmm` are still what the role law above asks and this engine's code is untouched; every part still stands at its authored x,y; and every sheet is still baked through the level's own palette, so a level
-draws the one font in its own colours. Measured on 2026-12-06 over the staged tree: 25 digit sheets in 12 bundles, all the same 130×29 lives geometry and the same 102×15 fruit geometry, alpha identical,
+draws the one font in its own colours — that last half is the part the readability law of 2026-12-15 took back, below. Measured on 2026-12-06 over the staged tree: 25 digit sheets in 12 bundles, all the same 130×29 lives geometry and the same 102×15 fruit geometry, alpha identical,
 colours the level's. Pinned by `pipeline::tests::the_digit_rule_reads_the_family_in_the_name_and_the_counter_in_the_place`, `pipeline::tests::the_digits_answer_from_the_reference_block_whatever_the_level_names`,
 and `cook_e2e::every_belt_draws_the_one_digit_font`; the ZARIA.02 case byte-for-byte, with its placements, is `cook_e2e::zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout`. The picture is still
 not a golden — the `--shot` anchors are rest-frame shots and the belt draws only in play — so what proves it here is the geometry, and what proves the play is the window.
+
+THE COUNTERS ARE ONE COLOUR WHERE A LEVEL'S OWN WOULD BURRY THEM (2026-12-14, the owner, at a picture of ENA.03's lives number: "number of lifes on hud have wrong color should be whole red — that
+asset seems bugged, use same as in ZARIA's"). The font law left the palette the level's; at ENA.03 that palette paints the number in the colours of the water the level IS — measured at the cooked
+bundle, WCAG 1.19 against its own planes with 80% of them under 1.5:1 and nothing further than ΔE 18.4, and 1.34:1 with 86% of the box under 1.5:1 at the game's own window. **THE LAW IS A MEASUREMENT,
+NOT A LEVEL NAME** (`ll_cook::interface_colour`, §"The interface digits are one colour, where a level's own would bury them" in docs/asset-pipeline.md, where the eleven-bundle census and both bars are
+stated): the cook counts the colours its own `tlo=` planes stand while it bakes them, and when a digit strip's ink is that picture on BOTH axes — luminance (WCAG 2.1) and perceptual distance (CIE76 ΔE) —
+the same indices are coloured with the reference block's palette. The distance axis is what keeps the owner's model standing: ZARIA.01's red digits are only 2.92:1 against ZARIA.01's own green and sit ΔE
+103 away, so a luminance-only rule would have repainted the interface he named as the answer. Both counters are in the law — ENA.03's `cyfry_d` and its borrowed `litm` (a `CYFRY_M.SEQ` strip, as every
+level's) come out byte-identical to ZARIA.01's — and nothing else on the belt is: the head, the meter, the slot, the bowl and the level's own crown keep their own art in their own level's colours, and
+RAN.01 (10.34:1), ZARIA.01 and ZARIA.02 (ΔE 103) are byte-for-byte what this repository already carries. Pinned end to end by
+`interface_digits_colour::the_digits_a_levels_own_palette_would_bury_are_drawn_in_the_reference_colours` and, for the measure itself, by `interface_colour`'s tests.
 
 ## Lives and death — the line, the cost, and the cut
 

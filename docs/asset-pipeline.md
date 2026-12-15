@@ -306,9 +306,10 @@ the record's own word.
 
 What the level keeps is everything that is the level's: the sheet is still
 named what its `belka.des` line wrote (`hud_litt`, `hud_litmm`,
-`hud_cyfry_d`), it still stands at the authored x,y, and it is still baked
-through the level's own palette — so ENA.03 draws the reference's digits in
-ENA.03's colours. Measured over the staged tree on 2026-12-06: all 25 digit
+`hud_cyfry_d`), it still stands at the authored x,y, and it is baked through
+the level's own palette — so ENA.03 drew the reference's digits in ENA.03's
+colours, until the readability law below took that one thing back. Measured
+over the staged tree on 2026-12-06: all 25 digit
 sheets in the thirteen bundles are the reference's size, glyph boxes and
 alpha, pixel for pixel (130×29 with ten boxes for the lives, 102×15 for the
 fruit); the only difference between any two of them is the palette. No
@@ -331,6 +332,100 @@ walks every shipped belt and compares the drawn geometry, and
 holds the byte-for-byte case where two levels share a palette. The game is
 untouched: it asks belt parts by role (§docs/gameplay-mechanics.md), and a
 role does not care which record its art came from.
+
+## The interface digits are one colour, where a level's own would bury them
+
+The font law left one thing the level's, and at ENA.03 that thing made the
+number disappear (2026-12-14, the owner, at a picture of his lives count:
+"number of lifes on hud have wrong color should be whole red — that asset
+seems bugged, use same as in ZARIA's"). The record it stands in the place of
+is the cooking level's own `paleta=` colour set, applied to the borrowed
+`CYFRYD.SEQ`/`CYFRY_M.SEQ` art — that is what the 2026-12-06 law above
+kept, and it is the half that is not one interface.
+
+The ask is not taste and it is not a level name, so it is not answered with
+either. It is answered as a measurement the cook is already holding: the pass
+that bakes the level's `tlo=` planes counts, per painted pixel, the colours
+those very pictures stand (`ll_cook::interface_colour::Backdrop`, filled from
+`bake_layers` — the same bytes, the same pass). A belt digit strip's own ink
+is compared with that census on two axes:
+
+* **luminance** — WCAG 2.1's relative-luminance ratio, the ratio a reader of
+  text uses; and
+* **perceptual distance** — CIE76 ΔE in CIE Lab, which is what makes a
+  *saturated* colour on a dark field read.
+
+A strip is buried, and is coloured with the reference block's own palette
+instead, only when **both** axes say the ink is the picture: half or more of
+the level's own backdrop within 1.5:1 of it, **and** its typical (area-
+weighted median) distance under ΔE 25. Those two bars and the arithmetic
+behind them are this repository's own numbers, cross-checked on 2026-12-15
+against the game's own window — the original game states nothing about
+readability, and no record carries a contrast; what the records carry is the
+palette, and this law says when it is overridden. The numbers, measured at the
+cooked bundles on 2026-12-15 — the ink each level's own digit art carries
+against the colours that same level's own planes stand:
+
+| bundle | counter | its own ink | WCAG median | share at <1.5:1 | ΔE median | the rule |
+|---|---|---|---|---|---|---|
+| ENA.03 | lives | rgb(19,27,52) | 1.19 | 80% | 18.4 | **buried — repaint** |
+| ENA.03 | fruit | rgb(3,4,19) | 1.17 | 71% | 14.5 | **buried — repaint** |
+| ENA2 | lives | rgb(18,8,27) | 1.13 | 84% | 14.5 | buried (not a level here) |
+| KADMAR2 | lives | rgb(3,2,9) | 1.00 | 81% | 0.0 | buried (not a level here) |
+| TUNGA.11 | lives | rgb(11,25,19) | 1.25 | 57% | 20.8 | buried (not a level here) |
+| TUNGA.11 | fruit | rgb(2,45,31) | 1.34 | 63% | 21.4 | buried (not a level here) |
+| SADES.06 | lives | rgb(0,45,102) | 1.42 | **78%** | **27.1** | reads — the edge half refuses |
+| TUNGA2.12 | lives | rgb(71,49,29) | 1.60 | **39%** | 28.8 | reads — the area half refuses |
+| KARA.07 | lives | rgb(51,62,64) | 1.57 | 42% | 23.2 | reads |
+| LONA.05 | lives | rgb(90,116,175) | 1.86 | 14% | 56.6 | reads |
+| ZARIA.02 | fruit | rgb(1,10,4) | 1.52 | 46% | 27.4 | reads |
+| ZARIA.01 | fruit | rgb(1,10,4) | 1.52 | 47% | 25.5 | reads |
+| ZARIA.01 | lives | rgb(211,0,0) | 2.92 | 14% | 103.4 | reads — the model he named |
+| ZARIA.02 | lives | rgb(211,0,0) | 2.86 | 13% | 103.4 | reads |
+| KADMAR.07 | lives | rgb(163,113,42) | 3.36 | 23% | 65.4 | reads |
+| RAN.01 | fruit | rgb(127,44,87) | 2.08 | 20% | 44.9 | reads |
+| RAN.01 | lives | rgb(196,196,196) | 10.34 | 0% | 79.4 | reads |
+
+Only the accepted, staged bundles have anchors, so only ENA.03's picture
+anchors move; ENA2, KADMAR2 and TUNGA.11 are cooked copies this repository
+carries for the format pins, not levels in `config/catalog.ron`, and what
+changes for them is what their next cook writes. The two rows that sit on the
+rule's edges are what says the bars are measurements and not a tuned pass:
+SADES.06 has 78% of its own backdrop at flat luminance but ΔE 27.1 — an
+edge, so the number reads and is left alone; TUNGA2.12 has ΔE 28.8 and only
+39% of the area flat, and is likewise left alone. KADMAR2's own lives digits
+are ΔE 0.0 from its backdrop — the same picture's art.
+
+The same reading taken at the game's own window the same day, at the digits'
+real place with every one of their 160 pixels matched to the strip: ENA.03's
+number stands 1.34:1 against the water behind it and 86% of the box under
+1.5:1 — the number IS the water. ZARIA.01's red is barely brighter at 1.52:1
+and sits ΔE 103 away, which is why the rule is asked on two axes: a
+luminance test alone would repaint the one interface the owner named as the
+model.
+
+So: `bake_hud` asks `dominant_ink` for the colour the strip would read as,
+and when `Backdrop::separates` says it is the picture, the same indices are
+coloured with the palette `CANONICAL_BELT_FONT`'s own descriptor names —
+found among `data/original/des`, read by `canonical_palette` exactly as a
+level reads its own. Both counters of the family are in the law, because both
+are the same records drawn the same way: ENA.03's `cyfry_d` and its borrowed
+`litm` (a `CYFRY_M.SEQ` strip like every other level's) both come out
+byte-identical to ZARIA.01's. What does NOT move: the sheet's name, its
+frames, its place, its role rules, and every other belt part — the head, the
+meter, the tool slot, the bowl and the level's own crown keep their own art
+in their own level's colours. A tree whose records do not carry the reference
+block's descriptor keeps the level's own palette and says so at `warn`; a
+level with no `tlo=` art asks nothing of its interface. No `FORMAT_VERSION`
+change — the manifest's shape does not move, only the pixels inside it.
+
+Pinned at the shipped inputs by
+`crates/ll_cook/tests/interface_digits_colour.rs` (cooks the four accepted
+levels: ENA.03's two strips byte-for-byte ZARIA.01's, and every other belt
+part of all four bundles byte-for-byte what this repository already carries),
+and the measure itself by `interface_colour`'s own tests, which pin WCAG
+2.1's 21:1 example, ΔE 0 for identical colours, and that the median is taken
+over AREA and not over the colour list.
 
 ## A borrowed icon is the game's one record, not a level's part
 
