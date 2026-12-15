@@ -81,7 +81,23 @@ for line in ll_game_secs.get("dependencies", []):
         )
 
 # 3. Source-level invariants across crates/.
-level_slug_re = re.compile(r'"(zaria-01|zaria-02|kadar-02|ran-01|ena-03|tunga[0-9a-z-]*)"')
+# Derive level slugs dynamically from assets_cooked/ (excluding shared screens/)
+# and config/catalog.ron so new levels are guarded automatically without hardcoding.
+level_slugs = set()
+cooked_dir = root / "assets_cooked"
+if cooked_dir.is_dir():
+    for entry in cooked_dir.iterdir():
+        if entry.is_dir() and entry.name != "screens":
+            level_slugs.add(entry.name)
+catalog_path = root / "config/catalog.ron"
+if catalog_path.is_file():
+    for m in re.finditer(r'slug:\s*"([^"]+)"', catalog_path.read_text(encoding="utf-8")):
+        level_slugs.add(m.group(1))
+level_slug_re = (
+    re.compile(r'"(' + "|".join(re.escape(s) for s in sorted(level_slugs)) + r')"')
+    if level_slugs
+    else None
+)
 placeholder_macro_re = re.compile(r"\b(todo!|unimplemented!|dbg!)\s*\(")
 todo_comment_re = re.compile(r"\b(TODO|FIXME)\b")
 
@@ -108,7 +124,11 @@ for rs in sorted((root / "crates").rglob("*.rs")):
                 errors.append(f"{rel}:{idx}: placeholder/debug macro forbidden in prod code: {stripped}")
             if todo_comment_re.search(line):
                 errors.append(f"{rel}:{idx}: TODO/FIXME comment forbidden in crates/: {stripped}")
-            if rel.startswith("crates/ll_game/src/") and level_slug_re.search(code_part):
+            if (
+                level_slug_re is not None
+                and rel.startswith("crates/ll_game/src/")
+                and level_slug_re.search(code_part)
+            ):
                 errors.append(
                     f"{rel}:{idx}: hardcoded level slug forbidden in ll_game/src (use catalog/ObjectRole): {stripped}"
                 )
