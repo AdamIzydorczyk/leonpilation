@@ -1,0 +1,70 @@
+# Domain & Legacy Format Glossary
+
+Canonical mapping between 1996 *Lew Leon* (*Leo the Lion*, Longsoft Multimedia)
+Polish file/record vocabulary and `leonpilation` Rust identifiers.
+
+## Original Level Progression & Codes
+
+The 1996 DOS game spans twelve stages across six themed worlds (plus an opening
+logo/intro film chain and credits). Four stages are currently active in
+`leonpilation`:
+
+| Code | Slug | Theme / Role | Status |
+|---|---|---|---|
+| `ZARIA.01` | `zaria-01` | Jungle — island opening, machete, fruit throwing, pickaxe, cave | Implemented |
+| `ZARIA.02` | `zaria-02` | Jungle — watering can puzzle, rope climb, scepter (`BERLO`), animals | Implemented |
+| `RAN.01` | `ran-01` | Sky / Clouds — hot-air balloon ascent, wind/clouds, bird arena | Implemented |
+| `ENA.03` | `ena-03` | Underwater — swimming medium, harpoon, destructible coral/rock, seahorse (`KONIK`) ride | In progress (see [ENA_STATUS.md](ENA_STATUS.md)) |
+
+Remaining original stages staged in `config/bake_laws.ron` and `assets_cooked/`
+for future milestones: `SADES.06`, `KADMAR.07`, `KADMAR2`, `KARA.07`,
+`TUNGA.11`, `TUNGA2.12`, plus remaining transition chapters per
+[roadmap/index.md](roadmap/index.md).
+
+## Legacy File Formats (`crates/ll_format/src/`)
+
+| Extension / Format | Meaning | Parser Module |
+|---|---|---|
+| `LLRS` | Packed binary container (`ANIMACJE`, `ETAPY`, `SOUND`, `LEVELDES`) | `crates/ll_format/src/llrs.rs` |
+| `.DES` | Level descriptor text (layers, ground polylines, objects, walls, roofs, sounds) | `crates/ll_format/src/des.rs` |
+| `.MOV` | Actor/object state machine timeline and transition scripts | `crates/ll_format/src/mov.rs` |
+| `.SEQ` | Indexed-color multi-frame sprite sequence blob | `crates/ll_format/src/seq.rs` |
+| `.PCM` | Run-length-encoded background/parallax layer image | `crates/ll_format/src/pcm.rs` |
+| `.PCX` | Standard PCX bitmap (screens, palettes, HUD frames) | `crates/ll_format/src/pcx.rs` |
+| `.PAL` / `.PLT` | 256-color VGA palette tables | `crates/ll_format/src/pal.rs`, `crates/ll_format/src/plt.rs` |
+| `.IS` | Full-motion cutscene video + interleaved audio stream | `crates/ll_format/src/is.rs` |
+| `.MOD` | ProTracker music module | `crates/ll_format/src/modmusic.rs` |
+| `.MNU` | Menu layout and hotspot descriptor | `crates/ll_format/src/mnu.rs` |
+| `.BLK` | HUD belt (`belka`) panel layout | `crates/ll_format/src/blk.rs` |
+| `.SUF` | Ceiling (`sufity`) horizontal span file | `crates/ll_format/src/suf.rs` |
+
+## Polish Record Keywords → Engine Identifiers
+
+| Original Polish / Record Term | Literal Meaning | Engine Module / Identifier |
+|---|---|---|
+| `belka` / `TOOLS` | HUD belt bar / tool slot | `Inventory`, `BeltLayout` (`crates/ll_game/src/items.rs`, `crates/ll_game/src/level/mod.rs`) |
+| `maczeta` | Machete (slot 0 default weapon) | `ItemKind::Machete` |
+| `packa` | Fly swatter (slot 1 on land levels) | `ItemKind::Packa` |
+| `kilof` | Pickaxe | `ItemKind::Pickaxe` |
+| `kij` | Stick | `ItemKind::Stick` |
+| `konewka` | Watering can | `ItemKind::WateringCan` |
+| `grabobj_lejce` / `lejce` | Reins (slot 1 in `ENA.03`, mounts seahorse) | `ItemKind::Reins`, `BeltLayout::frame1_is_reins` |
+| `kokos` / `hud_ikoko` | Coconut / fruit bowl | `ItemKind::Coconut` |
+| `berlo` (`BERLO`) | Scepter (extra continue chance) | `ItemKind::Berlo` |
+| `korona` (`KORONA`) | Crown checkpoint / win trigger | `ObjectRole::Crown` (`crates/ll_game/src/entities.rs`) |
+| `konik` (`KONIK`) | Seahorse mount (`ENA.03`) | `lion::ride`, `MountRide` (`crates/ll_game/src/lion/ride.rs`) |
+| `balon` (`BALON`) | Hot-air balloon ride (`RAN.01`) | `lion::ride`, `ObjectRole::Balloon` |
+| `harpun` (`A_FIRE_*`) | Underwater harpoon weapon family (`ENA.03`) | `FireFamily`, `Bolt` (`crates/ll_game/src/lion/fire.rs`, `crates/ll_game/src/harpoon.rs`) |
+| `sufity=` | Ceiling spans blocking upward motion | `CeilingSpan` (`crates/ll_game/src/level/mod.rs`) |
+| `blokady=` | Solid vertical wall barriers | `Terrain::walls` (`crates/ll_game/src/terrain.rs`) |
+| `zwierzaki=` | Placed enemy/animal roster | `Creature` (`crates/ll_game/src/creatures.rs`) |
+| `skala` / `skala_a` | Destructible underwater wall & keyed target (`ENA.03`) | `Gadget`, `ObjectRole::DestructibleWall` (`crates/ll_game/src/gadgets.rs`) |
+| `pilaryb` / `pilagen` | Deathless blue sawfish & generator (`ENA.03`) | `Creature` (`corridor_patrol`), `seed_corridor_sawfish` (`crates/ll_game/src/level_build.rs`) |
+| `rblok` | Red pufferfish lane-block wall (`ENA.03`) | `creatures::is_a_lane_block`, `UNPRICED_HAZARD_PRICE` (`crates/ll_game/src/creatures.rs`) |
+| `perlopl` | Opening pearl-oyster ladder (`ENA.03`) | `creatures::is_a_giving_up_school`, `GIVE_UP_SCHOOL_PRICE` (`crates/ll_game/src/creatures.rs`) |
+| `kotwica` / `kropla` | Swinging chain anchor & ceiling drip (`ENA.03`) | `Anchor`, `Drip` (`crates/ll_game/src/mechanics.rs`) |
+| `K_FIRE`, `K_F1`, `K_UP`, `K_DOWN` | Legacy `.MOV` transition key conditions | `StepInput`, `FireFamily::slots` (`crates/ll_game/src/lion/fire.rs`) |
+| `AC_BREAK_NEXT` | Legacy transition: hand control back when timeline ends | `StateTimeline::transitions` (`crates/ll_format/src/manifest.rs`) |
+| `AC_DUP` | Legacy transition: feet touched ground surface | `Lion::step_swimming` (`crates/ll_game/src/lion/swim.rs`) |
+| `AC_XCHG_LEVEL` | Legacy transition: finish and advance to next level | `Action::ChangeLevel` |
+| `smpauto` | Legacy `.MOV` row-triggered sound index list | `StateTimeline::sound` (`crates/ll_format/src/manifest.rs`) |
