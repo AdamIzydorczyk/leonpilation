@@ -10,6 +10,30 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the size laws become hard gates: a 1000-code-line law and an over-limit list
+
+The task asked: turn the AGENTS.md size and style prose into gates the tree
+cannot quietly erode. THE 1000-CODE-LINE LAW: a file's size is its CODE
+lines — blank lines and comments, line, block and doc, are not counted —
+and no file may exceed 1000 of them, for every file a change touches and
+every new file; it replaces the 800-raw-line new-file rule that only
+`arch-check.sh` carried. One counter answers the number —
+`scripts/code_lines.py`, built on `scripts/nesting.py`'s tokenizer — so
+clippy, `scripts/size.sh` and `scripts/arch-check.sh` cannot disagree:
+`size-budget.tsv` grows a code-lines column (column 7) and its `*` row
+carries the shared law (1000) beside the shared function budget. The
+twelve files standing over the law — measured this date: `lion/tests.rs`
+5 611, `creatures/tests.rs` 3 999, `combat/tests.rs` 3 641,
+`gadgets/tests.rs` 2 980, `pipeline.rs` 2 115, `lib.rs` 2 100,
+`present/tests.rs` 1 460, `sound.rs` 1 391, `level_build.rs` 1 297,
+`screens.rs` 1 281, `level_screens.rs` 1 166, `cook_e2e.rs` 1 079 code
+lines — are a named over-limit list in the budget: no file may JOIN the
+list, no listed file may grow, and it shrinks only as refactors pay.
+A refusal names the file, its count and the limit — never a warning.
+The twelve are the first finish line of the deep-dive refactor, whose
+test-structure law is `docs/testing-and-harness.md` §Where tests live;
+the counter answers 0.4 s over the tree, so the gate runs in the fast tier.
+
 ## 2026-12-15 — the wall's first four shots may only move the bottom stone
 
 His word at the picture, the same day as the entry below and correcting it: *"there is

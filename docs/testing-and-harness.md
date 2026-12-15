@@ -15,7 +15,10 @@ unified verification gate (`scripts/verify.sh`):
   `.githooks/pre-commit` via `./scripts/install-hooks.sh`): runs `cargo fmt --all --check`,
   `scripts/arch-check.sh` (crate boundaries, zero hardcoded level slugs, zero
   `todo!`/`unimplemented!`/`dbg!`/`TODO`/`FIXME`, ratcheted `#[allow]`/`#[ignore]`
-  and `scripts/size-budget.tsv` ceilings, and `opencode.json` subagent lock),
+  and `scripts/size-budget.tsv` ceilings, the 1000-code-line law — counted by
+  `scripts/code_lines.py`, the shared counter behind the budget's code-lines
+  column and its named over-limit list (no joins, no growth, shrink-only) —
+  and `opencode.json` subagent lock),
   `scripts/size.sh check`, `cargo lint`, and `cargo test-fast`.
 - **Targeted simulation gate** (`bash scripts/verify.sh --sim [filter]`):
   runs `--fast` plus `cargo test-sim [filter]` for any level or subsystem.

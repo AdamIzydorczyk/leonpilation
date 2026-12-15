@@ -19,7 +19,6 @@ import sys
 # Ratchet ceilings (lower these whenever debt is paid down; never raise lightly).
 MAX_PROD_ALLOWS = 23
 MAX_TEST_IGNORES = 10
-MAX_NEW_RS_LINES = 800
 
 errors = []
 root = pathlib.Path(".")
@@ -150,12 +149,32 @@ def parse_budget(text: str):
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
-        if len(parts) >= 4 and parts[0] not in ("*", "tree"):
+        if len(parts) >= 4 and parts[0] not in ("*", "tree", "over"):
             try:
                 rows[parts[0]] = tuple(int(p) for p in parts[1:])
             except ValueError:
                 pass
     return rows
+
+def read_over_row(text: str):
+    for line in text.splitlines():
+        if line.startswith("over\t"):
+            return {p for p in line.split("\t")[1:] if p}
+    return set()
+
+def read_law(text: str):
+    for line in text.splitlines():
+        if line.startswith("*\t"):
+            fields = line.split("\t")
+            if len(fields) >= 7 and fields[6].isdigit():
+                return int(fields[6])
+    return None
+
+# Section 5's law and over list, read once and compared in both places.
+budget_path = root / "scripts/size-budget.tsv"
+budget_text = budget_path.read_text(encoding="utf-8") if budget_path.is_file() else ""
+current_law = read_law(budget_text)
+current_over = read_over_row(budget_text)
 
 if os.environ.get("ALLOW_BUDGET_INCREASE") != "1":
     head_budget = subprocess.run(
@@ -171,38 +190,73 @@ if os.environ.get("ALLOW_BUDGET_INCREASE") != "1":
             if old_vals is None:
                 continue
             # budgets gain columns over time (parameters and nesting
-            # joined 2026-12-15); only columns both versions carry are
-            # comparable, and none of those may grow.
+            # joined 2026-12-15, code lines the same day); only columns
+            # both versions carry are comparable, and none of those may
+            # grow.
             if any(n > o for o, n in zip(old_vals, new_vals)):
                 errors.append(
                     f"scripts/size-budget.tsv: {path} budget increased "
                     f"({'/'.join(map(str, old_vals))} -> {'/'.join(map(str, new_vals))}); "
                     "split code or set ALLOW_BUDGET_INCREASE=1 for an intentional change"
                 )
+        # the over-1000 list and the shared law are ratchets too: the
+        # list only shrinks as refactors pay, the law only tightens.
+        # (A HEAD with no over row is the list's first record — the
+        # baseline it lands at, not a growth.)
+        head_over = read_over_row(head_budget.stdout)
+        head_law = read_law(head_budget.stdout)
+        if head_over:
+            for path in sorted(current_over - head_over):
+                errors.append(
+                    f"{path} joins the over-1000 list — no file may join it; "
+                    f"the list shrinks only as refactors pay"
+                )
+        if head_law is not None and current_law is not None and current_law > head_law:
+            errors.append(
+                f"the shared code-line law loosened from {head_law} to {current_law} — it only ever tightens"
+            )
 
-# 5. Enforce a line-count ceiling on newly added non-test .rs files.
-added = subprocess.run(
-    ["git", "status", "--porcelain", "--", "crates"],
-    capture_output=True,
-    text=True,
-)
-if added.returncode == 0:
-    for entry in added.stdout.splitlines():
-        if len(entry) < 4:
-            continue
-        status = entry[:2]
-        rel = entry[3:].strip().strip('"')
-        if not rel.endswith(".rs"):
-            continue
-        if status in ("??", "A ", "AM") and "/tests/" not in rel and not rel.endswith("/tests.rs"):
-            p = root / rel
-            if p.is_file():
-                line_count = len(p.read_text(encoding="utf-8").splitlines())
-                if line_count > MAX_NEW_RS_LINES:
-                    errors.append(
-                        f"{rel}: newly added prod file has {line_count} lines "
-                        f"(limit for new files: {MAX_NEW_RS_LINES})"
-                    )
+# 5. THE 1000-CODE-LINE LAW. A file's size is its CODE lines: blank
+# lines and comments — line, block and doc — are not counted.
+# scripts/code_lines.py answers the count, the one counter every reader
+# shares so clippy, size.sh and arch-check cannot disagree. The shared
+# limit is the code-lines field of the '*' row of the budget: NO file
+# may exceed 1000 code lines — hard, for every file a change touches
+# and for every new file; it replaces the 800-raw-line new-file rule
+# (2026-12-15). Files standing over it live in the named 'over' row:
+# none may join, none may grow. Refusing a growth is an error naming
+# the file, its count and the limit — never a warning.
+sys.path.insert(0, str(root / "scripts"))
+from code_lines import code_lines
+
+if current_law is None:
+    errors.append("scripts/size-budget.tsv carries no shared code-line law in its * row — run scripts/size.sh record")
+    current_law = 1000
+code_caps = {}
+for line in budget_text.splitlines():
+    if not line or line.startswith(("#", "*", "tree", "over")):
+        continue
+    parts = line.split("\t")
+    if len(parts) >= 7:
+        try:
+            code_caps[parts[0]] = int(parts[6])
+        except ValueError:
+            pass
+
+for rs in sorted((root / "crates").rglob("*.rs")):
+    rel = rs.as_posix()
+    count = code_lines(rs.read_text(encoding="utf-8", errors="replace"))
+    if count > current_law and rel not in current_over:
+        errors.append(
+            f"{rel}: {count} code lines, over the shared law of {current_law} — "
+            "no file may JOIN the over-1000 list; split it before it lands"
+        )
+    cap = code_caps.get(rel)
+    if cap is not None and count > cap:
+        errors.append(
+            f"{rel}: {count} code lines, over its recorded ceiling of {cap} "
+            f"(the shared law is {current_law}) — the code-line ratchet refuses growth"
+        )
 
 if errors:
     print("arch-check: FAILED", file=sys.stderr)
@@ -212,6 +266,8 @@ if errors:
 
 print(
     f"arch-check: ok (prod #[allow]: {prod_allows}/{MAX_PROD_ALLOWS}, "
-    f"#[ignore]: {test_ignores}/{MAX_TEST_IGNORES}, boundaries & opencode lock intact)"
+    f"#[ignore]: {test_ignores}/{MAX_TEST_IGNORES}, "
+    f"over the {current_law}-code-line law: {len(current_over)} named file(s), list shrink-only, "
+    "boundaries & opencode lock intact)"
 )
 PY
