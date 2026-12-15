@@ -10,6 +10,25 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the naming and wording laws get their conservative counters
+
+The AGENTS.md rules of the same date — no single-character identifiers, no
+quoted user's words verbatim in code, comments or assert messages — had no
+check at all. `scripts/wording.py` now counts both, and its header documents
+each deliberately conservative pattern by what it refuses: one-letter
+identifier tokens (`|s|`, `let [a, b, c, d]`, a field named x), not `_`, not
+byte-literal prefixes, not the `e` of `1e-3`; and double-quoted phrases of
+three or more word-like tokens sitting in a comment — the shape a pasted
+answer takes — not the project's own assert messages, which state laws in
+their own words and belong to the test. `arch-check.sh` compares both counts
+between HEAD and the working tree over the touched files and refuses any
+growth, in one diff-aware pass with the new-code counts: measured today, 580
+one-character identifiers and 437 quoted comment phrases stand as the debt;
+a move between files keeps a count and is allowed, the count growing is not,
+and a rewrite that states the rule plainly — what every touched file gets —
+is what pays. Probed before landing: a quoted comment and a `|s|` closure
+were each refused by name and delta.
+
 ## 2026-12-15 — the new-code law and the no-panic rule get their hard checks
 
 The 2026-12-15 sitting wrote the laws into AGENTS.md (at most 5 parameters,

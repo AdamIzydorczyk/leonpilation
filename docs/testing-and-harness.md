@@ -18,7 +18,9 @@ unified verification gate (`scripts/verify.sh`):
   outside `#[cfg(test)]` and the test trees, the new-code law — functions
   with more than 5 parameters or control nesting deeper than 3 counted by
   `scripts/nesting.py` and refused if that count grows between HEAD and the
-  working tree — ratcheted `#[allow]`/`#[ignore]`
+  working tree — the wording laws — single-character identifiers and quoted
+  phrases in comments counted by `scripts/wording.py` (its header states the
+  exact conservative pattern of each) and refused on any growth — ratcheted `#[allow]`/`#[ignore]`
   and `scripts/size-budget.tsv` ceilings, the 1000-code-line law — counted by
   `scripts/code_lines.py`, the shared counter behind the budget's code-lines
   column and its named over-limit list (no joins, no growth, shrink-only) —

@@ -273,13 +273,19 @@ for rs in sorted((root / "crates").rglob("*.rs")):
             f"(the shared law is {current_law}) — the code-line ratchet refuses growth"
         )
 
-# 6. THE NEW-CODE LAW (AGENTS.md 2026-12-15): at most 5 parameters and
-# at most 3 control-nesting levels for new code. What stands today is
-# debt; it may only go down. Counted between HEAD and the working tree
-# — diff-aware over the files a change touches — by the same
-# scripts/nesting.py machinery (tokenizer, params_at, scan) that answers
-# the budget's columns, so gate and ratchet cannot disagree.
+# 6. THE NEW-CODE AND WORDING LAWS, diff-aware: the new-code law of
+# AGENTS.md (at most 5 parameters, at most 3 control-nesting levels for
+# new code) counted by the same scripts/nesting.py machinery that
+# answers the budget's columns — gate and ratchet cannot disagree — and
+# the wording laws (no single-character identifiers; no quoted user's
+# words verbatim in code, comments or assert messages) counted by
+# scripts/wording.py, whose header documents exactly what each pattern
+# refuses. Both are compared between HEAD and the working tree over the
+# .rs files a change touches: a move between files keeps a count and is
+# allowed; a count growing is refused. What stands today is debt and
+# may only go down.
 from nesting import over_counts
+from wording import one_char_idents, quoted_phrases
 
 def changed_rs_paths():
     paths = set()
@@ -295,37 +301,45 @@ def changed_rs_paths():
     paths.update(e for e in others.stdout.splitlines() if e.endswith(".rs"))
     return paths
 
-head_params = head_depth = work_params = work_depth = 0
-grew = []
+head_counts = [0, 0, 0, 0]  # over-5-params, over-3-nesting, one-char-idents, quoted-phrases
+work_counts = [0, 0, 0, 0]
+moved = []
 for rel in sorted(changed_rs_paths()):
     head_got = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True, text=True)
-    hp, hd = over_counts(head_got.stdout) if head_got.returncode == 0 else (0, 0)
+    head_src = head_got.stdout if head_got.returncode == 0 else ""
     work_file = root / rel
-    if work_file.is_file():
-        wp, wd = over_counts(work_file.read_text(encoding="utf-8", errors="replace"))
-    else:
-        wp, wd = (0, 0)
-    head_params += hp
-    head_depth += hd
-    work_params += wp
-    work_depth += wd
-    if (wp, wd) != (hp, hd):
-        grew.append(f"{rel}: {hp}/{hd} -> {wp}/{wd}")
+    work_src = work_file.read_text(encoding="utf-8", errors="replace") if work_file.is_file() else ""
+    hp, hd = over_counts(head_src)
+    hi = len(one_char_idents(head_src))
+    hq = len(quoted_phrases(head_src))
+    wp, wd = over_counts(work_src)
+    wi = len(one_char_idents(work_src))
+    wq = len(quoted_phrases(work_src))
+    head_counts[0] += hp
+    head_counts[1] += hd
+    head_counts[2] += hi
+    head_counts[3] += hq
+    work_counts[0] += wp
+    work_counts[1] += wd
+    work_counts[2] += wi
+    work_counts[3] += wq
+    if (wp, wd, wi, wq) != (hp, hd, hi, hq):
+        moved.append(f"{rel}: {hp}/{hd}/{hi}/{hq} -> {wp}/{wd}/{wi}/{wq}")
 
-# The whole-tree counts may only go down. A move between files keeps the
-# count — that is allowed; what is refused is the count growing.
-if work_params > head_params:
-    errors.append(
-        f"functions with more than 5 parameters grew {head_params} -> {work_params} "
-        f"between HEAD and the working tree — the new-code law takes at most 5; "
-        "this count only goes down as refactors pay" + ("" if not grew else f" [{'; '.join(grew)}]")
-    )
-if work_depth > head_depth:
-    errors.append(
-        f"functions nesting control flow more than 3 levels deep grew {head_depth} -> {work_depth} "
-        f"between HEAD and the working tree — the new-code law nests at most 3; "
-        "this count only goes down as refactors pay" + ("" if not grew else f" [{'; '.join(grew)}]")
-    )
+LAW_NAMES = (
+    "functions with more than 5 parameters",
+    "functions nesting control flow more than 3 levels deep",
+    "single-character identifiers",
+    "quoted phrases in comments (no quoted user's words verbatim)",
+)
+for i, law in enumerate(LAW_NAMES):
+    if work_counts[i] > head_counts[i]:
+        detail = "" if not moved else f" [{'; '.join(moved)}]"
+        errors.append(
+            f"{law} grew {head_counts[i]} -> {work_counts[i]} between HEAD and the "
+            "working tree — AGENTS.md keeps new code within the law; this count only "
+            "goes down as refactors pay" + detail
+        )
 
 if errors:
     print("arch-check: FAILED", file=sys.stderr)
@@ -337,7 +351,8 @@ print(
     f"arch-check: ok (prod #[allow]: {prod_allows}/{MAX_PROD_ALLOWS}, "
     f"#[ignore]: {test_ignores}/{MAX_TEST_IGNORES}, "
     f"prod unwrap/expect/panic: {len(prod_panics)}/{MAX_PROD_PANICS}, "
-    f"new-code-law fns (params/nesting) in touched files: {work_params}+{work_depth} vs HEAD {head_params}+{head_depth}, "
+    f"touched-file counts (params/nesting/one-char/quoted): "
+    f"{'/'.join(map(str, work_counts))} vs HEAD {'/'.join(map(str, head_counts))}, "
     f"over the {current_law}-code-line law: {len(current_over)} named file(s), list shrink-only, "
     "boundaries & opencode lock intact)"
 )
