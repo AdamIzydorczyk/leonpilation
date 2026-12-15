@@ -30,8 +30,15 @@ fn sim_pass(extra: &[&str], sim: &str) -> Option<(String, Vec<u8>)> {
     let _ = std::fs::remove_file(&shot);
     let log = String::from_utf8_lossy(&out.stderr).into_owned();
     if !out.status.success() {
-        assert!(log.contains("no display available"), "the headless pass failed for a reason of its own: {log}");
-        eprintln!("skip: no display for the windowless harness");
+        // The two ways a machine without graphics says it cannot open the
+        // door: no display for the window, or no GPU adapter at all (what
+        // a driver-less CI runner says, verified 2026-12-15). Neither is a
+        // failure of the word, so the caller skips rather than asserts.
+        assert!(
+            log.contains("no display available") || log.contains("no suitable GPU adapter"),
+            "the headless pass failed for a reason of its own: {log}"
+        );
+        eprintln!("skip: no display or GPU for the windowless harness");
         return None;
     }
     Some((log, picture))
