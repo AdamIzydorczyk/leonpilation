@@ -10,8 +10,10 @@
 //! The frame ASSEMBLY came here too (2026-12-01):
 //! the picture half of a frame — `build_frame` and its sprite passes
 //! (`backdrop_sprites`, `placement_sprites`, `air_and_ground_sprites`,
-//! `figure`, `gas_sprites`, `interface` — in that order, which IS the
-//! draw order), the lion's animator and its sheet-reading
+//! `figure`, `foreground_sprites`, `gas_sprites`, `interface` — in that
+//! order, which IS the draw order; the one plane the level's own `speed=`
+//! word puts nearer than the world is painted by the pass after the
+//! figure, see `is_the_foreground_plane`), the lion's animator and its sheet-reading
 //! rules (`lion_playback`, `set_lion_playback`, `lion_sheet_name`,
 //! `lion_sheet`, `lion_body`, `row_art_state`), and the parallax maths
 //! (`backdrop_tiles`, `backdrop_anchor`, `plane_shift`). They sit as an
@@ -1628,6 +1630,13 @@ impl Game {
         self.placement_sprites(&mut sprites, blink_off, sim_dt);
         self.air_and_ground_sprites(&mut sprites);
         let armor_lens = self.figure(&mut sprites, frame_index, blink_off);
+        // THE NEAR PLAN IS THE FOREGROUND PLAN: a plane the level's own
+        // `speed=` word puts nearer than the world paints over everything
+        // the world holds — its animals, its props and the lion himself
+        // (`foreground_sprites`, `is_the_foreground_plane`). The gas, the
+        // storm's light and the belt that follow are atmosphere and
+        // interface, never behind anything in the level, and they stay so.
+        self.foreground_sprites(&mut sprites, sim_dt);
         // THE LEVEL'S GAS LAST among its own art: smoke is what the air in
         // its volcano stage IS, so the figure inside a plume is seen
         // through it, not in front of it (`gas_sprites`). The interface
@@ -1649,119 +1658,181 @@ impl Game {
         Some((view, sprites, armor_lens))
     }
 
-    /// The painted planes, and the level's animals that RIDE one.
+    /// The planes that stand BEHIND the level's actors, and the pictures
+    /// the level hung on them.
     pub(crate) fn backdrop_sprites(&mut self, sprites: &mut Vec<Sprite>, sim_dt: f32) {
+        self.paint_planes(sprites, Planes::BehindTheActors, sim_dt);
+    }
+
+    /// THE NEAR PLAN IS THE FOREGROUND PLANE (**ENGINE LAW**, 2026-12-15,
+    /// at his own picture: "that texture should be foreground, currently
+    /// other elements overlap it" — the X was on
+    /// `assets_cooked/ena-03/layers/plan1a.png`). The level says which of
+    /// its planes is the near one in the word it already writes for the
+    /// picture: `speed=` is a percent of the camera, and a percent OVER
+    /// 100 makes that plan slide past the world faster than the world
+    /// does, which is what nearer means in a parallax picture
+    /// (`plane_shift`). ENA.03 is the only level this repository carries
+    /// that writes one — `speed=59,59;100,100;130,130` for
+    /// `plan3,plan2a,plan1a` — and `docs/asset-pipeline.md` keeps the
+    /// `tlo=` list's order, so its near plan is also the last plane its
+    /// records name. Its art is where the level paints its own seabed: 68%
+    /// of the sheet's ink lies in the lion's lane (world y 400..573) and
+    /// the front strip runs the whole 6 720 px of the sheet, so the ask is
+    /// the plane, not a band of it. It is therefore painted as the
+    /// picture's front: after every animal, prop and the lion himself, and
+    /// together with the placements the level hung on it (`plany=` — the
+    /// wall and its target, the głaz under it, four plants, the chain-hung
+    /// metal, the dripping ceiling and what it releases), because a plane's
+    /// picture is ONE picture. Boxes, prices and physics are untouched:
+    /// this moves paint and nothing else, and it is asked of the record,
+    /// so the other three staged bundles paint exactly as they did
+    /// (`is_the_foreground_plane` answers false for all nine of their
+    /// planes — pinned below). Law and the measured numbers:
+    /// docs/rendering-and-camera.md §THE NEAR PLAN IS THE FOREGROUND PLANE.
+    pub(crate) fn foreground_sprites(&mut self, sprites: &mut Vec<Sprite>, sim_dt: f32) {
+        self.paint_planes(sprites, Planes::InFrontOfTheActors, sim_dt);
+    }
+
+    /// One pass over the level's planes, in the order the `tlo=` list
+    /// names them: a plane's picture is ONE picture — its sheet, tiled
+    /// across the view, and then the placements the level hung on it at
+    /// that plane's drift. Which planes a pass paints is the level's own
+    /// `speed=` word answering (`is_the_foreground_plane`), never this
+    /// engine's taste.
+    fn paint_planes(&mut self, sprites: &mut Vec<Sprite>, which: Planes, sim_dt: f32) {
+        if !self.app.show_bg {
+            return;
+        }
+        let Some(level) = &self.world.level else {
+            return;
+        };
+        for position in planes_of(&level.manifest.layers, which) {
+            self.plane_picture(sprites, position);
+            self.plane_riders(sprites, position, sim_dt);
+        }
+    }
+
+    /// A plane's own sheet, tiled across this view (`backdrop_tiles`).
+    fn plane_picture(&self, sprites: &mut Vec<Sprite>, position: usize) {
         let (Some(level), Some(camera)) = (&self.world.level, &self.world.camera) else {
             return;
         };
+        let Some(layer) = level.manifest.layers.get(position) else {
+            return;
+        };
+        let Some(tex) = level.layers.get(&layer.name) else {
+            return;
+        };
         let (_, world_height) = world_size(level);
-        if self.app.show_bg {
-            for (position, layer) in level.manifest.layers.iter().enumerate() {
-                let Some(tex) = level.layers.get(&layer.name) else { continue };
-                let (layer_width, layer_height) = (layer.size.width, layer.size.height);
-                for [left, top] in backdrop_tiles(layer, camera, world_height) {
-                    sprites.push(Sprite {
-                        tex: *tex,
-                        src: [0, 0, layer_width, layer_height],
-                        dst: [left, top, layer_width as f32, layer_height as f32],
-                        mode: SpriteMode::Normal,
-                    });
+        let (layer_width, layer_height) = (layer.size.width, layer.size.height);
+        for [left, top] in backdrop_tiles(layer, camera, world_height) {
+            sprites.push(Sprite {
+                tex: *tex,
+                src: [0, 0, layer_width, layer_height],
+                dst: [left, top, layer_width as f32, layer_height as f32],
+                mode: SpriteMode::Normal,
+            });
+        }
+    }
+
+    /// The pictures the level hung on this plane. `plany=` says which
+    /// plane a placement cell belongs to, and the engine runs each plane's
+    /// art and then its objects — so ZARIA.01's background snake and
+    /// spider web, which `ANI3.DES` places, draw with the mid plan and
+    /// drift at its 85/66 pace, not pinned to the world where they read as
+    /// props floating in the air (`plane_shift`).
+    fn plane_riders(&mut self, sprites: &mut Vec<Sprite>, position: usize, sim_dt: f32) {
+        let (Some(level), Some(camera)) = (&self.world.level, &self.world.camera) else {
+            return;
+        };
+        let Some(layer) = level.manifest.layers.get(position) else {
+            return;
+        };
+        if layer.scroll == [100, 100] {
+            // A plane that moves at the world's own pace IS the world:
+            // nothing drifts and nothing rides (`plane_shift`,
+            // `rides_a_plane`).
+            return;
+        }
+        let shift = plane_shift(layer, camera);
+        // Who walks this plane's pictures' rows. The level's own
+        // animals hung on a plane have bodies of this engine
+        // standing behind them (`level_build::actors`), and their
+        // rows are their records' timelines; everything else on a
+        // plane is drawn by the generic placed-object animator
+        // below. Named once per plane here, because the answer is
+        // per placement, not per frame.
+        let bodies: HashMap<usize, usize> =
+            self.world.creatures.iter().enumerate().map(|(at, animal)| (animal.src_index, at)).collect();
+        for (index, object) in level.manifest.objects.iter().enumerate() {
+            if object.plane != Some(position) || object.raw || self.world.hidden_objects.contains(&index) {
+                continue;
+            }
+            // A chain-hung anchor draws the row of its own swing the
+            // PHYSICS reached — the one row its metal's box is asked
+            // at (`level_build::Anchor`, `combat::answer_the_chain_-
+            // hung_anchors`), the same law the volcanoes and the
+            // lightning are drawn on.
+            if let Some(anchor) = self.world.anchors.iter().find(|anchor| anchor.object == index) {
+                if let Some(mut sprite) = anchor_sprite(level, object, anchor) {
+                    sprite.dst[0] += shift.0;
+                    sprite.dst[1] += shift.1;
+                    sprites.push(sprite);
                 }
-                // The level's own animals that RIDE this plane. `plany=`
-                // says which plane a placement cell belongs to, and the
-                // engine runs each plane's art and then its objects —
-                // so ZARIA.01's background snake and spider web, which
-                // `ANI3.DES` places, draw with the mid plan and drift
-                // at its 85/66 pace, not pinned to the world where they
-                // read as props floating in the air (`plane_shift`).
-                let shift = plane_shift(layer, camera);
-                if layer.scroll != [100, 100] {
-                    // Who walks this plane's pictures' rows. The level's own
-                    // animals hung on a plane have bodies of this engine
-                    // standing behind them (`level_build::actors`), and their
-                    // rows are their records' timelines; everything else on a
-                    // plane is drawn by the generic placed-object animator
-                    // below. Named once per plane here, because the answer is
-                    // per placement, not per frame.
-                    let bodies: HashMap<usize, usize> =
-                        self.world.creatures.iter().enumerate().map(|(at, animal)| (animal.src_index, at)).collect();
-                    for (index, object) in level.manifest.objects.iter().enumerate() {
-                        if object.plane != Some(position) || object.raw || self.world.hidden_objects.contains(&index) {
+                continue;
+            }
+            // A DRIPPING CEILING draws the row of its swell the PHYSICS
+            // reached, and every drop it has released at the place that
+            // fall has reached — one row, one clock, the anchors' law
+            // again. The drops draw with their generator, in the plane
+            // pass, where the plan they were released from stands them:
+            // this is the pass a falling drop is drawn in, and paint
+            // order is a picture question only — the price of a drop is
+            // asked in the physics, at the same row this draws
+            // (`level_build::CeilingDrip`, `combat::answer_the_drip*-
+            // ping_ceiling`).
+            if let Some(drip) = self.world.drips.iter().find(|drip| drip.object == index) {
+                if let Some((state_index, frame, mirrored)) = drip.shown_picture(object, &level.manifest)
+                    && let Some(mut sprite) = object_state_sprite(level, object, state_index, frame, mirrored)
+                {
+                    sprite.dst[0] += shift.0;
+                    sprite.dst[1] += shift.1;
+                    sprites.push(sprite);
+                }
+                if let Some(member_index) = drip.member {
+                    let member = &level.manifest.objects[member_index];
+                    let post = (object.pos.left as f32 + shift.0, object.pos.top as f32 + shift.1);
+                    for drop in &drip.released {
+                        // A drop whose `A_DEAD` was asked draws nothing:
+                        // the row it stands on has no ink in it, as the
+                        // level drew it.
+                        let Some((state_index, frame, mirrored)) =
+                            drip.shown_drop_picture(drop, member, &level.manifest)
+                        else {
                             continue;
-                        }
-                        // A chain-hung anchor draws the row of its own swing the
-                        // PHYSICS reached — the one row its metal's box is asked
-                        // at (`level_build::Anchor`, `combat::answer_the_chain_-
-                        // hung_anchors`), the same law the volcanoes and the
-                        // lightning are drawn on.
-                        if let Some(anchor) = self.world.anchors.iter().find(|anchor| anchor.object == index) {
-                            if let Some(mut sprite) = anchor_sprite(level, object, anchor) {
-                                sprite.dst[0] += shift.0;
-                                sprite.dst[1] += shift.1;
-                                sprites.push(sprite);
-                            }
-                            continue;
-                        }
-                        // A DRIPPING CEILING draws the row of its swell the PHYSICS
-                        // reached, and every drop it has released at the place that
-                        // fall has reached — one row, one clock, the anchors' law
-                        // again. The drops draw with their generator, in the plane
-                        // pass, where the plan they were released from stands them:
-                        // this is the pass a falling drop is drawn in, and paint
-                        // order is a picture question only — the price of a drop is
-                        // asked in the physics, at the same row this draws
-                        // (`level_build::CeilingDrip`, `combat::answer_the_drip*-
-                        // ping_ceiling`).
-                        if let Some(drip) = self.world.drips.iter().find(|drip| drip.object == index) {
-                            if let Some((state_index, frame, mirrored)) = drip.shown_picture(object, &level.manifest)
-                                && let Some(mut sprite) =
-                                    object_state_sprite(level, object, state_index, frame, mirrored)
-                            {
-                                sprite.dst[0] += shift.0;
-                                sprite.dst[1] += shift.1;
-                                sprites.push(sprite);
-                            }
-                            if let Some(member_index) = drip.member {
-                                let member = &level.manifest.objects[member_index];
-                                let post = (object.pos.left as f32 + shift.0, object.pos.top as f32 + shift.1);
-                                for drop in &drip.released {
-                                    // A drop whose `A_DEAD` was asked draws nothing:
-                                    // the row it stands on has no ink in it, as the
-                                    // level drew it.
-                                    let Some((state_index, frame, mirrored)) =
-                                        drip.shown_drop_picture(drop, member, &level.manifest)
-                                    else {
-                                        continue;
-                                    };
-                                    if let Some(sprite) = picture_at(
-                                        level,
-                                        member,
-                                        state_index,
-                                        frame,
-                                        mirrored,
-                                        (post.0, post.1 + drop.fallen),
-                                    ) {
-                                        sprites.push(sprite);
-                                    }
-                                }
-                            }
-                            continue;
-                        }
-                        // A family member handed to a generator is not a prop at its
-                        // authored post either — the record does not place it, it hands
-                        // it to the generator. CITED: drawing these at (0,0) stacked
-                        // seven frozen drops at the world corner, and that is the bug
-                        // the machine above replaces.
-                        if self.world.drips.iter().any(|drip| drip.member == Some(index)) {
-                            continue;
-                        }
-                        let body = bodies.get(&index).map(|at| &self.world.creatures[*at]);
-                        let anim = &mut self.world.object_anims[index];
-                        if let Some(sprite) = plane_object_sprite(level, object, anim, body, sim_dt, shift) {
+                        };
+                        if let Some(sprite) =
+                            picture_at(level, member, state_index, frame, mirrored, (post.0, post.1 + drop.fallen))
+                        {
                             sprites.push(sprite);
                         }
                     }
                 }
+                continue;
+            }
+            // A family member handed to a generator is not a prop at its
+            // authored post either — the record does not place it, it hands
+            // it to the generator. CITED: drawing these at (0,0) stacked
+            // seven frozen drops at the world corner, and that is the bug
+            // the machine above replaces.
+            if self.world.drips.iter().any(|drip| drip.member == Some(index)) {
+                continue;
+            }
+            let body = bodies.get(&index).map(|at| &self.world.creatures[*at]);
+            let anim = &mut self.world.object_anims[index];
+            if let Some(sprite) = plane_object_sprite(level, object, anim, body, sim_dt, shift) {
+                sprites.push(sprite);
             }
         }
     }
@@ -2369,6 +2440,56 @@ fn the_level_leaves_this_plan_no_vertical_room(layer: &BakedLayer, world_height:
 pub(crate) fn plane_shift(layer: &BakedLayer, camera: &FollowCam) -> (f32, f32) {
     let (fraction_across, fraction_down) = (layer.scroll[0] as f32 / 100.0, layer.scroll[1] as f32 / 100.0);
     (camera.left * (1.0 - fraction_across), camera.top * (1.0 - fraction_down))
+}
+
+/// THE NEAR PLANE, AS THE LEVEL SAYS IT (**ENGINE LAW** of 2026-12-15,
+/// docs/rendering-and-camera.md §THE NEAR PLAN IS THE FOREGROUND PLANE).
+/// `speed=` is a share of the camera, and this engine already reads it
+/// both ways: under 100 the plan slides slower than the world and stands
+/// behind what the world holds, at 100 it moves with the world and is the
+/// world (`rides_a_plane`). OVER 100 is the third case, and it has a
+/// plain meaning — the plan slides past the world FASTER than the world
+/// does, which in a parallax picture is what nearer than the world is.
+/// So the answer is the record's own number and nothing else: no level
+/// name, no plane name, no artist's taste. Measured across the staged
+/// bundles the day this law was written: ENA.03 writes
+/// `speed=59,59;100,100;130,130`, and `plan1a` is its one plane over 100;
+/// RAN.01 writes 40/80, 70/70, 100/100, ZARIA.01 39/40, 85/66, 100/100
+/// and ZARIA.02 39/40, 70/66, 100/100 — nine planes, none over 100, so
+/// their pictures cannot move under this law. The other way of scoping
+/// it — the LAST plane in the `tlo=` list is the front plane — was
+/// measured too and rejected: every staged bundle lists a last plane, and
+/// three of them list it AT the world's pace, so that scope would paint
+/// ZARIA.01's and RAN.01's main backdrop over their own actors and move
+/// their accepted pictures for a word ENA.03 alone spoke.
+pub(crate) fn is_the_foreground_plane(layer: &BakedLayer) -> bool {
+    layer.scroll.iter().any(|&pace| pace > 100)
+}
+
+/// Which half of the level's planes one paint pass answers for: the ones
+/// behind the actors, or the near plane the level's own `speed=` puts in
+/// front of them (`is_the_foreground_plane`). Asked by the window
+/// (`Game::paint_planes`) and by the windowless still
+/// (`harness::shot_sprites`), so the two pictures order their planes the
+/// same way.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Planes {
+    BehindTheActors,
+    InFrontOfTheActors,
+}
+
+/// Which of the level's planes a pass paints, in the order the `tlo=`
+/// list names them. Asked of the records alone, so the answer can be read
+/// at a manifest — and so that the window and the windowless still cannot
+/// order a level's planes differently.
+pub(crate) fn planes_of(layers: &[BakedLayer], which: Planes) -> Vec<usize> {
+    let in_front = which == Planes::InFrontOfTheActors;
+    layers
+        .iter()
+        .enumerate()
+        .filter(|(_, layer)| is_the_foreground_plane(layer) == in_front)
+        .map(|(position, _)| position)
+        .collect()
 }
 
 /// The sheet the lion's current state draws from. Every name here is
@@ -4285,6 +4406,112 @@ mod tests {
                     view.top
                 );
             }
+        }
+    }
+
+    /// A staged bundle's manifest, read the way the game reads it. The
+    /// scope of a picture law can only be measured over every level this
+    /// repository ships, so a scope pin asks all of them by slug.
+    fn staged(slug: &str) -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../assets_cooked/{slug}"));
+        let text = std::fs::read_to_string(dir.join("manifest.ron"))
+            .unwrap_or_else(|_| panic!("cooked {slug} manifest (test needs it)"));
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// ONLY THE PLAN WHOSE OWN `speed=` IS OVER 100 IS THE PICTURE'S FRONT
+    /// PLANE (**ENGINE LAW** of 2026-12-15, the scope half of it; law and
+    /// measurements at docs/rendering-and-camera.md §THE NEAR PLAN IS THE
+    /// FOREGROUND PLANE). `speed=` is a share of the camera and this engine
+    /// already reads it in two cases — under 100 the plan is behind the
+    /// world, at 100 it IS the world; this asks the third case its own
+    /// number states, over 100, and takes the answer from the record and
+    /// nowhere else: no level name, no plane name. Measured across the four
+    /// staged bundles the day the law was written, the numbers below are
+    /// those measurements. ENA.03's `plan1a` at (130,130) is the only front
+    /// plane any of them writes, which is why the accepted pictures of the
+    /// other three cannot move under this law — and why the other scoping
+    /// that was tried, "the LAST plan in the `tlo=` list is the front one",
+    /// is refused here: all four bundles list a last plan, three of them at
+    /// the world's own pace, so that scope repaints ZARIA.01 and RAN.01 for
+    /// a word only ENA.03 spoke.
+    #[test]
+    fn only_the_plan_whose_own_speed_is_over_100_is_the_pictures_front_plane() {
+        let the_staged_records = [
+            ("ena-03", vec![[59, 59], [100, 100], [130, 130]], vec![2usize]),
+            ("ran-01", vec![[40, 80], [70, 70], [100, 100]], vec![]),
+            ("zaria-01", vec![[39, 40], [85, 66], [100, 100]], vec![]),
+            ("zaria-02", vec![[39, 40], [70, 66], [100, 100]], vec![]),
+        ];
+        for (slug, the_speeds, the_front_ones) in the_staged_records {
+            let manifest = staged(slug);
+            let speeds: Vec<[u32; 2]> = manifest.layers.iter().map(|layer| layer.scroll).collect();
+            assert_eq!(speeds, the_speeds, "{slug}: the `speed=` words its own records write");
+            assert_eq!(
+                planes_of(&manifest.layers, Planes::InFrontOfTheActors),
+                the_front_ones,
+                "{slug}: which of its planes paints over its actors"
+            );
+            let every_other_one: Vec<usize> =
+                (0..manifest.layers.len()).filter(|at| !the_front_ones.contains(at)).collect();
+            assert_eq!(
+                planes_of(&manifest.layers, Planes::BehindTheActors),
+                every_other_one,
+                "{slug}: a plane is painted by exactly one pass"
+            );
+            for layer in &manifest.layers {
+                assert_eq!(
+                    is_the_foreground_plane(layer),
+                    layer.scroll.iter().any(|&pace| pace > 100),
+                    "{}: the answer is the record's number, on either axis, and nothing else",
+                    layer.name
+                );
+            }
+        }
+    }
+
+    /// WHAT COMES WITH THE FRONT PLANE IS WHAT THE LEVEL HUNG ON IT. The
+    /// plane's picture is ONE picture — its art and then the placements its
+    /// own `plany=` puts on it — so moving the plane in front moves those
+    /// placements with it, and nothing else. ENA.03 hangs 32 placements on
+    /// `plan1a`: the wall (`SKALA`) and its target (`SKALA_A`), the głaz
+    /// under it, four `PLANT`s, eight `ANIBACK`s, the oil film, the two
+    /// chain-hung anchors, and the dripping ceiling with the drops it was
+    /// handed — the second item-13 law's own machinery, which is why those
+    /// drops still draw with the ceiling they fall from. Paint only: every
+    /// one of these keeps its box, its rows and its price where they are
+    /// (`combat::answer_the_chain_hung_anchors`,
+    /// `combat::answer_the_dripping_ceiling` are not asked here at all).
+    #[test]
+    fn the_placements_that_come_with_the_front_plane_are_the_ones_hung_on_it() {
+        fn hung_on_the_front_plane(manifest: &Manifest) -> Vec<&str> {
+            let front = planes_of(&manifest.layers, Planes::InFrontOfTheActors);
+            let mut kinds: Vec<&str> = manifest
+                .objects
+                .iter()
+                .filter(|object| rides_a_plane(&manifest.layers, object).is_some_and(|plane| front.contains(&plane)))
+                .map(|object| object.kind.as_str())
+                .collect();
+            kinds.sort_unstable();
+            kinds
+        }
+        let the_level_that_writes_one = staged("ena-03");
+        let ena_03 = hung_on_the_front_plane(&the_level_that_writes_one);
+        assert_eq!(
+            ena_03,
+            [
+                "ANIBACK", "ANIBACK", "ANIBACK", "ANIBACK", "ANIBACK", "ANIBACK", "ANIBACK", "ANIBACK", "GLAZ",
+                "KOTWICA", "KOTWICA", "KROPLA", "KROPLA", "KROPLA", "KROPLA", "KROPLA", "KROPLA", "KROPLA", "KROPLAS",
+                "KROPLAS", "KROPLAS", "KROPLAS", "KROPLAS", "KROPLAS", "KROPLAS", "OLEJ", "PLANT", "PLANT", "PLANT",
+                "PLANT", "SKALA", "SKALA_A"
+            ],
+            "the 32 placements ENA.03 hangs on its near plan — its wall, its ceiling and its plants"
+        );
+        for slug in ["ran-01", "zaria-01", "zaria-02"] {
+            assert!(
+                hung_on_the_front_plane(&staged(slug)).is_empty(),
+                "{slug} writes no front plane, so it defers nothing"
+            );
         }
     }
 }

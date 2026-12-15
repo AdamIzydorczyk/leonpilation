@@ -7,6 +7,8 @@
 //! (This block was the measurement middle of the binary root until
 //! 2026-12-01.)
 
+use std::collections::BTreeMap;
+
 use ll_render::{Camera, Renderer, Sprite, SpriteMode};
 
 use crate::assets;
@@ -22,11 +24,12 @@ use crate::level_build::{
 use crate::lion::{Lion, PHYS_DT};
 use crate::present::backdrop_tiles;
 use crate::present::{
-    actor_sprite, build_water_tracks, frame_body, lion_sprite, object_sprite, sheet_frame, swimmer_sprites,
+    Planes, actor_sprite, build_water_tracks, frame_body, lion_sprite, object_sprite, planes_of, sheet_frame,
+    swimmer_sprites,
 };
 use crate::terrain;
 use crate::tunables::Tunables;
-use crate::{Game, creature_states, draw_order, is_decor};
+use crate::{Game, creature_states, draw_order, is_decor, rides_a_plane};
 
 /// The settle after a scripted scenario, in physics ticks.
 ///
@@ -87,31 +90,30 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     let (spawn_centre, spawn_line) = spawn_point(args, &level);
     let lion = Lion::new(spawn_centre, spawn_line, Tunables::default());
 
+    // Which of this level's planes stand behind its actors and which one
+    // stands in front of them is the level's own `speed=` word answering,
+    // and the still asks the SAME answer the window does
+    // (`present::planes_of`, `Game::paint_planes`): a picture anchor of
+    // this repository is a picture of the game, not a second drawing of it.
+    // The test view (`--no-bg`) draws no planes, so it draws no near plan
+    // and defers nothing — the same gate the window runs its plane passes
+    // behind (`Game::paint_planes`, `show_bg`).
+    let near_planes =
+        if args.no_bg { Vec::new() } else { planes_of(&level.manifest.layers, Planes::InFrontOfTheActors) };
     let mut sprites: Vec<Sprite> = Vec::new();
+    // Same placement math as the window: a camera covering the whole
+    // world is exactly what the still shows.
+    let shot_cam = FollowCam::new(
+        world_width * 0.5,
+        world_height * 0.5,
+        world_width,
+        world_height,
+        world_width,
+        world_height,
+        Tunables::default(),
+    );
     if !args.no_bg {
-        // Same placement math as the window: a camera covering the whole
-        // world is exactly what the still shows.
-        let shot_cam = FollowCam::new(
-            world_width * 0.5,
-            world_height * 0.5,
-            world_width,
-            world_height,
-            world_width,
-            world_height,
-            Tunables::default(),
-        );
-        for layer in &level.manifest.layers {
-            let Some(tex) = level.layers.get(&layer.name) else { continue };
-            let (layer_width, layer_height) = (layer.size.width, layer.size.height);
-            for [across, line] in backdrop_tiles(layer, &shot_cam, world_height) {
-                sprites.push(Sprite {
-                    tex: *tex,
-                    src: [0, 0, layer_width, layer_height],
-                    dst: [across, line, layer_width as f32, layer_height as f32],
-                    mode: SpriteMode::Normal,
-                });
-            }
-        }
+        sprites.extend(shot_planes(&level, &shot_cam, &planes_of(&level.manifest.layers, Planes::BehindTheActors)));
     }
     // Optional headless simulation: advance every creature on the fixed
     // step before capturing, so movement can be verified without a
@@ -162,8 +164,117 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     }
     log::info!("sim done t={}s {}", args.sim, creature_states(&creatures, &level.manifest.objects));
 
-    let order = draw_order(&level.manifest.objects);
-    for &object_index in &order {
+    // Everything the world holds first, and over it the near plan's own
+    // picture with the placements the level hung on that plan (`plany=`):
+    // the same order the window runs (`present::build_frame`,
+    // `Game::foreground_sprites`), because a plane's picture is one
+    // picture in both of them.
+    let rides_the_near_plan = |index: usize| {
+        rides_a_plane(&level.manifest.layers, &level.manifest.objects[index])
+            .is_some_and(|plane| near_planes.contains(&plane))
+    };
+    let (the_world, the_near_plan): (Vec<usize>, Vec<usize>) =
+        draw_order(&level.manifest.objects).into_iter().partition(|index| !rides_the_near_plan(*index));
+    sprites.extend(shot_placements(&level, args, &owners, &creatures, &water_tracks, the_world.into_iter()));
+    // Same test view as the window: with the backdrops off (or with
+    // --ground asked for), the ground draws as solid lines.
+    if args.no_bg || args.ground {
+        let debug_texture = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
+        sprites.extend(ground_line_sprites(&ground, debug_texture));
+    }
+    // A whole-level picture has no effects running: it simulates nothing.
+    if let Some(sprite) = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal) {
+        sprites.push(sprite);
+    }
+
+    // THE NEAR PLAN IS THE FOREGROUND PLANE: what the level's `speed=`
+    // word puts nearer than the world paints over everything the world
+    // holds — its props, its animals and the lion himself — and the
+    // placements the level hung on that plan (`plany=`) draw with it,
+    // after its art. `present::is_the_foreground_plane` says which plan
+    // that is; ENA.03 is the only level this repository carries that
+    // writes one, and its picture anchor `ena-03-rest` is what shows the
+    // difference (docs/rendering-and-camera.md §THE NEAR PLAN IS THE
+    // FOREGROUND PLANE).
+    if !args.no_bg {
+        sprites.extend(shot_planes(&level, &shot_cam, &near_planes));
+        sprites.extend(shot_placements(&level, args, &owners, &creatures, &water_tracks, the_near_plan.into_iter()));
+    }
+
+    // A whole-world picture is ONE image, but no device promises a 2D
+    // texture as wide as a 28 880 px level: the picture is drawn as
+    // tiles inside the device's texture ceiling and stitched on the
+    // CPU. The camera moves to each tile and every sprite, coordinate
+    // and blend order is untouched — and a world that fits under the
+    // ceiling is exactly one tile, the same single pass as ever. The
+    // identity of tiled and untiled is pinned by the ll_render test
+    // `a_tiled_picture_is_the_same_picture` (2026-12-12; the law and
+    // why tiling cannot move a pixel: docs/rendering-and-camera.md
+    // §A whole-world picture is ONE image, whatever the card).
+    let (shot_width, shot_height) = (world_width as u32, world_height as u32);
+    let ceiling = renderer.max_texture_side().max(1);
+    let mut picture = vec![0u8; (shot_width as usize) * (shot_height as usize) * 4];
+    for tile_top in (0..shot_height).step_by(ceiling as usize) {
+        for tile_left in (0..shot_width).step_by(ceiling as usize) {
+            let wide = (shot_width - tile_left).min(ceiling);
+            let high = (shot_height - tile_top).min(ceiling);
+            let target = renderer.create_render_target("shot", wide, high);
+            let camera = Camera::new(tile_left as f32, tile_top as f32, wide as f32, high as f32);
+            renderer.draw(&target, &camera, &sprites);
+            let tile = renderer.read_rgba(&target)?;
+            for line in 0..high {
+                let from = line as usize * wide as usize * 4;
+                let into = ((tile_top + line) as usize * shot_width as usize + tile_left as usize) * 4;
+                picture[into..into + wide as usize * 4].copy_from_slice(&tile[from..from + wide as usize * 4]);
+            }
+        }
+    }
+    image::save_buffer(path, &picture, shot_width, shot_height, image::ColorType::Rgba8)?;
+    log::info!("wrote {}/{}", path.display(), shot_width);
+    Ok(())
+}
+
+/// A still's picture of some of the level's planes, tiled across the
+/// whole-world view — the same maths the window runs (`backdrop_tiles`),
+/// asked only of the planes one pass answers for (`present::planes_of`).
+fn shot_planes(level: &assets::LevelAssets, camera: &FollowCam, positions: &[usize]) -> Vec<Sprite> {
+    let (_, world_height) = world_size(level);
+    let mut sprites = Vec::new();
+    for position in positions {
+        let Some(layer) = level.manifest.layers.get(*position) else {
+            continue;
+        };
+        let Some(tex) = level.layers.get(&layer.name) else {
+            continue;
+        };
+        let (layer_width, layer_height) = (layer.size.width, layer.size.height);
+        for [across, line] in backdrop_tiles(layer, camera, world_height) {
+            sprites.push(Sprite {
+                tex: *tex,
+                src: [0, 0, layer_width, layer_height],
+                dst: [across, line, layer_width as f32, layer_height as f32],
+                mode: SpriteMode::Normal,
+            });
+        }
+    }
+    sprites
+}
+
+/// A still's pictures for the placements it was asked to draw, in the
+/// order it was asked to draw them. One body for both halves of the
+/// still's pass — everything the world holds, and the placements of the
+/// near plan after that plan's own art — so the two halves cannot drift
+/// apart.
+fn shot_placements(
+    level: &assets::LevelAssets,
+    args: &Args,
+    owners: &[Owner],
+    creatures: &[creatures::Creature],
+    water_tracks: &BTreeMap<String, Vec<i32>>,
+    order: impl Iterator<Item = usize>,
+) -> Vec<Sprite> {
+    let mut sprites = Vec::new();
+    for object_index in order {
         let object = &level.manifest.objects[object_index];
         if object.attached_to.is_some() {
             // A picture authored inside an animal's own record belongs to
@@ -200,7 +311,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
                 None => {
                     let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
                     let frame = creatures::rest_frame(object);
-                    let body_height = sheet_frame(&level, &object.anims[anim_index].sheet, frame)
+                    let body_height = sheet_frame(level, &object.anims[anim_index].sheet, frame)
                         .map_or(0, |listed| frame_body(listed).1);
                     // Rest pose faces left (the authored `-n` natural
                     // pose): drawn unflipped. Swimmers draw as
@@ -217,7 +328,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
                 let sheet = &object.anims[anim_index].sheet;
                 let ring = water_tracks.get(sheet).and_then(|track| track.get(frame)).copied().unwrap_or(0);
                 sprites.extend(swimmer_sprites(
-                    &level,
+                    level,
                     ring,
                     sheet,
                     frame,
@@ -229,7 +340,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
                 continue;
             }
             if let Some(sprite) =
-                actor_sprite(&level, &object.anims[anim_index].sheet, frame, mirrored, centre, foot_line)
+                actor_sprite(level, &object.anims[anim_index].sheet, frame, mirrored, centre, foot_line)
             {
                 sprites.push(sprite);
             }
@@ -237,52 +348,11 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
         }
         let anim = object.anims.first();
         let (frame, mirrored) = anim.map_or((0, false), |listed| (listed.frame as usize, listed.mirrored));
-        if let Some(sprite) = object_sprite(&level, object, frame, mirrored) {
+        if let Some(sprite) = object_sprite(level, object, frame, mirrored) {
             sprites.push(sprite);
         }
     }
-    // Same test view as the window: with the backdrops off (or with
-    // --ground asked for), the ground draws as solid lines.
-    if args.no_bg || args.ground {
-        let debug_texture = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
-        sprites.extend(ground_line_sprites(&ground, debug_texture));
-    }
-    // A whole-level picture has no effects running: it simulates nothing.
-    if let Some(sprite) = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal) {
-        sprites.push(sprite);
-    }
-
-    // A whole-world picture is ONE image, but no device promises a 2D
-    // texture as wide as a 28 880 px level: the picture is drawn as
-    // tiles inside the device's texture ceiling and stitched on the
-    // CPU. The camera moves to each tile and every sprite, coordinate
-    // and blend order is untouched — and a world that fits under the
-    // ceiling is exactly one tile, the same single pass as ever. The
-    // identity of tiled and untiled is pinned by the ll_render test
-    // `a_tiled_picture_is_the_same_picture` (2026-12-12; the law and
-    // why tiling cannot move a pixel: docs/rendering-and-camera.md
-    // §A whole-world picture is ONE image, whatever the card).
-    let (shot_width, shot_height) = (world_width as u32, world_height as u32);
-    let ceiling = renderer.max_texture_side().max(1);
-    let mut picture = vec![0u8; (shot_width as usize) * (shot_height as usize) * 4];
-    for tile_top in (0..shot_height).step_by(ceiling as usize) {
-        for tile_left in (0..shot_width).step_by(ceiling as usize) {
-            let wide = (shot_width - tile_left).min(ceiling);
-            let high = (shot_height - tile_top).min(ceiling);
-            let target = renderer.create_render_target("shot", wide, high);
-            let camera = Camera::new(tile_left as f32, tile_top as f32, wide as f32, high as f32);
-            renderer.draw(&target, &camera, &sprites);
-            let tile = renderer.read_rgba(&target)?;
-            for line in 0..high {
-                let from = line as usize * wide as usize * 4;
-                let into = ((tile_top + line) as usize * shot_width as usize + tile_left as usize) * 4;
-                picture[into..into + wide as usize * 4].copy_from_slice(&tile[from..from + wide as usize * 4]);
-            }
-        }
-    }
-    image::save_buffer(path, &picture, shot_width, shot_height, image::ColorType::Rgba8)?;
-    log::info!("wrote {}/{}", path.display(), shot_width);
-    Ok(())
+    sprites
 }
 
 #[cfg(test)]

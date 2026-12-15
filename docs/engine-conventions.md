@@ -197,6 +197,12 @@ gameplay (100%). Within the gameplay pass, backdrop kinds (`PICT`, `ANIBACK`, `A
 and the decorative `PALMA` palms) draw before interactive props and actors: the shipped bake order
 lists the central palms after their coconuts (`kokos`), which hid the fruit behind the leaves.
 
+That order among the planes is the record's, and it says nothing about the actors — the
+silence is filled by one reading of the same word: a plane whose own `speed=` is over 100
+is nearer than the world, and nearer-than-the-world paints last. The law, its scope and its
+measurements are in rendering-and-camera.md §THE NEAR PLAN IS THE FOREGROUND PLANE; ENA.03
+is the only level whose records write such a number.
+
 The world of ZARIA.01 is 2240×700; spawn is (50, 640).
 
 ## A creature is a creature exactly when the level authored one
@@ -1163,7 +1169,12 @@ were the first case. RAN.01's `chmury.des` wall is the second, and its 184
 pictures are also `ZWIERZ` animals — so the level's own read stands a body of
 this engine behind every one of them (`level_build::actors`), and then puts
 them in the picture rather than the melee (`Creature::sit_in_the_picture`, the
-section above).
+section above). A plane's picture is ONE picture, and it moves as one: when a level's
+records put a plane in front of its actors, the placements hung on that plane come with
+its art and stay after it (`present::planes_of`, `harness::shot_placements`;
+rendering-and-camera.md §THE NEAR PLAN IS THE FOREGROUND PLANE, 2026-12-15, ENA.03's 32
+wall-ceiling-and-plant placements). What travels is the paint: those bodies keep the
+boxes, rows and prices they had.
 
 THE BUG IS ONE QUESTION ASKED TWICE, DIFFERENTLY. The bodies' row clocks
 already ran: `Creature::advance_playback` is called for these placements as for

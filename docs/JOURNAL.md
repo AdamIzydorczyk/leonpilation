@@ -10,6 +10,54 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the near plan is the foreground plane: what a level's own `speed=` puts nearer than its world paints over its actors
+
+The owner's second ENA.03 list, item 11: *"that texture should be foreground, currently other
+elements overlap it"*, his picture the composed view and the file he named
+`assets_cooked/ena-03/layers/plan1a.png`. THE RECORD AGREES WITH HIM AND NAMES THE PLANE IN A
+NUMBER THIS ENGINE ALREADY READS TWO WAYS: ENA.03 writes `speed=59,59;100,100;130,130`, and a
+plan over 100 slides past the world FASTER than the world does — nearer than the world, which in
+a parallax picture is in front of it. So the scope is that number and nothing else, no level name
+and no plane name. Measured the same day across the staged bundles: ENA.03's `plan1a` at (130,130)
+is the only plan over 100 anywhere; RAN.01 writes (40,80) (70,70) (100,100), ZARIA.01 (39,40)
+(85,66) (100,100), ZARIA.02 (39,40) (70,66) (100,100) — nine plans, none over 100, so their
+accepted pictures cannot move under this law. THE OTHER SCOPING, measured first and refused: “the
+last plan in the `tlo=` list is the front one” — all four bundles list a last plan and three of
+them list it AT the world's own pace, so that rule repaints ZARIA.01 and RAN.01 for a word only
+ENA.03 spoke.
+
+WHAT IT COST, MEASURED AT THE ACCEPTED STILL (`ena-03-rest`, the whole 7 500×574 extent, before
+and after, the covering attributed through the cooked records' own frame rectangles): 35 250 px of
+that plan's picture stood under other elements — the level's own `ANIBACK` backdrop art 22 433 px
+of it, then `RBLOK` 1 617, `RYBKA` 687, `KRAB` 580, `KOLC` 444, `SURPRISE` 294, `ANITAB` 264,
+`KORONA` 185, `PIRANIA` 171, `BAL` 128, `KONIK` 92, `PERLOPL` 78. After the law 5 029 px are
+still covered and every one of them lies inside the picture of a placement the level hangs on that
+same plan — `plany=` puts 32 placements on `plan1a`: the wall `SKALA` and its target `SKALA_A`,
+the głaz under it, four `PLANT`s, eight `ANIBACK`s, the oil film, the two chain-hung anchors and
+the dripping ceiling with the drops it was handed, item 13's machinery among them. 31 819 px of the
+still differ, 0.74% of it. IT IS THE PLANE, NOT A BAND OF IT, and that is a fact about the picture
+rather than a choice: the sheet is one sprite, 550 334 px of ink across 6 720×700, 68.2% of that
+ink inside the lion's lane y 400..573, the front strip touching 6 664 of the sheet's 6 720 columns.
+
+AND IT IS PAINT ONLY. Those 32 bodies keep their boxes, their rows and their prices:
+`accept.sh record ena-03` moved not one line of ENA.03's nine logs, only the two picture hashes,
+and `check` of ran-01 (9), zaria-01 (3) and zaria-02 (5) is not one line changed. BOTH PICTURE
+PATHS WERE ASKED, from one answer — the window (`present::foreground_sprites`) and the windowless
+still (`harness::run_shot`), both through `present::planes_of` — because a picture anchor has to be
+a picture of the game. Whether the lion is ever behind the near plants: yes, and the measurement
+says how often — along the level's one ground polyline, some part of his 65×56 body box lies under
+near ink at all 336 sampled columns (a mean 52.8% of the box, half of it or more at 184 columns,
+all of it at the clusters near x 1 040, 2 600, 5 120, 6 360), and read in a composed frame
+(`--spawn 2600,563 --steps 40 --shot`) all 3 705 px of that box show that plan's own art — he
+stands wholly behind the urchins there. At the level's own spawn it is 1 466 px of the box, yet
+not one pixel of his own art changed in the accepted still. Whether
+that reads as depth or as losing the player is his at the window, not a call this engine makes from
+a number. Pinned by `only_the_plan_whose_own_speed_is_over_100_is_the_pictures_front_plane` and
+`the_placements_that_come_with_the_front_plane_are_the_ones_hung_on_it`; the law is
+docs/rendering-and-camera.md §THE NEAR PLAN IS THE FOREGROUND PLANE, cross-read where the
+layer order is stated in docs/engine-conventions.md §Layer order, and the numbers that frame
+a level and at that document's plane-riding paragraph (`plany=`, same file).
+
 ## 2026-12-15 — an animal's price in his water asks a reach: a body that holds the lion is not also biting him
 
 The owner's second ENA.03 list, item 14: *"all rybka_000x models giving demage on touch, should

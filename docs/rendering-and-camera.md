@@ -114,6 +114,10 @@ any sheet paint over later-pushed art — it put the ladder over the climbing li
 There is no z-order to fight: the game owns the picture through the order it pushes
 sprites in.
 
+One level's own records put one of its planes in front of its actors rather than behind
+them; that is a record reading, not a layer of z-order, and it is
+§THE NEAR PLAN IS THE FOREGROUND PLANE.
+
 ## Three modes: the outline, the lens, and the light over the picture
 
 Everything the game draws goes through one instanced sprite batcher — one pipeline, one
@@ -343,6 +347,95 @@ stays exactly where it was placed.
 cargo run -p ll_game -q -- --spawn "1700,640" --script "i0.2" --shot snake.png
 #   the snake is at the right edge, in the mid plan's leaves, and it
 #   walks leftwards out of the picture as the camera goes right.
+```
+
+### THE NEAR PLAN IS THE FOREGROUND PLANE
+
+A plan's `speed=` percent has three readings, and this engine already used two of them:
+under 100 the plan slides slower than the world and stands behind what the world holds;
+at 100 it moves with the world and IS the world (`rides_a_plane`, and the paragraph
+above). The third case is the one ENA.03 writes, and it has a plain meaning — over 100
+the plan slides past the world FASTER than the world does, which in a parallax picture
+is what nearer than the world is. **So a plan whose own `speed=` is over 100 on either
+axis is the picture's front plane: it paints after every animal, prop and the lion
+himself, and together with the placements the level hung on it**
+(`present::is_the_foreground_plane`,
+`present::planes_of`, and the passes `Game::backdrop_sprites` / `Game::foreground_sprites`;
+the windowless still runs the same answer — `harness::shot_planes`, `shot_placements` —
+because a picture anchor is a picture of the game, not a second drawing of it). A plane's
+picture stays ONE picture: its art, then what `plany=` puts on it. (2026-12-15, the owner,
+at his own X of the composed view: *"that texture should be foreground, currently other
+elements overlap it"* — the file in his picture was `assets_cooked/ena-03/layers/plan1a.png`.)
+
+THE SCOPE IS THE RECORD'S NUMBER, NOT THE LEVEL'S NAME. Measured across the staged
+bundles the day this was written: ENA.03 authors `speed=59,59;100,100;130,130` and its
+`plan1a` at (130,130) is the only plan over 100; RAN.01 writes (40,80) (70,70) (100,100),
+ZARIA.01 (39,40) (85,66) (100,100) and ZARIA.02 (39,40) (70,66) (100,100) — nine plans,
+none over 100, so their pictures cannot move under this law and did not. The other scoping
+that was measured first — *the last plan in the `tlo=` list is the front one* — is refused:
+all four bundles list a last plan, and three of them list it AT the world's pace, so that
+rule repaints ZARIA.01's and RAN.01's main backdrop over their own actors for a word only
+ENA.03 spoke. Pinned by `only_the_plan_whose_own_speed_is_over_100_is_the_pictures_front_plane`.
+
+IT IS THE PLAN, NOT A BAND OF IT. `plan1a` is 6 720×700 with 550 334 px of ink — 11.7%
+of the sheet, and the sheet is one picture the engine draws as one sprite, so there is no
+front band to select without a second baked layer no record names. Where that ink lies:
+48.5% of it in the bottom 70 rows of the sheet (world y 504..573, the seabed strip the
+plan paints), 14.8% in the band above that, and 375 071 px — 68.2% of the whole — inside
+the lion's lane, world y 400..573; along that lane the strip touches 6 664 of the sheet's
+6 720 columns. Above the plan's highest wall top (y=112) lie 25 436 px, 4.6% — twigs and
+the ship's hull that stands off the top of the world.
+
+WHAT THE ORDER COST, MEASURED AT THE ACCEPTED STILL (`ena-03-rest`, the whole 7 500×574
+extent, before and after, compared pixel by pixel and attributed through the cooked records):
+
+- before: 35 250 px of that plan's picture were painted over by other elements — 3.3% of
+  the plan's ink the frame shows (6.6% of the first tile). Whose pictures those pixels sit
+  under, read off the cooked records' own frame rectangles. (A pixel inside two rectangles is
+  counted in both, so these sums come to more than 35 250; claiming each pixel once, by the
+  first rectangle that holds it, gives 26 973 of them to the mid plan's placements.) Under a
+  placement that rides the 100,100 mid plan: `ANIBACK` 22 510, `RBLOK` 1 701, `RYBKA` 687,
+  `KRAB` 603, `KOLC` 603, `SURPRISE` 294, `ANITAB` 264, `PERLOPL` 231, `BAL` 219, `KORONA`
+  185, `PIRANIA` 171, `KONIK` 92, `GWIAZDKI` 36. Under one of the near plan's OWN
+  placements: `PLANT` 5 107, `GLAZ` 2 537, `ANIBACK` 630, `OLEJ` 1 — the covering this law
+  keeps, 5 029 px of it after the reorder; the difference is where the mid plan's art had
+  been standing between the two.
+- after: 5 029 px remain covered, and **every one of them lies inside the picture of a
+  placement the level hangs on that same plan** (checked against the 32 placements' own
+  frame rectangles: 0 outside). The two anchor pictures differ by 31 819 px — 0.74% of
+  the still — from world x 170 to 5 001.
+- the 32 riders that come with the plan, as their records name them: the wall (`SKALA`,
+  1 896,704) and its target (`SKALA_A`, 1 815,521), the głaz under it (1 880,703), four
+  `PLANT`s, eight `ANIBACK`s, the oil film (1 620,2), the two chain-hung anchors
+  (`KOTWICA`, 1 580,50 and 1 400,50) and the dripping ceiling with the drops it was
+  handed (`KROPLA`×7 at y 30..45, `KROPLAS`×7). Pinned by
+  `the_placements_that_come_with_the_front_plane_are_the_ones_hung_on_it`. **Paint only:**
+  those bodies keep their boxes, their rows and their prices exactly where they were —
+  `ena-03-wall` still pays its `rblok` at (1 620,210), the anchors and the drops still
+  price the lion, and `accept.sh record ena-03` moved not one line of the nine logs, only
+  the two picture hashes.
+
+IS THE LION EVER BEHIND THEM? Yes, and that is the ask: measured along the level's one
+ground polyline ((1,560) to (7 500,570)), the near plan paints some part of a 65×56 body
+box standing on it at **every** one of 336 sampled columns — a mean of 52.8% of the box,
+half of it or more at 184 columns, all of it at the plant clusters near x 1 040, 2 600,
+5 120 and 6 360. At the level's own spawn (100,500) 38.9% of that box overlaps near ink,
+yet in the accepted still not one pixel of the lion's own art changed. Read in the composed
+frame itself (`--spawn`, `--steps 40`, `--shot`, then counted against the plan's own sheet):
+stood at (2 600,563) — the urchin cluster — **3 705 of the 3 705 px** of his body box show
+the plan's art: he is wholly behind the plants there. Stood at (600,558) it is 980 px (26%
+of the box) and at the level's own spawn (100,500) 1 466 px (40%). Whether that reads as
+depth or as losing the player is his at the window, not a decision this engine may make from
+a number; `ena-03`'s recipe carries the question with these numbers.
+
+```sh
+cargo run -q -p ll_game -- --level ena-03 --spawn 2600,563 --steps 40 --shot coral.png
+#   the lion stands behind the near urchins: his whole body box is the plan's own art
+```
+
+```sh
+./scripts/accept.sh check ena-03    # the nine logs unchanged; ena-03-rest / -animals-off carry the new hashes
+cargo test -p ll_game --lib         # the two scope pins above
 ```
 
 ### `--no-bg` is the test view
