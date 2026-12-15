@@ -53,6 +53,10 @@ perf = "warn"
 # to outrank the groups above it.
 too_many_lines = { level = "warn", priority = 1 }
 too_many_arguments = { level = "warn", priority = 1 }
+# The nesting lint shares its ceiling with clippy.toml (the law and the
+# measured debt are written there); warn rides `-D warnings` in cargo
+# lint, and the per-file ratchet lives in scripts/size-budget.tsv.
+excessive_nesting = { level = "warn", priority = 1 }
 unwrap_used = { level = "warn", priority = 1 }
 expect_used = { level = "warn", priority = 1 }
 panic = { level = "warn", priority = 1 }

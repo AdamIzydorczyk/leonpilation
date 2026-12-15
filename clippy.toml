@@ -12,7 +12,22 @@
 # (World::load). 100 is also the default, so what this file does is
 # state the budget where both readers can see it. Measured 2026-12-02.
 too-many-lines-threshold = 100
+# The arguments ceiling, and the same ratchet law as above: the AGENTS.md
+# law for NEW code is at most 5 parameters (group cohesive ones into a
+# context/spec struct); this number is the ceiling the tree stands at,
+# measured 2026-12-15 (18 functions carry 7, none above). The per-file
+# ratchet is column 5 of scripts/size-budget.tsv, from lizard's own
+# count; the ceiling in this file and that column come down together as
+# refactors pay, and only the owner raises either.
 too-many-arguments-threshold = 7
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
+# The nesting ceiling, same law: AGENTS.md keeps NEW code at most 3
+# control-nesting levels deep; this is the ceiling the tree stands at,
+# measured 2026-12-15 — at 7 the lint fires on three sites, all in the
+# `.IS` record grammar of ll_format/src/is.rs, and at 8 on none. The
+# per-file ratchet is column 6 of scripts/size-budget.tsv (scripts/
+# nesting.py's proxy, which counts one below this body-inclusive
+# metric); both come down only as refactors pay.
+excessive-nesting-threshold = 8

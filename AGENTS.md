@@ -30,7 +30,10 @@ changing.
     in `docs/testing-and-harness.md` is the order and the wording)
 - Lint: `cargo lint` (`cargo clippy --workspace --all-targets -- -D warnings`) —
   enforces `unsafe_code = "forbid"`, zero `unwrap_used`/`expect_used`/`panic`
-  in library/binary code, `too_many_arguments <= 7`, and `too_many_lines <= 100`
+  in library/binary code, `too_many_lines <= 100`, `too_many_arguments <= 7`
+  and `excessive_nesting <= 8` — the last two are ceiling budgets over existing
+  debt (measured 2026-12-15), never the law; the law is the Invariants below,
+  and the ceiling numbers come down as refactors pay.
 - Architectural, size & ref checks: `./scripts/arch-check.sh`, `./scripts/size.sh check`, and `./scripts/refs-check.sh`
 - Pin check (the picture and logs are byte-identical): `./scripts/golden.sh check`
 - Per-level acceptance: `./scripts/accept.sh check` (clean cook, scripted
@@ -130,10 +133,26 @@ Set up once: `git config core.hooksPath .githooks`
 - **Modularity & error-safety boundaries:** Keep manifest schema types in
   `crates/ll_format/src/manifest.rs` (`ll_game` must never take a runtime
   dependency on `ll_cook`). Never introduce `.unwrap()`, `.expect()`, or
-  `panic!()` in non-test `src/` code, keep function signatures within 7
-  parameters (group cohesive arguments into context/spec structs), and keep
+  `panic!()` in non-test `src/` code. New functions take at most 5
+  parameters — group cohesive arguments into context/spec structs — and
+  new code nests control flow at most 3 levels deep (guard clauses,
+  named steps, early `return`/`continue`); wider signatures and deeper
+  blocks standing today are recorded debt: `scripts/size-budget.tsv`
+  carries per-file parameter and nesting ratchets (columns 5–6, measured
+  by lizard and `scripts/nesting.py`) that only a reviewed re-record may
+  raise, and `clippy.toml`'s `too-many-arguments-threshold` /
+  `excessive-nesting-threshold` state the ceilings where the compiler
+  sees them — both numbers only come down as refactors pay. Keep
   functions under 100 NLOC unless an explicit `#[allow(clippy::too_many_lines)]`
   is justified and recorded via `./scripts/size.sh record`.
+- **Naming & wording in code:** Never use single-character identifiers —
+  every variable, parameter, closure argument and field is named in full
+  words (no `s`, `g`, `pt`, `props`-style shorthand; write `state`,
+  `gadget`, `point`, `tunables`). Never embed quoted prompt text in code —
+  no user's words quoted verbatim in comments, doc comments, assert
+  messages or names; state the rule the prompt asked for in plain terms
+  and, when provenance matters, cite only the dated `docs/JOURNAL.md`
+  entry. (2026-12-15)
 - **Doc & comment synchronization:** Any rename, moved module, or new domain
   concept must update [docs/GLOSSARY.md](docs/GLOSSARY.md),
   [docs/INDEX.md](docs/INDEX.md) (if docs change), and inline comments in the

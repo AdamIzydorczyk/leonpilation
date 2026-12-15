@@ -152,7 +152,7 @@ def parse_budget(text: str):
         parts = line.split("\t")
         if len(parts) >= 4 and parts[0] not in ("*", "tree"):
             try:
-                rows[parts[0]] = (int(parts[1]), int(parts[2]), int(parts[3]))
+                rows[parts[0]] = tuple(int(p) for p in parts[1:])
             except ValueError:
                 pass
     return rows
@@ -166,15 +166,19 @@ if os.environ.get("ALLOW_BUDGET_INCREASE") != "1":
     if head_budget.returncode == 0 and (root / "scripts/size-budget.tsv").is_file():
         old_rows = parse_budget(head_budget.stdout)
         new_rows = parse_budget((root / "scripts/size-budget.tsv").read_text(encoding="utf-8"))
-        for path, (nl, nn, nc) in new_rows.items():
-            if path in old_rows:
-                ol, on, oc_val = old_rows[path]
-                if nl > ol or nn > on or nc > oc_val:
-                    errors.append(
-                        f"scripts/size-budget.tsv: {path} budget increased "
-                        f"({ol}/{on}/{oc_val} -> {nl}/{nn}/{nc}); "
-                        "split code or set ALLOW_BUDGET_INCREASE=1 for an intentional change"
-                    )
+        for path, new_vals in new_rows.items():
+            old_vals = old_rows.get(path)
+            if old_vals is None:
+                continue
+            # budgets gain columns over time (parameters and nesting
+            # joined 2026-12-15); only columns both versions carry are
+            # comparable, and none of those may grow.
+            if any(n > o for o, n in zip(old_vals, new_vals)):
+                errors.append(
+                    f"scripts/size-budget.tsv: {path} budget increased "
+                    f"({'/'.join(map(str, old_vals))} -> {'/'.join(map(str, new_vals))}); "
+                    "split code or set ALLOW_BUDGET_INCREASE=1 for an intentional change"
+                )
 
 # 5. Enforce a line-count ceiling on newly added non-test .rs files.
 added = subprocess.run(
