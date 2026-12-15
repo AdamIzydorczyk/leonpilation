@@ -3,6 +3,5 @@
 [alias]
 test-fast = "test -p ll_format --lib --tests"
 test-sim = "test -p ll_game --lib"
-test-ena = "test -p ll_game --lib ena_"
 test-full = "test -p ll_format -p ll_game"
 lint = "clippy --workspace --all-targets -- -D warnings"

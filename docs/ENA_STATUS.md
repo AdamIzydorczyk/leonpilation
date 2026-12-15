@@ -9,7 +9,7 @@ work so future sessions do not scatter ad-hoc comments in source code.
 
 All core ENA.03 progression legs are registered in `config/catalog.ron`,
 scripted in `scripts/recipes/ena-03.sh` (8 log routes + 4 shot routes), and
-verified deterministically with zero GPU/audio hardware via `cargo test-ena`
+verified deterministically with zero GPU/audio hardware via `cargo test-sim ena_`
 (`headless::tests::ena_headless_*`):
 
 - **Underwater swimming medium (`crates/ll_game/src/lion/swim.rs`):** Zero-gravity
@@ -52,7 +52,7 @@ and cross-checked against `crates/ll_game/tests/animation_reach.rs`:
 ## Applied Mechanics Fixes
 
 The following defects in `ENA.03` were fixed and pinned with unit and headless
-route tests (run via `cargo test-ena`):
+route tests (run via `cargo test-sim ena_`):
 
 1. **Per-pose shot tick isolation (`crates/ll_game/src/lion/fire.rs`):**
    Replaced flattened `FireFamily.shot_ticks: Vec<i64>` with per-pose

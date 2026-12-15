@@ -15,15 +15,15 @@ changing.
 - Verification gates (single entrypoint — fast locally, full on GitHub CI):
   - Fast local gate (~3–5 s, enforced by `.githooks/pre-commit`): `bash scripts/verify.sh --fast`
     (`cargo fmt --all --check`, `scripts/arch-check.sh`, `scripts/size.sh check`, `cargo lint`, `cargo test-fast`)
-  - Targeted `ENA.03` gate: `bash scripts/verify.sh --ena`
+  - Targeted simulation gate: `bash scripts/verify.sh --sim [filter]`
+    (`--fast` + `cargo test-sim [filter]`, e.g. `zaria`, `ran`, `ena_`)
   - Full CI gate (enforced on every push & PR by `.github/workflows/ci.yml`): `bash scripts/verify.sh --full`
     (`--fast` + `scripts/refs-check.sh` + `cargo test-full`)
   - Enable local hooks once: `./scripts/install-hooks.sh` (sets `core.hooksPath .githooks`)
 - Test tiers (defined in `.cargo/config.toml` — run the smallest tier covering your edit first):
   - Tier 1 (format parsers & fixtures, ~0.5 s): `cargo test-fast`
-  - Tier 2 (targeted `ENA.03` mechanics, ~0.1 s): `cargo test-ena`
-  - Tier 3 (headless engine & level simulation unit tests, ~2 s): `cargo test-sim`
-  - Tier 4 (full non-CD/non-GPU suite): `cargo test-full`
+  - Tier 2 (headless engine & level simulation unit tests, ~0.2–2 s): `cargo test-sim [filter]`
+  - Tier 3 (full non-CD/non-GPU suite): `cargo test-full`
   - Full workspace (includes windowed & CD-gated tests): `cargo test --workspace`
     (windowed tests skip cleanly without a display; the game holds one window
     at a time. A test whose input is not here says so and passes — §Input roots
@@ -138,8 +138,8 @@ Set up once: `git config core.hooksPath .githooks`
   concept must update [docs/GLOSSARY.md](docs/GLOSSARY.md),
   [docs/INDEX.md](docs/INDEX.md) (if docs change), and inline comments in the
   same commit; verify with `./scripts/refs-check.sh`. Never scatter `TODO` or
-  `unimplemented!()` in code — record incomplete level work in
-  [docs/ENA_STATUS.md](docs/ENA_STATUS.md) or `docs/roadmap/`.
+  `unimplemented!()` in code — record incomplete level work in `docs/roadmap/`
+  (or the level's status doc).
 
 ## Don't
 

@@ -2,22 +2,23 @@
 # Single verification entrypoint for developers, AI agents, local git hooks,
 # and GitHub Actions CI.
 #
-#   scripts/verify.sh --fast  (default; local pre-commit gate, ~3-5s)
+#   scripts/verify.sh --fast          (default; local pre-commit gate, ~3-5s)
 #     fmt + arch-check + size ratchet + clippy lint + fast format tests
 #
-#   scripts/verify.sh --ena   (targeted ENA.03 gate)
-#     --fast + ENA.03 regression tests
+#   scripts/verify.sh --sim [filter]  (targeted engine simulation gate)
+#     --fast + ll_game unit tests (optionally narrowed by a test filter)
 #
-#   scripts/verify.sh --full  (enforced on GitHub CI for every push & PR)
+#   scripts/verify.sh --full          (enforced on GitHub CI for every push & PR)
 #     fmt + arch-check + size ratchet + refs-check + clippy lint + full test suite
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 MODE="${1:---fast}"
+FILTER="${2:-}"
 case "$MODE" in
-    --fast|--ena|--full) ;;
+    --fast|--sim|--full) ;;
     *)
-        echo "usage: $0 [--fast|--ena|--full]" >&2
+        echo "usage: $0 [--fast|--sim [filter]|--full]" >&2
         exit 2
         ;;
 esac
@@ -48,10 +49,14 @@ case "$MODE" in
         step "cargo test-fast"
         cargo test-fast
         ;;
-    --ena)
-        step "cargo test-fast + cargo test-ena"
+    --sim)
+        step "cargo test-fast + cargo test-sim${FILTER:+ $FILTER}"
         cargo test-fast
-        cargo test-ena
+        if [ -n "$FILTER" ]; then
+            cargo test-sim "$FILTER"
+        else
+            cargo test-sim
+        fi
         ;;
     --full)
         step "cargo test-full"
@@ -59,4 +64,4 @@ case "$MODE" in
         ;;
 esac
 
-echo "verify ($MODE): PASS"
+echo "verify ($MODE${FILTER:+ $FILTER}): PASS"

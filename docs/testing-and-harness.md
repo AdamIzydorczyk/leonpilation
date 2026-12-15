@@ -17,6 +17,8 @@ unified verification gate (`scripts/verify.sh`):
   `todo!`/`unimplemented!`/`dbg!`/`TODO`/`FIXME`, ratcheted `#[allow]`/`#[ignore]`
   and `scripts/size-budget.tsv` ceilings, and `opencode.json` subagent lock),
   `scripts/size.sh check`, `cargo lint`, and `cargo test-fast`.
+- **Targeted simulation gate** (`bash scripts/verify.sh --sim [filter]`):
+  runs `--fast` plus `cargo test-sim [filter]` for any level or subsystem.
 - **Full GitHub CI gate** (`bash scripts/verify.sh --full`, enforced on every
   push and pull request by `.github/workflows/ci.yml`): adds `scripts/refs-check.sh`
   and `cargo test-full`.
@@ -24,8 +26,7 @@ unified verification gate (`scripts/verify.sh`):
 | Alias | Scope | Typical Cost |
 |---|---|---|
 | `cargo test-fast` | `ll_format` legacy binary/text parsers and fixtures | < 0.5 s |
-| `cargo test-ena` | `ENA.03` targeted mechanics regression pins (`ena_*`) | < 0.2 s |
-| `cargo test-sim` | `ll_game` headless physics, combat, items, and level unit tests | ~2 s |
+| `cargo test-sim [filter]` | `ll_game` headless physics, combat, items, and level unit tests (filterable by level/module) | ~0.2–2 s |
 | `cargo test-full` | `ll_format` + `ll_game` (all non-CD/non-GPU tests) | ~5 s |
 | `cargo lint` | `cargo clippy --workspace --all-targets -- -D warnings` | ~2 s |
 

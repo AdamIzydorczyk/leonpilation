@@ -9,29 +9,24 @@ description: >
 
 Always run the narrowest verification tier covering your change first, then escalate only as needed:
 
-1. **Format parser / manifest schema edits (< 0.5 s):**
+1. **Fast local gate (~3–5 s, also enforced by `.githooks/pre-commit`):**
    ```sh
-   cargo test-fast
+   bash scripts/verify.sh --fast
    ```
-2. **ENA.03 mechanics edits (< 0.2 s):**
+   Runs `cargo fmt --all --check`, `scripts/arch-check.sh`, `scripts/size.sh check`, `cargo lint`, and `cargo test-fast` (`ll_format`).
+2. **Engine physics, combat, items, or level simulation edits (~0.2–2 s):**
    ```sh
-   cargo test-ena
+   cargo test-sim              # all ll_game unit tests
+   cargo test-sim <filter>     # narrow to one level or subsystem (e.g. zaria, ran, ena_)
+   bash scripts/verify.sh --sim [filter]
    ```
-3. **Engine physics, combat, items, or level simulation edits (~2 s):**
+3. **Full verification gate (enforced on GitHub CI for every push & PR):**
    ```sh
-   cargo test-sim
+   bash scripts/verify.sh --full
    ```
-4. **Pre-commit full non-CD/non-GPU verification (~5 s):**
-   ```sh
-   cargo lint
-   cargo test-full
-   ```
-5. **Structural, file-size, or documentation edits:**
-   ```sh
-   ./scripts/size.sh check
-   ./scripts/refs-check.sh
-   ```
-   If you intentionally added or resized a `.rs` file within policy, update the ratchet with `./scripts/size.sh record` and re-run `./scripts/size.sh check`.
+   Runs `--fast` plus `scripts/refs-check.sh` and `cargo test-full`.
+4. **Structural or file-size changes:**
+   If you intentionally added or resized a `.rs` file within policy, update the ratchet with `./scripts/size.sh record` and re-run `bash scripts/verify.sh --fast`.
 
 ## Headless & Direct Level Launching
 
