@@ -19,6 +19,9 @@ import sys
 # Ratchet ceilings (lower these whenever debt is paid down; never raise lightly).
 MAX_PROD_ALLOWS = 23
 MAX_TEST_IGNORES = 10
+# Outside tests there is no debt to record: production code resolves with
+# Result and Option, and never unwraps, expects or panics (AGENTS.md).
+MAX_PROD_PANICS = 0
 
 errors = []
 root = pathlib.Path(".")
@@ -99,9 +102,11 @@ level_slug_re = (
 )
 placeholder_macro_re = re.compile(r"\b(todo!|unimplemented!|dbg!)\s*\(")
 todo_comment_re = re.compile(r"\b(TODO|FIXME)\b")
+panic_call_re = re.compile(r"\.unwrap\(|\.expect\(|\bpanic!\s*\(")
 
 prod_allows = 0
 test_ignores = 0
+prod_panics = []
 
 for rs in sorted((root / "crates").rglob("*.rs")):
     rel = rs.as_posix()
@@ -119,6 +124,9 @@ for rs in sorted((root / "crates").rglob("*.rs")):
             if re.search(r"#\[allow\(", line):
                 prod_allows += 1
             code_part = line.split("//", 1)[0]
+            panic_here = panic_call_re.search(code_part)
+            if panic_here is not None:
+                prod_panics.append(f"{rel}:{idx}: {stripped}")
             if placeholder_macro_re.search(code_part):
                 errors.append(f"{rel}:{idx}: placeholder/debug macro forbidden in prod code: {stripped}")
             if todo_comment_re.search(line):
@@ -139,6 +147,13 @@ if prod_allows > MAX_PROD_ALLOWS:
 if test_ignores > MAX_TEST_IGNORES:
     errors.append(
         f"#[ignore] count grew to {test_ignores} (ratchet limit: {MAX_TEST_IGNORES})"
+    )
+if len(prod_panics) > MAX_PROD_PANICS:
+    detail = "; ".join(prod_panics[:6])
+    more = f" (+{len(prod_panics) - 6} more)" if len(prod_panics) > 6 else ""
+    errors.append(
+        f"unwrap/expect/panic outside tests: {len(prod_panics)} "
+        f"(limit: {MAX_PROD_PANICS} — production resolves with Result and Option): {detail}{more}"
     )
 
 # 4. Guard against silently inflating scripts/size-budget.tsv vs HEAD.
@@ -258,6 +273,60 @@ for rs in sorted((root / "crates").rglob("*.rs")):
             f"(the shared law is {current_law}) — the code-line ratchet refuses growth"
         )
 
+# 6. THE NEW-CODE LAW (AGENTS.md 2026-12-15): at most 5 parameters and
+# at most 3 control-nesting levels for new code. What stands today is
+# debt; it may only go down. Counted between HEAD and the working tree
+# — diff-aware over the files a change touches — by the same
+# scripts/nesting.py machinery (tokenizer, params_at, scan) that answers
+# the budget's columns, so gate and ratchet cannot disagree.
+from nesting import over_counts
+
+def changed_rs_paths():
+    paths = set()
+    diff = subprocess.run(
+        ["git", "diff", "--name-only", "HEAD", "--no-renames", "--", "crates"],
+        capture_output=True, text=True,
+    )
+    paths.update(e for e in diff.stdout.splitlines() if e.endswith(".rs"))
+    others = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--", "crates"],
+        capture_output=True, text=True,
+    )
+    paths.update(e for e in others.stdout.splitlines() if e.endswith(".rs"))
+    return paths
+
+head_params = head_depth = work_params = work_depth = 0
+grew = []
+for rel in sorted(changed_rs_paths()):
+    head_got = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True, text=True)
+    hp, hd = over_counts(head_got.stdout) if head_got.returncode == 0 else (0, 0)
+    work_file = root / rel
+    if work_file.is_file():
+        wp, wd = over_counts(work_file.read_text(encoding="utf-8", errors="replace"))
+    else:
+        wp, wd = (0, 0)
+    head_params += hp
+    head_depth += hd
+    work_params += wp
+    work_depth += wd
+    if (wp, wd) != (hp, hd):
+        grew.append(f"{rel}: {hp}/{hd} -> {wp}/{wd}")
+
+# The whole-tree counts may only go down. A move between files keeps the
+# count — that is allowed; what is refused is the count growing.
+if work_params > head_params:
+    errors.append(
+        f"functions with more than 5 parameters grew {head_params} -> {work_params} "
+        f"between HEAD and the working tree — the new-code law takes at most 5; "
+        "this count only goes down as refactors pay" + ("" if not grew else f" [{'; '.join(grew)}]")
+    )
+if work_depth > head_depth:
+    errors.append(
+        f"functions nesting control flow more than 3 levels deep grew {head_depth} -> {work_depth} "
+        f"between HEAD and the working tree — the new-code law nests at most 3; "
+        "this count only goes down as refactors pay" + ("" if not grew else f" [{'; '.join(grew)}]")
+    )
+
 if errors:
     print("arch-check: FAILED", file=sys.stderr)
     for err in errors:
@@ -267,6 +336,8 @@ if errors:
 print(
     f"arch-check: ok (prod #[allow]: {prod_allows}/{MAX_PROD_ALLOWS}, "
     f"#[ignore]: {test_ignores}/{MAX_TEST_IGNORES}, "
+    f"prod unwrap/expect/panic: {len(prod_panics)}/{MAX_PROD_PANICS}, "
+    f"new-code-law fns (params/nesting) in touched files: {work_params}+{work_depth} vs HEAD {head_params}+{head_depth}, "
     f"over the {current_law}-code-line law: {len(current_over)} named file(s), list shrink-only, "
     "boundaries & opencode lock intact)"
 )

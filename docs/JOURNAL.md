@@ -10,6 +10,27 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the new-code law and the no-panic rule get their hard checks
+
+The 2026-12-15 sitting wrote the laws into AGENTS.md (at most 5 parameters,
+at most 3 nesting levels for new code; no `unwrap`/`expect`/`panic` outside
+tests) and the size-ratchet columns record the standing debt — but nothing
+refused the count GROWING between one commit and the next, and only clippy's
+test exemption protected the panic rule. `scripts/arch-check.sh` now checks
+both directly: it counts, with `scripts/nesting.py`'s own machinery (the
+tokenizer, `params_at` and `scan` behind the budget columns — one
+measurement, so the gate and the ratchet cannot disagree), the functions with
+more than 5 parameters and those nesting control flow more than 3 levels
+deep, HEAD against the working tree over the files a change touches, and
+refuses any growth — the existing count (measured this date: 70 and 54) may
+only go down as Part-2-style refactors pay. A move between files keeps the
+count and is allowed; the count growing is not. And outside `#[cfg(test)]`
+and the test trees there is no debt to record: `unwrap`/`expect`/`panic`
+count 0 today, so the limit is 0 and a refusal names each site. Both
+probed before landing: a synthetic 7-parameter, 4-deep function and a
+production `.unwrap()` were each refused by name; the clean tree stays green
+in the fast tier.
+
 ## 2026-12-15 — the size laws become hard gates: a 1000-code-line law and an over-limit list
 
 The task asked: turn the AGENTS.md size and style prose into gates the tree

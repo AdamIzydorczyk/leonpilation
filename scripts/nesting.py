@@ -8,6 +8,13 @@
 #                ("nloc ccn token param length name@L1-L2@path")
 #     OUT:       "path<TAB>max-depth<TAB>max-params", one row per file.
 #
+#   usage: nesting.py --counts [PATH...]
+#     one row per file: "path<TAB>fns-over-5-params<TAB>fns-nesting-over-3"
+#     — the new-code law (AGENTS.md: at most 5 parameters, at most 3
+#     nesting levels) counted over a whole tree or a file list;
+#     scripts/arch-check.sh runs it on HEAD and the working tree and
+#     refuses any growth.
+#
 # Depth: an `{` opening an if/else/for/while/loop/unsafe/const body, a
 # match arm (`=> {`), a closure body (`|x| {`), or a bare block counts
 # as a level, measured inside each function's range. A function's own
@@ -221,7 +228,83 @@ def file_depths(src, ranges):
     return best
 
 
+def fn_body_span(toks, k):
+    """(open, close) token indices of the body brace of the `fn` keyword at
+    toks[k], or None when the signature has no body (trait and extern
+    declarations). Brace matching runs over the token stream, so strings,
+    chars and comments hold no braces here."""
+    j = k + 1
+    depth_paren = 0
+    while j < len(toks):
+        kind, text = toks[j][0], toks[j][1]
+        if kind == "sym":
+            if text == "(":
+                depth_paren += 1
+            elif text == ")":
+                depth_paren -= 1
+            elif depth_paren == 0 and text == "{":
+                break
+            elif depth_paren == 0 and text == ";":
+                return None
+        j += 1
+    if j >= len(toks):
+        return None
+    start, depth = j, 0
+    while j < len(toks):
+        kind, text = toks[j][0], toks[j][1]
+        if kind == "sym":
+            if text == "{":
+                depth += 1
+            elif text == "}":
+                depth -= 1
+                if depth == 0:
+                    return (start, j)
+        j += 1
+    return None
+
+
+def over_counts(src):
+    """(fns with more than 5 parameters, fns whose body nests control flow
+    more than 3 levels deep) for one file — the NEW-CODE law of AGENTS.md
+    counted over an existing tree. Same tokenizer, same params_at and
+    scan() depths as the budget's columns above: one machinery, so a gate
+    and the ratchet cannot disagree. A proxy like those columns; the
+    ratchet is the law, not the number."""
+    toks = tokenize(src)
+    _toks, _line_at, depth_before, depth_after = scan(src)
+    many_params = deep = 0
+    for k, (kind, text, _at) in enumerate(toks):
+        if kind != "word" or text != "fn":
+            continue
+        if params_at(toks, k) > 5:
+            many_params += 1
+        span = fn_body_span(toks, k)
+        if span is None:
+            continue
+        base = depth_before[k]
+        peak = max(depth_after[i] for i in range(span[0], span[1] + 1))
+        if peak - base > 3:
+            deep += 1
+    return many_params, deep
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--counts":
+        # usage: nesting.py --counts [PATH...] — "path<TAB>params>5<TAB>depth>3"
+        # per file (no PATHs: every .rs under crates/). The new-code law
+        # read off one tree; scripts/arch-check.sh compares HEAD and the
+        # working tree with these numbers.
+        import pathlib
+
+        paths = sys.argv[2:] or sorted(str(p) for p in pathlib.Path("crates").rglob("*.rs"))
+        for path in paths:
+            try:
+                src = open(path, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            many_params, deep = over_counts(src)
+            print(f"{path}\t{many_params}\t{deep}")
+        return
     fns_path, out_path = sys.argv[1], sys.argv[2]
     ranges = {}
     for line in open(fns_path, encoding="utf-8"):

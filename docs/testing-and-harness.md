@@ -14,7 +14,11 @@ unified verification gate (`scripts/verify.sh`):
 - **Fast local pre-commit gate** (`bash scripts/verify.sh --fast`, wired to
   `.githooks/pre-commit` via `./scripts/install-hooks.sh`): runs `cargo fmt --all --check`,
   `scripts/arch-check.sh` (crate boundaries, zero hardcoded level slugs, zero
-  `todo!`/`unimplemented!`/`dbg!`/`TODO`/`FIXME`, ratcheted `#[allow]`/`#[ignore]`
+  `todo!`/`unimplemented!`/`dbg!`/`TODO`/`FIXME`, zero `unwrap`/`expect`/`panic`
+  outside `#[cfg(test)]` and the test trees, the new-code law — functions
+  with more than 5 parameters or control nesting deeper than 3 counted by
+  `scripts/nesting.py` and refused if that count grows between HEAD and the
+  working tree — ratcheted `#[allow]`/`#[ignore]`
   and `scripts/size-budget.tsv` ceilings, the 1000-code-line law — counted by
   `scripts/code_lines.py`, the shared counter behind the budget's code-lines
   column and its named over-limit list (no joins, no growth, shrink-only) —
