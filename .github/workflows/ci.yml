@@ -18,7 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
+        # refs-check.sh resolves commit SHAs cited in docs; a default
+        # shallow checkout carries only HEAD, so they would read dangling.
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Linux audio & build headers (cpal/alsa)
         run: |
