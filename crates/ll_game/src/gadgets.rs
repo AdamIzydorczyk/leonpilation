@@ -460,9 +460,16 @@ impl Gadget {
             // `BRANCH` writes `AC_START` on its `[A_IDLE]` — a condition
             // the lion's body answers, which is no key of the level's and
             // is still the record's own spelling of a waiting machine
-            // (`is_branch`).
+            // (`is_branch`). ONE OF THEM IS NOT PARKED AT THE LOAD: a wall's
+            // marked target writes no `WAIT` gate word anywhere (its wall
+            // does, `WAIT K_GEN1` on `A_RUN`), and its first state's rows are
+            // a picture the level wants SEEN — the flash of `SKALA_A`'s
+            // `A_RUN1`, which his list of 2026-12-15 asked for ("Before the
+            // first shot, the target should flash"). `step` re-arms those rows
+            // for this family below; nothing parks them.
             held: object.anims.first().is_some_and(|anim| anim.gate.is_some())
                 || (is_asked_machine(object)
+                    && !is_wall_target(&object.kind)
                     && object.anims.first().is_some_and(|anim| {
                         anim.transitions
                             .iter()
@@ -682,6 +689,25 @@ impl Gadget {
             log::debug!("gadget {} state → {target}", object.kind.to_lowercase());
             self.state = next;
             self.held = object.anims[next].gate.is_some();
+        } else if is_wall_target(&object.kind) {
+            // THE MARK KEEPS FLASHING WHILE ITS LINE WAITS (his list of
+            // 2026-12-15, his wall element: "Before the first shot, the
+            // target should flash"). Every one of this mark's `A_RUN*` states
+            // writes the SAME four rows — `[(0,2400),(1,200),(0,2400),
+            // (2,200)]`, 5.2 s of its own row clock — and its only way
+            // forward is a bolt on its keyed line, so the state it is waiting
+            // in is a loop at that clock, not a park. Nothing of ours is
+            // added: the rows are the timing, exactly as
+            // `combat::the_state_loops_its_own_rows` reads them for a placed
+            // object, and the two bright rows are bright in the sheet — frame
+            // 1 recolours 116 px to (84,84,170) and frame 2 92 px to
+            // (112,74,101) over the (22,37,71) they sit on (measured
+            // 2026-12-15). CITED AS THE BOUNDARY of the law above, which
+            // stands for every other machine this engine runs: the sign's
+            // answer number, the branch's shake and the catapult's cock all
+            // park at the frame their rows end on, and `is_wall_target` is
+            // `SKALA_A`, a kind no staged level but ENA.03 places.
+            self.held = false;
         } else if self.state != 0 {
             // A state whose rows end WITHOUT a hand-off stays: asked
             // again by its own transition lines (`[A_WAIT]`'s
@@ -770,7 +796,14 @@ impl Gadget {
         if is_mount(&object.kind) {
             return false;
         }
-        if !self.held {
+        // A PARKED machine answers a bolt. ONE OF THEM ANSWERS WHILE ITS OWN
+        // ROWS ARE RUNNING, because the mark of a wall set piece is never
+        // parked (see `from_placed`, and the loop `step` keeps for it): its
+        // next line is keyed to the ask, and the record lets it flash until
+        // that ask arrives, so the ask is answered at any point of the flash.
+        // No other machine moves here — for every other family in this engine,
+        // including the wall itself, only a parked state is asked.
+        if !self.held && !is_wall_target(&object.kind) {
             return false;
         }
         let anim = &object.anims[self.state];

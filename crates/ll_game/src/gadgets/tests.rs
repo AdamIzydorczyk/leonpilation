@@ -3272,6 +3272,87 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
     );
 }
 
+/// THE MARK FLASHES AT THE ROWS IT WRITES, UNTIL A BOLT ANSWERS ITS LINE
+/// (his list of 2026-12-15, his wall element: *"Before the first shot, the
+/// target should flash"*). Nothing of ours is timed: `SKALA_A`'s first state
+/// IS the flash — four rows, `[(0,2400),(1,200),(0,2400),(2,200)]`, and the
+/// two bright frames are bright in the sheet itself (measured 2026-12-15:
+/// frame 1 recolours 116 px to (84,84,170) and frame 2 92 px to (112,74,101)
+/// over the (22,37,71) they sit on). What this engine adds is only the
+/// reading his word asks for: the mark writes NO gate word anywhere — its
+/// wall parks behind `WAIT K_GEN1`, the mark does not — so the mark is not
+/// held at the load, and the state it is waiting in RE-ARMS at the end of
+/// its rows instead of parking, because its only way forward is a bolt on
+/// its keyed line. CITED AS THE BOUNDARY, and the boundary is the family:
+/// every other machine this engine runs keeps the opposite law — the sign's
+/// answer number, the branch's shake, the catapult's cock and the wall's own
+/// gated `A_RUN` all wait at a parked frame — and `SKALA_A` is placed by
+/// ENA.03 alone (`the_wall_and_its_marked_target_are_named_families_the_glass_-
+/// beside_them_is_not`).
+#[test]
+fn the_marked_target_flashes_at_the_rows_it_writes_until_a_bolt_answers() {
+    let level = ena03_records();
+    let owners = ena03_owners(&level);
+    let mut gadgets = crate::level_build::level_gadgets(&level.manifest.objects, &owners, Tunables::default());
+    let which = |kind: &str| {
+        gadgets
+            .iter()
+            .position(|gadget| level.manifest.objects[gadget.src_index].kind.eq_ignore_ascii_case(kind))
+            .expect("the level places it")
+    };
+    let (rock, mark) = (which("SKALA"), which("SKALA_A"));
+    let object = &level.manifest.objects[gadgets[mark].src_index];
+    let anim = &object.anims[0];
+    assert_eq!(anim.state, "A_RUN1", "the state this level starts its mark in");
+    assert!(anim.gate.is_none(), "…and the record writes no gate word to park it");
+    assert_eq!(
+        anim.timeline.iter().map(|(frame, ms, _)| (*frame, *ms)).collect::<Vec<_>>(),
+        vec![(0, 2400), (1, 200), (0, 2400), (2, 200)],
+        "the flash is its rows, at the level's row feed: 5 200 ms of record is 1.3 s of the row clock"
+    );
+
+    // NOT PARKED AT THE LOAD — and its wall still is.
+    assert!(!gadgets[mark].held(), "the mark's rows run from the first frame of the run");
+    assert!(gadgets[rock].held(), "…while the wall behind it waits behind its own `WAIT K_GEN1`");
+
+    // EVERY ROW DRAWN AT ITS OWN SECOND, the row clock the row machine
+    // already runs its sounds and hand-offs at — and then past the end of
+    // the rows, where a mark whose next line has not been met starts again
+    // instead of resting.
+    let feed = TIME_FEED_SCALE;
+    let span = rows::object_span_seconds(anim, feed);
+    let the_seconds: Vec<f32> = (0..anim.timeline.len())
+        .map(|row| rows::object_row_start_seconds(anim, row, feed) + 0.01)
+        .chain(std::iter::once(span + 0.25))
+        .collect();
+    let mut clock = 0.0_f32;
+    let mut drawn = Vec::new();
+    for seconds in the_seconds {
+        while clock < seconds {
+            gadgets[mark].step(object, PHYS_DT);
+            clock += PHYS_DT;
+        }
+        drawn.push(gadgets[mark].current_frame(object).0);
+    }
+    let past_the_end = drawn.pop();
+    assert_eq!(drawn, vec![0, 1, 0, 2], "dark, bright, dark, bright — each row at the second its own rows state");
+    assert_eq!(past_the_end, Some(0), "past the end of its rows the mark is on row 0 again, not parked at one");
+    assert!(!gadgets[mark].held(), "…and it is still waiting for the ask, not resting");
+    assert_eq!(
+        object.anims[gadgets[mark].state_index()].state,
+        "A_RUN1",
+        "in the same state — the flash has no exit but the bolt's line"
+    );
+
+    // THE ASK IS ANSWERED AT ANY POINT OF THE FLASH.
+    assert!(gadgets[mark].answer_shot(object), "a bolt that meets it mid-flash is answered");
+    assert_eq!(
+        object.anims[gadgets[mark].state_index()].state,
+        "A_MOVE1",
+        "…and walks the one line the record keyed to that ask"
+    );
+}
+
 /// ONLY THE BOLT ASKS THEM: the engine's `K_GEN1` is usually the
 /// lion's meet — the `KONIK`'s `K_GEN1` IS the ride's ask, and that
 /// law stands untouched — but this family's ask is the shot (the
@@ -3298,6 +3379,17 @@ fn the_wall_answers_the_bolt_and_never_the_lions_body() {
 /// nothing more, and what met it goes on to the wall behind. It
 /// writes no `SOLID` word in any state, so it never stands a face:
 /// it is aimed at, never met.
+///
+/// CITED AS CHANGED, not dropped: this pin first read the mark as a
+/// PARKED machine — `assert!(gadget.held(), "a first state keyed to start
+/// is the same waiting")` — because the record keys its chain and this
+/// engine read a keyed first line as a wait. The flash law of 2026-12-15
+/// (his words: "Before the first shot, the target should flash") is the
+/// correction, and it is a reading of the same records: the mark writes
+/// no `WAIT` gate word anywhere and its waiting states' rows loop, so
+/// neither the load nor a waiting state is held. What this pin owns and
+/// keeps untouched is the rest: the two keyed lines, nothing answered
+/// mid-move, and nothing answered after the chain's third state.
 #[test]
 fn the_marked_target_walks_its_keyed_lines_and_then_answers_nothing() {
     let level = ena03_records();
@@ -3307,7 +3399,10 @@ fn the_marked_target_walks_its_keyed_lines_and_then_answers_nothing() {
     let mut gadget =
         Gadget::from_placed(index, object, Tunables::default()).expect("the target is claimed by the family name");
     let state = |gadget: &Gadget| object.anims[gadget.state_index()].state.clone();
-    assert!(gadget.held(), "a first state keyed to start is the same waiting");
+    assert!(
+        !gadget.held(),
+        "a first state keyed to start is NOT a wait: the mark writes no gate word, and its rows run (the flash law above)"
+    );
 
     assert!(gadget.answer_shot(object), "the first met bolt: `[A_RUN1] A_MOVE1(1)=K_GEN1`");
     assert_eq!(state(&gadget), "A_MOVE1");
@@ -3315,15 +3410,28 @@ fn the_marked_target_walks_its_keyed_lines_and_then_answers_nothing() {
 
     for _ in 0..2_000 {
         gadget.step(object, PHYS_DT);
-        if gadget.held() && state(&gadget) == "A_RUN2" {
+        if state(&gadget) == "A_RUN2" {
             break;
         }
     }
-    assert_eq!(state(&gadget), "A_RUN2", "its rows end without a hand-off — it stays, asked by its own line");
+    assert_eq!(
+        state(&gadget),
+        "A_RUN2",
+        "its rows end without a hand-off — it stays, its rows looping until its own line is met"
+    );
+    assert!(!gadget.held(), "…and a waiting state of this family is not a park, so the flash goes on between bolts");
+    for _ in 0..2_000 {
+        gadget.step(object, PHYS_DT);
+    }
+    assert_eq!(
+        state(&gadget),
+        "A_RUN2",
+        "past the end of its rows it is in the same state, asked by its line and nothing else"
+    );
     assert!(gadget.answer_shot(object), "the second met bolt walks `[A_RUN2] A_MOVE2(1)=K_GEN1`");
     for _ in 0..2_000 {
         gadget.step(object, PHYS_DT);
-        if gadget.held() && state(&gadget) == "A_RUN3" {
+        if state(&gadget) == "A_RUN3" {
             break;
         }
     }

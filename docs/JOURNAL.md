@@ -10,6 +10,36 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the mark flashes at its own rows; the walk with each shot is the chain, not moved art
+
+The last open half of his wall element: *"Before the first shot, the target should flash"*
+and *"it should move further with each shot, and eventually the entire structure should
+collapse"*. THE FLASH IS THE RECORD'S, ALREADY WRITTEN, AND WAS NEVER DRAWN: `SKALA_A`'s
+`A_RUN1` is `[(0,2400),(1,200),(0,2400),(2,200)]` and the two short rows are bright in the
+sheet — frame 1 adds (84,84,170) at 115 px of the mark's box, frame 2 (112,74,101) at 67 px
+and (126,83,126) at 24 px. The machine held the first row and no timer of ours existed to
+add, so nothing flickered. What changed: the mark writes NO gate word — its wall parks behind
+`WAIT K_GEN1`, the mark does not — so it is not parked at the load, and the state it is
+waiting in re-arms at the end of its rows instead of resting, because its only way out is a
+bolt on its keyed line. CITED AS OVERRIDDEN, this engine's own reading:
+`the_marked_target_walks_its_keyed_lines_and_then_answers_nothing` asserted the opposite at
+the load ("a first state keyed to start is the same waiting") and the three-bolt order
+waited between shots on that `held()`; both now name the wait by the state, and that pin
+keeps the chain order, the mid-move refusal and the spent chain exactly as they were.
+Pinned at the records: each row at its own second (5 200 ms of record
+= 1.3 s of the row feed), the loop past the end, a bolt answered mid-flash. AT THE PICTURE:
+`--steps 74` draws 115 px of that bright colour inside the mark's box — all the ink the frame
+adds — where `--steps 38`/`--steps 60` draw none. THE MOVEMENT WITH EACH SHOT IS NOT A
+POSITION OF OURS: the mark's sheet carries three pictures, both `A_MOVE` states name the first
+again (`[(0,400),(0,400)]`, `[(0,1),(0,400)]`), and the mark's art is baked into the wall's
+picture at all 3 119 px where they overlap — moving the copy would paint it twice. What
+advances per bolt is the chain (the flash pauses in `A_MOVE`, resumes in the next `A_RUN`) and
+the wall's own cracking frames `A_RUN` rows 0..6, which reach the picture only since today's
+read. *"Eventually"* is the records' three: two keyed lines, then the wall's gate — no
+engine-side count, no number in `tunables::EXCEPTIONS`. Every other machine keeps the opposite
+parking law, and only `SKALA_A` is reached. Law, numbers and the boundary at
+docs/engine-conventions.md §THE WALL STANDS THE FACES ITS STATES WRITE.
+
 ## 2026-12-15 — the wall's picture follows its states, and its mark paints over the wall
 
 The same item, second and fifth parts: *"it should move further with each shot, and

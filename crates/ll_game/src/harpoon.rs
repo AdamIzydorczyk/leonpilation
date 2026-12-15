@@ -625,7 +625,14 @@ mod tests {
         let mut bolts: Vec<Bolt> = Vec::new();
         for id in 1..=3u32 {
             // …and between shots, let the machines finish what the last
-            // bolt started, as the live world's clock does.
+            // bolt started, as the live world's clock does. A machine of
+            // this family is "finished" when it is back in a waiting
+            // state: the wall parks behind its `WAIT K_GEN1`, and the
+            // mark — whose flash law of 2026-12-15 leaves it never held —
+            // is waiting when its state is one of the `A_RUN*` states
+            // whose keyed line a bolt answers. CITED AS CHANGED: this
+            // asked `gadgets[target].held()` before that law, which is
+            // now never true for the mark.
             for _ in 0..2_000 {
                 for gadget in gadgets.iter_mut() {
                     let object = &level.manifest.objects[gadget.src_index];
@@ -633,7 +640,7 @@ mod tests {
                     gadget.step(object, PHYS_DT);
                     crate::gadgets::reface_wall(gadget, &was, object, &level, &mut terrain);
                 }
-                if gadgets[target].held() && gadgets[rock].held() {
+                if state_of(&gadgets, target).starts_with("A_RUN") && gadgets[rock].held() {
                     break;
                 }
             }

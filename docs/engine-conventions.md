@@ -3302,6 +3302,56 @@ be as thin as possible, but it should be tall enough that the oysters can't be e
 bypassed"*. Nothing was made taller, and nothing moved: this is the record's doing, and
 it is why the parts below are asked of a wall that already holds.
 
+**THE MARK FLASHES AT THE ROWS IT WRITES, AND THE WALK IS THE CHAIN, NOT MOVED ART**
+(his same list: *"When you shoot at the target visible in its center, it should move
+further with each shot, and eventually the entire structure should collapse"* and
+*"Before the first shot, the target should flash"*). The flash is not an engine timer:
+the mark's own state writes it. `SKALA_A`'s `A_RUN1` is four rows,
+`[(0,2400),(1,200),(0,2400),(2,200)]`, and the two short rows are bright in the sheet —
+frame 1 adds **(84,84,170) at 115 px** of its 94×69 box and frame 2 **(112,74,101) at
+67 px plus (126,83,126) at 24 px** over the dark (22,37,71) they sit on (measured
+2026-12-15). What this engine changed is only that the mark is never parked: it writes
+no `WAIT` gate word anywhere — its wall parks behind `WAIT K_GEN1`, the mark does not —
+so it runs its rows from the first frame of the run, and the state it is waiting in
+re-arms at the end of those rows instead of resting, because its only way forward is a
+bolt on its keyed line. Pinned at the records by
+`gadgets::tests::the_marked_target_flashes_at_the_rows_it_writes_until_a_bolt_answers`:
+each row drawn at the second its own rows state (the 5 200 ms of record is 1.3 s of the
+row feed), the loop past the end of them, and a bolt answered mid-flash walking the one
+line keyed to it. CITED AS CHANGED, not dropped: this engine's own pin
+`gadgets::tests::the_marked_target_walks_its_keyed_lines_and_then_answers_nothing` read
+the opposite — `assert!(gadget.held(), "a first state keyed to start is the same
+waiting")` — and `harpoon::tests::three_bolts_at_the_marked_place_walk_the_target_and_ask_
+the_walls_own_gate` waited between shots on that `held()`. Both now name the wait by the
+state the records leave the mark in; that pin keeps owning the chain order, the mid-move
+refusal and the spent chain answering nothing, all unchanged, and the three-bolt order
+still passes as it did. AT THE PICTURE, the same day: `--spawn 1500,500 --steps 74` draws
+**115 px of frame 1's bright colour** inside the mark's box — all of the ink that frame
+adds — where `--steps 38` and `--steps 60`, stopped inside its dark rows, draw none.
+
+ITS BOUNDARY, IN THE SAME BREATH AS THE LAW ABOVE: every other machine this engine runs
+waits at a parked frame when its rows end — the sign's answer number, the branch's
+shake, the catapult's cock, and this same wall's gated `A_RUN` — and `is_wall_target`
+is `SKALA_A`, a kind no staged level but ENA.03 places. Same for the ask: `answer_shot`
+takes a bolt at any point of the flash for this one family, and for every other machine
+a bolt is asked only by a parked state. The mark's own mid-move refusal is the records',
+not that relaxation: its `A_MOVE` states name no `K_GEN1` line and write no gate, so a
+bolt that meets the mark mid-shake starts nothing (both halves pinned in
+`the_marked_target_walks_its_keyed_lines_and_then_answers_nothing`).
+
+And *"move further with each shot"* is answered at the records, not with a position of
+ours. The mark's sheet carries THREE pictures, and both of its `A_MOVE` states name the
+first of them again — `A_MOVE1` is `[(0,400),(0,400)]`, `A_MOVE2` is `[(0,1),(0,400)]`
+— so there is no moved art to walk, and the mark's art is baked into the wall's own
+picture at every one of the 3 119 px where the two sheets overlap (measured, see
+[rendering and camera](rendering-and-camera.md) §THE MARK ON A PICTURE PAINTS AFTER THE
+PICTURE IT IS ON): a position of ours would paint the mark twice. What advances per
+bolt is the chain itself — the flash pauses in the `A_MOVE` state and starts again in the
+next `A_RUN` — and the wall's own cracking frames, `A_RUN` rows 0..6, which reach the
+picture for the first time since that read was fixed. *"Eventually"* is the three the
+records write: two keyed lines on the mark, then the wall's own gate; no engine-side
+count was added and `tunables::EXCEPTIONS` carries no number for this set piece.
+
 ## A `SOLID` WORD STANDS ITS FACES, WHATEVER PICTURE CARRIES IT
 
 The owner's first word at ENA.03 was "i got some bugs, first walls doesnt

@@ -486,7 +486,9 @@ no staged level but ENA.03 places. After the fix the same probe carries **800 of
 sampled px of the mark's own ink, where 33 of them had carried the wall's colour.
 `present::tests::the_mark_on_a_walls_picture_paints_after_the_wall` pins both halves: the
 mark last on the plan it hangs on, and every other plan in the repository at the manifest's
-own order.
+own order. What that makes visible at the controls — the mark's own flash rows, and the
+chain that pauses and restarts with each bolt — is the set piece's own law at
+[engine conventions](engine-conventions.md) §THE WALL STANDS THE FACES ITS STATES WRITE.
 
 ```sh
 ./scripts/accept.sh check ena-03   # the set piece's own anchor is `ena-03-wall-down`
