@@ -10,6 +10,23 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the gadgets suite splits too; eight files stand over the law
+
+`gadgets/tests.rs` stood at 2980 code lines. It is now a thin root over
+nine new child modules beside the probe door that was already one
+(`probes`): `machines`, `rope`, `branches`, `stairs`, `pour`,
+`ladders`, `solid_faces`, `mount`, `fallen_wall` — the machine-and-
+keyed-ask law, the rope's line and bends, grown branches as ground,
+the branch stairs, the watering-can's reach, the ladder and the
+catapult, ENA.03's named wall families, the mount's arrival, and the
+fallen corridor. The shared builders — the machine fixtures, the
+plant-picture and branch-run probes `probes` itself reads — stay at the
+module root, same module as before. Pure move proven: no non-blank
+line removed, no test name touched, the suite identical (64 run, the
+same seven probe doors ignored). Ratchet DOWN: eight files over 1000.
+Verified: `verify.sh --fast` PASS, `cargo lint` clean, `golden.sh`
+byte-identical, `refs-check.sh` green (215 files).
+
 ## 2026-12-16 — the combat suite splits the same way
 
 `combat/tests.rs` stood at 3641 code lines; it is now a thin root over
