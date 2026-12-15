@@ -3352,6 +3352,32 @@ picture for the first time since that read was fixed. *"Eventually"* is the thre
 records write: two keyed lines on the mark, then the wall's own gate; no engine-side
 count was added and `tunables::EXCEPTIONS` carries no number for this set piece.
 
+**AND ITS FALL OPENS THE PASSAGE; WHAT STILL STANDS IS THE LEVEL'S OWN STONE**
+(his same list: *"…eventually the entire structure should collapse, unlocking the
+passage"*). THE DECISION FIRST, BECAUSE IT IS THE KIND THAT GETS QUIETLY CHANGED: a
+fallen wall **keeps** standing faces. Its `A_IDLE` writes `SOLID2` exactly as its
+`A_RUN` does, and §A `SOLID` WORD STANDS ITS FACES, WHATEVER PICTURE CARRIES IT
+above takes a machine's faces from its states' own words, so refusing this one
+word would be an engine choice about a record that was never contradicted — one rule,
+applied the same way in every case that meets it. What his word asks is instead answered
+by what those faces draw, and it measures out favourably: `A_IDLE`'s rubble tops out at
+**y=519** and the `GLAZ` the level set at the wall's foot at **y=499**, so once the wall
+is down every line he can stand from his highest (foot **76**, the level's own ceiling
+plus his own height) to **499** is open water — **22 of the 25 lines** the corridor pin
+asks, both directions — and the last three are shut by the level's stone at x=1 734…1 959,
+not by the fallen wall. The face census after the fall is exactly the rubble's 17 faces
+(x=1 716…2 040) plus the głaz's 10: **27 faces in the set piece's columns, and none of
+the standing wall's 44 outlive their state**. AT THE CONTROLS the same day, animals out:
+`--spawn 1500,500 --script u3.0,w25.0` climbs to foot 223 and is held at **x=1 834**
+("a wall at 1866 stops him at (1834,223)") with the wall standing; the same keys after
+three bolts at the mark stop him only once, at the foot stone (x=1 781) *before* the
+climb, and leave him at **x=3 180** — 1 346 px east of where the wall held him. Pinned by
+`gadgets::tests::a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_-
+set`, which walks the real chain (`answer_shot` → `A_RUN` → `A_DESTROY` → `A_IDLE`) with
+`reface_wall` between the states and then asks every foot line. Nothing was lowered,
+removed or made passable by this engine: the crumble already opened what the owner asked
+for, as soon as its picture was finally drawn.
+
 ## A `SOLID` WORD STANDS ITS FACES, WHATEVER PICTURE CARRIES IT
 
 The owner's first word at ENA.03 was "i got some bugs, first walls doesnt

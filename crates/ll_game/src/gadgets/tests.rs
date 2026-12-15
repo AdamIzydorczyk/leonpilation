@@ -3926,6 +3926,160 @@ fn the_wall_closes_the_corridor_at_every_line_he_can_reach() {
     );
 }
 
+/// WITH THE WALL DOWN THE PASSAGE IS OPEN, AND WHERE IT IS STILL SHUT IS
+/// THE LEVEL'S OWN NUMBER (his list of 2026-12-15, his wall element:
+/// *"…eventually the entire structure should collapse, unlocking the
+/// passage"*). THE DECISION, STATED: a fallen wall DOES still stand faces —
+/// its `A_IDLE` writes `SOLID2` like every other state of this machine, and
+/// the face law of 2026-12-14 takes a machine's faces from its states' own
+/// words, so refusing this one word would be an engine choice about a record
+/// that was never contradicted (`the_wall_stands_the_faces_its_states_write_-
+/// and_they_follow_it_state_by_state` keeps that law, and the walls a body
+/// meets are the same in every case that meets it). What the owner's word
+/// asks is answered by what the records stand, and it is measurable: the
+/// rubble the wall's own picture draws tops out at y=519 and the `GLAZ` the
+/// level set at its foot at y=499, so everything above the foot stone is
+/// open water — 423 px of it, from the ceiling's own line down — and the
+/// last band at the sand stays shut, shut by the level's stone and not by
+/// the fallen wall. AT THE CONTROLS, THE SAME DAY, the passage opens: with
+/// every animal out of the way and the wall standing, the climb-and-run
+/// route `--spawn 1500,500 --script u3.0,w25.0` rises to foot line 223 and
+/// is held at x=1 834 — "a wall at 1866 stops him at (1834,223)" — and
+/// never gets past the set piece. The SAME KEYS after three bolts at the
+/// mark walk the wall to its rubble (`w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,`
+/// in front of them): the only stop in the whole run is the foot stone at
+/// x=1 781 before the climb, and the body is at x=3 180 four seconds later
+/// — 1 346 px east of where the standing wall stopped him, through the
+/// lane its fall opened. No anchor holds that route, so it is measured
+/// here and in the log, not re-recorded; the picture anchors this engine
+/// keeps were checked and not one line or picture moved.
+#[test]
+fn a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_set() {
+    let level = ena03_records();
+    let owners = ena03_owners(&level);
+    let mut gadgets = crate::level_build::level_gadgets(&level.manifest.objects, &owners, Tunables::default());
+    let height = level.manifest.level.world_size.height as f32;
+    let mut terrain = Terrain::from_polylines(&level.manifest.ground.polylines, height);
+    arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
+    let (body_half, body_top) = (crate::lion::BODY_HALF, crate::lion::BODY_TOP);
+    // The highest foot line he may stand is the level's own ceiling line
+    // plus his own height — the same read `the_wall_closes_the_corridor_-
+    // at_every_line_he_can_reach` makes, and the lowest line this level's
+    // ground lets him stand at is the sand at y≈560.
+    let ceilings_top = level.manifest.ceilings.iter().map(|line| line.top as f32).fold(f32::MAX, f32::min);
+    assert_eq!(ceilings_top, 20.0, "the one ceiling line this level writes, over the wall's own columns");
+    let rock = gadgets
+        .iter()
+        .position(|gadget| level.manifest.objects[gadget.src_index].kind == "SKALA")
+        .expect("the level places its wall");
+
+    // BREAK IT: a met bolt answers the gate, and its own rows run the
+    // crumble to the rubble, the faces swapping state by state.
+    let object = &level.manifest.objects[gadgets[rock].src_index];
+    assert!(gadgets[rock].answer_shot(object), "one met bolt is the wall's whole ask");
+    let state = |gadgets: &[Gadget]| {
+        level.manifest.objects[gadgets[rock].src_index].anims[gadgets[rock].state_index()].state.clone()
+    };
+    for _ in 0..6_000 {
+        let was = object.anims[gadgets[rock].state_index()].state.clone();
+        gadgets[rock].step(object, PHYS_DT);
+        crate::gadgets::reface_wall(&mut gadgets[rock], &was, object, &level, &mut terrain);
+        if state(&gadgets) == "A_IDLE" {
+            break;
+        }
+    }
+    assert_eq!(state(&gadgets), "A_IDLE", "crack → crumble → rubble, the states its records wrote");
+
+    // EVERY LINE HE CAN REACH, BOTH WAYS — and the line where the answer
+    // changes is the top of the foot stone the level set, y=499. The spans
+    // asked are the corridor pin's own: 300 px of travel from the west and
+    // 350 from the east, covering the set piece's 151 px of wall and the
+    // 224 px the foot stone spans, so an open lane anywhere in it is reported.
+    let met_from_the_west = |feet: f32| terrain.wall_ahead(1_700.0, 2_000.0, body_half, feet - body_top, feet);
+    let met_from_the_east = |feet: f32| terrain.wall_ahead(2_200.0, 1_850.0, body_half, feet - body_top, feet);
+    assert_eq!(
+        (met_from_the_west(499.0), met_from_the_east(499.0)),
+        (None, None),
+        "at the foot stone's own top edge nothing holds him: his feet may stand there, and no face spans his band"
+    );
+    assert_eq!(
+        (met_from_the_west(500.0), met_from_the_east(500.0)),
+        (Some(1_781.0), Some(1_902.0)),
+        "one px lower and what holds him is the stone the level set under the wall — the wall's own faces are gone from that answer"
+    );
+
+    // 22 OF THE 25 LINES HE CAN REACH ARE OPEN WATER, from the ceiling's
+    // own line (the highest foot he may stand, 20 + 56) down to the foot
+    // stone's top edge; the last three are shut by the level's stone.
+    let mut open_lines = 0;
+    let mut feet = ceilings_top + body_top;
+    while feet <= 556.0 {
+        let met = (met_from_the_west(feet), met_from_the_east(feet));
+        if feet <= 499.0 {
+            assert_eq!(
+                met,
+                (None, None),
+                "foot line {feet}: the passage is open — the fallen wall stands nothing that spans it"
+            );
+            open_lines += 1;
+        } else {
+            let (west, east) = met;
+            assert!(
+                west.is_some() && east.is_some(),
+                "foot line {feet}: the last band at the sand is still shut, and by the level's own stone: {met:?}"
+            );
+        }
+        feet += 20.0;
+    }
+    assert_eq!(open_lines, 22, "22 of the 25 lines he can reach are open water once the wall is down");
+    assert_eq!(
+        (met_from_the_west(520.0), met_from_the_west(556.0)),
+        (Some(1_781.0), Some(1_734.0)),
+        "the three shut lines hold him at the foot stone's drawn edges, x=1 734..1 959 — exactly where the corridor pin measured the same stone before the wall fell"
+    );
+
+    // AND WHAT STANDS IN THE SET PIECE'S COLUMNS NOW IS WHAT THE LEVEL DREW
+    // UNDER THE WALL: the rubble its `A_IDLE` picture draws (17 faces,
+    // x=1 716..2 040 y=519..701, pinned state by state elsewhere) and the
+    // głaz it placed (10 faces, y=499..704) — 27 faces, and none of the 44
+    // the standing wall's `A_RUN` picture stood is left in the answer.
+    let place = gadgets[rock].src_index;
+    let stone =
+        level.manifest.objects.iter().position(|object| object.kind == "GLAZ").expect("the level sets its foot stone");
+    let edges = |index: usize, state: usize| {
+        let mut faces = wall_faces(&level, index, &level.manifest.objects[index], state)
+            .iter()
+            .map(|face| face.face)
+            .collect::<Vec<_>>();
+        faces.sort_by(|left, right| left.total_cmp(right));
+        faces
+    };
+    assert_eq!(edges(place, 3).len(), 17, "the rubble its rest state draws");
+    assert_eq!(edges(stone, 0).len(), 10, "the foot stone the level set");
+    let mut should_stand = edges(place, 3);
+    should_stand.extend(edges(stone, 0));
+    should_stand.sort_by(|left, right| left.total_cmp(right));
+    let in_his_columns = {
+        let mut stood = terrain.wall_faces().filter(|face| *face >= 1_700.0 && *face <= 2_100.0).collect::<Vec<_>>();
+        stood.sort_by(|left, right| left.total_cmp(right));
+        stood
+    };
+    assert_eq!(
+        in_his_columns, should_stand,
+        "the faces in the set piece's columns after the fall are the rubble's and the level's stone, exactly — the standing wall's 44 are taken back and none of them outlives its state"
+    );
+    assert_eq!(
+        edges(place, 0).len(),
+        44,
+        "…and the state that stood them is the wall's `A_RUN` picture, still the same record"
+    );
+    let the_rubble = edges(place, 3);
+    assert!(
+        the_rubble.iter().all(|face| *face >= 1_716.0 && *face <= 2_040.0),
+        "every face the fallen wall keeps is inside the picture it draws: {the_rubble:?}"
+    );
+}
+
 /// THE EXCEPTION TO THE REFUSED FAMILY REACHES EXACTLY ONE PLACEMENT IN
 /// THIS REPOSITORY. Measured over every bundle this repository carries
 /// (2026-12-13): `is_a_solid_plant` answers to one placement, ENA.03's

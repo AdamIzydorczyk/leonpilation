@@ -10,6 +10,31 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — a fallen wall opens the passage; what still stands is the level's own stone
+
+The third part of his wall element: *"…eventually the entire structure should collapse,
+unlocking the passage"*. NO BEHAVIOUR WAS ASKED FOR, AND THE DECISION IS THE INTERESTING
+PART: a fallen wall KEEPS standing faces. Its `A_IDLE` writes `SOLID2` exactly as its
+`A_RUN` does, and the face law of 2026-12-14 takes a machine's faces from its states' own
+words; refusing this one word to make the passage open would have been an engine choice
+about a record that was never contradicted — one rule, applied the same way in every case
+that meets it. What opens it is what those faces draw, and that measures: the rubble tops
+out at y=519 and the `GLAZ` the level set at the wall's foot at y=499, so once the wall is
+down every foot line from his highest (76 — the level's own ceiling line plus his own
+height) to 499 is open water, 22 of the 25 lines the corridor pin asks, both directions;
+the last three stay shut at x=1 734…1 959, shut by the level's stone. The face census after
+the fall is exactly the rubble's 17 (x=1 716…2 040) plus the głaz's 10 — 27 in the set
+piece's columns, and none of the standing wall's 44 outlives its state. AT THE CONTROLS,
+animals out: `--spawn 1500,500 --script u3.0,w25.0` climbs to foot 223 and is held at
+x=1 834 ("a wall at 1866 stops him at (1834,223)") with the wall standing; the SAME KEYS
+after three bolts at the mark stop him once only — at the foot stone, x=1 781, before the
+climb — and leave him at x=3 180, 1 346 px east of where the wall held him. Pinned by
+`gadgets::tests::a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_set`,
+which walks the real chain with `reface_wall` between the states before it asks anything.
+Nothing was lowered, deleted or made passable here: the crumble opened what he asked for as
+soon as its picture was finally drawn. Law and numbers at
+docs/engine-conventions.md §THE WALL STANDS THE FACES ITS STATES WRITE.
+
 ## 2026-12-15 — the mark flashes at its own rows; the walk with each shot is the chain, not moved art
 
 The last open half of his wall element: *"Before the first shot, the target should flash"*
