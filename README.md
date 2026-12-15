@@ -2,8 +2,11 @@
 
 A from-scratch Rust engine that reads the original game's assets, cooks
 them to modern formats, and runs the game — the whole game, all twelve
-levels, is the goal; today it plays the full ZARIA.01 — with an
-animated, player-controlled lion. The formats and layer
+levels, is the goal; today ZARIA.01, ZARIA.02, and RAN.01 are playable
+end-to-end and ENA.03 is in active development (see
+[docs/ENA_STATUS.md](docs/ENA_STATUS.md) and
+[docs/INDEX.md](docs/INDEX.md)). Run `cargo run -q -p ll_game -- --list-levels`
+to see all cataloged levels. The formats and layer
 conventions were read out of the game's own files, with one earlier
 recompile attempt used only to cross-check them; no architecture was
 copied from it. The originals are handled as read-only and never
@@ -21,6 +24,10 @@ index answers.
 
 ```sh
 cargo run -q -p ll_game
+# Inspect available levels, tunables, and debug/headless flags:
+cargo run -q -p ll_game -- --help
+cargo run -q -p ll_game -- --level ena-03 --god --hitboxes
+cargo run -q -p ll_game -- --headless --level ena-03 --steps 600 --script "u1.0,w1.0" --trace-every 200
 ```
 
 A window opens with the boot chain, then the menu; the default level is
@@ -58,6 +65,9 @@ and `assets_cooked/` is never hand-edited.
 
 | Doc | What it answers |
 |---|---|
+| [docs/INDEX.md](docs/INDEX.md) | flat documentation entry point and quick lookup by task |
+| [docs/GLOSSARY.md](docs/GLOSSARY.md) | domain and 1996 Polish/binary terminology mapped to code identifiers |
+| [docs/ENA_STATUS.md](docs/ENA_STATUS.md) | ENA.03 implemented mechanics, applied fixes, and remaining reverse-engineering work |
 | [docs/architecture.md](docs/architecture.md) | the four crates, the game flow (boot → menu → level), the level-catalog seam, decision homes |
 | [docs/asset-pipeline.md](docs/asset-pipeline.md) | cooking levels, formats, the manifest contract |
 | [docs/gameplay-mechanics.md](docs/gameplay-mechanics.md) | the laws of the game: combat, water, walls, animals, lives, crowns |

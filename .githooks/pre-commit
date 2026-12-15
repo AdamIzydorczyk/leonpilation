@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Fast local pre-commit gate (keeps commits snappy while catching formatting,
+# architecture drift, size-budget inflation, lint violations, and format breaks).
+# Full verification (`scripts/verify.sh --full`) is enforced on GitHub CI.
+set -euo pipefail
+exec bash "$(git rev-parse --show-toplevel)/scripts/verify.sh" --fast

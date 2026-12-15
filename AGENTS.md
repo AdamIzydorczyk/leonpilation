@@ -2,22 +2,40 @@
 
 A faithful Rust recompile of the 1996 platformer "Lew Leon" (Longsoft) —
 every level, per the roadmap. Four
-crates: `ll_format` (legacy parsers), `ll_cook` (asset cooking, offline),
-`ll_render` (wgpu renderer), `ll_game` (the engine). **Documentation lives in
-`docs/`** — the engine laws there are decisions, not prose; read
-`docs/engine-conventions.md` and the topic doc for what you are changing.
+crates: `ll_format` (legacy parsers and cooked manifest schema), `ll_cook`
+(asset cooking, offline), `ll_render` (wgpu renderer), `ll_game` (the engine).
+**Documentation lives in `docs/`** — start with [docs/INDEX.md](docs/INDEX.md)
+and [docs/GLOSSARY.md](docs/GLOSSARY.md); the engine laws there are decisions,
+not prose. Read `docs/engine-conventions.md` and the topic doc for what you are
+changing.
 
 ## Commands — every one runs from the workspace root, as written
 
 - Build: `cargo build --workspace`
-- Test: `cargo test --workspace` (windowed tests skip cleanly without a
-  display; the game holds one window at a time. A test whose input is
-  not here says so and passes — §Input roots in
-  `docs/testing-and-harness.md` is the order and the wording)
-- Lint: `cargo clippy --workspace --all-targets` — must be warning-free
+- Verification gates (single entrypoint — fast locally, full on GitHub CI):
+  - Fast local gate (~3–5 s, enforced by `.githooks/pre-commit`): `bash scripts/verify.sh --fast`
+    (`cargo fmt --all --check`, `scripts/arch-check.sh`, `scripts/size.sh check`, `cargo lint`, `cargo test-fast`)
+  - Targeted `ENA.03` gate: `bash scripts/verify.sh --ena`
+  - Full CI gate (enforced on every push & PR by `.github/workflows/ci.yml`): `bash scripts/verify.sh --full`
+    (`--fast` + `scripts/refs-check.sh` + `cargo test-full`)
+  - Enable local hooks once: `./scripts/install-hooks.sh` (sets `core.hooksPath .githooks`)
+- Test tiers (defined in `.cargo/config.toml` — run the smallest tier covering your edit first):
+  - Tier 1 (format parsers & fixtures, ~0.5 s): `cargo test-fast`
+  - Tier 2 (targeted `ENA.03` mechanics, ~0.1 s): `cargo test-ena`
+  - Tier 3 (headless engine & level simulation unit tests, ~2 s): `cargo test-sim`
+  - Tier 4 (full non-CD/non-GPU suite): `cargo test-full`
+  - Full workspace (includes windowed & CD-gated tests): `cargo test --workspace`
+    (windowed tests skip cleanly without a display; the game holds one window
+    at a time. A test whose input is not here says so and passes — §Input roots
+    in `docs/testing-and-harness.md` is the order and the wording)
+- Lint: `cargo lint` (`cargo clippy --workspace --all-targets -- -D warnings`) —
+  enforces `unsafe_code = "forbid"`, zero `unwrap_used`/`expect_used`/`panic`
+  in library/binary code, `too_many_arguments <= 7`, and `too_many_lines <= 100`
+- Architectural, size & ref checks: `./scripts/arch-check.sh`, `./scripts/size.sh check`, and `./scripts/refs-check.sh`
 - Pin check (the picture and logs are byte-identical): `./scripts/golden.sh check`
 - Per-level acceptance: `./scripts/accept.sh check` (clean cook, scripted
   routes; window-verified feel stays human)
+- List cataloged levels: `cargo run -q -p ll_game -- --list-levels`
 - Cook a level (never hand-edit `assets_cooked/`):
   `cargo run -q -p ll_cook -- cook --data data --reference <LL_CD> --out assets_cooked --level ZARIA.01`
   (`<LL_CD>` = the original game's tree — `scripts/accept.sh` names it
@@ -106,10 +124,32 @@ Set up once: `git config core.hooksPath .githooks`
   has no warn lines — the accept harness depends on that holding.
 - Adding a level = its data + one `config/catalog.ron` entry + its
   `scripts/recipes/<slug>.sh` — no `ll_game` changes (pinned by
-  `crates/ll_game/tests/level_seam.rs`).
+  `crates/ll_game/tests/level_seam.rs`). Classify new level objects through
+  `level::ObjectRole` (`crates/ll_game/src/level/mod.rs`) rather than
+  scattering raw string checks.
+- **Modularity & error-safety boundaries:** Keep manifest schema types in
+  `crates/ll_format/src/manifest.rs` (`ll_game` must never take a runtime
+  dependency on `ll_cook`). Never introduce `.unwrap()`, `.expect()`, or
+  `panic!()` in non-test `src/` code, keep function signatures within 7
+  parameters (group cohesive arguments into context/spec structs), and keep
+  functions under 100 NLOC unless an explicit `#[allow(clippy::too_many_lines)]`
+  is justified and recorded via `./scripts/size.sh record`.
+- **Doc & comment synchronization:** Any rename, moved module, or new domain
+  concept must update [docs/GLOSSARY.md](docs/GLOSSARY.md),
+  [docs/INDEX.md](docs/INDEX.md) (if docs change), and inline comments in the
+  same commit; verify with `./scripts/refs-check.sh`. Never scatter `TODO` or
+  `unimplemented!()` in code — record incomplete level work in
+  [docs/ENA_STATUS.md](docs/ENA_STATUS.md) or `docs/roadmap/`.
 
 ## Don't
 
+- **Never spawn subagents.** Project-level OpenCode configuration in `opencode.json`
+  hard-denies `subagent` execution (`{"action": "subagent", "resource": "*", "effect": "deny"}`);
+  do all investigation and edits directly in the main session.
+- **Never bypass verification hooks or guardrails.** Do not run `git commit --no-verify`,
+  do not silence lints with extra `#[allow(...)]` attributes or skip tests with `#[ignore]`,
+  and do not inflate `scripts/size-budget.tsv` to hide overgrown files — `scripts/arch-check.sh`
+  blocks all of these automatically.
 - Don't invent CLI flags — the truth is `Args` in `crates/ll_game/src/config.rs`.
 - Don't touch windowed tests without the one-window convention (`GAME_RUN`
   mutex) and the no-display skip.

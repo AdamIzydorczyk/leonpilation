@@ -6,6 +6,35 @@ and check the level's behaviour — the live scenarios, the stills, the two
 harness suites. The second half is reference: the `--script` DSL and every
 launch flag of `ll-game`, mirroring `Args` in `crates/ll_game/src/config.rs`.
 
+## Tiered Cargo test workflow (`.cargo/config.toml`)
+
+Run the smallest tier that covers your edit before escalating, or use the
+unified verification gate (`scripts/verify.sh`):
+
+- **Fast local pre-commit gate** (`bash scripts/verify.sh --fast`, wired to
+  `.githooks/pre-commit` via `./scripts/install-hooks.sh`): runs `cargo fmt --all --check`,
+  `scripts/arch-check.sh` (crate boundaries, zero hardcoded level slugs, zero
+  `todo!`/`unimplemented!`/`dbg!`/`TODO`/`FIXME`, ratcheted `#[allow]`/`#[ignore]`
+  and `scripts/size-budget.tsv` ceilings, and `opencode.json` subagent lock),
+  `scripts/size.sh check`, `cargo lint`, and `cargo test-fast`.
+- **Full GitHub CI gate** (`bash scripts/verify.sh --full`, enforced on every
+  push and pull request by `.github/workflows/ci.yml`): adds `scripts/refs-check.sh`
+  and `cargo test-full`.
+
+| Alias | Scope | Typical Cost |
+|---|---|---|
+| `cargo test-fast` | `ll_format` legacy binary/text parsers and fixtures | < 0.5 s |
+| `cargo test-ena` | `ENA.03` targeted mechanics regression pins (`ena_*`) | < 0.2 s |
+| `cargo test-sim` | `ll_game` headless physics, combat, items, and level unit tests | ~2 s |
+| `cargo test-full` | `ll_format` + `ll_game` (all non-CD/non-GPU tests) | ~5 s |
+| `cargo lint` | `cargo clippy --workspace --all-targets -- -D warnings` | ~2 s |
+
+To inspect available cataloged levels before launching a scenario, run
+`cargo run -q -p ll_game -- --list-levels`. To simulate any step-bounded
+or scripted route in CI or a terminal with zero display, GPU, or audio
+backends, add `--headless` (e.g.
+`cargo run -q -p ll_game -- --headless --level ena-03 --steps 180 --script "u0.5,w0.5,x0.5"`).
+
 ## The rules every harness run follows
 
 - **The determinism law.** `--script`/`--steps`/`--frames` runs never see
@@ -551,42 +580,52 @@ and the run's exit condition (`done`) — lives in
 | `--shot PATH` | — | Render one full-world still (every layer, every placed object at its rest frame, the lion at spawn) to a PNG and exit — no window. With a windowed run it saves the final frame; with `--window` that is the WHOLE window, margin included. Answers with `wrote <path>/<width>`. |
 | `--sim S` | `0.0` | With `--shot`: advance the creature simulation S seconds on the fixed step before capturing — movement, terrain landing and bounds checked headless. |
 
-### The scenario
+### Simulation & scenario overrides
 
 | Flag | Default | Description |
 | --- | --- | --- |
+| `--headless` | off | Run fixed 120 Hz simulation purely on CPU with no window, GPU, or audio backend; requires `--steps` or `--script` and cannot be combined with `--shot`. |
+| `--trace-every N` | off | With `--headless`: print a compact telemetry line every `N` physics steps (`pos`, `action`, `energy`, `lives`, `item`). |
 | `--script DSL` | — | Scripted input scenario — see the DSL section. Exits on the scenario plus a 2 s settle; combine with `--shot` to save the final frame. |
-| `--spawn X,Y` | level spawn | Start the lion at a world position (feet at y) — scenario tests begin at the mechanism under test instead of replaying the opening chain. |
-| `--aboard X,Y` | — | Start the run ABOARD his own balloon at a world position (feet at y) — the same opening the level's own first frames use (`Lion::open_ride_in_air`), at a place this run names, so a level's sky, its ride and anything that hangs off them are reachable from one command instead of ~21 000 steps of its opening. The asked line is taken as given and the level's own physics answer from there; a level whose lion states author no balloon ride says so at `warn` and begins on foot where asked. One run has one beginning, so this and `--spawn` refuse each other at the launch. |
-| `--give ITEM,…` *(hidden)* | none | Start with these in the kit: `stick`, `pickaxe`, `machete`, `packa`, `coconut` (comma separated). It joins the KIT and does not choose his hand — a scenario that needs it held presses the equipment key (`e`) first. |
-| `--power EFFECT` *(hidden)* | random draw | Fix what the question-mark boxes hand over instead of leaving it to the draw. Words: `health`, `life`, `invisibility`/`invisible`, `armor`/`invincibility`, `inverted`/`invert`/`controls`/`inversion`. A level may refuse effects from its boxes — `config/levels.ron`'s box_effects_are_visible (docs/gameplay-mechanics.md §Boxes and powers) — and a named one is still forced: this flag tests what a draw DOES, not what a level allows to be drawn. |
-| `--under EFFECT` *(hidden)* | — | Start the level under this effect (same words) instead of waiting for a box. Timed effects last 7.0 s. |
-| `--seed SEED` *(hidden)* | random | Fix the order the question-mark boxes draw in. The anchor harnesses always pass `--seed 0`: unseeded, the boxes' draw changes while the simulation is identical. |
-| `--energy ENERGY` *(hidden)* | level's (100) | Start the level with this much life (0…100), so the head's answers below full are a scenario and not an errand. |
-| `--lives N` *(hidden)* | level's (5) | Start with this many of the lives the interface counts, so the last life and the frame after it are reachable from one command. Past 9 the level's extra-life rewards simply buy nothing. |
-| `--films-always` *(hidden)* | off | Frame the game with its title beat even for a `--script`/`--steps` run — the determinism law's exception, and the way to walk an opening (or an ending) from one command. |
+| `--spawn X,Y` | level spawn | Start the lion at a world position (feet at y) so scenarios begin directly at the mechanism under test. |
+| `--aboard X,Y` | — | Start aboard the level's balloon at `(X, Y)` (feet at y) via `Lion::open_ride_in_air`; conflicts with `--spawn`. |
+| `--give ITEM,…` | none | Comma-separated starting items: `machete`, `packa`, `pickaxe`, `stick`, `watering_can`, `coconut`, `reins`. Adds items to inventory without switching the active slot (press `e` in scripts to select). |
+| `--power EFFECT` | random draw | Fix what question-mark boxes grant: `health`, `life`, `invisibility`/`invisible`, `armor`/`invincibility`, `inverted`/`invert`/`controls`/`inversion`. |
+| `--under EFFECT` (`--start-effect`) | — | Start the level with an active timed effect (7.0 s) using the same effect names as `--power`. |
+| `--seed SEED` | random | Deterministic RNG seed for question-mark box draws (harnesses pass `--seed 0`). |
+| `--energy ENERGY` | level's (100) | Starting energy (`0..=100`). |
+| `--lives N` | level's (5) | Starting life count (capped at 9 for extra-life pickups). |
+| `--films-always` *(hidden)* | off | Keep title/ending film beats active even during `--script`/`--steps` runs. |
 
-### The level's starting state
-
-| Flag | Default | Description |
-| --- | --- | --- |
-| `--dry-falls [true\|false]` *(hidden)* | level's | Start with every waterfall already closed — the state the level reaches once its three boulders are worked and seated: the supply cut, the pool still, what the level placed inside its water coming out of it. A level can say so itself (`manifest.gameplay.dry_falls`); `false` declines that. |
-| `--climbs-down [true\|false]` *(hidden)* | level's | Start with the level's ladders and ropes already let down — the state its own trigger reaches — so climbing is checkable from one command. `false` declines a level that said it. |
-| `--easy [true\|false]` *(hidden)* | level's | The game's difficulty word, set: the original doubles every question-mark box's authored `count=` ("on the easy setting a box gives a second time"). This engine has no options screen, so the word is given here. |
-| `--water-speed PX` *(hidden)* | level's | How fast the water of a running fall moves, px/s. Game feel is judged in the window, so tuning it never needs a recompile. |
-
-### The view and the sound
+### Level starting state
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--zoom F` | 2.0 | Initial zoom — screen pixels per world pixel. |
-| `--ground` | off | Start with the ground-polyline overlay visible. |
-| `--no-bg` | off | The test view: the backdrop layers and the painted scenery placed as objects all drop out and the ground draws as SOLID lines — what is left is exactly the interactive level. `B` toggles it live. |
-| `--no-creatures` | off | Leave the level's animals out of the run: none armed, so nothing at their placements is drawn, and nothing walks, attacks or throws. The run logs how many it left off (`--no-creatures: 12 animals the level placed are out of this run`). A launch word only — never a property, never saved progress; a level whose route asks for a defeated animal does not reach its end with it on, which is what makes it useful for routes, gadgets and ropes. |
-| `--world-view` | off | Frame the WHOLE level at once, at its own proportions, inside the 16:9 picture with the margin taking the difference. The zoom keys are idle here: the frame IS the level. |
-| `--window W,H` *(hidden)* | 1280×720 | Open at another shape (at least 64×64) to check that the picture is the same at every shape. Fullscreen is `F11`, live. |
-| `--auto-walk` *(hidden)* | off | Debug: synthesize walking right, no keyboard. |
-| `--mute` | off | Run silent — samples and tune both. Nothing in the simulation is ever asked about it: the same scenario with sound on and with `--mute` runs to the same step and the same pixels. |
+| `--dry-falls [true\|false]` | level's | Start with all waterfalls already closed (or pass `false` to override `manifest.gameplay.dry_falls`). |
+| `--climbs-down [true\|false]` | level's | Start with ladders and ropes already extended (or pass `false` to override level default). |
+| `--easy [true\|false]` | level's | Toggle easy difficulty (doubles question-mark box `count=`). |
+| `--water-speed PX` | level's | Override waterfall flow speed in px/s without recompiling. |
+
+### Display, debug overlays & audio
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--zoom F` | 2.0 | Initial zoom — screen pixels per world pixel (must be `> 0`). |
+| `--ground` (`--show-ground`) | off | Start with the ground-polyline overlay visible (`G` toggles live). |
+| `--hitboxes` (`--show-hitboxes`) | off | Draw 1px debug wireframe boxes around the lion, living creatures, trigger/water regions, walls, and ceilings (windowed and `--shot`). |
+| `--no-bg` (`--hide-bg`, `--no-backdrop`) | off | Hide background parallax planes and decorative backdrop, and draw the ground as solid lines (`B` toggles live). |
+| `--no-fg` (`--hide-fg`) | off | Hide foreground parallax planes painted in front of actors (e.g. ENA.03's near coral) while keeping background layers visible. |
+| `--no-hud` (`--hide-hud`) | off | Hide the HUD belt overlay (energy head, lives, item slot) for clean screenshots or bottom-edge inspection. |
+| `--no-decor` (`--hide-decor`) | off | Hide decorative painted-only scenery objects independently of `--no-bg`. |
+| `--no-creatures` (`--no-enemies`) | off | Omit all creatures from the run (none drawn, moving, attacking, or throwing). Logs omitted count. |
+| `--no-hazards` | off | Disable environmental hazards (volcanoes, lava vents, storm lightning, chain-hung anchors, ceiling drips) while keeping level geometry and gadgets intact. Logs counts disabled. |
+| `--god` (`--invincible`) | off | Make the lion immune to damage and life loss; falling below `death_line` respawns at the active checkpoint without spending a life. |
+| `--time-scale F` | 1.0 | Playback speed multiplier for windowed inspection (e.g. `0.25` slow-mo, `2.0` fast-forward); fixed `120 Hz` step determinism is unchanged. |
+| `--list-tunables` | off | Print every valid `--tune NAME=VALUE` property name and type (`float` or `ticks`) and exit. |
+| `--world-view` | off | Frame the whole level at its own aspect ratio inside the window. |
+| `--window WxH` | 1280×720 | Initial window size (`W,H` or `WxH`, minimum 64×64). `F11` toggles fullscreen live. |
+| `--auto-walk` *(hidden)* | off | Debug: synthesize continuous walking right without keyboard input. |
+| `--mute` | off | Disable sound effects and music without affecting deterministic simulation timing. |
 
 ## Goldens and accept recipes
 

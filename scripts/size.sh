@@ -53,9 +53,17 @@ BUDGET="scripts/size-budget.tsv"
 MODE="${1:-}"; shift || true
 case "$MODE" in record|check) ;; *) echo "usage: $0 record|check" >&2; exit 2 ;; esac
 
-command -v uvx >/dev/null 2>&1 || {
-    echo "FAIL: uvx is not on PATH — this guardrail has no substitute (lizard 1.26.1 runs offline from the uv cache)" >&2
-    exit 1
+run_lizard() {
+    if command -v uvx >/dev/null 2>&1; then
+        uvx 'lizard==1.26.1' "$@"
+    elif command -v lizard >/dev/null 2>&1; then
+        lizard "$@"
+    elif command -v python3 >/dev/null 2>&1 && python3 -m lizard --version >/dev/null 2>&1; then
+        python3 -m lizard "$@"
+    else
+        echo "FAIL: neither uvx nor lizard is on PATH — this guardrail has no substitute (lizard 1.26.1 required)" >&2
+        exit 1
+    fi
 }
 
 # measure — one row per .rs file: path <TAB> file-lines <TAB>
@@ -67,7 +75,7 @@ measure() {
     # lizard exits non-zero when any warning was printed — which it
     # always is over this tree — so its status is not the signal here;
     # an empty answer is.
-    { uvx 'lizard==1.26.1' crates --languages rust 2>/dev/null || true; } \
+    { run_lizard crates --languages rust 2>/dev/null || true; } \
         | grep -E '^[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]+[^[:space:]]+@[0-9]+-[0-9]+@' \
         | awk '!seen[$0]++' > "$fns"
     [ -s "$fns" ] || { echo "FAIL: uvx lizard ran but answered no functions — refusing to record an empty tree" >&2; exit 1; }

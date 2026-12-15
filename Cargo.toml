@@ -52,6 +52,10 @@ perf = "warn"
 # explicit priority is Cargo's rule, not a preference: a named lint has
 # to outrank the groups above it.
 too_many_lines = { level = "warn", priority = 1 }
+too_many_arguments = { level = "warn", priority = 1 }
+unwrap_used = { level = "warn", priority = 1 }
+expect_used = { level = "warn", priority = 1 }
+panic = { level = "warn", priority = 1 }
 
 [workspace.lints.cargo]
 unused_dependencies = "warn"

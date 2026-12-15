@@ -5,5 +5,22 @@
     "https://opencodeskills.dev/catalog/architecture/",
     "https://opencodeskills.dev/catalog/documentation/",
     "https://opencodeskills.dev/catalog/workflow/"
+  ],
+  "permissions": [
+    {
+      "action": "subagent",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit *--no-verify*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit *-n *",
+      "effect": "deny"
+    }
   ]
 }

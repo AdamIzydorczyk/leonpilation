@@ -83,7 +83,10 @@ exception() { sed -n "$2p;$(( $2 - 1 ))p" "$1" 2>/dev/null | grep -q 'refs-check
 # `LL_RECOMPILE`), so a self-scan would only restate the rules. What
 # proves this check bites is the break-it record in
 # docs/testing-and-harness.md.
-mapfile -t files < <(git ls-files | grep -E '\.(rs|md|sh|toml)$' |
+files=()
+while IFS= read -r _f; do
+    files+=("$_f")
+done < <(git ls-files | grep -E '\.(rs|md|sh|toml)$' |
     grep -vE '^(docs/JOURNAL\.md|docs/archive/|\.opencode/|assets_cooked/|data/|scripts/refs-check\.sh$)')
 
 # Quoted output is not a citation. A fenced block in a markdown file
