@@ -234,6 +234,12 @@ pub struct Tunables {
     pub predator_notice_px: f32,
     pub predator_swim_px_s: f32,
     pub predator_vertical_px: f32,
+    // The tempo of a water animal's own locomotion art rows while it
+    // holds its post (`creatures::advance_playback`, the owner's word
+    // of 2026-12-15 that the fish show no animation but a slide,
+    // docs/JOURNAL.md) — stated as px/s against the rows' own px
+    // steps, so the cycle runs as if the animal swam at this speed.
+    pub swimmer_row_px_s: f32,
     // The corridor sawfish stream (level_build.rs, the owner's ruling of
     // 2026-12-15, docs/JOURNAL.md: the sawfish appear randomly and cross
     // fast from one edge of the screen to the other). The gap is drawn
@@ -359,6 +365,7 @@ impl Default for Tunables {
             predator_notice_px: creatures::PREDATOR_NOTICE_PX,
             predator_swim_px_s: creatures::PREDATOR_SWIM_PX_S,
             predator_vertical_px: creatures::PREDATOR_VERTICAL_PX,
+            swimmer_row_px_s: creatures::SWIMMER_ROW_PX_S,
             corridor_sawfish_speed_px_s: level_build::CORRIDOR_SAWFISH_SPEED_PX_S,
             corridor_sawfish_gap_s: level_build::CORRIDOR_SAWFISH_GAP_S,
             corridor_sawfish_gap_rand_s: level_build::CORRIDOR_SAWFISH_GAP_RAND_S,
@@ -566,6 +573,7 @@ static REGISTRY: &[TunableSpec] = &[
     tunable_entry!(f step_tol),
     tunable_entry!(f strike_end),
     tunable_entry!(f swimmer_leap_stretch),
+    tunable_entry!(f swimmer_row_px_s),
     tunable_entry!(f strike_start),
     tunable_entry!(f throw_arm),
     tunable_entry!(f throw_range),
@@ -592,12 +600,28 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("level_build.CORRIDOR_SAWFISH_COUNT", "staggered corridor sawfish cap replacing 46 stacked `(0, 0)` templates"),
     (
         "level_build.CORRIDOR_TRACK_APPROACH_PX",
-        "the tracked school's west gate, one picture before the corridor's mouth (2026-12-15 follow-up; the school's speeds and gaps are the named properties above)",
+        "how far west of the corridor's mouth the school may be seated or re-armed — 0 px since the 2026-12-15 follow-up asking that these animals be the corridor's hazard, not the approach's (the school's speeds and gaps are the named properties above)",
     ),
     // The tilt of a fired bolt is the measured 45° of the pose's own
     // picture; the split of the speed along it is arithmetic on that
     // angle, not a tuned magnitude (`harpoon.rs`, the 2026-12-15 word).
     ("harpoon.TILT_SHARE", "cos/sin of one measured 45° line — geometry, not a property"),
+    // The role table: every level object kind mapped to its engine role
+    // in one place, so a new kind is one row instead of another `if`
+    // (`level/mod.rs`, `ObjectRole::classify_kind`). Words, not a magnitude.
+    ("level.ROLE_BY_KIND", "the kind-tag → role table — the one place an object kind is named, not a property"),
+    // How far west of a wall's own art the level may stand an `RBLOK`
+    // stair and have it read as the same wall (`gadgets/surfaces.rs`,
+    // the owner's blocking scenarios of 2026-12-15). Measured off the
+    // shipped bundle: ENA.03's wall art begins at x=1 807 and the stair
+    // in front of it draws from x=1 563 — 244 px — while that level's
+    // next stair stands 1 000 px further on. A reading of the level's own
+    // geometry that decides WHICH stair a wall closes, not a magnitude
+    // anyone tunes; the blocking it carries is the wall's own law.
+    (
+        "gadgets/surfaces.WALL_BAND_REACH_PX",
+        "the measured reach between one wall's art and the stair it stands in — a reading of the records, not a property",
+    ),
     // The air two birds of one strip keep at the entry: arithmetic on
     // the bodies the game already states (their half-widths) and the
     // shared speed that holds the gap; the user asked the shape ("birds

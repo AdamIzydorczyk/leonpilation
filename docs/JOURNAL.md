@@ -10,6 +10,109 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the wall holds where its picture is, and its fall is invoked before it runs
+
+The owner's five scenarios at the ENA.03 wall, the same day: three approaches to be
+blocked — from (1 350,450), (1 350,100) and (1 350,520) toward x=1 650, "currently it
+isnt" — and two at the crumble: after the first shot the plate's own picture is gone and
+the wall shows the FIRST frame of the destroying animation, and after five shots the
+destroying animation is finished, the way is open, and the crown's checkpoint appears.
+Asked at the controls, the first three all failed for one reason: the level PAINTS that
+corridor closed across ~430 px — its `RBLOK` stair steps drawn at x=1 563…1 697 on the
+near side, x=1 823…1 997 on the far — and the wall's own 138 px picture stands in the
+middle of that mass, so a lion was held 244 px INSIDE the stone he could see. THE LAW: a
+standing wall rock carries its column's west face out to the west edge of the stair it
+stands in (`gadgets::surfaces::stair_west_line`; the kind classified once as
+`level::ObjectRole::WallStair`, and a step counts when its drawn box stands within
+`WALL_BAND_REACH_PX` of the wall's west line and crosses its height — 244 px and 1 000 px
+measured off this bundle). CITED, NOT DROPPED: the face law of 2026-12-14, that a wall is
+as thin as its own pictures draw, and the sixteen-line corridor sweep that stood the block
+at the art's edges — both stand for every picture and every stair NO wall stands in, and
+those 44 `RBLOK` records still write no `SOLID` word and hold nothing. What moved is one
+wall's width, read from the records standing around it, and it is a reading, not a
+property: `WALL_BAND_REACH_PX` sits in `tunables::EXCEPTIONS` as such. Measured, animals
+out: held east from x=1 350 at foot lines 450 and 520 the body is held at centre 1 531
+(face 1 563) every time, and at every line between the corridor pin refuses an open lane
+either way; held west from x=2 000 at foot 100 and 300 he is held at centre 1 977. His
+third line, foot 100, is the upper passage, whose own current carries a body west before
+any face answers it — that line is asked of the faces, not of a walk. THE CRUMBLE'S ORDER:
+the first tap only INVOKES the animation — the wall stands the first frame its record's
+`A_DESTROY` rows draw and holds — and the taps that follow share what is left of that row
+list (`gadgets::stage_rows`: holds at rows 0, 3, 6 and 9 of the record's thirteen, the
+closing rows run by the fifth press). The count stays the owner's five. What the two rulings of the same sitting
+settled around it: the bolt and the body are asked of the surface the world STANDS, not of
+a picture's box (`harpoon::aim_surface` — a wall rock at its closed column, the mark at
+its zone), because with the column grown the old picture-box aim spent every bolt 244 px
+short of the machine and the wall stood blocked AND unanswerable; the marked place is the
+plate's box widened to that column and its top grown by one body half, since a lion stood
+level with the plate throws 10.5 px above his own line (measured x=1 563…1 945, y=422…525
+at the scenario from foot 450, refused before that growth and answered after); and, asked
+directly, the fall leaves the rubble's and the foot stone's own low faces standing — the
+way the fall opens is the water above the głaz the level set at the wall's foot, so a body
+run along the sand is still held at centre 1 702 with the wall down. All of it is at
+docs/engine-conventions.md §THE WALL STANDS THE FACES ITS STATES WRITE (the new column and
+zone paragraphs) and §AND ITS FALL OPENS THE PASSAGE; the pins are
+`gadgets::tests::the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_
+state` (the stair-line west face, and a body asked inside the column),
+`…the_wall_closes_the_corridor_at_every_line_he_can_reach`,
+`…the_wall_crumble_holds_one_stage_until_the_next_bolt`,
+`…the_fallen_wall_stands_only_its_pile_and_the_levels_own_stone_in_its_columns` (the
+rubble's own low faces, the second ruling),
+`harpoon::tests::the_marked_place_is_the_plate_widened_to_the_walls_own_column` and
+`…five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_press`.
+
+## 2026-12-15 — the down shot flies and draws the 45° the up shot already held
+
+An item of the same follow-up list: aiming down sent the bolt straight down, and the
+owner asked that a down shot be the same 45° diagonal his aim asks for. CITED, NOT
+DROPPED: the same day's first entry read `pocisk_harpun` frame 2 as a 6×13 vertical bar
+and stood a straight-down velocity beside it. The census was wrong: re-measured at the
+sheet, that frame's ink walks FORWARD as it walks down — it is a down-forward diagonal,
+the mirror of frame 1's up-forward line, and the pose art agrees: both tilt poses hold
+their tool 43 px along and 42 px off the line, a 45° either way. THE LAW:
+`harpoon::TILT_SHARE` is shared by both tilts — `ShotAxis::Down` flies
+(±1/√2, +1/√2) of `harpoon_speed`, so the speed holds along the line and not per axis,
+and `bullet_picture` draws frame 2, mirrored by the ask's facing. The speed, the 480 px
+range, the muzzle law and the guard stand untouched. Pinned at
+`harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down`
+(the same 45° below the line, drift and fall equal) and `…the_bullet_kit_is_named_by_the_-
+word_the_poses_sound_is_and_its_frame_by_the_axis`, and law'd at
+docs/engine-conventions.md §THE BOLT HAS NO RECORD.
+
+## 2026-12-15 — the corridor's school keeps to its own water
+
+The same list, at the sawfish: they are the corridor's hazard, and the owner asked that
+they meet him there and not on the approach. CITED, NOT DROPPED: this sitting's own entry
+an hour earlier set `CORRIDOR_TRACK_APPROACH_PX` to 700 px so the school would reach the
+lion's picture wherever he swam — correct against a dead zone the map showed, and it
+answered too well: the school swam the open water west of the wall and priced a meeting
+before he had reached the passage. THE LAW: that reach is 0 px — the school's water IS the
+`RBLOK` band's own strip. Seating is unchanged (the band's lanes, depths and draw order),
+and the passage is still re-pointed at the lion's picture, but only once that picture
+stands inside the corridor: outside it, the animals hold their lanes at the band's edges.
+The tracking law, the crossing speed, the random gaps and the picture law of the same day
+all stand; what moved is where the school is allowed to come from. Measured at the
+controls: a body held west of the corridor's mouth is met by nothing, and a body in the
+band is met. Pinned at `headless::tests::ena_headless_corridor_sawfish_tracks_the_lion_-
+inside_its_water`; law'd at docs/gameplay-mechanics.md §THE CORRIDOR'S SCHOOL TRACKS THE
+LION'S PICTURE.
+
+## 2026-12-15 — a fish at its post still swims: its art rows have their own feed
+
+The last item of that list: the sea's animals showed no animation, only a slide. THE LAW:
+a swimmer's `BY_X` rows feed at their own tempo as well as by distance —
+`creatures::SWIMMER_ROW_PX_S`, a named property at 30 px/s, which at these records' 4-6 px
+art steps reads as one frame per quarter-second: the moving cast already fed at about that
+rate through its own drift, so what changes is the animal that HOLDS its post — the
+swimming cast's patrol is vertical and the sentries stand, so the distance feed never
+filled and their art never walked a frame. CITED, NOT DROPPED: the distance law of
+docs/engine-conventions.md §Row grammar stands for every walker and flyer — the worm that buzzed on a millisecond clock
+keeps its pose until it moves; the second feed is for water life only, and it can only
+ever speed a cycle the distance law would run anyway. Pinned at
+`creatures::tests::a_swimmer_at_its_post_walks_its_own_art_rows` (at its post, no
+distance, three different frames drawn) and law'd at docs/engine-conventions.md
+§Row grammar, the `BY_X` bullet.
+
 ## 2026-12-15 — a bullet draws the picture that points where it flies
 
 Item 1 of the owner's eight-item follow-up list on ENA.03 the same day: the harpoon's picture did not match the shot's direction — an upward bolt drew the same straight bar as a forward one. CITED, NOT DROPPED: `pocisk_harpun` carries THREE frames, and this section's earlier law (docs/engine-conventions.md §THE BOLT HAS NO RECORD) counted two, read the 12×13 frame as a vertical bar, and reasoned from "nothing in this renderer turns a sprite" to one bar for every ask. The reasoning stands — the flight is still orthogonal, the records name no arc — what was wrong was the census: frame 0 is the 12×5 horizontal bar, frame 1 the 12×13 diagonal pointing up-forward, frame 2 the 6×13 bar pointing straight down. THE LAW: `harpoon::bullet_picture` returns the frame whose own drawn line IS the shot's axis, and the art rests right-facing, so the mirror follows the ask's facing — up-left is frame 1 flipped, straight down carries no side to mirror. The owner's earlier ask (2026-12-13) that the projectile follow the direction the pose points is unchanged in the flight: `launch` still flies each of these lines. Pinned by `harpoon::tests::the_bullet_kit_is_named_by_the_word_the_poses_sound_is_and_its_frame_by_the_axis` — the kit the census names, and each axis at its own frame.

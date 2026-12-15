@@ -212,6 +212,16 @@ pub const PREDATOR_SWIM_PX_S: f32 = 40.0;
 /// is the depth it walks back to when the aggro is lost.
 pub const PREDATOR_VERTICAL_PX: f32 = 140.0;
 
+/// The tempo at which a water animal's own BY_X locomotion rows feed
+/// while it holds its post, px/s stated against the rows' own px
+/// steps (`advance_playback`, the owner's word of 2026-12-15 that the
+/// sea's animals show no animation but a slide, docs/JOURNAL.md). A
+/// named property (`tunables::SWIMMER_ROW_PX_S`). At 30 a record's
+/// 4-6 px art step walks about a frame per quarter-second — a living
+/// idle, the tempo the moving members already feed at near their own
+/// drift.
+pub const SWIMMER_ROW_PX_S: f32 = 30.0;
+
 /// A creature that sinks this far past the world floor fell into a pit:
 /// return it to its authored post.
 pub(crate) const PIT_RESPAWN_MARGIN: f32 = 200.0;
@@ -2422,7 +2432,26 @@ impl Creature {
         let anim_i = self.active_anim();
         let anim = &object.anims[anim_i];
         let feed = if anim.by_x {
-            std::mem::take(&mut self.moved) / 1000.0
+            let travelled = std::mem::take(&mut self.moved) / 1000.0;
+            // A SWIMMER'S ART ROWS RUN WHILE IT SWIMS, moving or not.
+            // The owner's word of 2026-12-15 (docs/JOURNAL.md, the
+            // follow-up list at this level): the fish show no
+            // animation but a slide — their locomotion rows are
+            // BY_X, and a water animal whose walk holds its post
+            // (the swimming cast's patrol is vertical, and sentries
+            // stand) accumulates no distance, so its art never
+            // walked a frame. For a swimmer the rows feed at their
+            // own tempo as well as by distance — the named property
+            // `SWIMMER_ROW_PX_S`, stated as px/s so one fish reads
+            // about a frame per quarter-second at its records' 4-6
+            // px steps. CITED, NOT DROPPED: the distance law of
+            // `docs/engine-conventions.md` §Row grammar
+            // stands for every walker and flyer (the worm
+            // that buzzed on a millisecond clock keeps its pose
+            // until it moves); what is added is the second feed,
+            // for water life, and it only ever speeds a cycle that
+            // the distance law would already run.
+            if self.swimmer { travelled + dt * self.props.swimmer_row_px_s / 1000.0 } else { travelled }
         } else {
             // All time-fed object rows — water life included — ride the
             // original engine's row clock (authored durations are

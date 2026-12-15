@@ -1341,16 +1341,16 @@ mod tests {
         assert!(gadgets[0].answer_shot(wall), "a met bolt is the wall's whole ask");
         let mut seen = Vec::new();
         let mut opened_at = None;
-        let mut second_asked = false;
         for _ in 0..6_000 {
             gadgets[0].step(wall, PHYS_DT);
             let state = wall.anims[gadgets[0].state_index()].state.clone();
-            // The staged crumble holds at its first stage until the next
-            // bolt (`WALL_CRUMBLE_SHOTS`, 2026-12-15): the walk asks that
-            // next stage once the hold is there — an ask before it answers
-            // nothing, so this retries until it lands.
-            if state == "A_DESTROY" && !second_asked {
-                second_asked = gadgets[0].answer_shot(wall);
+            // The staged crumble holds at each stage until the next
+            // bolt (`WALL_CRUMBLE_SHOTS`, 2026-12-15, five taps to the
+            // ground): the walk asks the held stage whenever the hold
+            // is there — an ask before it answers nothing, so this
+            // retries until every stage has been taken.
+            if state == "A_DESTROY" && gadgets[0].crumble_holds() {
+                gadgets[0].answer_shot(wall);
             }
             open_the_fallen_walls_crowns(&mut crowns, &gadgets, &manifest.objects);
             if crowns[0].waits_behind_a_wall() {

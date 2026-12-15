@@ -179,20 +179,39 @@ pub(crate) fn wall_is_down(object: &PlacedObject, state: usize) -> bool {
 /// order, their clock, their sound (`walisie.wav` on the first row still
 /// asks when the state asks, not when a stage does); the engine cuts them
 /// at evenly counted rows and waits for the next bolt between stages
-/// (`Gadget::step`). TWO: the bolt that opens the wall's gate runs the
-/// crack and the first stage and holds the wall there; the next finishes
-/// the rows and the wall comes down. A named property (`tunables`,
+/// (`Gadget::step`). FIVE: the owner's count of the same day — the first
+/// marked tap changes the wall's state (opens the crumble and stands its
+/// FIRST frame, with the target's line walked on the same press), taps
+/// two through four take the next stages, and the fifth runs the rest of
+/// the rows: the way is unlocked after five, not before (docs/JOURNAL.md,
+/// the follow-up that raised this from the first reading's three, and the
+/// owner's scenario of the same day that made the first stage the
+/// animation's first frame). A named property (`tunables`,
 /// `wall_crumble_shots`); one is the record's own single crumble.
-pub(crate) const WALL_CRUMBLE_SHOTS: i64 = 2;
+pub(crate) const WALL_CRUMBLE_SHOTS: i64 = 5;
 
-/// The seconds at which stage `stage` of `stages` of a state's rows ENDS:
-/// the summed hold of the first `((stage+1) * rows) / stages` of them —
-/// the row clock `current_frame` draws at, so the picture stands exactly
-/// at the frame the boundary row draws. The rows are the record's; only
-/// the cut is the engine's (`WALL_CRUMBLE_SHOTS`).
+/// The seconds at which stage `stage` of `stages` of a crumble line ENDS.
+/// THE FIRST BOLT ONLY INVOKES THE ANIMATION (the owner's scenario at the
+/// wall of 2026-12-15, docs/JOURNAL.md): the first shot leaves the wall at
+/// the FIRST frame of its destroying animation, and the asks that remain
+/// share the whole line, so the frames nobody has run yet are the ones the
+/// LAST tap runs. At ENA.03 the crumble line is the record's 13 rows
+/// (sheet frames 7…19): five taps hold it at rows 0, 3, 6 and 9 — frames
+/// 7, 10, 13, 16 — and the fifth runs rows 10…12 and hands off to the
+/// rubble. The row clock is `current_frame`'s, so the picture stands
+/// exactly at the frame each boundary row draws; the rows are the record's
+/// and only the cut is the engine's (`WALL_CRUMBLE_SHOTS`).
 fn stage_span_seconds(anim: &ll_format::manifest::ObjectAnim, feed: f32, stage: usize, stages: usize) -> f32 {
-    let rows = (stage + 1) * anim.timeline.len() / stages;
+    let rows = stage_rows(anim.timeline.len(), stage, stages);
     anim.timeline.iter().take(rows).map(|(_, hold, _)| row_seconds(*hold, feed)).sum()
+}
+
+/// How many of a crumble line's `total` rows are over by stage `stage` of
+/// `stages`: stage nought is the INVOCATION and plays none, and the taps
+/// that are left share the line evenly, so the last tap owns its end.
+/// `stages > 1` is the caller's gate; `stage < stages` is `step`'s counter.
+fn stage_rows(total: usize, stage: usize, stages: usize) -> usize {
+    (stage * total / stages.saturating_sub(1)).min(total)
 }
 
 /// THE PICTURES THE LEVEL PAINTS ITS ATMOSPHERE WITH — the `ANIBACK`
@@ -586,6 +605,16 @@ impl Gadget {
 
     pub fn held(&self) -> bool {
         self.held
+    }
+
+    /// Whether a wall's staged crumble is HOLDING at a stage boundary —
+    /// the moment the next press asks (the law is on `answer_shot` and
+    /// `WALL_CRUMBLE_SHOTS`). Test-facing: the live engine reads the
+    /// flag where it stands, inside this module, and nothing outside it
+    /// asks — a plain build must carry no dead getter.
+    #[cfg(test)]
+    pub(crate) fn crumble_holds(&self) -> bool {
+        self.crumble_frozen
     }
 
     /// Let this machine down to the state that simply STAYS — the one its

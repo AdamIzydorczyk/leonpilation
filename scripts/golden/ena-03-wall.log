@@ -17,15 +17,11 @@ creatures alive: 94, waiting in the water: 0, gadgets armed: 3, lake: none, wate
 pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
-the tool-key pose sends a bolt from (1614,181)
-the rblok hits the lion for 30 at (1620,210): energy 70
+the tool-key pose sends a bolt from (1572,181)
+his gait has asked nothing for its own rows: the bored chain opens on A_BORING
+the chain-hung anchor at (1580,50) hits the lion for 30 at (1320,232): energy 70
 the question-mark box at (1450,100) opens: inverted controls — energy 70, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (1450,100) is spent and goes
-the chain-hung anchor at (1400,50) hits the lion for 30 at (1239,85): energy 40
-his gait has asked nothing for its own rows: the bored chain opens on A_BORING
 the lion is no longer under inverted controls
-the drop from the ceiling at (1734,38) hits the lion for 30 at (1430,52): energy 10
-the chain-hung anchor at (1580,50) hits the lion for 30 at (1352,154): energy 0
-the lion is out of energy: 4 lives left
 his gait has asked nothing for its own rows: the bored chain opens on A_BORING

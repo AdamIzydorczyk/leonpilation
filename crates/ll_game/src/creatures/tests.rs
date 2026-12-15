@@ -1040,6 +1040,33 @@ fn walk_animation_is_fed_by_distance_not_time() {
 }
 
 #[test]
+fn a_swimmer_at_its_post_walks_its_own_art_rows() {
+    // THE SECOND FEED, ASKED OF THE BODY IT WAS ADDED FOR: a water
+    // animal the level stands at a post — no authored strip, so the
+    // engine holds it at its placed spot and it accumulates no
+    // distance — still runs the locomotion art its records wrote. The
+    // owner's word at this level's sea (2026-12-15, docs/JOURNAL.md):
+    // the fish show no animation but a slide. The worm above keeps the
+    // distance law; this is the water-life exception, and it is scoped
+    // to the swimmer alone.
+    let mut fish = worm();
+    fish.kind = "RYBA".into();
+    fish.bounds = None; // its post: the engine stands it at (120, 650)
+    let object = fish;
+    let mut animal =
+        Creature::from_placed(0, &object, FRAME, Tunables::default(), None, None).expect("a fish is an actor");
+    assert_eq!(animal.bounds, (120.0, 120.0), "no strip, one post");
+    let mut seen = Vec::new();
+    for _ in 0..120 {
+        animal.advance_playback(&object, PHYS_DT);
+        seen.push(animal.current_frame(&object).1);
+    }
+    assert_eq!(animal.moved, 0.0, "it never left its post");
+    let distinct: std::collections::BTreeSet<usize> = seen.iter().copied().collect();
+    assert!(distinct.len() >= 3 && seen.last() != Some(&0), "two seconds at its post walks its rows: {seen:?}");
+}
+
+#[test]
 fn zero_gravity_scripts_keep_their_authored_height() {
     let object = PlacedObject {
         physics: Some(ObjectPhysics { accel: [100.0, 0.0], cap: [40.0, 0.0], gravity: [0.0, 0.0] }),

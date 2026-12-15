@@ -110,11 +110,12 @@
     "swim_drag": 260,
     "swim_speed": 90,
     "swimmer_leap_stretch": 0.25,
+    "swimmer_row_px_s": 30,
     "throw_arm": 620,
     "throw_range": 260,
     "throw_seconds": 0.55,
     "walk_cycle_seconds": 0.5,
     "walk_eps": 5,
-    "wall_crumble_shots": 2,
+    "wall_crumble_shots": 5,
     "water_dive_damage": 10,
 }

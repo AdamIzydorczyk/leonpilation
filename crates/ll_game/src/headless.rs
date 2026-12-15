@@ -256,7 +256,7 @@ mod tests {
     }
 
     #[test]
-    fn ena_headless_corridor_sawfish_patrol_and_damage_on_contact() {
+    fn ena_headless_corridor_sawfish_tracks_the_lion_inside_its_water() {
         let bundle = bundle_path("ena-03");
         let make_args = |extra: &[&str], steps: &str, script: &str| {
             let mut args = vec![
@@ -275,8 +275,8 @@ mod tests {
             Args::parse_from(args)
         };
         let (initial, _) = run_game(&make_args(&[], "1", "i1")).expect("ena-03 sawfish initial state");
-        let (mut stepped, _) =
-            run_game(&make_args(&["--spawn", "1200,400"], "600", "w6.0")).expect("ena-03 sawfish corridor state");
+        let (stepped, _) =
+            run_game(&make_args(&["--spawn", "2000,400"], "600", "w6.0")).expect("ena-03 sawfish corridor state");
         let manifest = &initial.world.level.as_ref().expect("level loaded").manifest;
         let sawfish_at_spawn: Vec<_> =
             initial.world.creatures.iter().filter(|c| manifest.objects[c.src_index].kind == "PILARYB").collect();
@@ -336,41 +336,60 @@ mod tests {
         }
         assert_eq!(on_or_near_the_picture, 8, "every member is around the lion's picture, not the map");
         assert!(distinct_depths.len() >= 4, "corridor sawfish must span upper, mid, and bottom depth lanes");
+    }
 
-        // Place Leon back ON a sawfish body and verify body-contact damage.
-        // A clear contact first: the tracked school has been standing in his
-        // picture across the whole run, its price already paid, and the
-        // window after a hit takes the next one (the price is asked per
-        // new meeting — `combat`'s grace law). Step him out of that water
-        // long past the window, then set him down on a member's CURRENT body.
-        // A stand no fauna of this level reaches: west of the school's
-        // own water (the view there parks it at its strip's far edge),
-        // east of the opening's ladder and fields, off the sand where
-        // the walkers stand.
-        let lion = stepped.world.lion.as_mut().expect("lion loaded");
-        lion.centre = 950.0;
-        lion.foot_line = 420.0;
-        let away_step = stepped.phys_steps + 120;
-        stepped.physics_tick(120.0 * PHYS_DT, away_step, 120);
-        // Only a body standing in the picture meets him at all (the
-        // combat gate) — take a member that is drawn there now.
+    /// THE PRICE OF A MEETING, ASKED IN THE CORRIDOR'S OWN WATER: the
+    /// school stands around his picture from the moment he is in it, so
+    /// the ask is asked there (`ena_headless_corridor_sawfish_patrol…`
+    /// walks the same run and the law of the school). A body outside the
+    /// picture meets him not at all (the combat gate), so the target is
+    /// a member drawn in his picture now; the price is asked per NEW
+    /// meeting and the window after a hit takes the next one
+    /// (`combat`'s grace law), so the walk runs until a meeting pays and
+    /// the whole drop is asked — one meeting, 30 energy.
+    #[test]
+    fn ena_headless_corridor_sawfish_prices_one_contact_at_30() {
+        let bundle = bundle_path("ena-03");
+        let args = Args::parse_from([
+            "ll-game",
+            "--headless",
+            "--seed",
+            "0",
+            "--assets",
+            bundle.to_str().expect("utf-8 bundle path"),
+            "--spawn",
+            "2000,400",
+            "--steps",
+            "600",
+            "--script",
+            "w6.0",
+        ]);
+        let (mut stepped, _) = run_game(&args).expect("ena-03 sawfish corridor state");
+        let manifest = &stepped.world.level.as_ref().expect("level loaded").manifest;
         let view_left = stepped.world.camera.as_ref().map_or(0.0, |camera| camera.left);
         let fresh = stepped
             .world
             .creatures
             .iter()
-            .filter(|c| manifest.objects[c.src_index].kind == "PILARYB")
-            .find(|c| c.in_the_picture(view_left))
+            .filter(|fish| manifest.objects[fish.src_index].kind == "PILARYB")
+            .find(|fish| fish.in_the_picture(view_left))
             .expect("a member of the school stands in the picture");
         let (target_x, target_y) = (fresh.centre, fresh.foot_line);
+        let energy_before = stepped.world.lion.as_ref().expect("lion loaded").energy();
         let lion = stepped.world.lion.as_mut().expect("lion loaded");
         lion.centre = target_x;
         lion.foot_line = target_y;
-        let energy_before = lion.energy();
-        let target_step = stepped.phys_steps + 10;
-        stepped.physics_tick(10.0 * PHYS_DT, target_step, 10);
-        let energy_after = stepped.world.lion.as_ref().expect("lion loaded").energy();
-        assert_eq!(energy_before - energy_after, 30.0, "touching a corridor sawfish deals 30 energy damage");
+        let mut paid = 0.0;
+        for tick in 0..120 {
+            let step = stepped.phys_steps + tick + 1;
+            stepped.physics_tick(PHYS_DT, step, 1);
+            let now = stepped.world.lion.as_ref().expect("lion loaded").energy();
+            paid = energy_before - now;
+            if paid > 0.0 {
+                break;
+            }
+        }
+        assert_eq!(paid, 30.0, "touching a corridor sawfish deals 30 energy damage");
     }
 
     #[test]
@@ -408,31 +427,36 @@ mod tests {
             "--spawn",
             "1500,500",
             "--steps",
-            "2600",
+            "3400",
             "--script",
-            "w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0",
+            "w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0",
         ]);
         let (game, report) = run_game(&args).expect("ena-03-crown headless route");
         assert_eq!(
             game.world.checkpoint,
             (1500.0, 350.0),
-            "three harpoon bolts breach SKALA and reveal the KORONA checkpoint"
+            "five harpoon bolts at the mark breach SKALA and reveal the KORONA checkpoint"
         );
         assert_eq!(report.energy, 100.0);
     }
 
-    /// THE MARK-ZONE LAW AT THE CORRIDOR'S WEST END, END TO END: three
+    /// THE MARK-ZONE LAW AT THE CORRIDOR'S WEST END, END TO END: five
     /// bullseye bolts (each released by an `i` leg so each is its own press)
     /// stand up the wall's stages and take it down; the corridor then opens
     /// for the swim. The lion carries no reins, so the ride's mark at
     /// (5 044,444)-(5 056,456) asks nothing of him and the east wall holds
     /// him at x=5 138 — reaching x=5 138 at all is the proof the wall fell,
-    /// since a standing wall holds the same line at x≈1 749 (measured, the
-    /// `--spawn 1500,500` mouth of the corridor).
+    /// since a standing wall holds the approach at x=1 531 at every line of
+    /// the passage (`surfaces::stair_west_line`, measured 2026-12-15). The
+    /// line asked here is foot 450: the mark's band runs to y=525 and the
+    /// foot stone the level set under the wall keeps its own low faces from
+    /// y=499 down, so a body along the sand is held at x=1 702 whether the
+    /// wall stands or not — the way the wall was taken down to open is the
+    /// water above that stone (the owner's ruling of the same day).
     #[test]
     fn ena_headless_gaps_route_without_reins_refuses_mount_at_east_wall() {
         let bundle = bundle_path("ena-03");
-        let script = "w6.0,x1.5,i2.5,x1.5,i2.5,x1.5,u1.4,a3.0,d1.0,w25.0,w25.0";
+        let script = "w3.0,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,i2.0,w25.0,w25.0,w10.0";
         let args = Args::parse_from([
             "ll-game",
             "--headless",
@@ -442,9 +466,9 @@ mod tests {
             "--assets",
             bundle.to_str().expect("utf-8 bundle path"),
             "--spawn",
-            "1500,500",
+            "1450,450",
             "--steps",
-            "9000",
+            "12000",
             "--script",
             script,
         ]);
@@ -536,9 +560,9 @@ mod tests {
             "--spawn",
             "1500,500",
             "--steps",
-            "2600",
+            "3400",
             "--script",
-            "w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0",
+            "w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0",
         ]);
         let launch = Launch::resolve(&args).expect("launch resolves");
         let script = args.script.as_deref().map(Script::parse).transpose().expect("script parses");
@@ -550,8 +574,8 @@ mod tests {
         game.run = RunState::Playing;
 
         let mut heard = std::collections::BTreeSet::new();
-        for _ in 0..2600 {
-            let advanced = game.physics_tick(PHYS_DT, 2600, 1);
+        for _ in 0..3_400 {
+            let advanced = game.physics_tick(PHYS_DT, 3_400, 1);
             if advanced == 0 {
                 break;
             }

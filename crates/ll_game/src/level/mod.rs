@@ -46,6 +46,11 @@ pub enum ObjectRole {
     Mount,
     /// Painted `ANIBACK` coral/plant explicitly stood solid (`aniback_krzak`).
     SolidPlant,
+    /// The `RBLOK` stair steps a level draws across a passage (ENA.03
+    /// stands four of these zigzags). They price a body and hold nothing
+    /// by themselves; what they carry is the SHAPE of the wall a
+    /// `WallRock` stands in — `gadgets::surfaces::stair_west_line`.
+    WallStair,
     /// Animated background/surface atmosphere never treated as solid (`ANIBACK`, `OLEJ`).
     Atmosphere,
     /// Non-interactive painted scenery (`PICT`, `ANITAB`).
@@ -55,6 +60,27 @@ pub enum ObjectRole {
     /// Any other object kind (creatures, pickups, springs, ladders, signs, etc.).
     Generic,
 }
+
+/// Every role that follows from a kind tag ALONE, in one table: this is
+/// the whole of the name match, so a new kind is one row and the reading
+/// that needs more than the tag (the coral `ANIBACK` that stands solid)
+/// stays in `ObjectRole::classify`, the only place a sheet name is read.
+const ROLE_BY_KIND: &[(&str, ObjectRole)] = &[
+    ("SKALA", ObjectRole::WallRock),
+    ("SKALA_A", ObjectRole::WallTarget),
+    ("KONIK", ObjectRole::Mount),
+    // The pufferfish stair is classified, not special-cased at the call
+    // site: it prices a body as a lane (`creatures::is_a_lane_block`) and
+    // carries the SHAPE of the passage a wall stands in
+    // (`gadgets::surfaces::stair_west_line`) — two readings, one word.
+    ("RBLOK", ObjectRole::WallStair),
+    ("ANIBACK", ObjectRole::Atmosphere),
+    ("OLEJ", ObjectRole::Atmosphere),
+    ("PICT", ObjectRole::Scenery),
+    ("ANITAB", ObjectRole::Scenery),
+    ("WODA", ObjectRole::BackdropProp),
+    ("PALMA", ObjectRole::BackdropProp),
+];
 
 impl ObjectRole {
     /// Classify a placement using both its kind tag and its animation sheets.
@@ -68,22 +94,10 @@ impl ObjectRole {
     }
 
     /// Classify a raw legacy object kind tag without inspecting animation sheets.
+    /// The table is the whole of the name match: a role that needs more than
+    /// the tag is answered in `classify`, the one place a sheet name is read.
     pub fn classify_kind(kind: &str) -> Self {
-        if kind.eq_ignore_ascii_case("SKALA") {
-            Self::WallRock
-        } else if kind.eq_ignore_ascii_case("SKALA_A") {
-            Self::WallTarget
-        } else if kind.eq_ignore_ascii_case("KONIK") {
-            Self::Mount
-        } else if kind.eq_ignore_ascii_case("ANIBACK") || kind.eq_ignore_ascii_case("OLEJ") {
-            Self::Atmosphere
-        } else if kind.eq_ignore_ascii_case("PICT") || kind.eq_ignore_ascii_case("ANITAB") {
-            Self::Scenery
-        } else if kind.eq_ignore_ascii_case("WODA") || kind.eq_ignore_ascii_case("PALMA") {
-            Self::BackdropProp
-        } else {
-            Self::Generic
-        }
+        ROLE_BY_KIND.iter().find(|(name, _)| kind.eq_ignore_ascii_case(name)).map_or(Self::Generic, |(_, role)| *role)
     }
 
     /// Whether this object draws behind foreground actors and collectibles.

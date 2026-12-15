@@ -96,6 +96,15 @@ The row clock has two feeds, and mixing them was the pacing bug this law prevent
 - `BY_X` walk states are fed by DISTANCE — their per-frame numbers are px thresholds (4–7 px in
   this game), not ms — so legs stay synced to the stride and a standing creature holds its pose.
   Playing `BY_X` on a millisecond clock buzzes: a worm cycle in 36 ms is ≈ 14× the lion's tempo.
+  **WATER LIFE HAS THE SECOND FEED** (2026-12-15, the owner's word that the sea's animals show
+  no animation but a slide, docs/JOURNAL.md): a swimmer's rows also feed at
+  `creatures::SWIMMER_ROW_PX_S`, a named property at 30 px/s, because a fish whose patrol is
+  vertical or whose post it holds accumulates no x-distance at all and its art never walked a
+  frame. The feed is additive — it can only speed a cycle the distance law would run — and it is
+  refused for every walker and flyer, so the worm that buzzed on a millisecond clock keeps its
+  pose until it moves. At 30 px/s these records' 4–6 px steps read as about one frame per
+  quarter-second, which is the tempo the moving members already feed at near their own drift.
+  Pinned at `creatures::tests::a_swimmer_at_its_post_walks_its_own_art_rows`.
 
 The scale is an argument with one home, `rows::TIME_FEED_SCALE`; every call names its scale,
 `chisel_pass`'s 3.0 included — face-value art clocks pass `1.0`, state-feed call sites pass
@@ -3100,16 +3109,23 @@ drawn point is blunt: at `[A_FIRE_FWD]` row 0 the last inked column carries one 
 ink and the three before it the shaft's three, and their middle is the shaft's line.
 The launch used to stand at `BODY_HALF` (32) and `BODY_TOP / 2`, which is
 what made a bolt appear out of the lion's middle — at his EYES, in the owner's word —
-rather than out of the harpoon his pose is holding. THE FLIGHT STAYS ORTHOGONAL because the
+rather than out of the harpoon his pose is holding. THE FLIGHT IS A STRAIGHT LINE because the
 record says so — no `launch` word and no arc anywhere in this level's physics pairs —
 and THE PICTURE OF THE BOLT STANDS ON THAT SAME LINE (2026-12-15, correcting this
 paragraph's first reading): `pocisk_harpun` carries THREE frames, not the two this
 section counted — the 12×5 horizontal bar (frame 0), a 12×13 bar that is the 45°
 diagonal pointing up-forward (frame 1, read as a vertical bar until the owner asked
-why an upward shot drew a straight one), and a 6×13 bar pointing straight down (frame
-2) — and `harpoon::bullet_picture` draws the frame whose own line IS the shot's axis:
-forward on 0, up-forward on 1 flipped for the side he faces (`ShotAxis::Up`), straight
-down on 2, which carries no side to mirror. CITED, NOT DROPPED, the reasoning this
+why an upward shot drew a straight one), and a 6×13 bar that is the same 45° below the
+line, pointing DOWN-forward (frame 2 — its ink walks forward as it walks down,
+re-measured at the sheet the same day; the first reading called it a straight-down bar
+and drew a straight-down bolt, which is the picture the owner refused) —
+and `harpoon::bullet_picture` draws the frame whose own line IS the shot's axis:
+forward on 0, up-forward on 1 and down-forward on 2, each flipped for the side he faces
+(`ShotAxis::Up`, `ShotAxis::Down`). THE TWO TILTS SHARE THEIR LINE
+(the same day's next word, that a down aim is the same 45°): `harpoon::TILT_SHARE` =
+1/√2 on each axis for BOTH tilts, so `harpoon_speed` holds along the line and not per
+axis, and the down bolt drifts as far as it falls — which is the line both pose arts
+hold their tools at, 43 px along and 42 px off. CITED, NOT DROPPED, the reasoning this
 replaces: nothing in this renderer turns a sprite, and the row-0 art of all three
 water poses is the same forward-held weapon (94×37), so there was no drawn barrel
 angle to follow at the row the record asks the throw — true, and still true; what the
@@ -3271,17 +3287,31 @@ state `A_RUN` waits behind `K_GEN1` and whose chain answers it with
   meet-ring law the `KONIK` still keeps. One met bolt, one answer, and
   `answer_shot` answers ONLY an actual `K_GEN1` line — a gate or a keyed
   transition — unlike `touch`'s restart fallback.
-- **The bolt asks every set piece it meets, nearest first.** In
+- **The bolt asks every set piece it meets, nearest first, at the surface
+  the world stands.** In
   `step_bolts` the family is asked after the animals and BEFORE the
   level's faces, because the target's 94×69 rock is drawn ON the wall's
-  face (both west edges measured at x=1807) and a face that swallows a
-  bolt can never be asked what the bolt was aimed at; of two meets on
-  one face the smaller picture meets first, because the picture says
-  that surface is in front. A machine that answers nothing does not stop
-  the bolt: the target once its two keyed lines have run is passed
-  through, and the next ask — the wall's own gate — is the record's
-  third shot. The whole three-bolt order is pinned end-to-end by
-  `harpoon::tests::three_bolts_at_the_marked_place_walk_the_target_and_ask_the_walls_own_gate`.
+  face and a face that swallows a bolt can never be asked what the bolt
+  was aimed at; of two meets on one face the smaller picture meets first,
+  because the picture says that surface is in front. WHAT EACH HALF IS MET
+  AT is the geometry the world stands, not the picture's box
+  (`harpoon::aim_surface`): a wall rock at its closed COLUMN — the same
+  two lines every body is blocked by, the stair-line west edge included —
+  and the mark at the ZONE its place marks, its picture box widened to
+  that column. Asked of the picture boxes instead, a bolt thrown at a wall
+  whose column reaches further out than its art is spent at the face a
+  hundred-odd pixels short of the art and never reaches the machine at
+  all; measured at the owner's three blocking scenarios of 2026-12-15,
+  the wall then stood blocked AND unanswerable. A machine that answers nothing does not stop
+  the bolt: the target once its one keyed line has run is
+  passed through, and the next ask — the wall's own gate — is the record's
+  third shot. At the marked place one press asks EVERY machine of the set
+  piece, nearest first: the mark's line walks and the wall behind it opens
+  its gate on the same press (the owner's ask of 2026-12-15 that the first
+  shot change the state, cited against this function's first reading of one
+  answer per bolt). The whole order is pinned end-to-end by
+  `harpoon::tests::five_bolts_at_the_marked_place_take_the_wall_down_one_-
+  stage_per_press`.
 
 **IT CLOSES THE CORRIDOR — MEASURED, AND IT ALREADY DOES** (the owner's list of
 2026-12-15, his wall element: *"This element should block the path ahead and be
@@ -3314,6 +3344,32 @@ be as thin as possible, but it should be tall enough that the oysters can't be e
 bypassed"*. Nothing was made taller, and nothing moved: this is the record's doing, and
 it is why the parts below are asked of a wall that already holds.
 
+**THE COLUMN IS THE PASSAGE THE LEVEL DRAWS CLOSED, NOT THE ONE PICTURE** (the owner's
+three blocking scenarios at this wall, later the same day, docs/JOURNAL.md). Asked at the
+controls, the reading above answered "nothing blocks between the level's first and second
+stage": the level paints that corridor closed across ~430 px — its `RBLOK` stair steps
+drawn at x=1 563…1 697 on the near side and x=1 823…1 997 on the far — and the wall's own
+138 px picture stands in the middle of that mass, so a body was held INSIDE the stone it
+saw, 244 px east of the wall's drawn near edge. THE LAW: a standing wall rock carries its
+column's WEST face out to the west edge of the stair it stands in —
+`gadgets::surfaces::stair_west_line`, the kind classified once as
+`level::ObjectRole::WallStair`; a step counts when its own drawn box stands within
+`WALL_BAND_REACH_PX` of the wall's west line and crosses its height (measured off this
+bundle: the stair it stands in is 244 px off, that level's next stair 1 000 px further
+on, so the reach keeps the one and refuses the rest). CITED, NOT DROPPED: the sixteen-line
+sweep above, which stood the block at the art's edges, and the face law of 2026-12-14 that
+a wall is as thin as its own pictures draw — both stand for every picture and every stair
+NO wall stands in: those 44 `RBLOK` records write no `SOLID` word and hold nothing, exactly
+as the body-word law says, and what moved is one wall's width, read from the records
+standing around it. MEASURED AT THE CONTROLS, animals out: held east from x=1 350 at foot
+lines 450 and 520 the body is held at centre 1 531 (face 1 563 minus `lion::BODY_HALF`)
+every time, and at every line between it is asked of the faces by the corridor pin, which
+refuses an open lane from the ceiling's line to the seabed in either direction; held west
+from x=2 000 at foot lines 100 and 300 it is held at centre 1 977, the column's east face;
+a body already inside the column is held by the foot stone at x=1 734/1 781 as before. His
+third line, foot 100, is the upper passage, whose own current carries a body west before
+any face answers, so that line is asked of the faces and not of a walk.
+
 **THE MARK FLASHES AT THE ROWS IT WRITES, AND THE WALK IS THE CHAIN, NOT MOVED ART**
 (his same list: *"When you shoot at the target visible in its center, it should move
 further with each shot, and eventually the entire structure should collapse"* and
@@ -3333,11 +3389,13 @@ row feed), the loop past the end of them, and a bolt answered mid-flash walking 
 line keyed to it. CITED AS CHANGED, not dropped: this engine's own pin
 `gadgets::tests::the_marked_target_walks_its_keyed_lines_and_then_answers_nothing` read
 the opposite — `assert!(gadget.held(), "a first state keyed to start is the same
-waiting")` — and `harpoon::tests::three_bolts_at_the_marked_place_walk_the_target_and_ask_
-the_walls_own_gate` waited between shots on that `held()`. Both now name the wait by the
+waiting")` — and the end-to-end harness at the marked place (now
+`harpoon::tests::five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_
+press`) waited between shots on that `held()`. Both now name the wait by the
 state the records leave the mark in; that pin keeps owning the chain order, the mid-move
-refusal and the spent chain answering nothing, all unchanged, and the three-bolt order
-still passes as it did. AT THE PICTURE, the same day: `--spawn 1500,500 --steps 74` draws
+refusal and the spent chain answering nothing, all unchanged, and the bolt order at the
+mark still passes as it did, one stage longer at each press. AT THE PICTURE, the same
+day: `--spawn 1500,500 --steps 74` draws
 **115 px of frame 1's bright colour** inside the mark's box — all of the ink that frame
 adds — where `--steps 38` and `--steps 60`, stopped inside its dark rows, draw none.
 
@@ -3362,20 +3420,40 @@ NOT DROPPED: until this ask the accepted route of this level BROKE the wall from
 wherever its walked bolts happened to fly — `ena-03-wall`'s high-line bolt at
 (1 801,181) and the threading lane's shots at every height — and the wall answered its
 face, its states and its fall to any of them; that reading is what the owner refused.
-THE COUNT AND ITS SHAPE: three marked taps take it down, `wall_crumble_shots` stages
-standing between them, and each tap must be its OWN press — consecutive legs with no
+THE COUNT AND ITS SHAPE: FIVE marked taps take it down — `wall_crumble_shots`, the
+owner's own count of the same day, docs/JOURNAL.md — and the SHAPE of the fall is the
+record's rows, not a new animation: the FIRST tap only INVOKES the crumble, standing the
+first frame its `A_DESTROY` rows draw and holding there, and the taps that follow share
+what is left of the row list (`gadgets::stage_rows`), so the five holds stand at rows
+**0, 3, 6 and 9 of the record's thirteen** and the fifth press runs the closing rows to
+the rubble. Each tap must be its OWN press — consecutive legs with no
 release between them walk one ask, which is what the recorded route spells with `i`
 legs between its `x` legs. AT THE CONTROLS, animals out, from the corridor's mouth:
-`--spawn 1500,500 --script w6.0,x1.5,i2.5,x1.5,i2.5,x1.5` — the foot stone holds the
-body at x=1 749, all three throws read from one line ("the tool-key pose sends a bolt
-from (1790,490)"), and the log is the set piece's whole order: the plate spent,
-"skala's crumble takes stage 1 of 2: it holds until the next bolt", the rubble's 17
+`--spawn 1450,450 --script w3.0,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5` — the
+column's west face holds the body at centre 1 531, all five throws read from one line
+("the tool-key pose sends a bolt from (1572,440)"), and the log is the set piece's whole
+order: the plate spent,
+"skala's crumble takes stage 1 of 5: it holds until the next bolt", stage after stage to
+"stage 4 of 5", the fifth bolt walking the last rows, the rubble's 17
 faces stood, "the wall at (1896,704) is down". The same level from the high line,
-`--spawn 1500,450 --script u2.8,w1.0,x0.3`, throws from (1 614,181) across the same
+`--spawn 1500,450 --script u2.8,w1.0,x0.3`, throws from (1 572,181) across the same
 column and prints NOTHING about the wall. Pinned by
 `harpoon::tests::a_bolt_outside_the_marked_place_spends_at_the_rock_and_asks_the_wall_-
 nothing` (the bolt is spent at the rock's face, the machine stays in its rest state at
-its first stage) and by the three-bolt order below.
+its first stage), by the zone's own measure below, and by the five-bolt order at
+`harpoon::tests::five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_press`.
+
+THE ZONE IS MEASURED, NOT GUESSED (same day, at his three blocking scenarios). The marked
+place is the plate's own picture box **widened to the wall's own column** — the same two
+lines every body is blocked by, so the west edge stands at the stair-line, not at the
+plate's art — and its TOP is grown by one body half: a lion stood level with the plate
+throws from the tool's point **10.5 px above** his own foot line (`lion::TOOL_FORWARD_PX`
+/ `lion::TOOL_ABOVE_PX`), so a shot taken at the plate's own height left the box before
+it reached the wall. Measured on this bundle that is x=**1 563**…1 945, y=**422**…525,
+the plate's box (1 807…1 901, 432…501) grown to the column and by the half body; the
+measure itself is the pin `harpoon::tests::the_marked_place_is_the_plate_widened_to_the_
+walls_own_column`, and the owning placement is asked of the wall's state so a spent mark
+still owns its zone.
 
 AND THE PLATE'S ANSWERED LINE RUNS AT A TEMPO THE PLAYER CAN SEE (2026-12-15, the
 same list: the target "should disappear after first shot", and the owner's follow-up
@@ -3398,9 +3476,12 @@ picture at every one of the 3 119 px where the two sheets overlap (measured, see
 PICTURE IT IS ON): a position of ours would paint the mark twice. What advances per
 bolt is the chain itself — the flash pauses in the `A_MOVE` state and starts again in the
 next `A_RUN` — and the wall's own cracking frames, `A_RUN` rows 0..6, which reach the
-picture for the first time since that read was fixed. *"Eventually"* is the three the
-records write: two keyed lines on the mark, then the wall's own gate; no engine-side
-count was added and `tunables::EXCEPTIONS` carries no number for this set piece.
+picture for the first time since that read was fixed. *"Eventually"* is the five the
+owner gave this set piece the same day (docs/JOURNAL.md): the mark's two keyed lines,
+then the wall's own gate, five stages standing between. That number IS an engine-side
+count now — `wall_crumble_shots` in `config/game.ron`, in `tunables::EXCEPTIONS` beside
+it — and it carries no rows of its own: every frame the wall stands between those five
+presses is a row of the record's `A_DESTROY`, shared out by `stage_rows`.
 
 **AND ITS FALL OPENS THE PASSAGE; WHAT STILL STANDS IS THE LEVEL'S OWN STONE**
 (his same list: *"…eventually the entire structure should collapse, unlocking the
@@ -3417,11 +3498,15 @@ plus his own height) to **499** is open water — **22 of the 25 lines** the cor
 asks, both directions — and the last three are shut by the level's stone at x=1 734…1 959,
 not by the fallen wall. The face census after the fall is exactly the rubble's 17 faces
 (x=1 716…2 040) plus the głaz's 10: **27 faces in the set piece's columns, and none of
-the standing wall's 44 outlive their state**. AT THE CONTROLS the same day, animals out:
-`--spawn 1500,500 --script u3.0,w25.0` climbs to foot 223 and is held at **x=1 834**
-("a wall at 1866 stops him at (1834,223)") with the wall standing; the same keys after
-three bolts at the mark stop him only once, at the foot stone (x=1 781) *before* the
-climb, and leave him at **x=3 180** — 1 346 px east of where the wall held him. Pinned by
+the standing wall's 44 outlive their state**. AT THE CONTROLS, re-measured the same day
+after the column law above, animals out:
+`--spawn 1500,500 --script u3.0,w25.0` climbs to foot 223 and is held at **centre 1 531**
+(the column's west face at the stair-line, 1 563 minus `lion::BODY_HALF`) with the wall
+standing; the same keys after
+five bolts at the mark (`w3.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,` in
+front of them) stop him only once, at the foot stone (x=1 781) *before* the
+climb, and leave him at **x=3 788** — 2 257 px east of where the wall held him, through
+the lane its fall opened, at a foot line the head stone cannot reach. Pinned by
 `gadgets::tests::a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_-
 set`, which walks the real chain (`answer_shot` → `A_RUN` → `A_DESTROY` → `A_IDLE`) with
 `reface_wall` between the states and then asks every foot line. Nothing was lowered,
@@ -3449,15 +3534,16 @@ appears at the end of fight should be on beginig"* refuses to hide an ARENA crow
 stands untouched; the two fields are kept apart in the struct because the two rulings are
 apart, one a stage's end and this a set piece's fall.
 
-MEASURED AT THE CONTROLS, THE SAME DAY. With the wall standing and the body rising
+MEASURED AT THE CONTROLS, RE-READ THE SAME DAY. With the wall standing and the body rising
 through the crown's own place (`--spawn 1500,450 --script u2.8,w1.0`), the engine as it
 was logged `the crown at (1500,350) turns: a lost life comes back there` on the way IN —
 the checkpoint before the wall had cost anything — while this tree logs only the load's
 own reason ("the crown at (1500,350) stands behind the wall the level places at
-(1896,704)…") and meets nothing. The same keys with three bolts at the mark first
-(`w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0`) run the records' order end to end — two
-bolts walk the mark's keyed lines, the third meets the wall, `A_RUN → A_DESTROY → A_IDLE`
-swaps 44 faces, 44 wider, then the rubble's 17 — and then: *"the wall at (1896,704) is
+(1896,704)…") and meets nothing. The same keys with five bolts at the mark first
+(`w3.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0`, from foot line 450)
+run the records' order end to end — the first bolt spends the plate and invokes the
+crumble, the next three hold a stage each, the fifth runs the last rows and meets the
+wall — and then: *"the wall at (1896,704) is
 down: the crown at (1500,350) stands where the level placed it, and a life lost from here
 comes back there"*, one second before *"the crown at (1500,350) turns"*. AT THE PICTURE,
 counting the crown's own art against the cooked sheet: a frame at that place with the
@@ -3478,7 +3564,11 @@ crown is **307 px west of the wall's drawn west edge**, 376 px west of its centr
 wall's own mid-height — a corridor stop in front of the wall, not in its place. No
 authored placement was moved on a guess: the engine keeps (1 500,350), and the reading is
 the owner's to make — if he wants the crown in the rubble's columns, that is an authored
-placement to re-author, and this engine will follow the record, not the guess.
+placement to re-author, and this engine will follow the record, not the guess. WHAT THE
+COLUMN LAW OF THE SAME DAY DID here is worth stating plainly: the west face a body is held
+at is now x=1 563, **49 px** east of that crown's own east edge, so a lion stopped in
+front of the wall stands AT the crown's place — which is exactly the ground his fifth
+scenario is asked from, and why every tap of the recorded route reads from one line.
 
 ## A `SOLID` WORD STANDS ITS FACES, WHATEVER PICTURE CARRIES IT
 

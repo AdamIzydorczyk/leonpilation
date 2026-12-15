@@ -383,7 +383,9 @@ pub(crate) fn wall_faces(level: &LevelAssets, index: usize, object: &PlacedObjec
     // is down (`wall_is_down`) the rubble keeps its own low faces and
     // the passage is open above them, as every accepted route runs it.
     if is_wall_rock(&object.kind) && !wall_is_down(object, state) {
-        return close_the_column(faces_or_box(level, index, object, state), state_box(level, object, state));
+        let drawn = state_box(level, object, state);
+        let stair = drawn.and_then(|wall_box| stair_west_line(level, wall_box));
+        return close_the_column(faces_or_box(level, index, object, state), drawn, stair);
     }
     if let Some(faces) = level.wall_pictures.get(&index).and_then(|art| art.faces_for(&anim.state)) {
         return faces.to_vec();
@@ -417,13 +419,67 @@ fn faces_or_box(level: &LevelAssets, index: usize, object: &PlacedObject, state:
 /// top of the `sufity=` roof, because a body pressed to the roof holds
 /// its whole picture ABOVE a roof line and would still slip over a
 /// face that stops at the art. With no faces to carry, the state's own
-/// box closes the column.
-fn close_the_column(faces: Vec<Wall>, state_box: Option<(f32, f32, f32, f32)>) -> Vec<Wall> {
+/// box closes the column. `stair_west` (below) carries the WEST line
+/// further out still, to the stair the wall stands in.
+fn close_the_column(faces: Vec<Wall>, state_box: Option<(f32, f32, f32, f32)>, stair_west: Option<f32>) -> Vec<Wall> {
     let Some((face, bottom)) = column_edges(&faces, state_box) else {
         return faces;
     };
     let (left, right) = face;
+    let left = stair_west.unwrap_or(left).min(left);
     vec![Wall { face: left, top: 0.0, bottom }, Wall { face: right, top: 0.0, bottom }]
+}
+
+/// How far west of a wall's own picture the level may stand a stair and
+/// have it read as THE SAME wall. Measured at ENA.03 (2026-12-15): the
+/// wall's picture begins at x=1 807 and the `RBLOK` stair the level
+/// places in front of it draws from x=1 563 — 244 px apart, while that
+/// level's next stair stands 1 000 px further east, so this line keeps
+/// the one it is asked about and refuses the rest.
+const WALL_BAND_REACH_PX: f32 = 320.0;
+
+/// THE WALL CLOSES THE STAIR IT STANDS IN (the owner's blocking
+/// scenarios at the wall, 2026-12-15, docs/JOURNAL.md): a wall rock
+/// standing inside one of the level's `RBLOK` stairs closes the stair's
+/// whole width, not only its own picture. THE MEASUREMENT THAT MAKES THE
+/// ASK: the wall's own art is 138 px wide at x=1 807…1 945, while the
+/// level draws that passage closed across ~430 px — its stair steps
+/// stand at x=1 563…1 697 on the near side and x=1 823…1 997 on the far
+/// — so a body met the picture's west edge at 1 807 while standing
+/// INSIDE the wall the level paints, which is the owner's word that
+/// nothing blocks between the level's first and second stage. CITED, NOT
+/// DROPPED: the face law of 2026-12-14 stands faces at the edges a
+/// state's own picture draws ("too thick" was that day's word), and a
+/// stair's own records write no `SOLID` word — a stair prices a body and
+/// holds nothing, which stays exactly true of every stair no wall stands
+/// in. What is added is one wall's width, read from the stair's own
+/// pictures: the west edge of the drawn boxes that stand within
+/// `WALL_BAND_REACH_PX` of the wall's west line and cross its height.
+fn stair_west_line(level: &LevelAssets, wall_box: (f32, f32, f32, f32)) -> Option<f32> {
+    let (wall_left, wall_top, _, wall_bottom) = wall_box;
+    level
+        .manifest
+        .objects
+        .iter()
+        .filter(|step| crate::level::ObjectRole::classify_kind(&step.kind) == crate::level::ObjectRole::WallStair)
+        .filter_map(|step| drawn_box(level, step))
+        .filter(|(_step_left, step_top, step_right, step_bottom)| {
+            *step_right <= wall_left
+                && *step_right >= wall_left - WALL_BAND_REACH_PX
+                && *step_bottom > wall_top
+                && *step_top < wall_bottom
+        })
+        .map(|(step_left, _, _, _)| step_left)
+        .reduce(f32::min)
+}
+
+/// The one picture a placement wears at rest: its first state's frame at
+/// its placement — the same `frame_box` the renderer and every other
+/// physics question of this engine use.
+fn drawn_box(level: &LevelAssets, object: &PlacedObject) -> Option<(f32, f32, f32, f32)> {
+    let anim = object.anims.first()?;
+    let frame = sheet_frame(level, &anim.sheet, anim.frame as usize)?;
+    Some(frame_box(object.pos, frame, anim.mirrored))
 }
 
 /// The outermost face lines and the lowest reach of what the state

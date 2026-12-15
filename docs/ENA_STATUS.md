@@ -101,27 +101,38 @@ route tests (run via `cargo test-sim ena_`):
    property `harpoon_range_px` (default 480 px = half the picture's width),
    replacing the unbounded 1.5 s time-guard; a bolt over the opened wall
    place flies past every face and drops at the limit
-   (`harpoon::tests::three_bolts_walk_the_owners_order_at_the_wall`).
+    (`harpoon::tests::five_bolts_at_the_marked_place_take_the_wall_down_one_stage_per_press`).
 10. **The standing wall blocks its whole column
-   (`crates/ll_game/src/gadgets/surfaces.rs`):** While a `SKALA` stands in
-   any state before the last, its faces are the column its art frames — two
-   faces at the outermost drawn edges (`close_the_column`), from the top of
-   the map to the bottom of the picture — so no lane wraps the silhouette's
-   stepped waist or rises through the 17 px gap to the ceiling (pinned by
-   `gadgets::tests::the_wall_stands_the_faces_its_states_write…`).
+    (`crates/ll_game/src/gadgets/surfaces.rs`):** While a `SKALA` stands in
+    any state before the last, its faces are the column that corridor holds
+    — from the top of the map to the bottom of the picture (`close_the_column`):
+    the east face at its art's outer edge, the WEST face at the west edge of
+    the `RBLOK` stair the level places this wall in (`stair_west_line`, the
+    kind classified once as `level::ObjectRole::WallStair`, the reach a
+    reading of the records named `WALL_BAND_REACH_PX`) — because the level
+    paints that corridor closed across ~430 px and one 138 px picture is not
+    the whole of it (the owner's three blocking scenarios of 2026-12-15).
+    No lane wraps the silhouette's stepped waist or rises through the 17 px
+    gap to the ceiling (pinned by
+    `gadgets::tests::the_wall_stands_the_faces_its_states_write…` and the
+    corridor sweep `…closes_the_corridor_at_every_line_he_can_reach`).
 11. **Staged wall crumble, one stage per bolt
-   (`crates/ll_game/src/gadgets.rs`, `crates/ll_game/src/tunables.rs`):**
-   The `SKALA` `A_DESTROY` rows are cut at evenly counted boundaries by the
-   named property `wall_crumble_shots` (default 2); between stages the
-   machine stands frozen at the boundary frame — picture, faces, sound
-   order unchanged — until the next met bolt (pinned by
-   `gadgets::tests::the_wall_crumble_holds_one_stage_until_the_next_bolt`).
+    (`crates/ll_game/src/gadgets.rs`, `crates/ll_game/src/tunables.rs`):**
+    The `SKALA` `A_DESTROY` rows are cut at counted boundaries by the
+    named property `wall_crumble_shots` (default **5**, the owner's count of
+    2026-12-15) and the first tap only INVOKES the animation: the row a
+    stage holds at is `stage_rows(total, stage, stages)` — rows 0, 3, 6 and 9
+    of the record's thirteen, its closing rows run by the fifth press.
+    Between stages the machine stands frozen at that frame — picture, faces,
+    sound order unchanged — until the next met bolt (pinned by
+    `gadgets::tests::the_wall_crumble_holds_one_stage_until_the_next_bolt`).
 12. **The wall's marked plate is gone after its first shot
-   (`crates/ll_game/src/gadgets.rs`):** When the `AC_BREAK_NEXT` edge would
-   carry the `SKALA_A` mark to its second keyed line, the mark is instead
-   retired (`Gadget::gone`) — not drawn, not asked, standing no face. A
-   mark no bolt ever met keeps flashing, and the harpoon three-bolt route
-   walks the whole order at the wall (`harpoon::tests`).
+    (`crates/ll_game/src/gadgets.rs`):** When the `AC_BREAK_NEXT` edge would
+    carry the `SKALA_A` mark to its second keyed line, the mark is instead
+    retired (`Gadget::gone`) — not drawn, not asked, standing no face, and
+    it still owns its marked zone. A
+    mark no bolt ever met keeps flashing, and the harpoon five-bolt route
+    walks the whole order at the wall (`harpoon::tests`).
 13. **Water predators notice and hunt the lion
    (`crates/ll_game/src/creatures.rs`, `crates/ll_game/src/creatures/step.rs`,
    `crates/ll_game/src/tunables.rs`):** Swimming predators
@@ -142,17 +153,23 @@ route tests (run via `cargo test-sim ena_`):
     `CORRIDOR_SAWFISH_GAP_RAND_S`) at the east edge, entering at the seating
     cap `CORRIDOR_SAWFISH_SPEED_PX_S` (the fast edge-to-edge crossing).
     Since 2026-12-15 the passage is re-pointed at the lion's picture
-    (`Creature::seat_in_corridor`, from `CORRIDOR_TRACK_APPROACH_PX` west of
-    the first `RBLOK`) — the owner's follow-up asked the school to track the
-    lion as the RAN flock's eagle does; the RBLOK-band strip of the first
-    reading is cited there as the dead water his follow-up refused.
+    (`Creature::seat_in_corridor`) and the school keeps to its own water:
+    `CORRIDOR_TRACK_APPROACH_PX` is 0 px, not the 700 px the first reading
+    of this law used — the owner's same-day follow-up asked that these
+    animals be the corridor's hazard, not the approach's. The owner's
+    earlier ask that the school track the lion as the RAN flock's eagle does
+    stands, and the RBLOK-band strip of the first reading is still cited
+    there as the dead water that ask refused.
 15. **The bullet's picture stands on its own line
-   (`crates/ll_game/src/harpoon.rs`):** `bullet_picture` returns the
-    `pocisk_harpun` frame whose drawn line IS the shot's axis — the 12×5 bar
-    for a straight shot, the 12×13 diagonal for `ShotAxis::Up` (flipped for
-    the side he faces), the 6×13 bar for straight down — replacing the first
-    reading that drew one of two bars for every ask (pinned by
-    `harpoon::tests::the_bullet_kit_is_named_by_the_word_the_poses_sound_is_and_its_frame_by_the_axis`).
+    (`crates/ll_game/src/harpoon.rs`):** `bullet_picture` returns the
+     `pocisk_harpun` frame whose drawn line IS the shot's axis — the 12×5 bar
+     for a straight shot, the 12×13 diagonal for `ShotAxis::Up` and the 6×13
+     diagonal for `ShotAxis::Down`, each flipped for the side he faces (both
+     tilts fly the same 45°: `TILT_SHARE` on each axis, the pose art's own
+     line) — replacing the first
+     reading that drew one of two bars for every ask and a straight-down bolt
+     (pinned by
+     `harpoon::tests::the_bullet_kit_is_named_by_the_word_the_poses_sound_is_and_its_frame_by_the_axis`).
 16. **The bolt flies a fifth faster (`crates/ll_game/src/harpoon.rs`,
     `crates/ll_game/src/tunables.rs`):** `harpoon_speed` 520 → 624 px/s at
     the owner's 2026-12-15 ask; range, muzzle and guard untouched.
@@ -161,12 +178,33 @@ route tests (run via `cargo test-sim ena_`):
     `crates/ll_game/src/tunables.rs`):** A bolt reaching the `SKALA` column
     outside a zone its `SKALA_A` mark's picture stands (`wall_mark_zones`,
     gated in `ask_the_set_pieces`) is spent at the face and asks NOTHING —
-    no state, no stage; three marked taps, each its own press, walk the
-    crumble's stages. The answered `A_MOVE1` line runs at the named property
+    no state, no stage; **five** marked taps, each its own press, walk the
+    crumble's stages. THE ZONE IS MEASURED, x=1 563…1 945 by the plate's shot
+    line down to the wall's foot (`the_marked_place_is_the_plate_widened_to_the_
+walls_own_column`): the plate's box widened to the column the world stands and
+its top grown by `lion::BODY_HALF`, because a body stood level with the plate
+throws 10.5 px over its own line. WHAT EACH HALF IS MET AT is the surface the
+world stands, not a picture's box (`harpoon::aim_surface`). The answered
+`A_MOVE1` line runs at the named property
     `mark_line_speedup` (8×, `MARK_LINE_SPEEDUP`) so the plate's retirement
     reads at the controls; the unasked flash keeps the record's 1.3 s
     (pinned by `harpoon::tests::a_bolt_outside_the_marked_place_spends_at_
 the_rock_and_asks_the_wall_nothing`).
+18. **A fish at its post still swims (`crates/ll_game/src/creatures.rs`):**
+    A swimmer's `BY_X` art rows feed at their own tempo as well as by
+    distance — `creatures::SWIMMER_ROW_PX_S` (30 px/s, the named property on
+    `Tunables::swimmer_row_px_s`), so a water animal whose patrol is vertical or whose
+    post it holds walks its own frames instead of sliding. The feed is
+    additive and refused for every walker and flyer (pinned by
+    `creatures::tests::a_swimmer_at_its_post_walks_its_own_art_rows`).
+19. **The corridor's school keeps to its own water
+    (`crates/ll_game/src/level_build.rs`):** `CORRIDOR_TRACK_APPROACH_PX` is
+    0 px — the school's water is the `RBLOK` band's own strip. Seating,
+    lanes, gaps, speeds and the picture law are the previous item's; what
+    moved is that no member is seated or re-armed west of the first block,
+    so the approach to the corridor is calm water and the corridor is the
+    hazard (pinned by
+    `headless::tests::ena_headless_corridor_sawfish_tracks_the_lion_inside_its_water`).
 
 ## Remaining Work Before Human Sign-Off
 

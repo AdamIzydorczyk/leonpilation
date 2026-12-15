@@ -475,13 +475,17 @@ fn seed_corridor_sawfish(
 }
 
 /// How far west of the first lane block the tracked school already
-/// crosses — one picture wider than the corridor's mouth, so the
-/// sawfish come to the lion before its first block does, and the
-/// approach to the corridor is the water they swim in, not a dead
-/// zone (the owner's follow-up of 2026-12-15, docs/JOURNAL.md, that
-/// the stream track the lion; `Creature::seat_in_corridor` carries
-/// the law).
-const CORRIDOR_TRACK_APPROACH_PX: f32 = 700.0;
+/// crosses. NONE — the school is the corridor's own fauna (the owner's
+/// word of 2026-12-15, docs/JOURNAL.md: the sawfish show too early at
+/// the start of this stretch). CITED, NOT DROPPED: an earlier ruling
+/// of the same day extended the school 700 px west of the mouth so no
+/// approach stood dead; the same owner then refused the school
+/// standing in the water BEFORE the corridor. The stream's own gate
+/// (`creatures::flock::keep_the_flock_in_the_view`) parks it east of
+/// a view that has not entered the corridor yet — so the school comes
+/// as the lion crosses into the lane-block water, and tracks him
+/// through all of it from there (`Creature::seat_in_corridor`).
+const CORRIDOR_TRACK_APPROACH_PX: f32 = 0.0;
 
 /// Seed the `slot`-th corridor sawfish onto a staggered `(x, y)` lane
 /// within `band` and enrol it in the stream at the run's own crossing
