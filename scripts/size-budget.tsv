@@ -13,7 +13,7 @@
 # The tree row: no blob in HEAD exceeds field 2, bytes (git ls-tree -rl HEAD).
 *	-	100	-	-	-	1000
 tree	41943040	-	-	-	-	-
-over	crates/ll_cook/src/pipeline.rs	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/lib.rs	crates/ll_game/src/present/tests.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
+over	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/lib.rs	crates/ll_game/src/present/tests.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
 crates/ll_cook/examples/art_switches.rs	65	49	8	0	4	52
 crates/ll_cook/examples/film_frames.rs	45	35	10	0	2	38
 crates/ll_cook/examples/leaves.rs	40	30	2	0	3	33
@@ -28,7 +28,16 @@ crates/ll_cook/src/lib.rs	26	0	0	0	0	13
 crates/ll_cook/src/main.rs	10	4	1	0	0	4
 crates/ll_cook/src/objects.rs	710	132	34	2	4	451
 crates/ll_cook/src/pictures.rs	81	29	6	5	4	55
-crates/ll_cook/src/pipeline.rs	3321	197	36	8	4	2115
+crates/ll_cook/src/pipeline/anim.rs	283	131	29	6	3	189
+crates/ll_cook/src/pipeline/belt.rs	384	100	18	8	4	234
+crates/ll_cook/src/pipeline/entities.rs	669	197	32	6	3	430
+crates/ll_cook/src/pipeline/geometry.rs	228	26	9	4	3	144
+crates/ll_cook/src/pipeline/locate.rs	106	22	6	2	2	80
+crates/ll_cook/src/pipeline/media.rs	295	76	17	5	2	190
+crates/ll_cook/src/pipeline/pixels.rs	169	57	12	8	3	138
+crates/ll_cook/src/pipeline.rs	309	98	36	1	2	150
+crates/ll_cook/src/pipeline/sheets.rs	274	109	24	5	4	170
+crates/ll_cook/src/pipeline/tests.rs	755	43	7	3	3	495
 crates/ll_cook/src/screens_def.rs	97	57	11	5	3	60
 crates/ll_cook/src/screens.rs	354	56	23	5	3	222
 crates/ll_cook/src/sha256.rs	141	45	4	3	1	109
@@ -110,7 +119,7 @@ crates/ll_game/src/gadgets/tests/mount.rs	93	31	2	0	0	56
 crates/ll_game/src/gadgets/tests/pour.rs	223	50	5	0	1	147
 crates/ll_game/src/gadgets/tests/probes.rs	926	106	23	9	5	754
 crates/ll_game/src/gadgets/tests/rope.rs	546	56	6	4	3	361
-crates/ll_game/src/gadgets/tests.rs	638	57	7	7	2	475
+crates/ll_game/src/gadgets/tests.rs	637	57	7	7	2	475
 crates/ll_game/src/gadgets/tests/solid_faces.rs	530	84	8	0	3	346
 crates/ll_game/src/gadgets/tests/stairs.rs	594	86	11	6	3	398
 crates/ll_game/src/harness.rs	481	102	20	7	3	320

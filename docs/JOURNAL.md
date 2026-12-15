@@ -10,6 +10,28 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the cook pipeline splits by stage; seven files over
+
+`pipeline.rs` stood at 2115 code lines. It is now a module: the root
+keeps the options, the summary and `run` — the pass order stays readable
+in one place — and each stage is a child under `pipeline/`: `locate`
+(vendored records first, then the disc), `geometry` (the DES ground
+text), `pixels` (palette, layers, PNG), `anim` (the ANIMACJE bake and
+`BakeCtx`), `entities` (placed objects and their state scripts),
+`media` (music, films, title, sounds), `belt` (the HUD) and `sheets`
+(frames assembled), with the law pins as `tests`. Not a move: item
+visibility widened to `pub(super)` inside the module, `BakeCtx`'s fields
+likewise, `run` calls its stages through `use` lines, and the three
+names the crate already reached through `pipeline::` (`bake_rgba`,
+`pal_rgb`, `write_png`) are re-exported at the root, so no caller or
+citation moved — `docs/asset-pipeline.md` §The pipeline's laws now
+states this layout. The dead `too_many_lines` exception on `run` came
+out (98 NLOC now). ll_cook's suite is identical (47 library tests, the
+same names); `cargo fix` removed only imports made redundant by the
+module's own wiring. Ratchet DOWN: seven files over 1000, not eight.
+Verified: `verify.sh --fast` PASS, `cargo lint` clean, `golden.sh`
+byte-identical, `refs-check.sh` green (233 files).
+
 ## 2026-12-16 — the gadgets suite splits too; eight files stand over the law
 
 `gadgets/tests.rs` stood at 2980 code lines. It is now a thin root over

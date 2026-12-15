@@ -1036,6 +1036,15 @@ Same bakers, same PNGs — one carried fact sorted honestly
   palette entry 0 reads pure blue — a key that never shows — while the
   screen behind the greens was black; the cook bakes index 0 as that
   black (`pipeline::bake_title`).
+- **The cook's one file is one order, and the module keeps it.** The
+  pipeline now sits in `crates/ll_cook/src/pipeline/`: `pipeline.rs`
+  keeps the options, the summary and `run` — the pass order above stays
+  readable in one place — and each stage lives beside it as its own
+  child module (`locate`, `geometry`, `pixels`, `anim`, `entities`,
+  `media`, `belt`, `sheets`, with the law pins under `tests`). A name
+  the rest of the crate reaches through `pipeline::` is re-exported at
+  the module root, so no caller and no citation in these docs moved
+  (2026-12-16, docs/JOURNAL.md).
 
 ## Every state a level writes is read or named (the owner's last bullet, 2026-12-14)
 
