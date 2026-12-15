@@ -135,7 +135,7 @@ crates/ll_game/src/level_build.rs	2439	56	11	6	3	1297
 crates/ll_game/src/level/mod.rs	170	24	4	3	1	105
 crates/ll_game/src/level_screens.rs	1755	51	16	6	3	1166
 crates/ll_game/src/levels.rs	506	46	9	2	3	306
-crates/ll_game/src/lib.rs	3483	89	18	7	4	2100
+crates/ll_game/src/lib.rs	2781	89	18	7	4	1612
 crates/ll_game/src/lion/deflate.rs	140	25	4	2	2	64
 crates/ll_game/src/lion/fire.rs	952	70	16	6	2	434
 crates/ll_game/src/lion/game_glue.rs	434	82	23	4	4	267
@@ -188,6 +188,13 @@ crates/ll_game/src/screens.rs	1825	91	19	6	5	1281
 crates/ll_game/src/sound.rs	2225	52	14	6	4	1391
 crates/ll_game/src/state.rs	446	17	7	3	2	183
 crates/ll_game/src/terrain.rs	719	31	13	5	3	418
+crates/ll_game/src/tests/bird_arena.rs	88	49	4	0	2	51
+crates/ll_game/src/tests/pickup_sounds.rs	18	9	1	0	0	11
+crates/ll_game/src/tests/pictures.rs	123	25	5	0	2	83
+crates/ll_game/src/tests.rs	80	22	4	2	2	58
+crates/ll_game/src/tests/run_clock.rs	130	22	4	0	2	87
+crates/ll_game/src/tests/run_end.rs	90	24	3	0	1	56
+crates/ll_game/src/tests/stage_bodies.rs	220	66	5	0	1	149
 crates/ll_game/src/thrown.rs	1543	141	37	5	6	957
 crates/ll_game/src/tunables.rs	1334	114	18	3	4	997
 crates/ll_game/src/view.rs	289	36	18	4	3	166

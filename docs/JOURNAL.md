@@ -10,6 +10,25 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the engine root's test module moves to src/tests/
+
+`lib.rs` stood at 2100 code lines, first on the over-1000 list. The
+first payment is the honest one: its `#[cfg(test)] mod tests` — the
+root-pinned law pins D9 names — moves to a thin `src/tests.rs` root
+over six child modules under `src/tests/`: `run_clock` (the two clocks
+and the run's bound), `stage_bodies` (seated stones, balloons popped by
+their picture, the lake's cargo, the set-down's place), `pictures`
+(the decor/draw-order/plane helper tier), `run_end`, `bird_arena` and
+`pickup_sounds`. D9 still holds: these stay the root's own test module
+— the shared fixtures stay at its root, the module path only grew.
+Pure move proven by suite identity (the same 18 root tests pass under
+their new paths, no name touched; sim totals unchanged at 705). Two
+docs citations of the moved body-place test were re-pointed to its new
+module path. `lib.rs` is 1621 code lines — still over; the second
+payment (the loop's parts) follows. Verified: `verify.sh --fast` PASS,
+`cargo lint` clean, `golden.sh` byte-identical, `refs-check.sh` green
+(233 files).
+
 ## 2026-12-16 — the cook pipeline splits by stage; seven files over
 
 `pipeline.rs` stood at 2115 code lines. It is now a module: the root
