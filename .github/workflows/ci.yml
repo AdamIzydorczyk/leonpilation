@@ -24,10 +24,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install Linux audio, input, and software Vulkan packages
+      - name: Install Linux audio & input headers (cpal/alsa, gilrs/udev)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libudev-dev mesa-vulkan-drivers
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libudev-dev
 
       - name: Install Rust toolchain (rustfmt + clippy)
         uses: dtolnay/rust-toolchain@stable
