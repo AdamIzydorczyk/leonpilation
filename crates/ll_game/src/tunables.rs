@@ -755,7 +755,7 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("lion.MAX_WATER_BOXES", "the water's box table size"),
     ("keymap.DEFAULT_BINDINGS", "the shipped key table"),
     ("keymap.PAD_BINDINGS", "the shipped gamepad table — verbs and parts, no magnitude"),
-    ("lib.PAD_DEAD", "how far a stick is from its rest — the device's edge, not a pace of the run"),
+    ("gamepad.PAD_DEAD", "how far a stick is from its rest — the device's edge, not a pace of the run"),
     ("keymap.ALL_ACTIONS", "the whole-action list the key laws are checked against"),
     ("menu.BACK_W", "the island map's authored picture size — the record's own size, not a magnitude"),
     ("menu.BACK_H", "the island map's authored picture size — the record's own size, not a magnitude"),

@@ -258,9 +258,11 @@ The seams that matter, as the code states them:
   the `--tune` flags — and the table of names, kinds and exceptions is
   `tunables.rs`, resolved at each level's load. `keymap.rs` is the data table of
   what a key can mean; the gamepad's verbs ride a second table in it
-  (`PAD_BINDINGS`, read through `gilrs` at the window root and mapped to
-  the same `KeyAction`s — one ask table for keyboard, mouse and pad;
-  asked 2026-12-02 for the OPCJE JOYSTICK row to mean something), and
+  (`PAD_BINDINGS`, mapped to the same `KeyAction`s — one ask table for
+  keyboard, mouse and pad; asked 2026-12-02 for the OPCJE JOYSTICK row
+  to mean something), the device itself heard in `gamepad.rs`, the
+  pad's ear standing beside the window root with the root's size
+  payment (2026-12-16, dated JOURNAL entry), and
   `inputs.rs` feeds the same step input the keyboard
   would for `--script` scenarios.
 - `harness.rs` is the measurement path out of the frame loop: the settle

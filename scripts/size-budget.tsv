@@ -122,6 +122,7 @@ crates/ll_game/src/gadgets/tests/rope.rs	546	56	6	4	3	361
 crates/ll_game/src/gadgets/tests.rs	637	57	7	7	2	475
 crates/ll_game/src/gadgets/tests/solid_faces.rs	530	84	8	0	3	346
 crates/ll_game/src/gadgets/tests/stairs.rs	594	86	11	6	3	398
+crates/ll_game/src/gamepad.rs	135	27	13	4	2	89
 crates/ll_game/src/harness.rs	481	102	20	7	3	320
 crates/ll_game/src/harpoon.rs	581	56	18	5	4	273
 crates/ll_game/src/harpoon/tests.rs	638	75	11	5	2	451
@@ -135,7 +136,7 @@ crates/ll_game/src/level_build.rs	2439	56	11	6	3	1297
 crates/ll_game/src/level/mod.rs	170	24	4	3	1	105
 crates/ll_game/src/level_screens.rs	1755	51	16	6	3	1166
 crates/ll_game/src/levels.rs	506	46	9	2	3	306
-crates/ll_game/src/lib.rs	2781	89	18	7	4	1612
+crates/ll_game/src/lib.rs	2662	89	18	7	4	1529
 crates/ll_game/src/lion/deflate.rs	140	25	4	2	2	64
 crates/ll_game/src/lion/fire.rs	952	70	16	6	2	434
 crates/ll_game/src/lion/game_glue.rs	434	82	23	4	4	267

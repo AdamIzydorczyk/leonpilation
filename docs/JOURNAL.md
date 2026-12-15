@@ -10,6 +10,25 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the gamepad's ear moves to gamepad.rs
+
+The engine root's second payment: what `gilrs` hears was a real seam
+the loop already drew — `on_key` answers keys, `poll_pads` answers
+devices, and both merge at the one ask table. The four pad methods
+(open, drain, stick, button) and the pad helpers (the held-bit row,
+the button map, `PAD_DEAD`) moved to `crates/ll_game/src/gamepad.rs`,
+the `Game` methods sitting at the same module distance `flow.rs` and
+`present.rs` already keep; `inputs.rs` is its twin for scripted input.
+The tunables exception table follows the constant it names
+(`gamepad.PAD_DEAD`), and `docs/architecture.md` now says where the
+device is heard. Behaviour unchanged: pads answer the same
+`KeyAction`s; suite identical (705 sim total), goldens byte-identical,
+`refs-check` green (240 files), `verify.sh --fast` PASS, `cargo lint`
+clean. The root stands at ~1520 code lines — the audio edges, the
+bird's arena plate and the animals-and-machinery tier are the next
+payments; its §The-seams sentence is re-stated when the root lands
+under the law.
+
 ## 2026-12-16 — the engine root's test module moves to src/tests/
 
 `lib.rs` stood at 2100 code lines, first on the over-1000 list. The
