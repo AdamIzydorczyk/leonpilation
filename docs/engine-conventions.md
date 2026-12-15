@@ -2967,7 +2967,9 @@ The medium is locomotion, NOT a cost: nothing in it spends his energy. The `DREC
 dive-cost law (TEN, once per plunge) stays exactly where the records put it — at pools
 that author a `DRECT` — and must never be pulled into a medium that authors none (the v0.4
 order, 2026-12-12). Air does not threaten here either: the census answer stands, and
-KROPLA's bubbles are painted ambience. The picture follows the states: every state of the
+KROPLA's swell is painted ambience — what meets a body from that family is only the drop a
+generator releases, priced at its picture and holding nobody (2026-12-15,
+docs/gameplay-mechanics.md §The ceiling drips at seven points). The picture follows the states: every state of the
 family draws its own rows at the one gait clock its state machine counts them at (above) —
 and ENA spells every sheet as a number, so the state that runs IS the picture
 (`Lion::running_sheet`, and `lion_sheet_name`

@@ -172,6 +172,36 @@ const THROWN: Machine = Machine {
     built_by: &[],
 };
 
+const CEILING_DRIP: Machine = Machine {
+    // `combat::answer_the_dripping_ceiling` runs the generator's own chain on
+    // `combat::advance_the_placements_chain`: the swell (`A_IDLE`) hands the
+    // release (`A_GEN`) when its clock runs out, and the release hands back on
+    // `AC_BREAK_NEXT`. The release is the one state this machine asks by name —
+    // the moment its chain reaches it is the moment a drop is born. It asks no
+    // end: nothing this engine does ends a generator.
+    name: "the dripping ceiling",
+    raises: &["AC_TIME", "AC_BREAK_NEXT"],
+    walks_from: &[],
+    asks: &["A_GEN"],
+    asks_by_prefix: &[],
+    cited_in: "combat.rs",
+    built_by: &[],
+};
+
+const RELEASED_DROP: Machine = Machine {
+    // The body the dripping ceiling releases. It walks no line of its record —
+    // its one state is a still frame held by the `physics=` that falls it — and
+    // the engine asks its `A_DEAD` by role where the level's ground ends that
+    // fall (`Terrain::surface_below`, `level_build::CeilingDrip`).
+    name: "a released drop",
+    raises: &[],
+    walks_from: &[],
+    asks: &["A_DEAD"],
+    asks_by_prefix: &[],
+    cited_in: "combat.rs",
+    built_by: &[],
+};
+
 /// The lion's own machines. His script is one list, so which machine may walk a
 /// line is decided by the state the line starts from.
 const LION_GROUND: Machine = Machine {
@@ -318,6 +348,8 @@ const ALL_MACHINES: &[&Machine] = &[
     &GROWER,
     &CROWN_BOX,
     &THROWN,
+    &CEILING_DRIP,
+    &RELEASED_DROP,
     &LION_GROUND,
     &LION_FIGHT,
     &LION_PROPS,
@@ -342,6 +374,16 @@ fn machine_for_kind(kind: &str, manifest: &Manifest) -> Option<&'static Machine>
     // `mechanics::Water::is_water` and `Boulder::is_boulder`.
     if matches!(kind, "WODA" | "PIANA" | "SPLYW" | "KAMIEN" | "GLAZ" | "KOTWICA") {
         return Some(&WATER);
+    }
+    // `level_build::is_a_ceiling_drip_generator`/`is_a_ceiling_drip`: the
+    // dripping ceiling walks its own swell-and-release chain, and the drop it
+    // releases has its end asked where the level's ground ends its fall
+    // (`combat::answer_the_dripping_ceiling`).
+    if matches!(kind, "KROPLA") {
+        return Some(&CEILING_DRIP);
+    }
+    if matches!(kind, "KROPLAS") {
+        return Some(&RELEASED_DROP);
     }
     // `plant_art` owns the can-watered growers.
     if matches!(kind, "PLANT") {
@@ -701,16 +743,13 @@ const REGISTER: &[(&str, &str, &str, &str)] = &[
         "A_ESCAPE",
         "spelled `A_RUN = AC_ENEMY_ATC → A_ESCAPE`; the reaction this engine asks an animal by name is `A_DOSTAL`, and a fish with no attack rows is met where it stands",
     ),
-    // THE DROP FAMILY. Nothing in this engine asks `A_GEN` at all (measured:
-    // the name appears in no `.rs`), which is the shape of the ask the owner
-    // made the same day: *"should be implemented droped drops — dripping at
-    // designated points, dealing damage on contact"*.
-    (
-        "ena-03",
-        "KROPLA",
-        "A_GEN",
-        "the generator's release, spelled `A_IDLE = AC_TIME → A_GEN`: no code anywhere asks `A_GEN`, so the swell stops at its rest frame so this is the shape the owner's ask of 2026-12-14 names",
-    ),
+    // THE DROP FAMILY, still partly unread after the 2026-12-15 working of the
+    // owner's ask (*"should be implemented droped drops — dripping at designated
+    // points, dealing damage on contact"*): the generators' release and the
+    // drops' end are now asked by `combat::answer_the_dripping_ceiling` — cited
+    // here as taken out — and what remains unasked is the DEATH of a generator.
+    // Nothing ends one: the level's seven stand for the whole run, and their
+    // `A_DEAD` is the record's unwritten end of a thing that does not end.
     (
         "ena-03",
         "KROPLA",
@@ -719,15 +758,9 @@ const REGISTER: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "ena-03",
-        "KROPLAS",
-        "A_DEAD",
-        "the falling drop's end: the drop is never spawned today, so nothing reaches its end either so this is the shape the owner's ask of 2026-12-14 names",
-    ),
-    (
-        "ena-03",
         "PILAGEN",
         "A_GEN",
-        "the saw-generator's release, spelled `A_IDLE = AC_TIME(,K_GEN1) → A_GEN`: the same unread shape as the drop's, and nothing asks `A_GEN`",
+        "the saw-generator's release, spelled `A_IDLE = AC_TIME(,K_GEN1) → A_GEN`: the drop family's shape of 2026-12-14 was worked for the drops; this generator keeps its release unasked, and its 46 sawfish are their own placements",
     ),
     (
         "ena-03",
@@ -1004,7 +1037,7 @@ fn the_census_of_states_each_staged_level_writes_is_the_one_this_audit_reads() {
     counts.sort();
     assert_eq!(
         counts.join("\n"),
-        "ena-03: 117 pairs over 30 kinds — 95 reached, 22 registered\n\
+        "ena-03: 117 pairs over 30 kinds — 97 reached, 20 registered\n\
          ran-01: 71 pairs over 11 kinds — 61 reached, 10 registered\n\
          zaria-01: 93 pairs over 26 kinds — 88 reached, 5 registered\n\
          zaria-02: 109 pairs over 24 kinds — 98 reached, 11 registered",

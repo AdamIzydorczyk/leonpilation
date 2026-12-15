@@ -30,8 +30,8 @@ use crate::kind_of;
 use crate::level_build::{
     Lightning, actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
     palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_chain_hung_anchors,
-    the_levels_lightning, the_line_the_levels_balloons_hang_at, the_mount_he_owns, the_volcanoes,
-    the_water_the_level_authors, throw_state_ticks,
+    the_dripping_ceilings, the_levels_lightning, the_line_the_levels_balloons_hang_at, the_mount_he_owns,
+    the_volcanoes, the_water_the_level_authors, throw_state_ticks,
 };
 use crate::lion::{PHYS_DT, load_balloon_ride, load_level_finish, load_mount_ride, load_swim_medium};
 use crate::mechanics::{Boulder, Supply};
@@ -708,6 +708,9 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     // THE CHAIN-HUNG ANCHORS, on the same reading again: `read_the_levels_
     // chain_hung_anchors`.
     read_the_levels_chain_hung_anchors(world, level);
+    // THE DRIPPING CEILINGS, on the same reading once more: `read_the_levels_
+    // dripping_ceilings`.
+    read_the_levels_dripping_ceilings(world, level);
     // PAINTED SCENERY — the placements the level rides on one of its
     // drifting planes belong to its picture, not to its melee, and take
     // nothing from anybody who comes into them (`Creature::sit_in_the_
@@ -873,6 +876,48 @@ fn read_the_levels_chain_hung_anchors(world: &mut World, level: &LevelAssets) {
             })
             .collect::<Vec<_>>()
             .join(" and ")
+    );
+}
+
+/// THE DRIPPING CEILINGS — ENA.03's seven `KROPLA` generators at its roof (the
+/// element the owner named in his second ENA.03 list, 2026-12-14: "should be
+/// implemented droped drops — dripping at designated points, dealing damage on
+/// contact"). Read like the level's anchors, volcanoes and lightning and for the
+/// same reason: the swell is a state chain, and one clock must answer for that
+/// picture and for the moment it releases — and for the box the drop's price is
+/// asked in (`level_build::CeilingDrip`, `combat::answer_the_dripping_ceiling`).
+/// The seven family members the records place at (0,0) lose their generic
+/// animators with their generators: the record does not place them, it hands them
+/// to the generator, and drawing them at their authored post is the bug this
+/// machine replaces — CITED, NOT DROPPED, the plane pass had stood all seven of
+/// them, frozen at their one still drop frame, stacked at the world corner (0,0)
+/// since the level was first cooked. From this reading the family draws from its
+/// machine or not at all.
+fn read_the_levels_dripping_ceilings(world: &mut World, level: &LevelAssets) {
+    world.drips = the_dripping_ceilings(&level.manifest);
+    for drip in &world.drips {
+        for claimed in [Some(drip.object), drip.member].into_iter().flatten() {
+            if let Some(slot) = world.object_anims.get_mut(claimed) {
+                *slot = None;
+            }
+        }
+    }
+    if world.drips.is_empty() {
+        return;
+    }
+    log::info!(
+        "the level drips from {} ceiling points at {}; each swell and release runs on its own rows clock, its drop \
+         falls on its own `physics=` numbers to the levels ground, and the price is asked at the drop, never the swell",
+        world.drips.len(),
+        world
+            .drips
+            .iter()
+            .map(|drip| {
+                let pos = level.manifest.objects[drip.object].pos;
+                format!("({},{})", pos.left, pos.top)
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
     );
 }
 

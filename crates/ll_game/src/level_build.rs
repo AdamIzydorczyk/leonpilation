@@ -1262,6 +1262,209 @@ pub(crate) fn the_chain_hung_anchors(manifest: &Manifest) -> Vec<Anchor> {
         .collect()
 }
 
+/// THE DRIPPING CEILING — ENA.03's seven `KROPLA` generators, stood at its roof
+/// at (1655,30) (1734,38) (1882,45) (2037,45) (2112,40) (2137,40) and (2202,42),
+/// every one on the level's nearest drifting plan (`plane: 2` = `plan1a`).
+///
+/// The owner's word (2026-12-14, his second ENA.03 list): *"should be implemented
+/// droped drops — dripping at designated points, dealing damage on contact"*.
+/// CITED, NOT DROPPED: this narrows this repository's own written answer — "KROPLA's
+/// bubbles are painted ambience" (`docs/engine-conventions.md`, and this journal's
+/// 2026-12-12 entry: "the KROPLA bubbles were already inert"). The look is not what
+/// moved: the same rows at the same 500 ms gait on the same plane pass; what moved
+/// is that the family now **answers** him.
+///
+/// THE RECORDS, VERBATIM. `[A_IDLE]` is 26 rows × 500 ms with the swell frames
+/// `0→10`, `=AC_TIME→ [A_GEN]` — one row of 100 ms the bake found NO ink in, its
+/// `sample=` asking row 17 of the level's list, `plum.wav` — `=AC_BREAK_NEXT→
+/// [A_IDLE]`. So: swell, release with its sound, start again; 13.1 s, the rows' own
+/// milliseconds, and no synchronisation added between the seven points. Seven
+/// `KROPLAS` sit at (0,0) with `attached_to: None` and no group: the record does
+/// not place them, it hands them to the generators — and CITED as its own bug, the
+/// plane pass drew all seven of them stacked at the world corner (0,0), frozen at
+/// their one still frame, until this machine took the family over. Their state is
+/// the falling drop: frame 5, `physics: F=0,0 T=0,20 G=0,100` — its OWN numbers,
+/// cap and all, since this engine adds no motion of its own — and its own `A_DEAD`,
+/// one blank row of 1000 ms that no record line leads to: the end condition is what
+/// the records left for this engine to ask.
+///
+/// WHERE A DROP ENDS, MEASURED AT THE SHIPPED BUNDLE (2026-12-15, the geometry of
+/// those seven columns): the level's `ground` is ONE polyline, y=560→570 across its
+/// whole width — the sea floor stands more than 500 px below every release point;
+/// the `walls` file is the sea's two barriers, x=0 and x=5170, not under any of
+/// them; and the `skala`/`skala_a` pictures of that stretch measure faces at
+/// x=1807…1945 spanning y=37…524 — vertical, and a vertical face is not a surface
+/// (`terrain::Segment::y_at` refuses it, as it does for every walker). So a drop
+/// falls to the level's own ground, at the column the plan stands it in when it
+/// gets there: its x drifts with `plan1a`'s 130% (the anchors' standing law,
+/// `plane_shift`), the sea floor does not, and `Terrain::surface_below` is the same
+/// swept landing query the animals' bodies use. There is no water surface to stop
+/// one: this level is wholly water. Reaching it takes its own ~26 s at its own cap,
+/// longer than the 13.1 s the generator needs to swell again — so the release is
+/// the record's, uninterrupted: a generator that releases does not wait, and the
+/// drops in the air are the record's own overlap, answered like the flock's stream
+/// (copies of the family's record, `level_build::flock_stream_copies` being the
+/// same pattern of members the record hands to a machine).
+///
+/// WHAT THE DROP IS NOT: solid. Its states write no `SOLID` word, so it holds
+/// nothing and faces nothing — on land by the standing word-law, and in the water
+/// of the 2026-12-14 body law too: that law reaches the level's ANIMALS through
+/// `world.creatures`, and this body never joins that list. It prices, and holds
+/// nothing. And it is not alive to the level's other asks: no bolt and no blow ends
+/// it — the records name no life in it, and no `damage=` on it either; what it costs
+/// him is the level's own price for a hazard it left unpriced
+/// (`creatures::UNPRICED_HAZARD_PRICE`, the same constant the `RBLOK` lanes and the
+/// chain-hung anchors pay — not a new number), asked at the drop's picture at the
+/// same row it is drawn at, one price per touch, re-armed when the touch ends.
+#[derive(Clone)]
+pub(crate) struct CeilingDrip {
+    /// The generator placement, by index in `manifest.objects`.
+    pub object: usize,
+    /// The family member this generator's record was handed — it supplies the
+    /// drop's art, box and physics. `None` only where the level wrote more
+    /// generators than members; such a generator keeps its swell and asks.
+    pub member: Option<usize>,
+    /// Where the generator's own chain has reached — the only clock it has, and
+    /// the draw and the release both read it (`combat::answer_the_dripping_ceiling`).
+    pub state: usize,
+    pub row: usize,
+    pub clock: f32,
+    /// The drops this generator has released and whose `A_DEAD` has not run out.
+    /// Their `fallen` is measured from the generator's own point — the record
+    /// posts the member at (0,0) precisely because the generator owns the place.
+    pub released: Vec<ReleasedDrop>,
+}
+
+/// One released drop: how far its post has fallen, how fast, where its `A_DEAD`
+/// row has reached if that end has been asked, and whether its box is on him
+/// right now — the only re-arming this family has, and the same law as
+/// `Creature::open_touch_window` and `Anchor::met`.
+#[derive(Clone)]
+pub(crate) struct ReleasedDrop {
+    pub fallen: f32,
+    pub speed: f32,
+    /// Seconds of the record's blank `A_DEAD` row this drop has run. `Some` is
+    /// the end: it draws nothing and meets nobody from here on, and when the
+    /// row's own 1000 ms are spent this body is gone.
+    pub ended: Option<f32>,
+    pub met: bool,
+}
+
+/// The family words. Named by family, as every element here is: a swell strip
+/// and a falling drop look like the level's other scenery.
+pub(crate) fn is_a_ceiling_drip_generator(object: &PlacedObject) -> bool {
+    object.kind.eq_ignore_ascii_case("KROPLA")
+}
+
+pub(crate) fn is_a_ceiling_drip(object: &PlacedObject) -> bool {
+    object.kind.eq_ignore_ascii_case("KROPLAS")
+}
+
+/// The level's dripping ceilings, each paired with the family member its record
+/// was handed — generators and members in manifest order, first to first. Measured
+/// over every bundle this cook carries (2026-12-15): ENA.03's seven and seven, and
+/// no other level writes either kind.
+pub(crate) fn the_dripping_ceilings(manifest: &Manifest) -> Vec<CeilingDrip> {
+    let members: Vec<usize> = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .filter(|(_, object)| is_a_ceiling_drip(object))
+        .map(|(index, _)| index)
+        .collect();
+    manifest
+        .objects
+        .iter()
+        .enumerate()
+        .filter(|(_, object)| is_a_ceiling_drip_generator(object))
+        .enumerate()
+        .map(|(at, (index, _))| CeilingDrip {
+            object: index,
+            member: members.get(at).copied(),
+            state: 0,
+            row: 0,
+            clock: 0.0,
+            released: Vec::new(),
+        })
+        .collect()
+}
+
+/// Which of a drop's states is its fall, and which its end. The end is named by
+/// no line of the record — asking it is this engine's question, so asking it by
+/// name is this engine's code.
+pub(crate) fn the_drops_falling_state(member: &PlacedObject) -> Option<usize> {
+    member.anims.iter().position(|anim| anim.state == "A_IDLE")
+}
+
+pub(crate) fn the_drops_end_state(member: &PlacedObject) -> Option<usize> {
+    member.anims.iter().position(|anim| anim.state == "A_DEAD")
+}
+
+impl CeilingDrip {
+    /// The generator's picture its chain has reached: `(state, frame, mirrored)`.
+    /// A row of a frame the level drew with no ink in it is NO picture — the
+    /// release row is exactly that, and at that moment the ceiling is empty
+    /// because the drop is what its record says is out there (`draws_any_ink`,
+    /// the lightning's same reading of a blank row).
+    pub(crate) fn shown_picture(&self, object: &PlacedObject, manifest: &Manifest) -> Option<(usize, usize, bool)> {
+        let anim = object.anims.get(self.state)?;
+        let (frame, _, mirrored) = *anim.timeline.get(self.row).or_else(|| anim.timeline.first())?;
+        draws_any_ink(manifest, &anim.sheet, frame).then_some((self.state, frame, mirrored))
+    }
+
+    /// The fall's numbers, verbatim from the member's `physics=`: the acceleration
+    /// toward the level's ground and the cap the fall may not pass. This engine
+    /// adds nothing to them.
+    pub(crate) fn fall_numbers(member: &PlacedObject) -> (f32, f32) {
+        member.physics.map_or((0.0, 0.0), |physics| (physics.gravity[1], physics.cap[1]))
+    }
+
+    /// The seconds of the record's `A_DEAD` row — the time the ended drop spends
+    /// drawing nothing before it is gone, at the duration its own row names.
+    pub(crate) fn the_end_rows_length(member: &PlacedObject) -> f32 {
+        the_drops_end_state(member)
+            .and_then(|end| member.anims.get(end))
+            .and_then(|anim| anim.timeline.first())
+            .map_or(0.0, |(_, ms, _)| *ms as f32 / 1_000.0)
+    }
+
+    /// The picture a released drop shows, if it shows one: its state, the frame
+    /// its single row holds, and whether it mirrors. A drop whose `A_DEAD` has
+    /// been asked draws nothing — the record left that row with no art in it.
+    pub(crate) fn shown_drop_picture(
+        &self,
+        drop: &ReleasedDrop,
+        member: &PlacedObject,
+        manifest: &Manifest,
+    ) -> Option<(usize, usize, bool)> {
+        if drop.ended.is_some() {
+            return None;
+        }
+        let state = the_drops_falling_state(member)?;
+        let anim = member.anims.get(state)?;
+        let (frame, _, mirrored) = *anim.timeline.first()?;
+        draws_any_ink(manifest, &anim.sheet, frame).then_some((state, frame, mirrored))
+    }
+
+    /// The drop's box where it stands: `placed_picture_box` of the member's own
+    /// state and frame — its authored post is (0,0), so shifted by the generator's
+    /// standing and this drop's fall it is the picture and the ask at once. The
+    /// box floors of `the_boxes_the_art_sizes` are asked of the member's art like
+    /// every other placement's; that helper cites this family's 6×3 raindrop as
+    /// one of the bodies the floors exist for, and nothing here "fixes" that.
+    pub(crate) fn the_drops_box(
+        &self,
+        member: &PlacedObject,
+        manifest: &Manifest,
+        at: (f32, f32),
+    ) -> Option<(f32, f32, f32, f32)> {
+        let state = the_drops_falling_state(member)?;
+        let frame = member.anims.get(state)?.timeline.first()?.0;
+        let unplaced = crate::placed_picture_box(manifest, member, state, frame)?;
+        Some((unplaced.0 + at.0, unplaced.1 + at.1, unplaced.2 + at.0, unplaced.3 + at.1))
+    }
+}
+
 /// The walls this level's physics asks of every mover: the records of the
 /// file its own `blokady=` entry names (`zar.blk` for ZARIA.01 — the
 /// world's two faces, one wall inside the third waterfall's column from

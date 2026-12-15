@@ -33,8 +33,19 @@
 #    dive-cost law (TEN, once per plunge) stands untouched and pays
 #    NOTHING here — the engine does not pull it into the medium
 #    (`lion::tests::being_in_the_medium_costs_him_nothing`) — and the
-#    `KROPLA`/`KROPLAS` bubbles are painted scenery and ambience, so no
-#    anchor of this recipe carries a bubble blow; air never threatens.
+#    `KROPLA` swell and its `KROPLAS` pictures are painted scenery and
+#    ambience, so no anchor of this recipe carries a bubble blow; air
+#    never threatens. SINCE 2026-12-15 the same family DOES carry one
+#    thing: each generator releases its member as a falling drop on that
+#    record's own rows clock, and the drop is priced at its picture
+#    (docs/gameplay-mechanics.md §The ceiling drips at seven points). The
+#    seven points stand at x=1 655…2 202 on the nearest plan, so the three
+#    routes that cross the west corridor meet them — measured 2026-12-15
+#    before any route moved: all three died at the FIRST drop, (1 783,468)
+#    for 30 at 20 energy — and the crossing leg moved two keys east (see
+#    the gaps/ride/corridor notes below); the wall route pays one 30 in
+#    its anchor field and its anchor still ends at `energy 0`. The load
+#    line names the machine: `the level drips from 7 ceiling points at …`.
 #  * the held thing as the condition on a meet: the reins are the level's
 #    one `GRABOBJ` at (330,500) — `items::ItemKind::Reins`, and SINCE THE
 #    BELT-FRAME LAW OF 2026-12-14 HELD AT THIS LEVEL'S SECOND SLOT: its own
@@ -182,8 +193,11 @@
 #    puffer chain's crowns — five `RBLOK` down at their pictures, (1 920,
 #    370), (2 660,410), (3 660,410), (3 920,370) and (4 820,370): two at
 #    their chains' TOP row and three at the step below, because this
-#    route's dip legs step its shot line y=314 → 347 → 380 → 413 → 353
-#    between the column pairs. CITED, NOT DROPPED: the three those
+#    route's dip legs step its shot line y=314 → 347 → 344 → 516/530 →
+#    394 → 380 → 399 → 413 → 353 between the column pairs (the 344 line
+#    is the crossing of the dripping curtain and the sand line sits EAST
+#    of it now, 2026-12-15 — see the `ena-03-gaps` note at the recipe's
+#    drop law). CITED, NOT DROPPED: the three those
 #    routes killed at y=448 — (2 940,470), (3 940,470), (4 840,470) — are
 #    the same chains one row lower, met by the line the box faces made;
 #    what the row is, the shot line decides. Two pictures ask their price
@@ -393,8 +407,14 @@ log_routes=(
     # waiting), and the painted first layer with its end stage at x=5 760.
     # Nothing moves and nothing is paid: an opening that costs the lion
     # nothing is the level's own arithmetic at the spawn, and the KROPLA
-    # bubbles that drift over this picture take nothing (PAINTED SCENERY
-    # TAKES NOTHING stands at this level like every other).
+    # swell over this picture takes nothing — and neither does what it
+    # releases: this reading runs 300 steps, 2.5 s of a 13.0 s swell, so
+    # the first release has not come yet; the dive that follows (1 400
+    # steps = 11.7 s) is still inside that swell, and its lane is west of
+    # every point the level drips from anyway (PAINTED SCENERY TAKES
+    # NOTHING stands at this level like every other; the drops that DO
+    # price a touch are docs/gameplay-mechanics.md §The ceiling drips at
+    # seven points).
     'ena-03-reins|--mute --assets $COOKED_BUNDLE --steps 1400 --script u3.3,x1.5,w2.2,d3.3'
     # THE DIVE TO THE REINS — the level's opening as the PLANT LAW of
     # 2026-12-13 shapes it (the owner: "here lion should be blocked… solid
@@ -471,7 +491,7 @@ log_routes=(
     # experiment belongs to the opening line the box faces made; at the stem
     # the same prefix's first pike is asked at (416,208), and the body-word
     # law it carried stands at its pins, not at a re-run of that diff.
-    'ena-03-gaps|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,x1.5,w2.2,d3.3,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,d1.0,W1.2,W2.0,W2.0,d0.4,u0.3,W2.0,W2.0,d2.0,W2.0,W2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d0.3,W2.0,W2.0,W2.0,u0.6,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w25.0,w25.0'
+    'ena-03-gaps|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,x1.5,w2.2,d3.3,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,d1.0,W1.2,W2.0,W2.0,d0.4,u0.3,W2.0,W2.0,W2.0,W2.0,d2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d0.3,W2.0,W2.0,W2.0,u0.6,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w25.0,w25.0'
     # THE THREADING OF THE TIGHT GAPS, PAID AT THE PICTURE. The prefix is
     # the one `ena-03-ride` and `ena-03-corridor` carry; what tells the
     # three apart is the TAIL: this route meets the corridor's wall on
@@ -517,6 +537,28 @@ log_routes=(
     # y=30…390, at its authored 60 a blow, or were thrown back into it by
     # the `RYBKA` prices. The high crossing is what the level leaves, and
     # it is what this anchor now carries.
+    # THE DRIPPING CURTAIN AND THE ONE LEG THAT MOVED FOR IT (2026-12-15):
+    # the seven `KROPLA` points stand at x=1 655…2 202 on the nearest
+    # drifting plan, and at the camera that crosses them they stand at
+    # x≈1 340…1 790 — on the sand lane this route's `d2.0` used to dip
+    # onto. Run untouched against the new machine, this route, `ena-03-ride`
+    # and `ena-03-corridor` all met the FIRST drop at (1 783,468) for 30
+    # at 20 energy and died there, and nothing east of the curtain played.
+    # The fix is the record's, not a new route: the dip to the sand moved
+    # two legs east — `d2.0,W2.0,W2.0,W2.0` became `W2.0,W2.0,d2.0,W2.0`
+    # — so the body crosses the curtain at its shot line (y≈344, above
+    # every drop that has reached a floor; the drops fall at their
+    # record's 20 px/s and never faster) and takes the sand east of the
+    # last point at x=2 202. Measured after the move: no drop meets these
+    # three routes at all, and every phase east of the curtain is the one
+    # this file already recorded — the same five puffer crowns at their
+    # same pictures, the crown's turn, the mount's answer at (5 057,447),
+    # the marks at (6 516,447) and (6 516,162). The wall route pays one
+    # drop in its anchor field — (1 734,38) meets it at (1 430,52) — and
+    # its anchor still ends at `energy 0`; the four routes that never
+    # cross the curtain changed by the load line alone. The law and its
+    # numbers: docs/gameplay-mechanics.md §The ceiling drips at seven
+    # points.
     # THE THREADING ITSELF, at the authored numbers: the `W` legs walk the
     # harpoon (the `W` form holds the forward key AND presses the tool at
     # the leg's start; the plain `w` tail holds the key and asks nothing,
@@ -529,8 +571,10 @@ log_routes=(
     # free. The `pirania` pair at (1 284,350) and (1 303,350) takes a
     # first bolt that does not finish it and `goes down` at the second,
     # (1 264,314); the `SKALA` and its twin take bolts and walk their
-    # states at the lines this route holds — (1 798,314) and, on the
-    # `d2.0` lane, (1 818,516); the puffer crowns come down at their
+    # states at the lines this route holds — (1 798,314); the second
+    # face-bolt the old sand dip drew at (1 818,516) is gone with that
+    # dip, which moved east of the dripping curtain on 2026-12-15, and
+    # both structures still come down whole at the one face; the puffer crowns come down at their
     # pictures — (1 920,370), (2 660,410), (3 660,410), (3 920,370),
     # (4 820,370) — each off the line the dip before it takes the body
     # to. The `d0.4,u0.3` pair is the crown: it dips the lane onto the
@@ -639,7 +683,7 @@ log_routes=(
     # happens to be drawing, and the taller half (`1001`, 94x66) reaches this
     # rblok. This route is what pinned the scope; the law and its numbers are in
     # the history at `lion::gait_body_sheet`.
-    'ena-03-ride|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,x1.5,w2.2,d3.3,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,d1.0,W1.2,W2.0,W2.0,d0.4,u0.3,W2.0,W2.0,d2.0,W2.0,W2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d0.3,W2.0,W2.0,W2.0,u0.6,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,e0.2,w7.5,d1.0,u0.3,a1.0,x1.0,w20.0'
+    'ena-03-ride|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,x1.5,w2.2,d3.3,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,d1.0,W1.2,W2.0,W2.0,d0.4,u0.3,W2.0,W2.0,W2.0,W2.0,d2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d0.3,W2.0,W2.0,W2.0,u0.6,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,e0.2,w7.5,d1.0,u0.3,a1.0,x1.0,w20.0'
     # THE RIDE END, RUN HONESTLY AT THE ENGINE'S OWN NUMBERS — the level
     # from its own spawn to its own last row, no flags hiding anything:
     # the same prefix as `ena-03-gaps` and ONE end between them: select
@@ -699,7 +743,8 @@ log_routes=(
     # to the mark's middle, the answer at centre 5 051 foot line 476 —
     # is what this end recorded at the earlier prefix, before the
     # mount's flank held anything. The walking bolts are what the dip
-    # legs keep: the lane steps y=314 → 347 → 380 → 413 → 353 between
+    # legs keep: the lane steps y=314 → 347 → 344 → 516/530 → 394 → 380
+    # → 399 → 413 → 353 between
     # the column pairs and every crown comes down at its picture —
     # (3 891,353) reaches (3 920,370), (4 794,353) reaches (4 820,370),
     # at the TOP row of their chains — and only the two anchors that
@@ -776,7 +821,7 @@ log_routes=(
     # is ever run. A level that places nothing east of its mount still
     # rides to the face its own records state, and a level whose lion
     # writes no finish rows has no ending to reach.
-    'ena-03-corridor|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,x1.5,w2.2,d3.3,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,d1.0,W1.2,W2.0,W2.0,d0.4,u0.3,W2.0,W2.0,d2.0,W2.0,W2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d0.3,W2.0,W2.0,W2.0,u0.6,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,e0.2,w7.5,d1.0,u0.3,a1.0,x1.0,w4.0,u3.1,w25.0'
+    'ena-03-corridor|--mute --assets $COOKED_BUNDLE --steps 24000 --script u3.3,x1.5,w2.2,d3.3,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,d1.0,W1.2,W2.0,W2.0,d0.4,u0.3,W2.0,W2.0,W2.0,W2.0,d2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,W2.0,d0.3,W2.0,W2.0,W2.0,u0.6,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,e0.2,w7.5,d1.0,u0.3,a1.0,x1.0,w4.0,u3.1,w25.0'
     # THE CORRIDOR'S OWN CONTENTS, TAKEN FROM THE RIDE — the (E) route,
     # and the ride's own end: the numbers below are the recorded log. The
     # same prefix and the same end as `ena-03-ride`: the `W` legs walk

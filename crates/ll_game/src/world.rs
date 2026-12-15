@@ -407,6 +407,13 @@ pub(crate) struct World {
     /// Empty for a level that places none: measured over every bundle this
     /// cook carries, only ENA.03 does, twice.
     pub(crate) anchors: Vec<crate::level_build::Anchor>,
+    /// THE DRIPPING CEILINGS: the level's `KROPLA` generators at its roof, their
+    /// swell on the records' own row clock, and the `KROPLAS` drops each one
+    /// releases falling to the level's ground on its own `physics=` numbers
+    /// (`level_build::CeilingDrip`, `combat::answer_the_dripping_ceiling`). Empty
+    /// for a level that places none: measured over every bundle this cook carries,
+    /// only ENA.03 does, seven times, with seven members.
+    pub(crate) drips: Vec<crate::level_build::CeilingDrip>,
     /// `--no-creatures`: the launch left the level's animals out, so
     /// their placements draw nothing and no body of the engine has an
     /// animal to answer. A test word — it is never a property and never
@@ -629,6 +636,7 @@ impl World {
             volcano_smoke: Vec::new(),
             lightning: Vec::new(),
             anchors: Vec::new(),
+            drips: Vec::new(),
             no_creatures: false,
             waiting_creatures: Vec::new(),
             gadgets: Vec::new(),

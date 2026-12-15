@@ -10,6 +10,52 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the ceiling of ENA.03 drips: a generator's release, a drop on its own `physics=`, and one route leg moved for it
+
+The order this carries is the owner's of 2026-12-12, written into the reach audit's
+own bullet and left open there: *"should be implemented droped drops — dripping at
+designated points, dealing damage on contact"*. The family was already cooked, drawn
+and registered as unasked; what was missing was the machine. WHAT THE RECORD ALREADY
+WROTE: seven `KROPLA` at plane 2, x=1 655…2 202, each a 26-row × 500 ms swell
+handing by `AC_TIME` to a one-row, 100 ms blank `A_GEN` that carries the level-list
+word `sample=17` and hands back — and seven `KROPLAS` standing at (0,0), carrying
+`gravity (0,100)` under a `cap (0,20)` and a blank 1 000 ms `A_DEAD`. THE ENGINE NOW
+RUNS THAT CHAIN on the placement's rows clock, the same clock the anchors and the
+plumes walk: at the `A_GEN` row the generator releases a copy of its member AT THE
+PLACE ITS OWN DRIFTING PLAN STANDS THE GENERATOR for this camera, the copy falls on
+the member's numbers to the terrain's own swept landing answer, the blank `A_DEAD` runs
+its second of nothing, and the drop is gone; the generator goes on dripping. A touch
+costs the unpriced-hazard 30 at this scale, once per touch, re-armed off-contact, and
+the drop holds nobody — priced at the picture, never at the body, which is what the
+body law of 2026-12-14 already said of this family. THE ONE INFERENCE is the pairing:
+no `attached_to=` is written anywhere in this bundle, so each generator owns the member
+placed next after it — the record's order, cited at the law. THE CORNER DRAW IS GONE:
+the members were being drawn at their authored (0,0), seven frozen drops stacked at the
+world corner; that was this engine's bug, and no member draws at its post now.
+
+WHAT IT DID TO THE ACCEPTED ROUTES IS THE HONEST PART: at the untouched scripts,
+`ena-03-gaps`, `ena-03-ride` and `ena-03-corridor` all met the FIRST drop at
+(1 783,468) for 30 at 20 energy and died, and nothing east of the curtain played.
+The fix is one leg, not a re-route — the sand dip moved two legs east
+(`d2.0,W2.0,W2.0,W2.0` → `W2.0,W2.0,d2.0,W2.0`), so the crossing rides the shot line
+y≈344 above every drop that has reached a floor and the sand is taken east of the last
+dripping point. Re-recorded: all three reach their ends exactly as before — the five
+puffer crowns at their same pictures, the mount at (5 057,447), the marks at
+(6 516,447)/(6 516,162) — and `ena-03-wall` pays one drop (30 at (1 430,52)) inside
+its anchor field, its anchor still ending at `energy 0`. The other four anchors carry
+the new load line and nothing else; ran-01, zaria-01 and zaria-02 did not move a byte.
+
+Pinned by `combat::tests::the_ceiling_releases_on_its_rows_clock_and_the_drop_falls_on_its_own_numbers`
+and `a_drip_prices_his_touch_at_its_picture_and_holds_him_not_one_pixel`; the reach
+audit gained `CEILING_DRIP`/`RELEASED_DROP` and ENA.03's census moved from
+"95 reached, 22 registered" to "97 reached, 20 registered" — what stays unasked of the
+family is only a generator's own `A_DEAD`, and `PILAGEN` keeps the order's other half
+open. The laws are docs/gameplay-mechanics.md §The ceiling drips at seven points, and
+the narrow of "KROPLA's bubbles are painted ambience" sits where that sentence stood in
+docs/engine-conventions.md. What stays the human's: whether a 13.1 s drip loop at
+20 px/s reads as weather to time a swim around — `cargo run -q -p ll_game -- --level ena-03`
+and cross the west corridor.
+
 ## 2026-12-14 — "enemies should be blocking, not penetrable": every living animal holds a lion swimming in its own water
 
 His word, in the second ENA.03 list (item 2): *"enemies should be blocking, not

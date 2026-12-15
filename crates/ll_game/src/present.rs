@@ -1702,6 +1702,59 @@ impl Game {
                             }
                             continue;
                         }
+                        // A DRIPPING CEILING draws the row of its swell the PHYSICS
+                        // reached, and every drop it has released at the place that
+                        // fall has reached — one row, one clock, the anchors' law
+                        // again. The drops draw with their generator, in the plane
+                        // pass, where the plan they were released from stands them:
+                        // this is the pass a falling drop is drawn in, and paint
+                        // order is a picture question only — the price of a drop is
+                        // asked in the physics, at the same row this draws
+                        // (`level_build::CeilingDrip`, `combat::answer_the_drip*-
+                        // ping_ceiling`).
+                        if let Some(drip) = self.world.drips.iter().find(|drip| drip.object == index) {
+                            if let Some((state_index, frame, mirrored)) = drip.shown_picture(object, &level.manifest)
+                                && let Some(mut sprite) =
+                                    object_state_sprite(level, object, state_index, frame, mirrored)
+                            {
+                                sprite.dst[0] += shift.0;
+                                sprite.dst[1] += shift.1;
+                                sprites.push(sprite);
+                            }
+                            if let Some(member_index) = drip.member {
+                                let member = &level.manifest.objects[member_index];
+                                let post = (object.pos.left as f32 + shift.0, object.pos.top as f32 + shift.1);
+                                for drop in &drip.released {
+                                    // A drop whose `A_DEAD` was asked draws nothing:
+                                    // the row it stands on has no ink in it, as the
+                                    // level drew it.
+                                    let Some((state_index, frame, mirrored)) =
+                                        drip.shown_drop_picture(drop, member, &level.manifest)
+                                    else {
+                                        continue;
+                                    };
+                                    if let Some(sprite) = picture_at(
+                                        level,
+                                        member,
+                                        state_index,
+                                        frame,
+                                        mirrored,
+                                        (post.0, post.1 + drop.fallen),
+                                    ) {
+                                        sprites.push(sprite);
+                                    }
+                                }
+                            }
+                            continue;
+                        }
+                        // A family member handed to a generator is not a prop at its
+                        // authored post either — the record does not place it, it hands
+                        // it to the generator. CITED: drawing these at (0,0) stacked
+                        // seven frozen drops at the world corner, and that is the bug
+                        // the machine above replaces.
+                        if self.world.drips.iter().any(|drip| drip.member == Some(index)) {
+                            continue;
+                        }
                         let body = bodies.get(&index).map(|at| &self.world.creatures[*at]);
                         let anim = &mut self.world.object_anims[index];
                         if let Some(sprite) = plane_object_sprite(level, object, anim, body, sim_dt, shift) {

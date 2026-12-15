@@ -505,6 +505,16 @@ pub(crate) struct FightState<'a> {
     /// the metal's box (`level_build::Anchor`, `answer_the_chain_hung_anchors`).
     /// Empty for a level that hangs none.
     pub(crate) anchors: &'a mut [crate::level_build::Anchor],
+    /// THE DRIPPING CEILINGS — the level's `KROPLA` generators, the drops each
+    /// one releases, and the box a drop's price is asked in
+    /// (`level_build::CeilingDrip`, `answer_the_dripping_ceiling`). Empty for a
+    /// level that drips from no point.
+    pub(crate) drips: &'a mut [crate::level_build::CeilingDrip],
+    /// The level's ground, asked ONE question by a released drop: which surface
+    /// its own fall reaches under the standing the plan gives it — the same swept
+    /// landing query an animal's body answers (`Terrain::surface_below`). A run
+    /// with no terrain asks none, and the drop falls on.
+    pub(crate) terrain: Option<&'a crate::terrain::Terrain>,
     /// The camera, for one question: where the level's own drifting plans stand
     /// their objects at this moment. A run with no camera has no drift, which is
     /// the same answer `view_left` takes for a level's own width.
@@ -638,6 +648,11 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     // where they stand, and only the metal of them costs a touch
     // (`answer_the_chain_hung_anchors`).
     answer_the_chain_hung_anchors(lion, state);
+    // THE DRIPPING CEILINGS — the same reading once further: the generator's swell
+    // runs on this clock, the plan it rides is where it stands, the released drop
+    // falls on its own numbers to the level's ground, and only the drop of it
+    // costs a touch (`answer_the_dripping_ceiling`).
+    answer_the_dripping_ceiling(lion, state);
     // The level's own lightning, on the same clock as its volcanoes: their
     // chains open on a row with no art in it, so they are absent between their
     // flashes, and the flash is what asks the level's thunder (`answer_the_
@@ -2345,6 +2360,162 @@ fn answer_the_chain_hung_anchors(lion: &mut Lion, state: &mut FightState<'_>) {
                 lion.energy(),
             );
         }
+    }
+}
+
+/// THE DRIPPING CEILINGS — their swell, the drops they release, and what a drop
+/// costs him.
+///
+/// ENA.03 hung seven `KROPLA` pictures at the roof of its mid-water run, on the
+/// level's nearest drifting plan; the owner named the element in his second
+/// ENA.03 list (2026-12-14): "should be implemented droped drops — dripping at
+/// designated points, dealing damage on contact". CITED, NOT DROPPED: the same
+/// pictures were this repository's "painted ambience" until that word
+/// (`docs/engine-conventions.md`, §the swim medium). The whole law — the record,
+/// what it leaves unwritten, the measured geometry of the seven columns, and the
+/// scope that keeps every other level out — stands at `level_build::CeilingDrip`.
+/// What this function owns is the ONE CLOCK, as for every placed chain before it:
+///
+/// 1. THE SWELL AND ITS RELEASE, at the milliseconds the rows were written in
+///    (`advance_the_placements_chain`) and with the row-word the release names —
+///    the `plum.wav` of `sample=` row 17 — asked at the row it stands on, gated
+///    to the picture like every other word (`ask_the_rows_word`). At the moment
+///    the chain reaches `A_GEN` the generator releases a drop AT ITS OWN POINT.
+///    The release is never waited for and never synchronised: at a member's own
+///    cap a fall to that floor takes ~26 s while the swell needs 13.1 s, so two
+///    or three of one generator's drops stand in the air at once, and that is
+///    what its records say — adding a wait would be this engine's word.
+/// 2. THE FALL, on the member's `physics=` verbatim — its acceleration, its cap
+///    — at the x the plan stands the generator in, the anchors' standing
+///    (`plane_shift`), and this engine adds no motion of its own. It ENDS where
+///    the level's ground is: the same swept landing query an animal's body
+///    answers (`Terrain::surface_below`), measured as standing there — at those
+///    seven columns it is the level's one sea line, y=560→570, with no other
+///    horizontal surface under any of them. At that point its `A_DEAD` is asked:
+///    the record's blank 1 s, drawn as nothing, and when that row has run out
+///    the body is gone.
+/// 3. WHAT TOUCHING IT COSTS — at the drop's picture and nowhere else, so the
+///    swell on the ceiling, the plan it rides, and the paint order of it all take
+///    nothing and cost nothing. The number is the level's own for a hazard its
+///    records left unpriced, at the level's own scale
+///    (`creatures::UNPRICED_HAZARD_PRICE` — the SAME constant the `RBLOK` lanes
+///    and the chain-hung anchors pay, not a new number); one touch pays once and
+///    re-arms when the touch ends, exactly as a touch-biting animal and an
+///    anchor's metal do (`Creature::open_touch_window`, `Anchor::met`), and the
+///    lion's grace window is the only other gap. The drop is never hurt, never
+///    held and never stopped: its states write no `SOLID` word, and it stands
+///    outside the 2026-12-14 body law not by an exception but by its nature —
+///    that law reaches the level's animals through `world.creatures`, and no
+///    drop of this family ever joined that list.
+fn answer_the_dripping_ceiling(lion: &mut Lion, state: &mut FightState<'_>) {
+    if state.drips.is_empty() {
+        return;
+    }
+    let level = state.level;
+    let objects = &level.manifest.objects;
+    let terrain = state.terrain;
+    let props = state.props;
+    let sound = state.sound;
+    let view = (state.view_left, state.view_right);
+    let hit_len = state.fight.map_or(1, |fight| fight.hit_len);
+    let held = state.inventory.selected();
+    for drip in &mut *state.drips {
+        let Some(object) = objects.get(drip.object) else {
+            continue;
+        };
+        // The generator's own chain, and the release the moment it comes to the
+        // row its record leaves the ceiling empty at — the same row its `sample=`
+        // asks its sound on.
+        let release = object.anims.iter().position(|anim| anim.state == "A_GEN");
+        let mut releasing = false;
+        advance_the_placements_chain(
+            object,
+            &mut drip.state,
+            &mut drip.row,
+            &mut drip.clock,
+            PHYS_DT,
+            true,
+            |reached, row| {
+                releasing |= Some(reached) == release;
+                ask_the_rows_word(sound, object, view, reached, row);
+            },
+        );
+        let Some(member) = drip.member.and_then(|index| objects.get(index)) else {
+            continue;
+        };
+        if releasing {
+            drip.released.push(crate::level_build::ReleasedDrop { fallen: 0.0, speed: 0.0, ended: None, met: false });
+        }
+        // Where the plan stands this generator for this camera — the same one
+        // question the anchors ask, asked once for the whole column.
+        let shift = match (rides_a_plane(&level.manifest.layers, object), state.camera) {
+            (Some(plane), Some(camera)) => plane_shift(&level.manifest.layers[plane], camera),
+            _ => (0.0, 0.0),
+        };
+        let post = (object.pos.left as f32 + shift.0, object.pos.top as f32 + shift.1);
+        let (accelerate, cap) = crate::level_build::CeilingDrip::fall_numbers(member);
+        let end_length = crate::level_build::CeilingDrip::the_end_rows_length(member);
+        let base = drip.the_drops_box(member, &level.manifest, post);
+        let here = lion_body(level, lion, held);
+        for drop in &mut drip.released {
+            if let Some(ran) = &mut drop.ended {
+                *ran += PHYS_DT;
+                continue;
+            }
+            let Some(base) = base else {
+                // No picture to ask: the record still owns the fall, and the
+                // drop falls on.
+                drop.speed = (drop.speed + accelerate * PHYS_DT).min(cap);
+                drop.fallen += drop.speed * PHYS_DT;
+                continue;
+            };
+            let before = base.3 + drop.fallen;
+            drop.speed = (drop.speed + accelerate * PHYS_DT).min(cap);
+            drop.fallen += drop.speed * PHYS_DT;
+            let landed =
+                terrain.and_then(|ground| ground.surface_below((base.0 + base.2) * 0.5, before, base.3 + drop.fallen));
+            if let Some((_, surface)) = landed {
+                // Stood: the box sits on the level's ground and the record's
+                // blank `A_DEAD` row begins its second of nothing. The touch is
+                // still asked first — a drop ending at his feet met him.
+                drop.fallen = surface - base.3;
+                drop.speed = 0.0;
+            }
+            let Some(here) = here else {
+                drop.met = false;
+                continue;
+            };
+            let at = (base.0, base.1 + drop.fallen, base.2, base.3 + drop.fallen);
+            if !boxes_hit(at, here) {
+                // Off the drop: the next touch may pay its price.
+                drop.met = false;
+            } else if !drop.met {
+                let cost = props.price_of(member.damage.unwrap_or(UNPRICED_HAZARD_PRICE) as f32);
+                if cost > 0.0 && state.powers.takes_damage() {
+                    drop.met = true;
+                    let paid = if lion.riding() {
+                        lion.hit_in_the_air((at.0 + at.2) * 0.5, cost, hit_len)
+                    } else {
+                        lion.hit_from((at.0 + at.2) * 0.5, cost, hit_len)
+                    };
+                    if paid {
+                        sound.play("au.wav");
+                        log::info!(
+                            "the drop from the ceiling at ({},{}) hits the lion for {cost:.0} at ({:.0},{:.0}): energy {:.0}",
+                            object.pos.left,
+                            object.pos.top,
+                            (at.0 + at.2) * 0.5,
+                            (at.1 + at.3) * 0.5,
+                            lion.energy(),
+                        );
+                    }
+                }
+            }
+            if landed.is_some() {
+                drop.ended = Some(0.0);
+            }
+        }
+        drip.released.retain(|drop| drop.ended.is_none_or(|ran| ran < end_length));
     }
 }
 
