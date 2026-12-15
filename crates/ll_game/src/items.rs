@@ -153,6 +153,64 @@ impl ItemKind {
             ItemKind::Reins => Some(1),
         }
     }
+
+    /// The frame this kind shows in the corner slot — or NOTHING, when this
+    /// level's own placements say that frame is ANOTHER thing's picture.
+    ///
+    /// A SLOT SHOWS THE THING IT HOLDS, NEVER ANOTHER THING'S PICTURE (the
+    /// owner, 2026-12-14, at a picture of ENA.03's belt at the level's first
+    /// moment: "reins shouldnt be in equip on start, should be collectible").
+    /// Half of that was already true: `Inventory::starting()` is the machete
+    /// and the swatter, and `ItemKind::Reins` enters only through
+    /// `WorldItem::collect` at the authored `grabobj_lejce` placement — the
+    /// mount asks nothing of a body that never collected them
+    /// (`lion::ride`). What was not true is the drawing. ENA.03's belt paints
+    /// two frames, and its second is the looped strap — the reins' shape —
+    /// which `in_the_cycle` already reads as the reins' frame
+    /// (`the_belt_frame_a_level_paints_for_a_thing_it_places_belongs_to_that_thing`);
+    /// the starting swatter borrows that same index, so before the pickup the
+    /// slot showed a pair of reins for a swatter in the hand. Asked what the
+    /// slot should draw instead — the swatter's real icon borrowed from
+    /// ZARIA.01's sheet (the one-interface reading), or nothing — the owner's
+    /// answer is NOTHING: the framed slot stays empty until the thing whose
+    /// picture it is comes into the kit.
+    ///
+    /// THE BOUNDARY, MEASURED 2026-12-15, and it is one level. The condition
+    /// is record-keyed and names no level: this level places, as an authored
+    /// pickup, a thing that is not the kind being asked, at the frame that
+    /// kind would paint. Among the accepted bundles only ENA.03 answers — its
+    /// one `grabobj_lejce` at (330,500) is the looped strap, frame 1, the
+    /// index the starting swatter would borrow, and the run cannot hold the
+    /// strap's own owner before that pickup. ZARIA.01 places its pickaxe at
+    /// frame 3 and its stick at frame 2 and nothing at the machete's or the
+    /// swatter's frames, so each of that level's pictures is asked only for
+    /// the thing it is; ZARIA.02 places only the watering can, whose picture
+    /// the can owns at the frame it wears (the stick's), and no stick is ever
+    /// held there. RAN.01's belt names no framed slot at all, so its corner
+    /// has drawn nothing since its own records were read. Nothing moved for
+    /// any of those, at the records or at the accepted pictures.
+    pub fn belt_slot_frame(self, manifest: &Manifest) -> Option<usize> {
+        let frame = self.tools_frame()?;
+        (!places_another_thing_at(manifest, frame, self)).then_some(frame)
+    }
+}
+
+/// Does this level place, as an authored pickup, some other thing at this
+/// belt frame? Read off the placements exactly as `authored_pickups` reads
+/// them: the level's `GRABOBJ` members and the sheet each one wears, mapped
+/// back through `grabobj_kind`. One frame can answer two kinds — the stick's
+/// and the watering can's are both frame 2, because where a level gives the
+/// can it wears the stick's slot — which is why this asks the level's records
+/// and never a table of frames.
+fn places_another_thing_at(manifest: &Manifest, frame: usize, held: ItemKind) -> bool {
+    manifest.objects.iter().any(|object| {
+        object.kind.eq_ignore_ascii_case("GRABOBJ")
+            && object
+                .anims
+                .first()
+                .and_then(|anim| grabobj_kind(&anim.sheet))
+                .is_some_and(|kind| kind != held && kind.tools_frame() == Some(frame))
+    })
 }
 
 /// One collectible lying on the map. `(x, y)` is its foot point and
@@ -1021,6 +1079,63 @@ mod tests {
         held.add(ItemKind::Reins);
         held.selected = ItemKind::Packa;
         assert_eq!(held.selected(), Some(ItemKind::Machete), "a slot the level took back stops being what is held");
+    }
+
+    /// THE FRAME A LEVEL PLACES A THING AT IS THAT THING'S PICTURE AND NO
+    /// OTHER THING'S — the drawing half of the owner's "reins shouldnt be in
+    /// equip on start, should be collectible" (2026-12-14, his picture:
+    /// ENA.03's belt at the level's first moment). The collect half was
+    /// already true: the reins enter only through `WorldItem::collect` and the
+    /// mount asks nothing without them (`lion::ride`, pinned at
+    /// `lion::tests::the_mount_answers_the_reins_at_the_mark_and_an_empty_-
+    /// hands_arrival_is_refused`). What was not true is the picture: ENA.03's
+    /// own `hud/tools.png` paints two frames — a red-tipped shaft and a looped
+    /// strap — and the strap is the shape of its one `grabobj_lejce` at
+    /// (330,500); the starting swatter borrows that same index, so the slot
+    /// showed a pair of reins to a lion holding a swatter. Asked what that
+    /// slot should draw instead — the swatter's icon borrowed from ZARIA.01's
+    /// sheet, or nothing — the owner answered NOTHING. The table below is the
+    /// whole boundary, measured at the bundles this repository accepts; only
+    /// ENA.03's second row changed.
+    #[test]
+    fn the_belt_slot_pictures_only_the_thing_a_levels_records_place_at_that_frame() {
+        let (ena03, zaria01, zaria02) = (ena03(), zaria(), zaria02());
+        for (slug, level, kind, expected) in [
+            // ENA.03 places the reins at frame 1, so that frame belongs to
+            // them: the swatter, which would borrow it, is shown NOTHING, and
+            // the machete's frame stays its own.
+            ("ena-03", &ena03, ItemKind::Machete, Some(0)),
+            ("ena-03", &ena03, ItemKind::Packa, None),
+            ("ena-03", &ena03, ItemKind::Reins, Some(1)),
+            // ZARIA.01: its pickaxe and stick own the frames they are placed
+            // at, and nothing is placed at the machete's or the swatter's.
+            ("zaria-01", &zaria01, ItemKind::Machete, Some(0)),
+            ("zaria-01", &zaria01, ItemKind::Packa, Some(1)),
+            ("zaria-01", &zaria01, ItemKind::Stick, Some(2)),
+            ("zaria-01", &zaria01, ItemKind::Pickaxe, Some(3)),
+            // ZARIA.02: one watering can, and its picture is the can's own.
+            ("zaria-02", &zaria02, ItemKind::Machete, Some(0)),
+            ("zaria-02", &zaria02, ItemKind::Packa, Some(1)),
+            ("zaria-02", &zaria02, ItemKind::WateringCan, Some(2)),
+            // One frame answers two kinds, so each level's records decide
+            // which one it pictures — and neither of these two kinds is ever
+            // held at the level that does not place it.
+            ("zaria-02", &zaria02, ItemKind::Stick, None),
+            ("zaria-01", &zaria01, ItemKind::WateringCan, None),
+        ] {
+            assert_eq!(kind.belt_slot_frame(level), expected, "{kind:?} in {slug}'s corner slot");
+        }
+        // RAN.01's belt names no framed slot at all — its `belka1.des` carries
+        // no `TOOLS` part — so its corner has drawn nothing since its own
+        // records were read, and this law never reaches it.
+        //
+        // And the cycle law stands untouched: ENA.03's kit with the reins in
+        // it still drops the swatter out of the cycle and keeps the strap
+        // (`the_belt_frame_a_level_paints_for_a_thing_it_places_belongs_to_-
+        // that_thing`), and a pickup never moves the slot.
+        let mut carried = Inventory::starting();
+        carried.add(ItemKind::Reins);
+        assert_eq!(carried.kit(), [ItemKind::Machete, ItemKind::Reins], "the cycle is the level's, as it was");
     }
 
     /// THE SCEPTER IS A PICKUP, NOT DECOR — and never a belt slot

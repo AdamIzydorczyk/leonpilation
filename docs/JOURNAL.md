@@ -10,6 +10,52 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the belt's second frame waits for the thing ENA.03 placed there
+
+The fourth item of the ENA.03 list, and the first of its two §Open questions, which the owner
+answered before a line was written: *"reins shouldnt be in equip on start, should be
+collectible"*. Half of it had stood since 2026-12-14 — the kind enters only through
+`WorldItem::collect` at the authored `grabobj_lejce` at (330,500), and the mount refuses a body
+that never carried them — but the belt DREW them. This level's `hud/tools.png` is two frames, a
+red-tipped shaft and a looped strap, and the starting swatter borrows the strap's index, so at
+the level's first moment the corner showed a pair of reins to a lion holding a swatter. Asked
+what that frame should show instead — the swatter's real icon, borrowed from the reference belt,
+or nothing at all — the owner answered NOTHING AT ALL.
+
+THE LAW: a frame a level places a thing at is that thing's picture and nothing else's, so the
+framed corner paints nothing while the thing this level placed there is not in his hand
+(`ItemKind::belt_slot_frame` asks the level's own `GRABOBJ` placements exactly as
+`items::authored_pickups` reads them; no table of frames can carry this, because one frame
+answers two kinds where a level gives the watering can the stick's slot). The cycle law of
+2026-12-14 is untouched, and it is what makes the second half of the word follow: after the
+pickup this level's kit is the machete and the reins, so the empty frame fills with the strap
+exactly when they are carried, and with nothing before.
+
+THE BOUNDARY IS ONE LEVEL, MEASURED, and it is record-keyed, not named: of the accepted bundles
+only ENA.03 places, at a frame another kind would paint, a thing the run does not start holding.
+ZARIA.01 places its pickaxe and stick at frames 3 and 2 and nothing at the machete's or the
+swatter's; ZARIA.02 only its watering can, at the frame the can owns; RAN.01's belt names no
+framed slot at all. The whole table, including the two answers that can never be reached — the
+stick at ZARIA.02, the can at ZARIA.01 — is pinned at
+`items::tests::the_belt_slot_pictures_only_the_thing_a_levels_records_place_at_that_frame`, and
+the drawing at `present::tests::the_belt_slot_paints_nothing_before_the_thing_it_places_is_-
+carried`, which asks the source rectangles this level's own frame table carries instead of
+counting sprites.
+
+AT THE PICTURE, the level's first moment with `--script e1.0` — its log says `equipment: packa`:
+the two builds' pictures of that route differ at exactly 840 px — the whole of that frame's ink,
+in the box 605,325…632,354, inside the 28×31 cell the authored (285,165) stands at in the
+640×360 window. That cell held
+this level's own `hud/tools.png` frame 1 at 840 of its 840 ink px byte for byte; now it holds 0
+of 840 and its pixels are the water — rgb(85,127,149), (4,102,177), (5,61,117). IN ITS PLACE:
+the level's own reins route, the pickup (`collected reins at (333,516) — holding 1`) and the same
+key (`equipment: reins`) give a picture byte-identical on both builds, 393c733071f17d0a…, with
+that same frame at 840/840 in the cell. NO accepted anchor moved, and the reason is measured, not
+assumed: no accepted route of this level presses the equipment key before the pickup, and the two
+that press `e` (`ena-03-ride`, `ena-03-corridor`) press it after the reins are carried — so the
+law gets its own route, `ena-03-belt-wait`. The law is docs/gameplay-mechanics.md §The reins are
+the belt slot this level's own art paints.
+
 ## 2026-12-15 — the belt's numbers are one colour where a level's own would bury them
 
 The first item of his ENA.03 list that is not the level's own element: *"number of lifes on hud have

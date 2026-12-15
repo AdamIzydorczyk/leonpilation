@@ -72,7 +72,7 @@ crates/ll_game/src/gadgets/tests.rs	4134	144	11
 crates/ll_game/src/harness.rs	459	102	20
 crates/ll_game/src/harpoon.rs	715	101	18
 crates/ll_game/src/inputs.rs	355	69	23
-crates/ll_game/src/items.rs	1085	63	9
+crates/ll_game/src/items.rs	1200	63	9
 crates/ll_game/src/keymap.rs	587	65	59
 crates/ll_game/src/layer_art.rs	309	32	9
 crates/ll_game/src/layer_art/tests.rs	320	30	3
@@ -99,7 +99,7 @@ crates/ll_game/src/plant_art.rs	284	44	15
 crates/ll_game/src/plant_throw.rs	379	45	18
 crates/ll_game/src/playback.rs	969	38	9
 crates/ll_game/src/powerups.rs	992	65	8
-crates/ll_game/src/present.rs	4691	155	43
+crates/ll_game/src/present.rs	4780	155	43
 crates/ll_game/src/rope_art.rs	256	46	14
 crates/ll_game/src/rows.rs	301	11	5
 crates/ll_game/src/screens.rs	1819	91	19

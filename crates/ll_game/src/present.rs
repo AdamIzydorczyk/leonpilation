@@ -1007,7 +1007,10 @@ pub(crate) fn hud_sprites(
     // piece of equipment. The lion starts the level equipped (the
     // slot holds the machete from the first HUD frame in the LP),
     // and the player cycles the kit; each item draws its framed
-    // `tools` sheet icon exactly as authored (`ItemKind::tools_frame`).
+    // `tools` sheet icon exactly as authored — or nothing, where
+    // this level's own placements give that frame to another thing
+    // (`ItemKind::belt_slot_frame`, the owner's "reins shouldnt be
+    // in equip on start, should be collectible" of 2026-12-14).
     // The belt places the bowl at exactly the tool frame's position,
     // so the fruit is one MORE entry of that cycle — carrying it
     // never overrides the key, or the switch would look dead.
@@ -1022,7 +1025,7 @@ pub(crate) fn hud_sprites(
             }
         }
         Some(tool) => {
-            if let (Some(frame_index), Some(part)) = (tool.tools_frame(), placed_of("hud_tools")) {
+            if let (Some(frame_index), Some(part)) = (tool.belt_slot_frame(&level.manifest), placed_of("hud_tools")) {
                 out.extend(frame_sprite("hud_tools", frame_index, 0.0, part.left, part.top));
             }
         }
@@ -3954,6 +3957,92 @@ mod tests {
             assert_eq!(digits.len(), 1, "{slug}: five lives is one digit of this level's own strip");
             assert_eq!(digits[0].dst[0], lives_left, "{slug}: the lives digit stands at the authored place");
         }
+    }
+
+    /// THE CORNER SLOT PAINTS NOTHING WHERE THE PICTURE BELONGS TO A THING
+    /// THIS LEVEL PLACES AND THE RUN HAS NOT PICKED UP — the drawing half of
+    /// "reins shouldnt be in equip on start, should be collectible"
+    /// (2026-12-14, his picture: ENA.03's belt at the level's first moment).
+    /// Asked what the empty slot should show instead — the swatter's icon
+    /// borrowed from ZARIA.01's sheet, or nothing — the owner answered
+    /// NOTHING, and this is that answer at the drawing: ENA.03's own
+    /// `hud/tools.png` paints two frames, a red-tipped shaft and a looped
+    /// strap, and the strap is the shape of its one `grabobj_lejce` at
+    /// (330,500); before that pickup the starting swatter was showing a pair of
+    /// reins. Measured at the two bundles that place a framed slot: at ENA.03
+    /// the slot holds the machete's frame and nothing else, while at ZARIA.01
+    /// the swatter's frame IS its own art's frame 1 and still draws — the law
+    /// is about the picture the level places, not about the level. ZARIA.02
+    /// places only its watering can, and that frame pictures the can; RAN.01's
+    /// belt names no framed slot at all, so neither is reached. The record-side
+    /// statement of the same boundary, with its full table, is at
+    /// `items::tests::the_belt_slot_pictures_only_the_thing_a_levels_records_-
+    /// place_at_that_frame`.
+    #[test]
+    fn the_belt_slot_paints_nothing_before_the_thing_it_places_is_carried() {
+        let Some((_device, level)) = belt_bundle_at("ena-03") else {
+            eprintln!("skip: no GPU adapter for the belt art");
+            return;
+        };
+        let camera = FollowCam::new(1500.0, 500.0, 640.0, 360.0, 7500.0, 1000.0, Tunables::default());
+        // What the corner of the belt paints, stated as the source rectangles
+        // this level's own `hud/tools.png` table carries. Nothing else draws
+        // in the right half of the view at a level's first moment: the bowl
+        // and its count wait for the fruit, the crown waits for the win.
+        let corner = |level: &LevelAssets, inventory: &Inventory| -> Vec<[u32; 4]> {
+            let right = |sprite: &Sprite| sprite.dst[0] >= camera.left + camera.view_width / 2.0;
+            hud_sprites(
+                inventory,
+                level,
+                &camera,
+                &a_belt_reading(ENERGY_AT_START, ENERGY_AT_START, 5),
+                config::DEFAULT_HUD_SCALE,
+            )
+            .iter()
+            .filter(|sprite| right(sprite))
+            .map(|sprite| sprite.src)
+            .collect()
+        };
+        let frame_at = |level: &LevelAssets, index: usize| -> [u32; 4] {
+            let frame = sheet_frame(level, "hud_tools", index).expect("this belt paints its own frames");
+            [frame.left, frame.top, frame.width, frame.height]
+        };
+        // THE LEVEL'S FIRST MOMENT: the machete keeps its own picture…
+        assert_eq!(
+            corner(&level, &Inventory::starting()),
+            [frame_at(&level, 0)],
+            "the corner shows the machete and nothing else"
+        );
+        // …and the swatter, whose frame this level gave to the reins, is
+        // shown NOTHING: the equipment key still reaches it, the slot waits.
+        let mut swatter = Inventory::starting();
+        swatter.cycle_selected();
+        assert_eq!(swatter.selected(), Some(ItemKind::Packa), "the key reaches the swatter as it always did");
+        assert!(corner(&level, &swatter).is_empty(), "and this level gives it no picture: the slot waits");
+        // AFTER THE PICKUP the cycle is the level's own — the strap, not the
+        // swatter — and the frame that was empty draws the thing it is.
+        let mut carried = Inventory::starting();
+        carried.add(ItemKind::Reins);
+        assert_eq!(carried.selected(), Some(ItemKind::Machete), "a pickup never moves the slot");
+        carried.cycle_selected();
+        assert_eq!(carried.selected(), Some(ItemKind::Reins), "the reins are in the cycle once carried");
+        assert_eq!(corner(&level, &carried), [frame_at(&level, 1)], "and their own frame is what stands there");
+
+        // THE OTHER SIDE, AT THE LEVEL THE OWNER NAMED AS THE MODEL: here the
+        // swatter's frame is this level's own art and its records place
+        // nothing at that frame, so the slot keeps drawing it exactly as it did.
+        let Some((_device, zaria)) = belt_bundle_at("zaria-01") else {
+            eprintln!("skip: no GPU adapter for the belt art");
+            return;
+        };
+        let mut holding = Inventory::starting();
+        holding.cycle_selected();
+        assert_eq!(holding.selected(), Some(ItemKind::Packa), "this level's cycle still holds the swatter");
+        assert_eq!(
+            corner(&zaria, &holding),
+            [frame_at(&zaria, 1)],
+            "ZARIA.01 draws its own swatter — its records place nothing there"
+        );
     }
 
     /// THE CROWN A LEVEL WORD WINS — where it stands and how it

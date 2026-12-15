@@ -328,6 +328,45 @@ and
 What spends it is the tool key asked at the mount's meet with that slot in his hand —
 and that half belongs to the ride law, the v0.4 order's C4, which cites this kind.
 
+WHAT THE FRAME SHOWS UNTIL THEY ARE CARRIED IS THE OWNER'S ANSWER (2026-12-14, at his
+picture of this belt at the level's first moment: *"reins shouldnt be in equip on start,
+should be collectible"*; asked which the empty frame should hold — the swatter's real icon
+borrowed from the reference belt, `ll_cook::pipeline::CANONICAL_BELT_FONT`, or nothing at
+all — he answered NOTHING, 2026-12-15). The collect half of that word was already true: the
+kind enters only through `WorldItem::collect` at the authored placement, and the mount asks
+nothing of a body that never carried them (§THE MOUNT ANSWERS THE REINS ITS LEVEL MARKS).
+What was not true is the drawing. The starting swatter borrows the strap's index, so a lion
+holding a swatter was shown a pair of reins. **A frame a level places a thing at is that
+thing's picture and nothing else's**: the framed corner paints nothing while the thing this
+level placed there is not in his hand (`ItemKind::belt_slot_frame`). It asks the level's own
+`GRABOBJ` placements exactly as `items::authored_pickups` reads them and keeps no table of
+frames, because one frame answers two kinds — the stick's and the watering can's are both
+frame 2, since where a level gives the can it wears the stick's slot. The cycle law above
+stands untouched, and it is what makes the second half of the word follow: after the pickup
+this level's kit is the machete and the reins, so the empty frame fills with the strap exactly
+when they are carried and with nothing before. THE BOUNDARY, MEASURED 2026-12-15, IS ONE
+LEVEL and says nothing about which level: of the bundles this repository accepts, only ENA.03
+places, at a frame another kind would paint, a thing the run does not start holding. ZARIA.01
+places its pickaxe and stick at frames 3 and 2 and nothing at the machete's or the swatter's,
+so each of that level's pictures is asked only for the thing it is; ZARIA.02 places only its
+watering can, at the frame the can owns; RAN.01's belt names no framed slot at all, and its
+corner has drawn nothing since its own records were read. The whole table — including the two
+answers that can never be reached, the stick at ZARIA.02 and the can at ZARIA.01 — is pinned
+at `items::tests::the_belt_slot_pictures_only_the_thing_a_levels_records_place_at_that_frame`,
+and the drawing at
+`present::tests::the_belt_slot_paints_nothing_before_the_thing_it_places_is_carried`, which
+asks the source rectangles this level's own frame table carries rather than counting sprites.
+AT THE PICTURE (`ena-03-belt-wait`, the level's first moment with `--script e1.0`): the two
+builds' pictures of that route differ at exactly 840 px — the whole of that frame's ink, in the
+box 605,325…632,354, which lies inside the 28×31 cell the authored (285,165) stands at in the
+640×360 window — before, that cell
+held this level's own `hud/tools.png` frame 1 at 840 of 840 ink px byte for byte; now it
+holds 0 of 840 and its own pixels are the water. Walking the level's own reins route, taking
+the pickup and pressing the same key leaves a picture byte-identical on both builds with that
+same frame at 840/840 in the cell. No accepted anchor of this level moved, measured rather
+than assumed: no accepted route presses the equipment key before the pickup, and the two that
+press `e` (`ena-03-ride`, `ena-03-corridor`) press it after the reins are carried.
+
 ## The mount carries him through the wall — the ride the reins were for
 
 The same level that made him pick up the reins built the wall he cannot pass without
