@@ -216,7 +216,7 @@ the three `ZTABL` watering-can signs carrying `id=1/2/3`, the louse
 script field is `dummy`/`none` — no AI script, a prop; its art is
 `BERLO.SEQ`. The cooked law is: idle 31-frame cycle, a `A_TWIST`
 answered on the lion's contact (the `K_GEN1` gate — pinned as contact
-in `crates/ll_cook/src/manifest.rs`), and an `A_DEAD` state. Nothing
+in `crates/ll_format/src/manifest.rs`), and an `A_DEAD` state. Nothing
 in the data binds any further effect to it. ⚔ So both the only
 solution and the records agree: it is a sceptre standing in the
 scenery of half the game's chapters, which twists when Leo touches it,

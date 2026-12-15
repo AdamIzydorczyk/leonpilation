@@ -793,12 +793,20 @@ impl Renderer {
         // samples it by absolute pixel, so the two line up exactly and
         // the bars stay bars.
         let (width, height) = (out.width, out.height);
-        if self.lens_scene.as_ref().is_none_or(|target| target.width != width || target.height != height) {
-            self.lens_scene = Some(self.create_render_target("lens-scene", width, height));
-        }
-        let scene_view = self.lens_scene.as_ref().expect("just made").view.clone();
+        let scene_view = self.ensure_lens_scene_view(width, height);
         self.sprite_pass(&scene_view, OFFSCREEN_FORMAT, camera, &batched, rect, CLEAR_OFFSCREEN);
         self.lens_pass(out, camera, lens, &scene_view, rect, clear);
+    }
+
+    fn ensure_lens_scene_view(&mut self, width: u32, height: u32) -> wgpu::TextureView {
+        if let Some(existing) = self.lens_scene.as_ref()
+            && existing.width == width
+            && existing.height == height
+        {
+            return existing.view.clone();
+        }
+        let fresh = self.create_render_target("lens-scene", width, height);
+        self.lens_scene.insert(fresh).view.clone()
     }
 
     /// The composite itself: one fullscreen triangle, the scene to bend,

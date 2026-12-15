@@ -59,8 +59,8 @@ pub fn hex(data: &[u8]) -> String {
 /// working words it names a…h are `word_0..word_7` in the state's order.
 fn compress(state: &mut [u32; 8], block: &[u8; 64], round_constants: &[u32; 64]) {
     let mut schedule = [0u32; 64];
-    for index in 0..16 {
-        schedule[index] = u32::from_be_bytes(block[index * 4..index * 4 + 4].try_into().unwrap());
+    for (slot, chunk) in schedule.iter_mut().take(16).zip(block.as_chunks::<4>().0) {
+        *slot = u32::from_be_bytes(*chunk);
     }
     for index in 16..64 {
         let small_sigma_0 =

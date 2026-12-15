@@ -66,10 +66,11 @@
 //! level whose first layer does not map onto its world one-to-one is a
 //! level whose picture is scenery, and this returns nothing for it.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use image::RgbaImage;
-use ll_cook::manifest::{BakedLayer, Manifest};
+use ll_format::manifest::{BakedLayer, Manifest};
 
 /// A pixel belongs to the painted ground when it is this opaque — the
 /// same ink threshold `rope_art` and `plant_art` read their pictures at.
@@ -128,17 +129,43 @@ pub struct PaintedGround {
 /// onto the world vertically. No walls for a level with no such layer,
 /// which is every level whose first layer is parallax, or for a picture
 /// this engine cannot place in its world.
+#[cfg(test)]
 pub(crate) fn painted_ground(manifest: &Manifest, dir: &Path) -> PaintedGround {
+    painted_ground_with_cache(manifest, dir, &BTreeMap::new())
+}
+
+/// Same reading as [`painted_ground`], reusing already-decoded layer images
+/// from `cached_layers` so the bundle load decodes each PNG once.
+pub(crate) fn painted_ground_with_cache(
+    manifest: &Manifest,
+    dir: &Path,
+    cached_layers: &BTreeMap<String, RgbaImage>,
+) -> PaintedGround {
     let end_stage = the_last_repetition(manifest).map(|line| line as f32);
     let Some(layer) = the_layer_that_is_the_world(manifest) else {
         return PaintedGround { for_a_ride: Vec::new(), end_stage };
     };
-    let Some(picture) = read_picture(dir, layer) else {
-        return PaintedGround { for_a_ride: Vec::new(), end_stage };
+    let decoded;
+    let picture = match cached_layers.get(&layer.name) {
+        Some(image) => image,
+        None => {
+            let Some(image) = read_picture(dir, layer) else {
+                return PaintedGround { for_a_ride: Vec::new(), end_stage };
+            };
+            decoded = image;
+            &decoded
+        }
     };
-    let edges = drawn_tops(&picture);
+    let edges = drawn_tops(picture);
     let (world_width, world_height) = (manifest.level.world_size.width as usize, manifest.level.world_size.height);
     PaintedGround { for_a_ride: walls_from_edges(edges.as_deref(), world_width, world_height as f32), end_stage }
+}
+
+/// Name of the world-paced backdrop layer that [`painted_ground`] measures, if
+/// this manifest authors one. Used by `assets` to retain that single decoded
+/// layer across GPU upload instead of reading the PNG from disk twice.
+pub(crate) fn painted_ground_layer_name(manifest: &Manifest) -> Option<&str> {
+    the_layer_that_is_the_world(manifest).map(|layer| layer.name.as_str())
 }
 
 impl Default for PaintedGround {

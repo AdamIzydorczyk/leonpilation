@@ -14,7 +14,7 @@
 //! §The idle chain his own gait opens.
 use super::{Lion, PHYS_DT, StepInput, Swimming, asked_to_go};
 use crate::rows::{self, Tempo};
-use ll_cook::manifest::StateTimeline;
+use ll_format::manifest::StateTimeline;
 
 /// THE WAIT BETWEEN TWO STAGES OF THE CHAIN IS OURS, AND ITS SCALE IS
 /// ZARIA.01'S. The owner asked that these waits be *longer* than the

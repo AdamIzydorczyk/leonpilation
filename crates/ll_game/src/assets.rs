@@ -1,10 +1,11 @@
-//! Loads a cooked level bundle (manifest.ron + PNGs) into GPU textures.
+//! Loads a cooked level bundle (manifest.ron + PNGs) into GPU textures or
+//! pure-CPU geometry caches (for headless simulation).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ll_cook::manifest::{Manifest, PlacedObject};
+use ll_format::manifest::{Manifest, PlacedObject};
 use ll_render::{Renderer, TexId};
 
 pub struct LevelAssets {
@@ -88,22 +89,94 @@ fn read_manifest(dir: &Path) -> Result<Manifest> {
     let text = std::fs::read_to_string(dir.join("manifest.ron"))
         .with_context(|| format!("reading manifest in {}", dir.display()))?;
     let manifest: Manifest = ron::from_str(&text).context("parsing manifest.ron")?;
-    if manifest.format_version != ll_cook::manifest::FORMAT_VERSION {
+    if manifest.format_version != ll_format::manifest::FORMAT_VERSION {
         anyhow::bail!(
             "manifest format_version {} unsupported (engine knows {}) — re-cook the assets",
             manifest.format_version,
-            ll_cook::manifest::FORMAT_VERSION
+            ll_format::manifest::FORMAT_VERSION
         );
     }
     Ok(manifest)
 }
 
+impl LevelAssets {
+    /// Load a level bundle for pure-CPU headless simulation (no GPU textures
+    /// uploaded). Only PNGs needed to derive CPU collision/muzzle geometry are
+    /// decoded, and each needed PNG is decoded at most once.
+    #[allow(dead_code)]
+    pub fn load_headless(dir: &Path) -> Result<Self> {
+        let manifest = read_manifest(dir)?;
+        let wanted_sheets = geometry_sheet_names(&manifest);
+        let mut cached_sheets = BTreeMap::new();
+        for sheet in &manifest.sheets {
+            if !wanted_sheets.contains(sheet.name.as_str()) {
+                continue;
+            }
+            match decode_png(&dir.join(&sheet.png)) {
+                Ok(img) => {
+                    cached_sheets.insert(sheet.name.clone(), img);
+                }
+                Err(error) => {
+                    log::warn!("reading sheet {} at {} failed: {error}", sheet.name, sheet.png);
+                }
+            }
+        }
+        let mut cached_layers = BTreeMap::new();
+        if let Some(layer_name) = crate::layer_art::painted_ground_layer_name(&manifest)
+            && let Some(layer) = manifest.layers.iter().find(|entry| entry.name == layer_name)
+            && let Ok(img) = decode_png(&dir.join(&layer.png))
+        {
+            cached_layers.insert(layer.name.clone(), img);
+        }
+        let (rope_pictures, plant_pictures, wall_pictures, weapon_pictures, plant_throws, painted_ground) =
+            derive_geometry(&manifest, dir, &cached_sheets, &cached_layers);
+        Ok(Self {
+            manifest,
+            light_px: TexId::zero(),
+            layers: BTreeMap::new(),
+            sheets: BTreeMap::new(),
+            screens_art: BTreeMap::new(),
+            unclaimed: BTreeMap::new(),
+            rope_pictures,
+            plant_pictures,
+            wall_pictures,
+            weapon_pictures,
+            plant_throws,
+            painted_ground,
+        })
+    }
+
+    /// Release the decoded CPU weapon-pose bitmaps once `World::load` has
+    /// finished measuring harpoon muzzle tips.
+    pub fn clear_weapon_pictures(&mut self) {
+        self.weapon_pictures.clear();
+    }
+}
+
 pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     let manifest = read_manifest(dir)?;
-    let layers =
-        upload_all(renderer, dir, manifest.layers.iter().map(|layer| (layer.name.as_str(), layer.png.as_str())))?;
-    let sheets =
-        upload_all(renderer, dir, manifest.sheets.iter().map(|sheet| (sheet.name.as_str(), sheet.png.as_str())))?;
+    let mut wanted_layers = BTreeSet::new();
+    if let Some(name) = crate::layer_art::painted_ground_layer_name(&manifest) {
+        wanted_layers.insert(name.to_owned());
+    }
+    let wanted_sheets = geometry_sheet_names(&manifest);
+    let mut cached_layers = BTreeMap::new();
+    let mut cached_sheets = BTreeMap::new();
+
+    let layers = upload_all_retaining(
+        renderer,
+        dir,
+        manifest.layers.iter().map(|layer| (layer.name.as_str(), layer.png.as_str())),
+        &wanted_layers,
+        &mut cached_layers,
+    )?;
+    let sheets = upload_all_retaining(
+        renderer,
+        dir,
+        manifest.sheets.iter().map(|sheet| (sheet.name.as_str(), sheet.png.as_str())),
+        &wanted_sheets,
+        &mut cached_sheets,
+    )?;
     // The art no PLACEMENT names is still the level's own: its `.MNU`
     // screens claim some of it by file (`screens_art`, drawn by
     // `level_screens`) and nothing claims the rest (`unclaimed`, carried
@@ -117,28 +190,8 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
         dir,
         manifest.unclaimed.iter().map(|picture| (picture.name.as_str(), picture.png.as_str())),
     )?;
-    // A roped spring's surface is its PICTURE, not the two-point array
-    // its record writes: read the drawn line here, where the bundle's
-    // own files are in hand, and carry it with the textures.
-    let rope_pictures = read_ropes(&manifest, dir);
-    // A grown plant's platform is its PICTURE too: where its drawn branch
-    // stands is where the lion must be able to walk (the reports, and the
-    // measurements, are in `plant_art`).
-    let plant_pictures = read_plants(&manifest, dir);
-    // A `SOLID` word's wall is its PICTURE too: the coral the owner cannot
-    // get past is 44-79 px of drawn plant inside a 166 px frame, and the
-    // faces that stop him must be the plant's edges, not the frame's
-    // (`wall_art`, at his window 2026-12-14).
-    let wall_pictures = read_walls(&manifest, dir);
-    // THE TOOL HIS POSES HOLD, decoded for the load that measures where
-    // its point is: a bolt leaves the harpoon's own tip in the frame the
-    // pose asks its shot at, and the tip is a thing in the pixels, not a
-    // number in the manifest (the owner, 2026-12-14: *"The harpoon
-    // projectile appears too high, it should shoot out of the harpoon
-    // tip"*). `lion::fire::load_fire_family` does the measuring; nothing
-    // else asks these pictures, and a level whose lion writes no tool key
-    // decodes nothing.
-    let weapon_pictures = read_weapon_pictures(&manifest, dir);
+    let (rope_pictures, plant_pictures, wall_pictures, weapon_pictures, plant_throws, painted_ground) =
+        derive_geometry(&manifest, dir, &cached_sheets, &cached_layers);
     log::info!(
         "loaded level {} ({} layers, {} sheets, {} ground polylines)",
         manifest.level.name,
@@ -149,29 +202,15 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     // The backdrop's parallax is the level's own numbers; naming them
     // here makes the drift checkable from the shell.
     log_backdrop_drift(&manifest);
-    // HOW FAR EACH GROWN BRANCH THROWS, read from the level: the question needs
-    // every plant's drawn surface and the level's own ground polylines in one
-    // place, and this is the only place that has both (`plant_throw`).
-    let plant_throws = crate::plant_throw::measure(&manifest, &plant_pictures);
-    // THE PICTURE THAT IS THE GROUND. One level's first layer is a
-    // 3200×400 mountain range tiled nine times across 28 880 px; the
-    // records' ground polylines stop at its flat plate and say nothing
-    // about the 217 px its cones stand above it. Read the drawn top of
-    // the layer that follows the world at the world's own pace, here,
-    // where the bundle's files are in hand (`layer_art`; its faces stop a
-    // ride in `combat::answer_the_painted_faces` and ask nothing of a
-    // lion on foot, and its last repetition's line is the level's end
-    // stage, who owns that ground is the level's own `platformy=` record).
-    let painted = crate::layer_art::painted_ground(&manifest, dir);
-    if !painted.for_a_ride.is_empty() {
-        let highest = painted.for_a_ride.iter().map(|wall| wall[1]).fold(f32::MAX, f32::min);
-        let end_stage = match painted.end_stage {
+    if !painted_ground.for_a_ride.is_empty() {
+        let highest = painted_ground.for_a_ride.iter().map(|wall| wall[1]).fold(f32::MAX, f32::min);
+        let end_stage = match painted_ground.end_stage {
             Some(from) => format!("it lays no ground for a lion anywhere; the level's end stage — its last whole picture — begins at x={from:.0}"),
             None => "it lays no ground for a lion anywhere, and its picture is placed once, so the level has no end stage of its own".to_owned(),
         };
         log::info!(
             "the level's painted first layer stands as {} walls for a ride, at the size it draws; its highest top is y={highest:.0}; {end_stage}",
-            painted.for_a_ride.len(),
+            painted_ground.for_a_ride.len(),
         );
     }
     // THE ONE WHITE PIXEL, for the storm's light over the picture. It is not
@@ -191,8 +230,56 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
         wall_pictures,
         weapon_pictures,
         plant_throws,
-        painted_ground: painted,
+        painted_ground,
     })
+}
+
+/// Sheet names whose decoded RGBA pixels are required to derive CPU geometry
+/// (ropes, grown plants, `SOLID` wall silhouettes, and lion weapon muzzles).
+fn geometry_sheet_names(manifest: &Manifest) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for object in &manifest.objects {
+        let needed = crate::gadgets::is_rope_spring(&object.kind)
+            || (crate::gadgets::is_plant(&object.kind) && object.collision.len() >= 2)
+            || crate::gadgets::ever_stands_a_face(object);
+        if needed {
+            for anim in &object.anims {
+                names.insert(anim.sheet.clone());
+            }
+        }
+    }
+    for state in crate::lion::states_the_tool_key_reaches(&manifest.animations) {
+        names.insert(state.sheet.clone());
+        for (_, art_name) in &state.art {
+            names.insert(art_name.clone());
+        }
+    }
+    names
+}
+
+type DerivedGeometry = (
+    BTreeMap<usize, crate::rope_art::RopeArt>,
+    BTreeMap<usize, crate::plant_art::PlantArt>,
+    BTreeMap<usize, crate::wall_art::WallArt>,
+    BTreeMap<String, image::RgbaImage>,
+    BTreeMap<usize, crate::plant_throw::PlantThrow>,
+    crate::layer_art::PaintedGround,
+);
+
+/// Derive all pixel-measured CPU geometry from the already-decoded PNG caches.
+fn derive_geometry(
+    manifest: &Manifest,
+    dir: &Path,
+    cached_sheets: &BTreeMap<String, image::RgbaImage>,
+    cached_layers: &BTreeMap<String, image::RgbaImage>,
+) -> DerivedGeometry {
+    let rope_pictures = read_ropes(manifest, dir, cached_sheets);
+    let plant_pictures = read_plants(manifest, dir, cached_sheets);
+    let wall_pictures = read_walls_cached(manifest, dir, cached_sheets);
+    let weapon_pictures = read_weapon_pictures_cached(manifest, dir, cached_sheets);
+    let plant_throws = crate::plant_throw::measure(manifest, &plant_pictures);
+    let painted_ground = crate::layer_art::painted_ground_with_cache(manifest, dir, cached_layers);
+    (rope_pictures, plant_pictures, wall_pictures, weapon_pictures, plant_throws, painted_ground)
 }
 
 /// The one log line that names the backdrop's authored drift.
@@ -206,6 +293,27 @@ fn log_backdrop_drift(manifest: &Manifest) {
             .collect::<Vec<_>>()
             .join(", ")
     );
+}
+
+/// Upload every named PNG to GPU, retaining decoded CPU bitmaps only for names
+/// in `retain` so downstream geometry readers never decode the same PNG twice.
+fn upload_all_retaining<'a>(
+    renderer: &mut Renderer,
+    dir: &Path,
+    named: impl Iterator<Item = (&'a str, &'a str)>,
+    retain: &BTreeSet<String>,
+    retained: &mut BTreeMap<String, image::RgbaImage>,
+) -> Result<BTreeMap<String, TexId>> {
+    let mut out = BTreeMap::new();
+    for (name, png) in named {
+        let rgba = decode_png(&dir.join(png))?;
+        let tex = renderer.upload_rgba(name, rgba.width(), rgba.height(), rgba.as_raw());
+        out.insert(name.to_owned(), tex);
+        if retain.contains(name) {
+            retained.insert(name.to_owned(), rgba);
+        }
+    }
+    Ok(out)
 }
 
 /// One named picture list → name → texture: the same upload for every
@@ -271,13 +379,17 @@ pub(crate) fn decode_png(path: &Path) -> Result<image::RgbaImage> {
 /// at `warn` and runs on its record's line: the same honesty the cook's
 /// unknown-record fallbacks hold to, and the reason the accept harness
 /// can hear it.
-fn read_ropes(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::rope_art::RopeArt> {
+fn read_ropes(
+    manifest: &Manifest,
+    dir: &Path,
+    cache: &BTreeMap<String, image::RgbaImage>,
+) -> BTreeMap<usize, crate::rope_art::RopeArt> {
     let mut out = BTreeMap::new();
     for (index, object) in manifest.objects.iter().enumerate() {
         if !crate::gadgets::is_rope_spring(&object.kind) {
             continue;
         }
-        let pixels = sheet_pixels(manifest, dir, object);
+        let pixels = sheet_pixels(manifest, dir, object, cache);
         if let Some(art) = crate::rope_art::RopeArt::measure(manifest, object, &pixels) {
             out.insert(index, art);
         } else {
@@ -297,13 +409,17 @@ fn read_ropes(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::rope_ar
 /// draws; a plant whose art gives no edge to stand on says so at `warn` and
 /// lays the `collide` line its record wrote, the same honesty the rope's
 /// fallback holds to.
-fn read_plants(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::plant_art::PlantArt> {
+fn read_plants(
+    manifest: &Manifest,
+    dir: &Path,
+    cache: &BTreeMap<String, image::RgbaImage>,
+) -> BTreeMap<usize, crate::plant_art::PlantArt> {
     let mut out = BTreeMap::new();
     for (index, object) in manifest.objects.iter().enumerate() {
         if !crate::gadgets::is_plant(&object.kind) || object.collision.len() < 2 {
             continue;
         }
-        let pixels = sheet_pixels(manifest, dir, object);
+        let pixels = sheet_pixels(manifest, dir, object, cache);
         if let Some(art) = crate::plant_art::PlantArt::measure(manifest, object, &pixels) {
             out.insert(index, art);
         } else {
@@ -320,19 +436,22 @@ fn read_plants(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::plant_
 
 /// Read every `SOLID` picture's faces in this bundle — the pictures whose
 /// own records stand side faces, which is what `wall_faces` asks faces for.
-/// Its art is read at every state that writes the word, because a state
-/// boundary is where the picture changes and the faces change with it
-/// (`gadgets::reface_wall`). No `warn` here where the rope's and the
-/// plant's readers warn: a picture with no art to read still stands the
-/// faces its record's box gives, which is what every test fixture of this
-/// repository runs on and no level of the game's needs saying.
+#[cfg(test)]
 pub(crate) fn read_walls(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::wall_art::WallArt> {
+    read_walls_cached(manifest, dir, &BTreeMap::new())
+}
+
+fn read_walls_cached(
+    manifest: &Manifest,
+    dir: &Path,
+    cache: &BTreeMap<String, image::RgbaImage>,
+) -> BTreeMap<usize, crate::wall_art::WallArt> {
     let mut out = BTreeMap::new();
     for (index, object) in manifest.objects.iter().enumerate() {
         if !crate::gadgets::ever_stands_a_face(object) {
             continue;
         }
-        let pixels = sheet_pixels(manifest, dir, object);
+        let pixels = sheet_pixels(manifest, dir, object, cache);
         if let Some(art) = crate::wall_art::WallArt::measure(manifest, object, &pixels) {
             out.insert(index, art);
         }
@@ -341,25 +460,27 @@ pub(crate) fn read_walls(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, cra
 }
 
 /// The pictures the lion's WEAPON poses draw, decoded once for the load
-/// that measures them: the sheets of the states the tool key reaches
-/// (`lion::fire::states_the_tool_key_reaches` — the poses, and the raisers
-/// whose lines make them poses: the same sentences `load_fire_family` reads
-/// a weapon family from), with the sheets an authored `s <stem>` line names
-/// for one of their rows. Their muzzles are the tool's own point in those
-/// frames (`lion::fire::the_tools_point`), and that is a reading of pixels,
-/// not of the manifest's boxes: the same art
-/// `wall_art`/`plant_art`/`layer_art` are handed, for the same reason —
-/// only this load has the pictures and the records in hand. Empty for every
-/// level whose lion writes no tool key, which is every level of this
-/// repository but ENA.03, and for every test fixture: those poses answer
-/// with their frames' boxes, as the law of 2026-12-13 states it.
+/// that measures them.
+#[cfg(test)]
 pub(crate) fn read_weapon_pictures(manifest: &Manifest, dir: &Path) -> BTreeMap<String, image::RgbaImage> {
+    read_weapon_pictures_cached(manifest, dir, &BTreeMap::new())
+}
+
+fn read_weapon_pictures_cached(
+    manifest: &Manifest,
+    dir: &Path,
+    cache: &BTreeMap<String, image::RgbaImage>,
+) -> BTreeMap<String, image::RgbaImage> {
     let mut pixels = BTreeMap::new();
     for state in crate::lion::states_the_tool_key_reaches(&manifest.animations) {
         let mut sheets = vec![state.sheet.clone()];
         sheets.extend(state.art.iter().map(|(_, name)| name.clone()));
         for name in sheets {
             if pixels.contains_key(&name) {
+                continue;
+            }
+            if let Some(img) = cache.get(&name) {
+                pixels.insert(name, img.clone());
                 continue;
             }
             let Some(sheet) = manifest.sheets.iter().find(|listed| listed.name == name) else {
@@ -383,16 +504,21 @@ pub(crate) fn read_weapon_pictures(manifest: &Manifest, dir: &Path) -> BTreeMap<
     pixels
 }
 
-/// The pixels of the sheets one placement draws — each sheet
-/// decoded once, whether several states share it. A sheet that cannot be
-/// read is said at `warn` and left out, which leaves the machine with a
-/// shorter set of rows to find a line in and that machine back on its
-/// record's line; the level itself loaded, so nothing else here fails
-/// over it.
-fn sheet_pixels(manifest: &Manifest, dir: &Path, object: &PlacedObject) -> BTreeMap<String, image::RgbaImage> {
+/// The pixels of the sheets one placement draws — pulled from `cache` when
+/// already decoded during GPU upload, or decoded on demand otherwise.
+fn sheet_pixels(
+    manifest: &Manifest,
+    dir: &Path,
+    object: &PlacedObject,
+    cache: &BTreeMap<String, image::RgbaImage>,
+) -> BTreeMap<String, image::RgbaImage> {
     let mut pixels = BTreeMap::new();
     for anim in &object.anims {
         if pixels.contains_key(&anim.sheet) {
+            continue;
+        }
+        if let Some(img) = cache.get(&anim.sheet) {
+            pixels.insert(anim.sheet.clone(), img.clone());
             continue;
         }
         let Some(sheet) = manifest.sheets.iter().find(|listed| listed.name == anim.sheet) else {

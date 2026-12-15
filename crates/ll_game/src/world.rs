@@ -19,7 +19,7 @@ mod level_records;
 use std::collections::BTreeMap;
 
 use anyhow::Result;
-use ll_cook::manifest::StateTimeline;
+use ll_format::manifest::StateTimeline;
 use ll_render::Renderer;
 
 use crate::assets::{self, LevelAssets};
@@ -63,7 +63,7 @@ pub(crate) struct World {
     pub(crate) camera: Option<FollowCam>,
     /// The ground the lion actually stands on (the level's polylines
     /// plus the authored palm crowns), kept for drawing as solid lines.
-    pub(crate) ground_lines: Vec<Vec<ll_cook::manifest::PointI32>>,
+    pub(crate) ground_lines: Vec<Vec<ll_format::manifest::PointI32>>,
     pub(crate) walk_timeline: Option<StateTimeline>,
     pub(crate) idle_timeline: Option<StateTimeline>,
     pub(crate) jump_timeline: Option<StateTimeline>,
@@ -689,8 +689,20 @@ impl World {
     // whole — the one place that says what a load is, in the order the
     // records are asked. Its families' readings live in `world/`'s own
     // child files; what remains here is the order itself.
-    #[allow(clippy::too_many_lines)]
     pub(crate) fn load(args: &Args, launch: &Launch, renderer: &mut Renderer, carry: Carry) -> Result<Self> {
+        let level = assets::load(renderer, args.bundle())?;
+        Self::load_with_assets(args, launch, level, carry)
+    }
+
+    /// Build a full playable `World` without a GPU renderer or window, for
+    /// fast deterministic headless CLI/test simulation.
+    pub(crate) fn load_headless(args: &Args, launch: &Launch, carry: Carry) -> Result<Self> {
+        let level = LevelAssets::load_headless(args.bundle())?;
+        Self::load_with_assets(args, launch, level, carry)
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn load_with_assets(args: &Args, launch: &Launch, mut level: LevelAssets, carry: Carry) -> Result<Self> {
         // The run's own shape, the same for every level: the order the
         // properties resolve in, and the launch's asks for this run.
         // Nothing here has read a level's records yet.
@@ -708,15 +720,22 @@ impl World {
         // A scenario's opening power is raised with THIS level's
         // resolved properties, so `--tune effect_seconds=…` reaches it.
         wd.powers = start_powers(args.under, &wd.tunables);
+        if args.god {
+            wd.powers.set_god_mode(true);
+            log::info!("--god: lion takes no damage or life loss");
+        }
         // The scenario starts holding these things (`Args::give`),
         // into THIS load's kit: the run's pre-level world is swapped
         // away by a level load, so a kit added before it was never
         // held (2026-12-02: the throw-and-climb scenario reached the
         // rock holding only the starting machete).
+        // Initialize starting inventory with this level's belt layout before
+        // applying CLI `--give` overrides so levels whose frame 1 belongs to
+        // placed reins (ENA.03) do not expose an empty swatter slot at start.
+        wd.inventory = Inventory::starting_for(crate::level::BeltLayout::from_manifest(&level.manifest));
         for kind in &args.give {
             wd.inventory.add(*kind);
         }
-        let level = assets::load(renderer, args.bundle())?;
         wd.water_tracks = build_water_tracks(&level);
         // The recorded run law is read at the door, once: the one rule the
         // load refuses whatever the level is
@@ -917,6 +936,9 @@ impl World {
         if let Some(family) = &wd.fire_family {
             lion.set_fire_family(family.clone());
         }
+        // Weapon pose bitmaps were only needed to measure muzzle points during
+        // `read_the_lions_rows`; free the CPU pixel buffers before gameplay.
+        level.clear_weapon_pictures();
 
         wd.level = Some(level);
         wd.lion = Some(lion);

@@ -58,7 +58,7 @@
 //! in background"), and the same shape every other window-owner here
 //! keeps (a film borrows the window, not the world).
 
-use ll_cook::manifest::{Manifest, ScreenDef};
+use ll_format::manifest::{Manifest, ScreenDef};
 use ll_render::{FrameUnavailable, Sprite, SpriteMode, TexId};
 use std::collections::BTreeMap;
 use winit::keyboard::KeyCode;
@@ -237,8 +237,8 @@ fn stem(name: &str) -> &str {
 /// so). `None` when the bundle carries no such picture, which the
 /// composer says out loud.
 enum Found {
-    Sheet(ll_cook::manifest::SpriteSheet),
-    Plane(ll_cook::manifest::BakedLayer),
+    Sheet(ll_format::manifest::SpriteSheet),
+    Plane(ll_format::manifest::BakedLayer),
 }
 
 fn picture_named(manifest: &Manifest, name: &str) -> Option<Found> {
@@ -324,7 +324,7 @@ fn compose(manifest: &Manifest, kind: ScreenKind, def: &ScreenDef, page_numbers:
     }
     check_record_keys(kind, def, &keys, &buttons);
     select.sort_by(|first, second| {
-        pictures[first.picture].frames[0].4[0].partial_cmp(&pictures[second.picture].frames[0].4[0]).unwrap()
+        pictures[first.picture].frames[0].4[0].total_cmp(&pictures[second.picture].frames[0].4[0])
     });
     Page { name: def.name.clone(), pictures, select, cursor, next, prev }
 }
@@ -353,7 +353,7 @@ fn word_ask(name: &str) -> Option<ScreenAsk> {
 /// own 50 ms engine clock — this engine's reading of a number the
 /// records give no unit for, said in the module doc. A name the
 /// bundle does not carry is said, and the line passes.
-fn placed_picture(manifest: &Manifest, def: &ScreenDef, entry: &ll_cook::manifest::ScreenEntry) -> Option<Picture> {
+fn placed_picture(manifest: &Manifest, def: &ScreenDef, entry: &ll_format::manifest::ScreenEntry) -> Option<Picture> {
     let named = entry.value.as_deref().or(entry.file.as_deref())?;
     let animating = matches!(entry.kind.as_str(), "anime" | "canime");
     let mut frames: Vec<(u32, u32, u32, u32, [f32; 4])> = match picture_named(manifest, stem(named)) {
@@ -1158,7 +1158,7 @@ mod tests {
     use crate::config::Args;
     use crate::flow::tests::zaria_01;
     use clap::Parser;
-    use ll_cook::manifest::Manifest;
+    use ll_format::manifest::Manifest;
     use ll_render::Renderer;
     use std::path::Path;
 

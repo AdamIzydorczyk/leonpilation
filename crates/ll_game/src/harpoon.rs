@@ -187,22 +187,29 @@ impl Bolt {
 /// marked target (`gadgets::answer_shot`): they are asked first
 /// because the wall's own face is among the faces below, and a face
 /// that swallows a bolt can never be asked what the bolt was aimed
+/// Mutable world entities a harpoon bolt can interact with during a physics tick.
+pub(crate) struct BoltTargets<'a> {
+    pub creatures: &'a mut [crate::creatures::Creature],
+    pub gadgets: &'a mut [crate::gadgets::Gadget],
+}
+
+/// Immutable level/viewport environment consulted while stepping harpoon bolts.
+pub(crate) struct BoltStepEnv<'a> {
+    pub level: &'a LevelAssets,
+    pub terrain: &'a crate::terrain::Terrain,
+    pub roofs: &'a [(f32, f32, f32)],
+    pub view_left: f32,
+    pub props: &'a Tunables,
+}
+
 /// at. A machine that answers nothing does not stop the bolt either:
 /// the target once its chain has run out is passed through, and what
 /// stops the bolt there is the level's face behind it — which is the
 /// record's own three-shot order (two met bolts walk the target's
 /// keyed lines, the third meets the wall's gate).
-#[allow(clippy::too_many_arguments)] // the world's ask-list, in the order `thrown.rs` states its ends
-pub(crate) fn step_bolts(
-    bolts: &mut Vec<Bolt>,
-    creatures: &mut [crate::creatures::Creature],
-    gadgets: &mut [crate::gadgets::Gadget],
-    level: &LevelAssets,
-    terrain: &crate::terrain::Terrain,
-    roofs: &[(f32, f32, f32)],
-    view_left: f32,
-    props: &Tunables,
-) {
+pub(crate) fn step_bolts(bolts: &mut Vec<Bolt>, targets: &mut BoltTargets<'_>, env: &BoltStepEnv<'_>) {
+    let BoltTargets { creatures, gadgets } = targets;
+    let BoltStepEnv { level, terrain, roofs, view_left, props } = *env;
     let objects = &level.manifest.objects;
     for bolt in bolts.iter_mut() {
         if !bolt.flying() {
@@ -248,7 +255,7 @@ pub(crate) fn step_bolts(
         }
         // The level's own surfaces — faces, ground, roof — in the
         // order `meets_the_levels_surface` states.
-        if meets_the_levels_surface(bolt, prev_x, prev_line, terrain, roofs, props) {
+        if meets_the_levels_surface(bolt, prev_x, prev_line, terrain, roofs) {
             bolt.spent();
             continue;
         }
@@ -278,14 +285,10 @@ fn meets_the_levels_surface(
     prev_line: f32,
     terrain: &crate::terrain::Terrain,
     roofs: &[(f32, f32, f32)],
-    props: &Tunables,
 ) -> bool {
-    // The level's faces, asked of the swept path — the same
-    // `wall_ahead` the walk and the swim ask, at the bolt's band.
-    if terrain
-        .wall_ahead(prev_x, bolt.centre, 1.0, bolt.line - 3.0, bolt.line + 3.0)
-        .is_some_and(|face| (bolt.centre - face).abs() < props.harpoon_speed * PHYS_DT + 2.0)
-    {
+    // Only test vertical walls along horizontal travel so purely vertical
+    // (`ShotAxis::Up`/`Down`) bolts sweep surfaces cleanly on their own axis.
+    if bolt.vx != 0.0 && terrain.wall_ahead(prev_x, bolt.centre, 1.0, bolt.line - 3.0, bolt.line + 3.0).is_some() {
         return true;
     }
     // The level's ground going down and its `sufity=` roof going
@@ -294,9 +297,9 @@ fn meets_the_levels_surface(
         return true;
     }
     bolt.vy < 0.0
-        && roofs.iter().any(|(left, right, top)| {
-            *left <= bolt.centre && *right >= bolt.centre && *top >= bolt.line && *top <= prev_line
-        })
+        && roofs
+            .iter()
+            .any(|roof| crate::level::CeilingSpan::from_tuple(*roof).crossed_upward(bolt.centre, prev_line, bolt.line))
 }
 
 /// The set pieces a bolt is AIMED at, asked before the level's faces —
@@ -318,7 +321,7 @@ fn ask_the_set_pieces(
     prev_x: f32,
     prev_line: f32,
     gadgets: &mut [crate::gadgets::Gadget],
-    objects: &[ll_cook::manifest::PlacedObject],
+    objects: &[ll_format::manifest::PlacedObject],
     level: &LevelAssets,
 ) -> bool {
     let reach = bolt.reach();
@@ -366,8 +369,8 @@ mod tests {
     use crate::lion::{BODY_HALF, BODY_TOP};
     use crate::terrain::{Terrain, Wall};
     use crate::{creatures, present};
-    use ll_cook::manifest::Manifest;
-    use ll_cook::manifest::PointI32;
+    use ll_format::manifest::Manifest;
+    use ll_format::manifest::PointI32;
     use std::path::Path;
 
     fn pt(across: i32, line: i32) -> PointI32 {
@@ -433,18 +436,28 @@ mod tests {
     /// these asks pass `muzzle: None`, the fallback that stands at the
     /// BODY's own numbers (its forward edge and its middle, the same point
     /// for every axis), and read the flight from there.
+    fn step_bolts_in(
+        bolts: &mut Vec<Bolt>,
+        creatures: &mut [crate::creatures::Creature],
+        gadgets: &mut [crate::gadgets::Gadget],
+        env: &BoltStepEnv<'_>,
+    ) {
+        step_bolts(bolts, &mut BoltTargets { creatures, gadgets }, env);
+    }
+
     #[test]
     fn the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down() {
         let level = level_records("ena-03");
         let props = Tunables::default();
         let terrain = Terrain::from_polylines(&[vec![pt(0, 1000), pt(6000, 1000)]], 1074.0);
+        let env = BoltStepEnv { level: &level, terrain: &terrain, roofs: &[], view_left: 0.0, props: &props };
         let lion = Lion::new(100.0, 500.0, props);
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 7, &props)];
         let (x0, line0, axis) = bolts[0].pose();
         assert_eq!(axis, ShotAxis::Across(Facing::Right), "out along the facing, at the muzzle line");
         assert_eq!((x0, line0), (100.0 + BODY_HALF, 500.0 - BODY_TOP / 2.0));
         for tick in 1..=24 {
-            step_bolts(&mut bolts, &mut [], &mut [], &level, &terrain, &[], 0.0, &props);
+            step_bolts_in(&mut bolts, &mut [], &mut [], &env);
             let (x, line, axis) = bolts[0].pose();
             assert_eq!(axis, ShotAxis::Across(Facing::Right), "still the same straight line");
             assert!(line == line0, "nothing pulls it down: tick {tick} still at {line0}");
@@ -456,7 +469,7 @@ mod tests {
         // Straight up: the line falls and the across holds.
         let mut up = vec![Bolt::launch(&lion, ShotAxis::Up, None, 8, &props)];
         for _ in 0..12 {
-            step_bolts(&mut up, &mut [], &mut [], &level, &terrain, &[], 0.0, &props);
+            step_bolts_in(&mut up, &mut [], &mut [], &env);
         }
         let (x, line, axis) = up[0].pose();
         assert_eq!(axis, ShotAxis::Up);
@@ -486,9 +499,10 @@ mod tests {
         walled.add_walls(&[Wall { face: 300.0, top: line - 40.0, bottom: line + 40.0 }]);
         let lion = Lion::new(100.0, 500.0, props);
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 7, &props)];
+        let walled_env = BoltStepEnv { level: &level, terrain: &walled, roofs: &[], view_left: 0.0, props: &props };
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 100 {
-            step_bolts(&mut bolts, &mut [], &mut [], &level, &walled, &[], 0.0, &props);
+            step_bolts_in(&mut bolts, &mut [], &mut [], &walled_env);
             ticks += 1;
         }
         assert!(bolts.is_empty() && ticks < 100, "a face stops it");
@@ -500,33 +514,45 @@ mod tests {
         // stated height, and a line below the frame would answer as
         // the edge, not the ground.)
         let ground = Terrain::from_polylines(&[vec![pt(0, 550), pt(4000, 550)]], 1074.0);
+        let ground_env = BoltStepEnv { level: &level, terrain: &ground, roofs: &[], view_left: 0.0, props: &props };
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Down, None, 7, &props)];
         let mut fell = 0.0;
         while !bolts.is_empty() {
             fell = bolts[0].pose().1;
-            step_bolts(&mut bolts, &mut [], &mut [], &level, &ground, &[], 0.0, &props);
+            step_bolts_in(&mut bolts, &mut [], &mut [], &ground_env);
         }
         assert!(fell > 540.0 && fell < 555.0, "the ground took it at its line: {fell}");
+        let open_terrain = open();
+        let roof_env = BoltStepEnv {
+            level: &level,
+            terrain: &open_terrain,
+            roofs: &[(50.0, 200.0, 300.0)],
+            view_left: 0.0,
+            props: &props,
+        };
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Up, None, 7, &props)];
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 100 {
-            step_bolts(&mut bolts, &mut [], &mut [], &level, &open(), &[(50.0, 200.0, 300.0)], 0.0, &props);
+            step_bolts_in(&mut bolts, &mut [], &mut [], &roof_env);
             ticks += 1;
         }
         assert!(bolts.is_empty() && ticks < 100, "the `sufity=` roof took it going up");
 
         // The map's edge: a leftward bolt from its first pixel.
+        let open_env = BoltStepEnv { level: &level, terrain: &open_terrain, roofs: &[], view_left: 0.0, props: &props };
         let at_edge = Lion::new(BODY_HALF + 1.0, 500.0, props);
         let mut bolts = vec![Bolt::launch(&at_edge, ShotAxis::Across(Facing::Left), None, 7, &props)];
-        step_bolts(&mut bolts, &mut [], &mut [], &level, &open(), &[], 0.0, &props);
+        step_bolts_in(&mut bolts, &mut [], &mut [], &open_env);
         assert!(bolts.is_empty(), "what leaves the map is gone, as every thrown body's law says");
 
         // The guard: nothing met, a short level-sized guard spent.
         let guarded = Tunables { harpoon_guard_seconds: 0.2, ..Tunables::default() };
+        let guarded_env =
+            BoltStepEnv { level: &level, terrain: &open_terrain, roofs: &[], view_left: 0.0, props: &guarded };
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 7, &guarded)];
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 40 {
-            step_bolts(&mut bolts, &mut [], &mut [], &level, &open(), &[], 0.0, &guarded);
+            step_bolts_in(&mut bolts, &mut [], &mut [], &guarded_env);
             ticks += 1;
         }
         assert_eq!(ticks, 24, "0.2 s of physics ticks, no arc, no second life: {ticks}");
@@ -561,9 +587,10 @@ mod tests {
         let terrain = Terrain::from_polylines(&[], 1074.0);
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 7, &props)];
         let before = animal.hp();
+        let env = BoltStepEnv { level: &level, terrain: &terrain, roofs: &[], view_left: 0.0, props: &props };
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 200 {
-            step_bolts(&mut bolts, std::slice::from_mut(&mut animal), &mut [], &level, &terrain, &[], 0.0, &props);
+            step_bolts_in(&mut bolts, std::slice::from_mut(&mut animal), &mut [], &env);
             ticks += 1;
         }
         assert!(bolts.is_empty() && ticks < 200, "the bolt met what it was aimed at");
@@ -645,9 +672,10 @@ mod tests {
                 }
             }
             bolts.push(Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, id, &props));
+            let env = BoltStepEnv { level: &level, terrain: &terrain, roofs: &[], view_left: 0.0, props: &props };
             let mut ticks = 0;
             while !bolts.is_empty() && ticks < 400 {
-                step_bolts(&mut bolts, &mut [], &mut gadgets, &level, &terrain, &[], 0.0, &props);
+                step_bolts_in(&mut bolts, &mut [], &mut gadgets, &env);
                 ticks += 1;
             }
             assert!(ticks < 400, "bolt {id} ended, as every meet does");
@@ -701,15 +729,45 @@ mod tests {
         // A bolt along the water line now passes the place entirely:
         // the target answers nothing more, and the rubble's band starts
         // below the line it flies.
+        let env = BoltStepEnv { level: &level, terrain: &terrain, roofs: &[], view_left: 0.0, props: &props };
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 9, &props)];
         let mut flown = 0.0;
         for _ in 0..150 {
-            step_bolts(&mut bolts, &mut [], &mut gadgets, &level, &terrain, &[], 0.0, &props);
+            step_bolts_in(&mut bolts, &mut [], &mut gadgets, &env);
             if bolts.is_empty() {
                 break;
             }
             flown = bolts[0].pose().0;
         }
         assert!(flown > 2_100.0, "the opened passage is open to the shot too: reached x={flown}");
+    }
+
+    #[test]
+    fn ena_vertical_bolt_ignores_side_walls_and_stops_on_ceiling_span() {
+        let level = level_records("ena-03");
+        let props = Tunables::default();
+        let mut terrain = Terrain::from_polylines(&[], 1074.0);
+        // Place a vertical wall right next to the firing column; an upward bolt
+        // moving along x=500 must ignore side walls and stop on the `sufity=` roof.
+        terrain.add_walls(&[crate::terrain::Wall { face: 500.5, top: 0.0, bottom: 1000.0 }]);
+        let roofs = [(400.0_f32, 600.0_f32, 320.0_f32)];
+        let lion = Lion::new(500.0, 480.0, props);
+        let env = BoltStepEnv { level: &level, terrain: &terrain, roofs: &roofs, view_left: 0.0, props: &props };
+
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Up, None, 1, &props)];
+        let mut highest_y = f32::INFINITY;
+        let mut ticks = 0;
+        while !bolts.is_empty() && ticks < 200 {
+            step_bolts_in(&mut bolts, &mut [], &mut [], &env);
+            if let Some(bolt) = bolts.first() {
+                highest_y = highest_y.min(bolt.pose().1);
+            }
+            ticks += 1;
+        }
+        assert!(
+            bolts.is_empty() && ticks > 1 && ticks < 200,
+            "upward bolt travels cleanly and ends at roof (ticks={ticks})"
+        );
+        assert!(highest_y >= 320.0, "bolt must stop at roof y=320, not tunnel past it (highest_y={highest_y})");
     }
 }

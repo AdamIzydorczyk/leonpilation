@@ -104,7 +104,7 @@ impl<'a> Module<'a> {
         if bytes.len() < HEADER {
             return Err(FormatError::Truncated { want: HEADER, at: 0, have: bytes.len() });
         }
-        let id: [u8; 4] = bytes[FORMAT_TAG..FORMAT_TAG + 4].try_into().unwrap();
+        let id = [bytes[FORMAT_TAG], bytes[FORMAT_TAG + 1], bytes[FORMAT_TAG + 2], bytes[FORMAT_TAG + 3]];
         let tag = std::str::from_utf8(&id).unwrap_or("");
         let Some((_, channels)) = CHANNEL_TAG.iter().find(|(tag_entry, _)| *tag_entry == tag).copied() else {
             return Err(FormatError::Malformed {
@@ -125,7 +125,7 @@ impl<'a> Module<'a> {
         let table = &bytes[PATTERN_TABLE..PATTERN_TABLE + 128];
         // Every slot up to the highest id ANYWHERE in the table is
         // stored — the padding past the last position included.
-        let patterns = usize::from(*table.iter().max().unwrap()) + 1;
+        let patterns = usize::from(table.iter().copied().max().unwrap_or(0)) + 1;
         let pattern_bytes = patterns * channels * 64 * 4; // 64 rows of 4-byte entries
         if HEADER + pattern_bytes > bytes.len() {
             return Err(FormatError::Malformed {
@@ -273,7 +273,7 @@ fn note_index(period: i32) -> i32 {
                 continue;
             }
             if period == period_at {
-                return octave_number * 12 + i32::try_from(semitone_number).unwrap();
+                return octave_number * 12 + semitone_number as i32;
             }
             return -1;
         }
@@ -285,8 +285,8 @@ fn note_period(note_number: i32, fine: u8) -> i32 {
     if !(0..60).contains(&note_number) {
         return 0;
     }
-    let octave_number = usize::try_from(note_number / 12).unwrap();
-    let semitone_number = usize::try_from(note_number % 12).unwrap();
+    let octave_number = (note_number / 12) as usize;
+    let semitone_number = (note_number % 12) as usize;
     (PTUNE[usize::from(fine & 15)][semitone_number] >> octave_number).max(32)
 }
 
@@ -666,7 +666,7 @@ impl<'module> Player<'module> {
         if voice.period != 0 && voice.sample != 0 {
             let index = note_index(voice.period);
             if index >= 0 {
-                let shift = i32::try_from(semi).unwrap();
+                let shift = semi as i32;
                 voice.inc = period_inc(note_period(index + shift, fine));
             }
         }
@@ -677,7 +677,7 @@ impl<'module> Player<'module> {
         if voice.porta == 0 || voice.target == 0 || step == 0 {
             return;
         }
-        let step = i32::try_from(step).unwrap();
+        let step = step.min(i32::MAX as u32) as i32;
         let going_up = effect == 1 || (effect == 3 && voice.period > voice.target);
         voice.period =
             if going_up { (voice.period - step).max(voice.target) } else { (voice.period + step).min(voice.target) };
@@ -689,7 +689,7 @@ impl<'module> Player<'module> {
         voice.vib_phase = (voice.vib_phase + i32::from(voice.vib_speed)) & 63;
         if voice.period != 0 {
             let depth = i32::from(voice.vib_depth);
-            let offset = SIN64[usize::try_from(voice.vib_phase).unwrap()] * depth / 128;
+            let offset = SIN64[(voice.vib_phase & 63) as usize] * depth / 128;
             voice.inc = period_inc(voice.period + offset);
         }
     }
@@ -753,19 +753,22 @@ impl<'module> Player<'module> {
                     continue;
                 }
                 let mut pos = voice.pos;
-                let mut index = usize::try_from(pos >> 16).unwrap();
+                let mut index = (pos >> 16) as usize;
                 let looping = sample.loop_len > 0;
                 if looping {
                     let end = sample.loop_start + sample.loop_len;
                     if index >= end {
-                        let span = u32::try_from(sample.loop_len).unwrap();
+                        let Ok(span) = u32::try_from(sample.loop_len) else {
+                            voice.active = false;
+                            continue;
+                        };
                         if pos < span << 16 {
                             voice.active = false; // an offset landed past the loop
                             continue;
                         }
                         pos -= span << 16;
                         voice.pos = pos;
-                        index = usize::try_from(pos >> 16).unwrap();
+                        index = (pos >> 16) as usize;
                         if index >= end {
                             continue;
                         }
@@ -787,9 +790,9 @@ impl<'module> Player<'module> {
                 // Shift, not divide: the engine's mixer floors toward
                 // minus infinity, and `/` would not.
                 let scaled = (i64::from(next_byte - current_byte) * fraction) >> 16;
-                let sample_value = current_byte + i32::try_from(scaled).unwrap();
-                let gain = u32::from(voice.volume) * 64; // voice × global, 0..4096
-                let voice_level = sample_value * i32::try_from(gain).unwrap() / 4096;
+                let sample_value = current_byte + scaled as i32;
+                let gain = i32::from(voice.volume) * 64; // voice × global, 0..4096
+                let voice_level = sample_value * gain / 4096;
                 // Amiga four-voice panning, L,R,R,L with a quarter of
                 // cross-feed. Beyond four channels the pattern repeats.
                 let (left_step, right_step) =
@@ -847,9 +850,10 @@ pub fn render(module: &Module<'_>) -> Rendered {
         // One tick is 110 250/tempo audio frames; the fraction carries,
         // so a tempo like 140 (787.5 frames) neither drifts nor jitters.
         let per_tick = (110_250u64 << 16) / u64::from(player.tempo.max(32));
-        let frames = usize::try_from((per_tick - carry).div_ceil(65_536)).unwrap();
+        let frames_u64 = (per_tick - carry).div_ceil(65_536);
+        let frames = frames_u64 as usize;
         player.mix_into(&mut out, frames);
-        carry += u64::try_from(frames).unwrap() * 65_536 - per_tick;
+        carry += frames_u64 * 65_536 - per_tick;
         // The pass ends AFTER the last tick's frames are mixed: the row
         // that closed the song was still sounding during them.
         if player.done || out.len() / 2 >= MAX_RENDER_FRAMES {

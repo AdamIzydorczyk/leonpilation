@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! `.IS` cutscene decoding against the REAL shipped files. The numbers
 //! here are this repository's own pins; they were read out of an
 //! are this repository's own pins; they were read out of an

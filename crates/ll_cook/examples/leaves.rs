@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! Debug tool: map an ANIMACJE level block's leaf tables, their records,
 //! and the art each MOV state names (`seq=`). Used to verify that object
 //! art resolves inside the leaf named by the placement (the original's

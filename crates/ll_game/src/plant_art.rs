@@ -46,7 +46,7 @@
 use std::collections::BTreeMap;
 
 use image::RgbaImage;
-use ll_cook::manifest::{Manifest, PlacedObject, PointI32, SpriteFrame};
+use ll_format::manifest::{Manifest, PlacedObject, PointI32, SpriteFrame};
 
 /// A pixel belongs to the drawn branch when it is this opaque — the same
 /// ink threshold `rope_art` reads its rope at.
@@ -138,8 +138,8 @@ impl PlantArt {
 fn throw_state<'a>(
     manifest: &Manifest,
     object: &'a PlacedObject,
-    grown: &ll_cook::manifest::ObjectAnim,
-) -> Option<&'a ll_cook::manifest::ObjectAnim> {
+    grown: &ll_format::manifest::ObjectAnim,
+) -> Option<&'a ll_format::manifest::ObjectAnim> {
     let named = grown
         .transitions
         .iter()
@@ -204,7 +204,7 @@ fn bend_span(
 /// level raised the lion up to. Not `A_GROW` itself: those rows are the
 /// arm still coming out, and a surface that moved with them would be a
 /// moving platform mid-grow.
-fn grown_state<'a>(manifest: &Manifest, object: &'a PlacedObject) -> Option<&'a ll_cook::manifest::ObjectAnim> {
+fn grown_state<'a>(manifest: &Manifest, object: &'a PlacedObject) -> Option<&'a ll_format::manifest::ObjectAnim> {
     let grow = object.anims.iter().find(|listed| listed.state == "A_GROW")?;
     let named = grow
         .transitions

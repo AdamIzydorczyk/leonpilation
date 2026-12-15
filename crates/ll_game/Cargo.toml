@@ -1,13 +1,12 @@
 [package]
 name = "ll_game"
-description = "Lew Leon engine — ZARIA.01 vertical slice: main loop, input, animated lion, debug camera and overlays."
+description = "Lew Leon engine — multi-level runtime, physics simulation, input, audio, playback, and headless harness."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
 ll_format.workspace = true
-ll_cook.workspace = true
 ll_render.workspace = true
 anyhow.workspace = true
 log.workspace = true
@@ -20,6 +19,9 @@ winit.workspace = true
 pollster.workspace = true
 cpal.workspace = true
 gilrs = "0.11.2"
+
+[dev-dependencies]
+ll_cook.workspace = true
 
 [lints]
 workspace = true

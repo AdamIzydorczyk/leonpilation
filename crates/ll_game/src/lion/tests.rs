@@ -808,8 +808,8 @@ use crate::combat::load_fight;
 use crate::level_build;
 use crate::playback::{self, look_timeline};
 use crate::rows::{self, Tempo};
-use ll_cook::manifest::Manifest;
-use ll_cook::manifest::PointI32;
+use ll_format::manifest::Manifest;
+use ll_format::manifest::PointI32;
 use std::path::Path;
 
 fn pt(across: i32, line: i32) -> PointI32 {
@@ -1161,7 +1161,7 @@ fn ran_chain_running() -> BalloonRide {
             "A_START_LAD1" => ([0.0, 0.0], [90.0, 90.0], [0.0, 200.0]),
             _ => continue,
         };
-        tl.physics = Some(ll_cook::manifest::ObjectPhysics { accel, cap, gravity });
+        tl.physics = Some(ll_format::manifest::ObjectPhysics { accel, cap, gravity });
     }
     load_balloon_ride(&states).expect("RAN's chain is read whole")
 }
@@ -4869,9 +4869,7 @@ fn his_ground_states_raise_themselves_on_a_press_and_his_air_ones_do_not() {
 /// contract is its own record, not this engine's invention, so the
 /// test reads that record off the shipped bundle.
 fn zaria() -> Manifest {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-    ron::from_str(&text).expect("parse manifest.ron")
+    crate::level::cached_manifest("zaria-01")
 }
 /// The look gestures answer at the walk's rhythm, not at 4x it.
 /// The record writes its rows at the 4x state-feed clock and every
@@ -6520,7 +6518,7 @@ fn the_gait_presents_one_body_in_both_of_its_art_cycles() {
     let medium = load_swim_medium(&manifest.animations).expect("ENA's family is read from the shipped bundle");
     assert_eq!(cell("0001"), (94, 35), "the gait's own cell, at the sheet its state names");
     assert_eq!(cell("1001"), (94, 66), "the other art cycle's cell: 31 px taller, and it is canvas, not lion");
-    use ll_cook::manifest::ObjectPhysics;
+    use ll_format::manifest::ObjectPhysics;
     let physics = |state: &str| manifest.animations.iter().find(|a| a.state == state).and_then(|a| a.physics);
     assert_eq!(
         physics("A_SWIM"),
@@ -6798,7 +6796,8 @@ fn the_weapon_poses_are_read_from_his_own_states_whole_or_not_at_all() {
     assert_eq!(family.cycle_ticks, [24, 24, 24, 48, 48]);
     assert_eq!(family.sound_sample, Some(3), "the shot's sound is the state header's `sample=` word");
     assert!(
-        !family.shot_ticks.is_empty() && family.shot_ticks.iter().all(|tick| *tick == 0),
+        family.shot_ticks.iter().any(|ticks| !ticks.is_empty())
+            && family.shot_ticks.iter().flatten().all(|tick| *tick == 0),
         "every pose asks its shot at its FIRST row — the `smpauto 0` beside the sample word"
     );
 
@@ -7158,7 +7157,7 @@ fn the_walk_and_the_idle_raise_their_poses_once_and_the_air_raises_none() {
 /// moves a muzzle moves this loop's answer too, and the two must agree. The
 /// ink cutoff is the one the load reads art at, copied rather than imported
 /// because a pin that borrows the code's constant cannot catch it moving.
-fn the_point_this_test_draws(cell: &ll_cook::manifest::SpriteFrame, picture: &image::RgbaImage) -> (f32, f32) {
+fn the_point_this_test_draws(cell: &ll_format::manifest::SpriteFrame, picture: &image::RgbaImage) -> (f32, f32) {
     let inked = |column: u32| {
         (cell.top..cell.top + cell.height)
             .filter(|row| picture.get_pixel(column, *row).0[3] >= 40)
@@ -7340,7 +7339,7 @@ fn where_the_picture_gives_no_tool_to_read_the_box_and_then_the_body_answer() {
     let mut no_origin = manifest.sheets.clone();
     for sheet in no_origin.iter_mut() {
         for frame in sheet.frames.iter_mut() {
-            frame.source_anchor = ll_cook::manifest::PointI32 { left: 0, top: 0 };
+            frame.source_anchor = ll_format::manifest::PointI32 { left: 0, top: 0 };
         }
     }
     let read_without =
@@ -7806,4 +7805,99 @@ fn a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face() {
         "the ride holds at the world's own clamp: x={:.0}",
         lion.centre
     );
+}
+
+#[test]
+fn ena_fire_family_shot_ticks_stay_isolated_per_pose() {
+    let mut states = fire_family_states();
+    // Give A_FIRE_UP a later shot row (row 1 = 100 ms = 12 ticks) while
+    // A_FIRE_FWD keeps row 0 (tick 0). Firing forward must never emit a
+    // phantom second shot at A_FIRE_UP's tick.
+    for state in &mut states {
+        if state.state == "A_FIRE_UP" {
+            state.sound = Some((3, vec![1]));
+        }
+    }
+    let medium = load_swim_medium(&states).expect("medium reads whole");
+    let family =
+        load_fire_family(&states, Some(&medium.swim), None, &[], &Default::default()).expect("fire family reads whole");
+    assert_eq!(family.shot_ticks[0], vec![0], "forward pose keeps tick 0");
+    assert_eq!(family.shot_ticks[1], vec![12], "up pose carries its own tick 12");
+
+    let water = Terrain::from_polylines(&[], 4000.0);
+    let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(medium);
+    lion.set_fire_family(family);
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
+
+    lion.step(&StepInput { use_pressed: true, use_held: true, ..StepInput::default() }, &water, 4000.0);
+    assert!(lion.take_shot_ask().is_some(), "forward pose fires at tick 0");
+    let mut mid_cycle_shots = 0;
+    for _ in 0..23 {
+        lion.step(&StepInput::default(), &water, 4000.0);
+        if lion.take_shot_ask().is_some() {
+            mid_cycle_shots += 1;
+        }
+    }
+    assert_eq!(mid_cycle_shots, 0, "A_FIRE_UP's tick 12 must not leak into A_FIRE_FWD");
+}
+
+#[test]
+fn ena_water_fire_loop_stops_when_slot_changes_mid_burst() {
+    let states = fire_family_states();
+    let medium = load_swim_medium(&states).expect("medium reads whole");
+    let family =
+        load_fire_family(&states, Some(&medium.swim), None, &[], &Default::default()).expect("fire family reads whole");
+    let water = Terrain::from_polylines(&[], 4000.0);
+    let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(medium);
+    lion.set_fire_family(family);
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
+
+    lion.step(&StepInput { use_pressed: true, use_held: true, ..StepInput::default() }, &water, 4000.0);
+    assert!(lion.take_shot_ask().is_some(), "initial harpoon shot fires on slot 0");
+
+    // Switch to Reins (slot 1) while continuing to hold fire across the loop boundary.
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
+    let mut extra_shots = 0;
+    for _ in 0..40 {
+        lion.step(&StepInput { use_held: true, ..StepInput::default() }, &water, 4000.0);
+        if lion.take_shot_ask().is_some() {
+            extra_shots += 1;
+        }
+    }
+    assert_eq!(extra_shots, 0, "holding fire after switching to Reins must not restart harpoon loop");
+    assert!(!matches!(lion.action(), Action::FireFwd | Action::FireUp | Action::FireDown));
+}
+
+#[test]
+fn ena_water_pose_aims_up_when_jump_held_steers_upward() {
+    let states = fire_family_states();
+    let medium = load_swim_medium(&states).expect("medium reads whole");
+    let family =
+        load_fire_family(&states, Some(&medium.swim), None, &[], &Default::default()).expect("fire family reads whole");
+    let water = Terrain::from_polylines(&[], 4000.0);
+    let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(medium);
+    lion.set_fire_family(family);
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
+
+    lion.step(
+        &StepInput { use_pressed: true, use_held: true, jump_held: true, ..StepInput::default() },
+        &water,
+        4000.0,
+    );
+    assert!(matches!(lion.action(), Action::FireUp), "jump_held aims harpoon up just like Up arrow");
+    assert_eq!(lion.take_shot_ask().map(|ask| ask.axis), Some(ShotAxis::Up));
+}
+
+#[test]
+fn ena_swimming_without_medium_disengages_cleanly_without_panicking() {
+    let water = Terrain::from_polylines(&[], 4000.0);
+    let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
+    lion.swimming = Some(swim::Swimming::Gliding { back: false, left: 10 });
+    lion.swim_medium = None;
+
+    lion.step(&StepInput::default(), &water, 4000.0);
+    assert!(lion.swimming.is_none(), "missing swim medium disengages swimming cleanly instead of panicking");
 }

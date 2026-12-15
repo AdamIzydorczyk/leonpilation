@@ -15,7 +15,7 @@ use crate::assets;
 use crate::config::{Args, spawn_point};
 use crate::creatures;
 use crate::follow::FollowCam;
-use crate::gadgets::ground_line_sprites;
+use crate::gadgets::{ground_line_sprites, hitbox_overlay_sprites};
 use crate::inputs::Script;
 use crate::level_build::{
     Owner, actors, branch_ground, level_walls, ownership, palm_platforms, seat_the_levels_own_bird,
@@ -98,8 +98,11 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     // The test view (`--no-bg`) draws no planes, so it draws no near plan
     // and defers nothing — the same gate the window runs its plane passes
     // behind (`Game::paint_planes`, `show_bg`).
-    let near_planes =
-        if args.no_bg { Vec::new() } else { planes_of(&level.manifest.layers, Planes::InFrontOfTheActors) };
+    let near_planes = if args.no_bg || args.no_fg {
+        Vec::new()
+    } else {
+        planes_of(&level.manifest.layers, Planes::InFrontOfTheActors)
+    };
     let mut sprites: Vec<Sprite> = Vec::new();
     // Same placement math as the window: a camera covering the whole
     // world is exactly what the still shows.
@@ -178,10 +181,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     sprites.extend(shot_placements(&level, args, &owners, &creatures, &water_tracks, the_world.into_iter()));
     // Same test view as the window: with the backdrops off (or with
     // --ground asked for), the ground draws as solid lines.
-    if args.no_bg || args.ground {
-        let debug_texture = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
-        sprites.extend(ground_line_sprites(&ground, debug_texture));
-    }
+    push_shot_debug_overlays(&mut renderer, args, &level, &ground, &lion, &creatures, &mut sprites);
     // A whole-level picture has no effects running: it simulates nothing.
     if let Some(sprite) = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal) {
         sprites.push(sprite);
@@ -196,7 +196,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     // writes one, and its picture anchor `ena-03-rest` is what shows the
     // difference (docs/rendering-and-camera.md §THE NEAR PLAN IS THE
     // FOREGROUND PLANE).
-    if !args.no_bg {
+    if !args.no_bg && !args.no_fg {
         sprites.extend(shot_planes(&level, &shot_cam, &near_planes));
         sprites.extend(shot_placements(&level, args, &owners, &creatures, &water_tracks, the_near_plan.into_iter()));
     }
@@ -260,6 +260,29 @@ fn shot_planes(level: &assets::LevelAssets, camera: &FollowCam, positions: &[usi
     sprites
 }
 
+/// Push ground polyline and hitbox wireframe debug overlays onto a `--shot` capture.
+fn push_shot_debug_overlays(
+    renderer: &mut Renderer,
+    args: &Args,
+    level: &assets::LevelAssets,
+    ground: &[Vec<ll_format::manifest::PointI32>],
+    lion: &crate::lion::Lion,
+    creatures: &[creatures::Creature],
+    sprites: &mut Vec<Sprite>,
+) {
+    if !args.no_bg && !args.ground && !args.hitboxes {
+        return;
+    }
+    let debug_texture = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
+    if args.no_bg || args.ground {
+        sprites.extend(ground_line_sprites(ground, debug_texture));
+    }
+    if args.hitboxes {
+        let lion_box = crate::lion_body(level, lion, None);
+        sprites.extend(hitbox_overlay_sprites(level, lion_box, creatures, debug_texture));
+    }
+}
+
 /// A still's pictures for the placements it was asked to draw, in the
 /// order it was asked to draw them. One body for both halves of the
 /// still's pass — everything the world holds, and the placements of the
@@ -282,7 +305,7 @@ fn shot_placements(
             // view — no lion, no blows — so nothing has been left behind.
             continue;
         }
-        if args.no_bg && is_decor(object) {
+        if (args.no_bg || args.no_decor) && is_decor(object) {
             continue; // the test view draws no painted scenery
         }
         if owners[object_index] == Owner::Actor {
@@ -329,13 +352,15 @@ fn shot_placements(
                 let ring = water_tracks.get(sheet).and_then(|track| track.get(frame)).copied().unwrap_or(0);
                 sprites.extend(swimmer_sprites(
                     level,
-                    ring,
-                    sheet,
-                    frame,
-                    mirrored,
-                    centre,
-                    origin_line,
-                    Tunables::default().swimmer_leap_stretch,
+                    &crate::present::SwimmerDraw {
+                        ring,
+                        sheet_name: sheet,
+                        frame_index: frame,
+                        mirrored,
+                        centre,
+                        water_line: origin_line,
+                        stretch: Tunables::default().swimmer_leap_stretch,
+                    },
                 ));
                 continue;
             }
@@ -361,8 +386,7 @@ mod tests {
     use super::*;
     use crate::playback::{Animator, find_timeline};
     use crate::rows::{self, Tempo};
-    use ll_cook::manifest::Manifest;
-    use std::path::Path;
+    use ll_format::manifest::Manifest;
 
     /// A scripted scenario ends on exactly one step — the end of its
     /// last segment plus the 2 s settle — and the loop and `done()` read
@@ -390,9 +414,7 @@ mod tests {
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-01")
     }
     /// A state's own jump says which rows it wants again, and it says both
     /// ends of them: `[A_BORRING]` returns from its `12,0` marker to its

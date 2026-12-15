@@ -85,7 +85,13 @@ fn up(renderer: &mut ll_render::Renderer, name: &str, composed: &menu::Composed)
 /// A word the records do not carry, drawn from the sheet `menu`
 /// authored and uploaded like any other picture.
 fn sheet_word(renderer: &mut ll_render::Renderer, name: &str, text: &str) -> Paint {
-    up(renderer, name, &menu::label(text, 2).expect("the sheet draws every word the menu and its screens write"))
+    let composed = menu::label(text, 2).unwrap_or_else(|| menu::Composed {
+        width: 1,
+        height: 1,
+        rgba: vec![0, 0, 0, 0],
+        anchor: [0, 0],
+    });
+    up(renderer, name, &composed)
 }
 
 /// The corner words: the records' pair where the record is, the same

@@ -112,7 +112,7 @@ impl<'a> Wave<'a> {
         let mut data: Option<&'a [u8]> = None;
         let mut pos = 12usize;
         while pos + 8 <= bytes.len() {
-            let id: [u8; 4] = bytes[pos..pos + 4].try_into().expect("four bytes");
+            let id = [bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]];
             let len = u32::from_le_bytes([bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]]) as usize;
             let body_start = pos + 8;
             // Saturating and clamped, see the module doc: the two files

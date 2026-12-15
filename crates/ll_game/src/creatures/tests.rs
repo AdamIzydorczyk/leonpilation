@@ -5,9 +5,9 @@ use crate::level_build;
 use crate::lion::{LION_CONTACT_DAMAGE, PHYS_DT};
 use crate::terrain::Terrain;
 use crate::tunables::Tunables;
-use ll_cook::manifest::Ceiling;
-use ll_cook::manifest::Manifest;
-use ll_cook::manifest::{ObjectPhysics, PointI32};
+use ll_format::manifest::Ceiling;
+use ll_format::manifest::Manifest;
+use ll_format::manifest::{ObjectPhysics, PointI32};
 use std::path::Path;
 
 fn worm() -> PlacedObject {
@@ -3107,9 +3107,7 @@ fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
 /// contract is its own record, not this engine's invention, so the
 /// test reads that record off the shipped bundle.
 fn zaria() -> Manifest {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-    ron::from_str(&text).expect("parse manifest.ron")
+    crate::level::cached_manifest("zaria-01")
 }
 
 /// ZARIA.02 the same way — the census level (docs/roadmap/v0.3-0.9.md
@@ -3117,9 +3115,7 @@ fn zaria() -> Manifest {
 /// acceptance line requires all twelve alive and shaped as their
 /// records describe.
 fn zaria02() -> Manifest {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
-    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
-    ron::from_str(&text).expect("parse manifest.ron")
+    crate::level::cached_manifest("zaria-02")
 }
 
 /// RAN.01 the way the game reads it — the bundle the cook carries, with
@@ -5014,7 +5010,7 @@ fn the_rhino_s_armour_is_authored_inside_the_rhino() {
 /// record placed it on, flying it through the ground its flock flies over.
 ///
 /// One law answers both readings: A BODY IS ITS INK, NOT ITS CANVAS
-/// (`ll_cook::manifest::FrameInk`, `docs/engine-conventions.md`). Asked
+/// (`ll_format::manifest::FrameInk`, `docs/engine-conventions.md`). Asked
 /// here on the shipped records, because the difference is in the baked art
 /// and in no hand-written number: the two members' bodies come out equal,
 /// and neither is a canvas.
@@ -5392,9 +5388,7 @@ fn each_bird_of_one_recording_sits_at_its_own_place_in_it() {
 /// lion rows speak the medium, and the cast this test cares about is
 /// the unboxed one (46 `PILARYB`, 44 `RBLOK`).
 fn ena03() -> Manifest {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
-    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
-    ron::from_str(&text).expect("parse manifest.ron")
+    crate::level::cached_manifest("ena-03")
 }
 
 /// THE WATER THAT IS THE LEVEL OWNS ITS ANIMALS, AND THE LEVEL'S OWN

@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! The colour half of "the interface digits are one font" — one font AND one
 //! colour wherever a level's own palette would bury its number
 //! (`ll_cook::interface_colour`, docs/gameplay-mechanics.md §the belt). Like

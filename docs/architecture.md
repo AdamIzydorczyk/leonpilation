@@ -86,12 +86,15 @@ What each side owns, and why the split is drawn there:
   everything the level answers to, the flow between screens, the HUD.
 
 The other real boundary is the **manifest contract**. The schema lives in
-`ll_cook::manifest` and is consumed by `ll_game` through
+`ll_format::manifest` (`crates/ll_format/src/manifest.rs`, re-exported as
+`ll_cook::manifest` for cooker callers) and is consumed by `ll_game` through
 `crates/ll_game/src/assets.rs`, which refuses a bundle whose
 `format_version` differs from the engine's `FORMAT_VERSION`
-("re-cook the assets"). The discipline that keeps this painless:
-additions to the schema bump the version and carry `#[serde(default)]`;
-`assets_cooked/` is never hand-edited, only regenerated.
+("re-cook the assets"). Keeping the schema in `ll_format` lets `ll_game`
+depend only on `ll_format` and `ll_render` at runtime (`ll_cook` is a
+dev-dependency used only by integration tests). The discipline that keeps
+this painless: additions to the schema bump the version and carry
+`#[serde(default)]`; `assets_cooked/` is never hand-edited, only regenerated.
 
 ## Inside ll_game: the module families as they are
 
@@ -109,8 +112,9 @@ groupings and the files as they are.
 
 ```mermaid
 flowchart TD
-    subgraph runframe ["Run frame"]
-        MAIN["lib.rs — run frame"]
+    subgraph runframe ["Run frame & headless CLI"]
+        MAIN["lib.rs + step.rs — frame & physics loop"]
+        HEADLESS["headless.rs — pure-CPU --headless runner"]
     end
     subgraph launch ["Launch and input as data"]
         CONFIG["config.rs"]
@@ -118,8 +122,8 @@ flowchart TD
         INPUTS["inputs.rs"]
         TUNABLES["tunables.rs"]
     end
-    subgraph leveldata ["Level data and catalog"]
-        LEVELS["levels.rs"]
+    subgraph leveldata ["Level data, roles & catalog"]
+        LEVELS["levels.rs + level/mod.rs"]
         ASSETS["assets.rs"]
         LEVEL_BUILD["level_build.rs"]
     end
@@ -137,26 +141,28 @@ flowchart TD
         PLAYBACK["playback.rs"]
     end
     subgraph world ["World simulation"]
-        LION["lion.rs"]
+        LION["lion.rs + lion/{step,swim,fire,deflate}.rs + lion/ride/{step,queries}.rs"]
         TERRAIN["terrain.rs"]
-        CREATURES["creatures.rs"]
-        GADGETS["gadgets.rs"]
+        CREATURES["creatures.rs + creatures/{step,fight,flock}.rs"]
+        GADGETS["gadgets.rs + gadgets/{surfaces,overlays}.rs"]
         ITEMS["items.rs"]
         POWERUPS["powerups.rs"]
-        COMBAT["combat.rs"]
+        COMBAT["combat.rs + combat/{pickups,hazards}.rs"]
         ENTITIES["entities.rs"]
         THROWN["thrown.rs"]
         MECHANICS["mechanics.rs"]
         SOUND["sound.rs"]
     end
     subgraph picture ["Picture and camera"]
-        PRESENT["present.rs"]
+        PRESENT["present.rs + present/{hud,planes,sprites}.rs"]
         VIEW["view.rs"]
         FOLLOW["follow.rs"]
     end
     MAIN -->|"frame and on_key dispatch on RunState"| screens
     MAIN -->|"World::load builds a level"| leveldata
+    HEADLESS -->|"World::load_headless (CPU-only)"| leveldata
     MAIN -->|"the fixed step drives it; keys arrive through it"| world
+    HEADLESS -->|"drives the same 120 Hz step loop"| world
     MAIN -->|"each frame assembles and presents through"| picture
     MAIN -.-> CONFIG
     MAIN -.-> KEYMAP

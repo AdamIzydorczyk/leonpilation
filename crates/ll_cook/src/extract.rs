@@ -74,12 +74,13 @@ pub fn extract(container: &Path, out: &Path) -> Result<ExtractManifest> {
     };
 
     // Deterministic order, whatever order the slots came in.
-    let mut slots: Vec<&llrs::Slot> = parsed.slots().iter().filter(|slot| slot.name.is_some()).collect();
-    slots.sort_by_key(|slot| slot.name.clone().unwrap().to_ascii_lowercase());
+    let mut slots: Vec<(&llrs::Slot, &str)> =
+        parsed.slots().iter().filter_map(|slot| slot.name.as_deref().map(|name| (slot, name))).collect();
+    slots.sort_by_key(|(_, name)| name.to_ascii_lowercase());
 
     let mut seen: Vec<String> = Vec::new();
-    for slot in slots {
-        let name = slot.name.clone().unwrap();
+    for (slot, name) in slots {
+        let name = name.to_owned();
         let file = record_file_name(&name)?;
         if seen.iter().any(|kept| kept.eq_ignore_ascii_case(&file)) {
             return Err(anyhow!("record names {name:?} collide after sanitising to {file:?}"));
@@ -89,8 +90,9 @@ pub fn extract(container: &Path, out: &Path) -> Result<ExtractManifest> {
         let rel = format!("{dir}/{file}");
         let payload = parsed.payload(slot).with_context(|| format!("record {name}"))?;
         let path = out.join(&rel);
-        std::fs::create_dir_all(path.parent().unwrap())
-            .with_context(|| format!("creating {}", path.parent().unwrap().display()))?;
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+        }
         std::fs::write(&path, payload).with_context(|| format!("writing {rel}"))?;
         manifest.records.push(VendoredRecord {
             name,
@@ -209,8 +211,9 @@ pub fn extract_slices(container: &Path, out: &Path, specs: &[SliceSpec]) -> Resu
         let slot = record_slot(&parsed, &spec.record).with_context(|| format!("record {} of {}", spec.record, name))?;
         let payload = parsed.payload(&slot).with_context(|| format!("record {} of {}", spec.record, name))?;
         let path = out.join(&spec.out);
-        std::fs::create_dir_all(path.parent().unwrap())
-            .with_context(|| format!("creating {}", path.parent().unwrap().display()))?;
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+        }
         std::fs::write(&path, payload).with_context(|| format!("writing {}", path.display()))?;
         source.slices.push(FixtureSlice {
             record: spec.record.clone(),

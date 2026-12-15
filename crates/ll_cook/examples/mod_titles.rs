@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! Debug tool: the TITLES of the tunes in a `SOUND` container.
 //!
 //! Every `.MOD` in the shipped archive carries a 20-byte title in its

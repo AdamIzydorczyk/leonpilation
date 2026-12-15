@@ -90,6 +90,9 @@ impl Game {
         }
         let args = &app.args;
         let world = World::load(args, &launch, renderer, Carry::default())?;
+        if let (Some(window), Some(level)) = (&app.window, &world.level) {
+            window.set_title(&format!("Lew Leon — {}", level.manifest.level.name));
+        }
         self.app = app;
         self.script = script;
         self.world = world;
@@ -239,24 +242,25 @@ impl Game {
                 log::warn!("the boot screen {} does not decode: passing", path.display());
                 continue;
             };
-            let player = films::FilmPlayer::new(&name, width, height, &movie);
+            // The movie speaks with the sound inside its own file. It is
+            // asked before the first frame stands, like every film here,
+            // so picture and PCM start on one beat.
+            let movie = std::sync::Arc::new(movie);
+            let mut player = films::FilmPlayer::new(&name, width, height, std::sync::Arc::clone(&movie));
             let Some(first) = player.first_rgba() else {
                 log::warn!("the boot screen {} has no frames: passing", path.display());
                 continue;
             };
-            // The movie speaks with the sound inside its own file. It is
-            // asked before the first frame stands, like every film here,
-            // so picture and PCM start on one beat.
             self.boot_sound.play_film(&name, &movie.audio, movie.channels);
             let Some(renderer) = &mut self.app.renderer else {
                 return;
             };
             let tex = match self.app.film_tex {
                 Some((tex, tex_width, tex_height)) if tex_width == width && tex_height == height => {
-                    renderer.update_rgba(tex, &first);
+                    renderer.update_rgba(tex, first);
                     tex
                 }
-                _ => renderer.upload_rgba(&name, width as u32, height as u32, &first),
+                _ => renderer.upload_rgba(&name, width as u32, height as u32, first),
             };
             self.app.film_tex = Some((tex, width, height));
             log::info!("the film {name} starts: the game's own boot screen");
@@ -270,14 +274,12 @@ impl Game {
     /// draw it into the whole window on black, and when its blocks
     /// are done ask for the next.
     pub(crate) fn frame_boot(&mut self) {
-        let rgba = match &mut self.run {
-            RunState::BootScreens { film, .. } => film.as_mut().and_then(|player| player.next_rgba()),
-            _ => None,
-        };
-        if let Some(rgba) = rgba
+        if let RunState::BootScreens { film, .. } = &mut self.run
+            && let Some(player) = film.as_mut()
+            && let Some(rgba) = player.next_rgba()
             && let (Some(renderer), Some((tex, _, _))) = (self.app.renderer.as_mut(), self.app.film_tex)
         {
-            renderer.update_rgba(tex, &rgba);
+            renderer.update_rgba(tex, rgba);
         }
         let over = match &self.run {
             RunState::BootScreens { film, .. } => film.as_ref().is_some_and(|player| player.finished()),
@@ -461,6 +463,9 @@ impl Game {
         };
         match loaded {
             Ok(world) => {
+                if let (Some(window), Some(loaded_level)) = (&self.app.window, &world.level) {
+                    window.set_title(&format!("Lew Leon — {}", loaded_level.manifest.level.name));
+                }
                 self.world = world;
                 // The run has now BEGUN this level: the map's memory
                 // of the run (`menu::Progress`) is written at this one
@@ -672,11 +677,12 @@ impl Game {
         let name = file.rsplit('/').next().unwrap_or(&file).trim_end_matches(".is").to_owned();
         let seconds: f64 = movie.frames.iter().map(|frame| u64::from(frame.hold.max(1)) as f64 / 70.0).sum();
         log::info!("the film {name} starts: {} presentations over {seconds:.1} s of film", movie.frames.len(),);
+        let movie = std::sync::Arc::new(movie);
         self.world.sound.stop_music();
         if !self.app.args.mute {
             self.world.sound.play_film(&name, &movie.audio, movie.channels);
         }
-        let player = films::FilmPlayer::new(&name, width, height, &movie);
+        let mut player = films::FilmPlayer::new(&name, width, height, movie);
         let Some(first) = player.first_rgba() else {
             log::warn!("the film {name} has no frames: playing nothing");
             return;
@@ -686,10 +692,10 @@ impl Game {
         };
         let tex = match self.app.film_tex {
             Some((tex, tex_width, tex_height)) if tex_width == width && tex_height == height => {
-                renderer.update_rgba(tex, &first);
+                renderer.update_rgba(tex, first);
                 tex
             }
-            _ => renderer.upload_rgba(&name, width as u32, height as u32, &first),
+            _ => renderer.upload_rgba(&name, width as u32, height as u32, first),
         };
         self.app.film_tex = Some((tex, width, height));
         // The player belongs to the state that can stand a film.
@@ -711,7 +717,7 @@ impl Game {
             && let Some(rgba) = player.next_rgba()
             && let (Some(renderer), Some((tex, _, _))) = (&mut self.app.renderer, self.app.film_tex)
         {
-            renderer.update_rgba(tex, &rgba);
+            renderer.update_rgba(tex, rgba);
         }
         let over = film.as_ref().is_some_and(films::FilmPlayer::finished);
         let (Some(window), Some(renderer), Some(surface), Some((tex, _, _)), Some((film_width, film_height))) = (

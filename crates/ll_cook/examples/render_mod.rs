@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! Debug tool: audition a tune the SHIPPED game names but no level does.
 //!
 //! The `SOUND` container carries 22 modules: 11 are the tunes each level's

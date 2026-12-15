@@ -1,6 +1,6 @@
 [package]
 name = "ll_cook"
-description = "Asset cooker: reads the original Lew Leon containers and converts ZARIA.01 layers, sprite animations, palettes, ground and level wiring into PNG atlases + RON manifests."
+description = "Asset cooker: reads original Lew Leon (1996) containers and bakes level layers, sprites, audio, films, and RON manifests."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

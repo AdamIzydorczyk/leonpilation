@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! The seam for adding a new level (docs/archive/REFACTOR-PLAN.md P6). The Exit
 //! bar: "adding a level = data + one registry entry + its accept recipe; no
 //! changes to ll_game internals." This test IS that sentence, run: it cooks

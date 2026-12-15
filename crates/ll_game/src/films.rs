@@ -16,6 +16,7 @@
 //! keeping a texture per frame would be hundreds of textures for one
 //! movie.
 
+use std::sync::Arc;
 use std::time::Instant;
 
 use ll_format::is::{Movie, Presentation};
@@ -24,12 +25,28 @@ use ll_format::is::{Movie, Presentation};
 /// counts its holds in (`ll_format::is`), not an engine fps.
 const BLOCKS_PER_SECOND: f64 = 70.0;
 
+/// Clock source driving a [`FilmPlayer`]: real wall time during interactive
+/// playback, or an injectable manual clock for deterministic headless tests.
+enum FilmClock {
+    Wall(Instant),
+    Manual(f64),
+}
+
+impl FilmClock {
+    fn elapsed_secs(&self) -> f64 {
+        match self {
+            Self::Wall(started) => started.elapsed().as_secs_f64(),
+            Self::Manual(secs) => *secs,
+        }
+    }
+}
+
 /// A film in play.
 pub struct FilmPlayer {
     pub name: String,
     width: usize,
     height: usize,
-    frames: Vec<Presentation>,
+    movie: Arc<Movie>,
     /// The block each presentation starts on — the prefix sum of the
     /// holds, which is exactly the codec's presentation contract read
     /// as a clock. A zero hold reads as a one-block hold: a frame
@@ -38,11 +55,25 @@ pub struct FilmPlayer {
     /// The film's whole length in blocks: past it the film is over.
     blocks: u64,
     index: usize,
-    started: Instant,
+    clock: FilmClock,
+    /// Reusable RGBA staging buffer filled in-place on frame transitions so
+    /// cutscene playback performs zero per-frame heap allocations.
+    rgba_buf: Vec<u8>,
 }
 
 impl FilmPlayer {
-    pub fn new(name: &str, width: usize, height: usize, movie: &Movie) -> Self {
+    pub fn new(name: &str, width: usize, height: usize, movie: Arc<Movie>) -> Self {
+        Self::with_clock(name, width, height, movie, FilmClock::Wall(Instant::now()))
+    }
+
+    /// Build a film player driven by an explicit manual clock (starting at 0 s)
+    /// for deterministic headless playback tests.
+    #[allow(dead_code)]
+    pub fn with_manual_clock(name: &str, width: usize, height: usize, movie: Arc<Movie>) -> Self {
+        Self::with_clock(name, width, height, movie, FilmClock::Manual(0.0))
+    }
+
+    fn with_clock(name: &str, width: usize, height: usize, movie: Arc<Movie>, clock: FilmClock) -> Self {
         let mut starts = Vec::with_capacity(movie.frames.len());
         let mut at = 0u64;
         for frame in &movie.frames {
@@ -53,11 +84,20 @@ impl FilmPlayer {
             name: name.to_owned(),
             width,
             height,
-            frames: movie.frames.clone(),
+            movie,
             starts,
             blocks: at,
             index: 0,
-            started: Instant::now(),
+            clock,
+            rgba_buf: Vec::with_capacity(width.saturating_mul(height).saturating_mul(4)),
+        }
+    }
+
+    /// Advance a manual-clock player by `dt` seconds. No-op for wall-clock players.
+    #[allow(dead_code)]
+    pub fn advance_secs(&mut self, dt: f64) {
+        if let FilmClock::Manual(secs) = &mut self.clock {
+            *secs = (*secs + dt).max(0.0);
         }
     }
 
@@ -83,36 +123,40 @@ impl FilmPlayer {
     /// guard asks whether a film has been SEEN at all before a key
     /// may end it.
     pub fn held_secs(&self) -> f64 {
-        self.started.elapsed().as_secs_f64()
+        self.clock.elapsed_secs()
     }
 
     fn elapsed_blocks(&self) -> u64 {
-        (self.started.elapsed().as_secs_f64() * BLOCKS_PER_SECOND) as u64
+        (self.clock.elapsed_secs() * BLOCKS_PER_SECOND) as u64
     }
 
     /// The next frame's pixels, ready for `update_rgba`, and `None`
     /// while the frame already up keeps holding.
-    pub fn next_rgba(&mut self) -> Option<Vec<u8>> {
+    pub fn next_rgba(&mut self) -> Option<&[u8]> {
         let target = self.presentation_at(self.elapsed_blocks());
         if target == self.index {
             return None;
         }
+        let frame = self.movie.frames.get(target)?;
         self.index = target;
-        Some(rgba(&self.frames[target]))
+        write_rgba_into(frame, &mut self.rgba_buf);
+        Some(&self.rgba_buf)
     }
 
     /// The pixels to start on — the first presentation, before the
     /// first `next_rgba` could ever report a change.
-    pub fn first_rgba(&self) -> Option<Vec<u8>> {
-        self.frames.first().map(rgba)
+    pub fn first_rgba(&mut self) -> Option<&[u8]> {
+        let frame = self.movie.frames.first()?;
+        write_rgba_into(frame, &mut self.rgba_buf);
+        Some(&self.rgba_buf)
     }
 }
 
-/// A presentation's pixels: its palette indices through the palette in
-/// force when the codec showed it (the decoder carries that palette
-/// per frame precisely so a player never has to track it).
-pub fn rgba(presentation: &Presentation) -> Vec<u8> {
-    let mut out = Vec::with_capacity(presentation.indexed.len() * 4);
+/// Write a presentation's palette-expanded RGBA bytes into a caller-owned
+/// scratch buffer, reusing its capacity across frames.
+pub fn write_rgba_into(presentation: &Presentation, out: &mut Vec<u8>) {
+    out.clear();
+    out.reserve(presentation.indexed.len() * 4);
     for &palette_index in &presentation.indexed {
         let colour = usize::from(palette_index) * 3;
         out.extend_from_slice(&[
@@ -122,6 +166,14 @@ pub fn rgba(presentation: &Presentation) -> Vec<u8> {
             255,
         ]);
     }
+}
+
+/// A presentation's pixels: its palette indices through the palette in
+/// force when the codec showed it (the decoder carries that palette
+/// per frame precisely so a player never has to track it).
+pub fn rgba(presentation: &Presentation) -> Vec<u8> {
+    let mut out = Vec::with_capacity(presentation.indexed.len() * 4);
+    write_rgba_into(presentation, &mut out);
     out
 }
 
@@ -146,8 +198,8 @@ mod tests {
     }
 
     fn player(holds: &[u32]) -> FilmPlayer {
-        let movie = Movie { frames: frames(holds), audio: Vec::new(), channels: 1, decoded: holds.len() };
-        FilmPlayer::new("test", 2, 1, &movie)
+        let movie = Arc::new(Movie { frames: frames(holds), audio: Vec::new(), channels: 1, decoded: holds.len() });
+        FilmPlayer::with_manual_clock("test", 2, 1, movie)
     }
 
     /// The clock law: a presentation owns exactly its holds of blocks,

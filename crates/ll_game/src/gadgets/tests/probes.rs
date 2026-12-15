@@ -162,7 +162,7 @@ fn rope_states_print_their_keys() {
 /// their own grown pictures exactly as `assets::read_plants` reads them at
 /// load — the order of `plants`, so a probe measures what the game does.
 pub(super) fn grown_surfaces(
-    level: &ll_cook::manifest::Manifest,
+    level: &ll_format::manifest::Manifest,
     plants: &[&PlacedObject],
 ) -> Vec<crate::plant_art::PlantArt> {
     let read = zaria02_plants(level);
@@ -183,7 +183,7 @@ pub(super) fn grown_surfaces(
 /// (`plant_throw::measure`, printed here beside each branch) are the plans this
 /// fixture runs by.
 pub(super) fn grown_chain<'art>(
-    level: &'art ll_cook::manifest::Manifest,
+    level: &'art ll_format::manifest::Manifest,
     terrain: &mut crate::terrain::Terrain,
     props: Tunables,
 ) -> (
@@ -345,7 +345,7 @@ fn pair(text: &str) -> [f32; 2] {
 }
 
 /// The y of a grown shape at one x.
-fn surface_at(polyline: &[ll_cook::manifest::PointI32], across: f32) -> f32 {
+fn surface_at(polyline: &[ll_format::manifest::PointI32], across: f32) -> f32 {
     polyline
         .windows(2)
         .find(|segment| {
@@ -669,7 +669,7 @@ fn bend_span_probe_prints_where_a_branch_bends() {
 
 /// Decode the sheets one placement draws, by name (the load does the same).
 fn plant_sheet_pixels(
-    level: &ll_cook::manifest::Manifest,
+    level: &ll_format::manifest::Manifest,
     object: &PlacedObject,
 ) -> std::collections::BTreeMap<String, image::RgbaImage> {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
@@ -693,10 +693,10 @@ fn plant_sheet_pixels(
 /// One frame's upper edge, in world px — the renderer's own anchor rule, the
 /// same `plant_art` follows.
 fn edge_of_frame(
-    _level: &ll_cook::manifest::Manifest,
+    _level: &ll_format::manifest::Manifest,
     object: &PlacedObject,
-    sheet: &ll_cook::manifest::SpriteSheet,
-    frame: &ll_cook::manifest::SpriteFrame,
+    sheet: &ll_format::manifest::SpriteSheet,
+    frame: &ll_format::manifest::SpriteFrame,
     img: &image::RgbaImage,
 ) -> Vec<(f32, f32)> {
     let _ = sheet;
@@ -721,7 +721,7 @@ fn edge_of_frame(
 }
 
 /// The y of a polyline at one x.
-fn y_at(polyline: &[ll_cook::manifest::PointI32], across: f32) -> Option<f32> {
+fn y_at(polyline: &[ll_format::manifest::PointI32], across: f32) -> Option<f32> {
     polyline.windows(2).find_map(|width| {
         let (from_point, to_point) = (width[0], width[1]);
         if from_point.left == to_point.left
@@ -739,7 +739,7 @@ fn y_at(polyline: &[ll_cook::manifest::PointI32], across: f32) -> Option<f32> {
 /// resting surface: the part of the branch the art moves. `(west, east,
 /// deepest px)` for the widest run at least `min` px deep (`PROBE_BEND`), or
 /// `None` when the frame draws nothing over the surface.
-fn deepest_bend(rest: &[ll_cook::manifest::PointI32], bent: &[(f32, f32)], min: f32) -> Option<(i32, i32, f32)> {
+fn deepest_bend(rest: &[ll_format::manifest::PointI32], bent: &[(f32, f32)], min: f32) -> Option<(i32, i32, f32)> {
     let mut runs: Vec<(i32, i32, f32)> = Vec::new();
     let mut open: Option<(i32, f32)> = None;
     let mut last_across = i32::MIN;

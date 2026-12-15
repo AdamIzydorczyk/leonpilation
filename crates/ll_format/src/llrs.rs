@@ -75,7 +75,8 @@ pub struct Container<'a> {
 impl<'a> Container<'a> {
     pub fn parse(bytes: &'a [u8]) -> Result<Self> {
         let mut cursor = Cursor::new(bytes);
-        let magic: [u8; 4] = cursor.bytes(4)?.try_into().unwrap();
+        let magic_bytes = cursor.bytes(4)?;
+        let magic = [magic_bytes[0], magic_bytes[1], magic_bytes[2], magic_bytes[3]];
         if magic != *b"llrs" {
             return Err(FormatError::BadMagic(magic));
         }

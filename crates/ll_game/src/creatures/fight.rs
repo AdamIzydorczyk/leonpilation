@@ -17,7 +17,7 @@
 use super::{Creature, Facing, Phase, anim_seconds};
 use crate::combat::boxes_hit;
 use crate::lion::{BODY_HALF, BODY_TOP};
-use ll_cook::manifest::{ObjectAnim, PlacedObject};
+use ll_format::manifest::{ObjectAnim, PlacedObject};
 use std::collections::BTreeMap;
 
 /// How long a scripted boss fight runs before the engine raises the
@@ -182,7 +182,7 @@ impl PictureRow {
     /// (`NO_ART_FRAME`) holds the previous picture instead, and a cycle
     /// this engine walks on its own has no way to hold one.
     fn plays(&self) -> bool {
-        self.frame != ll_cook::manifest::NO_ART_FRAME
+        self.frame != ll_format::manifest::NO_ART_FRAME
     }
 }
 
@@ -408,16 +408,16 @@ impl StagePicture {
     /// its rows, at their lengths, ONCE — past the last row the picture holds
     /// it, exactly as a held state holds its last row. This is his turn: it
     /// is walked once, at the one moment his own machine turns him.
-    fn at_row_once(rows: &[PictureRow], seconds: f32) -> &PictureRow {
+    fn at_row_once(rows: &[PictureRow], seconds: f32) -> Option<&PictureRow> {
         let mut at = seconds.max(0.0);
         for row in rows {
             let length = row.seconds();
             if at < length {
-                return row;
+                return Some(row);
             }
             at -= length;
         }
-        rows.last().expect("a state with a picture has rows")
+        rows.last()
     }
 
     /// What his wave draws `seconds` into it: its rows, at their own lengths,
@@ -425,17 +425,17 @@ impl StagePicture {
     /// the state that borrows it. A wave that reverses at its ends is a shiver, not a flap
     /// ("animation of flapping wings never appears", 2026-12-10 — see the law
     /// above and docs/JOURNAL.md for the day).
-    fn at_row(rows: &[PictureRow], seconds: f32) -> &PictureRow {
+    fn at_row(rows: &[PictureRow], seconds: f32) -> Option<&PictureRow> {
         let all: f32 = rows.iter().map(PictureRow::seconds).sum();
         let mut at = if all > 0.0 { seconds.max(0.0) % all } else { 0.0 };
         for row in rows {
             let length = row.seconds();
             if at < length {
-                return row;
+                return Some(row);
             }
             at -= length;
         }
-        rows.last().expect("a picture that walks something has a last row")
+        rows.last()
     }
 }
 
@@ -759,10 +759,10 @@ impl Creature {
         // its first row, round after round while the state runs, the mirror
         // asking its standing against the way his body flies.
         if let Some(rows) = script.picture.turns.get(&fight.state) {
-            let row = StagePicture::at_row_once(rows, fight.state_seconds);
+            let row = StagePicture::at_row_once(rows, fight.state_seconds)?;
             return Some((row.frame, row.mirrored));
         }
-        let row = StagePicture::at_row(&script.picture.round, fight.state_seconds);
+        let row = StagePicture::at_row(&script.picture.round, fight.state_seconds)?;
         Some((row.frame, row_mirror(row, fight.picture_facing)))
     }
 

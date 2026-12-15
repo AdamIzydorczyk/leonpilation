@@ -96,7 +96,7 @@
 
 use std::collections::BTreeMap;
 
-use ll_cook::manifest::{Manifest, PointI32};
+use ll_format::manifest::{Manifest, PointI32};
 
 use crate::lion::{AIR_ACCEL, AIR_INTENT, BODY_TOP, GRAVITY_FALL, GRAVITY_RISE, JUMP_VELOCITY, STEP_TOL};
 use crate::plant_art::PlantArt;

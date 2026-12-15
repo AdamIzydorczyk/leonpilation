@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! Debug tool: the art-switch census. Lists every `s <stem> <frame>,<dur>`
 //! row the MOV scripts of one level block write, by leaf and state, and
 //! counts the scripts that write none. That line names the art for its OWN

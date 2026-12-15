@@ -28,7 +28,7 @@ use super::{Action, BODY_HALF, BODY_TOP, Facing, Lion, PHYS_DT, StepInput};
 use crate::rows;
 use crate::rows::Tempo;
 use crate::terrain::Terrain;
-use ll_cook::manifest::StateTimeline;
+use ll_format::manifest::StateTimeline;
 
 /// The top speed of the swim gait, per axis, in this engine's px/s.
 /// CITED, NOT DROPPED: ENA.03's swim states author `T=10,10`
@@ -384,7 +384,7 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
 /// row of the state's own list that asks it — the same two words every
 /// animal state here is read by (`rows::the_sample_this_row_asks`), and
 /// a state that names a sample with no such row asks at its first row,
-/// the load's standing reading (`ll_cook::manifest::StateTimeline::sound`).
+/// the load's standing reading (`ll_format::manifest::StateTimeline::sound`).
 /// ENA.03 writes `sample=14` and `1,400,smpauto` on the FIRST row of
 /// `[A_SWIM_WB]` — row 14 of its list, `bombel1.wav`, 2.4 s of a bubble
 /// stream — and nothing on `[A_SWIM]`. The row becomes a tick along the
@@ -413,7 +413,7 @@ fn the_cycle_ask(cycle: &StateTimeline) -> Option<(u32, i64)> {
 /// the bottom and nothing one row later is the same press answered
 /// twice (the owner, 2026-12-13: “when lion walking on the bottom it is
 /// impossible to back to swim”).
-fn asked_up(input: &StepInput) -> bool {
+pub(super) fn asked_up(input: &StepInput) -> bool {
     input.up || input.jump_held
 }
 
@@ -813,13 +813,12 @@ impl Lion {
 
         // The gait moves as its records end their states — the steers
         // at their key words, the art pair at the hand-off its own rows
-        // state. The row counts and the roof lines come off the model
-        // first: the step owns `self` from here.
-        let (cycle, cycle_back, roofs) = self
-            .swim_medium
-            .as_ref()
-            .map(|m| (m.cycle_ticks, m.cycle_back_ticks, m.roofs.clone()))
-            .expect("a gait implies its medium");
+        // state. If the medium is absent, disengage cleanly rather than
+        // panicking, and borrow `medium.roofs` directly below without cloning.
+        let Some((cycle, cycle_back)) = self.swim_medium.as_ref().map(|m| (m.cycle_ticks, m.cycle_back_ticks)) else {
+            self.swimming = None;
+            return false;
+        };
         self.swimming = Some(match gait {
             Swimming::Entering { left } if left > 1 => Swimming::Entering { left: left - 1 },
             Swimming::Entering { .. } => Swimming::Gliding { back: false, left: cycle },
@@ -914,18 +913,7 @@ impl Lion {
         let prev_foot = self.foot_line;
         self.foot_line += self.speed_down * PHYS_DT;
         if self.speed_down < 0.0 {
-            // Up: the `sufity=` line over him and the world's own face
-            // above — `swim_roof_line` answers which, the ride's roof
-            // law asked by the swimmer as by the balloon. His TOP is
-            // the body band the walls are asked at, `foot_line − BODY_TOP`.
-            if let Some(top) = swim_roof_line(&roofs, self.centre, prev_foot - BODY_TOP, self.foot_line - BODY_TOP) {
-                self.foot_line = top + BODY_TOP;
-                self.speed_down = 0.0;
-            }
-            if self.foot_line < BODY_TOP {
-                self.foot_line = BODY_TOP;
-                self.speed_down = 0.0;
-            }
+            self.clamp_swim_roof(prev_foot);
         } else if self.speed_down > 0.0
             && let Some((surface, surface_line)) = terrain.surface_below(self.centre, prev_foot - 0.01, self.foot_line)
         {
@@ -1001,6 +989,21 @@ impl Lion {
                 self.centre = next_centre;
                 self.walled_at = super::NO_WALL;
             }
+        }
+    }
+
+    /// Stop a rising swimmer at any `sufity=` roof span overhead and at the
+    /// world's top edge.
+    fn clamp_swim_roof(&mut self, prev_foot: f32) {
+        if let Some(top) = self.swim_medium.as_ref().and_then(|medium| {
+            swim_roof_line(&medium.roofs, self.centre, prev_foot - BODY_TOP, self.foot_line - BODY_TOP)
+        }) {
+            self.foot_line = top + BODY_TOP;
+            self.speed_down = 0.0;
+        }
+        if self.foot_line < BODY_TOP {
+            self.foot_line = BODY_TOP;
+            self.speed_down = 0.0;
         }
     }
 }

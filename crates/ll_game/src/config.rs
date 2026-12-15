@@ -37,286 +37,159 @@ use crate::sound;
 use crate::tunables::{self, PropValue, Tunables};
 
 #[derive(Clone, Parser)]
-#[command(name = "ll-game", about = "Lew Leon engine — ZARIA.01 vertical slice")]
+#[command(name = "ll-game", version, about = "Lew Leon engine")]
 pub struct Args {
-    /// Cooked level bundle directory, raw: a bundle registered or
-    /// not (the harness's door). The one level this game used to
-    /// default to lives in the catalog now — `--level` picks a slug
-    /// from `config/catalog.ron`, and silence takes that
-    /// file's own default (`levels`). An `--assets` given here wins
-    /// over both.
-    #[arg(long)]
+    /// Print all registered levels (slug, title, bundle path) and exit.
+    #[arg(long, help_heading = "Level & Assets")]
+    pub(crate) list_levels: bool,
+    /// Print all tunable property names and types (`--tune NAME=VALUE`) and exit.
+    #[arg(long, help_heading = "Level & Assets")]
+    pub(crate) list_tunables: bool,
+    /// Load a cooked level bundle directory directly (overrides `--level`).
+    #[arg(long, value_name = "DIR", help_heading = "Level & Assets")]
     pub(crate) assets: Option<PathBuf>,
-    /// Which registered level to run: a slug from
-    /// `config/catalog.ron`. Unknown slugs are refused with
-    /// the names the catalog does have.
-    #[arg(long, value_name = "SLUG")]
+    /// Select a registered level by catalog slug (`--list-levels` shows valid slugs).
+    #[arg(long, value_name = "SLUG", help_heading = "Level & Assets")]
     pub(crate) level: Option<String>,
-    /// NOT a flag — the launch's answer, kept beside the bundle it
-    /// resolved to: which listed level this run stands on, by its
-    /// slug. `run()` stamps it once, `start_level` restamps it
-    /// whenever the game itself moves to another level, and it is
-    /// `None` for a raw `--assets` bundle the catalog does not list.
-    /// The level chain follows THIS, because a level has one identity
-    /// however the spelling of its bundle's path changed (`levels`).
+    /// Resolved catalog slug stamped at launch or level transition (`None` for raw `--assets`).
     #[arg(skip)]
     pub(crate) slug: Option<String>,
-    /// The game's own source-data directory, where the boot screens
-    /// (`LOGO.IS`, `PRAWA.IS`, `INTRO_P.IS` — `menu::chain`) stand as
-    /// raw films. Since the screens bundle is cooked
-    /// (`ll-cook screens`, 2026-12-03) this is the FALLBACK for the
-    /// media that belongs to the game rather than to a level: the
-    /// launch reads that bundle — `--screens` — first, and only
-    /// without it falls back to these raw originals, which are a
-    /// gitignored local copy of the game (docs/provenance.md has their
-    /// hashes). On a machine with neither, aim this at its `LEO/`
-    /// directory or run with no boot screens: `--data` pointed at an
-    /// empty directory runs the launch with no boot screens.
+    /// Fallback raw original data directory for boot screens when `--screens` is absent.
     #[arg(long, value_name = "DIR", default_value = "data", hide = true)]
     pub(crate) data: PathBuf,
-    /// The cooked bundle of the media no level owns — the boot chain,
-    /// the credits film, and from the same bundle the map's pictures:
-    /// the one place the launch reads the game's own screens (`menu`).
-    /// It is carried like any other bundle, so a clone has them; aim
-    /// this elsewhere (or at an empty directory) to run without them.
+    /// Cooked screens bundle directory (boot films, map art, credits).
     #[arg(long, value_name = "DIR", default_value = "assets_cooked/screens", hide = true)]
     pub(crate) screens: PathBuf,
-    /// Key-map file (RON): rebinds the game's key actions by name —
-    /// the actions and their shipped defaults are the data table in
-    /// `keymap`, and an action the file does not name keeps its
-    /// default binding. (P4: the key map is data, and this file is
-    /// the door; more launch configuration arrives through the same
-    /// one.)
-    #[arg(long, value_name = "PATH")]
+    /// Save file path for campaign progress (defaults to `saves/progress.ron`).
+    #[arg(long, value_name = "PATH", help_heading = "Level & Assets")]
+    pub(crate) save: Option<PathBuf>,
+    /// Temporarily unlock every catalog chapter on the world map without mutating the save file.
+    #[arg(long, help_heading = "Level & Assets")]
+    pub(crate) unlock_all: bool,
+
+    /// Launch configuration / key-map file (RON).
+    #[arg(long, value_name = "PATH", help_heading = "Display & Audio")]
     pub(crate) config: Option<PathBuf>,
-    /// Tune one game property for this run: `--tune name=value`,
-    /// repeatable. The names and their kinds are the one table in
-    /// `tunables`; the value a name takes overrides both properties
-    /// files and both are below the code's constant (see
-    /// `tunables`). An unknown name stops the launch with its own
-    /// words, like every other refused input here.
-    #[arg(long, value_name = "NAME=VALUE")]
-    pub(crate) tune: Vec<String>,
-    /// Exit after this many FRAMES shown (automated verification). The
-    /// frame loop is driven by the window, so this is a wall-clock
-    /// bound: what it runs is a scenario's worth of physics, give or
-    /// take a frame. `--steps` is the one that pins the simulation.
-    #[arg(long)]
-    pub(crate) frames: Option<u64>,
-    /// Exit after exactly this many physics steps of the fixed 120 Hz
-    /// step. With `--script` (whose keys are read per step) that makes
-    /// a scenario and its `--shot` reproducible to the frame: what the
-    /// picture shows at step N is the same in every run.
-    #[arg(long)]
-    pub(crate) steps: Option<u64>,
-    /// Initial zoom: screen pixels per world pixel. The default is
-    /// `config::DEFAULT_ZOOM`; the config file's `zoom` sits between
-    /// the two — a flag always wins (see `config::Launch`).
-    #[arg(long)]
+    /// Initial zoom in screen pixels per world pixel (must be > 0; default 2.0).
+    #[arg(long, value_name = "FACTOR", value_parser = parse_positive_f32, help_heading = "Display & Audio")]
     pub(crate) zoom: Option<f32>,
-    /// Start with the ground overlay visible.
-    #[arg(long)]
+    /// Frame the entire level at once inside the 16:9 viewport (disables zoom keys).
+    #[arg(long, help_heading = "Display & Audio")]
+    pub(crate) world_view: bool,
+    /// Window size as `W,H` or `WxH` (minimum 64x64; default 1280x720).
+    #[arg(long, value_name = "WxH", value_parser = parse_wh, help_heading = "Display & Audio")]
+    pub(crate) window: Option<(u32, u32)>,
+    /// Disable audio output.
+    #[arg(long, help_heading = "Display & Audio")]
+    pub(crate) mute: bool,
+
+    /// Show the collision ground polyline overlay (`G` toggles live).
+    #[arg(long, alias = "show-ground", help_heading = "Debug & Overlays")]
     pub(crate) ground: bool,
-    /// Skip the background layers (plan*/backdrop) entirely — a test
-    /// aid for checking placements, collision and the ground line
-    /// without anything painted behind them. `B` toggles it live.
-    #[arg(long)]
+    /// Show debug wireframe hitboxes (lion, creatures, regions, walls, ceilings).
+    #[arg(long, alias = "show-hitboxes", help_heading = "Debug & Overlays")]
+    pub(crate) hitboxes: bool,
+    /// Hide background parallax planes and decorative backdrop (`B` toggles live).
+    #[arg(long, aliases = ["hide-bg", "no-backdrop"], help_heading = "Debug & Overlays")]
     pub(crate) no_bg: bool,
-    /// Leave the level's animals out of the run: none of them is armed,
-    /// so nothing is drawn at their placements, nothing walks, and
-    /// nothing answers the lion. A test aid for routes and gadgets —
-    /// the rope, the climbs, the water — where an animal on the way is
-    /// only noise; the run says how many it left off. A launch word
-    /// only: never a property, never stored progress, never a level's
-    /// own word. A level whose route asks for a defeated animal does not
-    /// reach its end with this on, and that is the point of it.
-    #[arg(long)]
+    /// Hide foreground parallax planes painted in front of actors (e.g. near coral).
+    #[arg(long, alias = "hide-fg", help_heading = "Debug & Overlays")]
+    pub(crate) no_fg: bool,
+    /// Hide the HUD belt overlay (energy head, lives, item slot).
+    #[arg(long, alias = "hide-hud", help_heading = "Debug & Overlays")]
+    pub(crate) no_hud: bool,
+    /// Hide decorative scenery objects while keeping background planes visible.
+    #[arg(long, alias = "hide-decor", help_heading = "Debug & Overlays")]
+    pub(crate) no_decor: bool,
+    /// Spawn no creatures/enemies in the level (for route and gadget debugging).
+    #[arg(long, alias = "no-enemies", help_heading = "Debug & Overlays")]
     pub(crate) no_creatures: bool,
+    /// Disable environmental hazards (volcanoes, lava, lightning, anchors, ceiling drips).
+    #[arg(long, help_heading = "Debug & Overlays")]
+    pub(crate) no_hazards: bool,
+    /// Make the lion immune to damage and life loss (respawns at checkpoint on pit fall).
+    #[arg(long, alias = "invincible", help_heading = "Debug & Overlays")]
+    pub(crate) god: bool,
+    /// Playback speed multiplier for windowed inspection (e.g. `0.25` slow-mo, `2.0` fast-forward).
+    #[arg(long, value_name = "FACTOR", default_value_t = 1.0, value_parser = parse_positive_f32, help_heading = "Debug & Overlays")]
+    pub(crate) time_scale: f32,
     /// Debug: synthesize walking right (no keyboard needed).
     #[arg(long, hide = true)]
     pub(crate) auto_walk: bool,
-    /// Scripted input scenario for reproducible live tests (no
-    /// keyboard): comma-separated steps `w<a>`/`a<a>`/`i<a>` (walk
-    /// right/left/idle for <a> seconds) and `j<a>` (jump, key held
-    /// <a>). Example — ride the opening catapult to the ladder:
-    /// --script "w0.4,i0.2,j0.55,i2.5,w1.5". The run exits when
-    /// the scenario plus a 2 s settle is done; combine with --shot
-    /// to save the final frame.
-    #[arg(long, value_name = "DSL")]
+
+    /// Run fixed-timestep 120 Hz simulation headlessly without GPU/window/audio.
+    #[arg(long, conflicts_with = "shot", help_heading = "Simulation & Harness")]
+    pub(crate) headless: bool,
+    /// With `--headless`: log lion telemetry every N physics steps.
+    #[arg(long, value_name = "STEPS", value_parser = parse_positive_u64, help_heading = "Simulation & Harness")]
+    pub(crate) trace_every: Option<u64>,
+    /// Exit after this many rendered frames.
+    #[arg(long, value_name = "N", help_heading = "Simulation & Harness")]
+    pub(crate) frames: Option<u64>,
+    /// Exit after exactly this many 120 Hz physics steps (deterministic bound).
+    #[arg(long, value_name = "N", help_heading = "Simulation & Harness")]
+    pub(crate) steps: Option<u64>,
+    /// Scripted input DSL (`w`/`a`/`i`/`j`/`u`/`d`/`f`/`e` with durations, comma-separated).
+    #[arg(long, value_name = "DSL", help_heading = "Simulation & Harness")]
     pub(crate) script: Option<String>,
-    /// Start the lion at this world position (feet at y) instead of
-    /// the level spawn — scenario tests can begin at the interesting
-    /// spot instead of replaying the whole opening chain. Combine
-    /// with --script/--shot.
-    #[arg(long, value_name = "X,Y", value_parser = parse_xy)]
-    pub(crate) spawn: Option<(i32, i32)>,
-    /// Test aid: begin the run ABOARD his own balloon at this world
-    /// position (feet at y) instead of on foot at the level's opening
-    /// (asked 2026-12-09: "prepare of mechanism to make possible start
-    /// level in prefered state/position to not every time start from
-    /// begining"). This is the level's own opening, at a spot the run
-    /// names: `world::load` calls `Lion::open_ride_in_air` for it exactly
-    /// as the level's first frames do, so what comes with it is the
-    /// level's and unchanged — the ride's identity (`lion::load_balloon_ride`
-    /// and the `lions_own` placement it carries),
-    /// its records, its roof, its shell at the level's own number, the
-    /// mooring and set-down laws that hang off that identity. What this
-    /// asks is only WHERE the run begins, which is what `--spawn` asks on
-    /// foot; the asked line is taken as given and the level's own physics
-    /// answer from there. A level whose lion states author no balloon ride
-    /// says so at `warn` and begins on foot where asked, like every other
-    /// record this engine could not find. One run has one beginning, so
-    /// this and `--spawn` refuse each other at the launch.
-    #[arg(long, value_name = "X,Y", value_parser = parse_xy, conflicts_with = "spawn")]
-    pub(crate) aboard: Option<(i32, i32)>,
-    /// Test aid: start the level holding these things (`stick`,
-    /// `pickaxe`, `machete`, `watering can`, `packa`, `coconut`,
-    /// comma separated). A mechanism the level only reaches after a
-    /// long walk still has to be
-    /// verifiable from one command, like every other scenario here.
-    #[arg(long, value_name = "ITEM", value_parser = parse_item, value_delimiter = ',', hide = true)]
-    pub(crate) give: Vec<ItemKind>,
-    /// Test aid: what the level's question-mark boxes hand over, named
-    /// instead of drawn. A box otherwise draws at random from the
-    /// effects this level can honour (`powerups::Effect::pool`), so a
-    /// scenario that checks one of them asks for it by name here.
-    #[arg(long, value_name = "EFFECT", value_parser = Effect::parse, hide = true)]
-    pub(crate) power: Option<Effect>,
-    /// Test aid: start the level under this effect instead of waiting
-    /// for a box to hand it over. What an effect DOES has to be
-    /// verifiable from one command like every other scenario here, and
-    /// a box's draw is not a reproducible way to get one.
-    #[arg(long, value_name = "EFFECT", value_parser = Effect::parse, hide = true)]
-    pub(crate) under: Option<Effect>,
-    /// Test aid: fix the order the question-mark boxes draw in. The
-    /// draw is a seeded sequence, so a run of boxes is reproducible
-    /// from the command line like every other scenario here.
-    #[arg(long, value_name = "SEED", hide = true)]
+    /// Render one full-world PNG screenshot to PATH and exit.
+    #[arg(long, value_name = "PATH", help_heading = "Simulation & Harness")]
+    pub(crate) shot: Option<PathBuf>,
+    /// With `--shot`: pre-simulate this many seconds before capturing (default 0.0).
+    #[arg(long, value_name = "SECS", default_value_t = 0.0, value_parser = parse_non_negative_f32, help_heading = "Simulation & Harness")]
+    pub(crate) sim: f32,
+    /// Deterministic RNG seed for question-mark boxes and storm timing.
+    #[arg(long, value_name = "SEED", help_heading = "Simulation & Harness")]
     pub(crate) seed: Option<u64>,
-    /// Test aid: start the level with this much life (0…100). The
-    /// level's own number is its `manifest.gameplay` — every shipped
-    /// level says the full 100 the original lands at level start; a
-    /// balloon only answers below full, and so does the head in the
-    /// interface, so the number has to be reachable from one command
-    /// like every other scenario here.
-    #[arg(long, value_name = "ENERGY", hide = true)]
-    pub(crate) energy: Option<f32>,
-    /// Test aid: start the level with this many of the lives the
-    /// interface counts (the shipped count is the level's, 5), so
-    /// the LAST life and the frame that follows it (P5: the main
-    /// menu) are a scenario and not an errand through the level.
-    /// A count past the shipped maximum (9) is taken as given; past
-    /// it the level's extra-life rewards simply buy nothing, which
-    /// is that law, not this flag's. The map's memory of the chapter
-    /// before (`menu::carry_for`) is the other way a level starts
-    /// below the shipped count, and a number given here outranks it:
-    /// the command asks for one run.
-    #[arg(long, value_name = "LIVES", hide = true)]
-    pub(crate) lives: Option<u32>,
-    /// Where the map's memory stands: the file the game's own walk
-    /// writes its progress to and reads back at its start, so the map
-    /// a new process opens stands where the last one left off (asked
-    /// 2026-12-02: "when i exit game and back to them if i choose
-    /// zaria 2 i should start with 2 lives"). `DEFAULT_SAVE` is the
-    /// path when this says nothing. Only a launch that opens with the
-    /// frame reads or writes it — a measured run never touches it, and
-    /// pointing this at a new path is how a run declines to remember.
-    #[arg(long, value_name = "PATH")]
-    pub(crate) save: Option<PathBuf>,
-    /// Test aid: frame the game with its title film even for a
-    /// `--script`/`--steps` run, so the opening can be walked from
-    /// one command without a player at the keys.
+    /// Show the opening title film even during `--script`/`--steps` runs.
     #[arg(long, hide = true)]
     pub(crate) films_always: bool,
-    /// Test aid: how fast the water of a running fall runs down its
-    /// column, px/s — game feel is judged in the window, so it is
-    /// settable from the command line. The level's own number is its
-    /// `manifest.gameplay` (cooked at the art's own pattern,
-    /// `mechanics::COLUMN_SPEED_PX_PER_S`); this asks for one run.
-    #[arg(long, value_name = "PX_PER_S", hide = true)]
+
+    /// Override lion spawn position on foot (`X,Y` in world pixels).
+    #[arg(long, value_name = "X,Y", value_parser = parse_xy, help_heading = "Scenario & Spawn Overrides")]
+    pub(crate) spawn: Option<(i32, i32)>,
+    /// Start aboard the balloon at world position `X,Y` (mutually exclusive with `--spawn`).
+    #[arg(long, value_name = "X,Y", value_parser = parse_xy, conflicts_with = "spawn", help_heading = "Scenario & Spawn Overrides")]
+    pub(crate) aboard: Option<(i32, i32)>,
+    /// Start holding comma-separated items (`stick`, `pickaxe`, `machete`, `watering-can`, `packa`, `coconut`, `reins`).
+    #[arg(long, value_name = "ITEMS", value_parser = parse_item, value_delimiter = ',', help_heading = "Scenario & Spawn Overrides")]
+    pub(crate) give: Vec<ItemKind>,
+    /// Force question-mark boxes to grant a specific effect by name.
+    #[arg(long, value_name = "EFFECT", value_parser = Effect::parse, help_heading = "Scenario & Spawn Overrides")]
+    pub(crate) power: Option<Effect>,
+    /// Start the level already under a specific power-up effect.
+    #[arg(long, alias = "start-effect", value_name = "EFFECT", value_parser = Effect::parse, help_heading = "Scenario & Spawn Overrides")]
+    pub(crate) under: Option<Effect>,
+    /// Override starting energy (`0.0..=100.0`).
+    #[arg(long, value_name = "ENERGY", value_parser = parse_energy, help_heading = "Scenario & Spawn Overrides")]
+    pub(crate) energy: Option<f32>,
+    /// Override starting life count.
+    #[arg(long, value_name = "LIVES", help_heading = "Scenario & Spawn Overrides")]
+    pub(crate) lives: Option<u32>,
+    /// Override waterfall flow speed in pixels/second (must be > 0).
+    #[arg(long, value_name = "PX_PER_S", value_parser = parse_positive_f32, help_heading = "Scenario & Spawn Overrides")]
     pub(crate) water_speed: Option<f32>,
-    /// Test aid: start with every waterfall of the level already closed,
-    /// which is the state the three boulders reach once all three
-    /// stations have been worked. The lake's supply is then cut on the
-    /// first tick and whatever the level placed inside its water — the
-    /// two `RYBA`, the `PAJAK` at the foot of the falls — comes out of
-    /// it, so that part of the level is a scenario and not an errand.
-    /// The level can say so itself (`manifest.gameplay.dry_falls`);
-    /// this asks for one run, and `--dry-falls false` declines a
-    /// level that did say it.
-    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
+    /// Start with all waterfalls closed (`--dry-falls` or `--dry-falls=false`).
+    #[arg(long, num_args = 0..=1, default_missing_value = "true", help_heading = "Scenario & Spawn Overrides")]
     pub(crate) dry_falls: Option<bool>,
-    /// Test aid: start the level with its ladders and ropes already let
-    /// down — the state the level's own trigger reaches (the fling onto
-    /// the opening ladder, a jump to a hanging rope). Climbing a rung has
-    /// to be checkable from one command like every other part of this
-    /// level, and on ZARIA.01 the route to the first rung runs through
-    /// the catapult. The level can say so itself
-    /// (`manifest.gameplay.climbs_down`); this asks for one run, and
-    /// `--climbs-down false` declines a level that did say it.
-    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
+    /// Start with ladders and ropes already lowered (`--climbs-down` or `--climbs-down=false`).
+    #[arg(long, num_args = 0..=1, default_missing_value = "true", help_heading = "Scenario & Spawn Overrides")]
     pub(crate) climbs_down: Option<bool>,
-    /// The game's difficulty word, set. The original doubles every
-    /// question-mark box's authored `count=` when it is set
-    /// (`0x3e64e: mov eax,ds:0xa9ab4; test eax,eax; 0x3e657: add
-    /// ebx,ebx` — the flag is read out of the game's settings at
-    /// `0x5e75b`), and the instruction book's line for it is "on the
-    /// easy setting a box gives a second time". The OPCJE screen can
-    /// set the word too (2026-12-02); this asks for one run from the
-    /// command, `--easy false` declines a level that did, and the
-    /// screen's toggle lands on the same live word.
-    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
+    /// Enable/disable easy mode (doubles question-mark box charges).
+    #[arg(long, num_args = 0..=1, default_missing_value = "true", help_heading = "Scenario & Spawn Overrides")]
     pub(crate) easy: Option<bool>,
-    /// Render one full-world still (every layer, object, the lion) to a
-    /// PNG and exit — no window, for checking placement.
-    #[arg(long, value_name = "PATH")]
-    pub(crate) shot: Option<PathBuf>,
-    /// With --shot: advance the creature simulation this many seconds
-    /// before capturing, to check movement headlessly.
-    #[arg(long, default_value_t = 0.0)]
-    pub(crate) sim: f32,
-    /// No sound. The level's own samples play through the machine's
-    /// output device by default, and a scenario run in a loop from the
-    /// shell does not have to be heard four times to be checked: this
-    /// is the switch for that, and it is also what a machine with no
-    /// output device gets anyway.
-    #[arg(long)]
-    pub(crate) mute: bool,
-    /// The map's temporary word: every chapter the CATALOG lists answers
-    /// as if the run had won its way to it (asked 2026-12-02: "add
-    /// option to unlock all temporarly by command/property"). It
-    /// changes no stored progress — the run's memory stays the run's —
-    /// and it compiles nothing: a chapter this engine has not built
-    /// still answers that it is not built. `--unlock-all` asks it; a
-    /// `--config` file may name `unlock_all` instead.
-    #[arg(long)]
-    pub(crate) unlock_all: bool,
-    /// Frame the WHOLE level at once: the view is the level's own
-    /// rectangle, the camera cannot move past it, and it is drawn
-    /// inside the 16:9 picture at the level's own proportions — the
-    /// picture's margin takes the difference, nothing is stretched.
-    /// This is what a fullscreen did by accident before the picture
-    /// got its own shape, and the user asked to keep it as a choice,
-    /// not as the default (2026-11-30: "i think that opening whole
-    /// world at once should also be option, but as parametr on run
-    /// not by defaul"). The zoom keys are idle in this mode: the
-    /// frame IS the level.
-    #[arg(long)]
-    pub(crate) world_view: bool,
-    /// Test aid: ask the window for this size instead of 1280×720. The
-    /// game's picture is 16:9 whatever shape the window has, so a
-    /// window of another shape (a fullscreen on a 16:10 panel, the
-    /// case the user reported) has to be reachable from one command to
-    /// be checked. With `--shot` the saved frame is then the WHOLE
-    /// window — the picture and the black margin beside it — because
-    /// that margin is what such a check is about.
-    #[arg(long, value_name = "W,H", value_parser = parse_wh, hide = true)]
-    pub(crate) window: Option<(u32, u32)>,
+    /// Override one engine tunable (`NAME=VALUE`, repeatable; see `--list-tunables`).
+    #[arg(long, value_name = "NAME=VALUE", help_heading = "Scenario & Spawn Overrides")]
+    pub(crate) tune: Vec<String>,
 }
 
-/// `--window W,H` value parser.
+/// `--window W,H` or `WxH` value parser.
 fn parse_wh(value: &str) -> Result<(u32, u32), String> {
-    let (width, height) = value.split_once(',').ok_or_else(|| "expected W,H".to_owned())?;
+    let (width, height) = value
+        .split_once(',')
+        .or_else(|| value.split_once('x'))
+        .or_else(|| value.split_once('X'))
+        .ok_or_else(|| "expected W,H or WxH".to_owned())?;
     let (width, height) =
         (width.trim().parse::<u32>().map_err(|_| "bad W")?, height.trim().parse::<u32>().map_err(|_| "bad H")?);
     if width < 64 || height < 64 {
@@ -331,13 +204,59 @@ fn parse_xy(value: &str) -> Result<(i32, i32), String> {
     Ok((left.trim().parse().map_err(|_| "bad X")?, top.trim().parse().map_err(|_| "bad Y")?))
 }
 
-/// `--give` value parser: the things the lion can be given, by the name
-/// the HUD shows them under — the tools, and the fruit he throws.
+/// Positive `u64` parser (`--trace-every`).
+fn parse_positive_u64(value: &str) -> Result<u64, String> {
+    let parsed = value.trim().parse::<u64>().map_err(|_| format!("invalid integer '{value}'"))?;
+    if parsed == 0 {
+        return Err("expected a positive step count (>= 1)".to_owned());
+    }
+    Ok(parsed)
+}
+
+/// Positive finite `f32` parser (`--zoom`, `--water-speed`, `--time-scale`).
+fn parse_positive_f32(value: &str) -> Result<f32, String> {
+    let parsed = value.trim().parse::<f32>().map_err(|_| format!("invalid number '{value}'"))?;
+    if !parsed.is_finite() || parsed <= 0.0 {
+        return Err(format!("expected a positive number, got {value}"));
+    }
+    Ok(parsed)
+}
+
+/// Non-negative finite `f32` parser (`--sim`).
+fn parse_non_negative_f32(value: &str) -> Result<f32, String> {
+    let parsed = value.trim().parse::<f32>().map_err(|_| format!("invalid number '{value}'"))?;
+    if !parsed.is_finite() || parsed < 0.0 {
+        return Err(format!("expected a non-negative number, got {value}"));
+    }
+    Ok(parsed)
+}
+
+/// Energy range parser (`0.0..=100.0`).
+fn parse_energy(value: &str) -> Result<f32, String> {
+    let parsed = value.trim().parse::<f32>().map_err(|_| format!("invalid number '{value}'"))?;
+    if !parsed.is_finite() || !(0.0..=100.0).contains(&parsed) {
+        return Err(format!("energy must be within 0..=100, got {value}"));
+    }
+    Ok(parsed)
+}
+
+/// `--give` value parser: tools, projectiles, and mounts by HUD label
+/// (accepting hyphenated forms such as `watering-can`).
 fn parse_item(asked: &str) -> Result<ItemKind, String> {
-    [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick, ItemKind::WateringCan, ItemKind::Coconut]
-        .into_iter()
-        .find(|item| item.label().eq_ignore_ascii_case(asked))
-        .ok_or_else(|| format!("unknown tool {asked}"))
+    let items = [
+        ItemKind::Machete,
+        ItemKind::Packa,
+        ItemKind::Pickaxe,
+        ItemKind::Stick,
+        ItemKind::WateringCan,
+        ItemKind::Coconut,
+        ItemKind::Reins,
+    ];
+    let normalized = asked.trim().replace('-', " ");
+    items.into_iter().find(|item| item.label().eq_ignore_ascii_case(&normalized)).ok_or_else(|| {
+        let valid: Vec<&str> = items.iter().map(|item| item.label()).collect();
+        format!("unknown item '{asked}' (valid: {})", valid.join(", "))
+    })
 }
 
 /// Where the lion starts: the spot the run named — `--spawn`, on foot,
@@ -362,7 +281,7 @@ impl Args {
     /// anything reads it: `--assets` as given, or the catalog's
     /// answer (`levels`) stamped by `run`.
     pub(crate) fn bundle(&self) -> &std::path::Path {
-        self.assets.as_deref().expect("the launch resolves the level before anything loads one")
+        self.assets.as_deref().unwrap_or_else(|| std::path::Path::new(""))
     }
 }
 
@@ -505,7 +424,7 @@ impl Launch {
             let (name, value) = tunables::parse_flag(flag)?;
             tune_flags.insert(name, value);
         }
-        Ok(merge(args, &file, &props, tune_flags))
+        merge(args, &file, &props, tune_flags)
     }
 }
 
@@ -519,9 +438,9 @@ fn merge(
     file: &ConfigFile,
     props: &BTreeMap<String, PropValue>,
     tune_flags: BTreeMap<String, PropValue>,
-) -> Launch {
+) -> Result<Launch, String> {
     let mut tune = Tunables::default();
-    tunables::apply_layer(&mut tune, props).expect("resolve validated the global layer");
+    tunables::apply_layer(&mut tune, props)?;
     let audio_defaults = Audio::default();
     let audio = match &file.audio {
         Some(file_audio) => Audio {
@@ -530,18 +449,18 @@ fn merge(
         },
         None => audio_defaults,
     };
-    Launch {
+    Ok(Launch {
         window: args.window.or_else(|| file.window.as_ref().map(|window| (window.width, window.height))),
         zoom: args.zoom.or(file.zoom).unwrap_or(DEFAULT_ZOOM),
         audio,
         hud_scale: file.hud_scale.unwrap_or(DEFAULT_HUD_SCALE),
         title_beat: file.title_beat.unwrap_or(DEFAULT_TITLE_BEAT),
         ending_beat: file.ending_beat.unwrap_or(DEFAULT_ENDING_BEAT),
-        rebindings: keymap::parse_binding_map(&file.bindings).expect("parse_file already parsed the bindings"),
+        rebindings: keymap::parse_binding_map(&file.bindings)?,
         tunables: tune,
         tune_flags,
         unlock_all: args.unlock_all || file.unlock_all.unwrap_or(false),
-    }
+    })
 }
 
 /// The `--config` file's shape, in RON. Every section is optional —
@@ -628,7 +547,7 @@ mod tests {
     /// file exists to change them, never to move them.
     #[test]
     fn the_defaults_are_the_shipped_numbers() {
-        let merged = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new());
+        let merged = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new()).expect("valid defaults");
         assert_eq!(merged.window, None, "the picture's own shape by default");
         assert_eq!(merged.zoom, DEFAULT_ZOOM);
         assert_eq!(merged.audio.master, sound::MASTER);
@@ -653,7 +572,7 @@ mod tests {
                ending_beat: Some(0.5))"#,
         )
         .expect("the full shape parses");
-        let only_file = merge(&args(&[]), &file, &no_props(), BTreeMap::new());
+        let only_file = merge(&args(&[]), &file, &no_props(), BTreeMap::new()).expect("valid file config");
         assert_eq!(only_file.window, Some((1600, 900)));
         assert_eq!(only_file.zoom, 3.0);
         assert_eq!(only_file.audio.master, 0.25);
@@ -661,7 +580,8 @@ mod tests {
         assert_eq!(only_file.hud_scale, 0.75);
         assert_eq!(only_file.title_beat, 1.5);
         assert_eq!(only_file.ending_beat, 0.5);
-        let with_flags = merge(&args(&["--zoom", "4.0", "--window", "800,600"]), &file, &no_props(), BTreeMap::new());
+        let with_flags = merge(&args(&["--zoom", "4.0", "--window", "800,600"]), &file, &no_props(), BTreeMap::new())
+            .expect("valid flag config");
         assert_eq!(with_flags.zoom, 4.0, "the flag wins");
         assert_eq!(with_flags.window, Some((800, 600)), "the flag wins");
         assert_eq!(with_flags.title_beat, 1.5, "what no flag speaks for, the file still fills");
@@ -675,15 +595,19 @@ mod tests {
     /// launch word, never stored progress.
     #[test]
     fn unlock_all_comes_from_the_command_or_the_file() {
-        let merged = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new());
+        let merged = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new()).expect("valid defaults");
         assert!(!merged.unlock_all, "by default the map keeps the run's own way");
-        let by_flag = merge(&args(&["--unlock-all"]), &ConfigFile::default(), &no_props(), BTreeMap::new());
+        let by_flag = merge(&args(&["--unlock-all"]), &ConfigFile::default(), &no_props(), BTreeMap::new())
+            .expect("valid flag config");
         assert!(by_flag.unlock_all, "the command's word opens the listed chapters");
         let file = parse_file("ConfigFile(unlock_all: Some(true))").expect("the property parses");
-        let by_file = merge(&args(&[]), &file, &no_props(), BTreeMap::new());
+        let by_file = merge(&args(&[]), &file, &no_props(), BTreeMap::new()).expect("valid file config");
         assert!(by_file.unlock_all, "so does the file's");
         let off = parse_file("ConfigFile(unlock_all: Some(false))").expect("a declined word parses");
-        assert!(!merge(&args(&[]), &off, &no_props(), BTreeMap::new()).unlock_all, "a file may keep it closed");
+        assert!(
+            !merge(&args(&[]), &off, &no_props(), BTreeMap::new()).expect("valid file config").unlock_all,
+            "a file may keep it closed"
+        );
     }
 
     /// The one file, every section, the binding vocabulary honoured
@@ -693,7 +617,7 @@ mod tests {
         let file =
             parse_file(r#"ConfigFile(zoom: Some(2.0), bindings: { "jump": ["KeyJ"], "use_tool": ["KeyX", "KeyC"] })"#)
                 .expect("bindings ride the same file");
-        let merged = merge(&args(&[]), &file, &no_props(), BTreeMap::new());
+        let merged = merge(&args(&[]), &file, &no_props(), BTreeMap::new()).expect("valid bindings config");
         assert_eq!(merged.rebindings.len(), 2, "both rebindings survive the merge");
         assert_eq!(merged.zoom, 2.0);
         assert_eq!(merged.audio, Audio::default(), "unnamed sections keep their defaults");
@@ -753,5 +677,65 @@ mod tests {
         assert_eq!(quiet.easy, None);
         assert_eq!(quiet.energy, None);
         assert_eq!(quiet.water_speed, None);
+    }
+
+    #[test]
+    fn cli_parsers_accept_reins_wxh_aliases_and_reject_out_of_range() {
+        let parsed = Args::parse_from([
+            "ll-game",
+            "--give",
+            "reins,watering-can,machete",
+            "--window",
+            "1600x900",
+            "--hide-bg",
+            "--show-ground",
+            "--no-enemies",
+            "--start-effect",
+            "invisibility",
+            "--list-tunables",
+        ]);
+        assert_eq!(parsed.give, vec![ItemKind::Reins, ItemKind::WateringCan, ItemKind::Machete]);
+        assert_eq!(parsed.window, Some((1600, 900)));
+        assert!(parsed.no_bg);
+        assert!(parsed.ground);
+        assert!(parsed.no_creatures);
+        assert_eq!(parsed.under, Some(Effect::Invisibility));
+        assert!(parsed.list_tunables);
+
+        assert!(Args::try_parse_from(["ll-game", "--zoom", "0"]).is_err());
+        assert!(Args::try_parse_from(["ll-game", "--zoom", "-2"]).is_err());
+        assert!(Args::try_parse_from(["ll-game", "--energy", "105"]).is_err());
+        assert!(Args::try_parse_from(["ll-game", "--energy", "-1"]).is_err());
+        assert!(Args::try_parse_from(["ll-game", "--sim", "-0.5"]).is_err());
+        assert!(Args::try_parse_from(["ll-game", "--water-speed", "0"]).is_err());
+        assert!(Args::try_parse_from(["ll-game", "--time-scale", "0"]).is_err());
+        assert!(Args::try_parse_from(["ll-game", "--trace-every", "0"]).is_err());
+        let bad_item = parse_item("bogus").expect_err("unknown item should list valid names");
+        assert!(bad_item.contains("reins"), "error should list reins: {bad_item}");
+    }
+
+    #[test]
+    fn cli_debug_flags_and_aliases_parse() {
+        let debug_flags = Args::parse_from([
+            "ll-game",
+            "--hide-fg",
+            "--hide-hud",
+            "--hide-decor",
+            "--no-hazards",
+            "--invincible",
+            "--show-hitboxes",
+            "--time-scale",
+            "0.25",
+            "--trace-every",
+            "60",
+        ]);
+        assert!(debug_flags.no_fg);
+        assert!(debug_flags.no_hud);
+        assert!(debug_flags.no_decor);
+        assert!(debug_flags.no_hazards);
+        assert!(debug_flags.god);
+        assert!(debug_flags.hitboxes);
+        assert_eq!(debug_flags.time_scale, 0.25);
+        assert_eq!(debug_flags.trace_every, Some(60));
     }
 }

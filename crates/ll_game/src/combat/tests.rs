@@ -1,13 +1,15 @@
 use super::*;
+use crate::level_build::world_size;
 use crate::tunables::Tunables;
+use crate::{object_picture_box, placed_picture_box};
 
 use crate::creatures;
 use crate::creatures::LionStance;
 use crate::rides_a_plane;
 use crate::rows;
 use crate::terrain::Terrain;
-use ll_cook::manifest::PointI32;
-use ll_cook::manifest::{Manifest, PlacedObject};
+use ll_format::manifest::PointI32;
+use ll_format::manifest::{Manifest, PlacedObject};
 use std::path::Path;
 
 /// What a test asks when it wants every animal in the level: the line the
@@ -219,9 +221,7 @@ fn each_blow_carries_its_own_windows_and_its_own_pull() {
 /// contract is its own record, not this engine's invention, so the
 /// test reads that record off the shipped bundle.
 fn zaria() -> Manifest {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-    ron::from_str(&text).expect("parse manifest.ron")
+    crate::level::cached_manifest("zaria-01")
 }
 /// The other cooked level these two tests ask — ENA.03, read the same
 /// way: its animals are its records, so the test reads them off the
@@ -2371,7 +2371,6 @@ fn ask_this_class_of_ground(
 /// The same ask at a level's OWN properties, which is what a run makes of
 /// it: the properties a level resolves at its load are what the class's
 /// authored `damage=` is priced at (`combat::DAMAGE_PRICE_SCALE`).
-#[allow(clippy::too_many_arguments)]
 fn ask_this_class_of_ground_at(
     level: &LevelAssets,
     props: &Tunables,
@@ -2940,7 +2939,7 @@ fn the_picture_at_the_end_of_its_range(
 /// (`step_the_volcano_cycle`) keeps it. The test names no durations.
 fn pose_it_at(
     volcano: &mut crate::level_build::Volcano,
-    object: &ll_cook::manifest::PlacedObject,
+    object: &ll_format::manifest::PlacedObject,
     state: usize,
     frame: usize,
 ) {
@@ -4831,7 +4830,7 @@ fn the_lava_that_waits_for_the_meeting_keeps_erupting() {
     let level = records_only("ran-01");
     let manifest = &level.manifest;
     let class = crate::level_build::the_volcanoes(manifest);
-    let waits_for_the_meeting = |state: &ll_cook::manifest::ObjectAnim| {
+    let waits_for_the_meeting = |state: &ll_format::manifest::ObjectAnim| {
         !state.transitions.is_empty() && state.transitions.iter().all(|(_, condition)| condition == "K_GEN1")
     };
     let index = manifest

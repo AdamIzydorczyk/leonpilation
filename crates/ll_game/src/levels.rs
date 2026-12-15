@@ -96,7 +96,7 @@ impl Catalog {
                 let manifest = root.join(&level.path).join("manifest.ron");
                 let text = std::fs::read_to_string(&manifest)
                     .map_err(|cause| format!("{}: {}: {cause}", level.slug, manifest.display()))?;
-                let manifest: ll_cook::manifest::Manifest = ron::from_str(&text)
+                let manifest: ll_format::manifest::Manifest = ron::from_str(&text)
                     .map_err(|cause| format!("{}: {}: {}", level.slug, manifest.display(), cause))?;
                 level.name = manifest.level.name;
             }
@@ -257,7 +257,7 @@ mod tests {
             let manifest = root.join(&level.path).join("manifest.ron");
             let text = std::fs::read_to_string(&manifest)
                 .unwrap_or_else(|cause| panic!("{}: its bundle's manifest reads: {cause}", level.slug));
-            let manifest: ll_cook::manifest::Manifest = ron::from_str(&text)
+            let manifest: ll_format::manifest::Manifest = ron::from_str(&text)
                 .unwrap_or_else(|cause| panic!("{}: its bundle's manifest parses: {cause}", level.slug));
             assert_eq!(
                 manifest.level.name, level.name,

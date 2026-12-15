@@ -375,114 +375,166 @@ impl Tunables {
     }
 }
 
-/// The property names and their kinds ('f' a float, 'i' a whole
-/// number of ticks or counts), in one list — the field list every
-/// door refuses against, exactly as `ConfigFile`'s fields are the
-/// launch file's. The coverage test reconciles it against the
-/// constants actually in `src/`.
-static TABLE: &[(&str, char)] = &[
-    ("air_accel", 'f'),
-    ("air_intent", 'f'),
-    ("animal_call_gap_rand_seconds", 'f'),
-    ("animal_call_gap_seconds", 'f'),
-    ("animal_call_voices", 'f'),
-    ("apex_hang", 'f'),
-    ("apex_threshold", 'f'),
-    ("attack_cooldown", 'f'),
-    ("balloon_energy", 'f'),
-    ("damage_price_scale", 'f'),
-    ("boss_arena_px", 'f'),
-    ("boss_stop_px", 'f'),
-    ("boss_flight_lift_px", 'f'),
-    ("boss_bomb_seconds", 'f'),
-    ("boss_fight_seconds", 'f'),
-    ("box_effects_are_visible", 'i'),
-    ("ride_carry_view", 'f'),
-    ("ride_back_edge_view", 'f'),
-    ("ride_ground_reach_px", 'f'),
-    ("ride_forward_boost_px", 'f'),
-    ("ride_vertical_boost_px", 'f'),
-    ("swim_speed", 'f'),
-    ("swim_accel", 'f'),
-    ("swim_drag", 'f'),
-    ("mount_ride_speed", 'f'),
-    ("harpoon_speed", 'f'),
-    ("harpoon_guard_seconds", 'f'),
-    ("branch_hold_ticks", 'i'),
-    ("buffer_ticks", 'i'),
-    ("climb_mount_clear", 'f'),
-    ("climb_mount_reach", 'f'),
-    ("climb_pace_fallback_px_per_s", 'f'),
-    ("coyote_ticks", 'i'),
-    ("dead_zone_view", 'f'),
-    ("deflation_carry_view", 'f'),
-    ("deflation_carry_view_per_s", 'f'),
-    ("effect_seconds", 'f'),
-    ("energy_at_start", 'f'),
-    ("exit_ground_reach", 'f'),
-    ("fallback_state_seconds", 'f'),
-    ("fight_buffer_ticks", 'i'),
-    ("flock_bird_speed", 'f'),
-    ("flock_line_spread", 'f'),
-    ("flock_notice_px", 'f'),
-    ("flock_return_rand_seconds", 'f'),
-    ("flock_edge_buffer_px", 'f'),
-    ("flock_return_seconds", 'f'),
-    ("flock_stream_size", 'f'),
-    ("storm_gap_seconds", 'f'),
-    ("storm_gap_rand_seconds", 'f'),
-    ("fling_drift_across", 'f'),
-    ("fling_moment", 'f'),
-    ("fling_velocity", 'f'),
-    ("flight_guard", 'f'),
-    ("follow", 'f'),
-    ("ground_accel", 'f'),
-    ("gravity_fall", 'f'),
-    ("gravity_rise", 'f'),
-    ("heard_at", 'f'),
-    ("heard_past", 'f'),
-    ("hit_grace_ticks", 'i'),
-    ("hit_impulse_up", 'f'),
-    ("hit_impulse_across", 'f'),
-    ("jump_cut", 'f'),
-    ("jump_velocity", 'f'),
-    ("kilof_row_ms_scale", 'f'),
-    ("lead_follow_rate", 'f'),
-    ("lead_full_v", 'f'),
-    ("lead_view", 'f'),
-    ("letdown_speedup", 'f'),
-    ("lion_contact_damage", 'f'),
-    ("look_view", 'f'),
-    ("max_fall", 'f'),
-    ("max_lives", 'i'),
-    ("melee_reach", 'f'),
-    ("offered_climb_floor_px_per_s", 'f'),
-    ("pit_respawn_margin", 'f'),
-    ("plant_spring", 'f'),
-    ("pour_reach", 'f'),
-    ("pour_up", 'f'),
-    ("reach", 'f'),
-    ("rest_tol", 'f'),
-    ("rhino_notice_px", 'f'),
-    ("roll_speed", 'f'),
-    ("rope_bounce", 'f'),
-    ("run_speed", 'f'),
-    ("side", 'f'),
-    ("smooth_rate", 'f'),
-    ("spring_start", 'f'),
-    ("spring_stop", 'f'),
-    ("start_lives", 'i'),
-    ("step_tol", 'f'),
-    ("strike_end", 'f'),
-    ("swimmer_leap_stretch", 'f'),
-    ("strike_start", 'f'),
-    ("throw_arm", 'f'),
-    ("throw_range", 'f'),
-    ("throw_seconds", 'f'),
-    ("walk_cycle_seconds", 'f'),
-    ("walk_eps", 'f'),
-    ("water_dive_damage", 'f'),
+/// One registered tunable property: its RON/`--tune` name, kind (`'f'` float
+/// or `'i'` whole number), setter, and default formatter. Generated from a
+/// single declarative table so `apply`, `--list-tunables`, `parse_properties`,
+/// and `dump_game_file` can never drift apart.
+struct TunableSpec {
+    name: &'static str,
+    kind: char,
+    apply: fn(&mut Tunables, PropValue) -> Result<(), String>,
+    #[cfg(test)]
+    format: fn(&Tunables) -> String,
+}
+
+macro_rules! tunable_entry {
+    (f $field:ident) => {
+        TunableSpec {
+            name: stringify!($field),
+            kind: 'f',
+            apply: |props, value| {
+                props.$field = value.as_f32();
+                Ok(())
+            },
+            #[cfg(test)]
+            format: |props| format!("{}", props.$field),
+        }
+    };
+    (i $field:ident) => {
+        TunableSpec {
+            name: stringify!($field),
+            kind: 'i',
+            apply: |props, value| {
+                props.$field = value.as_i64()?;
+                Ok(())
+            },
+            #[cfg(test)]
+            format: |props| props.$field.to_string(),
+        }
+    };
+    (u $field:ident, $label:expr) => {
+        TunableSpec {
+            name: stringify!($field),
+            kind: 'i',
+            apply: |props, value| {
+                props.$field = whole($label, value.as_i64()?)?;
+                Ok(())
+            },
+            #[cfg(test)]
+            format: |props| props.$field.to_string(),
+        }
+    };
+}
+
+/// Every tunable property in one declarative registry. The coverage test
+/// reconciles it against every engine constant in `src/`.
+static REGISTRY: &[TunableSpec] = &[
+    tunable_entry!(f air_accel),
+    tunable_entry!(f air_intent),
+    tunable_entry!(f animal_call_gap_rand_seconds),
+    tunable_entry!(f animal_call_gap_seconds),
+    tunable_entry!(f animal_call_voices),
+    tunable_entry!(f apex_hang),
+    tunable_entry!(f apex_threshold),
+    tunable_entry!(f attack_cooldown),
+    tunable_entry!(f balloon_energy),
+    tunable_entry!(f damage_price_scale),
+    tunable_entry!(f boss_arena_px),
+    tunable_entry!(f boss_stop_px),
+    tunable_entry!(f boss_flight_lift_px),
+    tunable_entry!(f boss_bomb_seconds),
+    tunable_entry!(f boss_fight_seconds),
+    tunable_entry!(i box_effects_are_visible),
+    tunable_entry!(f ride_carry_view),
+    tunable_entry!(f ride_back_edge_view),
+    tunable_entry!(f ride_ground_reach_px),
+    tunable_entry!(f ride_forward_boost_px),
+    tunable_entry!(f ride_vertical_boost_px),
+    tunable_entry!(f swim_speed),
+    tunable_entry!(f swim_accel),
+    tunable_entry!(f swim_drag),
+    tunable_entry!(f mount_ride_speed),
+    tunable_entry!(f harpoon_speed),
+    tunable_entry!(f harpoon_guard_seconds),
+    tunable_entry!(i branch_hold_ticks),
+    tunable_entry!(i buffer_ticks),
+    tunable_entry!(f climb_mount_clear),
+    tunable_entry!(f climb_mount_reach),
+    tunable_entry!(f climb_pace_fallback_px_per_s),
+    tunable_entry!(i coyote_ticks),
+    tunable_entry!(f dead_zone_view),
+    tunable_entry!(f deflation_carry_view),
+    tunable_entry!(f deflation_carry_view_per_s),
+    tunable_entry!(f effect_seconds),
+    tunable_entry!(f energy_at_start),
+    tunable_entry!(f exit_ground_reach),
+    tunable_entry!(f fallback_state_seconds),
+    tunable_entry!(i fight_buffer_ticks),
+    tunable_entry!(f flock_bird_speed),
+    tunable_entry!(f flock_line_spread),
+    tunable_entry!(f flock_notice_px),
+    tunable_entry!(f flock_return_rand_seconds),
+    tunable_entry!(f flock_edge_buffer_px),
+    tunable_entry!(f flock_return_seconds),
+    tunable_entry!(f flock_stream_size),
+    tunable_entry!(f storm_gap_seconds),
+    tunable_entry!(f storm_gap_rand_seconds),
+    tunable_entry!(f fling_drift_across),
+    tunable_entry!(f fling_moment),
+    tunable_entry!(f fling_velocity),
+    tunable_entry!(f flight_guard),
+    tunable_entry!(f follow),
+    tunable_entry!(f ground_accel),
+    tunable_entry!(f gravity_fall),
+    tunable_entry!(f gravity_rise),
+    tunable_entry!(f heard_at),
+    tunable_entry!(f heard_past),
+    tunable_entry!(i hit_grace_ticks),
+    tunable_entry!(f hit_impulse_up),
+    tunable_entry!(f hit_impulse_across),
+    tunable_entry!(f jump_cut),
+    tunable_entry!(f jump_velocity),
+    tunable_entry!(f kilof_row_ms_scale),
+    tunable_entry!(f lead_follow_rate),
+    tunable_entry!(f lead_full_v),
+    tunable_entry!(f lead_view),
+    tunable_entry!(f letdown_speedup),
+    tunable_entry!(f lion_contact_damage),
+    tunable_entry!(f look_view),
+    tunable_entry!(f max_fall),
+    tunable_entry!(u max_lives, "the life ceiling"),
+    tunable_entry!(f melee_reach),
+    tunable_entry!(f offered_climb_floor_px_per_s),
+    tunable_entry!(f pit_respawn_margin),
+    tunable_entry!(f plant_spring),
+    tunable_entry!(f pour_reach),
+    tunable_entry!(f pour_up),
+    tunable_entry!(f reach),
+    tunable_entry!(f rest_tol),
+    tunable_entry!(f rhino_notice_px),
+    tunable_entry!(f roll_speed),
+    tunable_entry!(f rope_bounce),
+    tunable_entry!(f run_speed),
+    tunable_entry!(f side),
+    tunable_entry!(f smooth_rate),
+    tunable_entry!(f spring_start),
+    tunable_entry!(f spring_stop),
+    tunable_entry!(u start_lives, "the starting life count"),
+    tunable_entry!(f step_tol),
+    tunable_entry!(f strike_end),
+    tunable_entry!(f swimmer_leap_stretch),
+    tunable_entry!(f strike_start),
+    tunable_entry!(f throw_arm),
+    tunable_entry!(f throw_range),
+    tunable_entry!(f throw_seconds),
+    tunable_entry!(f walk_cycle_seconds),
+    tunable_entry!(f walk_eps),
+    tunable_entry!(f water_dive_damage),
 ];
+
+fn lookup_spec(name: &str) -> Option<&'static TunableSpec> {
+    REGISTRY.iter().find(|spec| spec.name == name)
+}
 
 /// The constants that are not properties, by name, one sentence
 /// each — the debt register. Each entry is `<module>.<CONST>` (a
@@ -492,6 +544,10 @@ static TABLE: &[(&str, char)] = &[
 #[cfg(test)] // the register is read by the coverage test; the code
 // itself tunes nothing it lists.
 static EXCEPTIONS: &[(&str, &str)] = &[
+    // Corridor sawfish seeding layout for unpositioned `(0, 0)` `PILARYB`
+    // templates inside a water level's `RBLOK` corridor (`level_build.rs`).
+    ("level_build.CORRIDOR_SAWFISH_COUNT", "staggered corridor sawfish cap replacing 46 stacked `(0, 0)` templates"),
+    ("level_build.CORRIDOR_SAWFISH_SPEED", "horizontal patrol cruise speed for corridor-seeded deathless sawfish"),
     // The air two birds of one strip keep at the entry: arithmetic on
     // the bodies the game already states (their half-widths) and the
     // shared speed that holds the gap; the user asked the shape ("birds
@@ -823,124 +879,12 @@ pub const LEVELS_FILE: &str = "config/levels.ron";
 /// The one door every layer walks: a name the table does not carry,
 /// or a value of the kind the name does not take, is an error out
 /// loud — refused, never guessed past.
-///
-/// One match by choice: splitting a table this size into functions hides the
-/// shape the `--tune` flag and both properties files see, and every name the
-/// TABLE carries has an arm in both this function and the dump path below —
-/// which panics on a name its arms do not carry, so a new property cannot be
-/// added to one and missed in the other.
-#[allow(clippy::too_many_lines)]
+/// Apply one named property from `--tune`, `config/game.ron`, or
+/// `config/levels.ron` using the declarative [`REGISTRY`].
 pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Result<(), String> {
-    let kind = TABLE
-        .iter()
-        .find(|(property, _)| *property == name)
-        .map(|(_, kind)| *kind)
+    let spec = lookup_spec(name)
         .ok_or_else(|| format!("unknown property '{name}' — the table names it differently or not at all"))?;
-    match (kind, name) {
-        ('f', "air_accel") => props.air_accel = value.as_f32(),
-        ('f', "air_intent") => props.air_intent = value.as_f32(),
-        ('f', "animal_call_gap_rand_seconds") => props.animal_call_gap_rand_seconds = value.as_f32(),
-        ('f', "animal_call_gap_seconds") => props.animal_call_gap_seconds = value.as_f32(),
-        ('f', "animal_call_voices") => props.animal_call_voices = value.as_f32(),
-        ('f', "apex_hang") => props.apex_hang = value.as_f32(),
-        ('f', "apex_threshold") => props.apex_threshold = value.as_f32(),
-        ('f', "attack_cooldown") => props.attack_cooldown = value.as_f32(),
-        ('f', "balloon_energy") => props.balloon_energy = value.as_f32(),
-        ('f', "damage_price_scale") => props.damage_price_scale = value.as_f32(),
-        ('f', "boss_arena_px") => props.boss_arena_px = value.as_f32(),
-        ('f', "boss_stop_px") => props.boss_stop_px = value.as_f32(),
-        ('f', "boss_flight_lift_px") => props.boss_flight_lift_px = value.as_f32(),
-        ('f', "ride_ground_reach_px") => props.ride_ground_reach_px = value.as_f32(),
-        ('f', "ride_forward_boost_px") => props.ride_forward_boost_px = value.as_f32(),
-        ('f', "ride_vertical_boost_px") => props.ride_vertical_boost_px = value.as_f32(),
-        ('f', "swim_speed") => props.swim_speed = value.as_f32(),
-        ('f', "swim_accel") => props.swim_accel = value.as_f32(),
-        ('f', "swim_drag") => props.swim_drag = value.as_f32(),
-        ('f', "mount_ride_speed") => props.mount_ride_speed = value.as_f32(),
-        ('f', "harpoon_speed") => props.harpoon_speed = value.as_f32(),
-        ('f', "harpoon_guard_seconds") => props.harpoon_guard_seconds = value.as_f32(),
-        ('f', "boss_bomb_seconds") => props.boss_bomb_seconds = value.as_f32(),
-        ('f', "boss_fight_seconds") => props.boss_fight_seconds = value.as_f32(),
-        ('f', "ride_carry_view") => props.ride_carry_view = value.as_f32(),
-        ('f', "ride_back_edge_view") => props.ride_back_edge_view = value.as_f32(),
-        ('i', "branch_hold_ticks") => props.branch_hold_ticks = value.as_i64()?,
-        ('i', "box_effects_are_visible") => props.box_effects_are_visible = value.as_i64()?,
-        ('i', "buffer_ticks") => props.buffer_ticks = value.as_i64()?,
-        ('f', "climb_mount_clear") => props.climb_mount_clear = value.as_f32(),
-        ('f', "climb_mount_reach") => props.climb_mount_reach = value.as_f32(),
-        ('f', "climb_pace_fallback_px_per_s") => props.climb_pace_fallback_px_per_s = value.as_f32(),
-        ('i', "coyote_ticks") => props.coyote_ticks = value.as_i64()?,
-        ('f', "dead_zone_view") => props.dead_zone_view = value.as_f32(),
-        ('f', "deflation_carry_view") => props.deflation_carry_view = value.as_f32(),
-        ('f', "deflation_carry_view_per_s") => props.deflation_carry_view_per_s = value.as_f32(),
-        ('f', "effect_seconds") => props.effect_seconds = value.as_f32(),
-        ('f', "energy_at_start") => props.energy_at_start = value.as_f32(),
-        ('f', "exit_ground_reach") => props.exit_ground_reach = value.as_f32(),
-        ('f', "fallback_state_seconds") => props.fallback_state_seconds = value.as_f32(),
-        ('i', "fight_buffer_ticks") => props.fight_buffer_ticks = value.as_i64()?,
-        ('f', "flock_bird_speed") => props.flock_bird_speed = value.as_f32(),
-        ('f', "flock_line_spread") => props.flock_line_spread = value.as_f32(),
-        ('f', "flock_notice_px") => props.flock_notice_px = value.as_f32(),
-        ('f', "flock_return_rand_seconds") => props.flock_return_rand_seconds = value.as_f32(),
-        ('f', "flock_edge_buffer_px") => props.flock_edge_buffer_px = value.as_f32(),
-        ('f', "flock_return_seconds") => props.flock_return_seconds = value.as_f32(),
-        ('f', "flock_stream_size") => props.flock_stream_size = value.as_f32(),
-        ('f', "storm_gap_seconds") => props.storm_gap_seconds = value.as_f32(),
-        ('f', "storm_gap_rand_seconds") => props.storm_gap_rand_seconds = value.as_f32(),
-        ('f', "fling_drift_across") => props.fling_drift_across = value.as_f32(),
-        ('f', "fling_moment") => props.fling_moment = value.as_f32(),
-        ('f', "fling_velocity") => props.fling_velocity = value.as_f32(),
-        ('f', "flight_guard") => props.flight_guard = value.as_f32(),
-        ('f', "follow") => props.follow = value.as_f32(),
-        ('f', "ground_accel") => props.ground_accel = value.as_f32(),
-        ('f', "gravity_fall") => props.gravity_fall = value.as_f32(),
-        ('f', "gravity_rise") => props.gravity_rise = value.as_f32(),
-        ('f', "heard_at") => props.heard_at = value.as_f32(),
-        ('f', "heard_past") => props.heard_past = value.as_f32(),
-        ('i', "hit_grace_ticks") => props.hit_grace_ticks = value.as_i64()?,
-        ('f', "hit_impulse_up") => props.hit_impulse_up = value.as_f32(),
-        ('f', "hit_impulse_across") => props.hit_impulse_across = value.as_f32(),
-        ('f', "jump_cut") => props.jump_cut = value.as_f32(),
-        ('f', "jump_velocity") => props.jump_velocity = value.as_f32(),
-        ('f', "kilof_row_ms_scale") => props.kilof_row_ms_scale = value.as_f32(),
-        ('f', "lead_follow_rate") => props.lead_follow_rate = value.as_f32(),
-        ('f', "lead_full_v") => props.lead_full_v = value.as_f32(),
-        ('f', "lead_view") => props.lead_view = value.as_f32(),
-        ('f', "letdown_speedup") => props.letdown_speedup = value.as_f32(),
-        ('f', "lion_contact_damage") => props.lion_contact_damage = value.as_f32(),
-        ('f', "look_view") => props.look_view = value.as_f32(),
-        ('f', "max_fall") => props.max_fall = value.as_f32(),
-        ('i', "max_lives") => props.max_lives = whole("the life ceiling", value.as_i64()?)?,
-        ('f', "melee_reach") => props.melee_reach = value.as_f32(),
-        ('f', "offered_climb_floor_px_per_s") => props.offered_climb_floor_px_per_s = value.as_f32(),
-        ('f', "pit_respawn_margin") => props.pit_respawn_margin = value.as_f32(),
-        ('f', "plant_spring") => props.plant_spring = value.as_f32(),
-        ('f', "pour_reach") => props.pour_reach = value.as_f32(),
-        ('f', "pour_up") => props.pour_up = value.as_f32(),
-        ('f', "reach") => props.reach = value.as_f32(),
-        ('f', "rest_tol") => props.rest_tol = value.as_f32(),
-        ('f', "rhino_notice_px") => props.rhino_notice_px = value.as_f32(),
-        ('f', "roll_speed") => props.roll_speed = value.as_f32(),
-        ('f', "rope_bounce") => props.rope_bounce = value.as_f32(),
-        ('f', "run_speed") => props.run_speed = value.as_f32(),
-        ('f', "side") => props.side = value.as_f32(),
-        ('f', "smooth_rate") => props.smooth_rate = value.as_f32(),
-        ('f', "spring_start") => props.spring_start = value.as_f32(),
-        ('f', "spring_stop") => props.spring_stop = value.as_f32(),
-        ('i', "start_lives") => props.start_lives = whole("the starting life count", value.as_i64()?)?,
-        ('f', "step_tol") => props.step_tol = value.as_f32(),
-        ('f', "strike_end") => props.strike_end = value.as_f32(),
-        ('f', "strike_start") => props.strike_start = value.as_f32(),
-        ('f', "swimmer_leap_stretch") => props.swimmer_leap_stretch = value.as_f32(),
-        ('f', "throw_arm") => props.throw_arm = value.as_f32(),
-        ('f', "throw_range") => props.throw_range = value.as_f32(),
-        ('f', "throw_seconds") => props.throw_seconds = value.as_f32(),
-        ('f', "walk_cycle_seconds") => props.walk_cycle_seconds = value.as_f32(),
-        ('f', "walk_eps") => props.walk_eps = value.as_f32(),
-        ('f', "water_dive_damage") => props.water_dive_damage = value.as_f32(),
-        _ => return Err(format!("the table and this match disagree about '{name}' — a defect in this file")),
-    }
-    Ok(())
+    (spec.apply)(props, value)
 }
 
 /// Counts a run counts from (lives) are whole and not negative.
@@ -989,7 +933,7 @@ pub(crate) fn read_level_file(slug: &str) -> Result<BTreeMap<String, PropValue>,
 fn parse_properties(text: &str) -> Result<BTreeMap<String, PropValue>, String> {
     let raw: BTreeMap<String, PropValue> = ron::from_str(text).map_err(|cause| format!("properties: {cause}"))?;
     for name in raw.keys() {
-        if !TABLE.iter().any(|(property, _)| property == name) {
+        if lookup_spec(name).is_none() {
             return Err(format!(
                 "properties: unknown property '{name}' — the table names it differently or not at all"
             ));
@@ -1005,7 +949,7 @@ fn parse_layers(text: &str) -> Result<BTreeMap<String, BTreeMap<String, PropValu
         ron::from_str(text).map_err(|cause| format!("levels: {cause}"))?;
     for layer in raw.values() {
         for name in layer.keys() {
-            if !TABLE.iter().any(|(property, _)| property == name) {
+            if lookup_spec(name).is_none() {
                 return Err(format!(
                     "levels: unknown property '{name}' — the table names it differently or not at all"
                 ));
@@ -1013,6 +957,12 @@ fn parse_layers(text: &str) -> Result<BTreeMap<String, BTreeMap<String, PropValu
         }
     }
     Ok(raw)
+}
+
+/// List every tunable property name and kind (`float` or `ticks`) in table
+/// order for `--list-tunables`.
+pub(crate) fn list_tunables() -> Vec<(&'static str, &'static str)> {
+    REGISTRY.iter().map(|spec| (spec.name, if spec.kind == 'i' { "ticks" } else { "float" })).collect()
 }
 
 /// Parse one `--tune name=value` into a validated entry: the name
@@ -1099,8 +1049,12 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let text = std::fs::read_to_string(root.join(GAME_FILE)).expect("the repo carries config/game.ron");
         let file = parse_properties(&text).expect("the shipped file reads");
-        for (name, _) in TABLE {
-            assert!(file.contains_key(*name), "config/game.ron must name {name} — it is the complete starting point");
+        for spec in REGISTRY {
+            assert!(
+                file.contains_key(spec.name),
+                "config/game.ron must name {} — it is the complete starting point",
+                spec.name
+            );
         }
         let defaults = Tunables::default();
         let mut props = defaults;
@@ -1194,131 +1148,13 @@ mod tests {
     /// Re-baseline utility: prints the shipped `config/game.ron` body from the
     /// code's own defaults (shortest round-trip literals), run once
     /// with `--nocapture` when the file is re-baselined.
-    // One arm per property name, because the file is one line per property
-    // name: this function's length IS the table's, and shortening it would
-    // mean the dump no longer covers every name.
-    #[allow(clippy::too_many_lines)]
     #[test]
     fn dump_game_file() {
         let props = Tunables::default();
-        // Name-sorted, the order the file states. The table itself is
-        // grouped by owner module, so the round-trip sorts.
-        let mut rows = TABLE.to_vec();
-        rows.sort_by_key(|(name, _)| *name);
-        for (name, kind) in rows {
-            let current = match kind {
-                'i' => match name {
-                    "hit_grace_ticks" => props.hit_grace_ticks.to_string(),
-                    "coyote_ticks" => props.coyote_ticks.to_string(),
-                    "buffer_ticks" => props.buffer_ticks.to_string(),
-                    "branch_hold_ticks" => props.branch_hold_ticks.to_string(),
-                    "fight_buffer_ticks" => props.fight_buffer_ticks.to_string(),
-                    "start_lives" => props.start_lives.to_string(),
-                    "max_lives" => props.max_lives.to_string(),
-                    "box_effects_are_visible" => props.box_effects_are_visible.to_string(),
-                    _ => panic!("unhandled int {name}"),
-                },
-                _ => {
-                    let current_value = match name {
-                        "air_accel" => props.air_accel,
-                        "air_intent" => props.air_intent,
-                        "animal_call_gap_rand_seconds" => props.animal_call_gap_rand_seconds,
-                        "animal_call_gap_seconds" => props.animal_call_gap_seconds,
-                        "animal_call_voices" => props.animal_call_voices,
-                        "apex_hang" => props.apex_hang,
-                        "apex_threshold" => props.apex_threshold,
-                        "attack_cooldown" => props.attack_cooldown,
-                        "balloon_energy" => props.balloon_energy,
-                        "boss_arena_px" => props.boss_arena_px,
-                        "boss_stop_px" => props.boss_stop_px,
-                        "boss_flight_lift_px" => props.boss_flight_lift_px,
-                        "ride_ground_reach_px" => props.ride_ground_reach_px,
-                        "ride_forward_boost_px" => props.ride_forward_boost_px,
-                        "ride_vertical_boost_px" => props.ride_vertical_boost_px,
-                        "swim_speed" => props.swim_speed,
-                        "swim_accel" => props.swim_accel,
-                        "swim_drag" => props.swim_drag,
-                        "mount_ride_speed" => props.mount_ride_speed,
-                        "harpoon_speed" => props.harpoon_speed,
-                        "harpoon_guard_seconds" => props.harpoon_guard_seconds,
-                        "boss_bomb_seconds" => props.boss_bomb_seconds,
-                        "boss_fight_seconds" => props.boss_fight_seconds,
-                        "ride_carry_view" => props.ride_carry_view,
-                        "ride_back_edge_view" => props.ride_back_edge_view,
-                        "climb_mount_clear" => props.climb_mount_clear,
-                        "climb_mount_reach" => props.climb_mount_reach,
-                        "climb_pace_fallback_px_per_s" => props.climb_pace_fallback_px_per_s,
-                        "damage_price_scale" => props.damage_price_scale,
-                        "dead_zone_view" => props.dead_zone_view,
-                        "deflation_carry_view" => props.deflation_carry_view,
-                        "deflation_carry_view_per_s" => props.deflation_carry_view_per_s,
-                        "effect_seconds" => props.effect_seconds,
-                        "energy_at_start" => props.energy_at_start,
-                        "exit_ground_reach" => props.exit_ground_reach,
-                        "fallback_state_seconds" => props.fallback_state_seconds,
-                        "flock_bird_speed" => props.flock_bird_speed,
-                        "flock_line_spread" => props.flock_line_spread,
-                        "flock_notice_px" => props.flock_notice_px,
-                        "flock_return_rand_seconds" => props.flock_return_rand_seconds,
-                        "flock_edge_buffer_px" => props.flock_edge_buffer_px,
-                        "flock_return_seconds" => props.flock_return_seconds,
-                        "flock_stream_size" => props.flock_stream_size,
-                        "storm_gap_seconds" => props.storm_gap_seconds,
-                        "storm_gap_rand_seconds" => props.storm_gap_rand_seconds,
-                        "fling_drift_across" => props.fling_drift_across,
-                        "fling_moment" => props.fling_moment,
-                        "fling_velocity" => props.fling_velocity,
-                        "flight_guard" => props.flight_guard,
-                        "follow" => props.follow,
-                        "ground_accel" => props.ground_accel,
-                        "gravity_fall" => props.gravity_fall,
-                        "gravity_rise" => props.gravity_rise,
-                        "heard_at" => props.heard_at,
-                        "heard_past" => props.heard_past,
-                        "hit_impulse_up" => props.hit_impulse_up,
-                        "hit_impulse_across" => props.hit_impulse_across,
-                        "jump_cut" => props.jump_cut,
-                        "jump_velocity" => props.jump_velocity,
-                        "kilof_row_ms_scale" => props.kilof_row_ms_scale,
-                        "lead_follow_rate" => props.lead_follow_rate,
-                        "lead_full_v" => props.lead_full_v,
-                        "lead_view" => props.lead_view,
-                        "letdown_speedup" => props.letdown_speedup,
-                        "lion_contact_damage" => props.lion_contact_damage,
-                        "look_view" => props.look_view,
-                        "max_fall" => props.max_fall,
-                        "melee_reach" => props.melee_reach,
-                        "offered_climb_floor_px_per_s" => props.offered_climb_floor_px_per_s,
-                        "pit_respawn_margin" => props.pit_respawn_margin,
-                        "plant_spring" => props.plant_spring,
-                        "pour_reach" => props.pour_reach,
-                        "pour_up" => props.pour_up,
-                        "reach" => props.reach,
-                        "rest_tol" => props.rest_tol,
-                        "rhino_notice_px" => props.rhino_notice_px,
-                        "roll_speed" => props.roll_speed,
-                        "rope_bounce" => props.rope_bounce,
-                        "run_speed" => props.run_speed,
-                        "side" => props.side,
-                        "smooth_rate" => props.smooth_rate,
-                        "spring_start" => props.spring_start,
-                        "spring_stop" => props.spring_stop,
-                        "step_tol" => props.step_tol,
-                        "strike_end" => props.strike_end,
-                        "strike_start" => props.strike_start,
-                        "swimmer_leap_stretch" => props.swimmer_leap_stretch,
-                        "throw_arm" => props.throw_arm,
-                        "throw_range" => props.throw_range,
-                        "throw_seconds" => props.throw_seconds,
-                        "walk_cycle_seconds" => props.walk_cycle_seconds,
-                        "walk_eps" => props.walk_eps,
-                        "water_dive_damage" => props.water_dive_damage,
-                        _ => panic!("unhandled float {name}"),
-                    };
-                    format!("{current_value}")
-                }
-            };
-            println!("    \"{name}\": {current},");
+        let mut rows: Vec<&TunableSpec> = REGISTRY.iter().collect();
+        rows.sort_by_key(|spec| spec.name);
+        for spec in rows {
+            println!("    \"{}\": {},", spec.name, (spec.format)(&props));
         }
     }
 
@@ -1369,6 +1205,7 @@ mod tests {
                     let trimmed = line.trim_start();
                     let Some(rest) = trimmed
                         .strip_prefix("pub(crate) const ")
+                        .or_else(|| trimmed.strip_prefix("pub(super) const "))
                         .or_else(|| trimmed.strip_prefix("pub const "))
                         .or_else(|| trimmed.strip_prefix("const "))
                     else {
@@ -1382,7 +1219,7 @@ mod tests {
                 }
             }
         }
-        let table: std::collections::HashSet<&str> = TABLE.iter().map(|(property, _)| *property).collect();
+        let table: std::collections::HashSet<&str> = REGISTRY.iter().map(|spec| spec.name).collect();
         let excepted: Vec<&str> = EXCEPTIONS.iter().map(|(property, _)| *property).collect();
         let mut named = 0;
         let mut matched = 0;
@@ -1391,7 +1228,7 @@ mod tests {
                 named += 1;
                 continue;
             }
-            let home = module.trim_end_matches("/tests");
+            let home = module.split('/').next().unwrap_or(module.as_str());
             if excepted.iter().any(|listed| {
                 *listed == name.as_str() || *listed == format!("{module}.{name}") || *listed == format!("{home}.{name}")
             }) {
@@ -1403,7 +1240,7 @@ mod tests {
         // And no exception outlives its constant.
         for entry in &excepted {
             let hit = decls.iter().any(|(module, name)| {
-                let home = module.trim_end_matches("/tests");
+                let home = module.split('/').next().unwrap_or(module.as_str());
                 *entry == name.as_str() || *entry == format!("{module}.{name}") || *entry == format!("{home}.{name}")
             });
             assert!(hit, "the register names '{entry}', which is no longer a constant");

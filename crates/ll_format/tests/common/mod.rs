@@ -18,7 +18,7 @@
 //! Each test binary declares this module with `mod common;` and uses
 //! the part of it it needs; a test binary is not a library, so the
 //! unused halves must not read as dead code.
-#![allow(dead_code)]
+#![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::path::{Path, PathBuf};
 

@@ -233,7 +233,7 @@ mod tests {
         SCREEN_OK_ROW,
     };
     use crate::menu::CORNERS;
-    use ll_cook::manifest::{ScreenEntry, SpriteFrame};
+    use ll_format::manifest::{ScreenEntry, SpriteFrame};
     use std::path::Path;
 
     /// The screens bundle, read exactly as a launch reads it — from a
@@ -244,7 +244,7 @@ mod tests {
     /// docs/asset-pipeline.md), so the pair says exactly where a
     /// picture stands. `stands` is that pair; `middle` adds the frame's
     /// own middle, which is where the drawer centres a word.
-    struct Recorded(ll_cook::manifest::Manifest);
+    struct Recorded(ll_format::manifest::Manifest);
 
     impl Recorded {
         fn load() -> Self {
@@ -254,7 +254,7 @@ mod tests {
                     .expect("the screens bundle is an input this repository carries — docs/provenance.md"),
             )
         }
-        fn screen(&self, name: &str) -> &ll_cook::manifest::ScreenDef {
+        fn screen(&self, name: &str) -> &ll_format::manifest::ScreenDef {
             self.0
                 .screens
                 .iter()

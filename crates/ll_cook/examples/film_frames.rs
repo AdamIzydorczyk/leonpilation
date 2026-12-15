@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! Scratch tool (not part of the harness): write the frames of a cooked
 //! `.IS` film as PNGs and print its own playback clock, so a recording of
 //! the 1996 build can be compared against the file the bundle carries.

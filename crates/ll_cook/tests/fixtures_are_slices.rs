@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! Every fixture in this workspace is the slice its record claims.
 //!
 //! A fixture is a byte slice of an original, committed under a crate's

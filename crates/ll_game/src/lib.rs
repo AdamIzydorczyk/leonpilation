@@ -17,7 +17,7 @@ use std::time::Instant;
 
 use anyhow::Result;
 use clap::Parser;
-use ll_cook::manifest::{BakedLayer, FILM_LEVEL_END, Manifest, PlacedObject};
+use ll_format::manifest::{BakedLayer, FILM_LEVEL_END, Manifest, PlacedObject};
 
 use ll_render::{Camera, FrameUnavailable, Lens, Renderer, Sprite, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
@@ -38,10 +38,12 @@ pub mod follow;
 pub mod gadgets;
 pub mod harness;
 pub mod harpoon;
+pub mod headless;
 pub mod inputs;
 pub mod items;
 pub mod keymap;
 pub mod layer_art;
+pub mod level;
 pub mod level_build;
 pub mod level_screens;
 pub mod levels;
@@ -103,6 +105,10 @@ struct App {
     /// ground line, placements and actors can be judged without
     /// anything painted behind them.
     show_bg: bool,
+    show_fg: bool,
+    show_hud: bool,
+    show_decor: bool,
+    show_hitboxes: bool,
     debug_tex: Option<TexId>,
     /// A whole-screen black for the life's cutscene (the deflation,
     /// as the original plays it: black background, animation centred).
@@ -150,6 +156,10 @@ impl App {
             zoom: 2.0,
             show_ground: false,
             show_bg: false,
+            show_fg: true,
+            show_hud: true,
+            show_decor: true,
+            show_hitboxes: false,
             debug_tex: None,
             black_tex: None,
             film_tex: None,
@@ -176,7 +186,7 @@ impl App {
             event_loop
                 .create_window(
                     WindowAttributes::default()
-                        .with_title("Lew Leon — ZARIA.01 (WIP)")
+                        .with_title("Lew Leon")
                         .with_inner_size(winit::dpi::PhysicalSize::new(window_width, window_height)),
                 )
                 .map_err(|cause| anyhow::anyhow!("window: {cause}"))?,
@@ -193,6 +203,10 @@ impl App {
             zoom: launch.zoom,
             show_ground: args.ground,
             show_bg: !args.no_bg,
+            show_fg: !args.no_fg,
+            show_hud: !args.no_hud,
+            show_decor: !args.no_decor,
+            show_hitboxes: args.hitboxes,
             args,
             renderer: Some(renderer),
             window: Some(window),
@@ -255,7 +269,7 @@ impl Game {
     /// handed over by `App::new`, the clocks and cycles are filled
     /// from the level by `World::load`, and `music_on` is the
     /// player's intention, which a muted run simply never acts on.
-    fn empty(args: Args) -> Self {
+    pub(crate) fn empty(args: Args) -> Self {
         // Boot is the three parts' empty states: `App::boot` has no
         // window yet, `World::boot` has no level, and the run-flow
         // fields below are the state a run starts in. `App::new` and
@@ -691,7 +705,9 @@ impl Game {
         let (dt, steps_per_frame) = if self.ends_on_a_step_count() {
             (MEASUREMENT_STEPS_PER_FRAME as f32 * PHYS_DT, MEASUREMENT_STEPS_PER_FRAME)
         } else {
-            (wall, MAX_STEPS_PER_FRAME)
+            let scale = self.app.args.time_scale;
+            let scaled_cap = (MAX_STEPS_PER_FRAME as f32 * scale.max(1.0)).ceil() as u64;
+            (wall * scale, scaled_cap)
         };
         self.physics_tick(dt, sim_stop, steps_per_frame);
         // Re-derive the run's state right here, not only at the top
@@ -751,7 +767,7 @@ impl Game {
     /// run's bound allow. Each tick reads the one-shot keys, steps the
     /// lion into the level, steps everything the world answers to, and
     /// only then counts the tick.
-    fn physics_tick(&mut self, dt: f32, sim_stop: u64, max_steps: u64) -> u64 {
+    pub(crate) fn physics_tick(&mut self, dt: f32, sim_stop: u64, max_steps: u64) -> u64 {
         self.phys_acc += dt;
         let before_steps = self.phys_steps;
         let mut steps = 0;
@@ -853,11 +869,15 @@ impl Game {
     /// what the ground hands over. `lion_from` is where his model
     /// stood before this physics step — collecting sweeps it across
     /// the step.
-    // The physical tick's body order is the law here — what meets
-    // what, and in whose frame — and re-ordering it into smaller
-    // functions would move the order, not just the lines.
-    #[allow(clippy::too_many_lines)]
     fn step_bodies(&mut self, lion_from: (f32, f32)) {
+        let view_left = self.world.camera.as_ref().map_or(0.0, |camera| camera.left);
+        let view_right = self.world.camera.as_ref().map_or(f32::MAX, |camera| camera.left + camera.view_width);
+        self.step_creatures_and_arena(view_left, view_right);
+        self.step_projectiles_and_gadgets(view_left);
+        self.collect_pickups_and_mount(lion_from);
+    }
+
+    fn step_creatures_and_arena(&mut self, view_left: f32, view_right: f32) {
         let (Some(level), Some(lion), Some(terrain)) =
             (&self.world.level, &mut self.world.lion, &mut self.world.terrain)
         else {
@@ -865,36 +885,6 @@ impl Game {
         };
         let lion_pos = (lion.centre, lion.foot_line);
         let (world_width, world_height) = world_size(level);
-        // The level's ending is a cutscene: while the departure
-        // runs, no animal chases or bites a lion who has left the
-        // level. Only `Lion::start_departure` opens that window,
-        // and only the level's last animal closes item.
-        // Where the view is: the line the level's picture begins at. Every
-        // animal is in it except a level's own end guard before its end
-        // stage (`Creature::in_the_picture`), and one line answers that at
-        // every ask — the flow, the step, the throws, the meets, the draw.
-        let view_left = self.world.camera.as_ref().map_or(0.0, |camera| camera.left);
-        // …and where the picture ends. A run with no camera has no
-        // picture to stand in or leave, so the line is put past every
-        // body and the level's own laws, never an edge of the view, are
-        // what end a stage.
-        let view_right = self.world.camera.as_ref().map_or(f32::MAX, |camera| camera.left + camera.view_width);
-        // THE STAGE THE LEVEL'S OWN BIRD WRITES. A ride that reaches the
-        // level's own walking ground WITH that bird waiting on it is set
-        // down there — the ride's own landing word, its own landing state,
-        // and the animal's own first edge, all of them the records'; what
-        // is this engine's is asking them at that place (the user,
-        // 2026-12-07: "The camera should also stop before the boss fight;
-        // in the middle of the lava volcanoes, the character should get
-        // out of the balloon"). Asked before the animals are stepped, so
-        // his fight runs this tick.
-        // …and where this level's own drive stops and where it starts again:
-        // the crowns it hangs at the two ends of its volcano band
-        // (`the_lava_bands_two_lines`). Said every tick
-        // beside the arena for the same reason — a level's placements are not
-        // a thing the body carries — and from the first line the view has one
-        // thing to look at: this balloon; past the second the level's own
-        // pace runs again.
         lion.tell_of_his_free_flight(self.world.free_flight_from, self.world.driven_again_from);
         answer_the_ground_the_levels_bird_waits_on(
             lion,
@@ -903,129 +893,86 @@ impl Game {
             &level.manifest.objects,
             self.world.tunables,
         );
-        if !lion.departing() && !lion.departed() {
-            // The sky's birds are an obstacle stream, not a row of
-            // placements: they come in behind the view's right edge after
-            // a drawn wait, cross the picture, and are gone past its left
-            // one (`creatures::keep_the_flock_in_the_view`, the user,
-            // 2026-12-07, twice over — "birds should came from behind
-            // right edge of screen and came to the left" and, at the
-            // level's end, "randomly appears from right edge of screen
-            // and fly to left edge"). Asked BEFORE the animals are stepped,
-            // so the walk answers this frame's lines and the stream places
-            // its next bird at this frame's edges.
-            if let Some(camera) = &self.world.camera {
-                let view = (camera.left, camera.left + camera.view_width, camera.top, camera.top + camera.view_height);
-                creatures::keep_the_flock_in_the_view(
-                    &mut self.world.creatures,
-                    view,
-                    world_width,
-                    PHYS_DT,
-                    &self.world.tunables,
-                    &mut self.world.flock_draw,
-                );
-            }
-            let stance = lion_stance(lion);
-            for creature in &mut self.world.creatures {
-                // An animal the level holds out of its picture — its own
-                // end guard, before its end stage — is not in this part of
-                // the level at all: it does not fly, throw or get met
-                // before its stage begins (`Creature::in_the_picture`,
-                // the user, 2026-12-07: "yellow bird should appears at
-                // the end and it is boss shouldnt appears before"). Every
-                // other animal answers this true at every view.
-                if !creature.in_the_picture(view_left) {
-                    continue;
-                }
-                creature.step(PHYS_DT, terrain, lion_pos, stance, world_height);
-                // THE LEAVING ENDS AT THE EDGE OF THE PICTURE. A bird
-                // whose own record writes a stage of its own leads its
-                // flight states to leaving states — RAN.01's vulture
-                // writes `[A_ODLOT_L]`/`[A_ODLOT_R]`, each one row, each
-                // one a body moving off under its own `G` of (±60,-20)
-                // capped at (30,10) — and leads those to `[A_DEAD]` with
-                // `AC_TIME`. The record gives that word no clock: the
-                // only `time=` on his leaf is 150 ms, shorter than his
-                // own 400 ms rows, and the flight states carry none (the
-                // gap is cited with `BOSS_FIGHT_SECONDS`). A leaving state
-                // is a body leaving, and the one end this level can point
-                // at without a number is the edge of what the player is
-                // shown, so that is where his `AC_TIME → A_DEAD` is
-                // answered and the caller takes him out — the user's
-                // "vulture fly out" (2026-12-08), read off the records.
-                if creature.leaving_his_fight() && !creature.stands_in_the_view(view_left, view_right) {
-                    say_a_bird_that_has_flown_out(&level.manifest.objects, creature);
-                }
-            }
-            // …and the animals that carry one let go of it at the
-            // row their own reach opens on. An egg is the level's
-            // own `POCISK` body — the art, the smoke and the cost
-            // come from the record the animal's line named — and
-            // what it is aimed at is the lion it was thrown at.
-            step_animal_throws(
+        if lion.departing() || lion.departed() {
+            return;
+        }
+        if let Some(camera) = &self.world.camera {
+            let view = (camera.left, camera.left + camera.view_width, camera.top, camera.top + camera.view_height);
+            creatures::keep_the_flock_in_the_view(
                 &mut self.world.creatures,
-                &self.world.ammo,
-                &mut self.world.thrown,
-                &mut self.world.throw_id,
-                &level.manifest.objects,
-                view_left,
-                self.world.tunables,
+                view,
+                world_width,
+                PHYS_DT,
+                &self.world.tunables,
+                &mut self.world.flock_draw,
             );
         }
-        // …and what is in the air meets them: a thrown body is a
-        // body of the level's own `POCISK` class, flying its
-        // record's launch, reaching with the window its rows arm.
+        let stance = lion_stance(lion);
+        for creature in &mut self.world.creatures {
+            if !creature.in_the_picture(view_left) {
+                continue;
+            }
+            creature.step(PHYS_DT, terrain, lion_pos, stance, world_height);
+            if creature.leaving_his_fight() && !creature.stands_in_the_view(view_left, view_right) {
+                say_a_bird_that_has_flown_out(&level.manifest.objects, creature);
+            }
+        }
+        step_animal_throws(
+            &mut self.world.creatures,
+            &self.world.ammo,
+            &mut self.world.thrown,
+            &mut self.world.throw_id,
+            &level.manifest.objects,
+            view_left,
+            self.world.tunables,
+        );
+    }
+
+    fn step_projectiles_and_gadgets(&mut self, view_left: f32) {
+        let (Some(level), Some(lion), Some(terrain)) =
+            (&self.world.level, &mut self.world.lion, &mut self.world.terrain)
+        else {
+            return;
+        };
         let hit_len = self.world.fight.as_ref().map_or(1, |fight| fight.hit_len).max(1);
         step_throws(
             &mut self.world.thrown,
             &mut self.world.creatures,
             lion,
-            lion_body(level, lion, self.world.inventory.selected()),
-            hit_len,
-            &self.world.powers,
-            level,
-            terrain,
-            &self.world.sound,
-            &self.world.tunables,
-            view_left,
-        );
-        // …and the bolts the fire poses threw. Their ends are the
-        // throw's own ends in the same order — an animal, the
-        // level's faces, ground and roof, the map, the guard — with
-        // no arc to fall through (`harpoon.rs` names what the
-        // records said and what they did not).
-        if !self.world.bolts.is_empty() {
-            let roofs = self.world.swim_medium.as_ref().map(|medium| medium.roofs.clone()).unwrap_or_default();
-            crate::harpoon::step_bolts(
-                &mut self.world.bolts,
-                &mut self.world.creatures,
-                &mut self.world.gadgets,
+            &thrown::ThrowStepEnv {
+                lion_box: lion_body(level, lion, self.world.inventory.selected()),
+                hit_len,
+                powers: &self.world.powers,
                 level,
                 terrain,
-                &roofs,
+                sound: &self.world.sound,
+                props: &self.world.tunables,
                 view_left,
-                &self.world.tunables,
+            },
+        );
+        if !self.world.bolts.is_empty() {
+            let roofs = self.world.swim_medium.as_ref().map_or(&[][..], |medium| medium.roofs.as_slice());
+            crate::harpoon::step_bolts(
+                &mut self.world.bolts,
+                &mut crate::harpoon::BoltTargets {
+                    creatures: &mut self.world.creatures,
+                    gadgets: &mut self.world.gadgets,
+                },
+                &crate::harpoon::BoltStepEnv { level, terrain, roofs, view_left, props: &self.world.tunables },
             );
         }
-        // The level's one pour, asked with once: the tick the can's
-        // pose started is the player's word to the machines waiting
-        // behind `K_GEN1` (gadgets::tick_gadgets).
         let pour_ask = lion.take_pour_ask();
         tick_gadgets(&mut self.world.gadgets, level, lion, terrain, pour_ask, &self.world.sound, &self.world.tunables);
-        // The tick a wall's chain reaches its last state is the tick its
-        // corridor's crown appears — asked here, beside the walk of the
-        // machines, so the crown and the wall's faces change on the same
-        // tick and on the wall's own clock (`entities::open_the_fallen_
-        // walls_crowns`; the state boundary itself is `reface_wall`'s).
         entities::open_the_fallen_walls_crowns(&mut self.world.crowns, &self.world.gadgets, &level.manifest.objects);
+    }
+
+    fn collect_pickups_and_mount(&mut self, lion_from: (f32, f32)) {
+        let (Some(level), Some(lion)) = (&self.world.level, &mut self.world.lion) else {
+            return;
+        };
+        let lion_pos = (lion.centre, lion.foot_line);
         for item in &mut self.world.items {
             if item.collect(lion_from, lion_pos) {
-                // What a pickup hands the lion depends on what it IS.
-                // Tools and fruit join the kit the belt's slot shows;
-                // the scepter joins nothing — it is a chance kept for the
-                // moment the counted lives run out, and the belt has no
-                // icon for it because the level's own art puts it on the
-                // continue ask instead (see `ItemKind::Berlo`).
                 let held = if item.kind == items::ItemKind::Berlo {
                     self.world.berlo += 1;
                     self.world.berlo
@@ -1034,18 +981,11 @@ impl Game {
                 };
                 if let Some(object_index) = item.src_index {
                     self.world.hidden_objects.push(object_index);
-                    // What the pickup sounds like is the level's
-                    // answer for that object (`pickup_sound`):
-                    // the tools name a row on their own member
-                    // lines, the fruit names none and takes the
-                    // level's sample for the art it is drawn with.
                     match pickup_sound(item.kind, level.manifest.objects[object_index].sound) {
                         Pickup::Authored(sample) => self.world.sound.play_index(sample),
                         Pickup::Named(name) => self.world.sound.play(name),
                         Pickup::Silent => {}
                     }
-                    // An authored group is ONE set: picking up
-                    // the tool takes its GWIAZDKI sparkles too.
                     self.world.hidden_objects.extend(items::group_siblings(&level.manifest.objects, object_index));
                 }
                 if item.kind == items::ItemKind::Berlo {
@@ -1064,17 +1004,7 @@ impl Game {
                 }
             }
         }
-        // WHAT HIS HAND HOLDS, SAID EVERY TICK: the kit is the world's,
-        // what its key asks is the level's and the body's — the mount's
-        // meet at the mark the level authored (`lion::MountRide`, the
-        // v0.4 order C4) and the pose gate (`lion::fire`) are the two
-        // laws that answer it. Asked after this tick's pickups, so the
-        // one who lifted the reins here holds them on the next.
         lion.tell_of_his_tool(self.world.inventory.selected());
-        // The placed mount is his mount from the meet's edge: out of
-        // the world once, like the balloon at its boarding
-        // (`answer_the_mounts_picture` is its twin; his ride draws
-        // the animal's live `A_RUN` picture at his feet).
         if let Some(object_index) = lion.take_mount_boarded() {
             self.world.hidden_objects.push(object_index);
         }
@@ -1090,16 +1020,9 @@ impl Game {
             return;
         };
         let (_, world_height) = world_size(level);
-        if step_machinery(
-            &mut self.world.boulders,
-            &mut self.world.falls,
-            &mut self.world.water,
-            column_speed,
-            terrain,
-            &level.manifest,
-            world_height,
-            &self.world.tunables,
-        ) && self.world.water.as_ref().is_some_and(|water| !water.flowing())
+        let env = MachineryEnv { manifest: &level.manifest, world_height, column_speed, props: &self.world.tunables };
+        if step_machinery(&mut self.world.boulders, &mut self.world.falls, &mut self.world.water, terrain, &env)
+            && self.world.water.as_ref().is_some_and(|water| !water.flowing())
         {
             lake_answers_what_it_held(
                 &mut self.world.creatures,
@@ -1235,22 +1158,26 @@ impl Game {
         // at step 149 in one and 150 in the other, and their lion
         // ended 0.2 px apart at step 1100).
         if lion.fell_out_of_the_world(death_line(level)) {
-            // Out of the world is not a free trip back: it costs the
-            // life, exactly as running out of energy does, and the
-            // reference is plain that this is the shipped law — its
-            // own self-test on THIS level walks five falls and prints
-            // `4,3,2,1,0` and then ends the run. Before this the pit
-            // took nothing, so the level's one lethal feature was a
-            // lift, and the lives the interface counts never moved.
             let (saved_centre, saved_line) = self.world.checkpoint;
-            lose_a_life(
-                &mut self.world.lives,
-                lion,
-                &mut self.world.creatures,
-                (saved_centre, saved_line),
-                "down out of the level",
-                self.world.death_ticks,
-            );
+            if self.world.powers.is_god_mode() {
+                lion.respawn(saved_centre, saved_line);
+                lion.restore_energy();
+                log::info!("--god: pit fall returned lion to checkpoint without spending a life");
+            } else {
+                // Out of the world is not a free trip back: it costs the
+                // life, exactly as running out of energy does, and the
+                // reference is plain that this is the shipped law — its
+                // own self-test on THIS level walks five falls and prints
+                // `4,3,2,1,0` and then ends the run.
+                lose_a_life(
+                    &mut self.world.lives,
+                    lion,
+                    &mut self.world.creatures,
+                    (saved_centre, saved_line),
+                    "down out of the level",
+                    self.world.death_ticks,
+                );
+            }
         }
     }
 
@@ -1322,7 +1249,7 @@ impl Game {
     /// below may have started since: the sit's own rows begin on the
     /// NEXT frame, exactly as the one `action` read had it before this
     /// was split into phases.
-    fn advance_playback(&mut self, sim_dt: f32) -> Option<(Action, usize)> {
+    pub(crate) fn advance_playback(&mut self, sim_dt: f32) -> Option<(Action, usize)> {
         if self.world.lion.is_none() || self.world.level.is_none() {
             return None;
         }
@@ -1458,7 +1385,7 @@ impl Game {
         }
     }
 
-    fn follow_camera(&mut self, sim_dt: f32, action: Action) {
+    pub(crate) fn follow_camera(&mut self, sim_dt: f32, action: Action) {
         // The lion is borrowed mutably here because the band's two lines are
         // read ONCE, by him (`Lion::stands_in_his_levels_lava` — the latch
         // that makes them one-way is his, and the view must not carry a
@@ -1536,7 +1463,7 @@ impl Game {
         // every level that places no lava, this view follows both ways, as
         // its own foot work has always done.
         camera.keep_his_ground(lion.stands_in_his_levels_lava().unwrap_or(false));
-        camera.update(sim_dt, lion.centre, lion.foot_line, lion.speed_across, look, world_width, world_height);
+        camera.update(sim_dt, (lion.centre, lion.foot_line), lion.speed_across, look, (world_width, world_height));
         // THE PICTURE'S LEFT EDGE IS HIS WEST FACE, IN EITHER HAND. Two words
         // stand behind this line and neither is dropped by the other. The
         // first (the user, 2026-12-07: "it shouldn't be possible to stop the
@@ -1569,12 +1496,14 @@ impl Game {
     /// and the frame is over: no count, no end check.
     fn present(&mut self, camera: &Camera, sprites: &[Sprite], armor_lens: &Option<Lens>) -> bool {
         // --- present
-        let (Some(renderer), Some(surface)) = (&mut self.app.renderer, &self.app.surface) else {
+        let (Some(renderer), Some(surface), Some(window)) =
+            (&mut self.app.renderer, &self.app.surface, self.app.window.as_ref())
+        else {
             return false;
         };
+        let size = window.inner_size();
         match renderer.begin_frame(surface) {
             Ok(frame) => {
-                let size = self.app.window.as_ref().unwrap().inner_size();
                 let (rect, _) = frame_for(
                     whole_level(&self.app.args, self.world.level.as_ref()),
                     self.app.zoom,
@@ -1588,7 +1517,6 @@ impl Game {
                 renderer.end_frame(frame);
             }
             Err(FrameUnavailable::Outdated | FrameUnavailable::Lost) => {
-                let size = self.app.window.as_ref().unwrap().inner_size();
                 let Some(surface) = &mut self.app.surface else { return false };
                 renderer.configure(surface, size.width, size.height);
             }
@@ -1613,7 +1541,8 @@ impl Game {
         {
             let whole_window = self.app.launch.window.is_some();
             let (shot_width, shot_height) = if whole_window {
-                let size = self.app.window.as_ref().unwrap().inner_size();
+                let Some(window) = self.app.window.as_ref() else { return };
+                let size = window.inner_size();
                 (size.width.max(1), size.height.max(1))
             } else {
                 (camera.view_width.max(1.0) as u32, camera.view_height.max(1.0) as u32)
@@ -1725,7 +1654,7 @@ impl Game {
     /// the run only records what they mean for the window. The
     /// old code could not reach a deflation under a cut or a
     /// departure before the end; one state per run says so.
-    fn sync_run_state(&mut self) {
+    pub(crate) fn sync_run_state(&mut self) {
         let (deflating, departing) = self
             .world
             .lion
@@ -1864,12 +1793,12 @@ fn lose_a_life(
 /// order lists the central palms (ANIPL2) after their coconuts
 /// (ANI2, `kokos`), which hid the fruit behind the leaves. Palms,
 /// backdrop pictures and water paint behind props and actors.
-fn is_backdrop(object: &ll_cook::manifest::PlacedObject) -> bool {
-    matches!(object.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB" | "WODA" | "PALMA")
+fn is_backdrop(object: &ll_format::manifest::PlacedObject) -> bool {
+    crate::level::ObjectRole::classify_kind(&object.kind).draws_behind_actors()
 }
 
 /// Draw order: backdrops first (each group keeps manifest order).
-fn draw_order(objects: &[ll_cook::manifest::PlacedObject]) -> Vec<usize> {
+fn draw_order(objects: &[ll_format::manifest::PlacedObject]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..objects.len()).collect();
     order.sort_by_key(|&index| !is_backdrop(&objects[index])); // stable sort
     order
@@ -1886,8 +1815,8 @@ fn draw_order(objects: &[ll_cook::manifest::PlacedObject]) -> Vec<usize> {
 /// and they hold the fruit), water (the swimmers' lane), ladders,
 /// ropes, the catapult, stones, fruit, tools and their sparkles — all
 /// things the lion can stand on, take or use.
-fn is_decor(object: &ll_cook::manifest::PlacedObject) -> bool {
-    matches!(object.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB")
+fn is_decor(object: &ll_format::manifest::PlacedObject) -> bool {
+    crate::level::ObjectRole::is_decor(&object.kind)
 }
 
 /// The row of the authored stone gesture (`A_KAMIEN`, `seq=stone`) at
@@ -1968,16 +1897,17 @@ fn step_animal_throws(
         let (hand_across, hand_line) = if let_go { creature.fight_drop_point() } else { creature.throwing_hand() };
         let id = *next_id;
         *next_id += 1;
+        let spec = thrown::ThrowSpec {
+            record,
+            start: (hand_across, hand_line),
+            facing: creature.facing,
+            id,
+            thrower: Some(creature.src_index),
+            damage: creature.attack_damage(),
+            props,
+        };
         if let_go {
-            thrown.push(Thrown::dropped(
-                record,
-                (hand_across, hand_line),
-                creature.facing,
-                id,
-                creature.src_index,
-                creature.attack_damage(),
-                props,
-            ));
+            thrown.push(Thrown::dropped(spec));
             log::info!(
                 "the {} at ({:.0},{:.0}) lets go of the body its own record carries: a {} falls from it at \
                  ({hand_across:.0},{hand_line:.0}) under the force its own flight states, {} off the lion",
@@ -1989,16 +1919,7 @@ fn step_animal_throws(
             );
             continue;
         }
-        thrown.push(Thrown::aimed_at(
-            record,
-            (hand_across, hand_line),
-            creature.facing,
-            creature.throw_aim(),
-            id,
-            creature.src_index,
-            creature.attack_damage(),
-            props,
-        ));
+        thrown.push(Thrown::aimed_at(spec, creature.throw_aim()));
         let (aim_across, aim_line) = creature.throw_aim();
         log::info!(
             "the {} at ({:.0},{:.0}) throws what its own record carries: a {} leaves it at \
@@ -2379,17 +2300,21 @@ fn answer_the_ground_the_levels_bird_waits_on(
 /// how fast the water of a fall that still runs moves — the level's
 /// word (`World::water_speed`, resolved from `manifest.gameplay`),
 /// cooked at the art's own pattern `COLUMN_SPEED_PX_PER_S`.
-#[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
+struct MachineryEnv<'a> {
+    manifest: &'a Manifest,
+    world_height: f32,
+    column_speed: f32,
+    props: &'a tunables::Tunables,
+}
+
 fn step_machinery(
     boulders: &mut [Boulder],
     falls: &mut [Waterfall],
     water: &mut Option<Supply>,
-    column_speed: f32,
     terrain: &mut Terrain,
-    manifest: &Manifest,
-    world_height: f32,
-    props: &tunables::Tunables,
+    env: &MachineryEnv<'_>,
 ) -> bool {
+    let MachineryEnv { manifest, world_height, column_speed, props } = *env;
     if boulders.is_empty() {
         return false;
     }
@@ -2493,8 +2418,8 @@ fn answer_the_mounts_picture(lion: &mut Lion, mount: Option<usize>, hidden: &mut
 /// window and collision query uses this, so physics always matches
 /// what is on screen.
 fn frame_box(
-    authored_point: ll_cook::manifest::PointI32,
-    frame: &ll_cook::manifest::SpriteFrame,
+    authored_point: ll_format::manifest::PointI32,
+    frame: &ll_format::manifest::SpriteFrame,
     mirrored: bool,
 ) -> (f32, f32, f32, f32) {
     let (left, top) = (authored_point.left as f32, authored_point.top as f32);
@@ -2507,7 +2432,7 @@ fn frame_box(
 }
 
 /// One-line debug view of every live creature (kind @ x, foot y).
-fn creature_states(creatures: &[Creature], objects: &[ll_cook::manifest::PlacedObject]) -> String {
+fn creature_states(creatures: &[Creature], objects: &[ll_format::manifest::PlacedObject]) -> String {
     creatures
         .iter()
         .map(|creature| {
@@ -2747,7 +2672,8 @@ fn pad_button(button: gilrs::ev::Button) -> Option<Pad> {
 /// (`--shot`). Only that launch opens with the frame (P5); every
 /// other keeps the chain it has always had.
 fn opens_with_the_frame(args: &Args) -> bool {
-    args.level.is_none()
+    !args.headless
+        && args.level.is_none()
         && args.assets.is_none()
         && args.shot.is_none()
         && args.script.is_none()
@@ -2758,6 +2684,27 @@ fn opens_with_the_frame(args: &Args) -> bool {
 pub fn run() -> std::process::ExitCode {
     env_logger::init();
     let mut args = Args::parse();
+    if args.list_tunables {
+        for (name, kind) in tunables::list_tunables() {
+            println!("{name}\t{kind}");
+        }
+        return std::process::ExitCode::SUCCESS;
+    }
+    if args.list_levels {
+        match levels::Catalog::load() {
+            Ok(catalog) => {
+                for entry in &catalog.levels {
+                    let marker = if catalog.default == entry.slug { " (default)" } else { "" };
+                    println!("{}\t{}\t{}{}", entry.slug, entry.name, entry.path.display(), marker);
+                }
+                return std::process::ExitCode::SUCCESS;
+            }
+            Err(cause) => {
+                eprintln!("error: {cause}");
+                return std::process::ExitCode::FAILURE;
+            }
+        }
+    }
     let game_frame = opens_with_the_frame(&args);
     // Which level the run loads is the catalog's answer, not a
     // string baked into `Args` (P4): `--assets` already names a raw
@@ -2787,6 +2734,18 @@ pub fn run() -> std::process::ExitCode {
         // as it always did — the level loads and the chain has no next.
         args.slug =
             levels::Catalog::load().ok().and_then(|catalog| levels::slug_of(&catalog, &bundle).map(str::to_owned));
+    }
+    if args.headless {
+        match headless::run(&args) {
+            Ok(report) => {
+                println!("{report}");
+                return std::process::ExitCode::SUCCESS;
+            }
+            Err(cause) => {
+                eprintln!("error: {cause:#}");
+                return std::process::ExitCode::FAILURE;
+            }
+        }
     }
     if let Some(path) = &args.shot
         && args.frames.is_none()
@@ -2867,9 +2826,7 @@ mod tests {
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-01")
     }
     /// P4's data path, pinned at the shipped bundle: the level RECORDS
     /// its own run law, at exactly the numbers the engine used to
@@ -2881,7 +2838,7 @@ mod tests {
     #[test]
     fn the_shipped_level_records_its_run_law_at_the_shipped_numbers() {
         let manifest = zaria();
-        assert_eq!(manifest.gameplay, ll_cook::manifest::Gameplay::default());
+        assert_eq!(manifest.gameplay, ll_format::manifest::Gameplay::default());
         assert_eq!(
             manifest.gameplay.water_speed,
             mechanics::COLUMN_SPEED_PX_PER_S,
@@ -2939,17 +2896,10 @@ mod tests {
         }
         // Worked loose and left to the machinery: the same pass that
         // makes its top ground adds its faces.
+        let default_tunables = Tunables::default();
+        let env = MachineryEnv { manifest: &manifest, world_height, column_speed: 0.0, props: &default_tunables };
         for _ in 0..(40.0 / PHYS_DT) as u32 {
-            step_machinery(
-                &mut boulders,
-                &mut Vec::new(),
-                &mut None,
-                0.0,
-                &mut terrain,
-                &manifest,
-                world_height,
-                &Tunables::default(),
-            );
+            step_machinery(&mut boulders, &mut Vec::new(), &mut None, &mut terrain, &env);
         }
         for boulder in &boulders {
             let object = &manifest.objects[boulder.src_index];
@@ -3051,15 +3001,15 @@ mod tests {
     fn a_mirrored_frame_s_box_sits_on_the_other_side_of_its_position() {
         // The `palma_palm` rest frame: 94x104 anchored at (-6,-12),
         // and the `palml` placement at (965,335) drawn flipped.
-        let authored_point = ll_cook::manifest::PointI32 { left: 965, top: 335 };
-        let frame = ll_cook::manifest::SpriteFrame {
+        let authored_point = ll_format::manifest::PointI32 { left: 965, top: 335 };
+        let frame = ll_format::manifest::SpriteFrame {
             left: 0,
             top: 0,
             width: 94,
             height: 104,
             ink: None,
-            anchor: ll_cook::manifest::PointI32 { left: 47, top: 52 },
-            source_anchor: ll_cook::manifest::PointI32 { left: -6, top: -12 },
+            anchor: ll_format::manifest::PointI32 { left: 47, top: 52 },
+            source_anchor: ll_format::manifest::PointI32 { left: -6, top: -12 },
             water_line: None,
         };
         assert_eq!(frame_box(authored_point, &frame, false), (971.0, 347.0, 1065.0, 451.0));
@@ -3080,7 +3030,8 @@ mod tests {
     /// objects (`pict_plan*`) and its leaf clusters (`pict_lisc0`).
     #[test]
     fn painted_scenery_drops_out_but_every_interactable_stays() {
-        let placed = |kind: &str| ll_cook::manifest::PlacedObject { kind: kind.into(), ..palm_at(0, [(0, 0), (1, 0)]) };
+        let placed =
+            |kind: &str| ll_format::manifest::PlacedObject { kind: kind.into(), ..palm_at(0, [(0, 0), (1, 0)]) };
         for kind in ["PICT", "ANIBACK", "ANITAB"] {
             assert!(is_decor(&placed(kind)), "{kind} is painted scenery");
         }
@@ -3095,11 +3046,11 @@ mod tests {
         }
     }
 
-    fn palm_at(across: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
-        let point = |placed: (i32, i32)| ll_cook::manifest::PointI32 { left: placed.0, top: placed.1 };
-        ll_cook::manifest::PlacedObject {
+    fn palm_at(across: i32, crown: [(i32, i32); 2]) -> ll_format::manifest::PlacedObject {
+        let point = |placed: (i32, i32)| ll_format::manifest::PointI32 { left: placed.0, top: placed.1 };
+        ll_format::manifest::PlacedObject {
             kind: "PALMA".into(),
-            pos: ll_cook::manifest::PointI32 { left: across, top: 0 },
+            pos: ll_format::manifest::PointI32 { left: across, top: 0 },
             raw: false,
             collision: crown.map(point).to_vec(),
             anims: Vec::new(),
@@ -3414,7 +3365,7 @@ mod tests {
     /// 2026-12-09: "also lion should be limited to that path on ground").
     #[test]
     fn a_body_is_never_set_down_inside_the_levels_own_face() {
-        let point = |across: i32, line: i32| ll_cook::manifest::PointI32 { left: across, top: line };
+        let point = |across: i32, line: i32| ll_format::manifest::PointI32 { left: across, top: line };
         let mut arena = Terrain::from_polylines(&[vec![point(14_450, 339), point(14_950, 339)]], 400.0);
         arena.add_walls(&[
             crate::terrain::Wall { face: 14_500.0, top: 280.0, bottom: 380.0 },

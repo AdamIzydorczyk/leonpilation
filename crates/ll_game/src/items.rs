@@ -45,7 +45,7 @@
 
 use std::collections::BTreeMap;
 
-use ll_cook::manifest::Manifest;
+use ll_format::manifest::Manifest;
 
 use crate::lion::{BODY_HALF, BODY_TOP};
 
@@ -319,12 +319,20 @@ impl WorldItem {
 pub struct Inventory {
     counts: BTreeMap<ItemKind, u32>,
     selected: ItemKind,
+    belt: crate::level::BeltLayout,
 }
 
 impl Inventory {
     /// The kit at level start: the machete and the insect swatter.
     pub fn starting() -> Self {
-        let mut inv = Self::default();
+        Self::starting_for(crate::level::BeltLayout::default())
+    }
+
+    /// The starting kit parameterized by this level's belt layout so levels
+    /// whose frame 1 belongs to placed reins (such as `ENA.03`) do not expose
+    /// a blank/unusable swatter slot before the reins are collected.
+    pub fn starting_for(belt: crate::level::BeltLayout) -> Self {
+        let mut inv = Self { belt, ..Self::default() };
         inv.add(ItemKind::Machete);
         inv.add(ItemKind::Packa);
         // …and the machete is what the slot holds at level start —
@@ -393,8 +401,34 @@ impl Inventory {
         let Some(frame) = kind.tools_frame() else {
             return false;
         };
-        let reins_take_this_frame = ItemKind::Reins.tools_frame() == Some(frame) && self.count(ItemKind::Reins) > 0;
+        let reins_own_frame1 = self.belt.frame1_is_reins || self.count(ItemKind::Reins) > 0;
+        let reins_take_this_frame = ItemKind::Reins.tools_frame() == Some(frame) && reins_own_frame1;
         !(reins_take_this_frame && kind != ItemKind::Reins)
+    }
+
+    /// Ordered slot candidates for the corner belt without heap allocation.
+    fn cycle_slots(&self) -> ([ItemKind; 7], usize) {
+        let order = [
+            ItemKind::Machete,
+            ItemKind::Packa,
+            ItemKind::Pickaxe,
+            ItemKind::Stick,
+            ItemKind::WateringCan,
+            ItemKind::Reins,
+        ];
+        let mut slots = [ItemKind::Machete; 7];
+        let mut len = 0;
+        for kind in order {
+            if self.in_the_cycle(kind) {
+                slots[len] = kind;
+                len += 1;
+            }
+        }
+        if self.count(ItemKind::Coconut) > 0 {
+            slots[len] = ItemKind::Coconut;
+            len += 1;
+        }
+        (slots, len)
     }
 
     /// Everything the corner slot can show, in cycle order: the
@@ -403,18 +437,8 @@ impl Inventory {
     /// the bowl exactly where the tool frame draws, so it is one
     /// more thing in the hand, not a second panel).
     pub fn kit(&self) -> Vec<ItemKind> {
-        let mut kinds = self.tools();
-        // The cycle asks the same question for every kind: carried, and
-        // this level's belt still names its frame. The reins are a kind
-        // like any other there — ENA.03's belt paints their frame, so
-        // they are in its cycle; nowhere else are they carried.
-        if self.in_the_cycle(ItemKind::Reins) {
-            kinds.push(ItemKind::Reins);
-        }
-        if self.count(ItemKind::Coconut) > 0 {
-            kinds.push(ItemKind::Coconut);
-        }
-        kinds
+        let (slots, len) = self.cycle_slots();
+        slots[..len].to_vec()
     }
 
     /// What the slot shows: what the player holds, if THIS LEVEL'S belt
@@ -426,7 +450,8 @@ impl Inventory {
     /// slot falls to the level's F1 tool rather than showing a frame the
     /// level no longer means.
     pub fn selected(&self) -> Option<ItemKind> {
-        let kit = self.kit();
+        let (slots, len) = self.cycle_slots();
+        let kit = &slots[..len];
         if kit.contains(&self.selected) { Some(self.selected) } else { kit.first().copied() }
     }
 
@@ -435,7 +460,8 @@ impl Inventory {
     /// under a tree with a full bag — the old "fruit always wins the
     /// slot" rule made every press look dead.
     pub fn cycle_selected(&mut self) {
-        let kit = self.kit();
+        let (slots, len) = self.cycle_slots();
+        let kit = &slots[..len];
         if kit.is_empty() {
             return;
         }
@@ -465,7 +491,7 @@ fn grabobj_kind(sheet: &str) -> Option<ItemKind> {
 /// its GWIAZDKI sparkles were placed as ONE set — collecting the
 /// member takes the whole set, sparkles included). Empty when `idx`
 /// is a standalone placement.
-pub fn group_siblings(objects: &[ll_cook::manifest::PlacedObject], idx: usize) -> Vec<usize> {
+pub fn group_siblings(objects: &[ll_format::manifest::PlacedObject], idx: usize) -> Vec<usize> {
     let Some(group) = objects[idx].group else {
         return Vec::new();
     };
@@ -530,13 +556,11 @@ pub fn authored_pickups(objects: &Manifest) -> Vec<WorldItem> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ll_cook::manifest::PointI32;
+    use ll_format::manifest::PointI32;
     use std::path::Path;
 
     fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-01")
     }
 
     /// The fruit a level places at an authored position, derived exactly
@@ -919,15 +943,11 @@ mod tests {
     }
 
     fn zaria02() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-02")
     }
 
     fn ena03() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("ena-03")
     }
 
     /// THE CARRIED ITEM IS NAMED, KEPT, AND HELD AT THIS LEVEL'S
@@ -1196,5 +1216,25 @@ mod tests {
             "and it is taken once"
         );
         assert_eq!(ItemKind::Berlo.tools_frame(), None, "no belt slot ever shows a scepter");
+    }
+
+    #[test]
+    fn ena_belt_layout_hides_unpainted_packa_before_reins_pickup() {
+        let layout = crate::level::BeltLayout::from_manifest(&ena03());
+        assert!(layout.frame1_is_reins, "ENA.03 places reins at belt frame 1");
+
+        let mut inv = Inventory::starting_for(layout);
+        assert_eq!(
+            inv.kit(),
+            [ItemKind::Machete],
+            "before picking up reins, ENA.03 exposes only slot 0 (no blank Packa slot)"
+        );
+        inv.cycle_selected();
+        assert_eq!(inv.selected(), Some(ItemKind::Machete), "cycling before reins stays on Machete");
+
+        inv.add(ItemKind::Reins);
+        assert_eq!(inv.kit(), [ItemKind::Machete, ItemKind::Reins], "picking up reins adds slot 1 cleanly");
+        inv.cycle_selected();
+        assert_eq!(inv.selected(), Some(ItemKind::Reins));
     }
 }

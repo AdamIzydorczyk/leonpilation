@@ -43,7 +43,7 @@ const RAW_BOOT_FILMS: [&str; 3] = ["LOGO.IS", "PRAWA.IS", "INTRO_P.IS"];
 /// same answer a level bundle gets when its manifest is not there or is
 /// of another format version (`assets::load`): the parts it carried
 /// stand without their art, and the game goes on.
-pub fn read_screens_manifest(bundle: &Path) -> Option<ll_cook::manifest::Manifest> {
+pub fn read_screens_manifest(bundle: &Path) -> Option<ll_format::manifest::Manifest> {
     let file = bundle.join("manifest.ron");
     let text = match std::fs::read_to_string(&file) {
         Err(cause) => {
@@ -52,13 +52,13 @@ pub fn read_screens_manifest(bundle: &Path) -> Option<ll_cook::manifest::Manifes
         }
         Ok(text) => text,
     };
-    match ron::from_str::<ll_cook::manifest::Manifest>(&text) {
-        Ok(manifest) if manifest.format_version != ll_cook::manifest::FORMAT_VERSION => {
+    match ron::from_str::<ll_format::manifest::Manifest>(&text) {
+        Ok(manifest) if manifest.format_version != ll_format::manifest::FORMAT_VERSION => {
             log::warn!(
                 "the screens manifest is format_version {} (this engine knows {}) — re-cook it; the screens stand \
                  without what it lists",
                 manifest.format_version,
-                ll_cook::manifest::FORMAT_VERSION
+                ll_format::manifest::FORMAT_VERSION
             );
             None
         }
@@ -98,7 +98,7 @@ pub fn chain(bundle: &Path, data: &Path) -> Vec<PathBuf> {
         let queue: Vec<PathBuf> = manifest
             .films
             .iter()
-            .filter(|film| film.role == ll_cook::manifest::FILM_BOOT)
+            .filter(|film| film.role == ll_format::manifest::FILM_BOOT)
             .map(|film| bundle.join(&film.file))
             .filter(|path| path.is_file())
             .collect();
@@ -147,7 +147,7 @@ pub fn read_art(bundle: &Path, data: &Path, catalog_len: usize) -> Art {
 /// pictures_the_records_decode` pins that against both inputs.
 fn read_art_cooked(bundle: &Path, catalog_len: usize) -> Option<Art> {
     let manifest = read_screens_manifest(bundle)?;
-    let find = |name: &str| -> Option<&ll_cook::manifest::SpriteSheet> {
+    let find = |name: &str| -> Option<&ll_format::manifest::SpriteSheet> {
         manifest.sheets.iter().find(|sheet| sheet.name == name)
     };
     // The map has one arrow per chapter it HAS, exactly as through the
@@ -234,7 +234,7 @@ fn read_art_cooked(bundle: &Path, catalog_len: usize) -> Option<Art> {
 /// One word record's pair, read from its sheet: frame 0 plain, the
 /// rest emphasized — the same pair law as `word_pair`, whichever
 /// carried the frames.
-fn word_pair_sheets(img: &image::RgbaImage, frames: &[ll_cook::manifest::SpriteFrame]) -> WordArt {
+fn word_pair_sheets(img: &image::RgbaImage, frames: &[ll_format::manifest::SpriteFrame]) -> WordArt {
     WordArt {
         plain: compose_frames(img, frames, |frame_index| frame_index == 0),
         emphasis: compose_frames(img, frames, |frame_index| frame_index > 0),
@@ -254,7 +254,7 @@ fn word_pair_sheets(img: &image::RgbaImage, frames: &[ll_cook::manifest::SpriteF
 /// holes are transparent, and alpha-0 is what the raw mask's 0 meant.
 fn compose_frames(
     img: &image::RgbaImage,
-    frames: &[ll_cook::manifest::SpriteFrame],
+    frames: &[ll_format::manifest::SpriteFrame],
     take: impl Fn(usize) -> bool,
 ) -> Option<Composed> {
     let mut placed: Vec<(i32, i32, [u8; 4])> = Vec::new();
@@ -602,12 +602,12 @@ mod tests {
     /// order — no game bytes needed, so it runs everywhere.
     #[test]
     fn the_boot_chain_reads_the_screens_manifest() {
-        use ll_cook::manifest::{FILM_BOOT, FILM_CREDITS, Film};
+        use ll_format::manifest::{FILM_BOOT, FILM_CREDITS, Film};
         let dir = std::env::temp_dir().join("leo-screens-chain");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("films")).expect("a fixture bundle");
         let manifest = |films: Vec<Film>| {
-            let mut manifest = ll_cook::manifest::Manifest::new("SCREENS");
+            let mut manifest = ll_format::manifest::Manifest::new("SCREENS");
             manifest.films = films;
             ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default()).expect("a manifest")
         };

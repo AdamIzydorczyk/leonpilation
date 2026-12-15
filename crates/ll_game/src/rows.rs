@@ -20,7 +20,7 @@
 //! animals and the water's life the authored trailing rest rows ARE
 //! the pause between cycles.
 
-use ll_cook::manifest::{ObjectAnim, StateTimeline};
+use ll_format::manifest::{ObjectAnim, StateTimeline};
 
 use crate::lion::PHYS_DT;
 

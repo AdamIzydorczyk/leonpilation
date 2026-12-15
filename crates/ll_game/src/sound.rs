@@ -50,7 +50,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use ll_cook::manifest::{Manifest, MusicTrack, SoundEvent};
+use ll_format::manifest::{Manifest, MusicTrack, SoundEvent};
 use ll_format::{is, modmusic, wav};
 
 use crate::state::Game;
@@ -340,7 +340,7 @@ pub struct Sound {
     /// same way — started only by [`Sound::play_death_music`], which is
     /// asked at the first tick of a deflation and answered by the
     /// game's OWN tune, not a row of the level's list
-    /// (see `ll_cook::manifest::Manifest::death_music`).
+    /// (see `ll_format::manifest::Manifest::death_music`).
     death: Option<Arc<Music>>,
     /// The mixer the device thread reads; `None` is the quiet level.
     mixer: Option<Arc<Mutex<Mixer>>>,
@@ -836,7 +836,7 @@ impl Sound {
     pub(crate) fn open_for_tests(bundle: &std::path::Path) -> Self {
         let text =
             std::fs::read_to_string(bundle.join("manifest.ron")).expect("the level's manifest (the test needs it)");
-        let manifest: ll_cook::manifest::Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        let manifest: ll_format::manifest::Manifest = ron::from_str(&text).expect("parse manifest.ron");
         let rate = 44_100;
         let by_index = load(bundle, &manifest.sounds, rate);
         let by_name = by_index.values().map(|sample| (sample.name.clone(), Arc::clone(sample))).collect();
@@ -893,7 +893,7 @@ impl Sound {
     /// ask for nothing.
     ///
     /// This tune is not a row of the level's list and no state names it:
-    /// see `ll_cook::manifest::Manifest::death_music`. A bundle with no
+    /// see `ll_format::manifest::Manifest::death_music`. A bundle with no
     /// such tune — an older cook, or `--mute` — leaves the deflation as
     /// silent as it was.
     pub fn play_death_music(&self) {
@@ -2220,8 +2220,6 @@ pub(crate) mod tests {
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-01")
     }
 }

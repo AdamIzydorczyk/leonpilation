@@ -1150,6 +1150,7 @@ name = "ll_format"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "thiserror 2.0.21",
 ]
 

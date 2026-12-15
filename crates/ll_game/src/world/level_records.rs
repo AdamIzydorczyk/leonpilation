@@ -330,7 +330,7 @@ pub(super) fn read_the_levels_own_weapons(world: &mut World, level: &LevelAssets
                 + family.dn.is_some() as usize
                 + family.walk.is_some() as usize
                 + family.stand.is_some() as usize,
-            if family.shot_ticks.is_empty() { "none" } else { "every pose" },
+            if family.shot_ticks.iter().all(Vec::is_empty) { "none" } else { "every pose" },
             family.sound_sample,
             world.bolt_kit.as_deref().unwrap_or("no kit this level carries"),
             point(0),
@@ -529,28 +529,30 @@ pub(super) fn read_the_levels_props(world: &mut World, args: &Args, level: &Leve
         );
     }
     world.crowns = level_crowns(&level.manifest.objects, &world.tunables);
-    for crown in world.crowns.iter().filter(|crown| crown.waits_behind_a_wall()) {
-        let wall = crown.waits_for_wall.unwrap();
-        log::info!(
-            "the crown at ({:.0},{:.0}) stands behind the wall the level places at ({},{}) in the same corridor: \
-             it is drawn and marks a checkpoint only after that wall has come down",
-            crown.centre,
-            crown.foot_line,
-            level.manifest.objects[wall].pos.left,
-            level.manifest.objects[wall].pos.top,
-        );
+    for crown in &world.crowns {
+        if let Some(wall) = crown.waits_for_wall {
+            log::info!(
+                "the crown at ({:.0},{:.0}) stands behind the wall the level places at ({},{}) in the same corridor: \
+                 it is drawn and marks a checkpoint only after that wall has come down",
+                crown.centre,
+                crown.foot_line,
+                level.manifest.objects[wall].pos.left,
+                level.manifest.objects[wall].pos.top,
+            );
+        }
     }
-    for crown in world.crowns.iter().filter(|crown| crown.waits_for.is_some()) {
-        let bird = crown.waits_for.unwrap();
-        log::info!(
-            "the crown at ({:.0},{:.0}) stands in the arena of the level's own {} at ({},{}): its own leaf \
-             writes a fight, so this crown is that stage's checkpoint and its end pays this level's part",
-            crown.centre,
-            crown.foot_line,
-            kind_of(&level.manifest.objects, bird),
-            level.manifest.objects[bird].pos.left,
-            level.manifest.objects[bird].pos.top,
-        );
+    for crown in &world.crowns {
+        if let Some(bird) = crown.waits_for {
+            log::info!(
+                "the crown at ({:.0},{:.0}) stands in the arena of the level's own {} at ({},{}): its own leaf \
+                 writes a fight, so this crown is that stage's checkpoint and its end pays this level's part",
+                crown.centre,
+                crown.foot_line,
+                kind_of(&level.manifest.objects, bird),
+                level.manifest.objects[bird].pos.left,
+                level.manifest.objects[bird].pos.top,
+            );
+        }
     }
     world.checkpoint = spawn_point(args, level);
     // A life lost in the sky comes back in the sky: the spot a driven
@@ -597,7 +599,7 @@ pub(super) fn read_the_lions_water_and_leaving(world: &mut World, level: &LevelA
     // read from the transitions rather than invented. The state's
     // other exit, `|K_ANY`, is the skip key, not a clock. What a lost
     // life is HEARD with is a tune of its own (see
-    // `ll_cook::manifest::Manifest::death_music`), so the cut is
+    // `ll_format::manifest::Manifest::death_music`), so the cut is
     // stretched to that tune's length when the life is spent —
     // `stretch_deflation`, and the frame that starts the tune is the
     // frame that asks for it.
@@ -730,6 +732,9 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     let scenery = world.creatures.iter().filter(|animal| animal.is_painted_scenery()).count();
     if scenery > 0 {
         log::info!("{} of the level's animals ride its drifting planes: painted scenery, they take nothing", scenery);
+    }
+    if args.no_hazards {
+        disable_environmental_hazards(world);
     }
     // `--no-creatures`: the animals stay unarmed, so nothing walks, throws
     // or is drawn, and the count left out is said — such a run has to look
@@ -864,6 +869,29 @@ fn read_the_levels_lightning(world: &mut World, level: &LevelAssets) {
 /// swing is a state chain, and one clock has to answer for that picture and
 /// for the metal's box — the box the price is asked in
 /// (`level_build::Anchor`, `combat::answer_the_chain_hung_anchors`).
+/// `--no-hazards`: clear environmental hazards (volcanoes, lava vents,
+/// lightning, chain-hung anchors, and ceiling drips) while keeping level
+/// geometry and gadgets intact.
+fn disable_environmental_hazards(world: &mut World) {
+    let total =
+        world.volcanoes.len() + world.lava.len() + world.lightning.len() + world.anchors.len() + world.drips.len();
+    log::info!(
+        "--no-hazards: {} environmental hazards disabled (volcanoes={}, lava={}, lightning={}, anchors={}, drips={})",
+        total,
+        world.volcanoes.len(),
+        world.lava.len(),
+        world.lightning.len(),
+        world.anchors.len(),
+        world.drips.len()
+    );
+    world.volcanoes.clear();
+    world.lava.clear();
+    world.volcano_smoke.clear();
+    world.lightning.clear();
+    world.anchors.clear();
+    world.drips.clear();
+}
+
 fn read_the_levels_chain_hung_anchors(world: &mut World, level: &LevelAssets) {
     world.anchors = the_chain_hung_anchors(&level.manifest);
     for anchor in &world.anchors {
@@ -1428,7 +1456,7 @@ mod tests {
     use crate::entities::level_crowns;
     use crate::level_build::the_volcanoes;
     use crate::tunables::Tunables;
-    use ll_cook::manifest::Manifest;
+    use ll_format::manifest::Manifest;
     use std::path::Path;
 
     /// A cooked level, read the way the game reads it: these two lines are

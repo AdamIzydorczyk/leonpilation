@@ -169,16 +169,13 @@ impl FollowCam {
     /// down, 0 not looking. The view shifts that way by
     /// `LOOK_VIEW` — and the clamp below is what keeps a look at
     /// the bottom of a level from sliding the view under it.
-    #[allow(clippy::too_many_arguments)]
     pub fn update(
         &mut self,
         dt: f32,
-        target_centre: f32,
-        target_line: f32,
+        (target_centre, target_line): (f32, f32),
         speed_across: f32,
         look: i32,
-        world_width: f32,
-        world_height: f32,
+        (world_width, world_height): (f32, f32),
     ) {
         // Deadzone: move the focus only by the overflow beyond the box —
         // a box that is a share of the picture, so a walk costs the same
@@ -383,7 +380,7 @@ mod tests {
         let mut elapsed = 0.0;
         while elapsed < 2.0 {
             centre += 300.0 * dt;
-            cam.update(dt, centre, 0.0, 300.0, 0, 5000.0, 2000.0);
+            cam.update(dt, (centre, 0.0), 300.0, 0, (5000.0, 2000.0));
             elapsed += dt;
         }
         let screen_centre = centre - cam.left; // where the target sits on screen
@@ -406,7 +403,7 @@ mod tests {
         let (mut lion_centre, mut elapsed) = (3000.0, 0.0f32);
         while elapsed < 4.0 {
             lion_centre += vel * (1.0 / 60.0);
-            cam.update(1.0 / 60.0, lion_centre, 300.0, vel, 0, 20000.0, 4000.0);
+            cam.update(1.0 / 60.0, (lion_centre, 300.0), vel, 0, (20000.0, 4000.0));
             elapsed += 1.0 / 60.0;
         }
         (lion_centre - cam.left) / view_width
@@ -460,7 +457,7 @@ mod tests {
         let (mut peak, mut prev, mut arrive) = (0.0f32, cam.left, secs);
         for step_index in 0..(secs / dt) as i64 {
             *centre += direction * speed * dt;
-            cam.update(dt, *centre, 300.0, direction * speed, 0, 20000.0, 4000.0);
+            cam.update(dt, (*centre, 300.0), direction * speed, 0, (20000.0, 4000.0));
             peak = peak.max((cam.left - prev).abs());
             prev = cam.left;
             if arrive == secs && ((*centre - cam.left) / view_width - want).abs() < 0.02 {
@@ -516,7 +513,7 @@ mod tests {
         // standing still is still framed about the middle.
         let mut cam = FollowCam::new(3000.0, 300.0, 640.0, 360.0, 20000.0, 4000.0, Tunables::default());
         for _ in 0..240 {
-            cam.update(1.0 / 60.0, 3000.0, 300.0, 0.0, 0, 20000.0, 4000.0);
+            cam.update(1.0 / 60.0, (3000.0, 300.0), 0.0, 0, (20000.0, 4000.0));
         }
         let share = (3000.0 - cam.left) / 640.0;
         assert!((share - 0.5).abs() < 0.02, "standing at {share} of the picture");
@@ -541,7 +538,7 @@ mod tests {
                 cam.keep_his_ground(holds);
                 let speed = if tick < 120 { 100.0 } else { -100.0 };
                 centre += speed * dt;
-                cam.update(dt, centre, 300.0, speed, 0, 20_000.0, 4_000.0);
+                cam.update(dt, (centre, 300.0), speed, 0, (20_000.0, 4_000.0));
                 if tick == 119 {
                     at_the_turn = cam.left;
                 }
@@ -574,11 +571,11 @@ mod tests {
         cam.set_levels_drive(None);
         cam.keep_his_ground(true);
         for _ in 0..120 {
-            cam.update(dt, 1_300.0, 300.0, 0.0, 0, 20_000.0, 4_000.0);
+            cam.update(dt, (1_300.0, 300.0), 0.0, 0, (20_000.0, 4_000.0));
         }
         let stood = cam.left;
         for _ in 0..600 {
-            cam.update(dt, 1_300.0, 300.0, 0.0, 0, 20_000.0, 4_000.0);
+            cam.update(dt, (1_300.0, 300.0), 0.0, 0, (20_000.0, 4_000.0));
         }
         assert_eq!(cam.left, stood, "ten seconds of a standing ride, and the view moved: {}", cam.left);
     }
@@ -610,7 +607,7 @@ mod tests {
             for _ in 0..900 {
                 cam.keep_his_ground(true);
                 centre += 120.0 * dt;
-                cam.update(dt, centre, 300.0, 120.0, 0, 20_000.0, 4_000.0);
+                cam.update(dt, (centre, 300.0), 120.0, 0, (20_000.0, 4_000.0));
             }
             // A life is spent and the mark he is sent to is west of this view.
             if the_view_is_cut_first {
@@ -625,7 +622,7 @@ mod tests {
                 if let Some(face) = cam.his_pictures_west_face() {
                     at = at.max(face);
                 }
-                cam.update(dt, at, 300.0, -120.0, 0, 20_000.0, 4_000.0);
+                cam.update(dt, (at, 300.0), -120.0, 0, (20_000.0, 4_000.0));
             }
             (at, cam.his_pictures_west_face().unwrap_or_default(), cam.left)
         };
@@ -673,7 +670,7 @@ mod tests {
             let carried = ((elapsed * 2.0) as i32 % 2) == 0;
             let speed = if carried { 55.0 } else { 0.0 };
             centre += speed * dt;
-            cam.update(dt, centre, 300.0, speed, 0, 5000.0, 2000.0);
+            cam.update(dt, (centre, 300.0), speed, 0, (5000.0, 2000.0));
             let step = cam.left - prev_left;
             prev_left = cam.left;
             if elapsed > 1.0 {
@@ -699,12 +696,12 @@ mod tests {
     fn view_never_leaves_the_world() {
         let mut cam = FollowCam::new(10.0, 10.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         for _ in 0..600 {
-            cam.update(1.0 / 60.0, 0.0, 700.0, -300.0, 0, 2240.0, 700.0);
+            cam.update(1.0 / 60.0, (0.0, 700.0), -300.0, 0, (2240.0, 700.0));
         }
         assert_eq!(cam.left, 0.0);
         assert!((cam.top - (700.0 - 360.0)).abs() < 0.01, "settled at the bottom edge: {}", cam.top);
         for _ in 0..1200 {
-            cam.update(1.0 / 60.0, 2240.0, 0.0, 300.0, 0, 2240.0, 700.0);
+            cam.update(1.0 / 60.0, (2240.0, 0.0), 300.0, 0, (2240.0, 700.0));
         }
         assert_eq!(cam.left, 2240.0 - 640.0);
         // The vertical aim is now held inside the world BEFORE the
@@ -723,7 +720,7 @@ mod tests {
             let mut cam = FollowCam::new(1000.0, 400.0, 640.0, 360.0, 5000.0, 2000.0, Tunables::default());
             let before = cam.top;
             for _ in 0..120 {
-                cam.update(1.0 / 60.0, 1000.0, 400.0, 0.0, look, 5000.0, 2000.0);
+                cam.update(1.0 / 60.0, (1000.0, 400.0), 0.0, look, (5000.0, 2000.0));
             }
             before - cam.top
         };
@@ -736,16 +733,16 @@ mod tests {
         // it — and the same look down then shows nothing below it.
         let mut cam = FollowCam::new(1000.0, 683.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         for _ in 0..120 {
-            cam.update(1.0 / 60.0, 1000.0, 683.0, 0.0, 0, 2240.0, 700.0);
+            cam.update(1.0 / 60.0, (1000.0, 683.0), 0.0, 0, (2240.0, 700.0));
         }
         let floor = cam.top;
         assert!((floor - (700.0 - 360.0)).abs() < 0.01, "feet on the floor: the view sits on it, got {floor}");
         for _ in 0..120 {
-            cam.update(1.0 / 60.0, 1000.0, 683.0, 0.0, -1, 2240.0, 700.0);
+            cam.update(1.0 / 60.0, (1000.0, 683.0), 0.0, -1, (2240.0, 700.0));
         }
         assert!((cam.top - floor).abs() < 0.01, "ofc not look below map: {} vs {}", cam.top, floor);
         for _ in 0..120 {
-            cam.update(1.0 / 60.0, 1000.0, 683.0, 0.0, 1, 2240.0, 700.0);
+            cam.update(1.0 / 60.0, (1000.0, 683.0), 0.0, 1, (2240.0, 700.0));
         }
         assert!(cam.top < floor, "the look up from the same floor does move");
     }
@@ -777,7 +774,7 @@ mod tests {
                 centre += ride_speed * dt;
                 let (before, held) = (cam.left, elapsed >= held_from);
                 cam.set_levels_drive(Some((pace, held)));
-                cam.update(dt, centre, 300.0, ride_speed, 0, world, 400.0);
+                cam.update(dt, (centre, 300.0), ride_speed, 0, (world, 400.0));
                 if !held {
                     centre = centre.max(cam.ride_carry_line());
                 }
@@ -854,7 +851,7 @@ mod tests {
             for _ in 0..(seconds / dt) as i64 {
                 centre -= pace * dt;
                 cam.set_levels_drive(Some((pace, false)));
-                cam.update(dt, centre, 300.0, -pace, 0, world, 400.0);
+                cam.update(dt, (centre, 300.0), -pace, 0, (world, 400.0));
                 centre = centre.max(line(&cam));
             }
             (cam.left, centre)
@@ -901,7 +898,7 @@ mod tests {
                 unheld -= pace * dt;
                 cam.set_levels_drive(None);
                 cam.keep_his_ground(holds_his_ground);
-                cam.update(dt, centre, 300.0, -pace, 0, world, 400.0);
+                cam.update(dt, (centre, 300.0), -pace, 0, (world, 400.0));
                 if let Some(west) = cam.his_pictures_west_face() {
                     centre = centre.max(west);
                 }
@@ -968,7 +965,7 @@ mod tests {
         let mut cam = FollowCam::new(500.0, 0.0, 640.0, 360.0, 5000.0, 2000.0, Tunables::default());
         let before = cam.left;
         for _ in 0..30 {
-            cam.update(1.0 / 60.0, 520.0, 0.0, 0.0, 0, 5000.0, 2000.0);
+            cam.update(1.0 / 60.0, (520.0, 0.0), 0.0, 0, (5000.0, 2000.0));
         }
         assert_eq!(cam.left, before, "a 20px target move is inside the deadzone");
     }

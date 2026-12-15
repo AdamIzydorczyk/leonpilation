@@ -212,7 +212,7 @@ impl Game {
     /// Where the film is not, this answers false and the caller opens
     /// the credits as words instead.
     fn open_credits_film(&mut self) -> bool {
-        let film = menu::film_for_role(&self.app.args.screens, ll_cook::manifest::FILM_CREDITS)
+        let film = menu::film_for_role(&self.app.args.screens, ll_format::manifest::FILM_CREDITS)
             .unwrap_or_else(|| self.app.args.data.join("AUTORZY.IS"));
         if !film.is_file() || self.app.renderer.is_none() {
             return false;

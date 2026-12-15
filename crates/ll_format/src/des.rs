@@ -85,9 +85,10 @@ pub fn parse_placement(text: &str) -> Result<PlacementDoc> {
         .map_err(|_| FormatError::Text { line: 0, reason: format!("bad count {header:?}") })?;
     for (offset, line) in lines.enumerate() {
         let lineno = offset + 1;
-        if line.contains('=') && !line.contains(',') {
+        if let Some((key, value)) = line.split_once('=')
+            && !line.contains(',')
+        {
             // property line attached to the last entry
-            let (key, value) = line.split_once('=').unwrap();
             match doc.entries.last_mut() {
                 Some(entry) => entry.props.push((key.trim().to_string(), value.trim().to_string())),
                 None => {

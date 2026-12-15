@@ -1,11 +1,12 @@
 use super::*;
+use crate::lion::ClimbZone;
 use crate::lion::StepInput;
 use crate::terrain::{Terrain, Wall};
 use crate::tunables::Tunables;
 
 // A box like the stowed ladder's art at (180, 510).
 const LADDER: (f32, f32, f32, f32) = (190.0, 512.0, 232.0, 560.0);
-use ll_cook::manifest::{ObjectAnim, PointI32};
+use ll_format::manifest::{ObjectAnim, PointI32};
 
 fn anim(state: &str, gate: Option<&str>, trans: &[(&str, &str)], tl: Vec<(usize, u32, bool)>) -> ObjectAnim {
     ObjectAnim {
@@ -740,10 +741,8 @@ fn the_ropes_line_asks_nothing_where_its_picture_is_tied() {
 /// and its OWN ground. The bundle is the same cooked input
 /// `the_ropes_spring_span_is_what_its_art_draws` already reads, and
 /// the same one the accept recipe runs (`assets_cooked/zaria-02`).
-fn zaria02() -> ll_cook::manifest::Manifest {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02/manifest.ron");
-    let text = std::fs::read_to_string(&path).expect("the cooked ZARIA.02 bundle is an input this repository carries");
-    ron::from_str(&text).expect("the cooked manifest reads")
+fn zaria02() -> ll_format::manifest::Manifest {
+    crate::level::cached_manifest("zaria-02")
 }
 
 /// The three sheets ZARIA.02's rope draws — decoded, the same bytes
@@ -751,7 +750,7 @@ fn zaria02() -> ll_cook::manifest::Manifest {
 /// unit test has no window to upload into; the reading they are given
 /// to is the load's own, and `the_ropes_surface_is_the_line_its_-
 /// picture_draws` is what refuses the two drifting apart.
-fn zaria02_sheets(level: &ll_cook::manifest::Manifest) -> std::collections::BTreeMap<String, image::RgbaImage> {
+fn zaria02_sheets(level: &ll_format::manifest::Manifest) -> std::collections::BTreeMap<String, image::RgbaImage> {
     let direction = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
     let rope = zaria02_rope(level);
     let mut out = std::collections::BTreeMap::new();
@@ -774,14 +773,14 @@ fn zaria02_sheets(level: &ll_cook::manifest::Manifest) -> std::collections::BTre
 
 /// Read the level's OWN rope pictures the way the load does.
 fn zaria02_rope_art(
-    level: &ll_cook::manifest::Manifest,
+    level: &ll_format::manifest::Manifest,
     pixels: &std::collections::BTreeMap<String, image::RgbaImage>,
 ) -> crate::rope_art::RopeArt {
     crate::rope_art::RopeArt::measure(level, zaria02_rope(level), pixels)
         .expect("ZARIA.02's rope draws a line this engine can stand on")
 }
 
-fn zaria02_rope(level: &ll_cook::manifest::Manifest) -> &PlacedObject {
+fn zaria02_rope(level: &ll_format::manifest::Manifest) -> &PlacedObject {
     level.objects.iter().find(|object| object.kind == "JROPE").expect("ZARIA.02 places its one JROPE")
 }
 
@@ -790,7 +789,7 @@ fn zaria02_rope(level: &ll_cook::manifest::Manifest) -> &PlacedObject {
 /// `PlantArt::measure` reading them is what `assets::read_plants` does at
 /// load. `None` says the load's `warn`: this plant draws no surface this
 /// engine can stand on, and its record's line is its ground.
-fn plant_picture(level: &ll_cook::manifest::Manifest, object: &PlacedObject) -> Option<crate::plant_art::PlantArt> {
+fn plant_picture(level: &ll_format::manifest::Manifest, object: &PlacedObject) -> Option<crate::plant_art::PlantArt> {
     let direction = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
     let mut pixels = std::collections::BTreeMap::new();
     for anim in &object.anims {
@@ -812,7 +811,7 @@ fn plant_picture(level: &ll_cook::manifest::Manifest, object: &PlacedObject) -> 
 /// ZARIA.02's three `JBRANCH` plants and the surfaces read from their own
 /// grown pictures — what the load builds, for the plants this level's routes
 /// stand on.
-fn zaria02_plants(level: &ll_cook::manifest::Manifest) -> Vec<(usize, &PlacedObject, crate::plant_art::PlantArt)> {
+fn zaria02_plants(level: &ll_format::manifest::Manifest) -> Vec<(usize, &PlacedObject, crate::plant_art::PlantArt)> {
     level
         .objects
         .iter()
@@ -824,7 +823,7 @@ fn zaria02_plants(level: &ll_cook::manifest::Manifest) -> Vec<(usize, &PlacedObj
 
 /// The level's OWN ground, plus the three grown branches laid as the game
 /// lays them — the terrain a player who has watered all three stands on.
-fn zaria02_grown_terrain(level: &ll_cook::manifest::Manifest) -> (Terrain, Vec<(usize, &PlacedObject)>) {
+fn zaria02_grown_terrain(level: &ll_format::manifest::Manifest) -> (Terrain, Vec<(usize, &PlacedObject)>) {
     let plants = zaria02_plants(level);
     let mut ground = zaria02_terrain(level);
     for (_, _, art) in &plants {
@@ -1057,7 +1056,7 @@ fn walk_along(lion: &mut Lion, terrain: &mut Terrain, world_width: f32, dir: i32
 /// the bundle the game loads: (1532,279), the ground line `(1532,269)-
 /// (1612,269)`, and the states `BRANCH.MOV` writes with the one state the
 /// cook could not carry (`A_TO_GROW`, no `seq=` line) missing from the list.
-fn zaria02_branch(level: &ll_cook::manifest::Manifest) -> &PlacedObject {
+fn zaria02_branch(level: &ll_format::manifest::Manifest) -> &PlacedObject {
     level.objects.iter().find(|object| object.kind == "BRANCH").expect("the level places the branch by its parrots")
 }
 
@@ -1277,7 +1276,7 @@ fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
 
 /// The ground the `BERLO` at (1920,190) hangs over: the level's own polyline
 /// `(1718,215)…(1820,242)`, the branch under its coconuts.
-fn berlo_branch(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI32] {
+fn berlo_branch(level: &ll_format::manifest::Manifest) -> &[ll_format::manifest::PointI32] {
     level
         .ground
         .polylines
@@ -1317,7 +1316,7 @@ fn a_body_leaving_a_waiting_branch_asks_it_to_hang_again() {
 /// valley floor. All of them, because the question is where the run
 /// ENDS and that is a question about the whole level, not about one
 /// hand-copied platform (`floor_under_rope`, which is that fixture).
-fn zaria02_terrain(level: &ll_cook::manifest::Manifest) -> Terrain {
+fn zaria02_terrain(level: &ll_format::manifest::Manifest) -> Terrain {
     let (world_width, world_height) = (level.level.world_size.width as f32, level.level.world_size.height as f32);
     let ground = level.ground.polylines.clone();
     let walls = [
@@ -1334,7 +1333,7 @@ fn zaria02_terrain(level: &ll_cook::manifest::Manifest) -> Terrain {
 /// ends and every x the rope took him.
 fn chain_run(
     object: &PlacedObject,
-    level: &ll_cook::manifest::Manifest,
+    level: &ll_format::manifest::Manifest,
     art: Option<&crate::rope_art::RopeArt>,
     props: &Tunables,
     script: &[(f32, i32, bool)],
@@ -1455,7 +1454,7 @@ fn the_ropes_bend_carries_him_across_to_the_ground_its_branch_stands_on() {
 
 /// The ground ZARIA.02's `JBRANCH` at (1138,275) stands on: the top
 /// path its records write from (859,283) to (1145,269).
-fn top_path(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI32] {
+fn top_path(level: &ll_format::manifest::Manifest) -> &[ll_format::manifest::PointI32] {
     level
         .ground
         .polylines
@@ -1466,7 +1465,7 @@ fn top_path(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI3
 
 /// The level's own walkway over the first `JBRANCH`: the one ground
 /// record drawn from (1294,569) to (1361,569).
-fn walkway_ground(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI32] {
+fn walkway_ground(level: &ll_format::manifest::Manifest) -> &[ll_format::manifest::PointI32] {
     level
         .ground
         .polylines
@@ -1925,7 +1924,7 @@ fn the_branch_chain_stairs_one_branch_at_a_time() {
 /// three branches in their order. Asked by both pins above — the one that pins
 /// what the level writes and the one that climbs it.
 fn zaria02_stair(
-    level: &ll_cook::manifest::Manifest,
+    level: &ll_format::manifest::Manifest,
 ) -> (
     std::collections::BTreeMap<usize, crate::plant_throw::PlantThrow>,
     [usize; 3],
@@ -1956,7 +1955,7 @@ fn zaria02_stair(
 /// stands. All three plants grown, the bare branch standing as the load lays
 /// it: the same fixture the probes run, with their prints left out.
 fn chain_fall(
-    level: &ll_cook::manifest::Manifest,
+    level: &ll_format::manifest::Manifest,
     props: &Tunables,
     (across, line): (f32, f32),
     script: &str,
@@ -3038,7 +3037,7 @@ fn the_palm_sway_starts_on_real_contact_not_near_it() {
 /// slope into a filled block instead.
 #[test]
 fn ground_lines_are_solid_along_a_slope() {
-    let pt = |across: i32, line: i32| ll_cook::manifest::PointI32 { left: across, top: line };
+    let pt = |across: i32, line: i32| ll_format::manifest::PointI32 { left: across, top: line };
     let rects = ground_line_rects(&[vec![pt(0, 100), pt(40, 120), pt(40, 150)]]);
     // Every column of the slope has a cell, and that cell sits on the
     // line it belongs to.
@@ -3071,7 +3070,7 @@ fn ground_lines_are_solid_along_a_slope() {
 /// input the load takes.
 fn ena03_records() -> crate::assets::LevelAssets {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
-    let manifest: ll_cook::manifest::Manifest = ron::from_str(
+    let manifest: ll_format::manifest::Manifest = ron::from_str(
         &std::fs::read_to_string(dir.join("manifest.ron"))
             .expect("the cooked ENA.03 bundle is an input this repository carries"),
     )
@@ -4095,7 +4094,7 @@ fn only_the_plant_the_owner_named_is_raised_out_of_the_refused_family() {
     for entry in std::fs::read_dir(&root).expect("the cooked tree is carried here") {
         let dir = entry.expect("a bundle directory").path();
         let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
-        let manifest: ll_cook::manifest::Manifest = ron::from_str(&text).expect("manifest.ron parses");
+        let manifest: ll_format::manifest::Manifest = ron::from_str(&text).expect("manifest.ron parses");
         for object in &manifest.objects {
             if super::is_a_solid_plant(object) {
                 named.push(format!(
@@ -4113,7 +4112,7 @@ fn only_the_plant_the_owner_named_is_raised_out_of_the_refused_family() {
 /// ZARIA.01's bundle, for the exception beside the law above.
 fn zaria01_records() -> crate::assets::LevelAssets {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01/manifest.ron");
-    let manifest: ll_cook::manifest::Manifest = ron::from_str(
+    let manifest: ll_format::manifest::Manifest = ron::from_str(
         &std::fs::read_to_string(&path).expect("the cooked ZARIA.01 bundle is an input this repository carries"),
     )
     .expect("the cooked manifest reads");

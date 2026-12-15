@@ -39,7 +39,7 @@
 use std::collections::BTreeMap;
 
 use image::RgbaImage;
-use ll_cook::manifest::{Manifest, ObjectAnim, PlacedObject, SpriteFrame};
+use ll_format::manifest::{Manifest, ObjectAnim, PlacedObject, SpriteFrame};
 
 use crate::{lion, terrain::Wall};
 

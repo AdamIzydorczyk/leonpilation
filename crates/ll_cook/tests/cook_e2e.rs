@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! End-to-end cook against the real shipped inputs. Where those inputs
 //! come from is `common`'s one rule (§Input roots in
 //! docs/testing-and-harness.md): this repository's own copies first, and

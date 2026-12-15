@@ -743,7 +743,7 @@ assets_cooked/zaria-01/
 claimed by one of its own screens. A bundle like SADES.06 additionally
 carries `unclaimed/` — the 27 pictures NO record names at all.)
 
-The manifest (`crates/ll_cook/src/manifest.rs`) describes what the
+The manifest (`crates/ll_format/src/manifest.rs`) describes what the
 renderer needs to draw the scene, not the legacy pipeline that produced
 it: world size, spawn, the baked background layers (z-order + parallax
 reference), sprite sheets keyed by the `.MOV` `seq=` stem, per-state

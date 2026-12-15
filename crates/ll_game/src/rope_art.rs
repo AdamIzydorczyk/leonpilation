@@ -48,7 +48,7 @@
 use std::collections::BTreeMap;
 
 use image::RgbaImage;
-use ll_cook::manifest::{Manifest, ObjectAnim, PlacedObject, SpriteFrame};
+use ll_format::manifest::{Manifest, ObjectAnim, PlacedObject, SpriteFrame};
 
 /// A pixel belongs to the drawn rope when it is this opaque. The cooked
 /// sheets are flat art with hard edges; the number only separates ink
@@ -237,12 +237,11 @@ fn drawn(
         if runs.is_empty() {
             continue;
         }
-        let run = match prev {
-            None => runs[0],
-            Some(was) => *runs
-                .iter()
-                .min_by_key(|(run_start, run_end)| (run_start + run_end - 2 * was).abs())
-                .expect("a column with ink has a run"),
+        let Some(run) = (match prev {
+            None => runs.first().copied(),
+            Some(was) => runs.iter().min_by_key(|(run_start, run_end)| (run_start + run_end - 2 * was).abs()).copied(),
+        }) else {
+            continue;
         };
         prev = Some((run.0 + run.1) / 2);
         edge.push(((origin_across + col as i32) as f32, (origin_line + run.0) as f32));

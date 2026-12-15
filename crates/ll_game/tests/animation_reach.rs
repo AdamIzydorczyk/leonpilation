@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! The animation audit — the owner's last bullet of 2026-12-14: “veryfication
 //! that every animation is used especialy in context of creatures”.
 //!
@@ -37,7 +39,7 @@
 //! the forward pose until the owner asked otherwise. The register names each
 //! case like that on its own line.
 
-use ll_cook::manifest::Manifest;
+use ll_format::manifest::Manifest;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -971,7 +973,22 @@ fn the_audit_table_names_words_the_cited_code_still_raises() {
             findings.push(format!("{} cites {}, which is not in the crate", machine.name, machine.cited_in));
             continue;
         };
-        let code = strip_comments_and_test_modules(&text);
+        let mut code = strip_comments_and_test_modules(&text);
+        if let Some(stem) = machine.cited_in.strip_suffix(".rs") {
+            let sub_dir = source_root.join(stem);
+            if let Ok(entries) = std::fs::read_dir(&sub_dir) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if path.extension().is_some_and(|e| e == "rs")
+                        && path.file_name().is_some_and(|n| n != "tests.rs")
+                        && let Ok(sub) = std::fs::read_to_string(&path)
+                    {
+                        code.push('\n');
+                        code.push_str(&strip_comments_and_test_modules(&sub));
+                    }
+                }
+            }
+        }
         for word in machine.raises {
             if !code.contains(&format!("\"{word}\"")) {
                 findings.push(format!("{} raises {word}, but {} no longer spells it", machine.name, machine.cited_in));

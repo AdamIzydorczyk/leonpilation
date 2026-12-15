@@ -60,7 +60,7 @@
 //!   short by a blow costs him nothing, and nothing throws what it is not
 //!   holding; an animal's ammunition is its own and is not spent.
 
-use ll_cook::manifest::{ObjectAnim, PlacedObject, PointI32};
+use ll_format::manifest::{ObjectAnim, PlacedObject, PointI32};
 
 use crate::assets::LevelAssets;
 use crate::combat::boxes_hit;
@@ -279,6 +279,18 @@ pub struct Thrown {
     asked_done: bool,
 }
 
+/// Common launch parameters for spawning a thrown projectile (`Thrown`).
+#[derive(Clone, Copy)]
+pub struct ThrowSpec<'a> {
+    pub record: &'a ThrowRecord,
+    pub start: (f32, f32),
+    pub facing: Facing,
+    pub id: u32,
+    pub thrower: Option<usize>,
+    pub damage: f32,
+    pub props: Tunables,
+}
+
 impl Thrown {
     /// Let go with it: the record's own LINE — the ratio of its two sides,
     /// which is the whole job that word has — at the strength of the
@@ -289,7 +301,10 @@ impl Thrown {
         let direction = if facing == Facing::Right { 1.0 } else { -1.0 };
         let (forward, up) = record.launch;
         let scale = if forward == 0.0 { 1.0 } else { props.throw_arm / forward.abs() };
-        Self::launch(record, at, (forward * scale * direction, up * scale), facing, id, 0.0, None, props)
+        Self::launch(
+            ThrowSpec { record, start: at, facing, id, thrower: None, damage: 0.0, props },
+            (forward * scale * direction, up * scale),
+        )
     }
 
     /// Let go of it, aimed where the thrower is aiming: the launch is
@@ -312,17 +327,9 @@ impl Thrown {
     /// is the thing its throw arrives at. ENGINE LAW, on the standing
     /// steer (playable before exact), and `THROW_SECONDS` is what keeps
     /// it an arc the lion can see and step out of.
-    #[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
-    pub fn aimed_at(
-        record: &ThrowRecord,
-        start: (f32, f32),
-        facing: Facing,
-        target: (f32, f32),
-        id: u32,
-        thrower: usize,
-        damage: f32,
-        props: Tunables,
-    ) -> Self {
+    pub fn aimed_at(spec: ThrowSpec<'_>, target: (f32, f32)) -> Self {
+        let props = spec.props;
+        let start = spec.start;
         let flight_secs = props.throw_seconds;
         let delta_line = target.1 - start.1;
         let across = (target.0 - start.0) / flight_secs;
@@ -356,7 +363,7 @@ impl Thrown {
                 (-quad_b + discriminant.sqrt()) / (2.0 * quad_a)
             }
         };
-        Self::launch(record, start, (across, -up), facing, id, damage, Some(thrower), props)
+        Self::launch(spec, (across, -up))
     }
 
     /// Let go of it and nothing more: the body starts still and falls
@@ -375,32 +382,15 @@ impl Thrown {
     /// under, and `A_RZUT`'s `(1)=AC_DUP → [A_DEAD]` is the record's own
     /// word for the flight ending — the burst is its `A_DEAD`, which
     /// [`Thrown::spend`] already draws.
-    #[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
-    pub fn dropped(
-        record: &ThrowRecord,
-        start: (f32, f32),
-        facing: Facing,
-        id: u32,
-        thrower: usize,
-        damage: f32,
-        props: Tunables,
-    ) -> Self {
-        let mut body = Self::launch(record, start, (0.0, 0.0), facing, id, damage, Some(thrower), props);
-        body.own_force = record.own_force;
+    pub fn dropped(spec: ThrowSpec<'_>) -> Self {
+        let own_force = spec.record.own_force;
+        let mut body = Self::launch(spec, (0.0, 0.0));
+        body.own_force = own_force;
         body
     }
 
-    #[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
-    fn launch(
-        record: &ThrowRecord,
-        start: (f32, f32),
-        (speed_across, speed_down): (f32, f32),
-        facing: Facing,
-        id: u32,
-        damage: f32,
-        thrower: Option<usize>,
-        props: Tunables,
-    ) -> Self {
+    fn launch(spec: ThrowSpec<'_>, (speed_across, speed_down): (f32, f32)) -> Self {
+        let ThrowSpec { record, start, facing, id, thrower, damage, props } = spec;
         Self {
             props,
             centre: start.0,
@@ -658,33 +648,31 @@ pub(crate) fn start_throw(lion: &mut Lion, inventory: &mut Inventory, rows: i64,
     true
 }
 
+/// Immutable world/viewport environment consulted while stepping thrown bodies.
+pub(crate) struct ThrowStepEnv<'a> {
+    pub lion_box: Option<(f32, f32, f32, f32)>,
+    pub hit_len: i64,
+    pub powers: &'a Powers,
+    pub level: &'a LevelAssets,
+    pub terrain: &'a Terrain,
+    pub sound: &'a sound::Sound,
+    pub props: &'a Tunables,
+    pub view_left: f32,
+}
+
 /// What is in the air meets what is on the ground. A thrown body is a
 /// body of the level's own `POCISK` class; WHICH of the class's records
 /// it flies under — the fruit hung on the trees, or the egg a bird's own
 /// record carries — is the body's own `src_index`, and the art it draws
 /// with comes from the same place.
-// Passed field by field like the other step helpers: the caller holds
-// `lion` borrowed, so no `&mut self` can reach this code.
-// The named allow past the shared 100 is the size ratchet's own rule:
-// the one pass that asks every thrown body — its arc, its ground, its
-// thrower's level, its animals and its lion — and splitting that single
-// walk across files would move the order, not just the lines.
-#[allow(clippy::too_many_arguments)]
 #[allow(clippy::too_many_lines)]
 pub(crate) fn step_throws(
     thrown: &mut Vec<Thrown>,
     creatures: &mut [Creature],
     lion: &mut Lion,
-    lion_box: Option<(f32, f32, f32, f32)>,
-    hit_len: i64,
-    powers: &Powers,
-    level: &LevelAssets,
-    terrain: &Terrain,
-    sound: &sound::Sound,
-
-    props: &Tunables,
-    view_left: f32,
+    env: &ThrowStepEnv<'_>,
 ) {
+    let ThrowStepEnv { lion_box, hit_len, powers, level, terrain, sound, props, view_left } = *env;
     let objects = &level.manifest.objects;
     let world = world_size(level);
     for item in thrown.iter_mut() {
@@ -915,8 +903,8 @@ mod tests {
     use crate::playback::find_timeline;
     use crate::tunables::Tunables;
     use PHYS_DT;
-    use ll_cook::manifest::Manifest;
-    use ll_cook::manifest::PointI32;
+    use ll_format::manifest::Manifest;
+    use ll_format::manifest::PointI32;
     use std::path::Path;
 
     /// The bundle, held for a physics question with no picture in it:
@@ -975,8 +963,15 @@ mod tests {
         // the body's own `G=0,65`, asked every tick through `step_throws`
         // — until the burst is over. Returns the energy the lion lost.
         let walk = |lion_x: f32| -> f32 {
-            let mut in_air =
-                vec![Thrown::dropped(&record, (drop_x, 240.0), Facing::Left, 11, bird_index, damage, props)];
+            let mut in_air = vec![Thrown::dropped(ThrowSpec {
+                record: &record,
+                start: (drop_x, 240.0),
+                facing: Facing::Left,
+                id: 11,
+                thrower: Some(bird_index),
+                damage,
+                props,
+            })];
             let mut lion = Lion::new(lion_x, 339.0, props);
             // The body that meets the burst is the frame his own ground
             // states name — the words the load hands him, read here from
@@ -992,14 +987,16 @@ mod tests {
                     &mut in_air,
                     &mut [],
                     &mut lion,
-                    where_he_stands,
-                    1,
-                    &powers,
-                    &level,
-                    &terrain,
-                    &quiet,
-                    &props,
-                    0.0,
+                    &ThrowStepEnv {
+                        lion_box: where_he_stands,
+                        hit_len: 1,
+                        powers: &powers,
+                        level: &level,
+                        terrain: &terrain,
+                        sound: &quiet,
+                        props: &props,
+                        view_left: 0.0,
+                    },
                 );
                 ticks += 1;
             }
@@ -1054,7 +1051,15 @@ mod tests {
         assert_eq!(row_burst, 8, "and the burst is row 8 (`trzas.wav`)");
 
         let terrain = Terrain::from_polylines(&[vec![pt(0, 339), pt(20_000, 339)]], 800.0);
-        let mut body = Thrown::dropped(&record, (14_700.0, 240.0), Facing::Left, 11, bird_index, 20.0, props);
+        let mut body = Thrown::dropped(ThrowSpec {
+            record: &record,
+            start: (14_700.0, 240.0),
+            facing: Facing::Left,
+            id: 11,
+            thrower: Some(bird_index),
+            damage: 20.0,
+            props,
+        });
         let mut asked: Vec<(f32, u32)> = Vec::new();
         let mut landed_at: Option<f32> = None;
         let mut ticks = 0usize;
@@ -1257,7 +1262,19 @@ mod tests {
     fn an_animals_throw_arrives_where_it_is_aimed() {
         let terrain = ground();
         let (hand, target) = ((300.0, 650.0), (460.0, 618.0));
-        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, target, 5, 7, 10.0, Tunables::default());
+        let rec = fruit();
+        let mut egg = Thrown::aimed_at(
+            ThrowSpec {
+                record: &rec,
+                start: hand,
+                facing: Facing::Right,
+                id: 5,
+                thrower: Some(7),
+                damage: 10.0,
+                props: Tunables::default(),
+            },
+            target,
+        );
         assert_eq!(egg.thrower(), Some(7), "it is the animal's own body");
         assert_eq!(egg.damage(), 10.0, "and it costs the lion the animal's bite");
 
@@ -1285,7 +1302,19 @@ mod tests {
     fn a_throw_aimed_below_the_animal_arrives_there() {
         let terrain = ground();
         let (hand, target) = ((300.0, 450.0), (480.0, 618.0));
-        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, target, 6, 8, 10.0, Tunables::default());
+        let rec = fruit();
+        let mut egg = Thrown::aimed_at(
+            ThrowSpec {
+                record: &rec,
+                start: hand,
+                facing: Facing::Right,
+                id: 6,
+                thrower: Some(8),
+                damage: 10.0,
+                props: Tunables::default(),
+            },
+            target,
+        );
         let mut steps = 0;
         let (mut near, mut near_at) = (f32::MAX, 0.0);
         while egg.flying() && steps < 400 {
@@ -1310,7 +1339,19 @@ mod tests {
     fn a_lion_that_keeps_walking_is_not_met_by_the_body() {
         let terrain = ground();
         let (hand, stood) = ((300.0, 650.0), (460.0, 618.0));
-        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, stood, 9, 7, 10.0, Tunables::default());
+        let rec = fruit();
+        let mut egg = Thrown::aimed_at(
+            ThrowSpec {
+                record: &rec,
+                start: hand,
+                facing: Facing::Right,
+                id: 9,
+                thrower: Some(7),
+                damage: 10.0,
+                props: Tunables::default(),
+            },
+            stood,
+        );
         let walk = 180.0; // the lion's own walking speed
         let mut steps = 0;
         let mut gap = f32::MAX;
@@ -1473,7 +1514,15 @@ mod tests {
         assert_eq!(record.own_force, Some((0.0, 65.0)), "…and states its force instead: the record's own `G`");
         // No ground: this is the fall alone, measured against the force.
         let empty = Terrain::from_polylines(&[], 1_000.0);
-        let mut body = Thrown::dropped(&record, (14_800.0, 189.0), Facing::Right, 1, index, 20.0, props);
+        let mut body = Thrown::dropped(ThrowSpec {
+            record: &record,
+            start: (14_800.0, 189.0),
+            facing: Facing::Right,
+            id: 1,
+            thrower: Some(index),
+            damage: 20.0,
+            props,
+        });
         for _ in 0..(2.0 / PHYS_DT) as u32 {
             body.step(PHYS_DT, &empty, (28_880.0, 4_000.0));
         }
@@ -1489,8 +1538,6 @@ mod tests {
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-01")
     }
 }

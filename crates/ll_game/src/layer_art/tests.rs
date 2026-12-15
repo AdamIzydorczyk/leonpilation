@@ -1,5 +1,5 @@
 use super::*;
-use ll_cook::manifest::{BakedLayer, Manifest, SizeU32};
+use ll_format::manifest::{BakedLayer, Manifest, SizeU32};
 
 /// A level of `width`×`height` with exactly these backdrop layers —
 /// `(name, z, png width, png height, scroll x%, scroll y%)`, in the order

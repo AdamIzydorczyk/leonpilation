@@ -7,7 +7,7 @@
 //! death-pit floor and are dropped: falling past the world is death, not
 //! landing.
 
-use ll_cook::manifest::PointI32 as Point;
+use ll_format::manifest::PointI32 as Point;
 
 /// One collision surface between two ground points.
 #[derive(Debug, Clone, Copy)]

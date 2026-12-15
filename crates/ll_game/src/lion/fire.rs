@@ -50,7 +50,7 @@ use std::collections::BTreeMap;
 use super::{Action, Facing, Lion, StepInput};
 use crate::rows::Tempo;
 use image::RgbaImage;
-use ll_cook::manifest::{SpriteFrame, SpriteSheet, StateTimeline};
+use ll_format::manifest::{SpriteFrame, SpriteSheet, StateTimeline};
 
 /// The tool-key words every one of these poses raises on, in the
 /// order the condition strings write them (`"K_FIRE,K_F1"`).
@@ -127,7 +127,10 @@ pub struct FireFamily {
     /// every pose of a read family names one; the `Option` stands
     /// because the ask is a state-header word, not an engine promise.
     pub sound_sample: Option<u32>,
-    pub shot_ticks: Vec<i64>,
+    /// Per-pose shot ticks indexed by `Pose as usize`, derived from each pose's
+    /// own `smpauto` sound rows (falling back to the family's shared sound rows
+    /// when a pose omits its own `sound` header).
+    pub shot_ticks: [Vec<i64>; 5],
     /// THE MUZZLE IS THE PICTURE'S OWN TOOL POINT — where the tool the pose
     /// holds actually ends, read at the load out of the ink of the baked
     /// frame its ask row draws (`Muzzle`, `the_tools_point`): the outermost
@@ -204,7 +207,7 @@ impl FireFamily {
 /// 2026-12-13 — half the ink box's width along, and the line between the
 /// frame's `anchor` (which this bake normalizes to the art's foot line)
 /// and its `source_anchor` ("the point the level's object placements were
-/// authored against", `ll_cook::manifest::SpriteFrame`), which the owner
+/// authored against", `ll_format::manifest::SpriteFrame`), which the owner
 /// chose then with *"Leave the picture, not the body"*. That law stands
 /// for what it was asked about — the bolt leaves the picture, never the
 /// body's middle — and the ink reading refines where in the picture its
@@ -502,21 +505,23 @@ fn the_poses_slots(poses: [&Option<StateTimeline>; 5], anims: &[StateTimeline]) 
     poses.map(|pose| pose.as_ref().and_then(one_slot))
 }
 
-/// The ask rows at each pose's own art clock — the same clock the
-/// picture draws those rows at. The records ask row zero of every pose
-/// and every pose's clock is its own; the union is the set the step
-/// tests against its own cycle count.
-fn the_throws_moments(poses: [&Option<StateTimeline>; 5], rows: &[usize]) -> Vec<i64> {
-    poses
-        .into_iter()
-        .flatten()
-        .flat_map(|pose| {
-            rows.iter().map(move |row| {
+/// Per-pose ask ticks at each pose's own art clock. Each pose reads its own
+/// `sound` rows when present, falling back to the family's shared `rows`, so
+/// differing shot timings across poses never cross-trigger another pose.
+fn the_throws_moments(poses: [&Option<StateTimeline>; 5], rows: &[usize]) -> [Vec<i64>; 5] {
+    poses.map(|pose| {
+        let Some(pose) = pose.as_ref() else {
+            return Vec::new();
+        };
+        let pose_rows = pose.sound.as_ref().map_or(rows, |(_, r)| r.as_slice());
+        pose_rows
+            .iter()
+            .map(|row| {
                 let ms: i64 = pose.timeline.iter().take(*row).map(|(_, hold)| i64::from(*hold)).sum();
                 (ms as f64 / 1_000.0 / super::PHYS_DT as f64).round() as i64
             })
-        })
-        .collect()
+            .collect()
+    })
 }
 
 /// Each pose's cycle in the engine's clock, from its own rows; `0` for
@@ -682,7 +687,7 @@ fn the_tools_point(cell: &SpriteFrame, picture: &RgbaImage) -> Option<(f32, f32)
 /// `A_FIGHT_DOWN(1)=K_FIRE,K_DOWN,K_F1` of the machete family, not this
 /// weapon's — down is not how this lion walks.
 fn water_pose(family: &FireFamily, input: &StepInput) -> Pose {
-    if input.up && family.up.is_some() {
+    if super::swim::asked_up(input) && family.up.is_some() {
         Pose::Up
     } else if input.down && family.dn.is_some() {
         Pose::Dn
@@ -695,7 +700,7 @@ impl Lion {
     /// Install the weapon family this level authored, beside the
     /// medium and the ground states its poses anchor on.
     pub(crate) fn set_fire_family(&mut self, family: FireFamily) {
-        self.fire_family = Some(family);
+        self.fire_family = Some(std::sync::Arc::new(family));
     }
 
     /// The pose the body is under, with the timeline it draws, at the
@@ -767,10 +772,10 @@ impl Lion {
             if family.cycle_ticks[which as usize] <= 0 {
                 return; // a pose this level wrote no rows for asks nothing
             }
-            let (cycles, shot_ticks, sound) = (family.cycle_ticks, family.shot_ticks.clone(), family.sound_sample);
+            let family = std::sync::Arc::clone(family);
             let muzzle = family.muzzles[which as usize];
-            self.firing = Some(PoseRun::new(which, cycles[which as usize]));
-            self.ask_shot(&shot_ticks, sound, muzzle, which, 0);
+            self.firing = Some(PoseRun::new(which, family.cycle_ticks[which as usize]));
+            self.ask_shot(&family.shot_ticks[which as usize], family.sound_sample, muzzle, which, 0);
             return;
         };
         // A blow taken ends the pose: its record hands back to the
@@ -779,7 +784,7 @@ impl Lion {
             self.firing = None;
             return;
         }
-        let Some(family) = self.fire_family.clone() else {
+        let Some(family) = self.fire_family.as_ref().map(std::sync::Arc::clone) else {
             self.firing = None;
             return;
         };
@@ -805,7 +810,13 @@ impl Lion {
         let (left, up) = (run.left - 1, run.up + 1);
         if left > 0 {
             self.firing = Some(PoseRun { which: run.which, left, up });
-            self.ask_shot(&family.shot_ticks, family.sound_sample, family.muzzles[run.which as usize], run.which, up);
+            self.ask_shot(
+                &family.shot_ticks[run.which as usize],
+                family.sound_sample,
+                family.muzzles[run.which as usize],
+                run.which,
+                up,
+            );
             return;
         }
         // The cycle's rows are done: `AC_BREAK_NEXT` hands back to
@@ -814,12 +825,22 @@ impl Lion {
         // records write more on that line: every water pose also
         // chains to the other two while their key is held, and that
         // chain IS the line asked here, at this boundary, by
-        // [`water_pose`]. The walk poses write no self-line: one
-        // press, one shot.
+        // [`water_pose`]. Re-verify the held belt slot on restart so
+        // cycling away from the weapon mid-burst stops firing cleanly.
         let want = if run.which.is_water() { water_pose(&family, input) } else { run.which };
-        if input.use_held && run.which.is_water() && family.cycle_ticks[want as usize] > 0 {
+        if input.use_held
+            && run.which.is_water()
+            && family.cycle_ticks[want as usize] > 0
+            && family.asks_with_the_slot_in_hand(want, self.slot_in_his_hand())
+        {
             self.firing = Some(PoseRun::new(want, family.cycle_ticks[want as usize]));
-            self.ask_shot(&family.shot_ticks, family.sound_sample, family.muzzles[want as usize], want, 0);
+            self.ask_shot(
+                &family.shot_ticks[want as usize],
+                family.sound_sample,
+                family.muzzles[want as usize],
+                want,
+                0,
+            );
         } else {
             self.firing = None;
         }

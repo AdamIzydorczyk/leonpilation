@@ -8,11 +8,11 @@ use clap::Parser;
 use ll_format::{des, llrs, mov, pal, pcm, pcx, plt, seq};
 
 #[derive(Parser)]
-#[command(name = "ll-cook", about = "Lew Leon asset inspector / converter")]
+#[command(name = "ll-cook", version, about = "Lew Leon asset inspector and bundle cooker")]
 enum Cli {
-    /// Inspect containers and records: list blocks, dump record summaries as JSON-ish text.
+    /// Inspect containers and records: list blocks or summarize a decoded record.
     Dump {
-        /// Container file (ETAPY, ANIMACJE, LEVELDES, SOUND, …).
+        /// Container file (ETAPY, ANIMACJE, LEVELDES, SOUND, ...).
         file: PathBuf,
         /// Nested block key to inspect (e.g. ZARIA.01 or LEW.ZAR).
         #[arg(long)]
@@ -21,84 +21,61 @@ enum Cli {
         #[arg(long)]
         record: Option<String>,
     },
-    /// Print the raw payload of a text record (DES/MOV/PLT/PAL summaries aside).
+    /// Print the raw payload of a text record (with summaries for binary records).
     Cat {
-        /// Container file (LEVELDES, ETAPY, ANIMACJE, …).
+        /// Container file (LEVELDES, ETAPY, ANIMACJE, ...).
         file: PathBuf,
-        /// Block to search first (e.g. ZARIA.01); all blocks are searched as fallback.
-        #[arg(long, default_value = "")]
-        block: String,
+        /// Block to search first (e.g. ZARIA.01); falls back to searching all blocks.
+        #[arg(long)]
+        block: Option<String>,
         /// Record name to print.
         record: String,
     },
-    /// Convert a level's assets to PNG + RON under an output directory.
+    /// Cook a level's assets to PNG sheets, WAV audio, and manifest.ron.
     Cook {
-        /// Directory holding the original CD containers (ANIMACJE, ETAPY, …).
+        /// Directory holding the original CD containers (ANIMACJE, ETAPY, ...).
         #[arg(long)]
         data: PathBuf,
-        /// This repository's own text layer: the `des/` records and `hd/`
-        /// twins vendored under `data/original/` by `extract` (J2a).
-        /// Read first; the reference tree answers only what is missing.
+        /// Repository text records and HD twins vendored under `data/original/`.
         #[arg(long, default_value = "data/original")]
         originals: PathBuf,
-        /// The original game's tree (the disc copy: `LEO/`, `LEO_HDD/`),
-        /// for what the records above do not carry — the chapter films
-        /// before their bundle exists, a level this repo has no record
-        /// for — and for re-verifying the records against real media.
-        /// Omit it to cook from this repository alone: what is not
-        /// carried here is announced, never silently invented.
+        /// Optional original disc tree (`LEO/`, `LEO_HDD/`) for films/media absent from the repo.
         #[arg(long)]
         reference: Option<PathBuf>,
-        /// Output directory for the cooked bundle.
+        /// Output directory for the cooked level bundle.
         #[arg(long)]
         out: PathBuf,
-        /// Level to cook (default: ZARIA.01).
+        /// Level record to cook (e.g. ZARIA.01, RAN.01, ENA.03).
         #[arg(long, default_value = "ZARIA.01")]
         level: String,
-        /// The cook's law file: authored per-chapter facts its
-        /// records never state (the death tune table, `bake_laws`).
+        /// Per-chapter bake laws file (e.g. death tune mappings).
         #[arg(long, default_value = "config/bake_laws.ron")]
         bake_laws: PathBuf,
     },
-    /// Cook the game's own screens — the map's art, the credits portraits,
-    /// the tunes and films that belong to no level — into one bundle
-    /// (`screens/manifest.ron`). No level, no descriptor: see `screens.rs`.
+    /// Cook shared game screens (map art, credits, boot films/tunes) into `screens/manifest.ron`.
     Screens {
-        /// Directory holding the original CD containers (ANIMACJE, ETAPY, SOUND, …).
+        /// Directory holding the original CD containers (ANIMACJE, ETAPY, SOUND, ...).
         #[arg(long)]
         data: PathBuf,
-        /// This repository's own records and HD twins, vendored under
-        /// `data/original/` by `extract` — the only place the `.MNU`
-        /// screen definitions exist. Read first; the reference tree
-        /// answers only what is not carried here.
+        /// Repository text records and HD twins vendored under `data/original/`.
         #[arg(long, default_value = "data/original")]
         originals: PathBuf,
-        /// The original game's tree (`LEO/`), for the films and the sound
-        /// archive when `--data` does not hold them. Omit for no disc.
+        /// Optional original disc tree (`LEO/`) for films and sound archive fallback.
         #[arg(long)]
         reference: Option<PathBuf>,
-        /// Output directory for the cooked bundle.
+        /// Output directory for the cooked screens bundle.
         #[arg(long)]
         out: PathBuf,
     },
-    /// Write every named record of a container into its own file, with a
-    /// MANIFEST.ron recording the original, its SHA-256, and what each
-    /// record is. With `--slice`, write ONE record (or one inside an
-    /// index block) instead, for a test fixture, and record it in
-    /// FIXTURES.ron with the container, the offset and the length.
+    /// Extract named records (or specific `--slice` fixtures) from a container with manifests.
     Extract {
-        /// The container to read (e.g. the original's LEVELDES).
+        /// Container file to read (e.g. LEVELDES).
         #[arg(long)]
         container: PathBuf,
-        /// Output root for the records and the manifest.
+        /// Output root directory for extracted records and manifests.
         #[arg(long, default_value = "data/original")]
         out: PathBuf,
-        /// `RECORD=OUT_PATH` — the record's name, or `BLOCK/RECORD` for
-        /// one inside an index block, and the file to write it under the
-        /// output root. Repeatable. The bytes are the record verbatim;
-        /// `FIXTURES.ron` beside them says which container, which offset
-        /// and what length, so the file can be re-made and checked
-        /// against the original instead of trusted.
+        /// Slice a single fixture as `RECORD=OUT_PATH` or `BLOCK/RECORD=OUT_PATH` (repeatable).
         #[arg(long = "slice", value_name = "RECORD=OUT")]
         slice: Vec<String>,
     },
@@ -108,7 +85,7 @@ pub fn run() -> i32 {
     let cli = Cli::parse();
     let result = match cli {
         Cli::Dump { file, block, record } => dump(file, block, record),
-        Cli::Cat { file, block, record } => cat(file, block, record),
+        Cli::Cat { file, block, record } => cat(file, block.unwrap_or_default(), record),
         Cli::Cook {
             data,
             originals,

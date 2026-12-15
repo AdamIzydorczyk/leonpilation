@@ -16,7 +16,7 @@ pub mod cli;
 pub mod cook;
 pub mod extract;
 pub mod interface_colour;
-pub mod manifest;
+pub use ll_format::manifest;
 pub mod objects;
 pub mod pictures;
 pub mod pipeline;

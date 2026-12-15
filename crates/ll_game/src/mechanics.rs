@@ -56,7 +56,7 @@
 //! stream is this engine's reading of what the boulders are placed
 //! there to do.
 
-use ll_cook::manifest::{PlacedObject, PointI32 as Point, SpriteSheet, frame_at};
+use ll_format::manifest::{PlacedObject, PointI32 as Point, SpriteSheet, frame_at};
 
 use crate::assets::LevelAssets;
 use crate::items::{Inventory, ItemKind};
@@ -842,7 +842,7 @@ pub(crate) fn water_this_tick(authored: Option<Water>, pool: &Option<Supply>, fa
 mod tests {
     use super::*;
     use crate::lion::PHYS_DT;
-    use ll_cook::manifest::{ObjectAnim, SizeU32, SpriteFrame};
+    use ll_format::manifest::{ObjectAnim, SizeU32, SpriteFrame};
 
     fn pt(across: i32, line: i32) -> Point {
         Point { left: across, top: line }
@@ -881,17 +881,17 @@ mod tests {
             // kamien1.mov writes these per state: the held stone falls
             // but is not driven sideways, the rolling one is.
             physics: match state {
-                HELD_STATE => Some(ll_cook::manifest::ObjectPhysics {
+                HELD_STATE => Some(ll_format::manifest::ObjectPhysics {
                     accel: [0.0, 0.0],
                     cap: [30.0, 30.0],
                     gravity: [0.0, 130.0],
                 }),
-                ROLL_STATE => Some(ll_cook::manifest::ObjectPhysics {
+                ROLL_STATE => Some(ll_format::manifest::ObjectPhysics {
                     accel: [0.0, 0.0],
                     cap: [12.0, 1.0],
                     gravity: [-70.0, 70.0],
                 }),
-                STAND_STATE => Some(ll_cook::manifest::ObjectPhysics {
+                STAND_STATE => Some(ll_format::manifest::ObjectPhysics {
                     accel: [0.0, 0.0],
                     cap: [30.0, 30.0],
                     gravity: [0.0, 100.0],
@@ -924,7 +924,7 @@ mod tests {
             energy: None,
             power: None,
             sound: None,
-            physics: Some(ll_cook::manifest::ObjectPhysics {
+            physics: Some(ll_format::manifest::ObjectPhysics {
                 accel: [0.0, 0.0],
                 cap: [12.0, 1.0],
                 gravity: [-70.0, 70.0],

@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use ll_cook::manifest::{PlacedObject, Region, StateTimeline};
+use ll_format::manifest::{PlacedObject, Region, StateTimeline};
 
 use crate::creatures;
 use crate::items::{Inventory, ItemKind};
@@ -727,7 +727,7 @@ mod tests {
     use crate::playback::{Animator, object_state_timeline};
     use crate::present::lion_sheet_name;
     use crate::rows::Tempo;
-    use ll_cook::manifest::Manifest;
+    use ll_format::manifest::Manifest;
     use std::collections::BTreeSet;
     use std::path::Path;
     /// The tool key at nothing is the record's OWN second answer, and the
@@ -844,16 +844,12 @@ mod tests {
 
     /// The cooked ZARIA.02 bundle, for the states only that level writes.
     fn zaria02() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-02")
     }
     /// The cooked RAN.01 bundle — the only one whose balloons' `A_DEAD`
     /// writes a signal row.
     fn ran01() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("ran-01")
     }
     /// The popped balloon's word, at the clock of its own row: RAN.01's
     /// `A_DEAD` is rows 0..=5 of 200 ms and a sixth of 100, and
@@ -889,9 +885,7 @@ mod tests {
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-01")
     }
     /// The pickaxe pull read off the level's own record: `A_KILOF`'s
     /// loop is rows 2..=11 (`GOTO_REL 3` at row 11), and its two `m`
@@ -1289,9 +1283,7 @@ mod tests {
     /// The cooked ENA.03 bundle — the one level whose records place the
     /// wall set piece (`SKALA`) and a crown in the same corridor.
     fn ena03() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("ena-03")
     }
 
     /// A CROWN THE LEVEL STOOD BEHIND ITS WALL IS NOT THERE UNTIL THAT

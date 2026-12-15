@@ -237,13 +237,13 @@ fn bake_block(
         let Some(bytes) = payload(parsed, slot).ok() else { continue };
         let ext = record.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
         let stem = record.rsplit_once('.').map_or(record.as_str(), |(stem, _)| stem).to_ascii_lowercase();
-        let drawn = match ext.as_str() {
+        let drawn = match (ext.as_str(), palette) {
             // A `.SEQ` with no block palette to draw it has no colours, and
             // guessing a palette would be inventing a picture.
-            "seq" if palette.is_some() => seq::SeqBlob::parse(bytes)
+            ("seq", Some(pal)) => seq::SeqBlob::parse(bytes)
                 .map_err(fmt_err(&record))
-                .and_then(|blob| pictures::seq_strip(&blob, &record, palette.unwrap())),
-            "pcx" => pcx::PcxImage::decode(bytes).map_err(fmt_err(&record)).map(|image| {
+                .and_then(|blob| pictures::seq_strip(&blob, &record, pal)),
+            ("pcx", _) => pcx::PcxImage::decode(bytes).map_err(fmt_err(&record)).map(|image| {
                 let own: Vec<[u8; 3]> = image.palette.as_chunks::<3>().0.to_vec();
                 pictures::whole(image.width, image.height, bake_rgba(&image.indices, None, &own))
             }),
@@ -251,14 +251,10 @@ fn bake_block(
             // out of the block's colours — so it is drawn with the block's
             // palette, the same one every word and arrow on the map is
             // drawn with. Without one there is nothing to draw it with.
-            "pcm" if palette.is_some() => pcm::PcmLayer::decode(bytes).map_err(fmt_err(&record)).map(|layer| {
-                pictures::whole(
-                    layer.width,
-                    layer.height,
-                    bake_rgba(&layer.indices, Some(&layer.painted), palette.unwrap()),
-                )
+            ("pcm", Some(pal)) => pcm::PcmLayer::decode(bytes).map_err(fmt_err(&record)).map(|layer| {
+                pictures::whole(layer.width, layer.height, bake_rgba(&layer.indices, Some(&layer.painted), pal))
             }),
-            other => {
+            (other, _) => {
                 log::debug!("{block}/{record}: a .{other} is not a picture this cook draws");
                 continue;
             }

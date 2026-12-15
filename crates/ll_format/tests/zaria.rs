@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 //! End-to-end parser tests against the REAL shipped assets: the CD's own
 //! containers, the level's text records, and slices of the containers
 //! committed here as fixtures. Which of those an input comes from is

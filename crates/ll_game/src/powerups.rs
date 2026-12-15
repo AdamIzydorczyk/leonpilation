@@ -65,7 +65,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::lion::{Lion, PHYS_DT, StepInput};
 use crate::tunables::Tunables;
-use ll_cook::manifest::PlacedObject;
+use ll_format::manifest::PlacedObject;
 use ll_render::SpriteMode;
 
 /// An effect a question-mark box can hand over. Four of the book's six
@@ -204,6 +204,8 @@ pub const EFFECT_SECONDS: f32 = 7.0;
 #[derive(Clone, Debug, Default)]
 pub struct Powers {
     on: Vec<(Effect, i64)>,
+    /// Debug `--god` switch: keeps the lion immune to damage and life loss.
+    god_mode: bool,
 }
 
 impl Powers {
@@ -245,8 +247,18 @@ impl Powers {
     /// half for the armor. Hazards are not animals: the water, a fall
     /// and a pit still take him, which is why this answers only for
     /// animals.
+    /// Enable or disable debug god mode (`--god`).
+    pub fn set_god_mode(&mut self, enabled: bool) {
+        self.god_mode = enabled;
+    }
+
+    /// Whether debug god mode (`--god`) is active.
+    pub fn is_god_mode(&self) -> bool {
+        self.god_mode
+    }
+
     pub fn takes_damage(&self) -> bool {
-        !self.active(Effect::Invisibility) && !self.active(Effect::Invincibility)
+        !self.god_mode && !self.active(Effect::Invisibility) && !self.active(Effect::Invincibility)
     }
 
     /// Which way the controls he is holding point. This is the whole of
@@ -468,7 +480,7 @@ mod tests {
     use crate::entities::{box_pop_seconds, level_surprises};
     use crate::lion::ENERGY_AT_START;
     use crate::tunables::{PropValue, apply};
-    use ll_cook::manifest::Manifest;
+    use ll_format::manifest::Manifest;
     use std::path::Path;
     #[test]
     fn the_same_seed_draws_the_same_effects() {
@@ -640,9 +652,7 @@ mod tests {
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-01")
     }
     /// The sky level, the same way: its five boxes, its `SMIGLO` count
     /// (none) and its `effects=` letters are read off its own shipped

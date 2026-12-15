@@ -38,7 +38,7 @@
 //! They were the binary root's helpers, then `level_build`'s; where a
 //! row list is read, not where it is built, is their place.
 
-use ll_cook::manifest::{Manifest, ObjectAnim, PlacedObject, StateTimeline, frame_at};
+use ll_format::manifest::{Manifest, ObjectAnim, PlacedObject, StateTimeline, frame_at};
 
 use crate::lion;
 use crate::rows::{self, Tempo};
@@ -858,9 +858,7 @@ mod tests {
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-01")
     }
     /// RAN.01 the same way: the level whose lion script spells its
     /// deflation without a loop line, asked off its own shipped bundle.

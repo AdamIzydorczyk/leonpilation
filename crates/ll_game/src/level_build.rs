@@ -5,12 +5,13 @@
 
 use std::collections::BTreeSet;
 
-use ll_cook::manifest::{Manifest, PlacedObject, Region, StateTimeline};
+use ll_format::manifest::{Manifest, PlacedObject, Region, StateTimeline};
 
 use crate::assets::{self, LevelAssets};
 use crate::creatures::{self, Creature};
 use crate::entities::is_surprise_box;
 use crate::gadgets::{self, Gadget};
+use crate::lion::Facing;
 use crate::lion::PHYS_DT;
 use crate::lion::Water;
 use crate::mechanics::{Boulder, Supply, Waterfall};
@@ -294,8 +295,84 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
     // they had to be measured with a temporary probe to answer one
     // (2026-12-10, roadmap Passes XV and XVI). A fact the level states,
     // in the record's own words.
-    for (kind, (members, _)) in &flock_of_kind {
-        let mut posts = members.iter().map(|member| level.manifest.objects[*member].pos.top).collect::<Vec<_>>();
+    log_flock_summary(&flock_of_kind, &level.manifest, world, &props);
+    seed_corridor_sawfish(
+        level
+            .manifest
+            .objects
+            .iter()
+            .enumerate()
+            .filter(|(object_index, _)| owners[*object_index] == Owner::Actor)
+            .flat_map(|(object_index, object)| {
+                let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
+                let Some(frame) =
+                    present::sheet_frame(level, &object.anims[anim_index].sheet, creatures::rest_frame(object))
+                else {
+                    return Vec::new();
+                };
+                let Some(mut animal) =
+                    Creature::from_placed(object_index, object, present::frame_body(frame), props, air, water)
+                else {
+                    return Vec::new();
+                };
+                // A placement the level rides on one of its drifting planes is
+                // part of the picture, not of the melee: it is drawn at the
+                // plane's pace and it takes nothing from anyone (`Creature::
+                // sit_in_the_picture`, the user's law of 2026-12-07). Asked
+                // here, at the read, because the planes are the level's.
+                if rides_a_plane(&level.manifest.layers, object).is_some() {
+                    animal.sit_in_the_picture();
+                }
+                let mut animals = vec![animal];
+                if animals[0].is_a_generated_flock_bird() {
+                    // THE FLOCK'S AIR IS THE LEVEL'S WHOLE FRAMED AIR: the
+                    // world's own top and floor, the bird-free edge band of
+                    // the twentieth word measured in from BOTH of them
+                    // (`Creature::band_for_line`). CITED, NOT DROPPED: the
+                    // same day's earlier word read the top as the level's
+                    // `sufity=` line — `ran.suf` crowns RAN.01 at y=100 and
+                    // its 184 cloud pictures stand at y=80…100 — "birds are
+                    // not spawn above clouds" (2026-12-10, roadmap Pass XIII).
+                    // The same user's next word refused that ceiling for the
+                    // flock and asked for the top of the picture to be flown:
+                    // its own marked-up window put the major spawn zone from
+                    // the top edge down past the middle of the level and left
+                    // the air below the birds' own line as a minor one (the
+                    // user, 2026-12-10: "currently on top of level still birds
+                    // not appears"). That is the twenty-eighth word's reading
+                    // again, which this engine already gave the rider: a
+                    // painted ceiling line above the edge band is moot, "no
+                    // bird and no rider flies outside the band"
+                    // (`lion::hold_his_ride_under_the_sky`). `ran.suf` stays
+                    // in the records the ride is handed and stays paint; what
+                    // it bounds here is nothing, and a rider who flies at the
+                    // top of this sky is no longer flying above his own flock.
+                    animals[0].fly_within_the_levels_sky(world.0, world.1);
+                    let (members, strips) =
+                        flock_of_kind.get(&object.kind).cloned().unwrap_or_else(|| (vec![object_index], Vec::new()));
+                    // A copy carries its member's BODY, not the canvas that
+                    // carries its art: `present::frame_body` is the reading the
+                    // original was built with, and a stream bird sized from
+                    // `frame.width`/`frame.height` would fight the lion out of a
+                    // rectangle of empty canvas (§A body is its ink, not its
+                    // canvas).
+                    let body = present::frame_body(frame);
+                    let read = FlockRead { objects: &level.manifest.objects, body, props, air, world };
+                    animals.extend(flock_stream_copies(&read, &members, &strips, object_index, object));
+                }
+                animals
+            })
+            .collect(),
+        &level.manifest.objects,
+        water.is_some(),
+    )
+}
+
+type FlockLayout = std::collections::BTreeMap<String, (Vec<usize>, Vec<(f32, f32)>)>;
+
+fn log_flock_summary(flock_of_kind: &FlockLayout, manifest: &Manifest, world: (f32, f32), props: &Tunables) {
+    for (kind, (members, _)) in flock_of_kind {
+        let mut posts = members.iter().map(|member| manifest.objects[*member].pos.top).collect::<Vec<_>>();
         posts.sort_unstable();
         posts.dedup();
         log::info!(
@@ -309,79 +386,96 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
             world.1 - props.flock_edge_buffer_px,
             props.flock_edge_buffer_px as i32,
         );
-        if let Some(line) = the_skyline_over(&level.manifest, (world.0, level.manifest.level.world_size.width as f32)) {
+        if let Some(line) = the_skyline_over(manifest, (world.0, manifest.level.world_size.width as f32)) {
             log::info!(
                 "the level's own ceiling line stands at y={line:.0}: it is the roof the ride is handed, and it \
                  bounds no flight of the flock",
             );
         }
     }
-    level
-        .manifest
-        .objects
-        .iter()
-        .enumerate()
-        .filter(|(object_index, _)| owners[*object_index] == Owner::Actor)
-        .flat_map(|(object_index, object)| {
-            let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
-            let Some(frame) =
-                present::sheet_frame(level, &object.anims[anim_index].sheet, creatures::rest_frame(object))
-            else {
-                return Vec::new();
-            };
-            let Some(mut animal) =
-                Creature::from_placed(object_index, object, present::frame_body(frame), props, air, water)
-            else {
-                return Vec::new();
-            };
-            // A placement the level rides on one of its drifting planes is
-            // part of the picture, not of the melee: it is drawn at the
-            // plane's pace and it takes nothing from anyone (`Creature::
-            // sit_in_the_picture`, the user's law of 2026-12-07). Asked
-            // here, at the read, because the planes are the level's.
-            if rides_a_plane(&level.manifest.layers, object).is_some() {
-                animal.sit_in_the_picture();
-            }
-            let mut animals = vec![animal];
-            if animals[0].is_a_generated_flock_bird() {
-                // THE FLOCK'S AIR IS THE LEVEL'S WHOLE FRAMED AIR: the
-                // world's own top and floor, the bird-free edge band of
-                // the twentieth word measured in from BOTH of them
-                // (`Creature::band_for_line`). CITED, NOT DROPPED: the
-                // same day's earlier word read the top as the level's
-                // `sufity=` line — `ran.suf` crowns RAN.01 at y=100 and
-                // its 184 cloud pictures stand at y=80…100 — "birds are
-                // not spawn above clouds" (2026-12-10, roadmap Pass XIII).
-                // The same user's next word refused that ceiling for the
-                // flock and asked for the top of the picture to be flown:
-                // its own marked-up window put the major spawn zone from
-                // the top edge down past the middle of the level and left
-                // the air below the birds' own line as a minor one (the
-                // user, 2026-12-10: "currently on top of level still birds
-                // not appears"). That is the twenty-eighth word's reading
-                // again, which this engine already gave the rider: a
-                // painted ceiling line above the edge band is moot, "no
-                // bird and no rider flies outside the band"
-                // (`lion::hold_his_ride_under_the_sky`). `ran.suf` stays
-                // in the records the ride is handed and stays paint; what
-                // it bounds here is nothing, and a rider who flies at the
-                // top of this sky is no longer flying above his own flock.
-                animals[0].fly_within_the_levels_sky(world.0, world.1);
-                let (members, strips) =
-                    flock_of_kind.get(&object.kind).cloned().unwrap_or_else(|| (vec![object_index], Vec::new()));
-                // A copy carries its member's BODY, not the canvas that
-                // carries its art: `present::frame_body` is the reading the
-                // original was built with, and a stream bird sized from
-                // `frame.width`/`frame.height` would fight the lion out of a
-                // rectangle of empty canvas (§A body is its ink, not its
-                // canvas).
-                let body = present::frame_body(frame);
-                let read = FlockRead { objects: &level.manifest.objects, body, props, air, world };
-                animals.extend(flock_stream_copies(&read, &members, &strips, object_index, object));
-            }
-            animals
-        })
-        .collect()
+}
+
+/// Number of unpositioned corridor sawfish seeded across a water level's
+/// lane-block corridor (`RBLOK` span). Keeping 8 evenly staggered cruisers
+/// across the 3 280 px corridor gives 1–2 visible sawfish per screen without
+/// turning the corridor into a 46-deep wall or stacking duplicates at `(0, 0)`.
+const CORRIDOR_SAWFISH_COUNT: usize = 8;
+
+/// Horizontal cruise speed (px/s) for corridor-seeded sawfish — brisk enough
+/// to read as an active swimming hazard while staying well below swim speed.
+const CORRIDOR_SAWFISH_SPEED: f32 = 45.0;
+
+/// Horizontal and vertical extent of a level's lane-block corridor (`RBLOK`).
+#[derive(Clone, Copy, Debug)]
+struct CorridorBand {
+    left: f32,
+    right: f32,
+    top: f32,
+    bottom: f32,
+}
+
+/// Measure the corridor formed by a level's lane-block placements (`RBLOK`).
+/// Returns `None` for any level that does not author lane blocks.
+fn corridor_sawfish_band(objects: &[PlacedObject]) -> Option<CorridorBand> {
+    let mut left = f32::INFINITY;
+    let mut right = f32::NEG_INFINITY;
+    let mut top = f32::INFINITY;
+    let mut bottom = f32::NEG_INFINITY;
+    for object in objects.iter().filter(|object| creatures::is_a_lane_block(object)) {
+        left = left.min(object.pos.left as f32);
+        right = right.max(object.pos.left as f32);
+        top = top.min(object.pos.top as f32);
+        bottom = bottom.max(object.pos.top as f32);
+    }
+    (left < right && top < bottom).then_some(CorridorBand { left, right, top, bottom })
+}
+
+/// Distribute unpositioned `(0, 0)` deathless sawfish templates across a water
+/// level's `RBLOK` corridor, keeping `CORRIDOR_SAWFISH_COUNT` staggered patrol
+/// cruisers and dropping the surplus origin-stacked duplicates.
+fn seed_corridor_sawfish(mut creatures: Vec<Creature>, objects: &[PlacedObject], is_water: bool) -> Vec<Creature> {
+    let Some(band) = is_water.then(|| corridor_sawfish_band(objects)).flatten() else {
+        return creatures;
+    };
+    let mut slot = 0usize;
+    creatures.retain_mut(|animal| {
+        let object = &objects[animal.src_index];
+        if !creatures::is_deathless(object) || object.pos.left != 0 || object.pos.top != 0 {
+            return true;
+        }
+        if slot >= CORRIDOR_SAWFISH_COUNT {
+            return false;
+        }
+        let body_height = animal.foot_line.max(1.0);
+        seat_corridor_sawfish(animal, band, slot, body_height);
+        slot += 1;
+        true
+    });
+    creatures
+}
+
+/// Seed the `slot`-th corridor sawfish onto a staggered `(x, y)` patrol lane
+/// within `band` with alternating east/west travel directions.
+fn seat_corridor_sawfish(animal: &mut Creature, band: CorridorBand, slot: usize, body_height: f32) {
+    // Cycle upper, mid, bottom, and upper-mid lanes so consecutive sawfish
+    // cover the vertical water column while leaving a readable weaving line
+    // through the `RBLOK` gaps.
+    let depth_fractions: [f32; 4] = [0.16, 0.44, 0.28, 0.94];
+    // Start patrol east of the first `RBLOK` wall so sawfish never camp the
+    // `KORONA` checkpoint at `x = 1500` on respawn.
+    let patrol_left = band.left + 120.0;
+    let patrol_right = band.right.max(patrol_left);
+    let inset_left = patrol_left + 100.0;
+    let inset_right = (patrol_right - 120.0).max(inset_left);
+    let step_x =
+        if CORRIDOR_SAWFISH_COUNT > 1 { (inset_right - inset_left) / (CORRIDOR_SAWFISH_COUNT - 1) as f32 } else { 0.0 };
+    let centre = inset_left + step_x * slot as f32;
+    let min_foot = band.top + body_height;
+    let max_foot = band.bottom.max(min_foot);
+    let depth = depth_fractions[slot % depth_fractions.len()];
+    let foot_line = min_foot + (max_foot - min_foot) * depth;
+    let facing = if slot.is_multiple_of(2) { Facing::Left } else { Facing::Right };
+    animal.seat_in_corridor(centre, foot_line, (patrol_left, patrol_right), facing, CORRIDOR_SAWFISH_SPEED);
 }
 
 /// The level as the flock's copies are read from it: its placements, the
@@ -530,7 +624,7 @@ pub(crate) fn slots_of_a_strip(member_index: usize, members: usize, stream_size:
 /// strip anywhere. Measured over every staged bundle, this is one
 /// placement: the `SEP`/`SEP2` birds of ZARIA.01, ZARIA.02 and
 /// TUNGA2.12 all carry an authored `bounds=` strip.
-pub(crate) fn the_levels_own_bird(object: &ll_cook::manifest::PlacedObject) -> bool {
+pub(crate) fn the_levels_own_bird(object: &ll_format::manifest::PlacedObject) -> bool {
     object.kind.to_ascii_uppercase().starts_with("SEP") && object.bounds.is_none()
 }
 
@@ -564,7 +658,7 @@ pub(crate) fn the_levels_own_bird(object: &ll_cook::manifest::PlacedObject) -> b
 /// so at `warn`, because that is a record this engine cannot honour.
 pub(crate) fn seat_the_levels_own_bird(
     animals: &mut [Creature],
-    manifest: &ll_cook::manifest::Manifest,
+    manifest: &ll_format::manifest::Manifest,
     painted: &crate::layer_art::PaintedGround,
     terrain: &Terrain,
 ) {
@@ -1491,7 +1585,7 @@ pub(crate) fn level_walls(level: &LevelAssets) -> Vec<Wall> {
 
 /// The authored crown lines of every PALMA placement. Split out so
 /// the selection rule is testable without loaded assets.
-pub(crate) fn palm_crowns(objects: &[PlacedObject]) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+pub(crate) fn palm_crowns(objects: &[PlacedObject]) -> Vec<Vec<ll_format::manifest::PointI32>> {
     objects
         .iter()
         .filter(|object| object.kind.eq_ignore_ascii_case("PALMA") && object.collision.len() >= 2)
@@ -1507,7 +1601,7 @@ pub(crate) fn palm_crowns(objects: &[PlacedObject]) -> Vec<Vec<ll_cook::manifest
 /// authored crowns chain the pond (549 rock → 475 → 380 → 320):
 /// all of them hold the lion; the jump is tuned to clear those
 /// authored 95 px rises (see `lion` module docs).
-pub(crate) fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+pub(crate) fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_format::manifest::PointI32>> {
     palm_crowns(&level.manifest.objects)
 }
 
@@ -1528,13 +1622,13 @@ pub(crate) fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::
 /// settled `A_WAIT` frame draws its top edge at y≈265 along x 1531..1592 —
 /// under 4 px from the record's 269, one picture and one record naming one
 /// place. Where they disagree the picture rules (`crate::plant_art`).
-pub(crate) fn branch_ground(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+pub(crate) fn branch_ground(level: &LevelAssets) -> Vec<Vec<ll_format::manifest::PointI32>> {
     branch_lines(&level.manifest.objects)
 }
 
 /// The selection rule, split out so it is testable without loaded assets —
 /// the same shape as [`palm_crowns`].
-pub(crate) fn branch_lines(objects: &[PlacedObject]) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+pub(crate) fn branch_lines(objects: &[PlacedObject]) -> Vec<Vec<ll_format::manifest::PointI32>> {
     objects
         .iter()
         .filter(|object| gadgets::is_branch(&object.kind) && object.collision.len() >= 2)
@@ -1734,15 +1828,13 @@ mod tests {
 
     use crate::entities::{Crown, level_crowns};
     use crate::thrown::ThrowRecord;
-    use ll_cook::manifest::Manifest;
+    use ll_format::manifest::Manifest;
     use std::path::Path;
     /// The cooked level, read the way the game reads it: a crown's
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+        crate::level::cached_manifest("zaria-01")
     }
     /// RAN.01, the sky level: the one bundle that writes a ceiling record
     /// and hangs clouds, and the one whose flock this reading frames.
@@ -1997,11 +2089,11 @@ mod tests {
             "whose attack art exists and must be the thing drawn"
         );
     }
-    fn palm_at(trunk_left: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
-        let to_point = |point: (i32, i32)| ll_cook::manifest::PointI32 { left: point.0, top: point.1 };
-        ll_cook::manifest::PlacedObject {
+    fn palm_at(trunk_left: i32, crown: [(i32, i32); 2]) -> ll_format::manifest::PlacedObject {
+        let to_point = |point: (i32, i32)| ll_format::manifest::PointI32 { left: point.0, top: point.1 };
+        ll_format::manifest::PlacedObject {
             kind: "PALMA".into(),
-            pos: ll_cook::manifest::PointI32 { left: trunk_left, top: 0 },
+            pos: ll_format::manifest::PointI32 { left: trunk_left, top: 0 },
             raw: false,
             collision: crown.map(to_point).to_vec(),
             anims: Vec::new(),
@@ -2032,8 +2124,8 @@ mod tests {
         assert_eq!(
             branch_lines(std::slice::from_ref(&branch)),
             vec![vec![
-                ll_cook::manifest::PointI32 { left: 1_532, top: 269 },
-                ll_cook::manifest::PointI32 { left: 1_612, top: 269 },
+                ll_format::manifest::PointI32 { left: 1_532, top: 269 },
+                ll_format::manifest::PointI32 { left: 1_612, top: 269 },
             ]],
             "the line the record wrote, at the place the cook resolved it to"
         );
@@ -2129,8 +2221,8 @@ mod tests {
         assert_eq!(
             crowns[1],
             vec![
-                ll_cook::manifest::PointI32 { left: 885, top: 380 },
-                ll_cook::manifest::PointI32 { left: 947, top: 380 },
+                ll_format::manifest::PointI32 { left: 885, top: 380 },
+                ll_format::manifest::PointI32 { left: 947, top: 380 },
             ]
         );
         // A palm without an authored line contributes no platform.
