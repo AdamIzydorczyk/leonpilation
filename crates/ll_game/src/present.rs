@@ -634,6 +634,12 @@ impl Game {
             // manifests: the only claimed machines on a drifting plan are
             // these two.
             if let Some(gadget) = self.world.gadgets.iter().find(|gadget| gadget.src_index == index) {
+                if gadget.gone() {
+                    // A gone mark is out of the level's picture — the wall's
+                    // target after its one line (the owner's ruling,
+                    // 2026-12-15).
+                    continue;
+                }
                 let (frame, mirrored) = gadget.current_frame(object);
                 if let Some(mut sprite) = object_state_sprite(level, object, gadget.state_index(), frame, mirrored) {
                     sprite.dst[0] += shift.0;
@@ -761,6 +767,12 @@ impl Game {
                 continue;
             }
             if let Some(gadget) = self.world.gadgets.iter().find(|gadget| gadget.src_index == object_index) {
+                if gadget.gone() {
+                    // A gone mark is out of the level's picture — the wall's
+                    // target after its one line (the owner's ruling,
+                    // 2026-12-15).
+                    continue;
+                }
                 let (frame, mirrored) = gadget.current_frame(object);
                 let state = gadget.state_index();
                 if let Some(sprite) = object_state_sprite(level, object, state, frame, mirrored) {
@@ -996,8 +1008,8 @@ impl Game {
         for bolt in &self.world.bolts {
             let Some(kit) = self.world.bolt_kit.as_deref() else { continue };
             let (centre, line, axis) = bolt.pose();
-            let frame = crate::harpoon::bullet_frame(axis);
-            if let Some(sprite) = actor_sprite(level, kit, frame, false, centre, line) {
+            let (frame, mirrored) = crate::harpoon::bullet_picture(axis);
+            if let Some(sprite) = actor_sprite(level, kit, frame, mirrored, centre, line) {
                 sprites.push(sprite);
             }
         }

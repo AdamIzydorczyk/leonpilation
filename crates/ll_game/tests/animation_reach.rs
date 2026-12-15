@@ -78,13 +78,26 @@ struct Machine {
 
 const ANIMAL: Machine = Machine {
     // `creatures::from_placed` reads the play out of the states it names: the
-    // walk (`run_anim_index`), the strike (`A_ATAK`, whose `contact:` row arms
+    // walk (`run_anim_index`), the vertical hunt (`A_RUN_UP`/`A_RUN_DN`,
+    // read at the load and worn by `creatures/step.rs`'s hunt branch for a
+    // swimming animal whose record writes both), the strike (`A_ATAK`, whose
+    // `contact:` row arms
     // the window), the wound (`A_DOSTAL` and the two named reactions), the
     // death (`A_DEAD`). It does not walk the animal's script: it asks these.
     name: "the animal's own play",
     raises: &["AC_ENEMY", "AC_XCHG_LEVEL", "K_NEVER"],
     walks_from: &[],
-    asks: &["A_RUN", "A_RUN1", "A_ATAK", "A_DEAD", "A_DOSTAL", "A_DOSTAL_MIECZEM", "A_DOSTAL_KOKOSEM"],
+    asks: &[
+        "A_RUN",
+        "A_RUN1",
+        "A_RUN_UP",
+        "A_RUN_DN",
+        "A_ATAK",
+        "A_DEAD",
+        "A_DOSTAL",
+        "A_DOSTAL_MIECZEM",
+        "A_DOSTAL_KOKOSEM",
+    ],
     // `creatures::its_script_speaks_flight` is a `starts_with("A_FLY")` test.
     asks_by_prefix: &["A_FLY"],
     cited_in: "creatures.rs",
@@ -666,7 +679,9 @@ const REGISTER: &[(&str, &str, &str, &str)] = &[
     // creatures”. This engine asks an animal's play BY ROLE (walk, strike at
     // its `contact:` row, wound, death) and never walks its script, so the
     // stages its records chain with `AC_TIME`/`K_GEN2`/`AC_ENEMY_ATC` stay
-    // unasked. Reached: their `A_RUN`, `A_ATAK`, `A_DOSTAL`, `A_DEAD`.
+    // unasked. Reached: their `A_RUN`, `A_ATAK`, `A_DOSTAL`, `A_DEAD`, and —
+    // for every swimmer whose record writes both — the vertical hunt variants
+    // `A_RUN_UP`/`A_RUN_DN`, asked by role since the water hunt of 2026-12-15.
     (
         "ena-03",
         "KRAB",
@@ -690,54 +705,6 @@ const REGISTER: &[(&str, &str, &str, &str)] = &[
         "ROZGW",
         "A_FOLLOW",
         "the same walk-to-his-post stage: spelled on `AC_TIME`/`K_GEN2`; one run state per animal is asked",
-    ),
-    (
-        "ena-03",
-        "PIRANIA",
-        "A_RUN_UP",
-        "the run's vertical variant: no line names it, and `creatures::run_anim_index` asks one run state per animal",
-    ),
-    (
-        "ena-03",
-        "PIRANIA",
-        "A_RUN_DN",
-        "the run's vertical variant: no line names it, and one run state per animal is asked",
-    ),
-    (
-        "ena-03",
-        "REKIN",
-        "A_RUN_UP",
-        "the run's vertical variant: no line names it, and one run state per animal is asked",
-    ),
-    (
-        "ena-03",
-        "REKIN",
-        "A_RUN_DN",
-        "the run's vertical variant: no line names it, and one run state per animal is asked",
-    ),
-    (
-        "ena-03",
-        "RMLOT",
-        "A_RUN_UP",
-        "the run's vertical variant: no line names it, and one run state per animal is asked",
-    ),
-    (
-        "ena-03",
-        "RMLOT",
-        "A_RUN_DN",
-        "the run's vertical variant: no line names it, and one run state per animal is asked",
-    ),
-    (
-        "ena-03",
-        "RPILA",
-        "A_RUN_UP",
-        "the run's vertical variant: no line names it, and one run state per animal is asked",
-    ),
-    (
-        "ena-03",
-        "RPILA",
-        "A_RUN_DN",
-        "the run's vertical variant: no line names it, and one run state per animal is asked",
     ),
     (
         "ena-03",
@@ -1054,7 +1021,7 @@ fn the_census_of_states_each_staged_level_writes_is_the_one_this_audit_reads() {
     counts.sort();
     assert_eq!(
         counts.join("\n"),
-        "ena-03: 117 pairs over 30 kinds — 97 reached, 20 registered\n\
+        "ena-03: 117 pairs over 30 kinds — 105 reached, 12 registered\n\
          ran-01: 71 pairs over 11 kinds — 61 reached, 10 registered\n\
          zaria-01: 93 pairs over 26 kinds — 88 reached, 5 registered\n\
          zaria-02: 109 pairs over 24 kinds — 98 reached, 11 registered",

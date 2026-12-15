@@ -149,6 +149,11 @@ pub struct Tunables {
     /// How much faster a climbable's let-down runs than its record's
     /// rows (the law, `gadgets::LETDOWN_SPEEDUP`).
     pub letdown_speedup: f32,
+    /// How much faster a wall's marked target walks an ANSWERED line
+    /// than its record's rows, after the first bolt has asked one —
+    /// the plate must visibly leave (the law, `gadgets::MARK_LINE_
+    /// SPEEDUP`). The unasked flash before any shot stays the record's.
+    pub mark_line_speedup: f32,
     pub plant_spring: f32,
     pub pour_reach: f32,
     pub pour_up: f32,
@@ -214,7 +219,29 @@ pub struct Tunables {
     // (harpoon.rs): no record states the flight, so these are the
     // engine's numbers, cited as such at the constants.
     pub harpoon_speed: f32,
-    pub harpoon_guard_seconds: f32,
+    pub harpoon_range_px: f32,
+    // A level's wall set piece (gadgets.rs): how many bolts let the
+    // standing wall down, one stage of its crumble at a time.
+    pub wall_crumble_shots: i64,
+    // The water's hunting predators (creatures.rs, the owner's ruling
+    // of 2026-12-15 at ENA.03, docs/JOURNAL.md): the fish notice a
+    // lion in a close area, swim toward him including up and down over
+    // a short range, and return to their standard patrol when the
+    // aggro is lost. Their authored
+    // `scope=50` is cited and floored at the first number; the swim cap
+    // and the vertical leash are the engine's own — the records name the
+    // `A_RUN_UP`/`A_RUN_DN` states but no chase magnitude.
+    pub predator_notice_px: f32,
+    pub predator_swim_px_s: f32,
+    pub predator_vertical_px: f32,
+    // The corridor sawfish stream (level_build.rs, the owner's ruling of
+    // 2026-12-15, docs/JOURNAL.md: the sawfish appear randomly and cross
+    // fast from one edge of the screen to the other). The gap is drawn
+    // between the first number and
+    // the sum of the two, as the flock's and the storm's gaps are.
+    pub corridor_sawfish_speed_px_s: f32,
+    pub corridor_sawfish_gap_s: f32,
+    pub corridor_sawfish_gap_rand_s: f32,
     // What the lion throws (thrown.rs).
     pub flight_guard: f32,
     pub throw_arm: f32,
@@ -286,6 +313,7 @@ impl Default for Tunables {
             fling_drift_across: gadgets::FLING_DRIFT_ACROSS,
             fling_moment: gadgets::FLING_MOMENT,
             letdown_speedup: gadgets::LETDOWN_SPEEDUP,
+            mark_line_speedup: gadgets::MARK_LINE_SPEEDUP,
             plant_spring: gadgets::PLANT_SPRING,
             pour_reach: gadgets::POUR_REACH,
             pour_up: gadgets::POUR_UP,
@@ -326,7 +354,14 @@ impl Default for Tunables {
             swim_drag: lion::SWIM_DRAG,
             mount_ride_speed: lion::MOUNT_RIDE_SPEED,
             harpoon_speed: harpoon::HARPOON_SPEED,
-            harpoon_guard_seconds: harpoon::HARPOON_GUARD_SECONDS,
+            harpoon_range_px: harpoon::HARPOON_RANGE_PX,
+            wall_crumble_shots: gadgets::WALL_CRUMBLE_SHOTS,
+            predator_notice_px: creatures::PREDATOR_NOTICE_PX,
+            predator_swim_px_s: creatures::PREDATOR_SWIM_PX_S,
+            predator_vertical_px: creatures::PREDATOR_VERTICAL_PX,
+            corridor_sawfish_speed_px_s: level_build::CORRIDOR_SAWFISH_SPEED_PX_S,
+            corridor_sawfish_gap_s: level_build::CORRIDOR_SAWFISH_GAP_S,
+            corridor_sawfish_gap_rand_s: level_build::CORRIDOR_SAWFISH_GAP_RAND_S,
             flight_guard: thrown::FLIGHT_GUARD,
             throw_arm: thrown::THROW_ARM,
             throw_seconds: thrown::THROW_SECONDS,
@@ -455,7 +490,14 @@ static REGISTRY: &[TunableSpec] = &[
     tunable_entry!(f swim_drag),
     tunable_entry!(f mount_ride_speed),
     tunable_entry!(f harpoon_speed),
-    tunable_entry!(f harpoon_guard_seconds),
+    tunable_entry!(f harpoon_range_px),
+    tunable_entry!(i wall_crumble_shots),
+    tunable_entry!(f predator_notice_px),
+    tunable_entry!(f predator_swim_px_s),
+    tunable_entry!(f predator_vertical_px),
+    tunable_entry!(f corridor_sawfish_speed_px_s),
+    tunable_entry!(f corridor_sawfish_gap_s),
+    tunable_entry!(f corridor_sawfish_gap_rand_s),
     tunable_entry!(i branch_hold_ticks),
     tunable_entry!(i buffer_ticks),
     tunable_entry!(f climb_mount_clear),
@@ -499,6 +541,7 @@ static REGISTRY: &[TunableSpec] = &[
     tunable_entry!(f lead_full_v),
     tunable_entry!(f lead_view),
     tunable_entry!(f letdown_speedup),
+    tunable_entry!(f mark_line_speedup),
     tunable_entry!(f lion_contact_damage),
     tunable_entry!(f look_view),
     tunable_entry!(f max_fall),
@@ -547,7 +590,14 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     // Corridor sawfish seeding layout for unpositioned `(0, 0)` `PILARYB`
     // templates inside a water level's `RBLOK` corridor (`level_build.rs`).
     ("level_build.CORRIDOR_SAWFISH_COUNT", "staggered corridor sawfish cap replacing 46 stacked `(0, 0)` templates"),
-    ("level_build.CORRIDOR_SAWFISH_SPEED", "horizontal patrol cruise speed for corridor-seeded deathless sawfish"),
+    (
+        "level_build.CORRIDOR_TRACK_APPROACH_PX",
+        "the tracked school's west gate, one picture before the corridor's mouth (2026-12-15 follow-up; the school's speeds and gaps are the named properties above)",
+    ),
+    // The tilt of a fired bolt is the measured 45° of the pose's own
+    // picture; the split of the speed along it is arithmetic on that
+    // angle, not a tuned magnitude (`harpoon.rs`, the 2026-12-15 word).
+    ("harpoon.TILT_SHARE", "cos/sin of one measured 45° line — geometry, not a property"),
     // The air two birds of one strip keep at the entry: arithmetic on
     // the bodies the game already states (their half-widths) and the
     // shared speed that holds the gap; the user asked the shape ("birds

@@ -365,6 +365,7 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
             .collect(),
         &level.manifest.objects,
         water.is_some(),
+        &props,
     )
 }
 
@@ -396,14 +397,26 @@ fn log_flock_summary(flock_of_kind: &FlockLayout, manifest: &Manifest, world: (f
 }
 
 /// Number of unpositioned corridor sawfish seeded across a water level's
-/// lane-block corridor (`RBLOK` span). Keeping 8 evenly staggered cruisers
-/// across the 3 280 px corridor gives 1–2 visible sawfish per screen without
-/// turning the corridor into a 46-deep wall or stacking duplicates at `(0, 0)`.
+/// lane-block corridor (`RBLOK` span). Eight members give the stream
+/// enough draws that a screen crossing appears often without a 46-deep
+/// wall of duplicates standing at `(0, 0)`; each one now spends most of
+/// its time parked out of the picture, crossing at the word's own call.
 const CORRIDOR_SAWFISH_COUNT: usize = 8;
 
-/// Horizontal cruise speed (px/s) for corridor-seeded sawfish — brisk enough
-/// to read as an active swimming hazard while staying well below swim speed.
-const CORRIDOR_SAWFISH_SPEED: f32 = 45.0;
+/// Horizontal cruise speed (px/s) for corridor-seated sawfish, as they
+/// cross the screen — the fast edge-to-edge crossing the owner asked
+/// for on 2026-12-15 (docs/JOURNAL.md). The engine's number: no
+/// record states a
+/// sawfish speed. At 200 px/s a 960 px screen passes in under 5 s —
+/// a dash the player has a beat to read and steer through.
+pub(crate) const CORRIDOR_SAWFISH_SPEED_PX_S: f32 = 200.0;
+
+/// The corridor stream's re-entry gap: drawn between this and the sum
+/// of it with `CORRIDOR_SAWFISH_GAP_RAND_S`, as the flock's and the
+/// storm's gaps are — random, as the owner asked on 2026-12-15, and
+/// the same on a `--seed` run.
+pub(crate) const CORRIDOR_SAWFISH_GAP_S: f32 = 1.5;
+pub(crate) const CORRIDOR_SAWFISH_GAP_RAND_S: f32 = 3.5;
 
 /// Horizontal and vertical extent of a level's lane-block corridor (`RBLOK`).
 #[derive(Clone, Copy, Debug)]
@@ -431,32 +444,52 @@ fn corridor_sawfish_band(objects: &[PlacedObject]) -> Option<CorridorBand> {
 }
 
 /// Distribute unpositioned `(0, 0)` deathless sawfish templates across a water
-/// level's `RBLOK` corridor, keeping `CORRIDOR_SAWFISH_COUNT` staggered patrol
-/// cruisers and dropping the surplus origin-stacked duplicates.
-fn seed_corridor_sawfish(mut creatures: Vec<Creature>, objects: &[PlacedObject], is_water: bool) -> Vec<Creature> {
+/// level's `RBLOK` corridor, keeping `CORRIDOR_SAWFISH_COUNT` stream members
+/// on spread lanes and dropping the surplus origin-stacked duplicates. Each
+/// member is enrolled in the screen-crossing stream (`Creature::crosses_the_-
+/// screen`), not left standing its lane.
+fn seed_corridor_sawfish(
+    mut creatures: Vec<Creature>,
+    objects: &[PlacedObject],
+    is_water: bool,
+    props: &Tunables,
+) -> Vec<Creature> {
     let Some(band) = is_water.then(|| corridor_sawfish_band(objects)).flatten() else {
         return creatures;
     };
     let mut slot = 0usize;
     creatures.retain_mut(|animal| {
         let object = &objects[animal.src_index];
-        if !creatures::is_deathless(object) || object.pos.left != 0 || object.pos.top != 0 {
+        if !creatures::is_a_corridor_sawfish(object) {
             return true;
         }
         if slot >= CORRIDOR_SAWFISH_COUNT {
             return false;
         }
         let body_height = animal.foot_line.max(1.0);
-        seat_corridor_sawfish(animal, band, slot, body_height);
+        seat_corridor_sawfish(animal, band, slot, body_height, props);
         slot += 1;
         true
     });
     creatures
 }
 
-/// Seed the `slot`-th corridor sawfish onto a staggered `(x, y)` patrol lane
-/// within `band` with alternating east/west travel directions.
-fn seat_corridor_sawfish(animal: &mut Creature, band: CorridorBand, slot: usize, body_height: f32) {
+/// How far west of the first lane block the tracked school already
+/// crosses — one picture wider than the corridor's mouth, so the
+/// sawfish come to the lion before its first block does, and the
+/// approach to the corridor is the water they swim in, not a dead
+/// zone (the owner's follow-up of 2026-12-15, docs/JOURNAL.md, that
+/// the stream track the lion; `Creature::seat_in_corridor` carries
+/// the law).
+const CORRIDOR_TRACK_APPROACH_PX: f32 = 700.0;
+
+/// Seed the `slot`-th corridor sawfish onto a staggered `(x, y)` lane
+/// within `band` and enrol it in the stream at the run's own crossing
+/// speed. The `x` spread only fixes the seed and the draw order — the
+/// stream re-arms every member around the lion's view (`Creature::
+/// seat_in_corridor`, the tracked law); the lanes are the level's
+/// water column and stay.
+fn seat_corridor_sawfish(animal: &mut Creature, band: CorridorBand, slot: usize, body_height: f32, props: &Tunables) {
     // Cycle upper, mid, bottom, and upper-mid lanes so consecutive sawfish
     // cover the vertical water column while leaving a readable weaving line
     // through the `RBLOK` gaps.
@@ -475,7 +508,20 @@ fn seat_corridor_sawfish(animal: &mut Creature, band: CorridorBand, slot: usize,
     let depth = depth_fractions[slot % depth_fractions.len()];
     let foot_line = min_foot + (max_foot - min_foot) * depth;
     let facing = if slot.is_multiple_of(2) { Facing::Left } else { Facing::Right };
-    animal.seat_in_corridor(centre, foot_line, (patrol_left, patrol_right), facing, CORRIDOR_SAWFISH_SPEED);
+    // The tracked sky: the school crosses whenever the lion's picture
+    // stands at or past the corridor's approach (`CORRIDOR_TRACK_
+    // APPROACH_PX` above) and never stops for the corridor's far edge
+    // — the strip runs to the level's own end (`f32::MAX` is answered
+    // by the stream as the framed world, which is what caps a passage
+    // anyway). The opening water west of the approach stays the
+    // level's own teaching, unreadied by this school.
+    animal.seat_in_corridor(
+        centre,
+        foot_line,
+        (band.left - CORRIDOR_TRACK_APPROACH_PX, f32::MAX),
+        facing,
+        props.corridor_sawfish_speed_px_s,
+    );
 }
 
 /// The level as the flock's copies are read from it: its placements, the

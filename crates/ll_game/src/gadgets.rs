@@ -170,6 +170,31 @@ pub(crate) fn wall_is_down(object: &PlacedObject, state: usize) -> bool {
     is_wall_rock(&object.kind) && state > 0 && object.anims.get(state).is_some_and(|anim| anim.transitions.is_empty())
 }
 
+/// HOW MANY BOLTS LET A STANDING WALL DOWN, one stage of its crumble at a
+/// time — the owner's ruling at ENA's wall (2026-12-15, docs/JOURNAL.md):
+/// the wall must come down a stage per shot, CITED AGAINST what the
+/// records run as: `SKALA`'s
+/// `A_DESTROY` is thirteen rows of one continuous crumble, and the owner
+/// refused the wall falling in one go. The rows stay the records' — their
+/// order, their clock, their sound (`walisie.wav` on the first row still
+/// asks when the state asks, not when a stage does); the engine cuts them
+/// at evenly counted rows and waits for the next bolt between stages
+/// (`Gadget::step`). TWO: the bolt that opens the wall's gate runs the
+/// crack and the first stage and holds the wall there; the next finishes
+/// the rows and the wall comes down. A named property (`tunables`,
+/// `wall_crumble_shots`); one is the record's own single crumble.
+pub(crate) const WALL_CRUMBLE_SHOTS: i64 = 2;
+
+/// The seconds at which stage `stage` of `stages` of a state's rows ENDS:
+/// the summed hold of the first `((stage+1) * rows) / stages` of them —
+/// the row clock `current_frame` draws at, so the picture stands exactly
+/// at the frame the boundary row draws. The rows are the record's; only
+/// the cut is the engine's (`WALL_CRUMBLE_SHOTS`).
+fn stage_span_seconds(anim: &ll_format::manifest::ObjectAnim, feed: f32, stage: usize, stages: usize) -> f32 {
+    let rows = (stage + 1) * anim.timeline.len() / stages;
+    anim.timeline.iter().take(rows).map(|(_, hold, _)| row_seconds(*hold, feed)).sum()
+}
+
 /// THE PICTURES THE LEVEL PAINTS ITS ATMOSPHERE WITH — the `ANIBACK`
 /// backdrop family (an *animacja tła*: ENA.03's coral, kelp and rocks,
 /// 42 placements here, 88 at SADES.06, 53 at TUNGA.12) and the `OLEJ`
@@ -401,6 +426,23 @@ pub(crate) const FLING_MOMENT: f32 = 0.8;
 /// climb), and a named property, never an edit to the cooked records.
 pub(crate) const LETDOWN_SPEEDUP: f32 = 2.0;
 
+/// How much faster a wall's marked target walks an ANSWERED line than
+/// the record's own rows — the plate law made visible. His first
+/// ask of this set piece (2026-12-15) was that the target flash and
+/// move for a shot; this engine's own following reading retired the
+/// plate at the end of that line. But the line is 5 200 ms of the
+/// mark's own rows, ÷4 feed, 1.3 s in play — measured in a window the
+/// same day, the plate read as never leaving at all (his word, the
+/// owner's follow-up list of 2026-12-15, docs/JOURNAL.md). The answer
+/// is the clock, as `LETDOWN_SPEEDUP` answered the ladder: the row
+/// content, order and picture unchanged, the answered line run eight
+/// times fast — 0.65 s of visible move, then gone. Only the line a
+/// bolt ASKED runs at this tempo; the unasked flash before the first
+/// shot keeps the record's 1.3 s cycle exactly. A named property
+/// (`tunables`, `mark_line_speedup`), never an edit to the cooked
+/// records.
+pub(crate) const MARK_LINE_SPEEDUP: f32 = 8.0;
+
 pub struct Gadget {
     /// Index into `manifest.objects`.
     pub src_index: usize,
@@ -464,6 +506,35 @@ pub struct Gadget {
     /// does not. Armed at the load by `arm_the_wall_faces`, swapped at
     /// every state boundary by `reface_wall`.
     wall_faces: Vec<Wall>,
+    /// A wall's marked target whose one line has run: its part is GONE
+    /// from the level — not drawn, not asked, not stepped — the owner's
+    /// ruling of 2026-12-15, at the same wall (docs/JOURNAL.md): a
+    /// marked plate disappears after its first shot. The record's chain
+    /// kept flashing its mark
+    /// for a second keyed line and standing it in front of the wall
+    /// for the rest of the level; this engine runs one line and then
+    /// retires the picture (cited at the hand-off in `step`).
+    gone: bool,
+    /// Whether the marked target has been asked at all — whether its
+    /// keyed line has been walked once. While its FIRST, unasked state
+    /// loops its flash that clock is the record's, unaltered; once a
+    /// bolt has walked a keyed line, the walk of that line runs at
+    /// `MARK_LINE_SPEEDUP`, so the plate visibly moves and is gone
+    /// inside a beat (the owner's follow-up at this wall, 2026-12-15,
+    /// docs/JOURNAL.md: the plate must visibly disappear after its
+    /// shot, and a 1.3 s walk of the record's rows read as never
+    /// leaving). CITED, NOT DROPPED: the row content, order and
+    /// picture are the record's; only the tempo of the answered line
+    /// is the engine's, on the same authority as `LETDOWN_SPEEDUP`.
+    mark_line_walked: bool,
+    /// A wall's shot-by-shot crumble: how many stage boundaries of the
+    /// CURRENT state's rows have run, and whether the machine stands
+    /// frozen at one (its picture held at the frame that boundary
+    /// drew, faces and all, until the next bolt). The law and its
+    /// sizing are on `WALL_CRUMBLE_SHOTS`; `answer_shot` lets the next
+    /// stage down.
+    crumble_stages: usize,
+    crumble_frozen: bool,
 }
 
 impl Gadget {
@@ -505,6 +576,10 @@ impl Gadget {
             asked: None,
             asked_done: false,
             wall_faces: Vec::new(),
+            gone: false,
+            mark_line_walked: false,
+            crumble_stages: 0,
+            crumble_frozen: false,
             props,
         })
     }
@@ -537,6 +612,14 @@ impl Gadget {
     /// different sheets), so the draw path has to be told which one.
     pub fn state_index(&self) -> usize {
         self.state
+    }
+
+    /// Whether this picture is out of the level: a wall's marked target
+    /// whose one line has run (the plate law, the owner's ruling of
+    /// 2026-12-15).
+    /// The draw, the ask and the face laws all refuse a gone machine.
+    pub fn gone(&self) -> bool {
+        self.gone
     }
 
     /// Per-tick contact plumbing. `PALMA` crowns answer only the
@@ -573,6 +656,8 @@ impl Gadget {
     fn row_feed(&self, object: &PlacedObject) -> f32 {
         if is_climbable(&object.kind) && object.anims[self.state].state == "A_DROP" {
             TIME_FEED_SCALE * self.props.letdown_speedup
+        } else if is_wall_target(&object.kind) && self.mark_line_walked {
+            TIME_FEED_SCALE * self.props.mark_line_speedup
         } else {
             TIME_FEED_SCALE
         }
@@ -659,7 +744,11 @@ impl Gadget {
     /// Advance one physics tick: play the one-shot, follow its
     /// authored `AC_BREAK_NEXT` edge, or re-arm when there is none.
     pub fn step(&mut self, object: &PlacedObject, dt: f32) {
-        if self.held {
+        if self.held || self.gone || self.crumble_frozen {
+            // A held machine waits for its ask; a GONE mark is out of the
+            // level; a wall held mid-crumble keeps the picture its last row
+            // drew — rows, faces and all — until the next bolt (`answer_shot`
+            // and `WALL_CRUMBLE_SHOTS`).
             return;
         }
         self.clock += dt;
@@ -679,7 +768,30 @@ impl Gadget {
             self.asked = Some(row);
             self.asked_done = true;
         }
-        let total = rows::object_span_seconds(anim, self.row_feed(object)).max(0.05) + self.state_hold;
+        // THE WALL COMES DOWN ONE STAGE PER BOLT (the owner's ruling at
+        // ENA's wall, 2026-12-15, docs/JOURNAL.md, against the one
+        // continuous crumble the record's rows run as). An INTERMEDIATE
+        // state of a wall rock — past its first, and still naming its own
+        // hand-off, so not the rubble (`wall_is_down` reads the same
+        // structure) — plays to the row boundary that ends its current
+        // stage and stops there, at the frame that boundary drew, until the
+        // next bolt asks the next stage. The rows, their order, their clock
+        // and their sound are the record's; the engine only cuts them, at
+        // `WALL_CRUMBLE_SHOTS` evenly counted rows.
+        let feed = self.row_feed(object);
+        let stages = self.props.wall_crumble_shots.max(1) as usize;
+        let staged = is_wall_rock(&object.kind)
+            && self.state > 0
+            && !anim.transitions.is_empty()
+            && stages > 1
+            && !anim.timeline.is_empty()
+            && self.crumble_stages + 1 < stages;
+        let total = if staged {
+            stage_span_seconds(anim, feed, self.crumble_stages, stages)
+        } else {
+            rows::object_span_seconds(anim, feed)
+        };
+        let total = total.max(0.05) + self.state_hold;
         // The launch moment: the upswing, a beat before the gesture
         // fully settles — full cocking motion first, but the impulse
         // rides the whip instead of waiting for it.
@@ -688,6 +800,17 @@ impl Gadget {
             self.fling_ready = true;
         }
         if self.clock < total {
+            return;
+        }
+        if staged {
+            self.crumble_stages += 1;
+            self.crumble_frozen = true;
+            log::info!(
+                "{}'s crumble takes stage {} of {}: it holds until the next bolt",
+                object.kind.to_lowercase(),
+                self.crumble_stages,
+                stages
+            );
             return;
         }
         // The two authored hand-offs a state's rows can end on: the
@@ -704,9 +827,29 @@ impl Gadget {
             .map(|(to_state, _)| to_state.clone())
             && let Some(next) = object.anims.iter().position(|anim| anim.state == target)
         {
+            if is_wall_target(&object.kind) {
+                // THE MARK IS GONE WHEN ITS ONE LINE HAS RUN (the owner's
+                // ruling at the same wall, 2026-12-15, docs/JOURNAL.md, of
+                // the blue target plate: a marked plate disappears after its
+                // first shot). CITED, NOT DROPPED: the
+                // chain this ends is the record's — `[A_MOVE1] AC_BREAK_NEXT →
+                // A_RUN2`, a second flash and a second keyed line for a second
+                // bolt — and this engine runs one line and retires the
+                // picture. A mark no bolt ever met keeps flashing: this edge
+                // is only ever reached from a state a bolt walked.
+                self.gone = true;
+                self.rewind();
+                log::info!(
+                    "the wall's marked target is gone: its one line ({}) ran, and the plate law takes the part out of the level",
+                    anim.state
+                );
+                return;
+            }
             log::debug!("gadget {} state → {target}", object.kind.to_lowercase());
             self.state = next;
             self.held = object.anims[next].gate.is_some();
+            self.crumble_stages = 0;
+            self.crumble_frozen = false;
         } else if is_wall_target(&object.kind) {
             // THE MARK KEEPS FLASHING WHILE ITS LINE WAITS (his list of
             // 2026-12-15, his wall element: "Before the first shot, the
@@ -796,14 +939,20 @@ impl Gadget {
     /// asks its CURRENT state's `K_GEN1` line in either spelling the
     /// record wrote — a `WAIT K_GEN1` gate, which releases the state's
     /// own rows, or a transition keyed `K_GEN1`, which walks the chain
-    /// (`is_asked_machine`'s second spelling) — and nothing else:
-    /// `SKALA`'s gated `A_RUN` starts its crack at the first met bolt,
-    /// `SKALA_A`'s chain walks one keyed line per met bolt, and once
-    /// `[A_RUN3]` names no line the target answers nothing more and a
-    /// further bolt reaches the wall behind it. That is the three-shot
-    /// set piece falling out of the records alone: two met bolts walk
-    /// the target's two keyed lines, the third meets the wall's gate.
-    /// The state's rows, the hand-offs and the crumble's own
+    /// (`is_asked_machine`'s second spelling) — and nothing else.
+    /// WHAT THREE BOLTS DO at ENA's set piece, since his list of
+    /// 2026-12-15 (the two laws this engine runs over the records —
+    /// each cited at its place in `step`): the FIRST met bolt walks
+    /// the target's first keyed line, and when that line's rows end
+    /// the mark is GONE — the owner's ruling that a marked plate
+    /// disappears after its first shot; the SECOND meets the wall's
+    /// gate, and its rows crack
+    /// the rock and take the crumble's FIRST STAGE, which holds until
+    /// the next bolt — the same ruling's staged wall; the THIRD
+    /// lets the last stage down and the wall comes to its rubble. The
+    /// records' own thirds — two keyed lines on the mark, one gate on
+    /// the wall — are CITED AT EACH of those two overrides, not
+    /// dropped. The state's rows, the hand-offs and the crumble's own
     /// `sample=` row (ENA's `A_DESTROY` asks `walisie.wav` at its
     /// first row) are the row machine `step` already runs — this only
     /// answers the ask.
@@ -813,6 +962,21 @@ impl Gadget {
         // and the shot law is the wall family's alone (the C2b order).
         if is_mount(&object.kind) {
             return false;
+        }
+        // A GONE MARK answers nothing — it is out of the level (the plate
+        // law in `step`). And a WALL HELD AT A CRUMBLE STAGE answers the
+        // next bolt with its NEXT STAGE: the same met ask, one stage at a
+        // time (`WALL_CRUMBLE_SHOTS`, the owner's staged-wall ruling of
+        // 2026-12-15)
+        // — the machine is not parked here, so this ask comes before the
+        // parked-machine law below.
+        if self.gone {
+            return false;
+        }
+        if is_wall_rock(&object.kind) && self.crumble_frozen {
+            self.crumble_frozen = false;
+            log::info!("the next bolt takes the wall's crumble down another stage");
+            return true;
         }
         // A PARKED machine answers a bolt. ONE OF THEM ANSWERS WHILE ITS OWN
         // ROWS ARE RUNNING, because the mark of a wall set piece is never
@@ -834,6 +998,9 @@ impl Gadget {
         {
             self.state = next;
             self.held = false;
+            self.mark_line_walked = is_wall_target(&object.kind);
+            self.crumble_stages = 0;
+            self.crumble_frozen = false;
             self.rewind();
             return true;
         }

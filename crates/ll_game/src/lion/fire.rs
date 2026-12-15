@@ -81,7 +81,8 @@ pub struct FireFamily {
     /// `[A_FIRE_UP]` / `[A_FIRE_DN]` — the poses the records pick over
     /// the tool key on the vertical keys (`(that, 1, "K_FIRE,K_UP,K_F1")`
     /// and its `K_DOWN` twin, written on every water pose's transition
-    /// list), which is how the shot goes straight up or down. READ at
+    /// list), which is how the shot goes the tilt's line — the 45° the
+    /// pose's art points its tool (see [`ShotAxis`]). READ at
     /// the load and ASKED in play since 2026-12-14, at the key pair
     /// the records spell — the law, the one of 2026-12-13 it reverses
     /// and the records both cite are at
@@ -153,13 +154,15 @@ pub struct FireFamily {
     /// asked 46.5 along and 18 up for `[A_FIRE_FWD]` row 0, which is 5.5 px
     /// past the drawn point and 7.5 px above it, and asking 18 was what the
     /// owner's next word named: *"The harpoon projectile appears too high,
-    /// it should shoot out of the harpoon tip"*. THE FLIGHT STAYS
-    /// ORTHOGONAL because the kit's art says so: `pocisk_harpun` carries
-    /// exactly two frames — a 12×5 bar and a 12×13 bar — and nothing in
-    /// this renderer turns a sprite, so a diagonal bolt would be drawn
-    /// wrong; the row-0 picture of all three poses is the same
-    /// forward-held weapon, so there is no drawn barrel angle to follow
-    /// at the row the record asks the throw (both measured 2026-12-13).
+    /// it should shoot out of the harpoon tip"*. Those same measurements
+    /// are now the shot's LINE too: `[A_FIRE_UP]`'s tool point stands 43
+    /// along and 42 above the foot line, `[A_FIRE_DN]`'s 43 and 42 below,
+    /// and it is that 45° the bolt flies since the owner's word of
+    /// 2026-12-15 ("the projectile … should follow the direction the
+    /// lion's animation is pointing") — the law this closes, and why the
+    /// kit's axis-aligned bars still draw, is on [`ShotAxis`]. The
+    /// forward pose's row-0 picture is the same weapon levelled, so its
+    /// line stays the facing's.
     /// Indexed by [`Pose`]'s discriminant; `None` only for a pose whose
     /// art this bundle does not carry — no level of this repository does
     /// that (`every_lion_state_names_a_sheet_the_cook_actually_writes`),
@@ -284,20 +287,36 @@ impl PoseRun {
     }
 }
 
-/// The direction the pose's shot goes — the pose's name says it, and
-/// the caller puts the flying body where this says. The axis is
-/// orthogonal in every case because the kit's art is: `pocisk_harpun`
-/// carries one horizontal bar and one vertical bar, and nothing in this
-/// renderer turns a sprite (measured at the bundle, 2026-12-13).
+/// The direction the pose's shot goes — and since the owner's word of
+/// 2026-12-15, it is the line the pose's PICTURE points, not a right
+/// angle to it ("when firing the harpoon upward or downward, the
+/// projectile … should follow the direction the lion's animation is
+/// pointing"). The water pair's art holds the tool up-forward and
+/// down-forward at the body's own tilt — measured at the ask-row
+/// frames: `[A_FIRE_UP]`'s tool point stands 43 px along and 42 px
+/// above the foot line, `[A_FIRE_DN]`'s 43 and 42 below the level —
+/// one line at 45° either way, and the bolt flies it. CITED, NOT
+/// DROPPED: the law of 2026-12-13 that this closes ("THE FLIGHT STAYS
+/// ORTHOGONAL because the kit's art says so: `pocisk_harpun` carries
+/// one horizontal bar and one vertical bar, and nothing in this
+/// renderer turns a sprite") — its observation stands, the kit draws
+/// axis-aligned bars, and the drawn bar is still the vertical one for
+/// a tilted shot; what the owner refused is the TRAJECTORY at right
+/// angles to the picture, which is playability's, not the kit's. It
+/// also contradicts nothing earlier: his own word of 2026-12-14 that
+/// installed the tilt pose already said "and projectile should follow
+/// direction of tilt" — that reading stopped at the pose and never
+/// reached the body; this one finishes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShotAxis {
     /// Along the facing, from the leading edge of the pose's picture.
     Across(Facing),
-    /// Straight up, from the top of the pose's picture.
-    Up,
-    /// Straight down, from the lowest row the pose's picture draws —
-    /// which `present::art_anchor` stands at the foot line.
-    Down,
+    /// The `[A_FIRE_UP]` line: forward-and-up along the facing, at the
+    /// 45° the pose's art holds its tool.
+    Up(Facing),
+    /// The `[A_FIRE_DN]` line: forward-and-down along the facing, at
+    /// the same angle below.
+    Down(Facing),
 }
 
 /// One pose cycle's ask: the direction of the body it throws, the
@@ -925,8 +944,8 @@ impl Lion {
         }
         let axis = match which {
             Pose::Fwd | Pose::Walk | Pose::Stand => ShotAxis::Across(self.facing),
-            Pose::Up => ShotAxis::Up,
-            Pose::Dn => ShotAxis::Down,
+            Pose::Up => ShotAxis::Up(self.facing),
+            Pose::Dn => ShotAxis::Down(self.facing),
         };
         self.shot_ask = Some(ShotAsk { axis, sound_sample, muzzle });
     }

@@ -180,8 +180,8 @@ impl Game {
                 "the {} pose sends a bolt from ({:.0},{:.0})",
                 match ask.axis {
                     ShotAxis::Across(_) => "tool-key",
-                    ShotAxis::Up => "up",
-                    ShotAxis::Down => "down",
+                    ShotAxis::Up(_) => "up",
+                    ShotAxis::Down(_) => "down",
                 },
                 // Where the BOLT starts, not where the body stands: the
                 // launch stands at the leading edge of the pose's own

@@ -8,6 +8,12 @@ use crate::tunables::Tunables;
 const LADDER: (f32, f32, f32, f32) = (190.0, 512.0, 232.0, 560.0);
 use ll_format::manifest::{ObjectAnim, PointI32};
 
+// How many wall faces the terrain is standing — the count half of the
+// face-law questions, beside the question of which ones stand.
+fn face_count(terrain: &Terrain) -> usize {
+    terrain.wall_faces().count()
+}
+
 fn anim(state: &str, gate: Option<&str>, trans: &[(&str, &str)], tl: Vec<(usize, u32, bool)>) -> ObjectAnim {
     ObjectAnim {
         state: state.into(),
@@ -3165,21 +3171,28 @@ fn the_wall_and_its_marked_target_are_named_families_the_glass_beside_them_is_no
 /// THE WALL STANDS THE FACES ITS STATES WRITE, AND THE FACES FOLLOW
 /// THE STATES (the C2b law): `SKALA` at (1896,704) rests on `A_RUN` —
 /// a `SOLID2` state whose 138×488 picture hangs at source anchor
-/// (89,667), so its box is x=1807..1945, y=37..525 and its states' faces
-/// stand at the edges that picture draws (`wall_art`): 44 of them down the
-/// rock's own sides — x=1866 at the middle of its height, x=1823..1830 at
-/// the waist its art steps in, x=1807 only at the foot flare it paints
-/// from y=448. A met bolt answers its gate; the state's rows
-/// then walk `A_DESTROY` (the wider 198×441 crumble, its box x=1815..2013,
+/// (89,667), so its box is x=1807..1945, y=37..525. While a wall rock
+/// STANDS — any state before the last — its faces are the COLUMN the
+/// art frames: two faces at the outermost edges the drawing reaches,
+/// x=1807 west and x=1945 east, from the top of the map to the bottom
+/// of the picture (`close_the_column`, the owner's blocking ruling of
+/// 2026-12-15, docs/JOURNAL.md — the silhouette's stepped waist used
+/// to let a body wrap around it and a 17 px gap to the roof let him
+/// rise over it). A met bolt answers its gate; the state's rows then
+/// walk `A_DESTROY` (the wider 198×441 crumble, its box x=1815..2013,
 /// y=83..524 — its `sample=` row asks `walisie.wav` at its first row,
-/// the sound law this engine already runs) and `A_IDLE` — the 324×183
-/// rubble, x=1716..2040, top y=519, whose own 17 faces stand at the pile's
-/// slope (x=1892 at its crown) and at its buried base (x=1716 from y=610) —
-/// and every boundary swaps exactly the faces of the state it lands on, no
-/// face accumulating, none left behind. After the
-/// crumble a body at the water's line swims through where the wall
-/// stood; at the crown of the rubble pile the body is still stopped, as
-/// the picture says it is.
+/// the sound law this engine already runs), and that crumble comes
+/// down one stage per bolt (`WALL_CRUMBLE_SHOTS`, the staged law of
+/// the same day — pinned by `the_wall_crumble_holds_one_stage_until_
+/// the_next_bolt` beside this one). `A_IDLE` — the 324×183 rubble,
+/// x=1716..2040, top y=519 — is the terminal picture: it is down, so
+/// its own 17 faces stand at the pile's slope (x=1892 at its crown)
+/// and at its buried base (x=1716 from y=610), and the passage is open
+/// above them. Every boundary swaps exactly the faces of the state it
+/// lands on, no face accumulating, none left behind. After the crumble
+/// a body at the water's line swims through where the wall stood; at
+/// the crown of the rubble pile the body is still stopped, as the
+/// picture says it is.
 #[test]
 fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state() {
     let level = ena03_records();
@@ -3213,51 +3226,61 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
     assert_eq!(
         stood(&terrain),
         of_state(0),
-        "the rest state stands the 44 faces its own picture draws, and nothing else"
+        "the rest state stands its closed column — two faces at the art's outer edges — and nothing else"
     );
     assert_eq!(
         (of_state(0).len(), of_state(0).first(), of_state(0).last()),
-        (44, Some(&1807.0), Some(&1945.0)),
-        "…down the rock's two sides: the west face is x=1866 through the middle of its height and only x=1807 at the foot flare the art paints from y=448, and the east reaches the frame's x=1945 only where the ink is drawn to it (y=356..412) — measured 2026-12-14; the frame box alone stood both of those edges at every one of the 488 rows"
+        (2, Some(&1807.0), Some(&1945.0)),
+        "…the two lines the column law carries up from the art's own extremes: west x=1807, the foot flare's edge, and east x=1945, the row where the ink reaches the frame — the silhouette's 44 drawn edges (x=1866 at the middle of its height, x=1823..1830 at the stepped waist) all stand INSIDE these two now, and the column meets a body at every line between them (measured 2026-12-14 for the drawing, 2026-12-15 for the blocking word)"
     );
     assert_eq!(
         terrain.wall_ahead(1700.0, 1880.0, 20.0, 200.0, 250.0),
-        Some(1866.0),
-        "at the middle of its height the water lane is stopped at the drawn west edge — 59 px inside the frame's x=1807, which is what the box stood there before the picture was read"
+        Some(1807.0),
+        "at the middle of its height the water lane is stopped at the column's west line — where the art's widest west draw stands, not the silhouette's x=1866 the lion used to wrap"
     );
     assert_eq!(
         terrain.wall_ahead(2050.0, 1900.0, 20.0, 200.0, 250.0),
-        Some(1921.0),
-        "…and the same 24 px inside the frame from the east at the same height"
+        Some(1945.0),
+        "…and the column's east line at the same height, the frame edge the ink is drawn to at y=356..412"
     );
 
+    // The whole chain, asked one engine tick at a time — step, swap
+    // faces, record — through both bolts: the first runs the crumble to
+    // its stage hold, the next to the rubble. At every boundary the
+    // faces standing must be exactly the live state's.
+    let walk_to = |gadgets: &mut Vec<Gadget>, terrain: &mut Terrain, asked: &dyn Fn(&Gadget, &str) -> bool| {
+        for _ in 0..6_000 {
+            let was = object.anims[gadgets[0].state_index()].state.clone();
+            gadgets[0].step(object, PHYS_DT);
+            reface_wall(&mut gadgets[0], &was, object, &level, terrain);
+            let standing = object.anims[gadgets[0].state_index()].state.clone();
+            if standing != was {
+                assert_eq!(
+                    stood(terrain),
+                    of_state(gadgets[0].state_index()),
+                    "every boundary stands exactly {standing}'s own faces — none left behind, none doubled"
+                );
+            }
+            if asked(&gadgets[0], standing.as_str()) {
+                return;
+            }
+        }
+    };
     assert!(gadgets[0].answer_shot(object), "a met bolt answers the gate");
-    let mut walked = Vec::new();
-    let mut face_counts = Vec::new();
-    for _ in 0..4_000 {
-        let was = object.anims[gadgets[0].state_index()].state.clone();
-        gadgets[0].step(object, PHYS_DT);
-        reface_wall(&mut gadgets[0], &was, object, &level, &mut terrain);
-        let now = object.anims[gadgets[0].state_index()].state.as_str();
-        if now != was {
-            walked.push(now.to_string());
-            face_counts.push(stood(&terrain).len());
-            let state = gadgets[0].state_index();
-            assert_eq!(
-                stood(&terrain),
-                of_state(state),
-                "every boundary stands exactly {now}'s own faces — none left behind, none doubled"
-            );
-        }
-        if now == "A_IDLE" {
-            break;
-        }
-    }
-    assert_eq!(walked, vec!["A_DESTROY", "A_IDLE"], "the chain is the record's, and it ends on the rubble");
+    walk_to(&mut gadgets, &mut terrain, &|gadget: &Gadget, standing: &str| {
+        standing == "A_DESTROY" && gadget.crumble_frozen
+    });
     assert_eq!(
-        face_counts,
-        vec![44, 17],
-        "the crumble draws 44 edges and the rubble 17 — the wall's face count follows its pictures, and no state's faces outlive it"
+        stood(&terrain),
+        of_state(gadgets[0].state_index()),
+        "the held first stage stands its `A_DESTROY` faces too — the closed column at the wider picture's edges"
+    );
+    assert!(gadgets[0].answer_shot(object), "the next bolt asks the last stage");
+    walk_to(&mut gadgets, &mut terrain, &|_: &Gadget, standing: &str| standing == "A_IDLE");
+    assert_eq!(
+        face_count(&terrain),
+        17,
+        "…and the wall that came down owns nothing above the pile: the rubble's 17 drawn edges stand, the column's two are taken back"
     );
     assert_eq!(
         terrain.wall_ahead(1750.0, 1850.0, 20.0, 400.0, 470.0),
@@ -3268,6 +3291,76 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
         terrain.wall_ahead(1750.0, 1900.0, 20.0, 520.0, 545.0),
         Some(1892.0),
         "and the rubble still fences a body at the crown of its slope, where the pile is drawn — its wide x=1716 base stands from y=610, under the level's sand"
+    );
+}
+
+/// THE CRUMBLE HOLDS ONE STAGE UNTIL THE NEXT BOLT ASKS THE NEXT ONE
+/// (the staged law of 2026-12-15 at this wall, docs/JOURNAL.md — the
+/// wall comes down a stage at a time, not one continuous collapse, and
+/// `WALL_CRUMBLE_SHOTS` counts the stages). The first met bolt's rows
+/// run the `A_DESTROY` picture to its stage boundary and HOLD: the
+/// engine's own frozen flag stands, the picture answers the same frame
+/// frame after frame, and the faces keep the closed column. Another
+/// bolt unfreezes the machine, its last rows walk out, and `A_IDLE`
+/// takes the state — with the pile's own faces, the column's two taken
+/// back at that same boundary.
+#[test]
+fn the_wall_crumble_holds_one_stage_until_the_next_bolt() {
+    let level = ena03_records();
+    let rock = level.manifest.objects.iter().position(|object| object.kind == "SKALA").expect("ENA places its wall");
+    let object = &level.manifest.objects[rock];
+    let mut gadgets = vec![Gadget::from_placed(rock, object, Tunables::default()).expect("the wall is a machine")];
+    let mut terrain =
+        Terrain::from_polylines(&level.manifest.ground.polylines, level.manifest.level.world_size.height as f32);
+    let owners = vec![crate::level_build::Owner::Machine; level.manifest.objects.len()];
+    arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
+    assert!(gadgets[0].answer_shot(object), "a met bolt answers the gate");
+    let mut face_counts = Vec::new();
+    let mut held_frame = None;
+    for _ in 0..6_000 {
+        let was = object.anims[gadgets[0].state_index()].state.clone();
+        gadgets[0].step(object, PHYS_DT);
+        reface_wall(&mut gadgets[0], &was, object, &level, &mut terrain);
+        let standing = object.anims[gadgets[0].state_index()].state.clone();
+        if standing != was {
+            face_counts.push(face_count(&terrain));
+        }
+        if standing == "A_DESTROY" && gadgets[0].crumble_frozen {
+            held_frame = Some(gadgets[0].current_frame(object).0);
+            break;
+        }
+    }
+    let held = held_frame.expect("the first crumble stage holds, the engine's own flag standing");
+    assert_eq!(
+        face_counts,
+        vec![2],
+        "the first bolt takes the wall to its crumble and no further — and the held stage keeps the column closed"
+    );
+    for _ in 0..300 {
+        gadgets[0].step(object, PHYS_DT);
+        assert_eq!(
+            gadgets[0].current_frame(object).0,
+            held,
+            "the same picture, frame after frame, until another bolt asks the next stage"
+        );
+    }
+    assert!(gadgets[0].answer_shot(object), "the next bolt takes the next stage");
+    for _ in 0..6_000 {
+        let was = object.anims[gadgets[0].state_index()].state.clone();
+        gadgets[0].step(object, PHYS_DT);
+        reface_wall(&mut gadgets[0], &was, object, &level, &mut terrain);
+        let standing = object.anims[gadgets[0].state_index()].state.clone();
+        if standing != was {
+            face_counts.push(face_count(&terrain));
+        }
+        if standing == "A_IDLE" {
+            break;
+        }
+    }
+    assert_eq!(
+        face_counts,
+        vec![2, 17],
+        "the closed column through the standing crumble, the pile's own 17 faces once it is down — one stage per bolt, and no state's faces outlive it"
     );
 }
 
@@ -3370,25 +3463,31 @@ fn the_wall_answers_the_bolt_and_never_the_lions_body() {
     assert!(!gadget.answer_shot(object), "one met bolt, one answer");
 }
 
-/// THE MARKED TARGET WALKS ITS TWO KEYED LINES AND THEN ANSWERS
-/// NOTHING: every start of `SKALA_A`'s chain is keyed `K_GEN1` — the
-/// claim's second spelling — so a met bolt walks one line, a chain
-/// mid-move answers nothing, the `AC_BREAK_NEXT` edges carry the
-/// shakes between, and `[A_RUN3]` names no line: the target starts
-/// nothing more, and what met it goes on to the wall behind. It
-/// writes no `SOLID` word in any state, so it never stands a face:
-/// it is aimed at, never met.
+/// THE MARKED TARGET WALKS ITS ONE KEYED LINE AND THEN IS GONE: every
+/// start of `SKALA_A`'s chain is keyed `K_GEN1` — the claim's second
+/// spelling — so a met bolt walks one line, a chain mid-move answers
+/// nothing, and the `AC_BREAK_NEXT` edge that would carry the chain to a
+/// second flash ends the picture instead: the mark is out of the level,
+/// never drawn, never asked, standing no face (the owner's ruling at
+/// the wall, 2026-12-15: a marked plate disappears after its first
+/// shot, docs/JOURNAL.md). CITED,
+/// NOT DROPPED: the record's chain continues — `[A_RUN2] A_MOVE2(1)=
+/// K_GEN1 → [A_RUN3]` is a second line for a second bolt — and this
+/// engine runs one line and retires the machine; a mark no bolt ever met
+/// keeps flashing, since the retirement edge stands only at a line a bolt
+/// walked. It writes no `SOLID` word in any state, so it never stands a
+/// face: it is aimed at, never met.
 ///
 /// CITED AS CHANGED, not dropped: this pin first read the mark as a
 /// PARKED machine — `assert!(gadget.held(), "a first state keyed to start
 /// is the same waiting")` — because the record keys its chain and this
 /// engine read a keyed first line as a wait. The flash law of 2026-12-15
-/// (his words: "Before the first shot, the target should flash") is the
+/// (docs/JOURNAL.md — the target must flash before the first shot) is the
 /// correction, and it is a reading of the same records: the mark writes
 /// no `WAIT` gate word anywhere and its waiting states' rows loop, so
 /// neither the load nor a waiting state is held. What this pin owns and
-/// keeps untouched is the rest: the two keyed lines, nothing answered
-/// mid-move, and nothing answered after the chain's third state.
+/// keeps untouched is the rest: the keyed line, nothing answered
+/// mid-move, and nothing answered after the mark is gone.
 #[test]
 fn the_marked_target_walks_its_keyed_lines_and_then_answers_nothing() {
     let level = ena03_records();
@@ -3409,34 +3508,25 @@ fn the_marked_target_walks_its_keyed_lines_and_then_answers_nothing() {
 
     for _ in 0..2_000 {
         gadget.step(object, PHYS_DT);
-        if state(&gadget) == "A_RUN2" {
+        if gadget.gone() {
             break;
         }
     }
-    assert_eq!(
-        state(&gadget),
-        "A_RUN2",
-        "its rows end without a hand-off — it stays, its rows looping until its own line is met"
+    assert!(
+        gadget.gone(),
+        "the `AC_BREAK_NEXT` edge that would carry the chain to `[A_RUN2]` retires the mark instead — its one line ran, and the owner's word says that part disappears after the first shot"
     );
-    assert!(!gadget.held(), "…and a waiting state of this family is not a park, so the flash goes on between bolts");
+    assert_eq!(state(&gadget), "A_MOVE1", "…and it ends AT the line it ran, not at the next flash");
     for _ in 0..2_000 {
         gadget.step(object, PHYS_DT);
     }
     assert_eq!(
         state(&gadget),
-        "A_RUN2",
-        "past the end of its rows it is in the same state, asked by its line and nothing else"
+        "A_MOVE1",
+        "a gone machine is stepped no more: no rows run, nothing is asked by anything"
     );
-    assert!(gadget.answer_shot(object), "the second met bolt walks `[A_RUN2] A_MOVE2(1)=K_GEN1`");
-    for _ in 0..2_000 {
-        gadget.step(object, PHYS_DT);
-        if state(&gadget) == "A_RUN3" {
-            break;
-        }
-    }
-    assert_eq!(state(&gadget), "A_RUN3");
-    assert!(!gadget.answer_shot(object), "the chain wrote no third line: it starts nothing more");
-    assert_eq!(state(&gadget), "A_RUN3", "…and it stays at its shake");
+    assert!(!gadget.answer_shot(object), "…and no second bolt meets it: it is out of the level");
+    assert!(!gadget.answer_shot(object), "asked again, still nothing");
 
     assert!(
         wall_faces(&level, index, object, gadget.state_index()).is_empty(),
@@ -3551,9 +3641,12 @@ fn the_mount_is_a_machine_asked_only_by_the_arrival() {
 /// ENA.03 marks five of its pictures `SOLID2` — the wall it threads, the
 /// głaz stone at that wall's foot, the oil film at the water's line, the
 /// coral plant at (305,610) and the ship's art at (1 467,0). Three stand
-/// the side faces of the picture their own state draws (`wall_art`), the
-/// same reading the wall already had; two are the level's painted
-/// atmosphere and stand nothing.
+/// faces from the picture their own state draws (`wall_art`) — and the
+/// standing wall stands the COLUMN its art frames, top of the map to
+/// bottom of the picture, at the outermost edges the drawing reaches
+/// (the owner's blocking ruling of 2026-12-15, docs/JOURNAL.md; see
+/// `close_the_column`); two are the level's painted atmosphere and stand
+/// nothing.
 /// The plant is the owner's correction of 2026-12-13 at his window: his
 /// list refused it by name that same day ("the first one is not solid")
 /// and his later word stood it — "here lion should be blocked, find best
@@ -3597,8 +3690,8 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
     stood.sort_by(|a, b| a.total_cmp(b));
     assert_eq!(
         stood.len(),
-        81,
-        "the wall's picture stands 44 faces, its foot stone 10 and the coral the owner named 27 — the edges each state draws, not the two sides of a frame box — and nothing at all for the two that stay painted atmosphere: the ship at x=1288..1630, the oil film at x=1619..2241"
+        39,
+        "the wall's picture closes its column — two faces at its art's outermost edges, x=1807 and x=1945, the whole height of the passage (the owner's blocking ruling of 2026-12-15) — its foot stone stands 10 and the coral the owner named 27, the edges each of those states draws — and nothing at all for the two that stay painted atmosphere: the ship at x=1288..1630, the oil film at x=1619..2241"
     );
 
     // THE SAME WORD, ASKED PICTURE BY PICTURE: the three the owner has
@@ -3613,7 +3706,11 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
             .map(|(index, object)| wall_faces(&level, index, object, 0).len())
             .sum::<usize>()
     };
-    assert_eq!(stands("SKALA"), 44, "the wall the level threads: `skala_0001` as it is drawn");
+    assert_eq!(
+        stands("SKALA"),
+        2,
+        "the wall the level threads: a standing wall rock closes its whole column — two faces at the outer edges `skala_0001` draws anywhere on it, from the top of the map to the bottom of its art (`close_the_column`, his 2026-12-15 word that the wall must block)"
+    );
     assert_eq!(stands("GLAZ"), 10, "the foot stone at its foot: `glaz_glaz` as it is drawn");
     assert_eq!(
         stands("OLEJ"),
@@ -3669,16 +3766,19 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
         "…and at the seabed it is 55 px of coral, x=270..325, which is the plant's drawn base"
     );
 
-    // The wall is as thick as the two pictures draw it. The rock's own
-    // faces stop at y=525 and 35 px of open water run to the sand; the
-    // głaz the level set at its foot stands faces from y=499 to 705 and
-    // 73 px further west, and that is what a body at the sand meets.
+    // The wall is as thick as the two pictures draw it. The column law
+    // of 2026-12-15 stands the standing rock at its art's outermost
+    // edges, x=1807 west and x=1945 east, at EVERY line of its
+    // passage; the rock's faces still stop at y=524 and 35 px of open
+    // water run to the sand, and the głaz the level set at its foot
+    // stands faces from y=499 to 705 and 73 px further west — that is
+    // what a body at the sand meets.
     let mut rock_only = Terrain::from_polylines(&level.manifest.ground.polylines, height);
     rock_only.add_walls(&wall_faces(&level, rock, object, 0));
     assert_eq!(
         rock_only.wall_ahead(1700.0, 1800.0, 20.0, 500.0, 556.0),
         Some(1807.0),
-        "the rock alone stops a body at the sand line — at its foot flare, the one place its art is drawn to the frame's west edge"
+        "the rock alone stops a body at the sand line — its column's west line, the art's own outer edge, held at every height now"
     );
     assert_eq!(
         terrain.wall_ahead(1700.0, 1800.0, 20.0, 500.0, 556.0),
@@ -3687,13 +3787,13 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
     );
     assert_eq!(
         terrain.wall_ahead(1990.0, 1920.0, 20.0, 500.0, 556.0),
-        Some(1939.0),
-        "…and the same from the east, where the rubble of a crumbled wall will stand — the foot stone's drawn edge, x=1939, 19 px inside the box's x=1958"
+        Some(1945.0),
+        "…and the same from the east, where the rubble of a crumbled wall will stand — the column's east line, met before the foot stone's drawn edge at x=1939 (the column law of 2026-12-15, asked at the sand line too)"
     );
     assert_eq!(
         terrain.wall_ahead(1700.0, 1900.0, 20.0, 60.0, 100.0),
-        Some(1861.0),
-        "at the water's line it is the rock that holds, at the x=1861 of its own picture — 54 px inside the frame the box stood (measured 2026-12-14; the box said x=1807)"
+        Some(1807.0),
+        "at the water's line it is the column that holds: the rock's outer drawn edge, x=1807, at the surface too — before the column law the same probe was met at the silhouette's x=1861 and a swimming lion could wrap the stepped waist or rise past the picture's top (measured 2026-12-15; the owner's ruling that the wall must block)"
     );
 
     // TWO PAINTED PICTURES HOLD NOBODY, each at the measurement that
@@ -3777,39 +3877,41 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
 }
 
 /// THE WALL CLOSES THE CORRIDOR AT EVERY LINE HE CAN REACH. The owner's
-/// twelfth element, first part (2026-12-15): *"This element should block
-/// the path ahead and be impossible to bypass, either from above or
-/// below."* Measured at the controls before anything was changed, and it
-/// already holds — this is the pin that says so, and the reading of two
-/// records that makes it so:
+/// twelfth element (2026-12-15): this element must block the path ahead
+/// and be impossible to bypass, from above or below (his words stand at
+/// docs/JOURNAL.md). The first reading of this pin stopped the lion at
+/// the wall's DRAWN silhouette and called the ceiling record the closer
+/// of the top gap — and at the controls that year a lion wrapped the
+/// stepped waist or rose past the picture's top, which is that ask
+/// refusing. What closes the passage now is the column law of
+/// 2026-12-15 (`close_the_column`, `wall_faces`):
 ///
-/// - the wall's own 44 faces, stepped down the picture its `A_RUN` state
-///   draws, from its topmost ink at y=37 to its last drawn row at y=523
-///   (`wall_art`, the face law of 2026-12-14), and
+/// - the wall, while it stands, holds two faces at the outermost edges
+///   its `A_RUN`/`A_DESTROY` pictures draw anywhere on them — x=1 807
+///   west, x=1 945 east — from the TOP OF THE MAP to the bottom of its
+///   art (last drawn row y=524), so neither the 17 px of water above
+///   the picture nor the silhouette's steps are a way round; and
 /// - the głaz the level set at its foot, 10 faces from y=499 to y=705 —
-///   the two pictures together stand one wall from y=37 to below the sand.
+///   the two pictures together stand one wall from the map top to below
+///   the sand.
 ///
-/// Above y=37 there IS open water: a body whose FOOT line stands at or
-/// above it is over the wall's art, and 17 px of clear water run to the
-/// ceiling. What closes that lane is not this engine's number but the
-/// level's own `ceilings` record — ENA.03 writes one line, `x=0 y=20
-/// width=6720`, over the whole corridor the wall stands in — and a ceiling
-/// holds his HEAD at its line, so his feet can never come above y=76,
-/// 39 px below the top of the art. That is the whole of the "from above"
-/// half, and it is a record's doing, not a wall made taller.
+/// The level's own `ceilings` record — ENA.03 writes one line, `x=0
+/// y=20 width=6720`, over the whole corridor the wall stands in — still
+/// holds his HEAD at its line, so his feet can never come above y=76;
+/// it stands behind the column now, and the column answers the two runs
+/// that got across at foot lines 20 and 30 when `--spawn` put a body
+/// above the ceiling's own line.
 ///
-/// AT THE CONTROLS, THE SAME DAY, with every animal out of the way
-/// (`--no-creatures`, so only the terrain the records stand answers him):
-/// held `u` from foot line 300 he comes to rest at 76 — the ceiling line
-/// plus his own height, to the px; held east from x=1 700 for 12 s at foot
-/// lines 40, 60, 90, 120, 150, 200, 250, 300, 350, 400, 450, 480, 500,
-/// 520, 540 and 556 he is stopped at the wall or its foot stone EVERY time
-/// (x=1 869, 1 869, 1 869, 1 861, 1 861, 1 866, 1 866, 1 823, 1 823,
-/// 1 823, 1 807, 1 807, 1 781, 1 781, 1 781, 1 734); held west from
-/// x=2 150 at those lines, every time too. The two runs that got across
-/// started above the level's own ceiling line, at foot 20 and 30 — a place
-/// `--spawn` can put a body and the level's record does not let him swim
-/// to. His own word for why this is asked, from the same list's plant
+/// AT THE CONTROLS (the day the law went in, every animal out of the
+/// way — `--no-creatures`, so only the terrain the records stand answers
+/// him): held east from x=1 700 for 12 s at foot lines 30, 40, 60, 90,
+/// 120, 150, 200, 250, 300, 350, 400, 450, 480, 500, 520, 540 and 556
+/// he is stopped at the wall or its foot stone EVERY time (x=1 807 from
+/// the west at every line above the sand, the foot stone's 1 734/1 781
+/// below it; the column's 1 945 or the stone's 1 939 from the east);
+/// held west from x=2 150 at those lines, every time too — including
+/// the two lines the old reading let cross. His own word for why this
+/// is asked, from the same list's plant
 /// ruling one day earlier: *"the wall can be as thin as possible, but it
 /// should be tall enough that the oysters can't be easily bypassed."*
 #[test]
@@ -3834,8 +3936,8 @@ fn the_wall_closes_the_corridor_at_every_line_he_can_reach() {
     };
     assert_eq!(
         drawn("SKALA"),
-        (37.0, 524.0, 44),
-        "the wall's `A_RUN` picture stands its 44 drawn edges, y=37 to the last drawn row at 523"
+        (0.0, 524.0, 2),
+        "the wall's standing `A_RUN` picture closes its column: two faces at the art's extremes, from the top of the map (y=0) to its last drawn row at 524"
     );
     assert_eq!(
         drawn("GLAZ"),
@@ -3902,26 +4004,39 @@ fn the_wall_closes_the_corridor_at_every_line_he_can_reach() {
     // cannot pass on some face that stopped existing.
     assert_eq!(
         met_from_the_west(76.0),
-        Some(1869.0),
-        "at the highest line the ceiling leaves, the wall's own art holds him, at its x=1 869"
+        Some(1807.0),
+        "at the highest line the ceiling leaves, the column holds him at the art's outer west line"
     );
-    assert_eq!(met_from_the_east(76.0), Some(1926.0), "…and from the east at its x=1 926");
+    assert_eq!(met_from_the_east(76.0), Some(1945.0), "…and at its outer east line from that side");
     assert_eq!(
         met_from_the_west(556.0),
         Some(1_734.0),
-        "at the seabed it is the foot stone's drawn edge that holds him"
+        "at the seabed it is the foot stone's drawn edge that holds him first"
     );
-    assert_eq!(met_from_the_east(556.0), Some(1_939.0), "…and its east edge from that side");
+    assert_eq!(
+        met_from_the_east(556.0),
+        Some(1_945.0),
+        "…and the column's east line, met before the stone's 1 939 from that side"
+    );
 
-    // AND THE ONE LANE THAT IS OPEN: a body placed with its feet above
-    // the wall's topmost ink is over the wall. This is what the ceiling
-    // record, not this engine, refuses him — the gap is 17 px of water,
-    // and his body is 56 px tall.
-    assert_eq!(met_from_the_west(34.0), None, "a body whose feet stand at y=34 is above every face the wall draws");
-    assert_eq!(met_from_the_east(34.0), None, "…from either side");
+    // AND NO LANE AT ALL, not even the two the old reading let a
+    // `--spawn`-placed body take: a body at foot y=34 — above the
+    // picture's own top, above the ceiling line it can never swim to —
+    // is met by the column too, because the column stands from the top
+    // of the map, not from the top of the art. The owner's ruling was
+    // that the wall is impossible to bypass, from above or from below
+    // (2026-12-15, docs/JOURNAL.md); the 17 px
+    // gap the 1996 records leave between picture and roof is exactly
+    // what this cites and overrides.
+    assert_eq!(
+        met_from_the_west(34.0),
+        Some(1807.0),
+        "a body whose feet stand at y=34, above every face the old face law drew, is met by the column"
+    );
+    assert_eq!(met_from_the_east(34.0), Some(1945.0), "…from either side");
     assert!(
-        34.0 > 20.0 && his_highest_feet > 37.0,
-        "the ceiling's line plus his height is 39 px below the top of the art, which is the whole of the ask"
+        his_highest_feet > 37.0,
+        "the level's own ceiling keeps his feet 39 px below the top of the art — and the column is what holds the 17 px above it"
     );
 }
 
@@ -3973,21 +4088,32 @@ fn a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_set() {
         .expect("the level places its wall");
 
     // BREAK IT: a met bolt answers the gate, and its own rows run the
-    // crumble to the rubble, the faces swapping state by state.
+    // crumble to the rubble, the faces swapping state by state — one
+    // stage per bolt. One walked clock, asked twice: run to a stop.
     let object = &level.manifest.objects[gadgets[rock].src_index];
     assert!(gadgets[rock].answer_shot(object), "one met bolt is the wall's whole ask");
     let state = |gadgets: &[Gadget]| {
         level.manifest.objects[gadgets[rock].src_index].anims[gadgets[rock].state_index()].state.clone()
     };
-    for _ in 0..6_000 {
-        let was = object.anims[gadgets[rock].state_index()].state.clone();
-        gadgets[rock].step(object, PHYS_DT);
-        crate::gadgets::reface_wall(&mut gadgets[rock], &was, object, &level, &mut terrain);
-        if state(&gadgets) == "A_IDLE" {
-            break;
+    let mut walk = |gadgets: &mut Vec<Gadget>, stop: &dyn Fn(&str) -> bool| {
+        for _ in 0..6_000 {
+            let was = object.anims[gadgets[rock].state_index()].state.clone();
+            gadgets[rock].step(object, PHYS_DT);
+            crate::gadgets::reface_wall(&mut gadgets[rock], &was, object, &level, &mut terrain);
+            if stop(state(&*gadgets).as_str()) {
+                break;
+            }
         }
-    }
-    assert_eq!(state(&gadgets), "A_IDLE", "crack → crumble → rubble, the states its records wrote");
+    };
+    walk(&mut gadgets, &|standing: &str| standing != "A_RUN" && standing != "A_DESTROY");
+    assert_eq!(
+        state(&gadgets),
+        "A_DESTROY",
+        "one bolt takes the crumble ONE STAGE and holds it there (`WALL_CRUMBLE_SHOTS`, the owner's staged-wall ruling of 2026-12-15)"
+    );
+    assert!(gadgets[rock].answer_shot(object), "the next bolt asks the next stage");
+    walk(&mut gadgets, &|standing: &str| standing == "A_IDLE");
+    assert_eq!(state(&gadgets), "A_IDLE", "crack → crumble → rubble, the states its records wrote, one stage per bolt");
 
     // EVERY LINE HE CAN REACH, BOTH WAYS — and the line where the answer
     // changes is the top of the foot stone the level set, y=499. The spans
@@ -4036,19 +4162,57 @@ fn a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_set() {
         (Some(1_781.0), Some(1_734.0)),
         "the three shut lines hold him at the foot stone's drawn edges, x=1 734..1 959 — exactly where the corridor pin measured the same stone before the wall fell"
     );
+}
 
-    // AND WHAT STANDS IN THE SET PIECE'S COLUMNS NOW IS WHAT THE LEVEL DREW
-    // UNDER THE WALL: the rubble its `A_IDLE` picture draws (17 faces,
-    // x=1 716..2 040 y=519..701, pinned state by state elsewhere) and the
-    // głaz it placed (10 faces, y=499..704) — 27 faces, and none of the 44
-    // the standing wall's `A_RUN` picture stood is left in the answer.
+/// WHAT STANDS IN THE SET PIECE'S COLUMNS AFTER THE FALL IS WHAT THE
+/// LEVEL DREW UNDER THE WALL: the rubble its `A_IDLE` picture draws (17
+/// faces, x=1 716..2 040 y=519..701, pinned state by state elsewhere)
+/// and the głaz it placed (10 faces, y=499..704) — 27 faces, and none
+/// of the standing wall's closed-column faces left in the answer. The
+/// companion of `a_fallen_wall_leaves_the_passage_open_above_the_foot_-
+/// stone_the_level_set`, split at the claim: that one asks what a body
+/// meets after the fall, this one what the terrain stands.
+#[test]
+fn the_fallen_wall_stands_only_its_pile_and_the_levels_own_stone_in_its_columns() {
+    let level = ena03_records();
+    let owners = ena03_owners(&level);
+    let mut gadgets = crate::level_build::level_gadgets(&level.manifest.objects, &owners, Tunables::default());
+    let height = level.manifest.level.world_size.height as f32;
+    let mut terrain = Terrain::from_polylines(&level.manifest.ground.polylines, height);
+    arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
+    let rock = gadgets
+        .iter()
+        .position(|gadget| level.manifest.objects[gadget.src_index].kind == "SKALA")
+        .expect("the level places its wall");
+    let object = &level.manifest.objects[gadgets[rock].src_index];
+    // Walk engine ticks until the asked condition holds: the first
+    // walk runs to the crumble's stage HOLD (state and the engine's
+    // own frozen flag — the hold is what the next bolt asks), the
+    // second to the rubble.
+    let walk_until = |gadgets: &mut Vec<Gadget>, terrain: &mut Terrain, asked: &dyn Fn(&Gadget, &str) -> bool| {
+        for _ in 0..6_000 {
+            let was = object.anims[gadgets[rock].state_index()].state.clone();
+            gadgets[rock].step(object, PHYS_DT);
+            crate::gadgets::reface_wall(&mut gadgets[rock], &was, object, &level, terrain);
+            let standing = object.anims[gadgets[rock].state_index()].state.clone();
+            if asked(&gadgets[rock], standing.as_str()) {
+                return;
+            }
+        }
+    };
+    assert!(gadgets[rock].answer_shot(object), "one met bolt is the wall's whole ask");
+    walk_until(&mut gadgets, &mut terrain, &|gadget: &Gadget, standing: &str| {
+        standing == "A_DESTROY" && gadget.crumble_frozen
+    });
+    assert!(gadgets[rock].answer_shot(object), "the next bolt asks the last stage");
+    walk_until(&mut gadgets, &mut terrain, &|_: &Gadget, standing: &str| standing == "A_IDLE");
     let place = gadgets[rock].src_index;
     let stone =
         level.manifest.objects.iter().position(|object| object.kind == "GLAZ").expect("the level sets its foot stone");
     let edges = |index: usize, state: usize| {
         let mut faces = wall_faces(&level, index, &level.manifest.objects[index], state)
             .iter()
-            .map(|face| face.face)
+            .map(|wall| wall.face)
             .collect::<Vec<_>>();
         faces.sort_by(|left, right| left.total_cmp(right));
         faces
@@ -4058,19 +4222,17 @@ fn a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_set() {
     let mut should_stand = edges(place, 3);
     should_stand.extend(edges(stone, 0));
     should_stand.sort_by(|left, right| left.total_cmp(right));
-    let in_his_columns = {
-        let mut stood = terrain.wall_faces().filter(|face| *face >= 1_700.0 && *face <= 2_100.0).collect::<Vec<_>>();
-        stood.sort_by(|left, right| left.total_cmp(right));
-        stood
-    };
+    let mut in_his_columns =
+        terrain.wall_faces().filter(|face| *face >= 1_700.0 && *face <= 2_100.0).collect::<Vec<_>>();
+    in_his_columns.sort_by(|left, right| left.total_cmp(right));
     assert_eq!(
         in_his_columns, should_stand,
-        "the faces in the set piece's columns after the fall are the rubble's and the level's stone, exactly — the standing wall's 44 are taken back and none of them outlives its state"
+        "the faces in the set piece's columns after the fall are the rubble's and the level's stone, exactly — the standing wall's closed column is taken back at its last boundary and none of it outlives the state"
     );
     assert_eq!(
         edges(place, 0).len(),
-        44,
-        "…and the state that stood them is the wall's `A_RUN` picture, still the same record"
+        2,
+        "…and the state that stood them is the wall's `A_RUN` picture, still the same record — read through the column law, its two lines at the art's outer edges"
     );
     let the_rubble = edges(place, 3);
     assert!(

@@ -846,6 +846,33 @@ energies_to_the_bolt`; the anchored `--script` run that walks a bolt into an `RB
 (1920,370) and it goes down") is measured in the commit body and the acceptance recipe. What the herds' placement at
 one point and the lane's read AT THE CONTROLS are stays with the level's acceptance window, as the order reserves.
 
+THE CORRIDOR'S SCHOOL TRACKS THE LION'S PICTURE, AND ITS MODEL TURNS WITH ITS SWIM (2026-12-15, the owner's follow-up
+list at this level, docs/JOURNAL.md — he asked that the sawfish track the lion, in the shape the eagle's hunt over
+RAN.01 already works, and refused a model whose picture faced away from the way it was moving). TWO LAWS, each at the
+family that names it. **THE STRIP IS THE VIEW, NOT A BOX**: the first reading of the corridor order seeded the
+unpositioned `PILARYB` templates into the `RBLOK` band's own min/max strip — correct on the map and wrong at the
+controls, because a strip is a strip: past its last block the water was dead, and the school never came. The members
+are now enrolled like the level's generated flock birds (`Creature::seat_in_corridor`): the band's lanes still seat
+them and still hold their draw order and their depth, but their passage is re-pointed at the lion's picture wherever
+that picture stands in the water, from `CORRIDOR_TRACK_APPROACH_PX` (700 px) west of the first block — so the
+approach to the corridor is the water they swim in, no dead zone — at the seating cap
+`CORRIDOR_SAWFISH_SPEED_PX_S` (200 px/s, the property corridor_sawfish_speed_px_s carries). The
+RAN eagle is the cited shape: the screen-crossing flock stream the level's birds already swim in, the orzel's own
+passage re-pointed at the lion's picture (docs/engine-conventions.md §THE EAGLE OF THE FLOCK FLIES THE SHAPE ITS
+OWN SHEETS DRAW), and
+`predator_notice_px`, the hunt's notice range, came down with this ask from 260 px to **120 px** (the owner's word
+that the animals notice far too soon; the authored `scope=50` of these records stays below that floor and is never
+what arms the hunt). **THE PICTURE TURNS WITH THE BODY**: `PILARYB` art rests WEST, unlike the sea swimmers whose
+art rests east, and 44 of the level's 46 placements carry a mirror flag that does not match their drive — the row's
+flag used to decide the draw, so a fish swimming one way was drawn facing the other (the owner's words about the
+second stage's models). `Creature::mirrors_with_facing` makes the draw flip follow the body's facing and nothing
+else, set only for the corridor school at the seed (`level_build::seed_corridor_sawfish`,
+`creatures::classify::is_a_corridor_sawfish` — the templates are the ones with no position, the corridor is the band
+the `RBLOK` columns make). Pinned by `headless::tests::ena_headless_corridor_sawfish_patrol_and_damage_on_contact`
+(each member's picture faces the way its own `dir` moves it, and the school's passage stands around the lion's view
+wherever he swims); the ride anchors `ena-03-ride`/`ena-03-corridor` of the acceptance recipe run the corridor with
+the fauna laned out, and the fauna-on prices of this same water stand at the `ena-03-toll` anchor.
+
 THE SCHOOL'S FOUR PHASES ARE ITS RECORD'S, PHASE BY PHASE (2026-12-14). Asked whether the `PERLOPL` has an attack at
 all — the report, in a table the level's cast was walked through row by row, was that the school costs nothing to touch,
 warns of nothing, and dies in one step — the reading went back to the leaf the placements name and its four states, and

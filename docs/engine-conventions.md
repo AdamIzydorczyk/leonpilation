@@ -3073,8 +3073,10 @@ own.
 
 THE BOLT HAS NO RECORD, and the absence is named where its numbers stand
 (`harpoon.rs`): ENA states no `POCISK` placement and no `launch` word, so the flight
-is the engine's — `harpoon_speed` 520 px/s and `harpoon_guard_seconds` 1.5 on
-`thrown.rs`'s grammar, no gravity because every physics pair of this level writes
+is the engine's — `harpoon_speed`, 520 px/s from 2026-12-12 and **624 px/s** since
+the owner's ask of 2026-12-15 that the shot read too slow, a fifth more with its
+range and its muzzle law untouched (docs/JOURNAL.md) — and `harpoon_guard_seconds`
+1.5 on `thrown.rs`'s grammar, no gravity because every physics pair of this level writes
 `G=0,0` — while everything the records DO say is kept: the shot's MOMENT is each
 pose's own row zero, its SOUND is the pose's own `sample=` row, its DIRECTION is the
 pose's own name and cross-lines. THE LAUNCH STANDS AT THE PICTURE'S OWN TOOL (the
@@ -3098,11 +3100,21 @@ drawn point is blunt: at `[A_FIRE_FWD]` row 0 the last inked column carries one 
 ink and the three before it the shaft's three, and their middle is the shaft's line.
 The launch used to stand at `BODY_HALF` (32) and `BODY_TOP / 2`, which is
 what made a bolt appear out of the lion's middle — at his EYES, in the owner's word —
-rather than out of the harpoon his pose is holding. THE FLIGHT STAYS ORTHOGONAL because the art and the
-record both say so: `pocisk_harpun` carries exactly two frames — a 12×5 bar and a
-12×13 bar — nothing in this renderer turns a sprite, and the row-0 art of all three
-water poses is the same forward-held weapon (94×37), so there is no drawn barrel angle
-to follow at the row the record asks the throw; asked with those facts in front of him,
+rather than out of the harpoon his pose is holding. THE FLIGHT STAYS ORTHOGONAL because the
+record says so — no `launch` word and no arc anywhere in this level's physics pairs —
+and THE PICTURE OF THE BOLT STANDS ON THAT SAME LINE (2026-12-15, correcting this
+paragraph's first reading): `pocisk_harpun` carries THREE frames, not the two this
+section counted — the 12×5 horizontal bar (frame 0), a 12×13 bar that is the 45°
+diagonal pointing up-forward (frame 1, read as a vertical bar until the owner asked
+why an upward shot drew a straight one), and a 6×13 bar pointing straight down (frame
+2) — and `harpoon::bullet_picture` draws the frame whose own line IS the shot's axis:
+forward on 0, up-forward on 1 flipped for the side he faces (`ShotAxis::Up`), straight
+down on 2, which carries no side to mirror. CITED, NOT DROPPED, the reasoning this
+replaces: nothing in this renderer turns a sprite, and the row-0 art of all three
+water poses is the same forward-held weapon (94×37), so there was no drawn barrel
+angle to follow at the row the record asks the throw — true, and still true; what the
+kit did hold, un-read, was a bullet for each line. Asked with the three frames in
+front of him,
 the owner chose the picture's edge over an invented angle, and 2026-12-14's word is
 where inside that picture the edge is. THE LINE THE BOLT LEAVES ON IS THE TOOL'S OWN
 LINE, not the picture's body line: this section's reading of 2026-12-13 —
@@ -3338,6 +3350,44 @@ a bolt is asked only by a parked state. The mark's own mid-move refusal is the r
 not that relaxation: its `A_MOVE` states name no `K_GEN1` line and write no gate, so a
 bolt that meets the mark mid-shake starts nothing (both halves pinned in
 `the_marked_target_walks_its_keyed_lines_and_then_answers_nothing`).
+
+THE WALL IS ASKED ONLY WHERE ITS OWN PICTURES MARK IT (2026-12-15, the owner's
+follow-up list at this set piece — he asked that only shots to the round shooting
+target destroy the wall, docs/JOURNAL.md). A bolt that reaches the rock's COLUMN but
+not one of the zones its marked target's picture stands answers NOTHING: no state, no
+stage, no face moved, the passage closed as it was. The zones are read, not drawn by
+us — `wall_mark_zones` takes the marked target's own placement and picture box, and
+`ask_the_set_pieces` gates the whole set-piece ask behind meeting one of them. CITED,
+NOT DROPPED: until this ask the accepted route of this level BROKE the wall from
+wherever its walked bolts happened to fly — `ena-03-wall`'s high-line bolt at
+(1 801,181) and the threading lane's shots at every height — and the wall answered its
+face, its states and its fall to any of them; that reading is what the owner refused.
+THE COUNT AND ITS SHAPE: three marked taps take it down, `wall_crumble_shots` stages
+standing between them, and each tap must be its OWN press — consecutive legs with no
+release between them walk one ask, which is what the recorded route spells with `i`
+legs between its `x` legs. AT THE CONTROLS, animals out, from the corridor's mouth:
+`--spawn 1500,500 --script w6.0,x1.5,i2.5,x1.5,i2.5,x1.5` — the foot stone holds the
+body at x=1 749, all three throws read from one line ("the tool-key pose sends a bolt
+from (1790,490)"), and the log is the set piece's whole order: the plate spent,
+"skala's crumble takes stage 1 of 2: it holds until the next bolt", the rubble's 17
+faces stood, "the wall at (1896,704) is down". The same level from the high line,
+`--spawn 1500,450 --script u2.8,w1.0,x0.3`, throws from (1 614,181) across the same
+column and prints NOTHING about the wall. Pinned by
+`harpoon::tests::a_bolt_outside_the_marked_place_spends_at_the_rock_and_asks_the_wall_-
+nothing` (the bolt is spent at the rock's face, the machine stays in its rest state at
+its first stage) and by the three-bolt order below.
+
+AND THE PLATE'S ANSWERED LINE RUNS AT A TEMPO THE PLAYER CAN SEE (2026-12-15, the
+same list: the target "should disappear after first shot", and the owner's follow-up
+that it still did not). The retirement law above is correct in the state machine and
+was invisible at the controls: `A_MOVE1` is 5 200 ms of the mark's own rows, ÷ the 4×
+row feed = 1.3 s of a plate sitting there moving, and in a window that reads as never
+leaving. THE CLOCK IS THE ANSWER, the same shape `LETDOWN_SPEEDUP` gave the ladder:
+the named property `mark_line_speedup` (`gadgets::MARK_LINE_SPEEDUP` = 8) runs the
+line a BOLT ASKED eight times fast — 0.65 s of visible move, then the retirement —
+row content, order and picture untouched. THE UNASKED FLASH KEEPS THE RECORD'S NUMBERS
+exactly: the cycle before the first shot is the record's 1.3 s, and nothing else in
+this family's clock is touched.
 
 And *"move further with each shot"* is answered at the records, not with a position of
 ours. The mark's sheet carries THREE pictures, and both of its `A_MOVE` states name the

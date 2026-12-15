@@ -8,7 +8,7 @@ work so future sessions do not scatter ad-hoc comments in source code.
 ## Currently Implemented & Headlessly Verified Mechanics
 
 All core ENA.03 progression legs are registered in `config/catalog.ron`,
-scripted in `scripts/recipes/ena-03.sh` (8 log routes + 4 shot routes), and
+scripted in `scripts/recipes/ena-03.sh` (9 log routes + 4 shot routes), and
 verified deterministically with zero GPU/audio hardware via `cargo test-sim ena_`
 (`headless::tests::ena_headless_*`):
 
@@ -88,15 +88,96 @@ route tests (run via `cargo test-sim ena_`):
    `KORONA` checkpoint) across four staggered vertical lanes, dealing
    `UNPRICED_HAZARD_PRICE` (`30`) on body contact without halting on the
    5-second `A_ATAK` wind-up.
+8. **Shot axis follows the aim pose (45° diagonals)
+   (`crates/ll_game/src/lion/fire.rs`, `crates/ll_game/src/harpoon.rs`):**
+   Holding an aim key while firing a Walk/Stand pose aims the bolt along the
+   tilt the pose names (`Pose::Up`/`Down` → `ShotAxis::Up`/`Down`), and the
+   muzzle is the tilted tool's own ink tip — measured from the pose's own
+   left-side muzzle, the bolt flies the tilt (pinned by
+   `harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down`
+   and `ena_tilted_bolt_runs_over_a_low_face_and_ends_at_the_roof_span`).
+9. **Harpoon limited range (`crates/ll_game/src/harpoon.rs`,
+   `crates/ll_game/src/tunables.rs`):** A bolt ends at the engine's named
+   property `harpoon_range_px` (default 480 px = half the picture's width),
+   replacing the unbounded 1.5 s time-guard; a bolt over the opened wall
+   place flies past every face and drops at the limit
+   (`harpoon::tests::three_bolts_walk_the_owners_order_at_the_wall`).
+10. **The standing wall blocks its whole column
+   (`crates/ll_game/src/gadgets/surfaces.rs`):** While a `SKALA` stands in
+   any state before the last, its faces are the column its art frames — two
+   faces at the outermost drawn edges (`close_the_column`), from the top of
+   the map to the bottom of the picture — so no lane wraps the silhouette's
+   stepped waist or rises through the 17 px gap to the ceiling (pinned by
+   `gadgets::tests::the_wall_stands_the_faces_its_states_write…`).
+11. **Staged wall crumble, one stage per bolt
+   (`crates/ll_game/src/gadgets.rs`, `crates/ll_game/src/tunables.rs`):**
+   The `SKALA` `A_DESTROY` rows are cut at evenly counted boundaries by the
+   named property `wall_crumble_shots` (default 2); between stages the
+   machine stands frozen at the boundary frame — picture, faces, sound
+   order unchanged — until the next met bolt (pinned by
+   `gadgets::tests::the_wall_crumble_holds_one_stage_until_the_next_bolt`).
+12. **The wall's marked plate is gone after its first shot
+   (`crates/ll_game/src/gadgets.rs`):** When the `AC_BREAK_NEXT` edge would
+   carry the `SKALA_A` mark to its second keyed line, the mark is instead
+   retired (`Gadget::gone`) — not drawn, not asked, standing no face. A
+   mark no bolt ever met keeps flashing, and the harpoon three-bolt route
+   walks the whole order at the wall (`harpoon::tests`).
+13. **Water predators notice and hunt the lion
+   (`crates/ll_game/src/creatures.rs`, `crates/ll_game/src/creatures/step.rs`,
+   `crates/ll_game/src/tunables.rs`):** Swimming predators
+   (`RPILA`/`REKIN`/`RMLOT`/`PIRANIA`, keyed on `hunts_in_water`) notice at
+   `predator_notice_px` (**120 px** since 2026-12-15 — the owner's
+   follow-up that the animals notice far too soon; the 260 px first
+   reading carried the rhino's floor to the water, and their authored
+   `scope=50` stays cited and floored at the named property), chase including
+   vertically within `predator_vertical_px` (140 px), and return to the
+   authored patrol the moment the lion leaves the notice box; the hunt wears
+   the records' own `A_RUN_UP`/`A_RUN_DN` sheets.
+14. **Corridor sawfish join the screen-crossing stream, and the stream
+    tracks the lion (`crates/ll_game/src/creatures/flock.rs`,
+    `crates/ll_game/src/creatures.rs`, `crates/ll_game/src/level_build.rs`):**
+    Corridor-seated sawfish (`corridor_patrol`) are enrolled in the flock's
+    view-following stream: each pass ends at the picture's west edge and the
+    next pass is re-armed randomly (`CORRIDOR_SAWFISH_GAP_S` +
+    `CORRIDOR_SAWFISH_GAP_RAND_S`) at the east edge, entering at the seating
+    cap `CORRIDOR_SAWFISH_SPEED_PX_S` (the fast edge-to-edge crossing).
+    Since 2026-12-15 the passage is re-pointed at the lion's picture
+    (`Creature::seat_in_corridor`, from `CORRIDOR_TRACK_APPROACH_PX` west of
+    the first `RBLOK`) — the owner's follow-up asked the school to track the
+    lion as the RAN flock's eagle does; the RBLOK-band strip of the first
+    reading is cited there as the dead water his follow-up refused.
+15. **The bullet's picture stands on its own line
+   (`crates/ll_game/src/harpoon.rs`):** `bullet_picture` returns the
+    `pocisk_harpun` frame whose drawn line IS the shot's axis — the 12×5 bar
+    for a straight shot, the 12×13 diagonal for `ShotAxis::Up` (flipped for
+    the side he faces), the 6×13 bar for straight down — replacing the first
+    reading that drew one of two bars for every ask (pinned by
+    `harpoon::tests::the_bullet_kit_is_named_by_the_word_the_poses_sound_is_and_its_frame_by_the_axis`).
+16. **The bolt flies a fifth faster (`crates/ll_game/src/harpoon.rs`,
+    `crates/ll_game/src/tunables.rs`):** `harpoon_speed` 520 → 624 px/s at
+    the owner's 2026-12-15 ask; range, muzzle and guard untouched.
+17. **The wall is asked only at its own marks, and its plate's line is
+    visible (`crates/ll_game/src/harpoon.rs`, `crates/ll_game/src/gadgets.rs`,
+    `crates/ll_game/src/tunables.rs`):** A bolt reaching the `SKALA` column
+    outside a zone its `SKALA_A` mark's picture stands (`wall_mark_zones`,
+    gated in `ask_the_set_pieces`) is spent at the face and asks NOTHING —
+    no state, no stage; three marked taps, each its own press, walk the
+    crumble's stages. The answered `A_MOVE1` line runs at the named property
+    `mark_line_speedup` (8×, `MARK_LINE_SPEEDUP`) so the plate's retirement
+    reads at the controls; the unasked flash keeps the record's 1.3 s
+    (pinned by `harpoon::tests::a_bolt_outside_the_marked_place_spends_at_
+the_rock_and_asks_the_wall_nothing`).
 
 ## Remaining Work Before Human Sign-Off
 
 - **Documented unasked secondary states (`crates/ll_game/tests/animation_reach.rs`):**
   `PILAGEN::A_GEN` (sawfish generator spawn trigger), `PILAGEN`/`KROPLA`
-  `A_DEAD`, and 15 secondary animal states (`KRAB`/`ROZGW` `A_READY` alert
-  chains, vertical patrol variants `A_RUN_UP`/`A_RUN_DN`, and `RYBKA::A_ESCAPE`
+  `A_DEAD`, and remaining secondary animal states (`KRAB`/`ROZGW` `A_READY`
+  alert chains, and `RYBKA::A_ESCAPE`
   flee state) remain intentionally registered as unasked unless gameplay
-  recordings show they are required.
+  recordings show they are required. (The vertical hunt variants
+  `A_RUN_UP`/`A_RUN_DN` left this list on 2026-12-15: the water hunt asks
+  them by role for every swimmer whose record writes both.)
 - **Audio & ambience pass:** Core in-level sound triggers (`harpun.wav`,
   `korona.wav`) are verified headlessly against the cooked `ena-03` bank by
   `headless::tests::ena_headless_audio_bank_and_cues_trigger`; real-device
@@ -106,3 +187,11 @@ route tests (run via `cargo test-sim ena_`):
   Windowed visual and control feel verification (swimming drag/buoyancy, near
   coral foreground occlusion, tight `KONIK` mount-meet window, and `KOTWICA`
   anchor swing legibility).
+- **The seat band at the water's own surface (open question, 2026-12-15):**
+  The mark's seat asks for standing on the `KONIK` zone with the reins in
+  hand — foot line 444…512 — but the level's open water floats a swimming
+  lion at foot 443, one px under that band, so no walked or swum lane seats
+  the mount at the controls as written. The accept anchors meet the mark
+  with `--spawn 5050,480 --give reins` for that reason. Whether the band
+  should reach the surface line is a window/feel decision, flagged at
+  `feel_cmd`, not an unasked law change.

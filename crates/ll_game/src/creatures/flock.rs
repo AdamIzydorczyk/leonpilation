@@ -12,6 +12,22 @@ use crate::tunables::Tunables;
 /// walk holds the height it is given (the `G=20,0` it states is
 /// sideways), so a drawn line is flown and never jumped mid-pass.
 pub(super) fn draw_the_next_pass(creature: &mut Creature, props: &Tunables, draw: &mut FlockDraw) {
+    // A CORRIDOR SAWFISH DRAWS ITS PASS ON THE WATER'S OWN NUMBERS
+    // (the owner's ruling of 2026-12-15, docs/JOURNAL.md: the corridor's
+    // sawfish appear randomly and go fast from one edge of the screen to
+    // the other). The gap it sits
+    // out is drawn like the flock's and the storm's — between the first
+    // number and the sum of the two — and its line is the lane it was
+    // seated on: the air's line draw (`band_for_line`, the flock's
+    // framed sky) asks heights of a world the fish does not swim in,
+    // and the seating already spread the lanes across the corridor's
+    // whole water column.
+    if creature.corridor_patrol {
+        creature.flock_wait = props.corridor_sawfish_gap_s + draw.unit() * props.corridor_sawfish_gap_rand_s;
+        creature.flock_line = creature.spawn.1;
+        creature.foot_line = creature.flock_line;
+        return;
+    }
     creature.flock_wait = props.flock_return_seconds + draw.unit() * props.flock_return_rand_seconds;
     // THE AIR A PASS DRAWS ITS LINE IN IS THE LEVEL'S WHOLE FRAMED AIR,
     // AND THE LINE THE RECORD DREW IS WHERE THE SHAPE BENDS, NOT WHERE
@@ -124,7 +140,7 @@ pub(super) fn stream_one_flock_bird(
     draw: &mut FlockDraw,
     entry_clear: bool,
 ) {
-    if creature.is_perched_on_stone() || !creature.flies_the_screen() || !creature.in_the_picture(view.0) {
+    if creature.is_perched_on_stone() || !creature.crosses_the_screen() || !creature.in_the_picture(view.0) {
         return;
     }
     let (left, right, _, _) = view;
@@ -183,6 +199,17 @@ pub(super) fn stream_one_flock_bird(
         // where every waiting bird of this function already stands —
         // for as long as this view sits outside its sky, and drawn
         // into its flow at the entry line the frame the gate opens.
+        // A SCHOOL THAT OPENS EAST OF THIS VIEW — a corridor school,
+        // the corridor sawfish (the owner's follow-up of 2026-12-15,
+        // docs/JOURNAL.md) — parks at its own far edge instead, out of
+        // the picture's EAST side: held at the west line it would
+        // swim the opening pools the level uses to teach, and its
+        // school comes when the lion reaches its water, never into
+        // his first pools. The hold is absolute — the strip's far
+        // wall, not this view's edge — so a view carried east by the
+        // lion meeting the corridor finds no dead water: the school
+        // already stands in it, and the flow draws its passes the
+        // frame its sky covers the picture.
         // CITED, NOT DROPPED: the 2026-12-07 strip law is untouched —
         // no PASS of the bird leaves the record's strip; what stands
         // outside it is a parked body no view sees, and the walk's
@@ -190,9 +217,15 @@ pub(super) fn stream_one_flock_bird(
         // edge, because the walk was given the picture's lines
         // (bounds), which is what every wait branch of this stream
         // already asks.
-        creature.bounds = (left - body, right + body);
-        if creature.centre > left - body {
-            creature.centre = left - body;
+        let opens_east = creature.authored_bounds.is_some_and(|(from, _)| from > left - body);
+        let (park, park_bounds) = match creature.authored_bounds {
+            Some(strip @ (_, to)) if opens_east => (to, strip),
+            _ => (left - body, (left - body, right + body)),
+        };
+        creature.bounds = park_bounds;
+        let off_side = if opens_east { creature.centre < park } else { creature.centre > park };
+        if off_side {
+            creature.centre = park;
             creature.speed_across = 0.0;
         }
         return;
@@ -299,8 +332,10 @@ pub(super) fn stream_one_flock_bird(
         // record's `G=20,0` push stays its own — it is what holds
         // the speed, not what starts it.) A bird parked at the west
         // line is held there by its own bounds until the view gives
-        // it an east it can enter.
-        creature.speed_across = -props.flock_bird_speed;
+        // it an east it can enter. A corridor sawfish enters at its
+        // own seating cap — `CORRIDOR_SAWFISH_SPEED_PX_S`, the fast
+        // entry the owner asked for on 2026-12-15 — not at the flock's.
+        creature.speed_across = if creature.corridor_patrol { -creature.cap } else { -props.flock_bird_speed };
     }
     if creature.dying_finished() {
         let park = if enters_east { east_end } else { west_end };
@@ -439,7 +474,7 @@ pub(crate) fn keep_the_flock_in_the_view(
             None => true,
             Some((at, _)) => creatures.iter().enumerate().all(|(i, other)| {
                 i == me
-                    || !other.oneway_west
+                    || !other.crosses_the_screen()
                     || other.unstreamed
                     || other.flock_wait > 0.0
                     || other.phase() != Phase::Alive
@@ -460,7 +495,7 @@ pub(crate) fn keep_the_flock_in_the_view(
 /// view owning no part of this bird's strip, or an animal that is not
 /// one of the stream's birds.
 fn strip_and_entry(bird: &Creature, left: f32, right: f32, world_width: f32) -> Option<(f32, bool)> {
-    if bird.is_perched_on_stone() || !bird.flies_the_screen() || !bird.in_the_picture(left) {
+    if bird.is_perched_on_stone() || !bird.crosses_the_screen() || !bird.in_the_picture(left) {
         return None;
     }
     let body = 2.0 * bird.half_width + 8.0;

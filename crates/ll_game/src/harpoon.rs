@@ -14,8 +14,10 @@
 //! same grammar the swim gait's and the ride's vertical boost use:
 //! the record's word kept for everything it does say — the shot's
 //! MOMENT is the pose's own row zero, its SOUND is the pose's own
-//! `sample=` row, its DIRECTION is the pose's own name and cross-
-//! lines — and the engine's numbers named for what none gives.
+//! `sample=` row, its DIRECTION is the line the pose's own picture
+//! points its tool, and its RANGE is the engine's, the owner asking
+//! it by name on 2026-12-15 — and the engine's numbers named for what
+//! none gives.
 //!
 //! WHY NO GRAVITY: a body the water carries falls under none — every
 //! physics pair of this level's own records writes `G=0,0`, the lion's
@@ -31,6 +33,14 @@
 //! the fruit throw already use (`Creature::hit_by_lion`, one hit per
 //! gesture id); the level's bodies — its `blokady=` faces, its
 //! ground, its `sufity=` roof — stop it.
+//!
+//! WHERE ITS LINE COMES FROM: each pose's own picture. The forward
+//! pose levels its tool along the facing; the up pose holds its tool
+//! up-forward at 45° — measured off the ask-row frames at the muzzle
+//! reading of 2026-12-14, 43 px along and 42 up — and the down pose's
+//! own bullet picture points straight down; since the owner's words of
+//! 2026-12-15 the bolt flies the line its picture points, the law's
+//! full citation at `lion::fire::ShotAxis` and `bullet_picture`.
 
 use crate::assets::LevelAssets;
 use crate::combat::boxes_hit;
@@ -38,24 +48,36 @@ use crate::creatures::{LionBlow, Phase};
 use crate::lion::{BODY_HALF, BODY_TOP, Facing, Lion, Muzzle, PHYS_DT, ShotAxis};
 use crate::tunables::Tunables;
 
+/// The up-tilt's line, as a share of the speed on each axis: the 45°
+/// the pose art holds its tool (43 along, 42 up, measured) — cos 45° =
+/// sin 45° = 1/√2, so the bolt keeps [`HARPOON_SPEED`] along its
+/// line. The down pose's own picture points straight down, so only
+/// this pair shares the constant (`launch`, `bullet_picture`).
+const TILT_SHARE: f32 = std::f32::consts::FRAC_1_SQRT_2;
+
 /// How hard the shot goes, px/s. ENGINE LAW at a cited absence: no
 /// record states the flight (the module header). The magnitude is set
 /// to outrun every body in this level — his own 90 px/s gait, the
-/// drifting boxes — at a pace a player can follow across a gap: 8.4 px
-/// a physics tick, which cannot carry a level face past a bolt
-/// (swept asks aside, `docs/engine-conventions.md`, the tunnelling
-/// law). A property (`tunables`, `harpoon_speed`).
-pub const HARPOON_SPEED: f32 = 520.0;
+/// drifting boxes — at a pace a player can follow across a gap, and
+/// raised by a fifth at the owner's word of 2026-12-15 that the shot
+/// read too slow (docs/JOURNAL.md): 10.4 px a physics tick, which
+/// cannot carry a level face past a bolt (swept asks aside,
+/// `docs/engine-conventions.md`, the tunnelling law). A property
+/// (`tunables`, `harpoon_speed`).
+pub const HARPOON_SPEED: f32 = 624.0;
 
-/// How long a bolt may fly when it meets nothing, seconds. ENGINE LAW
-/// on `thrown::FLIGHT_GUARD`'s grammar — a body whose record states
-/// no end needs the engine's. The guard here is the level's own word
-/// sized: "narrow passages, moving hazards, and tight gaps" (the
-/// second reading of the order, 2026-12-12) — a bolt that has crossed
-/// less than a screen (960 px at this speed is 1.5 s) and met nothing
-/// was aimed past everything. A property (`tunables`,
-/// `harpoon_guard_seconds`).
-pub const HARPOON_GUARD_SECONDS: f32 = 1.5;
+/// How far a bolt may fly when it meets nothing, px along its line.
+/// ENGINE LAW on `thrown::FLIGHT_GUARD`'s grammar — a body whose
+/// record states no end needs the engine's — and the owner's ruling of
+/// 2026-12-15 asked the limit by name (docs/JOURNAL.md): the harpoon
+/// must have a limited range; a thrown body that reaches the far edge of a screen
+/// reads as a beam, not a weapon. The length is the same sizing the
+/// old 1.5 s time-guard carried, stated in the units of the owner's
+/// order — a level of narrow passages, moving hazards, and tight gaps
+/// (the second reading of the order, 2026-12-12) — half the picture's
+/// width, the range a player can see an aim land in. A property
+/// (`tunables`, `harpoon_range_px`).
+pub const HARPOON_RANGE_PX: f32 = 480.0;
 
 /// The unclaimed picture this family's bolt draws, found at the load
 /// by ROLE and not by a name baked here: the kit's own name names the
@@ -76,26 +98,41 @@ pub fn find_bullet_art(level: &LevelAssets, sound_sample: Option<u32>) -> Option
     Some(hit.name.clone())
 }
 
-/// Which frame of the bullet kit a direction draws: the kit's first
-/// frame is the 12×5 horizontal bar, its second the 12×13 vertical.
-/// THE ENGINE'S CHOICE, cited: the record says which art and no clock
-/// or frame order — the bolt is one moment, not a cycle — so the
-/// longest-axis frame of the asked direction is the honest reading.
-pub fn bullet_frame(axis: ShotAxis) -> usize {
+/// What the bullet kit draws for a direction: (frame, mirror). The kit
+/// is three pictures, and each names the line it flies: frame 0 the
+/// 12×5 horizontal bar, frame 1 the 12×13 diagonal pointing up-forward,
+/// frame 2 the 6×13 bar pointing straight down. THE ENGINE'S CHOICE,
+/// cited: the record says which art and no clock or frame order — the
+/// bolt is one moment, not a cycle. The first reading (measured
+/// 2026-12-13) mistook the diagonal frame for a vertical bar and drew
+/// one of two bars for every ask; the owner's ruling of 2026-12-15 put
+/// each picture on its own line — a shot draws the picture that points
+/// where the bolt goes (docs/JOURNAL.md). The art is drawn
+/// right-facing, so the mirror follows the ask's facing — up-left is
+/// the diagonal frame flipped, and the straight-down frame turns with
+/// nothing to mirror. The owner's earlier ask — that the projectile
+/// follow the direction the lion's pose points — stands unchanged:
+/// `launch` flies each of these lines.
+pub fn bullet_picture(axis: ShotAxis) -> (usize, bool) {
     match axis {
-        ShotAxis::Across(_) => 0,
-        ShotAxis::Up | ShotAxis::Down => 1,
+        ShotAxis::Across(side) => (0, side == Facing::Left),
+        ShotAxis::Up(side) => (1, side == Facing::Left),
+        ShotAxis::Down(_) => (2, false),
     }
 }
 
 /// One bolt in the water: its place, the velocity the pose's name
-/// said, the id that keeps its hit one hit, and the guard's clock.
+/// said, the direction that pose was asked with (which frame the kit
+/// draws — a straight-down velocity carries no side, so the ask is
+/// kept, not read back), the id that keeps its hit one hit, and the
+/// guard's clock.
 #[derive(Clone, Copy, Debug)]
 pub struct Bolt {
     centre: f32,
     line: f32,
     vx: f32,
     vy: f32,
+    axis: ShotAxis,
     id: u32,
     flown: f32,
 }
@@ -120,13 +157,20 @@ impl Bolt {
         let (across, up) = muzzle.map_or((BODY_HALF, None), |muzzle| (muzzle.across, muzzle.up));
         let up = up.unwrap_or(BODY_TOP / 2.0);
         let (side, vx, vy) = match axis {
-            ShotAxis::Across(Facing::Right) => (Facing::Right, props.harpoon_speed, 0.0),
-            ShotAxis::Across(Facing::Left) => (Facing::Left, -props.harpoon_speed, 0.0),
-            // The axis says where the shot goes; the lion says which way
-            // the tool is held.
-            ShotAxis::Up => (lion.facing, 0.0, -props.harpoon_speed),
-            ShotAxis::Down => (lion.facing, 0.0, props.harpoon_speed),
+            ShotAxis::Across(Facing::Right) => (Facing::Right, 1.0, 0.0),
+            ShotAxis::Across(Facing::Left) => (Facing::Left, -1.0, 0.0),
+            // The up pose flies the line its picture points, toward
+            // the side he holds the tool (the axis carries his facing
+            // from `ask_shot`): 45° up-forward, the tool's own
+            // measured line. The down pose's picture points straight
+            // down, so its bolt goes straight down — the owner's word
+            // of 2026-12-15 that the vector follow the shot, at
+            // `bullet_picture`. The full law is on `ShotAxis`.
+            ShotAxis::Up(Facing::Right) => (Facing::Right, TILT_SHARE, -TILT_SHARE),
+            ShotAxis::Up(Facing::Left) => (Facing::Left, -TILT_SHARE, -TILT_SHARE),
+            ShotAxis::Down(side) => (side, 0.0, 1.0),
         };
+        let (vx, vy) = (vx * props.harpoon_speed, vy * props.harpoon_speed);
         let (across, line) = (
             match side {
                 Facing::Right => across,
@@ -134,33 +178,30 @@ impl Bolt {
             },
             lion.foot_line - up,
         );
-        Self { centre: lion.centre + across, line, vx, vy, id, flown: 0.0 }
+        Self { centre: lion.centre + across, line, vx, vy, axis, id, flown: 0.0 }
     }
 
     pub fn id(&self) -> u32 {
         self.id
     }
 
-    /// Where it is, for the draw: centre, line, and the direction its
-    /// velocity says — which frame the kit draws.
+    /// Where it is, for the draw: centre, line, and the direction it
+    /// was asked with — which frame the kit draws (`bullet_picture`).
+    /// The direction is the ask's own, carried from `launch`, because a
+    /// straight-down velocity says no side.
     pub fn pose(&self) -> (f32, f32, ShotAxis) {
-        let axis = if self.vx != 0.0 {
-            ShotAxis::Across(if self.vx > 0.0 { Facing::Right } else { Facing::Left })
-        } else if self.vy < 0.0 {
-            ShotAxis::Up
-        } else {
-            ShotAxis::Down
-        };
-        (self.centre, self.line, axis)
+        (self.centre, self.line, self.axis)
     }
 
     /// The box it reaches with — the kit's own bar, a few px at
-    /// most: the bolt meets what its picture touches.
+    /// most: the bolt meets what its picture touches, and on a tilted
+    /// line it is the drawn bar that meets it, tilt carried by the
+    /// path (`bullet_picture`).
     pub fn reach(&self) -> (f32, f32, f32, f32) {
         let (centre, line, axis) = self.pose();
         let (half_across, half_down) = match axis {
             ShotAxis::Across(_) => (6.0, 3.0),
-            ShotAxis::Up | ShotAxis::Down => (3.0, 6.0),
+            ShotAxis::Up(_) | ShotAxis::Down(_) => (3.0, 6.0),
         };
         (centre - half_across, line - half_down, centre + half_across, line + half_down)
     }
@@ -259,13 +300,13 @@ pub(crate) fn step_bolts(bolts: &mut Vec<Bolt>, targets: &mut BoltTargets<'_>, e
             bolt.spent();
             continue;
         }
-        // The map's edges and the guard — the throw's own ends.
+        // The map's edges and the range guard — the throw's own ends.
         let (width, height) = crate::level_build::world_size(level);
         if bolt.centre < 0.0
             || bolt.centre > width
             || bolt.line < 0.0
             || bolt.line > height
-            || bolt.flown > props.harpoon_guard_seconds
+            || props.harpoon_speed * bolt.flown > props.harpoon_range_px
         {
             bolt.spent();
         }
@@ -286,8 +327,10 @@ fn meets_the_levels_surface(
     terrain: &crate::terrain::Terrain,
     roofs: &[(f32, f32, f32)],
 ) -> bool {
-    // Only test vertical walls along horizontal travel so purely vertical
-    // (`ShotAxis::Up`/`Down`) bolts sweep surfaces cleanly on their own axis.
+    // Only ask the level's VERTICAL faces along travel that crosses
+    // them: an `Across` bolt sweeps its faces and a tilt bolt sweeps
+    // both axes at once — the `vx != 0` gate refuses only a body that
+    // could meet no face at all.
     if bolt.vx != 0.0 && terrain.wall_ahead(prev_x, bolt.centre, 1.0, bolt.line - 3.0, bolt.line + 3.0).is_some() {
         return true;
     }
@@ -311,11 +354,24 @@ fn meets_the_levels_surface(
 /// measured at x=1807 — the smaller surface meets first, because the
 /// picture says that surface is the one in front. A bolt asks EVERY
 /// set piece it meets, nearest first, until one answers: a machine
-/// that is asked nothing — the target once its two keyed lines have
-/// run — lets the bolt go on to what stands behind it, and THAT ask,
-/// the wall's own gate, is the record's third shot. One met bolt, one
-/// answer; the answering meeting spends the body, as every meet does —
-/// true is what the caller pays with.
+/// that is asked nothing — the mark once its one line has run and it
+/// is gone, and the wall between its crumble stages asks only the
+/// next stage — lets the bolt go on to what stands behind it. One
+/// met bolt, one answer; the answering meeting spends the body, as
+/// every meet does — true is what the caller pays with.
+///
+/// THE WALL ANSWERS ONLY ITS MARK. The owner's ruling of 2026-12-15
+/// (docs/JOURNAL.md, the follow-up at the same set piece): the wall is
+/// destroyed only by shots at the round target — a bolt that meets the
+/// rock anywhere outside that marked place asks the wall nothing, and
+/// what spends it there is the face, silently. The zone is the mark's
+/// own record, not its mood: the box the target's first state draws,
+/// read whether the plate still stands or has already gone — the
+/// bullseye stays painted on the wall after the plate is shot out
+/// (his follow-up that only shots to the round target destroy it,
+/// cited against the wall's own gate, which took a bolt anywhere it
+/// met before this law). A wall no level marks keeps the old law and
+/// answers its gate as written.
 fn ask_the_set_pieces(
     bolt: &Bolt,
     prev_x: f32,
@@ -325,6 +381,7 @@ fn ask_the_set_pieces(
     level: &LevelAssets,
 ) -> bool {
     let reach = bolt.reach();
+    let marks = wall_mark_zones(level, objects);
     let mut meets: Vec<((f32, f32), usize)> = Vec::new();
     for (index, gadget) in gadgets.iter().enumerate() {
         let Some(object) = objects.get(gadget.src_index) else {
@@ -337,6 +394,12 @@ fn ask_the_set_pieces(
             continue;
         };
         if !boxes_hit(reach, body) {
+            continue;
+        }
+        if !marks.is_empty()
+            && crate::gadgets::is_wall_rock(&object.kind)
+            && !marks.iter().any(|zone| boxes_hit(reach, *zone))
+        {
             continue;
         }
         let near = if bolt.vx != 0.0 {
@@ -361,6 +424,31 @@ fn ask_the_set_pieces(
         }
     }
     false
+}
+
+/// The zones a wall's round target marks: every wall-target placement's
+/// FIRST-state picture box, standing or gone alike — the bullseye the
+/// aim must land in. Empty when the level marks no target, and with it
+/// the wall's own gate stands uncited (`ask_the_set_pieces`).
+///
+/// THE ZONE IS THE TARGET'S OWN PICTURE, AT THE POST THE LEVEL STOOD
+/// IT AT — nothing else. The owner's follow-up at the set piece
+/// (2026-12-15, docs/JOURNAL.md) named the round target as the only
+/// thing that destroys the wall, so the question the wall asks is
+/// exactly "did this bolt meet the picture of my mark?" — measured at
+/// the mark's box, not at a band inferred around it, and not at the
+/// mark's state boxes after an answer moved or shrank them (every
+/// placement's FIRST state, standing or retired alike: the place a
+/// mark was painted is the place the aim answers for the whole run).
+/// The mark stands IN the wall face in ENA.03 — its box x 1 831…1 925
+/// inside the SOLID column at x 1 815 — so a bolt on any other line
+/// meets the rock and meets no mark box, and asks the rock nothing.
+fn wall_mark_zones(level: &LevelAssets, objects: &[ll_format::manifest::PlacedObject]) -> Vec<(f32, f32, f32, f32)> {
+    objects
+        .iter()
+        .filter(|object| crate::gadgets::is_wall_target(&object.kind))
+        .filter_map(|object| crate::gadgets::state_box(level, object, 0))
+        .collect()
 }
 
 #[cfg(test)]
@@ -405,9 +493,10 @@ mod tests {
     /// THE UNCLAIMED KIT, NAMED BY THE SAME WORD THE POSES' SOUND IS:
     /// ENA carries `pocisk_harpun` unclaimed and `harpun.wav` as the
     /// sound every pose asks (census answer 5) — the role search
-    /// finds one from the other. No sample word, no kit. And the
-    /// frame the direction draws is the kit's longest-axis one: the
-    /// 12×5 bar horizontal, the 12×13 vertical straight up or down.
+    /// finds one from the other. No sample word, no kit. And each
+    /// direction draws the kit frame that points its line: horizontal,
+    /// diagonal, straight down — the three frames the sheet measures
+    /// 12×5, 12×13, 6×13, the law stated at `bullet_picture`.
     #[test]
     fn the_bullet_kit_is_named_by_the_word_the_poses_sound_is_and_its_frame_by_the_axis() {
         let level = level_records("ena-03");
@@ -419,19 +508,40 @@ mod tests {
                 })
             }),
             Some((12, 5, 12, 13)),
-            "the kit the census names: a horizontal bar and a vertical bar"
+            "the kit the census names: a horizontal bar and a diagonal bar"
         );
         assert_eq!(find_bullet_art(&level, None), None, "no ask word, no kit named");
-        assert_eq!(bullet_frame(ShotAxis::Across(Facing::Right)), 0);
-        assert_eq!(bullet_frame(ShotAxis::Up), 1);
-        assert_eq!(bullet_frame(ShotAxis::Down), 1);
+        assert_eq!(
+            (0, false),
+            bullet_picture(ShotAxis::Across(Facing::Right)),
+            "a straight shot draws the level bar unmirrored"
+        );
+        assert_eq!(
+            (0, true),
+            bullet_picture(ShotAxis::Across(Facing::Left)),
+            "the same bar, flipped, going the other way"
+        );
+        assert_eq!(
+            (1, false),
+            bullet_picture(ShotAxis::Up(Facing::Right)),
+            "the up shot draws the diagonal frame pointing up-forward"
+        );
+        assert_eq!((1, true), bullet_picture(ShotAxis::Up(Facing::Left)), "flipped for the side he faces");
+        assert_eq!(
+            (2, false),
+            bullet_picture(ShotAxis::Down(Facing::Left)),
+            "the down shot draws the straight-down frame, nothing to mirror"
+        );
     }
 
-    /// THE LINE THE POSE NAMED, AND NOTHING ELSE: a straight line at
-    /// the engine's constant, no gravity — every physics pair of this
-    /// level's own records writes `G=0,0` (the module header). Each
-    /// axis keeps its own line; the velocity never turns. WHERE the
-    /// launch stands is a separate law and has its own pin —
+    /// THE LINE THE POSE'S PICTURE POINTS, AND NOTHING ELSE: a straight
+    /// line at the engine's constant, no gravity — every physics pair of
+    /// this level's own records writes `G=0,0` (the module header). The
+    /// forward pose flies the facing, the up pose the 45° its own art
+    /// holds the tool, and the down pose straight down its picture
+    /// points (the owner's rulings of 2026-12-15, docs/JOURNAL.md); the
+    /// speed holds along the line, not per axis. WHERE the launch
+    /// stands is a separate law and has its own pin —
     /// `lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — so
     /// these asks pass `muzzle: None`, the fallback that stands at the
     /// BODY's own numbers (its forward edge and its middle, the same point
@@ -466,19 +576,42 @@ mod tests {
         }
         assert_eq!(bolts.len(), 1, "the guard is not spent and it meets nothing");
 
-        // Straight up: the line falls and the across holds.
-        let mut up = vec![Bolt::launch(&lion, ShotAxis::Up, None, 8, &props)];
+        // The tilt pair: the 45° the pose art points its tool. The line
+        // rises AND runs on at the same rate, and the speed is kept
+        // ALONG the line — the same distance a forward bolt covers.
+        let mut up = vec![Bolt::launch(&lion, ShotAxis::Up(Facing::Right), None, 8, &props)];
         for _ in 0..12 {
             step_bolts_in(&mut up, &mut [], &mut [], &env);
         }
         let (x, line, axis) = up[0].pose();
-        assert_eq!(axis, ShotAxis::Up);
-        assert_eq!(
-            x,
-            100.0 + BODY_HALF,
-            "the across holds — and with no picture to read it stands at the body's own forward edge, the same fallback point every axis gets"
-        );
-        assert!(line < line0, "up is up, and only up");
+        assert_eq!(axis, ShotAxis::Up(Facing::Right), "the ask, drawn and asked alike, is the tilt toward the facing");
+        let (run, rise) = (x - x0, line0 - line);
+        assert!(run > 0.0 && rise > 0.0, "up-forward, as the pose's picture points it");
+        assert!((run - rise).abs() < 0.01, "the 45° the tool's own points measure (43 along, 42 up): {run} vs {rise}");
+        let along = (run * run + rise * rise).sqrt();
+        let expected = props.harpoon_speed * PHYS_DT * 12.0;
+        assert!((along - expected).abs() < 0.01, "the speed holds along the line, not per axis: {along} vs {expected}");
+
+        // And straight down, the line its own picture points (the
+        // owner's ruling of 2026-12-15, docs/JOURNAL.md, against the
+        // down-forward tilt this engine first read): it launches off
+        // the lion's side like the other asks but travels no
+        // sideways — its start is its own, and the fall is the line.
+        let mut down = vec![Bolt::launch(&lion, ShotAxis::Down(Facing::Left), None, 9, &props)];
+        let (dx0, dline0) = {
+            let (x, line, _) = down[0].pose();
+            (x, line)
+        };
+        for _ in 0..12 {
+            step_bolts_in(&mut down, &mut [], &mut [], &env);
+        }
+        let (x, line, axis) = down[0].pose();
+        assert_eq!(axis, ShotAxis::Down(Facing::Left));
+        assert!(line - dline0 > 0.0, "straight down");
+        let (drift, fall) = ((x - dx0).abs(), line - dline0);
+        assert!(drift < 0.01, "no sideways at all on the down line: {drift}");
+        let expected = props.harpoon_speed * PHYS_DT * 12.0;
+        assert!((fall - expected).abs() < 0.01, "the speed holds along the line: {fall} vs {expected}");
     }
 
     /// THE THROW'S OWN ENDS, in the throw's own order: it ends when
@@ -515,7 +648,7 @@ mod tests {
         // the edge, not the ground.)
         let ground = Terrain::from_polylines(&[vec![pt(0, 550), pt(4000, 550)]], 1074.0);
         let ground_env = BoltStepEnv { level: &level, terrain: &ground, roofs: &[], view_left: 0.0, props: &props };
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Down, None, 7, &props)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Down(Facing::Right), None, 7, &props)];
         let mut fell = 0.0;
         while !bolts.is_empty() {
             fell = bolts[0].pose().1;
@@ -526,17 +659,17 @@ mod tests {
         let roof_env = BoltStepEnv {
             level: &level,
             terrain: &open_terrain,
-            roofs: &[(50.0, 200.0, 300.0)],
+            roofs: &[(50.0, 900.0, 300.0)],
             view_left: 0.0,
             props: &props,
         };
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Up, None, 7, &props)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Up(Facing::Right), None, 7, &props)];
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 100 {
             step_bolts_in(&mut bolts, &mut [], &mut [], &roof_env);
             ticks += 1;
         }
-        assert!(bolts.is_empty() && ticks < 100, "the `sufity=` roof took it going up");
+        assert!(bolts.is_empty() && ticks < 100, "the `sufity=` roof took the tilted line going up");
 
         // The map's edge: a leftward bolt from its first pixel.
         let open_env = BoltStepEnv { level: &level, terrain: &open_terrain, roofs: &[], view_left: 0.0, props: &props };
@@ -545,8 +678,9 @@ mod tests {
         step_bolts_in(&mut bolts, &mut [], &mut [], &open_env);
         assert!(bolts.is_empty(), "what leaves the map is gone, as every thrown body's law says");
 
-        // The guard: nothing met, a short level-sized guard spent.
-        let guarded = Tunables { harpoon_guard_seconds: 0.2, ..Tunables::default() };
+        // The range guard: nothing met, the owner's limited range spent
+        // (the same 2026-12-15 ruling that the harpoon must be limited).
+        let guarded = Tunables { harpoon_range_px: 100.0, ..Tunables::default() };
         let guarded_env =
             BoltStepEnv { level: &level, terrain: &open_terrain, roofs: &[], view_left: 0.0, props: &guarded };
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 7, &guarded)];
@@ -555,7 +689,8 @@ mod tests {
             step_bolts_in(&mut bolts, &mut [], &mut [], &guarded_env);
             ticks += 1;
         }
-        assert_eq!(ticks, 24, "0.2 s of physics ticks, no arc, no second life: {ticks}");
+        let expected = (100.0 / (guarded.harpoon_speed * PHYS_DT)).floor() as usize + 1;
+        assert_eq!(ticks, expected, "100 px of range, no arc, no second life: {ticks}");
     }
 
     /// WHAT IT COSTS IS THE ANIMAL'S OWN: the bolt reaches a level
@@ -602,18 +737,76 @@ mod tests {
     }
 
     /// THE SET PIECE, END TO END, ON THE LEVEL'S OWN RECORDS: three
-    /// bolts along the water line at the marked place walk the records'
-    /// order — the first meets the target's nearer surface (target and
-    /// wall share the face x=1807; the smaller picture is the one in
-    /// front), the second meets the target again once its shake has
-    /// re-armed, and the third, meeting a chain that wrote no more
-    /// keyed lines, goes on and answers the wall's own gate. The wall
-    /// then crumbles through its authored states and its faces follow
-    /// them; after that a bolt along the same line passes the rubble
-    /// top and flies on. Measured live at `--spawn 1500,500
+    /// bolts along the water line at the marked place walk the owner's
+    /// order of 2026-12-15 — the first meets the target's nearer
+    /// surface, walks its one keyed line, and the mark is GONE when that
+    /// line ends (the owner's ruling that a marked plate disappears
+    /// after its first shot); the
+    /// second passes the spent mark and answers the wall's own gate, and
+    /// the crumble takes its FIRST STAGE and holds (the same ruling's
+    /// staged wall — `WALL_CRUMBLE_SHOTS`); the
+    /// third asks the next stage, and the wall walks to its rubble. Its
+    /// faces follow the states through all of it — the closed column
+    /// while it stands, the pile's own edges once it is down — and after
+    /// that a bolt along the same line passes the rubble top and ends
+    /// only at its own range. Measured live at `--spawn 1500,500
     /// --script w2.0,x0.3,i2.5,x0.3,i2.5,x0.3` — the log named
-    /// `skala_a`, `skala_a`, `skala` in that order, then the faces
-    /// moving `A_RUN → A_DESTROY → A_IDLE`.
+    /// `skala_a` (and its going), then `skala`, then its next stage,
+    /// then the faces moving `A_RUN → A_DESTROY → A_IDLE`.
+    /// THE WALL ANSWERS ONLY ITS MARK: a bolt along a line the round
+    /// target does not stand is spent at the rock's face and asks the
+    /// wall NOTHING — no stage, no state, no crumble (the owner's
+    /// follow-up at the set piece, 2026-12-15, docs/JOURNAL.md: the
+    /// wall is destroyed only by shots at the round target). Measured
+    /// at the wall's own high face, where the target's plate does not
+    /// stand, and again at the plate's line, where it does.
+    #[test]
+    fn a_bolt_outside_the_marked_place_spends_at_the_rock_and_asks_the_wall_nothing() {
+        let level = level_records("ena-03");
+        let props = Tunables::default();
+        let air = crate::level_build::the_air_the_level_authors(&level.manifest);
+        let water = crate::level_build::the_water_the_level_authors(&level.manifest);
+        let owners = crate::level_build::ownership(&level.manifest.objects, air, water);
+        let mut gadgets = crate::level_build::level_gadgets(&level.manifest.objects, &owners, props);
+        let mut terrain =
+            Terrain::from_polylines(&level.manifest.ground.polylines, level.manifest.level.world_size.height as f32);
+        crate::gadgets::arm_the_wall_faces(&mut gadgets, &owners, &level, &mut terrain);
+        let rock = gadgets
+            .iter()
+            .position(|gadget| level.manifest.objects[gadget.src_index].kind.eq_ignore_ascii_case("SKALA"))
+            .expect("the level places its wall");
+        let env = BoltStepEnv { level: &level, terrain: &terrain, roofs: &[], view_left: 0.0, props: &props };
+        let fly = |lion: &Lion, gadgets: &mut [crate::gadgets::Gadget]| {
+            let mut bolts = vec![Bolt::launch(lion, ShotAxis::Across(Facing::Right), None, 7, &props)];
+            let mut ticks = 0;
+            while !bolts.is_empty() && ticks < 400 {
+                step_bolts_in(&mut bolts, &mut [], gadgets, &env);
+                ticks += 1;
+            }
+            ticks < 400
+        };
+
+        // High on the rock, where no plate is painted: the wall keeps
+        // its gate and its state. (The line is the picture's own
+        // muzzle at foot 240, inside the drawn column's rows and far
+        // outside the target's.)
+        let high = Lion::new(1500.0, 240.0, props);
+        assert!(fly(&high, &mut gadgets), "the high bolt is spent at the face");
+        assert!(gadgets[rock].held() && gadgets[rock].state_index() == 0, "the rock asks nothing outside its mark");
+
+        // And the plate's own line still asks its mark — the gate
+        // refuses the rock's bare face, not the aim. The mark answers
+        // first, as the set piece's order says.
+        let target = gadgets
+            .iter()
+            .position(|gadget| level.manifest.objects[gadget.src_index].kind.eq_ignore_ascii_case("SKALA_A"))
+            .expect("the level marks its target");
+        let at_mark = Lion::new(1500.0, 500.0, props);
+        assert!(fly(&at_mark, &mut gadgets), "the bolt at the mark flies");
+        assert_ne!(gadgets[target].state_index(), 0, "the marked place asks its mark as ever");
+        assert!(gadgets[rock].held(), "…and the rock behind it stays unasked until the mark is spent");
+    }
+
     #[test]
     // One live recipe on the shipped bundle — the level loaded, three
     // bolts walked, the wall's own gate asked. Splitting it would move
@@ -692,19 +885,20 @@ mod tests {
                     );
                 }
                 2 => {
-                    assert_eq!(
-                        state_of(&gadgets, target),
-                        "A_MOVE2",
-                        "the target re-armed its shake — and the second bolt walked its second line"
+                    assert!(
+                        gadgets[target].gone(),
+                        "the mark retired at its one line's end — the loop above walked it"
                     );
-                    assert!(gadgets[rock].held(), "…and still the wall was not asked");
+                    assert!(
+                        !gadgets[rock].held() && state_of(&gadgets, rock) == "A_RUN",
+                        "the second bolt passed the spent mark and answered the wall's own gate"
+                    );
                 }
                 _ => {
                     assert!(
-                        !gadgets[rock].held(),
-                        "the third bolt passed the spent target and answered the wall's own gate"
+                        !gadgets[rock].held() && state_of(&gadgets, rock) == "A_DESTROY",
+                        "the third bolt asks the crumble's next stage — the wall stands mid-collapse, held no more"
                     );
-                    assert_eq!(state_of(&gadgets, rock), "A_RUN", "its `A_RUN` crack starts at that answer");
                 }
             }
         }
@@ -728,7 +922,11 @@ mod tests {
 
         // A bolt along the water line now passes the place entirely:
         // the target answers nothing more, and the rubble's band starts
-        // below the line it flies.
+        // below the line it flies. What ends the bolt is not a face at
+        // all but the engine's own range (`harpoon_range_px`, the owner's
+        // same-day ruling that the harpoon must have a limited range) —
+        // it flies past the wall's columns, over the pile's faces, and
+        // drops at the limit.
         let env = BoltStepEnv { level: &level, terrain: &terrain, roofs: &[], view_left: 0.0, props: &props };
         let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Across(Facing::Right), None, 9, &props)];
         let mut flown = 0.0;
@@ -739,22 +937,34 @@ mod tests {
             }
             flown = bolts[0].pose().0;
         }
-        assert!(flown > 2_100.0, "the opened passage is open to the shot too: reached x={flown}");
+        let limit = 1_500.0 + BODY_HALF + props.harpoon_range_px;
+        assert!(
+            bolts.is_empty() && flown > 1_958.0 && flown <= limit + 1.0,
+            "nothing in the opened place stops the shot: it clears the foot stone's x=1 958 and ends at its own range, x={flown} ≤ {limit:.0}"
+        );
     }
 
+    /// THE TILT MEETS THE LEVEL'S SURFACES ON BOTH AXES AT ONCE: the
+    /// 45° line runs over a low face in its path — that face stands
+    /// below the line it crosses at the x it meets — and the roof span
+    /// closes its climb. Cited against the law this replaces (the
+    /// axis-aware ask of 2026-12-14, which existed only because a
+    /// straight-up bolt crossed no face): the tilt line sweeps both
+    /// axes, so both are asked, and the surfaces answer where the
+    /// drawn bar of the bolt is.
     #[test]
-    fn ena_vertical_bolt_ignores_side_walls_and_stops_on_ceiling_span() {
+    fn ena_tilted_bolt_runs_over_a_low_face_and_ends_at_the_roof_span() {
         let level = level_records("ena-03");
         let props = Tunables::default();
         let mut terrain = Terrain::from_polylines(&[], 1074.0);
-        // Place a vertical wall right next to the firing column; an upward bolt
-        // moving along x=500 must ignore side walls and stop on the `sufity=` roof.
-        terrain.add_walls(&[crate::terrain::Wall { face: 500.5, top: 0.0, bottom: 1000.0 }]);
-        let roofs = [(400.0_f32, 600.0_f32, 320.0_f32)];
+        // A low face stands in the firing column: the 45° line is above
+        // its top edge at the x it crosses, and the roof closes its climb.
+        terrain.add_walls(&[crate::terrain::Wall { face: 640.0, top: 500.0, bottom: 1000.0 }]);
+        let roofs = [(400.0_f32, 900.0_f32, 320.0_f32)];
         let lion = Lion::new(500.0, 480.0, props);
         let env = BoltStepEnv { level: &level, terrain: &terrain, roofs: &roofs, view_left: 0.0, props: &props };
 
-        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Up, None, 1, &props)];
+        let mut bolts = vec![Bolt::launch(&lion, ShotAxis::Up(Facing::Right), None, 1, &props)];
         let mut highest_y = f32::INFINITY;
         let mut ticks = 0;
         while !bolts.is_empty() && ticks < 200 {
@@ -766,7 +976,7 @@ mod tests {
         }
         assert!(
             bolts.is_empty() && ticks > 1 && ticks < 200,
-            "upward bolt travels cleanly and ends at roof (ticks={ticks})"
+            "the tilt line climbs clean and ends at the roof (ticks={ticks})"
         );
         assert!(highest_y >= 320.0, "bolt must stop at roof y=320, not tunnel past it (highest_y={highest_y})");
     }

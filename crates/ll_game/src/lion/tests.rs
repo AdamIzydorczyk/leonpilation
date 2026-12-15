@@ -6945,7 +6945,11 @@ fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
         "the tool key with Up held runs `[A_FIRE_UP]`, not the forward pose"
     );
     let up_ask = aimed.take_shot_ask().expect("its first row asks its shot on its start tick");
-    assert_eq!(up_ask.axis, ShotAxis::Up, "and the bolt flies the tilt the pose names, not the facing");
+    assert_eq!(
+        up_ask.axis,
+        ShotAxis::Up(aimed.facing),
+        "and the bolt flies the tilt the pose names, along the facing it holds"
+    );
     assert_eq!(up_ask.sound_sample, Some(3), "the same `sample=3` row the forward pose asks — the record's own");
     aimed.step(&StepInput { use_held: true, down: true, ..StepInput::default() }, &water, 4000.0);
     let mut carried_ask = false;
@@ -6954,7 +6958,7 @@ fn the_gait_pressed_on_the_tool_key_runs_its_pose_and_asks_its_shot() {
         if let Some(ask) = aimed.take_shot_ask() {
             assert_eq!(
                 ask.axis,
-                ShotAxis::Down,
+                ShotAxis::Down(aimed.facing),
                 "a steerer held mid-cycle carries the pose to `[A_FIRE_DN]`, records' chain"
             );
             carried_ask = true;
@@ -7287,7 +7291,7 @@ fn the_bolt_leaves_the_picture_the_pose_draws() {
         forward.pose().1 > lion.foot_line - BODY_TOP / 2.0,
         "…BELOW the body's middle the launch once stood at, and below the source anchor's line: his word of 2026-12-14 is that the bolt appeared too high"
     );
-    for (axis, aimed) in [("up", ShotAxis::Up), ("down", ShotAxis::Down)] {
+    for (axis, aimed) in [("up", ShotAxis::Up(Facing::Right)), ("down", ShotAxis::Down(Facing::Right))] {
         let which = if axis == "up" { 1 } else { 2 };
         let point = family.muzzles[which].expect("this family writes the aimed pose");
         let bolt = crate::harpoon::Bolt::launch(&lion, aimed, Some(point), 3, &scale);
@@ -7888,7 +7892,7 @@ fn ena_water_pose_aims_up_when_jump_held_steers_upward() {
         4000.0,
     );
     assert!(matches!(lion.action(), Action::FireUp), "jump_held aims harpoon up just like Up arrow");
-    assert_eq!(lion.take_shot_ask().map(|ask| ask.axis), Some(ShotAxis::Up));
+    assert_eq!(lion.take_shot_ask().map(|ask| ask.axis), Some(ShotAxis::Up(lion.facing)));
 }
 
 #[test]

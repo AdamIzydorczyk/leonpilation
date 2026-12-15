@@ -1,7 +1,9 @@
 //! Polyline, rope, grown-plant, climb-zone, and wall-face surface geometry for
 //! level gadgets.
 
-use super::{Gadget, is_a_solid_plant, is_climbable, is_painted_atmosphere, is_plant, is_wall_family};
+use super::{
+    Gadget, is_a_solid_plant, is_climbable, is_painted_atmosphere, is_plant, is_wall_family, is_wall_rock, wall_is_down,
+};
 use crate::assets::LevelAssets;
 use crate::frame_box;
 use crate::lion::{ClimbZone, Lion};
@@ -341,8 +343,11 @@ pub(crate) fn state_box(level: &LevelAssets, object: &PlacedObject, state: usize
 /// ENA.03's coral "too thick": 166 px of faces around a plant 44-79 px
 /// wide, so he was held 57-68 px of open water short of the tool the
 /// level hangs inside it. The face is the state's own art, walked row by
-/// row by `wall_art`; the wall keeps the height the art draws, which is
-/// what still puts the opening above the school. Where there is no art to
+/// row by `wall_art`; the plant keeps the height the art draws, which is
+/// what still puts the opening above the school. THE ONE EXCEPTION: a
+/// wall rock while it stands closes its whole column to the top of the
+/// map, the owner's blocking ruling of 2026-12-15 (docs/JOURNAL.md)
+/// at `close_the_column`. Where there is no art to
 /// read — a fixture, a sheet this bundle does not carry — the box stands,
 /// as it did: `assets::read_walls` says which pictures were read.
 pub(crate) fn wall_faces(level: &LevelAssets, index: usize, object: &PlacedObject, state: usize) -> Vec<Wall> {
@@ -365,6 +370,21 @@ pub(crate) fn wall_faces(level: &LevelAssets, index: usize, object: &PlacedObjec
     // THE FACE STANDS WHERE THE PICTURE DOES — the state's own art, read
     // once at the load (`wall_art`), asked here by the state's name
     // because a state boundary is where the picture changes.
+    // THE WALL WHILE IT STANDS CLOSES ITS WHOLE COLUMN. The drawn
+    // silhouette is the face for everything else, but the owner's
+    // blocking ruling at the wall (2026-12-15, docs/JOURNAL.md): the
+    // standing rock's faces reach from the top of
+    // the map to the bottom of its art, at the outermost edges the art
+    // draws anywhere on it — a 17 px gap between the picture's top and
+    // the `sufity=` ceiling let him swim over a wall the level paints
+    // closing the passage, and the silhouette's steps let him wrap
+    // around its end. The drawn faces stay exactly as read BELOW the
+    // art's own top; what is added is the band above it. Once the wall
+    // is down (`wall_is_down`) the rubble keeps its own low faces and
+    // the passage is open above them, as every accepted route runs it.
+    if is_wall_rock(&object.kind) && !wall_is_down(object, state) {
+        return close_the_column(faces_or_box(level, index, object, state), state_box(level, object, state));
+    }
     if let Some(faces) = level.wall_pictures.get(&index).and_then(|art| art.faces_for(&anim.state)) {
         return faces.to_vec();
     }
@@ -376,6 +396,50 @@ pub(crate) fn wall_faces(level: &LevelAssets, index: usize, object: &PlacedObjec
         return Vec::new();
     };
     vec![Wall { face: left, top, bottom }, Wall { face: right, top, bottom }]
+}
+
+/// The faces this state would stand from its art, or the box where the
+/// art gives nothing to read — the input of the column law above, and
+/// nothing else.
+fn faces_or_box(level: &LevelAssets, index: usize, object: &PlacedObject, state: usize) -> Vec<Wall> {
+    if let Some(faces) = level.wall_pictures.get(&index).and_then(|art| art.faces_for(&object.anims[state].state)) {
+        return faces.to_vec();
+    }
+    let Some((left, top, right, bottom)) = state_box(level, object, state) else {
+        return Vec::new();
+    };
+    vec![Wall { face: left, top, bottom }, Wall { face: right, top, bottom }]
+}
+
+/// THE COLUMN LAW: take the faces the state stands and carry their
+/// outermost lines up to the top of the map, so a standing wall meets
+/// any body at any height of its passage — the top of the map, not the
+/// top of the `sufity=` roof, because a body pressed to the roof holds
+/// its whole picture ABOVE a roof line and would still slip over a
+/// face that stops at the art. With no faces to carry, the state's own
+/// box closes the column.
+fn close_the_column(faces: Vec<Wall>, state_box: Option<(f32, f32, f32, f32)>) -> Vec<Wall> {
+    let Some((face, bottom)) = column_edges(&faces, state_box) else {
+        return faces;
+    };
+    let (left, right) = face;
+    vec![Wall { face: left, top: 0.0, bottom }, Wall { face: right, top: 0.0, bottom }]
+}
+
+/// The outermost face lines and the lowest reach of what the state
+/// stands: what the art read, and the box only where the art gave
+/// nothing; `None` only when there is nothing to stand at all.
+fn column_edges(faces: &[Wall], state_box: Option<(f32, f32, f32, f32)>) -> Option<((f32, f32), f32)> {
+    let (left, right, bottom) = match state_box {
+        Some((left, _, right, bottom)) if faces.is_empty() => (left, right, bottom),
+        _ if faces.is_empty() => return None,
+        _ => (
+            faces.iter().map(|face| face.face).fold(f32::INFINITY, f32::min),
+            faces.iter().map(|face| face.face).fold(f32::NEG_INFINITY, f32::max),
+            faces.iter().map(|face| face.bottom).fold(f32::NEG_INFINITY, f32::max),
+        ),
+    };
+    (left.is_finite() && right.is_finite() && bottom.is_finite()).then_some(((left, right), bottom))
 }
 
 /// Whether this picture is one whose faces the load should read its art

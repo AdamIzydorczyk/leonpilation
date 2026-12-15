@@ -414,7 +414,7 @@ impl Creature {
             // straight art from the level (the twenty-fifth word's two
             // phases, above the hunt branch).
             dir = -1.0;
-        } else if self.oneway_west {
+        } else if self.oneway_west || self.corridor_patrol {
             // STAGE ONE OF THE SKY (the user, 2026-12-07): the
             // generator's birds do not turn at the ends of their strip —
             // they cross it, west into the oncoming balloon, and out of
@@ -422,6 +422,13 @@ impl Creature {
             // stream's, not the walk's (`keep_the_flock_in_the_view`).
             // The strip itself is the player's view, not the authored
             // `x_start`/`x_end` box: the flow re-points it every tick.
+            // A CORRIDOR SAWFISH CROSSES THE SAME WAY (the owner's
+            // ruling of 2026-12-15, docs/JOURNAL.md): it runs the
+            // corridor's line west at its
+            // stream's speed, and where and when the next pass starts is
+            // the stream's too — nothing turns it aside, the lion
+            // included, because the fast pass across the picture is
+            // itself the asked picture.
             dir = -1.0;
         } else if !self.swimmer && !still && self.centre <= self.bounds.0 {
             dir = 1.0;
@@ -523,6 +530,38 @@ impl Creature {
         // on a beat, which is what the user's eighth word refused.
         self.centre = next.clamp(self.bounds.0, self.bounds.1);
         self.moved += (self.centre - prev_centre).abs();
+        self.swim_after_the_lion(dt, lion, noticed);
+    }
+
+    /// THE WATER'S HUNT IS VERTICAL TOO (the owner's ruling of
+    /// 2026-12-15, docs/JOURNAL.md, at ENA.03: the first stretch's
+    /// fish swim toward the lion including up and down over a short
+    /// range and return to their standard patrol when the aggro is
+    /// lost). Their records write the pictures — `A_RUN_UP` and
+    /// `A_RUN_DN`, with row physics that cap the vertical at 30…40
+    /// px/s — but no state that walks them: no row writes a `G` the
+    /// walk's fall would read, and the fall's law stands every G=0
+    /// script at its height (the flying shape, `fall_or_stand`). So
+    /// the vertical drive belongs here, beside the horizontal one the
+    /// notice branch already turns: aim the lion's line while he is
+    /// noticed, aim the line the record placed the animal at when he
+    /// is not, and the notice is recomputed every tick, so the walk
+    /// back IS the return to standard patrol. The `A_RUN_UP`/
+    /// `A_RUN_DN` caps are the records' own numbers (`PREDATOR_SWIM_-
+    /// CAP`); the drive uses the animal's authored `F=` — the same
+    /// push its patrol answers to; the short range is the line's
+    /// own leash, `PREDATOR_VERTICAL_PX`. Closed (cap 0) to every
+    /// animal whose record writes no vertical swim states.
+    fn swim_after_the_lion(&mut self, dt: f32, lion: (f32, f32), noticed: bool) {
+        if self.swim_cap <= 0.0 || self.phase != Phase::Alive || self.attacking {
+            return;
+        }
+        let line = if noticed { lion.1 } else { self.spawn.1 };
+        let off = line - self.foot_line;
+        let want = if off.abs() <= 4.0 { 0.0 } else { off.signum() * self.swim_cap };
+        self.speed_down = approach(self.speed_down, want, self.accel * dt);
+        self.foot_line = (self.foot_line + self.speed_down * dt)
+            .clamp(self.spawn.1 - self.swim_leash, self.spawn.1 + self.swim_leash);
     }
 
     /// Vertical: only for creatures the script grounds (a CHECK_LN
@@ -586,6 +625,15 @@ impl Creature {
             // art), the arm below; no `A_ATAK` is asked on the pass.
             Phase::Alive if self.eagle_hunt && self.eagle_levelled => self.run1_anim.unwrap_or(self.run_anim),
             Phase::Alive if self.attacking => self.atk_anim.unwrap_or(self.run_anim),
+            // THE HUNT WEARS THE RECORD'S OWN VERTICAL ROWS — a fish
+            // closing on the lion or walking back to its line shows the
+            // `A_RUN_UP`/`A_RUN_DN` sheets its record writes for that
+            // (the owner's ruling of 2026-12-15, docs/JOURNAL.md); the
+            // sign of its own vertical
+            // speed is the whole test, and a levelled fish — every
+            // animal that writes no such state — wears its walk as ever.
+            Phase::Alive if self.speed_down < -2.0 => self.run_up_anim.unwrap_or(self.run_anim),
+            Phase::Alive if self.speed_down > 2.0 => self.run_dn_anim.unwrap_or(self.run_anim),
             Phase::Alive => self.run_anim,
         }
     }

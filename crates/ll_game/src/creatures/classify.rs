@@ -352,6 +352,15 @@ pub(crate) fn is_a_lane_block(object: &PlacedObject) -> bool {
     object.kind.eq_ignore_ascii_case("RBLOK")
 }
 
+/// THE SCHOOL THAT OPENS UNPLACED — a `PILARYB` the level left at
+/// `(0, 0)`. ENA.03 stacks 46 such origin templates over its ride's
+/// chase; the engine reads them as the members of one screen-crossing
+/// school along the level's `RBLOK` corridor (`level_build::
+/// seed_corridor_sawfish`, the owner's ruling of 2026-12-15).
+pub(crate) fn is_a_corridor_sawfish(object: &PlacedObject) -> bool {
+    is_deathless(object) && object.pos.left == 0 && object.pos.top == 0
+}
+
 /// WHAT A LEVEL-PLACED HAZARD COSTS WHEN ITS RECORD PRICES NOTHING — the
 /// second half of the same owner's word ("Solid AND they hurt", 2026-12-12),
 /// which the records do not carry. Measured over the bundle the next day:

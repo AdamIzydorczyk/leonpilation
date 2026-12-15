@@ -58,8 +58,10 @@ for future milestones: `SADES.06`, `KADMAR.07`, `KADMAR2`, `KARA.07`,
 | `sufity=` | Ceiling spans blocking upward motion | `CeilingSpan` (`crates/ll_game/src/level/mod.rs`) |
 | `blokady=` | Solid vertical wall barriers | `Terrain::walls` (`crates/ll_game/src/terrain.rs`) |
 | `zwierzaki=` | Placed enemy/animal roster | `Creature` (`crates/ll_game/src/creatures.rs`) |
-| `skala` / `skala_a` | Destructible underwater wall & keyed target (`ENA.03`) | `Gadget`, `ObjectRole::DestructibleWall` (`crates/ll_game/src/gadgets.rs`) |
-| `pilaryb` / `pilagen` | Deathless blue sawfish & generator (`ENA.03`) | `Creature` (`corridor_patrol`), `seed_corridor_sawfish` (`crates/ll_game/src/level_build.rs`) |
+| `skala` / `skala_a` | Destructible underwater wall & keyed target (`ENA.03`) | `Gadget`, `ObjectRole::DestructibleWall` (`crates/ll_game/src/gadgets.rs`); column law `close_the_column` (`gadgets/surfaces.rs`), staged crumble `wall_crumble_shots` / `crumble_frozen`, spent mark `Gadget::gone`, mark-only ask `wall_mark_zones` / `ask_the_set_pieces` (`crates/ll_game/src/harpoon.rs`), answered-line tempo `MARK_LINE_SPEEDUP` |
+| `pocisk_harpun` | Harpoon bullet kit: three frames, each naming its line (`ENA.03`) | `harpoon::bullet_picture` (frame by `ShotAxis`, mirror by facing) (`crates/ll_game/src/harpoon.rs`) |
+| `pilaryb` / `pilagen` | Deathless blue sawfish & generator (`ENA.03`) | `Creature` (`corridor_patrol`, stream via `crosses_the_screen`, picture by `mirrors_with_facing`), `seed_corridor_sawfish` / `CORRIDOR_TRACK_APPROACH_PX` (`crates/ll_game/src/level_build.rs`), `is_a_corridor_sawfish` (`creatures/classify.rs`) |
+| `rpila` / `rekin` / `rmlot` / `pirania` | Water predators that notice and hunt the lion (`ENA.03`) | `Creature` (`hunts_in_water`), `PREDATOR_NOTICE_PX` / `PREDATOR_SWIM_PX_S` / `PREDATOR_VERTICAL_PX` (`crates/ll_game/src/creatures.rs`) |
 | `rblok` | Red pufferfish lane-block wall (`ENA.03`) | `creatures::is_a_lane_block`, `UNPRICED_HAZARD_PRICE` (`crates/ll_game/src/creatures.rs`) |
 | `perlopl` | Opening pearl-oyster ladder (`ENA.03`) | `creatures::is_a_giving_up_school`, `GIVE_UP_SCHOOL_PRICE` (`crates/ll_game/src/creatures.rs`) |
 | `kotwica` / `kropla` | Swinging chain anchor & ceiling drip (`ENA.03`) | `Anchor`, `Drip` (`crates/ll_game/src/mechanics.rs`) |

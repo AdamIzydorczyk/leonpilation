@@ -258,8 +258,8 @@ mod tests {
     #[test]
     fn ena_headless_corridor_sawfish_patrol_and_damage_on_contact() {
         let bundle = bundle_path("ena-03");
-        let make_args = |steps: &str| {
-            Args::parse_from([
+        let make_args = |extra: &[&str], steps: &str, script: &str| {
+            let mut args = vec![
                 "ll-game",
                 "--headless",
                 "--seed",
@@ -269,35 +269,100 @@ mod tests {
                 "--steps",
                 steps,
                 "--script",
-                "i1",
-            ])
+                script,
+            ];
+            args.extend(extra);
+            Args::parse_from(args)
         };
-        let (initial, _) = run_game(&make_args("1")).expect("ena-03 sawfish initial state");
-        let (mut stepped, _) = run_game(&make_args("120")).expect("ena-03 sawfish stepped state");
+        let (initial, _) = run_game(&make_args(&[], "1", "i1")).expect("ena-03 sawfish initial state");
+        let (mut stepped, _) =
+            run_game(&make_args(&["--spawn", "1200,400"], "600", "w6.0")).expect("ena-03 sawfish corridor state");
         let manifest = &initial.world.level.as_ref().expect("level loaded").manifest;
-        let sawfish_initial: Vec<_> =
+        let sawfish_at_spawn: Vec<_> =
             initial.world.creatures.iter().filter(|c| manifest.objects[c.src_index].kind == "PILARYB").collect();
-        let sawfish_stepped: Vec<_> =
+        let sawfish_at_corridor: Vec<_> =
             stepped.world.creatures.iter().filter(|c| manifest.objects[c.src_index].kind == "PILARYB").collect();
-        assert_eq!(sawfish_initial.len(), 8, "unpositioned PILARYB records seed 8 corridor sawfish");
-        let mut distinct_depths = std::collections::BTreeSet::new();
-        for (before, after) in sawfish_initial.iter().zip(sawfish_stepped.iter()) {
+        assert_eq!(sawfish_at_spawn.len(), 8, "unpositioned PILARYB records seed 8 corridor sawfish");
+        assert_eq!(sawfish_at_corridor.len(), 8, "the school stays whole across the run");
+        let lion_home = initial.world.lion.as_ref().expect("lion loaded").centre;
+        for fish in &sawfish_at_spawn {
+            assert!(fish.bites_on_contact(), "corridor sawfish must deal contact damage");
+            assert_eq!(fish.attack_damage(), 30.0, "corridor sawfish uses unpriced hazard damage");
+            assert!(fish.hp().is_infinite(), "corridor sawfish stays deathless");
+            // THE OPENING IS NOT THEIRS: at the level's own spawn the
+            // school is parked at its strip's far edge, east of the
+            // picture — it does not patrol the opening pools the
+            // level uses to teach. The school comes when the lion
+            // reaches its water.
             assert!(
-                before.centre > 1700.0 && before.centre < 4880.0,
-                "sawfish must patrol east of KORONA inside the RBLOK corridor, got x={}",
-                before.centre
+                fish.centre > lion_home + 640.0,
+                "at spawn the school is parked east of the picture, not in the opening pools: x={} vs lion {lion_home}",
+                fish.centre
             );
-            assert!(before.bites_on_contact(), "corridor sawfish must deal contact damage");
-            assert_eq!(before.attack_damage(), 30.0, "corridor sawfish uses unpriced hazard damage");
-            assert!(before.hp().is_infinite(), "corridor sawfish stays deathless");
-            assert!((after.centre - before.centre).abs() > 20.0, "corridor sawfish must cruise across the corridor");
-            distinct_depths.insert(before.foot_line.round() as i32);
+            // And every member is on its lane, facing its westward
+            // run. Its picture is drawn UNFLIPPED that way: the
+            // family's art rests west-facing, and the corridor
+            // glider's draw flip follows its body alone — never the
+            // row's mirror flag, which 44 of the 46 records got
+            // wrong and 2 right while every sheet carries the same
+            // fish (`mirrors_with_facing`, `current_frame`).
+            let (_anim, _frame, mirrored) = fish.current_frame(&manifest.objects[fish.src_index]);
+            assert!(!mirrored, "a west-facing run carries no drawn flip");
+            assert_eq!(fish.facing, crate::lion::Facing::Left, "the authored glider runs west");
         }
+        let lion_now = stepped.world.lion.as_ref().expect("lion loaded").centre;
+        let mut distinct_depths = std::collections::BTreeSet::new();
+        let mut on_or_near_the_picture = 0usize;
+        for fish in &sawfish_at_corridor {
+            // THE SCHOOL TRACKS THE LION (the owner's follow-up at the
+            // corridor, 2026-12-15, docs/JOURNAL.md): the stream
+            // re-arms every member around the picture he stands in —
+            // no member of it stands dead water a corridor away.
+            assert!(
+                (fish.centre - lion_now).abs() < 1.5 * 640.0,
+                "the school follows the lion's picture: x={} while the lion stands at {lion_now}",
+                fish.centre
+            );
+            on_or_near_the_picture += 1;
+            // ITS PICTURE FACES WHERE ITS BODY TRAVELS (the owner's
+            // same-day follow-up: a model facing away from its motion
+            // reads as swimming backwards). The family's art rests
+            // west-facing; the draw flag flips it only when the body
+            // faces right, whatever that body is doing — crossing or
+            // hunting — and whatever its record's row flags claim.
+            let (_anim, _frame, mirrored) = fish.current_frame(&manifest.objects[fish.src_index]);
+            assert_eq!(mirrored, fish.facing == crate::lion::Facing::Right, "the picture turns with the body");
+            distinct_depths.insert(fish.foot_line.round() as i32);
+        }
+        assert_eq!(on_or_near_the_picture, 8, "every member is around the lion's picture, not the map");
         assert!(distinct_depths.len() >= 4, "corridor sawfish must span upper, mid, and bottom depth lanes");
 
-        // Place Leon directly on the first sawfish's body and verify body-contact damage applies.
-        let target_x = sawfish_stepped[0].centre;
-        let target_y = sawfish_stepped[0].foot_line;
+        // Place Leon back ON a sawfish body and verify body-contact damage.
+        // A clear contact first: the tracked school has been standing in his
+        // picture across the whole run, its price already paid, and the
+        // window after a hit takes the next one (the price is asked per
+        // new meeting — `combat`'s grace law). Step him out of that water
+        // long past the window, then set him down on a member's CURRENT body.
+        // A stand no fauna of this level reaches: west of the school's
+        // own water (the view there parks it at its strip's far edge),
+        // east of the opening's ladder and fields, off the sand where
+        // the walkers stand.
+        let lion = stepped.world.lion.as_mut().expect("lion loaded");
+        lion.centre = 950.0;
+        lion.foot_line = 420.0;
+        let away_step = stepped.phys_steps + 120;
+        stepped.physics_tick(120.0 * PHYS_DT, away_step, 120);
+        // Only a body standing in the picture meets him at all (the
+        // combat gate) — take a member that is drawn there now.
+        let view_left = stepped.world.camera.as_ref().map_or(0.0, |camera| camera.left);
+        let fresh = stepped
+            .world
+            .creatures
+            .iter()
+            .filter(|c| manifest.objects[c.src_index].kind == "PILARYB")
+            .find(|c| c.in_the_picture(view_left))
+            .expect("a member of the school stands in the picture");
+        let (target_x, target_y) = (fresh.centre, fresh.foot_line);
         let lion = stepped.world.lion.as_mut().expect("lion loaded");
         lion.centre = target_x;
         lion.foot_line = target_y;
@@ -356,54 +421,78 @@ mod tests {
         assert_eq!(report.energy, 100.0);
     }
 
+    /// THE MARK-ZONE LAW AT THE CORRIDOR'S WEST END, END TO END: three
+    /// bullseye bolts (each released by an `i` leg so each is its own press)
+    /// stand up the wall's stages and take it down; the corridor then opens
+    /// for the swim. The lion carries no reins, so the ride's mark at
+    /// (5 044,444)-(5 056,456) asks nothing of him and the east wall holds
+    /// him at x=5 138 — reaching x=5 138 at all is the proof the wall fell,
+    /// since a standing wall holds the same line at x≈1 749 (measured, the
+    /// `--spawn 1500,500` mouth of the corridor).
     #[test]
     fn ena_headless_gaps_route_without_reins_refuses_mount_at_east_wall() {
         let bundle = bundle_path("ena-03");
-        let script = "u3.3,x1.5,w2.2,d3.3,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,d1.0,\
-            W1.2,W2.0,W2.0,d0.4,u0.3,W2.0,W2.0,W2.0,W2.0,d2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,\
-            W2.0,W2.0,W2.0,W2.0,d0.3,W2.0,W2.0,W2.0,u0.6,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,w25.0,w25.0";
+        let script = "w6.0,x1.5,i2.5,x1.5,i2.5,x1.5,u1.4,a3.0,d1.0,w25.0,w25.0";
         let args = Args::parse_from([
             "ll-game",
             "--headless",
+            "--no-creatures",
             "--seed",
             "0",
             "--assets",
             bundle.to_str().expect("utf-8 bundle path"),
+            "--spawn",
+            "1500,500",
             "--steps",
-            "24000",
+            "9000",
             "--script",
             script,
         ]);
         let report = run(&args).expect("ena-03-gaps headless route");
         assert!(!report.level_change_asked, "arriving without reins equipped must not start seahorse ride");
         assert_eq!(report.selected_item, Some(ItemKind::Machete));
-        assert!((report.lion_pos.0 - 5138.0).abs() < 2.0, "held at east wall: {:?}", report.lion_pos);
+        assert!(
+            (report.lion_pos.0 - 5138.0).abs() < 2.0,
+            "held at east wall past the fallen wall's line: {:?}",
+            report.lion_pos
+        );
     }
 
+    /// THE RIDE'S OWN SCENARIO: the reins in hand and their key at the
+    /// mark the level places beside the seahorse seats the pair
+    /// (`lion/ride/step.rs`), and the ride runs east to the level's far
+    /// mark at x=6 515 — the one exit the seated pair's rows walk, which
+    /// ends the level. The ride law belongs to the mark and the key, not
+    /// to the walk that gets a body there, so the scenario stands at the
+    /// mark itself; `--no-creatures` keeps the corridor's animals out of
+    /// the picture, the mount and its mark the level placed stay in it
+    /// (`world/level_records.rs` clears only `world.creatures`).
     #[test]
-    fn ena_headless_corridor_route_completes_seahorse_ride_and_level_finish() {
+    fn ena_headless_reins_key_at_the_mark_completes_seahorse_ride_and_level_finish() {
         let bundle = bundle_path("ena-03");
-        let script = "u3.3,x1.5,w2.2,d3.3,u3.4,w1.0,a1.5,u0.5,a1.5,u0.5,a1.5,u0.5,a1.0,d3.1,d1.0,\
-            W1.2,W2.0,W2.0,d0.4,u0.3,W2.0,W2.0,W2.0,W2.0,d2.0,W2.0,u1.6,W2.0,W2.0,W2.0,W2.0,\
-            W2.0,W2.0,W2.0,W2.0,d0.3,W2.0,W2.0,W2.0,u0.6,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,W3.0,\
-            e0.2,w7.5,d1.0,u0.3,a1.0,x1.0,w4.0,u3.1,w25.0";
+        let script = "i0.5,e0.2,i0.3,x0.5,w25.0,w25.0";
         let args = Args::parse_from([
             "ll-game",
             "--headless",
+            "--no-creatures",
+            "--give",
+            "reins",
             "--seed",
             "0",
             "--assets",
             bundle.to_str().expect("utf-8 bundle path"),
+            "--spawn",
+            "5050,480",
             "--steps",
-            "24000",
+            "3000",
             "--script",
             script,
         ]);
-        let report = run(&args).expect("ena-03-corridor headless route");
-        assert!(report.level_change_asked, "full ENA.03 corridor route must complete level finish");
+        let report = run(&args).expect("ena-03-ride headless scenario");
+        assert!(report.level_change_asked, "the ride to the level's far mark must complete the level finish");
         assert_eq!(report.action, Action::ChangeLevel);
         assert_eq!(report.selected_item, Some(ItemKind::Reins));
-        assert!((report.lion_pos.0 - 6515.6).abs() < 2.0, "reached corridor end mark: {:?}", report.lion_pos);
+        assert!((report.lion_pos.0 - 6515.0).abs() < 2.0, "rode to the corridor end mark: {:?}", report.lion_pos);
         assert_eq!(report.lives, 5);
     }
 

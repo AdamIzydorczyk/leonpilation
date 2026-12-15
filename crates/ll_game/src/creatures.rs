@@ -42,7 +42,8 @@ mod step;
 pub(crate) use anim::{anim_seconds, ask_at, ask_at_strike, timeline_of, words_at};
 use anim::{art_opens, strike_rows};
 pub(crate) use classify::{
-    GIVE_UP_SCHOOL_PRICE, UNPRICED_HAZARD_PRICE, is_a_giving_up_school, is_a_lane_block, is_deathless, run_anim_index,
+    GIVE_UP_SCHOOL_PRICE, UNPRICED_HAZARD_PRICE, is_a_corridor_sawfish, is_a_giving_up_school, is_a_lane_block,
+    is_deathless, run_anim_index,
 };
 pub use classify::{LionBlow, LionStance, catch_in_the_ground, is_actor, is_swimmer, rest_frame, spawn_pos};
 use classify::{
@@ -176,6 +177,40 @@ pub(crate) const STRIKE_END: f32 = 0.8;
 /// pins the built boxes, the motion and the gesture equal and asks both
 /// animals the same approach.
 pub const RHINO_NOTICE_PX: f32 = 150.0;
+
+/// THE WATER'S PREDATORS NOTICE LIKE THE RHINO, AND WIDER (the owner's
+/// ruling of 2026-12-15 at ENA.03's first stretch of sea, docs/
+/// JOURNAL.md: the fish start noticing when the lion is in a close
+/// area, swim toward him including up and down over a short range, and
+/// return to their standard patrol when the aggro is lost). CITED,
+/// NOT DROPPED: those three records — and
+/// `PIRANIA`'s, which writes the same states — each state `scope=50`,
+/// a box no swimming lion ever enters before the body has already
+/// touched him; measured on the shipped level the fish never turn at
+/// all, they hold their authored strips at their authored lines, which
+/// is the fish-held-fast picture reported in the same sitting. The floor is the
+/// rhino's own law carried to the water: the notice box asks the
+/// chase, and the walk's notice branch returns to the authored patrol
+/// the moment the lion leaves it — no new latch. The first number
+/// stood at 260 px; the owner's same-day follow-up refused it — the
+/// aggro read as far too eager, the animals turning on him from most
+/// of a screen away — and 120 is the correction, barely above the
+/// rhino's authored 150 in spirit and about two body-lengths in the
+/// water (docs/JOURNAL.md, 2026-12-15).
+pub const PREDATOR_NOTICE_PX: f32 = 120.0;
+
+/// How fast a hunting fish closes vertically, px/s. The records name
+/// the states the picture wears (`A_RUN_UP`, `A_RUN_DN`) and their row
+/// physics caps of 30…40 px/s, but no chase magnitude of their own;
+/// 40 is the highest of those caps, read as the record's own number.
+pub const PREDATOR_SWIM_PX_S: f32 = 40.0;
+
+/// The vertical leash of the hunt, px either side of the line the
+/// record placed the fish at. The owner's ruling of 2026-12-15 asked
+/// for a short vertical range: a fish follows a swimming lion up
+/// or down through this band and no further, and the same short band
+/// is the depth it walks back to when the aggro is lost.
+pub const PREDATOR_VERTICAL_PX: f32 = 140.0;
 
 /// A creature that sinks this far past the world floor fell into a pit:
 /// return it to its authored post.
@@ -599,6 +634,17 @@ pub struct Creature {
     /// damage on body-box contact.
     corridor_patrol: bool,
 
+    /// Whether this animal's picture turns with its facing even though it
+    /// swims. The swimmer exemption in `current_frame` exists for spot-
+    /// loop fish whose own animation cycle turns the body (the swim art
+    /// carries the heading); a corridor sawfish is a straight glider —
+    /// its one run state never turns — and the owner's follow-up at the
+    /// corridor (2026-12-15, docs/JOURNAL.md) refused a model facing
+    /// away from where its body travels. Its picture is authored
+    /// left-facing, so it follows the same authored-mirror law as every
+    /// walking animal: unflipped facing left, flipped facing right.
+    mirrors_with_facing: bool,
+
     /// Whether the gesture now running was opened at a lion this animal
     /// had to REACH — the half of `docs/gameplay-mechanics.md` §Animals
     /// that says a body already standing in an animal's picture is met by
@@ -682,6 +728,19 @@ pub struct Creature {
     /// the twenty-fifth word); for other actors it is the record's own
     /// alternate-walk state, drawn by nothing until a law asks it.
     run1_anim: Option<usize>,
+    /// The record's `A_RUN_UP`/`A_RUN_DN` states, when it writes them —
+    /// the vertical swim. A water animal that writes both is a hunting
+    /// predator (`PREDATOR_NOTICE_PX`): these are the pictures it wears
+    /// while it closes on the lion or walks back to its line, and the
+    /// walk turns them by the sign of its own vertical speed.
+    run_up_anim: Option<usize>,
+    run_dn_anim: Option<usize>,
+    /// The vertical hunt's speed cap and leash, px/s and px. Both 0.0
+    /// for every animal that writes no vertical swim state — the walk's
+    /// vertical branch is closed to them. Set at the read from the
+    /// run's tunables for the predators that do.
+    swim_cap: f32,
+    swim_leash: f32,
     atk_anim: Option<usize>,
     /// The reaction to the blow that landed: the record's plain
     /// `A_DOSTAL`, or the variant that record named for this kind of
@@ -1087,6 +1146,14 @@ impl Creature {
         let phys = object.physics?;
         let run_anim = run_anim_index(object);
         let run1_anim = object.anims.iter().position(|anim| anim.state == "A_RUN1");
+        // The vertical swim states, asked of the record the way the
+        // eagle's art is — a level whose records name none has no
+        // hunting fish. Only in water does the pair mean a hunt: on
+        // land the same names would state a hop the walk already
+        // reads elsewhere.
+        let run_up_anim = object.anims.iter().position(|anim| anim.state == "A_RUN_UP");
+        let run_dn_anim = object.anims.iter().position(|anim| anim.state == "A_RUN_DN");
+        let hunts_in_water = run_up_anim.is_some() && run_dn_anim.is_some() && water.is_some();
         let atk_anim = object.anims.iter().position(|anim| anim.state == "A_ATAK");
         let hit_base = object.anims.iter().position(|anim| anim.state == "A_DOSTAL");
         let dead_anim = object.anims.iter().position(|anim| anim.state == "A_DEAD");
@@ -1125,6 +1192,18 @@ impl Creature {
         if object.kind.eq_ignore_ascii_case("NOSOROG") {
             scope_across = scope_across.max(props.rhino_notice_px);
             scope_down = scope_down.max(props.rhino_notice_px);
+        }
+        // THE SAME FLOOR FOR THE WATER'S PREDATORS (see
+        // `PREDATOR_NOTICE_PX`, the owner's ruling of 2026-12-15). Their
+        // authored `scope=50` is a box inside their own bodies; the
+        // walk's notice branch — turn toward the lion while he is in the
+        // box, patrol the authored strip when he is not — is exactly
+        // the hunt-and-return law that was asked for, and only the
+        // box's size stands in its way. The vertical half of the hunt
+        // is the walk's own new branch, keyed on `hunts_in_water` below.
+        if hunts_in_water {
+            scope_across = scope_across.max(props.predator_notice_px);
+            scope_down = scope_down.max(props.predator_notice_px);
         }
         let spawn =
             if swimmer { (object.pos.left as f32, object.pos.top as f32) } else { spawn_pos(object, rest_frame.1) };
@@ -1237,6 +1316,7 @@ impl Creature {
             dies_when_met,
             gives_up,
             corridor_patrol: false,
+            mirrors_with_facing: false,
             bite_is_a_reach: true, // no gesture has been asked yet: the first one decides this
             half_width,
             top_off,
@@ -1287,6 +1367,10 @@ impl Creature {
             grounding: None,
             run_anim,
             run1_anim,
+            run_up_anim,
+            run_dn_anim,
+            swim_cap: if hunts_in_water { props.predator_swim_px_s } else { 0.0 },
+            swim_leash: if hunts_in_water { props.predator_vertical_px } else { 0.0 },
             atk_anim,
             hit_anim: hit_base,
             named_reactions,
@@ -1855,6 +1939,19 @@ impl Creature {
         self.oneway_west
     }
 
+    /// Whether this animal belongs to a screen-crossing stream at all —
+    /// a generator's bird, or a corridor sawfish enrolled the same way
+    /// (the owner's ruling of 2026-12-15, docs/JOURNAL.md: the
+    /// corridor's fish appear randomly and go fast from one edge of
+    /// the screen to the other — the
+    /// same law the flock's eighth word wrote for the sky, read back
+    /// onto the water). The stream's gates ask THIS; the bird-only
+    /// laws — the flock's copies, the meet that ends its arena — keep
+    /// asking `flies_the_screen` alone.
+    pub(crate) fn crosses_the_screen(&self) -> bool {
+        self.oneway_west || self.corridor_patrol
+    }
+
     /// The bird's strip follows the view — WITHIN the strip its own record
     /// authored. Its west end is just past the view's left edge — where the
     /// bird disappears — and its east end the line it comes back in behind.
@@ -1900,8 +1997,22 @@ impl Creature {
     }
 
     /// Place an unpositioned (`(0, 0)`) corridor swimmer onto a horizontal
-    /// patrol lane inside the level's lane-block corridor (`bounds`),
-    /// enabling continuous body-contact cruising.
+    /// lane inside the level's lane-block corridor (`level_build::
+    /// seed_corridor_sawfish`, the owner's ruling of 2026-12-15, docs/
+    /// JOURNAL.md: the corridor's sawfish appear randomly and go fast
+    /// from one edge of the screen to the other) and enrol it in the
+    /// screen-crossing stream. The lane it is seated at is
+    /// the line it comes back in on; `unstreamed` makes the stream draw
+    /// its first pass like every other member's. Its picture turns with
+    /// its facing (`mirrors_with_facing` — a straight glider whose loop
+    /// turns nothing; the owner's same-day follow-up refused a model
+    /// facing away from its travel). And its sky is the view, not a
+    /// strip: the same follow-up asked the stream to TRACK the lion —
+    /// the RBLOK-band strip of the first reading was the dead zone he
+    /// reported, the water past its last block unstocked (docs/
+    /// JOURNAL.md, 2026-12-15) — so like the level's generated flock
+    /// birds it authors no strip, and the stream re-points its passage
+    /// at the lion's picture wherever that picture stands in the water.
     pub(crate) fn seat_in_corridor(
         &mut self,
         centre: f32,
@@ -1914,10 +2025,21 @@ impl Creature {
         self.foot_line = foot_line;
         self.spawn = (centre, foot_line);
         self.bounds = bounds;
+        // The tracked sky, from the caller: the corridor's approach to
+        // the level's own end (the law is above; the numbers are
+        // `level_build::CORRIDOR_TRACK_APPROACH_PX`). CITED, NOT
+        // DROPPED: the RBLOK min/max strip of the 2026-12-15 first
+        // reading held the passage inside the blocks' own box; the same
+        // owner's follow-up the same day refused the dead water past
+        // its edge, and asked the stream to track the lion instead.
+        self.authored_bounds = Some(bounds);
+        self.mirrors_with_facing = true;
         self.facing = facing;
         self.dir = if facing == Facing::Left { -1.0 } else { 1.0 };
         self.cap = cruise_cap;
         self.corridor_patrol = true;
+        self.flock_line = foot_line;
+        self.unstreamed = true;
     }
 
     /// The framed sky a drawn line must stay inside, whole-body: feet no
@@ -2369,8 +2491,26 @@ impl Creature {
         // cursor, hold the picture across `NO_ART` pacing rows).
         let (frame, authored_mirror) = playback::held_frame(anim, self.entry);
         // Swimmer art is drawn exactly as authored: the loop turns
-        // the fish itself; there is no travel direction to sync to.
-        let mirrored = !self.swimmer && playback::draw_mirror(authored_mirror, self.facing == Facing::Right);
+        // the fish itself; there is no travel direction to sync to —
+        // except for a straight glider whose loop turns nothing
+        // (`mirrors_with_facing`, the corridor sawfish): its picture
+        // follows its facing like any walking animal's. For that one
+        // the row's mirror flag cannot answer which way the art rests:
+        // measured over the ENA.03 bundle 2026-12-15, 44 of the 46
+        // sawfish records write `mirrored: false` and 2 write `true`,
+        // and every one of those sheets carries the same natural
+        // west-facing fish — the flag belongs to the record's own
+        // frame list, not to the picture's rest heading. The rest
+        // heading of animal art is this engine's convention (see
+        // `playback::draw_mirror`: the natural pose faces left), so
+        // the glider's draw flip follows its body alone. CITED, NOT
+        // DROPPED: the rows' flags stand in the records untouched; one
+        // school is never drawn with a member against its own travel
+        // (the owner's same-day follow-up at the corridor, docs/
+        // JOURNAL.md).
+        let turns_with_its_swim = self.swimmer && !self.mirrors_with_facing;
+        let rests_left = if self.mirrors_with_facing { true } else { authored_mirror };
+        let mirrored = !turns_with_its_swim && playback::draw_mirror(rests_left, self.facing == Facing::Right);
         (anim_i, frame, mirrored)
     }
 
