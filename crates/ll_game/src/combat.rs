@@ -1225,6 +1225,50 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
             if !from_rows && !from_body {
                 continue;
             }
+            // A BODY THAT IS HOLDING HIM IS NOT ALSO BITING HIM (the
+            // owner's second ENA.03 list, 2026-12-14: "rest of enemies
+            // shouldn't give damage on touch but by dedicated animation
+            // and demage must be sync with giving damage (like in zaria
+            // level)"). MEASURED FIRST, THE SYNC HE ASKS FOR IS ALREADY
+            // TRUE, and `tell_the_blow_its_clock` below puts it on the log
+            // to check: every ENA.03 blow that lands lands on the row its
+            // art reaches on (`rblok` 0.43 s into its 1.23 s attack, out
+            // 0.43..1.08; `krab` 0.31 of 1.00; `rekin` 1.01 of 1.25;
+            // `rpila` 1.06 of 1.33; `rmlot` 0.48 of 1.62). What is NOT
+            // true at this level is that the blow had anything to REACH:
+            // its animals are stood in his lane and their class reach
+            // wakes them the moment he is near — measured opening their
+            // `A_ATAK` at 90, 75, 70, 59, 44, 40, 30, 12, 7 and 0 px
+            // centre to centre, and at 40 px the two pictures already
+            // overlap. So the window opens half a second late on a body he
+            // has been pressed against since he arrived, and he pays for
+            // what the hold already answered. The price of a row-armed
+            // animal therefore asks a reach: a gesture opened on a body
+            // already inside its picture plays its rows as the warning they
+            // are and prices nothing (`Creature::picture_holds_him`,
+            // `Creature::blow_reached_him`). WHY HIS WATER AND NOT ZARIA'S
+            // GROUND: the question only exists where one body holds
+            // another in the first place, which is the medium census
+            // (`Lion::in_his_water`, `load_swim_medium` — measured over
+            // every staged bundle to answer for ENA.03 alone). On ground a
+            // body he stands inside moves him by its own `SOLID` word or
+            // not at all, and its blow is asked exactly as ZARIA's always
+            // was: her vulture opened her `A_ATAK` at 20 px and put the
+            // blow on him at 0.85 s of her 1.20 s state, and "(like in zaria
+            // level)" is the reading this keeps. Nor is it a second
+            // price anywhere else: the touch-biters (`bites_on_contact` — the
+            // `RYBKA` fields, the `PERLOPL` school) answer on the body by his
+            // own word, and this level's chain-hung metal and ceiling drops
+            // price the touch he asked each of them to price. The law, its
+            // measurements and its pins: docs/gameplay-mechanics.md §Animals.
+            if from_rows && lion.in_his_water() && !creature.blow_reached_him() {
+                log::debug!(
+                    "the {}'s gesture runs and prices nobody: his body already stood in its picture when the \
+                     gesture opened, and there the body is what meets him",
+                    kind_of(objects, creature.src_index)
+                );
+                continue;
+            }
             // The attack box is the reach when the rows are what put the
             // blow out; with no rows, the reach is the body he walked
             // into. The one family that answers from its body while its
@@ -1270,6 +1314,7 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
             }
             let landed = answer_blow(creature, lion, dmg, hit_len);
             if landed {
+                tell_the_blow_its_clock(objects, creature, from_rows);
                 // Row 12 of the level's list is `au.wav` — the lion's own
                 // cry, and the only row in it that is a cry. It answers
                 // the hit, not the animal that dealt it.
@@ -1304,6 +1349,33 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
         // `push_lion_off_bodies`, and his box is the one the bites
         // above already needed.
         push_lion_off_bodies(lion, creatures, objects, view_left, &|lion| lion_body(level, lion, held));
+    }
+}
+
+/// THE SYNC THE OWNER ASKED FOR IS A THING A READER CAN CHECK, not just
+/// believe: wherever a blow lands, this names the state rows that own it
+/// and where in them the blow was out — so a `hits the lion` line in a run
+/// can be put against the window that armed it and the two read as one law
+/// (`docs/gameplay-mechanics.md` §Animals; his words of 2026-12-14, "demage
+/// must be sync with giving damage"). `debug` only: the anchors and goldens
+/// run at `info`, so no recorded line moves with this.
+fn tell_the_blow_its_clock(objects: &[PlacedObject], creature: &Creature, from_rows: bool) {
+    if from_rows {
+        let (into, len, (from, to)) = creature.blow_clock();
+        log::debug!(
+            "the {}'s blow lands {:.2} s into its {:.2} s attack, which is out between {:.2} and {:.2} s of \
+             those rows",
+            kind_of(objects, creature.src_index),
+            into,
+            len,
+            from,
+            to
+        );
+    } else {
+        log::debug!(
+            "the {}'s body is what meets the lion: its record arms no rows",
+            kind_of(objects, creature.src_index)
+        );
     }
 }
 

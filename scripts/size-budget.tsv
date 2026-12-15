@@ -54,11 +54,11 @@ crates/ll_format/tests/is.rs	116	12	2
 crates/ll_format/tests/zaria.rs	519	45	8
 crates/ll_game/src/answers.rs	808	61	18
 crates/ll_game/src/assets.rs	411	54	8
-crates/ll_game/src/combat.rs	2825	100	19
-crates/ll_game/src/combat/tests.rs	4736	180	11
+crates/ll_game/src/combat.rs	2897	100	19
+crates/ll_game/src/combat/tests.rs	4944	180	11
 crates/ll_game/src/config.rs	757	29	7
 crates/ll_game/src/creatures/fight.rs	1089	47	11
-crates/ll_game/src/creatures.rs	4124	158	25
+crates/ll_game/src/creatures.rs	4188	159	25
 crates/ll_game/src/creatures/tests.rs	5720	240	36
 crates/ll_game/src/entities.rs	1205	63	6
 crates/ll_game/src/films.rs	204	18	3

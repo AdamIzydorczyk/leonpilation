@@ -1027,6 +1027,17 @@ pub struct Creature {
     /// at the meeting of the two models, never at a reach its rows name.
     gives_up: bool,
 
+    /// Whether the gesture now running was opened at a lion this animal
+    /// had to REACH — the half of `docs/gameplay-mechanics.md` §Animals
+    /// that says a body already standing in an animal's picture is met by
+    /// its body, not by its blow. Set on the tick the gesture opens,
+    /// which is the only tick that can tell the two apart, and read only
+    /// where a body holds his body in the first place (`Lion::in_his_-
+    /// water`, the same census as `load_swim_medium`). True for a body
+    /// that never opened a gesture, so nothing changes for an animal that
+    /// was not asked this question.
+    bite_is_a_reach: bool,
+
     /// Life: the authored `energy=` (worm 20, spider 50, rhino 60 —
     /// the reference's PR-551 read that these placement properties ARE
     /// applied by the class property reader), spent by what the lion's
@@ -1634,6 +1645,7 @@ impl Creature {
             oneway_west,
             dies_when_met,
             gives_up,
+            bite_is_a_reach: true, // no gesture has been asked yet: the first one decides this
             half_width,
             top_off,
             art_half,
@@ -1835,6 +1847,23 @@ impl Creature {
         let (left, top, right, bottom) = self.attack_box();
         let covers = |point: (f32, f32)| point.0 >= left && point.0 <= right && point.1 >= top && point.1 <= bottom;
         covers(lion) || covers(lion_aim(lion))
+    }
+
+    /// Whether his body ALREADY STANDS inside the picture this animal's
+    /// blow is asked in — asked of the same two points `reach_covers`
+    /// asks (his feet and the middle of his body), against `blow_box`
+    /// instead of the class box, so the question is exactly the one the
+    /// price is asked in and no wider. This is the meeting that is
+    /// being-on-a-body rather than being-reached: where it is true, the
+    /// body's own answer (the hold, `mechanics::body_push`) is what the
+    /// meeting is, and the rows the animal goes on to play are the
+    /// warning, not a second payment. Only `run_attack_gesture` asks it,
+    /// on the tick the gesture opens — no later tick can tell whether the
+    /// animal had anything to reach.
+    pub(crate) fn picture_holds_him(&self, lion: (f32, f32)) -> bool {
+        let (left, top, right, bottom) = self.blow_box();
+        let holds = |point: (f32, f32)| point.0 >= left && point.0 <= right && point.1 >= top && point.1 <= bottom;
+        holds(lion) || holds(lion_aim(lion))
     }
 
     /// The notice-range ASK, and only an ask: this animal's strike box
@@ -2163,6 +2192,16 @@ impl Creature {
         blow_is_out(into, &[self.strike_bounds()])
     }
 
+    /// Where the blow of the gesture now running STANDS: the seconds since
+    /// that gesture opened, the length of its rows, and the window its
+    /// record arms. Only the measurement log asks it — the whole point is
+    /// that a reader can put a `hits the lion` line against the state rows
+    /// that own it and see the two agree (`docs/gameplay-mechanics.md`
+    /// §Animals).
+    pub(crate) fn blow_clock(&self) -> (f32, f32, (f32, f32)) {
+        (self.attack_len - self.attack_timer, self.attack_len, self.strike_bounds())
+    }
+
     /// The seconds of its own attack state when the blow is out: the
     /// window the record armed, with its opening never earlier than the
     /// row the animal's art reaches on. The close stays where the record
@@ -2201,6 +2240,16 @@ impl Creature {
     /// govern it, one rule with the fish.
     pub fn bites_on_contact(&self) -> bool {
         (self.atk_anim.is_none() || self.gives_up) && self.attack_damage() > 0.0
+    }
+
+    /// Whether the gesture it is in was opened at a lion this animal had
+    /// to REACH, or on one whose body already stood in its picture — the
+    /// question `picture_holds_him` asks on the tick the gesture opens.
+    /// Where the answer is no, the body's hold is what that meeting is
+    /// and its rows price nothing; `combat::answer_their_blows` keeps the
+    /// law and the record it is asked at.
+    pub(crate) fn blow_reached_him(&self) -> bool {
+        self.bite_is_a_reach
     }
 
     /// Whether this animal's record answers being hit with its own
@@ -3095,6 +3144,16 @@ impl Creature {
             // only an attack aimed away from the body — the animal a lion
             // is standing next to bites him, it does not throw at him.
             let (from, to) = self.strike_bounds();
+            // THE BLOW HAS TO REACH HIM: was there anything to reach? The
+            // same two points the reach ask uses, against the picture the
+            // blow is asked in. Where his body already stands in that
+            // picture, the meeting is a body — and in his water every
+            // living animal's body already holds him, so the rows this
+            // animal goes on to play are the warning and not a second
+            // payment (`docs/gameplay-mechanics.md` §Animals; `combat`'s
+            // bite loop is what refuses the price, and it refuses it only
+            // where the hold runs).
+            self.bite_is_a_reach = !self.picture_holds_him(lion);
             self.attacking = true;
             // A new attack may ask its call once — at its own strike, which
             // this second opens fresh ([`Creature::call_to_ask`]).
@@ -3110,7 +3169,7 @@ impl Creature {
             self.aim_at = lion_aim(lion);
             log::debug!(
                 "actor {} starts its attack at the lion {} px to its {}: \
-                 {:.2} s of rows, its bite out at {:.2}..{:.2} ({}){}",
+                 {:.2} s of rows, its bite out at {:.2}..{:.2} ({}){}{}",
                 self.src_index,
                 (lion.0 - self.centre).abs().round() as i32,
                 if self.facing == Facing::Left { "left" } else { "right" },
@@ -3123,7 +3182,12 @@ impl Creature {
                 } else {
                     "no rows armed: this engine's shape of a strike"
                 },
-                if self.throwing { ", and the body it carries goes with it" } else { "" }
+                if self.throwing { ", and the body it carries goes with it" } else { "" },
+                if self.bite_is_a_reach {
+                    ""
+                } else {
+                    ", and his body already stands in its picture: this gesture has nothing to reach"
+                }
             );
         }
     }

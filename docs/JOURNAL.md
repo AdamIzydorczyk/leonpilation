@@ -10,6 +10,47 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — an animal's price in his water asks a reach: a body that holds the lion is not also biting him
+
+The owner's second ENA.03 list, item 14: *"all rybka_000x models giving demage on touch, should
+works similar like oysters, rest of enemies shouldn't give damage on touch but by dedicated
+animation and demage must be sync with giving damage (like in zaria level)"*. MEASURED BEFORE
+ANYTHING CHANGED, and the measurement split his sentence in two. THE SYNC HALF IS ALREADY THIS
+ENGINE'S LAW, AND THIS LEVEL OBEYS IT: asked at the controls with a new `debug` line that names,
+wherever a blow lands, the state rows that armed it, every ENA.03 price lands on the row its art
+reaches on — `rblok` 0.43 s of 1.23 (window 0.43…1.08), `krab` 0.31 of 1.00, `rekin` 1.01 of 1.25,
+`rpila` 1.06 of 1.33, `rmlot` 0.48 of 1.62. And `RYBKA` — 16 placements, no `A_ATAK` at all,
+`damage=30` — already prices on touch exactly as the `PERLOPL` school does: the first half of his
+words was shipped, cited, and is unchanged. THE COMPARISON HIS “(like in zaria level)” INVITES, read
+off all four staged bundles: their other levels arm strike windows of 5–6 rows (41–62% of the attack
+state), ENA.03 arms 9–19 (18–78%) — so the long-window hypothesis was measured and NOT acted on:
+no window narrowed, no number added to `tunables::EXCEPTIONS`, because no price was ever landing in
+a window's length. WHAT LANDS THEM IS THE OTHER HYPOTHESIS, and it is this level's shape of a level:
+its hazards are stood in his lane and woken by the reach its records write, measured opening
+`A_ATAK` at 0, 3, 7, 12, 20, 30, 37, 40, 44, 54, 59, 70, 75, 86 and 90 px centre to centre — at 40
+px of a 54 px picture the two pictures already overlap, so the window opens half a second later on a
+body he has been pressed against since he arrived. A price with no blow in it, and since 2026-12-14
+that same meeting is already answered by the hold: it was being paid twice. THE LAW NOW: the price of
+a row-armed animal asks that its gesture had something to reach —
+`creatures::Creature::picture_holds_him`, asked on the tick the gesture opens, refused in
+`combat::answer_their_blows` — and it runs at exactly the census the hold runs at (`Lion::in_his_-
+water`, `lion::load_swim_medium`), which is why no ground level moves: ZARIA.01's vulture opens at
+20 px and puts its blow on him at 0.85 s of its 1.20 s state, and that is the reading the owner
+named. The animal is not stopped or muted — it turns, it plays its rows, it asks its `sample=`; only
+the price is refused, and the touch-biters and the level's unpriced hazards (anchors, drops) price a
+touch as each was ordered to. AT THE CONTROLS: `--spawn 620,440 --steps 1500 --script w4.0` paid 30
+to the crab at (600,456) before and nothing after, while the `ena-03-wall` lane still pays its
+puffer at (1 620,210) — a gesture opened at 59 px, which had something to reach — and its two
+anchors and its drop. MEASURED AFTERWARDS across the accepted routes: at `debug` with each lane's own recipe arguments, ENA.03’s nine lanes ask 0/0/0/4/1/4/6/6/6 prices and `accept.sh record ena-03`
+moved not one line — the one lane where the refusal fires (`boxes`, the lion stood in the first puffer chain, 78 asks refused) still pays its single price, the puffer at (2 940,470) whose gesture opened
+at 35 px. What the law changes is the free play between those lanes, which is what the owner described. Law at docs/gameplay-mechanics.md §Animals (“A BLOW HAS TO REACH HIM”),
+cross-referenced from §Walls and SOLID; pinned by
+`combat::tests::a_blow_in_his_water_has_to_reach_him_and_a_body_he_stands_in_does_not_bite_him`,
+`combat::tests::a_blow_that_had_to_reach_the_lion_prices_him_and_a_lion_out_of_his_water_is_never_refused`
+and `combat::tests::the_schools_that_price_the_meeting_of_two_bodies_still_price_it_in_his_water`.
+What stays the window's: whether standing against an urchin field and paying nothing for it reads
+right at the controls — `cargo run -q -p ll_game -- --level ena-03`.
+
 ## 2026-12-15 — the ceiling of ENA.03 drips: a generator's release, a drop on its own `physics=`, and one route leg moved for it
 
 The order this carries is the owner's of 2026-12-12, written into the reach audit's

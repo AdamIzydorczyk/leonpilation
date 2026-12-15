@@ -660,6 +660,214 @@ fn every_animal_holds_a_lion_swimming_in_the_water_his_rows_told_of() {
         assert_eq!(speed, 90.0, "…a body that gives way never takes the speed, whatever its record wrote: {speed}");
     }
 }
+/// A lion stood at `at` in the water this level's own lion rows author —
+/// the gait starts itself where no floor stands, which is the load's law
+/// (`lion::load_swim_medium` into `Lion::set_swim_medium`), not a
+/// fixture's favour.
+fn stood_in_his_water(level: &LevelAssets, at: (f32, f32)) -> Lion {
+    let medium =
+        crate::lion::load_swim_medium(&level.manifest.animations).expect("this level's lion rows author the medium");
+    let world_height = level.manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&level.manifest.ground.polylines, world_height);
+    let mut lion = Lion::new(at.0, at.1, Tunables::default());
+    lion.set_swim_medium(medium);
+    lion.step(&crate::lion::StepInput::default(), &terrain, world_height);
+    assert!(lion.in_his_water(), "the gait this level's lion rows author runs at every spawn of it");
+    lion
+}
+
+/// A BLOW IN HIS WATER HAS TO REACH HIM — A BODY HE IS ALREADY STANDING
+/// IN IS NOT ALSO BITING HIM (the owner's second ENA.03 list, 2026-12-14:
+/// *"rest of enemies shouldn't give damage on touch but by dedicated
+/// animation and demage must be sync with giving damage (like in zaria
+/// level)"*). MEASURED FIRST, THE SYNC HE ASKS FOR IS THE RECORD'S OWN, and
+/// a run now prints it: every ENA.03 blow that lands, lands on the row its
+/// art reaches on — the `rblok` at 0.43 s of its 1.23 s state (its window
+/// 0.43..1.08), the `krab` at 0.31 of 1.00 (0.30..1.00), the `rekin` at
+/// 1.01 of 1.25 (1.00..1.10), the `rpila` at 1.06 of 1.33 (1.05..1.17), the
+/// `rmlot` at 0.48 of 1.62 (0.47..1.08). What his words reach is the other
+/// half, and that half is not right: this level STANDS its animals in his
+/// lane, and the reach its records write wakes them with him already there —
+/// measured opening `A_ATAK` at 90, 86, 75, 70, 59, 54, 44, 40, 37, 30, 20,
+/// 12, 7 and 0 px centre to centre, and at 40 px of a 54 px picture his
+/// picture already stands inside it. The window then opens on a body he has
+/// been pressed against for half a second: a price with no reach in it,
+/// which is what he calls damage on touch. THE LAW, THEREFORE: the price of
+/// a row-armed animal asks that its gesture had something to REACH —
+/// `Creature::picture_holds_him`, asked on the tick the gesture opens, since
+/// no later tick can tell the two meetings apart, and `answer_their_blows`
+/// refuses that gesture its price. The animal is not stopped: it turns, it
+/// plays the rows its record wrote, and its call is asked — the rows stay
+/// the warning the owner asked to read, only the same meeting is not paid
+/// twice. THE BOUNDARY IS THE HOLD, NOT THE LEVEL: the question only exists
+/// where that body already answers the meeting, which is the medium census —
+/// `Lion::in_his_water`, `lion::load_swim_medium`, measured over every
+/// staged bundle for ENA.03 alone, and asked here both ways. THE GROUND
+/// READING IS KEPT AND PINNED SIDE BY SIDE: ZARIA.01's vulture, measured
+/// the same day, opened its `A_ATAK` with the lion 20 px away and put its
+/// blow on him at 0.85 s of its 1.20 s state (window 0.50..1.00) — on the
+/// ground, a body he stands in is a body and a blow together, exactly as
+/// "(like in zaria level)" reads. THE TOUCH-BITERS ARE NOT THIS LAW'S: the
+/// `RYBKA` fields price the meeting of the two bodies by his own word, in
+/// his water like anywhere.
+#[test]
+fn a_blow_in_his_water_has_to_reach_him_and_a_body_he_stands_in_does_not_bite_him() {
+    let level = records_only("ena-03");
+    let manifest = &level.manifest;
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    // The first chain's second step, at the placement the accepted lanes
+    // thread — the red puffer whose 54×31 picture the owner had measured
+    // out of the shipped bundle.
+    let block = || placed_swimmer_at(manifest, "RBLOK", (1620, 180), Tunables::default());
+    // (1) IN HIS WATER, STAND IN ITS PICTURE: the rows run and price
+    // nothing. The animal is asked every tick it is in its window, with the
+    // meeting re-stood each tick because the hold gives way a fifth of the
+    // penetration — so a price here could only come from the law, not from
+    // a missed overlap.
+    let mut creatures = vec![block()];
+    let stood_at = (creatures[0].centre, creatures[0].foot_line);
+    let mut lion = stood_in_his_water(&level, stood_at);
+    lion.centre = stood_at.0;
+    lion.foot_line = stood_at.1;
+    let his_body = lion_body(&level, &lion, None).expect("the gait's own cell is the body the world asks");
+    assert!(
+        boxes_hit(creatures[0].blow_box(), his_body),
+        "he stands inside the picture that block's blow is asked in — the meeting the hold already answers"
+    );
+    let energy = lion.energy();
+    let (mut opened, mut in_its_window, mut met_him) = (false, false, false);
+    for _ in 0..300 {
+        lion.centre = stood_at.0;
+        lion.foot_line = stood_at.1;
+        creatures[0].step(PHYS_DT, &terrain, stood_at, LionStance::Standing, world_height);
+        opened |= creatures[0].attacking;
+        if creatures[0].striking() {
+            in_its_window = true;
+            assert!(!creatures[0].blow_reached_him(), "its gesture opened on a body already in its picture");
+            met_him |= boxes_hit(creatures[0].blow_box(), lion_body(&level, &lion, None).expect("his body stands"));
+            asked_about_them(&level, &mut lion, &mut creatures, &mut [], &mut [], &[]);
+        }
+    }
+    assert!(
+        opened && in_its_window && met_him,
+        "the block wakes what stands in its reach, runs its rows, and its picture holds him through its window: opened={opened} window={in_its_window} met={met_him}"
+    );
+    assert_eq!(lion.energy(), energy, "and it prices him nothing: the body is what meets him there");
+}
+
+/// THE OTHER HALF OF THE SAME LAW, ASKED SIDE BY SIDE: a gesture that had
+/// something to REACH still prices him, in the same window and the same
+/// picture, and the refusal is asked only of a lion in his water — a level
+/// that never puts its lion there is never refused a price. The law and its
+/// measurements are on
+/// `a_blow_in_his_water_has_to_reach_him_and_a_body_he_stands_in_does_not_bite_him`.
+#[test]
+fn a_blow_that_had_to_reach_the_lion_prices_him_and_a_lion_out_of_his_water_is_never_refused() {
+    let level = records_only("ena-03");
+    let manifest = &level.manifest;
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let block = || placed_swimmer_at(manifest, "RBLOK", (1620, 180), Tunables::default());
+    // (2) THE SAME ANIMAL AT THE DISTANCE ITS OWN REACH WAKES IT AT, its
+    // body's points outside the picture: that gesture has something to
+    // reach, and it pays inside its own window — the reading
+    // `ena-03-wall` records, where the puffer at (1 620,210) takes 30 from
+    // a lion it opened its rows on at 59 px.
+    let mut creatures = vec![block()];
+    let reached_from = (creatures[0].centre + 45.0, creatures[0].foot_line);
+    let mut lion = stood_in_his_water(&level, reached_from);
+    assert!(
+        creatures[0].attack_box().0 <= reached_from.0 && reached_from.0 <= creatures[0].attack_box().2,
+        "45 px is inside the reach its records write, which is what wakes it"
+    );
+    assert!(!creatures[0].picture_holds_him(reached_from), "…and outside the picture its blow is asked in");
+    let energy = lion.energy();
+    let mut paid = false;
+    for _ in 0..300 {
+        lion.centre = reached_from.0;
+        lion.foot_line = reached_from.1;
+        creatures[0].step(PHYS_DT, &terrain, reached_from, LionStance::Standing, world_height);
+        if creatures[0].striking() {
+            asked_about_them(&level, &mut lion, &mut creatures, &mut [], &mut [], &[]);
+            paid = lion.energy() < energy;
+        }
+    }
+    assert!(paid, "a blow that had to reach him prices him, asked in its window and in its picture");
+    assert_eq!(energy - lion.energy(), 30.0, "at the price the level leaves that family unpriced, which is 30");
+    // (3) THE GROUND HALF OF THE MEETING IS NOT THIS RULE'S, and it is not
+    // asked here: it is asked by the other three bundles' own anchors, which
+    // this sitting must not move a line (`./scripts/accept.sh check
+    // zaria-01`, `… zaria-02`, `… ran-01`). What is pinned here is the
+    // scope's own edge: the refusal is asked of the gait, and a lion with no
+    // gait on him is never refused — measured at ZARIA.01's vulture at the
+    // controls, which opened its `A_ATAK` with the lion 20 px away, put its
+    // blow on him at 0.85 s of its 1.20 s state (window 0.50..1.00), and is
+    // what `opening-cat` records him paying.
+    let zaria = records_only("zaria-01");
+    let (sep_index, sep) = zaria
+        .manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "SEP")
+        .expect("ZARIA.01 places its vultures");
+    let zterrain =
+        Terrain::from_polylines(&zaria.manifest.ground.polylines, zaria.manifest.level.world_size.height as f32);
+    let vulture = placed_at(&zaria.manifest, sep_index, sep, Tunables::default());
+    let mut creatures = [vulture];
+    let stood_at = (creatures[0].centre + 20.0, creatures[0].foot_line);
+    assert!(
+        creatures[0].picture_holds_him(stood_at),
+        "at 20 px the vulture already holds him — the flag is no level's"
+    );
+    let mut paid = false;
+    for _ in 0..300 {
+        creatures[0].step(
+            PHYS_DT,
+            &zterrain,
+            stood_at,
+            LionStance::Standing,
+            zaria.manifest.level.world_size.height as f32,
+        );
+        // The refusal lives in `answer_their_blows` and asks
+        // `lion.in_his_water()` there; an animal stepped against a lion this
+        // fixture never puts in a lion at all is never refused anything.
+        paid |= creatures[0].striking() && creatures[0].blow_reached_him();
+    }
+    assert!(!paid, "…and no gesture of that vulture ever opens as a reach: it is the meeting the anchor pays");
+}
+
+/// THE TOUCH-BITERS ARE NOT THIS LAW'S: the green fish the owner named
+/// prices the meeting of the two bodies in his water, picture and all —
+/// his words of 2026-12-14 keep it that way ("*all rybka_000x models
+/// giving demage on touch, should works similar like oysters*"), and the
+/// `PERLOPL` school is priced the same way by
+/// `the_clam_school_prices_the_meeting_of_its_model_with_his`.
+#[test]
+fn the_schools_that_price_the_meeting_of_two_bodies_still_price_it_in_his_water() {
+    let level = records_only("ena-03");
+    let manifest = &level.manifest;
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let fish = placed_swimmer(manifest, "RYBKA", Tunables::default());
+    let mut creatures = vec![fish];
+    let stood_at = (creatures[0].centre, creatures[0].foot_line);
+    let mut lion = stood_in_his_water(&level, stood_at);
+    let energy = lion.energy();
+    for _ in 0..120 {
+        lion.centre = stood_at.0;
+        lion.foot_line = stood_at.1;
+        creatures[0].step(PHYS_DT, &terrain, stood_at, LionStance::Standing, world_height);
+        asked_about_them(&level, &mut lion, &mut creatures, &mut [], &mut [], &[]);
+    }
+    assert!(
+        creatures[0].bites_on_contact() && lion.energy() < energy,
+        "the school still pays on the body, one price per touch: {} of {}",
+        lion.energy(),
+        energy
+    );
+}
 /// THE FAMILY THE RECORDS LEAVE UNPRICED COSTS WHAT THE LEVEL PRICES.
 /// `damage=` is what a blow costs, and ENA.03 writes one for every hazard
 /// it put in the water — the `KOLC` fields, the crab, the shark, the
