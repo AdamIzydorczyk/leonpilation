@@ -10,6 +10,25 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the combat suite splits the same way
+
+`combat/tests.rs` stood at 3641 code lines; it is now a thin root over
+nine child modules under `combat/tests/` — `blow_rows`, `meets`,
+`grace`, `sound_asks`, `balloons`, `anchors`, `drips`, `painted`,
+`crowns` — the suite's own stories: the rows a blow writes, the meeting
+of two bodies and what prices it, the grace the lion keeps, the sounds
+a record asks, what meets a balloon ends or fills, the chain-hung
+anchors, the ceiling's drips, the painted faces and the volcanoes, and
+the stage's crown. Shared helpers (the manifests, the placed bodies,
+the ask-the-rows probes) stay at the module root, same module as
+before. Pure move proven again — no non-blank line removed, no test
+name touched, sim totals unchanged (47 under the filter). One
+`super::fight::StagePicture` comment citation, right by the move, was
+re-pointed to its absolute `creatures::fight::StagePicture`. Ratchet
+DOWN again: nine files over 1000. Verified: `verify.sh --fast` PASS,
+`cargo lint` clean, `golden.sh` byte-identical, `refs-check.sh` green
+(206 files).
+
 ## 2026-12-16 — the animals suite follows: creatures/tests.rs splits by subject
 
 Same order as the lion split, same proof. `creatures/tests.rs` stood at

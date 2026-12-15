@@ -445,7 +445,7 @@ fn the_levels_own_bird_asks_the_words_his_flight_rows_write() {
 /// vegining"; and "now i dont see animation of rotating when boss change
 /// direction". Their word on what the record is worth: "in orginal game it
 /// was bugged". The law and every refused reading are at
-/// `super::fight::StagePicture`; what is pinned here are the record's own
+/// `creatures::fight::StagePicture`; what is pinned here are the record's own
 /// words that law is read from.)
 ///
 /// PINNED FROM THE RECORD AND HIS ART: the take-off rows and the way his

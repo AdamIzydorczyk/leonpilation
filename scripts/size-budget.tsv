@@ -13,7 +13,7 @@
 # The tree row: no blob in HEAD exceeds field 2, bytes (git ls-tree -rl HEAD).
 *	-	100	-	-	-	1000
 tree	41943040	-	-	-	-	-
-over	crates/ll_cook/src/pipeline.rs	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/combat/tests.rs	crates/ll_game/src/gadgets/tests.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/lib.rs	crates/ll_game/src/present/tests.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
+over	crates/ll_cook/src/pipeline.rs	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/gadgets/tests.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/lib.rs	crates/ll_game/src/present/tests.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
 crates/ll_cook/examples/art_switches.rs	65	49	8	0	4	52
 crates/ll_cook/examples/film_frames.rs	45	35	10	0	2	38
 crates/ll_cook/examples/leaves.rs	40	30	2	0	3	33
@@ -67,7 +67,16 @@ crates/ll_game/src/assets.rs	537	67	9	5	3	396
 crates/ll_game/src/combat/hazards.rs	730	100	19	7	4	394
 crates/ll_game/src/combat/pickups.rs	617	66	20	4	5	290
 crates/ll_game/src/combat.rs	1593	85	19	5	4	758
-crates/ll_game/src/combat/tests.rs	4943	180	11	7	3	3641
+crates/ll_game/src/combat/tests/anchors.rs	173	66	2	5	1	124
+crates/ll_game/src/combat/tests/balloons.rs	923	122	11	4	2	708
+crates/ll_game/src/combat/tests/blow_rows.rs	292	35	5	0	2	213
+crates/ll_game/src/combat/tests/crowns.rs	535	83	8	7	3	418
+crates/ll_game/src/combat/tests/drips.rs	267	57	8	6	2	182
+crates/ll_game/src/combat/tests/grace.rs	180	80	8	0	2	135
+crates/ll_game/src/combat/tests/meets.rs	953	87	6	2	3	620
+crates/ll_game/src/combat/tests/painted.rs	427	135	5	3	2	307
+crates/ll_game/src/combat/tests.rs	413	71	4	6	1	307
+crates/ll_game/src/combat/tests/sound_asks.rs	845	180	10	0	3	645
 crates/ll_game/src/config.rs	741	32	7	4	3	496
 crates/ll_game/src/creatures/anim.rs	141	17	3	2	1	55
 crates/ll_game/src/creatures/classify.rs	472	23	11	3	1	126
@@ -83,7 +92,7 @@ crates/ll_game/src/creatures/tests/flock_fighting.rs	798	103	15	1	4	554
 crates/ll_game/src/creatures/tests/flock_flying.rs	841	95	16	0	4	550
 crates/ll_game/src/creatures/tests/on_ground.rs	884	44	6	0	2	639
 crates/ll_game/src/creatures/tests/rhinos.rs	154	54	10	0	2	109
-crates/ll_game/src/creatures/tests.rs	388	98	3	3	1	263
+crates/ll_game/src/creatures/tests.rs	387	98	3	3	1	263
 crates/ll_game/src/creatures/tests/targeting.rs	279	28	4	0	2	196
 crates/ll_game/src/creatures/tests/water_fauna.rs	335	90	10	0	2	230
 crates/ll_game/src/entities.rs	1437	63	6	5	2	847
