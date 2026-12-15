@@ -10,6 +10,25 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the animals suite follows: creatures/tests.rs splits by subject
+
+Same order as the lion split, same proof. `creatures/tests.rs` stood at
+3999 code lines over the 1000-line law; it is now a thin module root
+carrying the shared vocabulary — the animal builders (`worm`, `bird`,
+`perch`, `sentry`, the flock birds) and the level manifests more than
+one group asks — over ten child modules under `creatures/tests/`:
+`targeting`, `on_ground`, the flock as `flock_flying`/`flock_fighting`,
+`death`, `bird_boss`, `crocodile`, `fauna`, `rhinos`, `water_fauna`.
+The seams are the suite's own stories: target and throw, the walk-and-
+bite rows, the flock's flight against its fight, the death an animal's
+own record asks, each level's named boss, and ENA.03's water fauna.
+Pure move verified the same way — no non-blank line removed against
+HEAD, no test name touched, the sim suite's total unchanged — and the
+ratchet re-recorded DOWN again: ten files over 1000, not eleven.
+Verified: `scripts/verify.sh --fast` PASS, `cargo lint` clean,
+`scripts/golden.sh check` byte-identical, `scripts/refs-check.sh`
+green (196 files — the new children are cited through it).
+
 ## 2026-12-16 — the 5.6k-line lion law suite splits by subject
 
 The 1000-code-line law (2026-12-15) named `lion/tests.rs` the worst file

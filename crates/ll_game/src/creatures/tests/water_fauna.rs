@@ -1,0 +1,335 @@
+//! ENA.03's animals in the water that IS the level: the sea the
+//! level owns, its barriers become their strip, the sawfish that
+//! answers no end, the fauna to the bolt, and the clam school's
+//! four phases.
+
+use super::*;
+
+/// ENA.03 the way the game reads it — the water chapter: its own
+/// lion rows speak the medium, and the cast this test cares about is
+/// the unboxed one (46 `PILARYB`, 44 `RBLOK`).
+fn ena03() -> Manifest {
+    crate::level::cached_manifest("ena-03")
+}
+
+/// THE WATER THAT IS THE LEVEL OWNS ITS ANIMALS, AND THE LEVEL'S OWN
+/// BARRIERS ARE THEIR STRIP: ENA.03's sea is the span between the two
+/// `blokady` walls it stands at the world's whole height (x=0,
+/// x=5 170); its unboxed swimming animals — `A_RUN` rows with a
+/// commanded gait and an armed `A_ATAK`, no `bounds=` — take that
+/// span, the medium answering exactly as the pond owns a swimmer and
+/// the ceiling's span owns a flyer. Nothing else in the staged tree
+/// can read this way: no other bundle's animations answer the swim
+/// family, so no other level authors a sea at all.
+#[test]
+fn the_water_that_is_the_level_owns_its_animals_and_its_barriers_are_their_strip() {
+    let manifest = ena03();
+    let sea = level_build::the_water_the_level_authors(&manifest);
+    assert_eq!(
+        sea,
+        Some([0, 5170]),
+        "the level wrote `ena.blk` as its two walls at the world's full height — the sea is the span between them, and nothing is invented"
+    );
+    for (slug, other) in [("zaria-01", zaria()), ("zaria-02", zaria02()), ("ran-01", ran())] {
+        assert_eq!(
+            level_build::the_water_the_level_authors(&other),
+            None,
+            "{slug}'s lion names no swim family: no sea is authored, so no unboxed animal can belong to one"
+        );
+    }
+    // The animal half: the sawfish and the swimming `RBLOK` answer
+    // the water arm and NOTHING else — the air this level also
+    // authored (a `sufity` at y=20) does not claim them, since no
+    // row of theirs speaks flight.
+    let air = level_build::the_air_the_level_authors(&manifest);
+    assert!(air.is_some(), "ENA.03 does author a ceiling — and it still claims none of these");
+    let unboxed: Vec<&PlacedObject> =
+        manifest.objects.iter().filter(|object| object.kind == "PILARYB" || object.kind == "RBLOK").collect();
+    assert_eq!(unboxed.len(), 90, "46 sawfish and 44 `RBLOK`, none with a box of its own");
+    for object in &unboxed {
+        assert!(
+            !is_actor(object, air, None),
+            "no sea, no animal: the ceiling's span and a walk-state gait alone are not a medium for this pair"
+        );
+        assert!(
+            is_actor(object, air, sea),
+            "with the authored sea, the mover/striker test is this engine's whole animal law"
+        );
+    }
+    // And the strip is the level's, to the pixel: build one of each
+    // and read what bounds the bodies got.
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let build = |kind: &str| -> Creature {
+        let (index, object) =
+            manifest.objects.iter().enumerate().find(|(_, object)| object.kind == kind).expect("the level places it");
+        let run = object.anims.iter().position(|anim| anim.state == "A_RUN").expect("the animal has its moving state");
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run].sheet).expect("its art is baked");
+        let rest = &sheet.frames[creatures::rest_frame(object)];
+        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air, sea)
+            .expect("the medium's animal is built")
+    };
+    for kind in ["PILARYB", "RBLOK"] {
+        let animal = build(kind);
+        assert_eq!(
+            animal.bounds,
+            (0.0, 5170.0),
+            "the {kind}'s strip is the level's own barriers, not an invented patrol"
+        );
+    }
+    // And what their own rows command, their bodies do — the one
+    // physics law every animal here already runs (`approach` at the
+    // state's `accel+gravity` under its cap): the `RBLOK` rows write
+    // `F=0,0 G=0,0` with a `T=25` cap and armed `ATC_ON/ATC_OFF` —
+    // that is the still sentry the ZARIA.02 snake already is: it
+    // holds the place the level placed it at, the authored column
+    // stays the authored column, and it strikes what comes into the
+    // window its rows armed. The sawfish rows write `G=300` — the
+    // one force on that body is its own, and it sinks under it to
+    // the ground this level authored, at the wall its record placed
+    // it against, and no lower and no further than its rows say.
+    let mut puffer = build("RBLOK");
+    creatures::catch_in_the_ground(&mut puffer, &terrain);
+    let (born_centre, born_line) = (puffer.centre, puffer.foot_line);
+    let far = (world_height * 10.0, world_height * 10.0);
+    for _ in 0..600 {
+        puffer.step(PHYS_DT, &terrain, far, LionStance::Standing, world_height);
+        assert!(
+            (puffer.foot_line - born_line).abs() < 0.01 && (puffer.centre - born_centre).abs() < 0.01,
+            "an `F=0,0 G=0,0` gait is a sentry at its post — the record's `T=25` caps what a blow may move it, it does not drive it"
+        );
+        assert!(
+            puffer.centre >= puffer.bounds.0 - 0.01 && puffer.centre <= puffer.bounds.1 + 0.01,
+            "the sea's ends are its walls, and the body holds inside them"
+        );
+    }
+    // The sawfish's rows are the other half of the reading, read
+    // exactly as written: `G=300` sits in the vector's FIRST slot —
+    // the force is by_x, not down. Measured at this sitting and it
+    // shows in the body: the fish holds the depth the level placed
+    // it at (`G`'s second slot is 0) and drives along the sea at its
+    // authored 20 px/s cap, turning at the level's own walls — the
+    // patrolling sawfish of the ride's chase, its patrol made of its
+    // record's words and the level's barriers, nothing invented.
+    let mut sawfish = build("PILARYB");
+    creatures::catch_in_the_ground(&mut sawfish, &terrain);
+    let born_line = sawfish.foot_line;
+    let mut farthest = sawfish.centre;
+    for _ in 0..2400 {
+        sawfish.step(PHYS_DT, &terrain, far, LionStance::Standing, world_height);
+        assert!(
+            (sawfish.foot_line - born_line).abs() < 0.01,
+            "a by_x `G` is not a fall: the fish keeps its authored depth"
+        );
+        assert!(
+            sawfish.centre >= sawfish.bounds.0 - 0.01 && sawfish.centre <= sawfish.bounds.1 + 0.01,
+            "the fish turns at the level's walls, as every bounded animal already does"
+        );
+        farthest = farthest.max(sawfish.centre);
+    }
+    assert!(
+        farthest > 380.0,
+        "20 s of its own by_x force at its authored 20 px/s cap carries it the whole ~400 px off its post: reached x={farthest:.0}"
+    );
+    assert!(
+        farthest < 2_000.0,
+        "at its own cap — the whole 5 170 px span is minutes of swimming, and what the chase looks like in the window is the acceptance's to weigh, cited not invented"
+    );
+}
+
+/// THE SAWFISH ANSWERS NO END, AND THE FAUNA THAT NAME THEIR LIFE
+/// ANSWER THEIR OWN NUMBERS (the owner, 2026-12-12: "Sawfish
+/// unkillable" and "the harpoon does fell fauna after several shots
+/// (their authored energy answers, not a new rule)"). Read at the
+/// shipped records: the sawfish writes no `energy=` and no `K_NEVER`
+/// — its life is stated by the engine as unspendable, cited at the
+/// silence — while the puffer's 60 and the clam's 40 come down over
+/// several of the engine's own throws (35 each, `lion_contact_damage`)
+/// exactly as they were before any of this, and the `RBLOK` that
+/// names nothing keeps this engine's default 20.
+#[test]
+fn the_sawfish_answers_no_end_and_the_fauna_answer_their_own_energies_to_the_bolt() {
+    let manifest = ena03();
+    let (air, sea) =
+        (level_build::the_air_the_level_authors(&manifest), level_build::the_water_the_level_authors(&manifest));
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let far = (world_height * 10.0, world_height * 10.0);
+    let build = |kind: &str| -> Creature {
+        let (index, object) =
+            manifest.objects.iter().enumerate().find(|(_, object)| object.kind == kind).expect("the level places it");
+        let run = object.anims.iter().position(|anim| anim.state == "A_RUN").expect("the animal has its moving state");
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run].sheet).expect("its art is baked");
+        let rest = &sheet.frames[creatures::rest_frame(object)];
+        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air, sea)
+            .expect("the animal is built")
+    };
+    let settle = |animal: &mut Creature| {
+        for _ in 0..240 {
+            animal.step(PHYS_DT, &terrain, far, LionStance::Standing, world_height);
+        }
+    };
+    // The puffer: `PIRANIA` names `energy=60` — one bolt's 35 only
+    // wounds it, a second, after the reel has run its rows, ends it.
+    let mut puffer = build("PIRANIA");
+    let hit = |animal: &mut Creature, id: u32| animal.hit_by_lion(id, LION_CONTACT_DAMAGE, LionBlow::Thrown);
+    assert!(hit(&mut puffer, 1), "the first bolt lands");
+    assert_ne!(
+        puffer.phase(),
+        Phase::Dying,
+        "60 of authored life does not end at 35 — the puffer takes its reel, not its end"
+    );
+    settle(&mut puffer);
+    assert!(hit(&mut puffer, 2), "the second bolt lands, after the first one's window ran its rows");
+    assert_eq!(puffer.phase(), Phase::Dying, "and its own number ends it — the harpoon fells the fauna, no new law");
+    // The `RBLOK` names nothing: the stated default (20) stands, and
+    // one bolt is more than it.
+    let mut unnumbered = build("RBLOK");
+    settle(&mut unnumbered);
+    assert!(hit(&mut unnumbered, 3), "the bolt lands");
+    assert_eq!(
+        unnumbered.phase(),
+        Phase::Dying,
+        "the unnamed keeps the engine's stated default — cited at the read, not raised to a new number"
+    );
+    // The sawfish: every bolt lands and is answered; only ENDING is
+    // refused. Twelve throws, each after its window, and the fish
+    // stays alive on an unspendable life.
+    let mut sawfish = build("PILARYB");
+    for id in 10..22 {
+        settle(&mut sawfish);
+        assert!(hit(&mut sawfish, id), "blow {id} lands — the blow is spent and answered like anywhere");
+        assert_ne!(
+            sawfish.phase(),
+            Phase::Dying,
+            "and no blow ends it: the life is unspendable, the record's silence cited"
+        );
+    }
+    assert_eq!(sawfish.hp(), f32::INFINITY, "the unspendable life is the named engine answer, not a big number");
+}
+
+/// ENA.03's `PERLOPL` school answers the four phases its own record
+/// writes, end to end: the patrol, the standing tell, the reel that
+/// stops hurting and walks back, and the end. Read from the staged
+/// bundle and cross-checked against the running game 2026-12-14: the
+/// record writes `damage=60 energy=40`, `scope=20`, and four states —
+/// `[A_RUN]` (a BY_X list, one art step per 4 px travelled, 62 px a
+/// cycle), `[A_ATAK]` (18 rows, 15 200 ms, `ATC_ON…ATC_OFF` at rows
+/// 1…16 opened on row 11, the row its shells reach open), `[A_DOSTAL]`
+/// (47 rows, 20 000 ms, its last ten cycles frames 7…10 — the flag
+/// held), `[A_DEAD]` (eight 200 ms rows, the burst). What its
+/// transitions name is a wound with ONE way out — `[A_RUN]` and
+/// `[A_ATAK]` key `AC_ENEMY_ATC` to `A_DOSTAL`, and `[A_DOSTAL]` keys
+/// `AC_BREAK_NEXT` back to `[A_RUN]` — and at this engine's row tempo
+/// (÷4, the same reading every animal's rows get) that is a 3.80 s
+/// tell with its bite out at 2.40…3.40, and a 5.00 s reel. The
+/// authored 40 against this engine's one throw price (35) is what
+/// makes the first bolt a wound and never an end.
+#[test]
+fn the_clam_school_answers_the_four_phases_its_own_record_writes() {
+    let manifest = ena03();
+    let sea = level_build::the_water_the_level_authors(&manifest).expect("the level authors its sea");
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let far = (world_height * 10.0, world_height * 10.0);
+    let (index, object) =
+        manifest.objects.iter().enumerate().find(|(_, object)| object.kind == "PERLOPL").expect("the level places it");
+    let run_state =
+        object.anims.iter().position(|anim| anim.state == "A_RUN").expect("the animal has its moving state");
+    let sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run_state].sheet).expect("its art is baked");
+    let rest = &sheet.frames[creatures::rest_frame(object)];
+    let mut clam = Creature::from_placed(
+        index,
+        object,
+        (rest.width as i32, rest.height as i32),
+        Tunables::default(),
+        None,
+        Some(sea),
+    )
+    .expect("the animal is built");
+    let state = |animal: &Creature| object.anims[animal.active_anim()].state.as_str();
+    let step = |animal: &mut Creature, lion: (f32, f32), ticks: usize| {
+        for _ in 0..ticks {
+            animal.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_height);
+        }
+    };
+    // PHASE ONE — the patrol. The animal walks its sea and its art is
+    // the swim list.
+    assert_eq!(clam.hp(), 40.0, "the authored `energy=40`, not the engine's default and not the shark's 100");
+    step(&mut clam, far, 240);
+    assert!(!clam.attacking, "with the lion out of its ask the clam only swims");
+    assert_eq!(state(&clam), "A_RUN", "the patrol wears `[A_RUN]`");
+    // PHASE TWO — the tell. A lion inside the ask starts the gesture,
+    // and the animal STANDS through its own rows (the engine's one
+    // law for every animal). What its rows no longer arm is a REACH:
+    // the owner's order of 2026-12-14 is that "touching should be only
+    // way to get demage from that enemy", so the price is asked at the
+    // meeting of the two models — `bites_on_contact`, at `body_box` —
+    // and never past its picture.
+    let beside = (clam.centre + 30.0, clam.foot_line);
+    step(&mut clam, beside, 1);
+    assert!(clam.attacking, "inside the ask: the gesture starts, so the school is not inert");
+    assert_eq!(state(&clam), "A_ATAK", "the tell wears `[A_ATAK]`");
+    let coasted_to = {
+        step(&mut clam, beside, 60);
+        clam.centre
+    };
+    step(&mut clam, beside, 120);
+    assert!(
+        (clam.centre - coasted_to).abs() < 1.0,
+        "the record caps its `A_ATAK` below its run — and the engine's law stands it through its own rows: the coast-out is its authored drive braking (8 px measured), then it holds — the easy shot the owner asked for"
+    );
+    assert!(clam.bites_on_contact(), "the meeting of the two models is what its `damage=60` is asked at");
+    step(&mut clam, beside, 180);
+    assert!(clam.attacking, "the tell runs to the rows its record wrote (2.50 s of its 3.80 s)");
+    assert!(
+        !clam.striking(),
+        "and its `ATC_ON…ATC_OFF` rows 1…16 arm no bite past its picture — the reach that record wrote is overridden, cited at `is_a_giving_up_school`"
+    );
+    // The gesture runs to the end its record wrote and the animal is
+    // back to its patrol before the bolt is asked (a blow that lands
+    // mid-gesture is the other branch, and the crocodile's test owns it).
+    step(&mut clam, far, 480);
+    assert!(!clam.attacking, "the tell ends at its own rows — 3.80 s — and the patrol takes over");
+    // PHASE THREE — the reel. The first bolt (35) meets 40 of authored
+    // life: it wounds, it does not end. The record keys `AC_ENEMY_ATC`
+    // to `A_DOSTAL` from BOTH of its live states, and this engine
+    // plays that reel: the flag art, no blow out of it at all (the
+    // give-up hurts nobody), nothing flickering over it, and its rows
+    // back to the patrol.
+    let before_reel = clam.hp();
+    assert!(clam.hit_by_lion(1, LION_CONTACT_DAMAGE, LionBlow::Thrown), "the bolt lands");
+    assert!(clam.hp() > 0.0, "40 of authored life does not end at 35 — {before_reel} − 35 leaves it standing");
+    assert_eq!(clam.phase(), Phase::Hit, "the wound's only way out is the reel the record keys");
+    assert_eq!(state(&clam), "A_DOSTAL", "the reel wears the flag rows — frames 0…10 then 7…10 held");
+    assert!(
+        !clam.blinking(),
+        "and nothing flickers over it: the give-up is not a wound (the owner, 2026-12-14: it shouldnt blink on give up animation)"
+    );
+    assert!(!clam.striking(), "a flagged clam hurts no one");
+    assert!(
+        !clam.may_bite_now(),
+        "…nor does its body: the level's bite loop asks `may_bite_now`, and a body in its give-up answers nothing to a lion pressed on it"
+    );
+    // …and it cannot start a new gesture while the flag runs, even
+    // with the lion still beside it: `can_attack` asks for `Alive`.
+    step(&mut clam, beside, 300);
+    assert!(!clam.attacking, "the flag holds the bite off, not just the art");
+    assert!(!clam.may_bite_now(), "…and the flag, mid-window, still asks him nothing");
+    // The reel is 20 000 source ms at the engine's ÷4 row tempo —
+    // 5.00 s — and `AC_BREAK_NEXT → A_RUN` is its last word.
+    step(&mut clam, far, 60 * 120);
+    assert_eq!(clam.phase(), Phase::Alive, "not finished, the flag ends at its own rows and walks back to the patrol");
+    assert_eq!(state(&clam), "A_RUN", "the return is `[A_RUN]`, as its transition states");
+    // PHASE FOUR — the end. A bolt after the reel takes the animal
+    // below zero: the burst its `[A_DEAD]` draws, eight 200 ms rows
+    // at the engine's tempo = 0.40 s, and then the level takes it out.
+    assert!(clam.hit_by_lion(2, LION_CONTACT_DAMAGE, LionBlow::Thrown), "the finishing bolt lands");
+    assert_eq!(clam.phase(), Phase::Dying, "40 of authored life has met two throws of 35");
+    assert_eq!(state(&clam), "A_DEAD", "the end wears the burst rows, and its sound row, as written");
+    step(&mut clam, far, 100);
+    assert!(clam.dying_finished(), "the burst runs its rows out and the level takes the body out");
+}
