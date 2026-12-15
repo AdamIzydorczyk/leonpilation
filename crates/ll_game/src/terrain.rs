@@ -102,7 +102,7 @@ impl Terrain {
     /// authored `SOLID`), the same one-way surface as an authored
     /// palm crown, and a grown plant lays its own authored `collide`
     /// line. Such a surface CLAIMS the place it stands in — see
-    /// [`Terrain::claimed_at`].
+    /// [`Terrain::claims_at`].
     pub fn add_platforms(&mut self, polylines: &[Vec<Point>]) {
         for polyline in polylines {
             for edge in polyline.windows(2) {

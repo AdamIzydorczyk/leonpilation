@@ -705,7 +705,7 @@ pub(super) fn end_the_eruption_the_lion_ends(
 /// last stretch's 3 111 columns in runs up to 547 px while his own jump
 /// carries his feet 56 — his level would stop being walkable. So for him
 /// the picture is laid as ground once, at the load, and only over the
-/// level's last repetition of itself: `layer_art::PaintedGround::walkway`,
+/// level's last repetition of itself: `layer_art::PaintedGround::end_stage`,
 /// in `world::level_records::build_the_ground_and_walls`. He stands on the
 /// tops there and climbs them, exactly as he stands on every hill this
 /// engine draws, whose sides are one-way surfaces too.

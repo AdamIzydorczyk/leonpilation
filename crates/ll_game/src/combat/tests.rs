@@ -3040,7 +3040,7 @@ fn only_the_painted_faces(level: &LevelAssets, lion: &mut Lion, walls: &[crate::
 /// the mountain stops a balloon, it never carries one. The same level asked
 /// of a lion on foot leaves him where he stands: his ground is the level's
 /// own polylines, plus the picture's last repetition laid with them at the
-/// load (`layer_art::PaintedGround::walkway`, pinned in `layer_art::tests`).
+/// load (`layer_art::PaintedGround::end_stage`, pinned in `layer_art::tests`).
 #[test]
 fn the_painted_first_layer_blocks_a_ride_and_never_carries_it() {
     let level = records_only("ran-01");

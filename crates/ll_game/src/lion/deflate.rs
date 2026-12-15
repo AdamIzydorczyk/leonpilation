@@ -102,7 +102,7 @@ impl Lion {
     /// taken, which IS the clock its rows are played on. The cut's
     /// PICTURE is framed by this and never by the length of the cut,
     /// which belongs to the tune it is heard with
-    /// (`main::deflation_carry`).
+    /// (`present::hud::deflation_carry`).
     #[must_use]
     pub fn deflation_seconds(&self) -> f32 {
         self.death_runs as f32 * PHYS_DT

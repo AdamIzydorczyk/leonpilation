@@ -31,7 +31,7 @@ use crate::lion::PHYS_DT;
 /// and the rows have to agree about it — `row_tick` turns row-ms into
 /// fixed-step ticks and `Tempo::StateFeedFrom` turns them into
 /// seconds. Object states were fed at this same ÷4 under the name
-/// `creatures::TIME_FEED_SCALE`, a documented tuning knob (raise it
+/// `creatures::TIME_FEED_SCALE`, cited as replaced, a documented tuning knob (raise it
 /// to slow attacks/unrolls, lower it to speed them up); one name
 /// covers both now, because a knob one must turn twice is the
 /// two-owners bug class the feed-scale law closes (its home:
@@ -186,7 +186,7 @@ pub(crate) fn object_span_seconds(anim: &ObjectAnim, feed: f32) -> f32 {
 /// to be drawn — the row clock its art plays at, so anything measured
 /// this way lands on the same tick the frame it describes appears. This
 /// is the clock the animals' `advance_playback` runs at;
-/// `creatures::row_clock` named it for the object side until this home.
+/// `creatures::row_clock`, cited as replaced named it for the object side until this home.
 pub(crate) fn object_row_start_seconds(anim: &ObjectAnim, row: usize, feed: f32) -> f32 {
     seconds_of_ms(anim.timeline.iter().take(row).map(|(_, hold, _)| *hold as f32).sum(), feed)
 }

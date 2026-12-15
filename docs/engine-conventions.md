@@ -415,7 +415,7 @@ rows at the milliseconds those rows were written in and follows the
 edges — `AC_TIME` is the state's own clock running out, the reading
 `gadgets` already runs for the level's trees, and `K_GEN1` is contact
 with the lion, asked at the meeting itself, which is what that key says
-it means (`ll_cook::manifest::ObjectAnim::transitions`) — and
+it means (`ll_format::manifest::ObjState::transitions`) — and
 `present::volcano_sprite` draws the row it reached. The box the body
 answers and the picture on screen are always the same row of the same
 record: the player steers by what is standing. A state that names no
@@ -1782,8 +1782,8 @@ draws him on top of — the eleventh word refused that ("siting sep model
 is to low should sit on rock not below", 2026-12-07), and the same face
 is what stops a ride there (§THE LEVEL'S PAINTED FIRST LAYER IS A WALL
 FOR A RIDE): the bird, the ride and the picture answer to one surface.
-The search for a surface starts a body's height
-ABOVE the post (`Creature::feet_probe_line`) — from the post itself the
+The search for a surface starts above the
+post, within the body's own search reach (`Creature::surface_search_reach`) — from the post itself the
 first surface below is the one the body already stands in, and the sit
 would move him the height of himself. From there he is the still sentry
 the walk already knows (`cap = 0` or perched: neither driven nor turned
@@ -3461,8 +3461,8 @@ THE ZONE IS MEASURED, NOT GUESSED (same day, at his three blocking scenarios). T
 place is the plate's own picture box **widened to the wall's own column** — the same two
 lines every body is blocked by, so the west edge stands at the stair-line, not at the
 plate's art — and its TOP is grown by one body half: a lion stood level with the plate
-throws from the tool's point **10.5 px above** his own foot line (`lion::TOOL_FORWARD_PX`
-/ `lion::TOOL_ABOVE_PX`), so a shot taken at the plate's own height left the box before
+throws from the tool's point **10.5 px above** his own foot line (`lion::TOOL_FORWARD_PX`, cited as replaced
+/ `lion::TOOL_ABOVE_PX`, cited as replaced), so a shot taken at the plate's own height left the box before
 it reached the wall. Measured on this bundle that is x=**1 563**…1 945, y=**422**…525,
 the plate's box (1 807…1 901, 432…501) grown to the column and by the half body; the
 measure itself is the pin `harpoon::tests::the_marked_place_is_the_plate_widened_to_the_
@@ -3738,7 +3738,7 @@ At the window his standing instruction is "for now nothing is solid except
 that elements that i mentioned, i will tell what should be solid step by
 step", so the authority is the named list — in ENA.03, the wall and its
 foot, and nothing else — and the same day took back the one time a family
-NAME ever stood a body instead of a word (`creatures::is_a_standing_block`
+NAME ever stood a body instead of a word (`creatures::is_a_standing_block`, cited as replaced
 at `combat::push_lion_off_bodies`, one day old, his own "Solid AND they
 hurt" of 2026-12-12). The list, the measurements it stands on and what it
 retires are at gameplay-mechanics.md §Walls and SOLID.
@@ -4548,7 +4548,7 @@ floor, no hit pose, no throw-back (the flight's own states ARE its
 physics), and the BLINK — and pays through `Lion::pay_a_blow`, the one
 place a price comes off, against the one full, `energia_at_start`.
 WHAT THAT RETIRES IS CITED, NOT DROPPED. From 2026-12-07 a ride carried
-its own second pool, `ride_shell_energy` (`lion::RIDE_SHELL_ENERGY` = 100,
+its own second pool, `ride_shell_energy` (`lion::RIDE_SHELL_ENERGY`, cited as replaced = 100,
 raised to 1 357 for RAN.01 by its own section), because the belt was
 drawing his energy while the run spent something else. No record ever
 stated a balloon's life: the level's own balloon, `BAL_RAN` at
@@ -4614,7 +4614,7 @@ meets it. Pinned by
 `lion::tests::a_life_with_no_rows_to_deflate_gives_the_sky_back_at_once`;
 the rows' own end was already held by
 `lion::tests::the_driven_ride_reopens_at_the_spot_he_marked`, and
-`combat::tests::a_cloud_the_balloon_meets_stands_because_its_record_answers_nothing`
+`combat::tests::a_cloud_the_balloon_meets_is_paint_and_takes_nothing`
 now asks the meet and the cut apart, so the life law and the owe-back stay
 separate claims.
 And the level's generated birds fly: `ptaki.des` GENERATES five
@@ -4634,7 +4634,7 @@ and `the_flock_streams_in_from_the_right_edge_after_drawn_waits`,
 and `combat::tests::the_balloons_meet_ends_the_bird_whose_record_answers_being_hit_with_death`
 — asked on the shipped bundle, box by box, with the ride's own line
 unchanged — and its other half,
-`combat::tests::a_cloud_the_balloon_meets_stands_because_its_record_answers_nothing`.
+`combat::tests::a_cloud_the_balloon_meets_is_paint_and_takes_nothing`.
 
 **The ride is a cycle, not a run** (the film reading,
 docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01, Q2, 2026-12-07).

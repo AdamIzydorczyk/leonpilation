@@ -502,8 +502,8 @@ impl Water {
     ///
     /// The top is lifted by a WHOLE body band above the crest, and the
     /// reason is the level's own ground under its falls. The point a region
-    /// is tested against is the middle of the body band (see
-    /// `Self::holds_body`), so a box that begins at the crest can only be
+    /// is tested against is the middle of the body band (the probe of
+    /// `region_at` below), so a box that begins at the crest can only be
     /// entered by a body whose middle has already passed the crest — and
     /// ZARIA.01 puts the ground its heads are made of AT the crest of the
     /// first fall (both y=312), 2..3 px under the second (312 / 314..315)

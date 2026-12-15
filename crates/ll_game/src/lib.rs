@@ -228,7 +228,7 @@ impl App {
 /// loop drops the time rather than simulating a block of the world
 /// nobody saw (`physics_tick`'s own tail). A bound on catching up, not
 /// a property of the game — the other half of this pair is the clock a
-/// step-bounded run is fed instead, `harness::MEASUREMENT_STEPS_PER_FRAME`.
+/// step-bounded run is fed instead, `crate::MEASUREMENT_STEPS_PER_FRAME`.
 const MAX_STEPS_PER_FRAME: u64 = 8;
 
 /// A run whose end is COUNTED IN STEPS is a measurement of the level,

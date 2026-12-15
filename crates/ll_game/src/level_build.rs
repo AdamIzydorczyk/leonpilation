@@ -131,8 +131,8 @@ pub(crate) fn the_water_the_level_authors(manifest: &Manifest) -> Option<[i32; 2
 }
 
 /// THE CEILING LINE THE LEVEL AUTHORS, over a span — read from the same
-/// `sufity=` record the ride's roof is built from
-/// (`combat::the_levels_ceiling_lines`, and `lion::hold_his_ride_under_the_-
+/// `sufity=` record the ride's roof is built from (this function, and
+/// `lion::hold_his_ride_under_the_-
 /// sky` is what obeys it), and the LOWEST of the spans covering that
 /// strip, because a rider under two ceilings is under the lower one.
 /// `None` is a level that wrote no line over that span — no line invented.

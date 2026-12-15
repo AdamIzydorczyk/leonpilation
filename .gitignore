@@ -27,3 +27,9 @@ data/AUTORZY.IS
 # clone without one simply starts at the beginning. `--save` points it
 # elsewhere (asked 2026-12-02).
 saves/
+
+# Bytecode of the harness's own Python counters (scripts/nesting.py,
+# wording.py, cites.py — imported by arch-check and refs-check so one
+# tokenizer answers every gate). The sources are tracked; the caches
+# they leave behind are not.
+scripts/__pycache__/

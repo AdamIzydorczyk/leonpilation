@@ -2071,7 +2071,7 @@ fn spring_the_jump(
     // normally go up, and bounce after hit surface of branch"). A press while
     // he stands on the branch is HIS jump — `lion::JUMP_APEX_PX`, no spring,
     // and the branch answers nothing; it is the half of the 2026-12-04
-    // trampoline law that is struck here, and `Gadget::stood_on` went with
+    // trampoline law that is struck here, and `Gadget::stood_on`, cited as replaced went with
     // it. What the branch answers is the meeting: feet on the surface it laid
     // (`feet_on_polyline`, the one standing question) while the tick before
     // found him in the air and falling (`falling_onto`). That is also what
@@ -2303,7 +2303,7 @@ fn carry_on_rope(
 /// asked for nothing else at this rope (2026-12-04: "when lion is bumped
 /// up it should works similar like during jump in air"). An earlier
 /// reading scaled his sideways intent while a rope was bouncing him
-/// (`rope_sideways`, `Lion::roped`), because a 72 px bend and free air
+/// (`rope_sideways`, `Lion::roped`, cited as replaced), because a 72 px bend and free air
 /// cannot both be true — but the bounded bounce the reports wanted comes
 /// from the hold being a surface he stands on (`carry_on_rope`) and the
 /// throw's height, not from taking his air away from him; the keep is

@@ -1133,6 +1133,7 @@ So every reference a reader or an agent could follow has to answer:
 | `test name 'x' matches no fn in crates/` | a backticked name in the descriptive-test-name shape is citable API — test names are cited from docs and comments, so renaming one is a citation change |
 | `an absolute path leaves the repository`, `names a sibling checkout` | a home directory, a mount point, or the other recompile's name — in code, scripts or docs |
 | `commit 'x' resolves neither … nor through docs/archive/…-sha-map.tsv` | pre-rewrite SHAs stay followable through the archived maps — `scripts/refs-check.sh` reads every `docs/archive/*-sha-map.tsv`, one per history rewrite — so a written abbreviation must be a prefix of a mapped pair; a hex token written with `…` is a content hash (the pinned-frame style), not a commit |
+| `code citation 'x' matches no module, fn, method, constant, field or variant under crates/` | a backticked DOTTED name (`gadgets::loosen_row`, `level::ObjectRole`) is a route into the code, answered by `scripts/cites.py`: an existence proof is the code writing that qualified name, or defining the item in the module (or type's crate) the prefix names; a comment cannot cite itself into existence. A name intentionally superseded is allowed only where that line or the one before says `cited as replaced` |
 
 `docs/JOURNAL.md` and `docs/archive/**` are dated records and may name
 things that no longer exist — which is the only place the structure work
@@ -1195,6 +1196,27 @@ A second probe named a sibling checkout and the live work order, then the
 marker comment, then a path that is not in the tree — and answered two
 refusals while letting the marked path stand. Both probes were removed
 before the commit, and the check has not been edited to spare them.
+
+The code-citation rule landed 2026-12-16 with the same record: what it
+found was true and all of it fixed in the same commit — about fifty
+citations of symbols the 2026-12-15 sittings had renamed or retired, in
+docs, in roadmap entries, and in code comments; each kept old name below
+is written with the words cited as replaced. Live law re-pointed at the
+names the code carries: `Water::column_at` for what old comments spelled
+`Water::takes`, cited as replaced; `Terrain::claims_at` for
+`Terrain::claimed_at`, cited as replaced; `view::camera_view`,
+`level_build::the_skyline_over`, the deflation pair's `present::hud::`
+home. Records of retired names kept as written, all
+cited as replaced: `Sound::play_action`, `Gadget::stood_on`,
+`creatures::LANE_BLOCK_PRICE`, the `rope_sideways` reading too. That is
+the same standing-exception convention the path rule
+uses. Proven by breaking it: a made-up probe citation,
+(`sha256::never_written_at_all`, refs-check: named exception — that name
+is this check's probe, not a symbol), was refused by name — and shown not
+to be carried into existence by its own mention, a comment citing a name is
+not the code using it — while the same name carrying the supersession
+wording was spared, and `crate::`, `Self::` and `super::` forms answered
+from the citing file's own module.
 
 That last rule is the one the work order itself changed, on the day it
 closed (2026-12-02), and the way it failed first is why it now reads

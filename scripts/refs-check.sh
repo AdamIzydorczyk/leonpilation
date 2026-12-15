@@ -56,7 +56,17 @@
 #     written abbreviation must be a prefix of a mapped pair. A hex
 #     token written with an ellipsis
 #     is a content hash — the docs' style for a pinned frame's sha256 —
-#     not a commit pointer, and is left alone.
+#     not a commit pointer, and is left alone;
+#   * a backticked DOTTED NAME (`gadgets::loosen_row`, `Gadget::answer_the_wall`,
+#     `level::ObjectRole`) that resolves to no module, function, method,
+#     constant, field or enum variant under crates/ — resolved by
+#     `scripts/cites.py`, which answers from an index of the code itself.
+#     The 2026-12-15 sitting renamed and removed symbols that docs and
+#     recipe comments kept citing, and no check saw it. A doc that cites
+#     a superseded name ON PURPOSE says so in the words `cited as
+#     replaced` on that line or the one before — the same standing-
+#     exception convention as the path rule above; an unresolved name
+#     with no such wording fails.
 #
 # Exempt by design: docs/JOURNAL.md and docs/archive/** are dated
 # records — they may name things that no longer exist, and the maps
@@ -246,6 +256,18 @@ done
 # contract: at least one must be present, and every rewrite this
 # repository has run leaves one behind.
 [ ${#map_paths[@]} -gt 0 ] || refuse "no docs/archive/*-sha-map.tsv — old commit SHAs have no route back"
+
+# 10. code citations — every backticked dotted name resolves to a real
+# module, function, method, constant, field or variant under crates/,
+# answered by scripts/cites.py (the one resolver; its header states the
+# reading). Same exemptions, same named-exception and `cited as
+# replaced` conventions, so one vocabulary carries every rule here.
+cites_report=$(python3 scripts/cites.py 2>&1 >/dev/null || true)
+if [ -n "$cites_report" ]; then
+    printf '%s\n' "$cites_report" >&2
+    cites_fails=$(printf '%s\n' "$cites_report" | grep -c '^dangling:' || true)
+    fails=$((fails + cites_fails))
+fi
 
 if [ "$fails" -ne 0 ]; then
     echo "refs: $fails dangling reference(s)" >&2

@@ -165,7 +165,7 @@ struct PictureRow {
     ms: u32,
     mirrored: bool,
     /// Which way the bird this row draws is pointed — read off the record by
-    /// `StagePicture::the_round`, where it is only asked to find the two
+    /// `StagePicture::read`, where it is only asked to find the two
     /// poses the round begins at; `None` on the take-off's rows, which are
     /// the way into his picture and stand no way.
     stands: Option<Facing>,

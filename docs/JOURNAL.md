@@ -10,6 +10,34 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — code citations get their hard gate, and the tree's stale ones are paid
+
+Every backticked dotted name in the tree's prose — docs, roadmap entries,
+recipe comments, code comments — now has to resolve to a real module,
+function, method, constant, field or enum variant under `crates/`, or the
+line must carry the words `cited as replaced`. `scripts/refs-check.sh`
+gained the rule; `scripts/cites.py` is the one resolver, and its header
+states the reading: an existence proof is the code itself writing the
+qualified name (imports and `use`-braces count, comments do not — a
+comment cannot cite itself into existence), or the item being defined in
+the module the prefix names, or, for a type prefix, anywhere in that
+type's crate (impls ride in sibling modules); `crate::`, `Self::` and
+`super::` forms answer from the citing file's own module, and a declared
+module is a definition its parent carries. The 2026-12-15 sittings had
+renamed and retired symbols that prose kept citing, and no check saw it —
+the first full run named ~50 such citations and every one was fixed in
+this sitting's commit: live law re-pointed at the names the code carries
+(`Water::column_at`, `view::camera_view`, `level_build::the_skyline_over`,
+the deflation pair's `present::hud::` home), and intentional records of
+retired names — `Sound::play_action`, `Gadget::stood_on`,
+`creatures::LANE_BLOCK_PRICE`, the `rope_sideways` reading — marked `cited
+as replaced`, the same standing-exception convention the path rule uses.
+Probed before landing: a made-up cooker-module citation refused by name,
+the same name marked spared, and a comment shown not to carry its own
+name into existence. The dated records (`docs/JOURNAL.md`,
+`docs/archive/`) stay exempt as everywhere in this harness; the checker
+is not its own input.
+
 ## 2026-12-15 — the naming and wording laws get their conservative counters
 
 The AGENTS.md rules of the same date — no single-character identifiers, no

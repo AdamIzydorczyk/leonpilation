@@ -216,7 +216,7 @@ pub const PREDATOR_VERTICAL_PX: f32 = 140.0;
 /// while it holds its post, px/s stated against the rows' own px
 /// steps (`advance_playback`, the owner's word of 2026-12-15 that the
 /// sea's animals show no animation but a slide, docs/JOURNAL.md). A
-/// named property (`tunables::SWIMMER_ROW_PX_S`). At 30 a record's
+/// named property (`creatures::SWIMMER_ROW_PX_S`). At 30 a record's
 /// 4-6 px art step walks about a frame per quarter-second — a living
 /// idle, the tempo the moving members already feed at near their own
 /// drift.
@@ -2510,7 +2510,7 @@ impl Creature {
         let anim_i = self.active_anim();
         // A stage draws its own cycle, and the mirror is the row's: his
         // frames carry the turn, so nothing here flips them toward the
-        // lion (`creature::fight::StagePicture`; the forty-third word,
+        // lion (`creatures::fight::StagePicture`; the forty-third word,
         // 2026-12-09: "direcion of boss is not synced with animation").
         if let Some((frame, mirrored)) = self.his_stages_picture(object) {
             return (anim_i, frame, mirrored);

@@ -53,7 +53,7 @@ difference. Nothing is stretched and no 16:9 box is imposed on the level; on a n
 The HUD rides the level's rectangle, so it stays in its corners. `+`/`-` idle in this
 mode: the frame IS the level. It is a run parameter, never the default.
 
-In code this is one branch: `view::cam_view` hands the world's own rect to the camera
+In code this is one branch: `view::camera_view` hands the world's own rect to the camera
 as the view, and the follow camera's clamp centers any axis the view covers whole — so
 the level sits in the middle of its frame and nothing moves. This is what a fullscreen
 did BY ACCIDENT before the picture got its own shape, and it survived because the user

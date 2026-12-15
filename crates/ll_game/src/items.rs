@@ -1071,7 +1071,7 @@ mod tests {
         };
         let (enas, zaras) = (sheet_of("ena-03"), sheet_of("zaria-01"));
         // The frames are 28 px wide, the pitch the belt's own draw
-        // counts them at (`ItemKind::tools_frame`, `present::frame_sprite`).
+        // counts them at (`ItemKind::tools_frame`, `present::hud`).
         let frame_count = |sheet: &image::RgbaImage| usize::try_from(sheet.width()).unwrap() / 28;
         assert_eq!((frame_count(&enas), frame_count(&zaras)), (2, 4), "each level's belt names its own slots");
         let frame_of = |sheet: &image::RgbaImage, index: usize| -> Vec<u8> {

@@ -530,7 +530,7 @@ dance in frames 9…12, which he does with the HEADPHONES ON (read off
 and putting it on). The reverse pass is the way OUT — the rows the state
 would play if the loop were not taken — and the reaching rows stay a way
 in, played once. The law written is that **a wait which repeats may not
-return to a frame without the thing it waits WITH** (`main::loop_rows`,
+return to a frame without the thing it waits WITH** (`rows::loop_rows`,
 `Tempo::LegacyLoopBetween`): the cycle is closed at its own far end, on the
 frames that hold the radio at his ear. The level writes this shape
 everywhere: `[A_FG_PACKA]` returns at row 15 to row 7 and only then has
@@ -648,7 +648,7 @@ prefix first (KADMAR2 is not KADMAR); its `default: "DEATD.MOD"` answers
 every chapter with none of its own — both ZARIA levels, ENA.03, JUNCTION.
 A new chapter owning its tune edits that file, not Rust. The cook
 carries the chosen tune as `music/death.mod`, by its ROLE, because nothing
-in the level data asks for it by name (`ll_cook::pipeline::death_tune`,
+in the level data asks for it by name (`ll_cook::pipeline::bake_death_music`,
 format 33); the game renders it at load like the level's own tune and starts
 it at the first tick of a deflation. It OWNS the speakers while it runs —
 the mixer's `solo` takes the level's tune and the standing water away and

@@ -712,7 +712,7 @@ How the chain is entered and walked, end to end:
   parts. First the departure inside the world — `A_ODLOT`, the vulture
   taking the lion — mirrored into `LevelEnd { asked: false, .. }`. Then,
   asked exactly once, the level's own ending film: the bundle's `.IS` for
-  the role `ll_cook::manifest::FILM_LEVEL_END` borrows the window, and it
+  the role `ll_format::manifest::FILM_LEVEL_END` borrows the window, and it
   must be seen for `config::Launch::ending_beat` before a key may cut it,
   and the key that may cut it is one of the three asking words
   (`keymap::ends_film`), F11 excepted — it shapes the window while the

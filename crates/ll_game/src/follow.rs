@@ -5,7 +5,7 @@
 //!
 //! THE FRAMING LAW: the camera is measured in SHARES OF THE PICTURE, not
 //! in world px. The picture's size in world px is the zoom's
-//! (`main::view_size`) and the zoom is a live control (`+`/`-`), so a
+//! (`view::view_size`) and the zoom is a live control (`+`/`-`), so a
 //! camera written in world px frames the same run differently the moment
 //! the player touches it, and the framing the eye asked for drifts. A
 //! share is what was judged and what must not drift. Every share below is

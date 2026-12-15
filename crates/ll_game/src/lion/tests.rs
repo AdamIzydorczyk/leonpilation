@@ -3059,7 +3059,7 @@ fn walk() -> StateTimeline {
 /// The climb's pace, handed over with the zone exactly as the game
 /// does it: the pull the pose's frames draw over the clock of those
 /// rows. What the pose draws is the level's art, not this module's
-/// business — `main::offered_climb_pace` reads it; the lion only
+/// business — `playback::offered_climb_pace` reads it; the lion only
 /// ever rises at the number he is given.
 const CLIMB_PACE: f32 = 80.0;
 

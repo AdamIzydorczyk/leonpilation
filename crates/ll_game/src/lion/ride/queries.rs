@@ -318,7 +318,7 @@ impl Lion {
     /// measured: the boarding after his fight runs with no arena at all). The
     /// balloon is not with him in those rows: it stands where the level
     /// moored it — `Arena::moor_line` says that to the physics,
-    /// `assets::LevelAssets::balloon_moor` to the picture. So the balloon's
+    /// `Lion::his_balloons_moor` to the picture. So the balloon's
     /// picture hangs at its mooring here, and hung at his feet instead it
     /// drew the ladder and the rope's anchor inside the rock under him (the
     /// forty-third word, 2026-12-09: "second animation is below map").

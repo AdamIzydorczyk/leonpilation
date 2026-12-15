@@ -122,7 +122,7 @@ pub(crate) const JUMP_CUT: f32 = 0.45; // release while rising → tap hop
 /// forty px a pull, forty px a second. Measured off the frames of this
 /// level's ladder and rope art, their own cycles draw 17 px in 0.55 s and
 /// 25 px in 0.425 s — 31 px/s up a ladder, 59 up a rope — the same pace
-/// (`main::offered_climb_pace` reads the art, and uses this as the
+/// (`playback::offered_climb_pace` reads the art, and uses this as the
 /// floor under any measured pace; it is also what a bundle with no
 /// climb art at all falls back to).
 pub const CLIMB_PACE_FALLBACK_PX_PER_S: f32 = 40.0;
@@ -344,7 +344,7 @@ pub struct Lion {
     /// jump is taken, cleared when the feet find ground again. An
     /// external fling (`launched`) is not a jump. This is what tells a
     /// body LEAPING across a fall's column from one FALLING into it —
-    /// see `Water::takes`.
+    /// see `Water::column_at`.
     in_jump: bool,
     /// Which grown plant last let him go, and his feet have not found the
     /// level's own ground since — `None` when no plant holds his flight. A
@@ -589,7 +589,7 @@ pub struct Lion {
     /// Fixed steps the deflation has run: the cut's own clock, spent one
     /// row at a time. Its PICTURE is framed by that clock and never by
     /// the length of the cut, which belongs to the tune it is heard with
-    /// (`main::DEFLATION_CARRY_VIEW_PER_S`).
+    /// (`present::hud::DEFLATION_CARRY_VIEW_PER_S`).
     death_runs: i64,
     /// The rows of the departure (`A_ODLOT`) left to run: the level's
     /// ending, started by `start_departure` and nothing else.
@@ -2117,7 +2117,7 @@ impl Lion {
         self.speed_down = -speed;
         self.speed_across = drift_across;
         self.launch_vx = drift_across;
-        // A fling is not a jump (`Water::takes` reads the difference).
+        // A fling is not a jump (`Water::column_at` reads the difference).
         self.in_jump = false;
         // Turn toward the throw's target (a catapult aims at the
         // ladder on its left); the player can still steer mid-arc.
@@ -2139,7 +2139,7 @@ impl Lion {
     /// begining of zaria 1, but throwing higher"). Unlike `launch` this
     /// carries no arc of its own: his horizontal motion stays his and air
     /// control stays his — the same control the plant's spring law keeps
-    /// (2026-12-03). A bounce is neither a jump nor a fling: `Water::takes`
+    /// (2026-12-03). A bounce is neither a jump nor a fling: `Water::column_at`
     /// reads those three apart, and the jump-cut cannot shorten what he
     /// never asked for.
     pub fn bounce(&mut self, up: f32) {

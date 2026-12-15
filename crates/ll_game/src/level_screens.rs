@@ -498,7 +498,7 @@ fn continue_pages(manifest: &Manifest, kept: u32) -> Option<Vec<Page>> {
 /// scepters the run kept. So the run's number begins where the strip's
 /// first frame anchors — the mark's own edge — and each further digit
 /// is laid one digit-width on, this engine's one law for a digit strip,
-/// the belt's (`present::digits`), the frame index being the digit. A
+/// the belt's (`present::hud`), the frame index being the digit. A
 /// bundle with no such strip asks without a number, and the ask still
 /// stands — a missing picture costs only its picture.
 fn count_digits(manifest: &Manifest, kept: u32) -> Vec<Picture> {
@@ -1606,7 +1606,7 @@ mod tests {
     /// the mark is the bundle's own, and its frames' anchors put a
     /// digit at the mark's right edge, on its line. A longer count is
     /// laid one digit width on — this engine's one law for a digit
-    /// strip, the belt's (`present::digits`) — and the frame index is
+    /// strip, the belt's (`present::hud`) — and the frame index is
     /// the digit, as it is there.
     #[test]
     fn the_continuation_ask_shows_the_kept_count_where_its_own_art_places_it() {

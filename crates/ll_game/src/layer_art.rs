@@ -4,7 +4,7 @@
 //! WHY THIS IS A MODULE AND NOT A CONSTANT (2026-12-07, at RAN.01, the
 //! user: "not all volcanos are solid … all first layer should be solid",
 //! with a picture of the balloon standing inside a painted cone). The
-//! volcano law (`level_build::volcano_bodies`) made the eruption's own
+//! volcano law (`level_build::the_volcanoes`) made the eruption's own
 //! placements bodies, and it is right as far as it goes — but RAN.01's
 //! sky is not built out of volcano placements. It is built out of
 //! `plan1.png`: one 3200×400 picture, tiled nine times across the

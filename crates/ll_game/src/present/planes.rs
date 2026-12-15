@@ -143,7 +143,7 @@ pub(crate) fn is_the_foreground_plane(layer: &BakedLayer) -> bool {
 /// behind the actors, or the near plane the level's own `speed=` puts in
 /// front of them (`is_the_foreground_plane`). Asked by the window
 /// (`Game::paint_planes`) and by the windowless still
-/// (`harness::shot_sprites`), so the two pictures order their planes the
+/// (`harness::shot_planes`), so the two pictures order their planes the
 /// same way.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Planes {

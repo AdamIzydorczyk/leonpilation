@@ -108,10 +108,6 @@ impl Game {
             log::info!("equipment: {}", self.world.inventory.selected().map_or("none", ItemKind::label));
         }
         let from_centre = lion.centre;
-        // The climbable is offered WITH the clock of the pose that
-        // draws it: the climb then rises one pull per cycle of
-        // those rows, so a hand keeps the grip it took
-        // (`Lion::set_climb`, `lion::CLIMB_PULL_PX`).
         let zone = climb_zone(&self.world.gadgets, level, lion);
         // The climbable is offered WITH the pace it is taken at:
         // what the prop's own pose draws, never below the speed

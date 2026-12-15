@@ -382,7 +382,7 @@ fn machine_for_kind(kind: &str, manifest: &Manifest) -> Option<&'static Machine>
     if matches!(kind, "KORONA" | "SURPRISE" | "BERLO" | "GWIAZDKI" | "ZARROW") {
         return Some(&CROWN_BOX);
     }
-    // `thrown::ThrownStone`/`Thrown`: the fruit and bodies the level throws.
+    // `thrown::Thrown`: the fruit and bodies the level throws.
     if matches!(kind, "POCISK") {
         return Some(&THROWN);
     }

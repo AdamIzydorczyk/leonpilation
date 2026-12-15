@@ -853,7 +853,7 @@ impl Game {
                 }
                 // EVERY body this placement stands for, drawn. A
                 // generator's strip runs more birds than the level placed
-                // (`level_build::birds_of_a_strip`), and each copy carries
+                // (`level_build::birds_of_a_strip`, cited as replaced), and each copy carries
                 // its member's own record and the SAME `src_index` — so one
                 // placement can own ten bodies, and `World::step_bodies`
                 // asks every one of them. Reading only one of them (a

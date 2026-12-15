@@ -1481,7 +1481,7 @@ pub(crate) fn push_lion_off_bodies(
         // side gives way), `Some(false)` for SEMI_SOLID (it gives way),
         // and NOTHING for a state that writes no word — no word is no body
         // at all. THE ENGINE'S OWN DEFAULT IS RETIRED here, not somewhere
-        // else: `Creature::is_body` used to answer for any animal with rows
+        // else: `Creature::is_body`, cited as replaced used to answer for any animal with rows
         // to bite with, whatever its record wrote; the owner's words took
         // that back (see the law at `push_lion_off_bodies` above, and
         // `docs/gameplay-mechanics.md` §Walls and SOLID). The named

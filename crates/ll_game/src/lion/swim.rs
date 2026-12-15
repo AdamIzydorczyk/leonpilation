@@ -221,7 +221,7 @@ pub struct SwimMedium {
     /// (`manifest.ceilings`), `(left, right, top)` each. ENA.03 writes
     /// one, x 0..6720 at y=20 — the top of its authored water, the
     /// same record the balloon's roof is built from
-    /// (`level_build::the_levels_ceiling_lines`); the swimmer is
+    /// (`level_build::the_skyline_over`); the swimmer is
     /// stopped at it as the ride is. `load_swim_medium` reads states
     /// only, so the load that has the ceiling records fills this in.
     pub roofs: Vec<(f32, f32, f32)>,
@@ -1010,7 +1010,7 @@ impl Lion {
 
 /// The `sufity=` line a rising swimmer meets first: of the spans that
 /// (the first met going up is the largest y in the crossed band — the
-/// same ask `Lion::hold_his_ride_under_the_roof` makes of the same
+/// same ask `Lion::hold_his_ride_under_the_sky` makes of the same
 /// records). `None` when the level roofs nothing at this strip.
 fn swim_roof_line(roofs: &[(f32, f32, f32)], centre: f32, prev_top: f32, next_top: f32) -> Option<f32> {
     roofs

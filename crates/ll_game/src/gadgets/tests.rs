@@ -244,7 +244,7 @@ fn the_grown_branch_throws_the_lion_that_lands_on_it() {
     // anything nor buys him anything: his own jump at his own `jump_velocity`,
     // and the branch still in its rest state. The 2026-12-03 reading — the
     // jump off it carries the spring — is struck with it, and so is the
-    // contact memory that made that ask possible, `Gadget::stood_on`.
+    // contact memory that made that ask possible, `Gadget::stood_on`, cited as replaced.
     let mut stood = Lion::new(1400.0, 598.0, props);
     stood.set_temp_ground();
     spring_the_jump(&mut gadget, &object, None, None, &mut stood, &props);
