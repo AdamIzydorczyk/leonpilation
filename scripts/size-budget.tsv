@@ -13,7 +13,7 @@
 # The tree row: no blob in HEAD exceeds field 2, bytes (git ls-tree -rl HEAD).
 *	-	100	-	-	-	1000
 tree	41943040	-	-	-	-	-
-over	crates/ll_cook/src/pipeline.rs	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/combat/tests.rs	crates/ll_game/src/creatures/tests.rs	crates/ll_game/src/gadgets/tests.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/lib.rs	crates/ll_game/src/lion/tests.rs	crates/ll_game/src/present/tests.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
+over	crates/ll_cook/src/pipeline.rs	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/combat/tests.rs	crates/ll_game/src/creatures/tests.rs	crates/ll_game/src/gadgets/tests.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/lib.rs	crates/ll_game/src/present/tests.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
 crates/ll_cook/examples/art_switches.rs	65	49	8	0	4	52
 crates/ll_cook/examples/film_frames.rs	45	35	10	0	2	38
 crates/ll_cook/examples/leaves.rs	40	30	2	0	3	33
@@ -101,7 +101,7 @@ crates/ll_game/src/levels.rs	506	46	9	2	3	306
 crates/ll_game/src/lib.rs	3483	89	18	7	4	2100
 crates/ll_game/src/lion/deflate.rs	140	25	4	2	2	64
 crates/ll_game/src/lion/fire.rs	952	70	16	6	2	434
-crates/ll_game/src/lion/game_glue.rs	438	82	23	4	4	267
+crates/ll_game/src/lion/game_glue.rs	434	82	23	4	4	267
 crates/ll_game/src/lion/ladder.rs	297	58	17	3	2	169
 crates/ll_game/src/lion/ride/queries.rs	612	47	19	4	2	255
 crates/ll_game/src/lion/ride.rs	678	54	11	3	4	258
@@ -109,7 +109,24 @@ crates/ll_game/src/lion/ride/step.rs	1175	85	30	6	3	503
 crates/ll_game/src/lion.rs	2422	114	33	4	2	961
 crates/ll_game/src/lion/step.rs	1034	69	28	4	5	527
 crates/ll_game/src/lion/swim.rs	1038	92	36	4	3	402
-crates/ll_game/src/lion/tests.rs	7907	97	18	5	3	5611
+crates/ll_game/src/lion/tests/climb.rs	505	49	7	0	2	371
+crates/ll_game/src/lion/tests/end_rows.rs	260	53	5	0	2	172
+crates/ll_game/src/lion/tests/fight.rs	714	47	8	1	1	498
+crates/ll_game/src/lion/tests/ground.rs	355	41	7	0	3	301
+crates/ll_game/src/lion/tests/life.rs	147	29	5	0	1	102
+crates/ll_game/src/lion/tests/mount.rs	168	51	6	0	1	116
+crates/ll_game/src/lion/tests/ride_drive.rs	881	97	18	0	3	577
+crates/ll_game/src/lion/tests/ride_land.rs	910	52	8	5	3	613
+crates/ll_game/src/lion/tests/ride_read.rs	142	30	5	1	2	104
+crates/ll_game/src/lion/tests.rs	262	27	9	3	1	186
+crates/ll_game/src/lion/tests/swim_read.rs	203	32	4	0	2	141
+crates/ll_game/src/lion/tests/swim_turn.rs	768	78	8	0	2	556
+crates/ll_game/src/lion/tests/swim_walk.rs	671	67	7	0	2	454
+crates/ll_game/src/lion/tests/throw.rs	225	51	7	0	2	150
+crates/ll_game/src/lion/tests/tools.rs	535	59	9	0	2	410
+crates/ll_game/src/lion/tests/walls.rs	116	44	4	0	1	65
+crates/ll_game/src/lion/tests/water.rs	406	79	16	0	2	278
+crates/ll_game/src/lion/tests/weapon.rs	746	89	9	3	3	551
 crates/ll_game/src/lion/types.rs	650	16	8	5	1	212
 crates/ll_game/src/main.rs	9	3	1	0	0	3
 crates/ll_game/src/map_memory.rs	190	41	3	1	1	118

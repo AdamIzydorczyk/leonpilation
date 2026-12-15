@@ -290,8 +290,9 @@ writes a test's own output onto the harness's `test <name> …` line, so
   the module, the body in `<module>/tests.rs`. The moved file is the
   **same module**: `use super::*` still sees the same private items,
   so the move is pure — identical names, counts and output is the
-  check. Past ~1k lines, split it by subject (`lion/tests/verbs.rs`,
-  `lion/tests/water.rs`). Never `#[path]` — the default layout is the
+  check. Past ~1k lines, split it by subject — `lion/tests/` is that
+  split (one child module per law group, its shared fixtures at the
+  module root). Never `#[path]` — the default layout is the
   convention.
 - Test function names are citable API: docs, code comments and
   JOURNAL entries quote them. A rename is a `docs`+`test` commit that

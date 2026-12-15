@@ -10,6 +10,27 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the 5.6k-line lion law suite splits by subject
+
+The 1000-code-line law (2026-12-15) named `lion/tests.rs` the worst file
+at 5611 code lines, and §Where tests live in
+`docs/testing-and-harness.md` already states the shape of the fix: past
+~1k lines, split by subject. Done: seventeen child modules under
+`crates/ll_game/src/lion/tests/`, one per law group, each named for the
+`docs/gameplay-mechanics.md` section it pins — ground, walls, water,
+tools, throw, life, climb, fight, the balloon ride as
+`ride_read`/`ride_drive`/`ride_land`, ENA's water as
+`swim_read`/`swim_walk`/`swim_turn`, weapon, mount, end_rows. What more
+than one group asks — the geometry and staging fixtures, the gesture
+inputs, the record-shaped builders — stays at the module root, and the
+root stays the same module: a child's `use super::*` sees every private
+item the tests always saw. The move was proven pure: no non-blank line
+removed or changed against HEAD (multiset-compared), no test name
+touched, `cargo test-sim lion` the identical 189 pass and one ignored
+probe as before; `scripts/cites.py` keeps every `lion::tests::…`
+citation resolving through its module-subtree walk. The ratchet
+re-recorded: the over-1000 list is eleven files, not twelve.
+
 ## 2026-12-16 — code citations get their hard gate, and the tree's stale ones are paid
 
 Every backticked dotted name in the tree's prose — docs, roadmap entries,

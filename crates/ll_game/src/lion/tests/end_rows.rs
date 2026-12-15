@@ -1,0 +1,260 @@
+//! The end the lion's own rows state (the v0.4 order, C6).
+
+use super::*;
+
+// ── The end the lion's own rows state (the v0.4 order, C6) ─────────
+
+/// THE CENSUS, AS A PIN: over every bundle this repository carries,
+/// ENA.03's lion is the ONLY one whose state table walks an end of his
+/// own — `[A_FINISH_LEVEL]` with its one `AC_BREAK_NEXT` exit naming
+/// `[A_CHANGE_LEVEL]`. Measured at the staged bundles this sitting
+/// (2026-12-12); the answer-7 census of 2026-12-06 measured RAN.01's
+/// table empty of the change word, and ZARIA.01/02 state their ends
+/// through their other two shapes. The far face ends only the levels
+/// that state nothing (`level_build`'s own census); this is the third
+/// shape alone.
+#[test]
+fn only_enas_lion_states_the_end_his_own_rows_walk() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked");
+    let mut with_walk = Vec::new();
+    for entry in std::fs::read_dir(&root).expect("the cooked tree is carried here") {
+        let dir = entry.expect("a bundle directory").path();
+        let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
+        let manifest: Manifest = ron::from_str(&text).expect("manifest.ron parses");
+        if load_level_finish(&manifest.animations).is_some() {
+            with_walk.push(dir.file_name().expect("a bundle name").to_string_lossy().into_owned());
+        }
+    }
+    assert_eq!(with_walk, ["ena-03"], "ENA.03's lion rows are the only end his own states walk");
+}
+
+/// THE PAIR IS READ WHOLE OR NOT AT ALL, at the records' own numbers.
+/// ENA spells `[A_FINISH_LEVEL]` as 21 rows summing 5 000 ms — every
+/// row `F=0,0 G=0,0`, so by `rows::row_clock_seconds`' own law its
+/// ART clock IS the state's length (600 fixed-step ticks); its one
+/// exit is `A_CHANGE_LEVEL(1)=AC_BREAK_NEXT`; and `[A_CHANGE_LEVEL]`
+/// is nine 4 ms rows — 36 ms, the change of the screen itself, 4
+/// ticks (measured at the bundle, 2026-12-12). Either half alone, or
+/// the walk without its named exit, is asked nothing.
+#[test]
+fn the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_all() {
+    let manifest = ena_manifest();
+    let walk = load_level_finish(&manifest.animations).expect("ENA.03 states the pair");
+    assert_eq!(walk.finish.state, "A_FINISH_LEVEL", "the walk off the mount is the state the record names");
+    assert_eq!(walk.change.state, "A_CHANGE_LEVEL", "and its one exit names the change itself");
+    assert_eq!(walk.finish_ticks, rows::row_clock_ticks(&walk.finish), "the finish runs exactly its own rows");
+    assert_eq!(walk.change_ticks, rows::row_clock_ticks(&walk.change), "the change runs exactly its own rows");
+    assert_eq!(
+        (walk.finish_ticks, walk.change_ticks),
+        (600, 4),
+        "the numbers the shipped rows carry: 5 000 ms and 36 ms at face value"
+    );
+    assert!(
+        walk.finish.physics.is_none_or(|p| p.accel == [0.0, 0.0] && p.gravity == [0.0, 0.0]),
+        "every row is art — the art clock IS the state clock"
+    );
+
+    // The walk without its named exit is nothing: the pair is the
+    // record's, not an engine order.
+    let mut no_exit = manifest.animations.clone();
+    if let Some(finish) = no_exit.iter_mut().find(|state| state.state == "A_FINISH_LEVEL") {
+        finish.transitions.clear();
+    }
+    assert!(load_level_finish(&no_exit).is_none(), "a finish state that names no change walks nothing");
+    // And the change alone names no way to it.
+    let only_change: Vec<StateTimeline> =
+        manifest.animations.iter().filter(|state| state.state == "A_CHANGE_LEVEL").cloned().collect();
+    assert!(load_level_finish(&only_change).is_none(), "the change state alone states no walk to it");
+}
+
+/// THE RIDE ENDS AT THE MARK THE LEVEL PLACES, AND WALKS THE LEVEL'S
+/// OWN END: the meet seats him, his stated rows run from the mark (the
+/// seated pair), the drive carries him east at the owner's pace with the
+/// map scrolling, and the arrival is the column the level itself stands
+/// in its corridor — its question box at (6 515,160),
+/// `ride::MountRide::arrival` — where the rows' ONE exit walks: off the
+/// mount, the change's rows at their own clock, then their last frame
+/// held with the word said (`level_finished`) while the ending flow the
+/// other endings already use takes the run. No key answers the walk, and
+/// a ride in a level that states no such walk just keeps riding to the
+/// face. CITED, NOT DROPPED, the two readings this replaces, both of
+/// 2026-12-13: this test was `the_ride_at_the_corridors_far_face_walks_
+/// the_levels_own_end`, the C6 reading in which the drive ran to the
+/// world's own face at x=7 500 and that face asked the exit; and later
+/// the same day, before the owner named the recording for it
+/// (`OvbbJTmp79I`, 26:02–26:20 — mounted along the corridor, the cut
+/// landing at that box), a law that stopped the pair 150 px past the
+/// mark with the map held still, which that recording does not show.
+#[test]
+fn the_ride_ends_at_the_mark_the_level_places_and_walks_its_own_end() {
+    let mut sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
+    sea.add_walls(&[
+        crate::terrain::Wall { face: 0.0, top: 0.0, bottom: 1000.0 },
+        crate::terrain::Wall { face: 5170.0, top: 0.0, bottom: 1000.0 },
+    ]);
+    let walk = load_level_finish(&ena_manifest().animations).expect("the pair is read whole");
+    let change_ticks = walk.change_ticks;
+    let mut lion = Lion::new(5020.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    lion.set_his_mount(ena_mount_mark());
+    lion.set_his_levels_finish(walk);
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
+    let hold = StepInput::default();
+    lion.step(&the_key_at_the_mark(), &sea, 7500.0);
+    assert_eq!(lion.mounted_on(), Some(77), "the ride opens at the mark, asked with the key");
+    // THE MEET SEATS HIM (the owner, 2026-12-13: "after use reins lion
+    // should sit on seahorse"): his stated rows run FROM the mark, and
+    // the seated pair's sheet is the picture that rides.
+    assert!(matches!(lion.action(), Action::FinishLevel), "the meet starts his own rows");
+    assert_eq!(lion.running_sheet(), Some("0021"), "the seated pair's OWN sheet rides from the meet");
+    // The drive runs east at the owner's pace, the map scrolling under
+    // it (the ride's camera law stands untouched — `follow::FollowCam::
+    // set_levels_drive`), until the column the level places.
+    let mut steps = 0;
+    while lion.mounted_on().is_some() {
+        lion.step(&hold, &sea, 7500.0);
+        steps += 1;
+        assert!(steps < 3_200, "the ride ends at the level's own mark: x={:.0}", lion.centre);
+    }
+    assert!(
+        lion.centre >= 6515.0 && lion.centre < 6515.0 + 2.0,
+        "the arrival is the box the level stands in its corridor: x={:.0}",
+        lion.centre
+    );
+    assert!(lion.centre < 7500.0 - BODY_HALF - 1.0, "the world's far face asks nothing: x={:.0}", lion.centre);
+    // The crossing it runs is the corridor to that box — 1 495 px at the
+    // 120 px/s he chose, about twelve seconds of water — measured against
+    // the 2 456 px the face asked and the 150 px the hour-earlier law.
+    assert!(
+        (steps as f32) > (6515.0 - 5020.0) / (120.0 * PHYS_DT) - 2.0,
+        "the pair swims the corridor at the named pace: {steps} steps"
+    );
+    assert!(
+        matches!(lion.action(), Action::ChangeLevel),
+        "the mark asks the rows their one exit: the change's rows run"
+    );
+    assert_eq!(lion.running_sheet(), Some("0022"), "and the change draws its own sheet");
+    for _ in 0..=change_ticks {
+        lion.step(&hold, &sea, 7500.0);
+    }
+    assert!(lion.level_finished(), "the changes rows are out: the levels own word is said");
+    // Held, and asked by no key: whatever the player does, the walk's
+    // last frame stands while the ending takes the run.
+    let x = lion.centre;
+    let loud =
+        StepInput { dir: 1, push: 1, up: true, down: true, use_pressed: true, use_held: true, ..StepInput::default() };
+    for _ in 0..20 {
+        lion.step(&loud, &sea, 7500.0);
+        assert!(matches!(lion.action(), Action::ChangeLevel), "nothing answers the end but its own rows");
+    }
+    assert_eq!(lion.centre, x, "the body is in the levels last rows — no part of the platformer runs");
+}
+
+/// THE MEET SEATS THE PAIR, AND NO POSE OUTLIVES IT. The picture law
+/// of 2026-12-13, read at the baked frames: sheet `0021` is `A_FINISH_LEVEL`
+/// and draws lion and seahorse as one seated figure; the owner asked
+/// exactly that ("lion should sit on seahorse and slowly swim to the
+/// edge of map"). So from the meet the only picture is that pair —
+/// and the tool key raises no pose and asks no bolt along the ride
+/// line. CITED, NOT DROPPED: before this law a fire cycle running at
+/// the meet outlived it and posed the rider, throwing at (5 172,548)
+/// through (6 162,568) — `ena-03-gaps` recorded that on 2026-12-13;
+/// this pin is the law that ends it.
+#[test]
+fn the_meet_seats_the_pair_and_no_pose_outlives_it() {
+    let mut sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
+    sea.add_walls(&[
+        crate::terrain::Wall { face: 0.0, top: 0.0, bottom: 1000.0 },
+        crate::terrain::Wall { face: 5170.0, top: 0.0, bottom: 1000.0 },
+    ]);
+    let manifest = ena_manifest();
+    let medium = load_swim_medium(&manifest.animations).expect("the water's own gait reads whole");
+    let walk = playback::find_timeline(&manifest.animations, "A_WALK", "walk");
+    let family =
+        load_fire_family(&manifest.animations, Some(&medium.swim), walk, &manifest.sheets, &Default::default())
+            .expect("the cast this lion states reads whole");
+    let end = load_level_finish(&manifest.animations).expect("the pair is read whole");
+    let mut lion = Lion::new(5020.0, 500.0, Tunables::default());
+    lion.set_swim_medium(medium);
+    lion.set_fire_family(family);
+    lion.set_his_mount(ena_mount_mark());
+    lion.set_his_levels_finish(end);
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
+    // Press everything a player can press along the corridor — the tool
+    // especially, the key that posed him at the west end, re-pressed at
+    // every step's start so the pose door is asked on every tick. The
+    // first step is the meet itself.
+    let mut steps = 0;
+    loop {
+        let press =
+            StepInput { dir: 1, push: 1, down: true, use_pressed: true, use_held: true, ..StepInput::default() };
+        lion.step(&press, &sea, 7500.0);
+        steps += 1;
+        if lion.mounted_on().is_none() {
+            // THE HAND-OFF TICK, one per ride: the level's own mark asks
+            // the seated pair's one exit in the same tick the ride ends —
+            // the only picture after the meet that is not the pair.
+            assert!(
+                matches!(lion.action(), Action::ChangeLevel),
+                "the mark asks the rows their one exit, the change: {:?}",
+                lion.action()
+            );
+            break;
+        }
+        assert!(steps < 3_200, "the ride ends at the level's own mark: x={:.0}", lion.centre);
+        assert!(
+            matches!(lion.action(), Action::FinishLevel),
+            "from the meet his picture is the seated pair, whatever is pressed: {:?}",
+            lion.action()
+        );
+        assert_eq!(lion.running_sheet(), Some("0021"), "the pair's cells ride — no bare mount stands under them");
+        assert!(lion.take_shot_ask().is_none(), "the tool asks no bolt along the ride line");
+    }
+    assert!(lion.mounted_on().is_none(), "the ride ended at the mark the level places: x={:.0}", lion.centre);
+    // And it was the corridor to that mark at his chosen pace — 1 495 px
+    // at 120 px/s, about twelve seconds of water — not the whole corridor
+    // to the world's face. CITED, NOT DROPPED: this pin used to measure
+    // that crossing, "about twenty seconds of water" from the mark to
+    // x=7 500; the owner's word of 2026-12-13 and the recording he named
+    // for it (`OvbbJTmp79I`, 26:02–26:20) end it at the level's own box.
+    assert!(
+        lion.centre >= 6515.0 && lion.centre < 6515.0 + 2.0,
+        "the pair stops at the mark the level places, not past it: x={:.0}",
+        lion.centre
+    );
+    assert!(
+        (steps as f32) > (6515.0 - 5020.0) / (120.0 * PHYS_DT) - 2.0,
+        "the corridor is swum at the named pace: {steps} steps"
+    );
+}
+
+/// A RIDE THAT STATES NO END KEEPS RIDING: the far face is a walk
+/// only for the level whose lion wrote one. The same body, the same
+/// mark, the same corridor — no finish read, and the ride holds at
+/// the world's own clamp with the mount answering, exactly as C4
+/// shipped it. This is why the reading is whole-or-not-at-all: no
+/// level gets an end it did not state.
+#[test]
+fn a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face() {
+    let mut sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
+    sea.add_walls(&[
+        crate::terrain::Wall { face: 0.0, top: 0.0, bottom: 1000.0 },
+        crate::terrain::Wall { face: 5170.0, top: 0.0, bottom: 1000.0 },
+    ]);
+    let mut lion = Lion::new(5020.0, 500.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    lion.set_his_mount(ena_mount_mark()); // the mark, but no finish read
+    lion.tell_of_his_tool(Some(ItemKind::Reins));
+    let hold = StepInput::default();
+    lion.step(&the_key_at_the_mark(), &sea, 7500.0);
+    for _ in 0..2_999 {
+        lion.step(&hold, &sea, 7500.0);
+    }
+    assert_eq!(lion.mounted_on(), Some(77), "no stated walk — the ride does not hand him off");
+    assert!(!lion.level_finished(), "and the level's word is not said");
+    assert!(
+        (lion.centre - (7500.0 - BODY_HALF)).abs() < 0.01,
+        "the ride holds at the world's own clamp: x={:.0}",
+        lion.centre
+    );
+}
