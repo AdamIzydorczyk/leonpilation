@@ -10,6 +10,45 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-15 — the crown behind the wall appears when the wall comes down
+
+The fourth part of his wall element, and the one that changes the level's spine: *"In its
+place, a crown with a checkpoint should appear (currently the object is transparent, and the
+crown is visible at all times)"*. Measured first, at the controls, unchanged: the route
+this level's own recipe keeps as `ena-03-wall` reaches the crown at (1 500,350) on its
+FIRST metres, with the wall still standing, and the log said "the crown at (1500,350)
+turns: a lost life comes back there" — the checkpoint was his before the wall had cost him
+anything. That is the reading his words call wrong. THE LAW NOW: a level whose records
+place a wall set piece holds its crown undrawn and unmarked until that wall's chain has
+reached the state it never leaves. The condition is read from the record's structure —
+`gadgets::wall_is_down` wants a wall-family machine in a state that is not its first and
+writes no hand-off out — so no state NAME is matched, and the unused `A_DEAD` this record
+also carries (same sheet, same frame 20, same `SOLID2`, nothing leading to it) counts for
+the same reason `A_IDLE` does. The opening is asked in the same tick the wall's faces are
+swapped, and said at info, because it is the level's spine. CITED AS THE BOUNDARY, not a
+contradiction: the thirty-first word of 2026-12-08 ("checkpoint crown shouldnt appears at
+the end of fight should be on beginig") refuses to hide an ARENA crown and stands
+untouched — the two waits are separate fields for separate rulings, one a stage's end, this
+a set piece's fall the owner names himself.
+MEASURED: the same keys with the wall standing log only the load's reason and meet nothing;
+with three bolts at the mark first the log runs the whole order — two keyed lines, the
+wall's gate, 44 → 44 → 17 faces, "the wall at (1896,704) is down: the crown at (1500,350)
+stands where the level placed it", then one second later "the crown turns". At the picture,
+counted against the cooked sheet: 11 of the crown's 299 ink px with the wall standing (no
+picture), 299 of 299 after the fall. SCOPE, measured at the four accepted bundles: only
+ENA.03 places `SKALA`, so RAN.01's three crowns and ZARIA.01's are drawn and marked from
+the first frame exactly as they were; pinned in three tests at the level's own records —
+`entities::tests::the_crown_behind_a_wall_stands_only_after_that_wall_has_fallen` (the walk),
+`…::a_wall_is_read_down_from_its_own_chain_and_not_from_a_states_letters` (the two terminal
+rubble states, and the mark's own terminal state refused), and
+`…::no_other_accepted_levels_crown_waits_behind_any_wall` (the other three bundles). "IN ITS
+PLACE" is NOT where this level put it: its crown paints at x=1 488…1 514 y=332…351, 307 px
+west of the wall's drawn west edge and 376 px west of its centre, at the wall's mid-height.
+No authored placement was moved on a guess; the question is his, and it is in the report.
+A new anchor, `ena-03-crown`, keeps the whole order in one log, and every ENA.03 accepted
+line gains the load's reason for the wait — re-recorded, with the reason here. Law and
+numbers at docs/engine-conventions.md §THE WALL STANDS THE FACES ITS STATES WRITE.
+
 ## 2026-12-15 — a fallen wall opens the passage; what still stands is the level's own stone
 
 The third part of his wall element: *"…eventually the entire structure should collapse,

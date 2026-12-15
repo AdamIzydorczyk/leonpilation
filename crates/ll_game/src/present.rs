@@ -2020,6 +2020,17 @@ impl Game {
             // same rows: state 0 is the rest loop, and reading a
             // burst's row numbers out of it draws the balloon
             // wobbling where the level drew a burst of smoke.
+            // …and a crown the level stood behind its wall draws NOTHING
+            // before that wall has come down — not a dimmed copy, not the
+            // same picture with a hole in it: the pass does not reach it
+            // (`entities::Crown::waits_for_wall`, opened by
+            // `entities::open_the_fallen_walls_crowns` the tick the
+            // wall's chain ends). His words of 2026-12-15, at the wall:
+            // "a crown with a checkpoint should appear… currently the
+            // crown is visible at all times".
+            if self.world.crowns.iter().any(|crown| crown.src_index == object_index && crown.waits_behind_a_wall()) {
+                continue;
+            }
             let shown = self
                 .world
                 .crowns

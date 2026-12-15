@@ -378,6 +378,26 @@ pub(crate) struct Crown {
     /// crown as any other crown's does, and asks nothing else: the
     /// fight holds the ground.
     pub(crate) waits_for: Option<usize>,
+    /// The wall this crown waits behind, by its placement index — a
+    /// DIFFERENT thing from `waits_for` above, and named apart because the
+    /// two rulings are apart. Set when the level's own records place a
+    /// wall set piece (`gadgets::is_wall_rock`): such a crown is not
+    /// drawn and marks no checkpoint until that wall's chain has reached
+    /// the state it never leaves (`gadgets::wall_is_down`), and the
+    /// moment it has, the crown stands where the level placed it. His
+    /// words of 2026-12-15, of the wall at ENA.03's passage: "eventually
+    /// the entire structure should collapse, unlocking the passage. In its
+    /// place, a crown with a checkpoint should appear (currently the
+    /// object is transparent, and the crown is visible at all times)".
+    /// CITED AS THE BOUNDARY of the thirty-first word below
+    /// `waits_for`: that word refuses to hide an ARENA crown, and it
+    /// stands untouched — this is not a stage's end but a set piece's
+    /// fall, which the owner names himself. Reached by one placement in
+    /// this repository: `SKALA` is placed by ENA.03 alone (the census
+    /// `gadgets::is_wall_rock` cites), so every other staged level's
+    /// crowns — RAN.01's three, ZARIA.01's, ZARIA.02's — are drawn and
+    /// marked from the first frame exactly as before.
+    pub(crate) waits_for_wall: Option<usize>,
     /// Whether this stage's end has already paid its part of the
     /// level's crown. One stage, one part: the payment is edge-less as
     /// a question but paid once, like every other won thing here.
@@ -385,6 +405,14 @@ pub(crate) struct Crown {
 }
 
 impl Crown {
+    /// Whether this crown still stands behind a wall that has not come
+    /// down: hidden, unturnable, marking nothing (`waits_for_wall`,
+    /// `open_the_fallen_walls_crowns`). Every crown of every level that
+    /// places no wall set piece answers `false` from the first frame.
+    pub(crate) fn waits_behind_a_wall(&self) -> bool {
+        self.waits_for_wall.is_some()
+    }
+
     /// Which of its own authored states it is showing: the `A_TWIST`
     /// its record raises for the meet, once that meet has happened, and
     /// the one standing frame it is otherwise. This is the same test the
@@ -414,10 +442,65 @@ pub(crate) fn level_crowns(objects: &[PlacedObject], props: &Tunables) -> Vec<Cr
                 foot_line: object.pos.top as f32,
                 turned: false,
                 waits_for,
+                waits_for_wall: the_wall_it_waits_behind(objects, object),
                 prize_paid: false,
             }
         })
         .collect()
+}
+
+/// THE WALL A CROWN STANDS BEHIND: the placement index of the level's own
+/// wall set piece — the machine whose states write the `SOLID` words at a
+/// passage (`gadgets::is_wall_rock`) — when the level places one, of that
+/// level's crowns. Nothing is asked of the crown's own record, which names
+/// no such wait: `KORONA` writes a parked `A_IDLE` behind `K_NEVER` and
+/// keys `A_TWIST` to the meet, the same in every level. The ask is the
+/// owner's, at the wall, and the condition is his set piece being there.
+/// Measured over every cooked manifest (2026-12-15): `SKALA` is placed by
+/// ENA.03 alone, and that level places exactly one crown at (1 500,350) —
+/// so this names one pair, and no other staged level's crown is touched.
+/// Where a level ever placed two walls the nearest to the crown is the one
+/// named, by the authored x only; no distance of ours bounds the claim,
+/// because none was asked for and none is measured here.
+fn the_wall_it_waits_behind(objects: &[PlacedObject], crown: &PlacedObject) -> Option<usize> {
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(_, object)| crate::gadgets::is_wall_rock(&object.kind))
+        .min_by_key(|(_, wall)| (wall.pos.left - crown.pos.left).abs())
+        .map(|(index, _)| index)
+}
+
+/// THE WALL'S FALL OPENS ITS CROWN. Asked every tick, beside the walk of
+/// the machines themselves (`gadgets::tick_gadgets` — the same tick that
+/// swaps the wall's faces at its state boundary in `reface_wall`): while
+/// the wall's chain has not reached the state it never leaves, the crown
+/// is hidden and unmarked (`present::placement_sprites` draws nothing for
+/// it, `combat::answer_the_crowns` answers no meet); the tick it does, the
+/// crown stands where the level placed it, on the wall's own clock and
+/// with no delay of ours. The edge is said once, at info, because it is
+/// the level's spine and its accepted logs should carry it.
+pub(crate) fn open_the_fallen_walls_crowns(
+    crowns: &mut [Crown],
+    gadgets: &[crate::gadgets::Gadget],
+    objects: &[PlacedObject],
+) {
+    for crown in crowns.iter_mut().filter(|crown| crown.waits_behind_a_wall()) {
+        let Some(wall) = crown.waits_for_wall else { continue };
+        let Some(gadget) = gadgets.iter().find(|gadget| gadget.src_index == wall) else { continue };
+        let Some(object) = objects.get(gadget.src_index) else { continue };
+        if !crate::gadgets::wall_is_down(object, gadget.state_index()) {
+            continue;
+        }
+        crown.waits_for_wall = None;
+        log::info!(
+            "the wall at ({:.0},{:.0}) is down: the crown at ({:.0},{:.0}) stands where the level placed it, and a life lost from here comes back there",
+            objects[wall].pos.left as f32,
+            objects[wall].pos.top as f32,
+            crown.centre,
+            crown.foot_line
+        );
+    }
 }
 
 /// The animal whose stage this crown ends, by its placement index: the
@@ -1201,5 +1284,153 @@ mod tests {
         assert_eq!(picks, 1, "leaving the box asks nothing of it");
         spend_a_meet(true, &mut box_, pop, &mut picks, &mut gone);
         assert_eq!(picks, 1, "and a box that was collected gives nothing again, whatever `count=` it carried");
+    }
+
+    /// The cooked ENA.03 bundle — the one level whose records place the
+    /// wall set piece (`SKALA`) and a crown in the same corridor.
+    fn ena03() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// A CROWN THE LEVEL STOOD BEHIND ITS WALL IS NOT THERE UNTIL THAT
+    /// WALL IS DOWN (his list of 2026-12-15, at the wall at ENA.03's
+    /// passage: *"eventually the entire structure should collapse,
+    /// unlocking the passage. In its place, a crown with a checkpoint
+    /// should appear (currently the object is transparent, and the crown
+    /// is visible at all times)"*). Everything asked here is the level's:
+    /// its `KORONA` at (1 500,350) — a parked `A_IDLE` behind `K_NEVER`,
+    /// keyed `A_TWIST = K_GEN1`, the same record every level writes — and
+    /// the wall's chain `A_RUN →(AC_BREAK_NEXT) A_DESTROY →(AC_BREAK_NEXT)
+    /// A_IDLE`, of which only the last state names no way out.
+    /// `wall_is_down` reads that STRUCTURE, not the letters of a state,
+    /// and adds no count of bolts or seconds of ours.
+    ///
+    /// CITED AS THE BOUNDARY of the thirty-first word of 2026-12-08 at
+    /// `Crown::waits_for` — *"checkpoint crown shouldnt appears at the end
+    /// of fight should be on beginig"* refuses to hide an ARENA crown and
+    /// stands untouched. This is not a stage's end: it is a set piece's
+    /// fall, which the owner names himself, and the condition is his wall
+    /// being in the level. The scope is measured, not assumed: of the four
+    /// accepted bundles only ENA.03 places `SKALA`, and the other three
+    /// keep every crown drawn and marked from the first frame — that half
+    /// is `no_other_accepted_levels_crown_waits_behind_any_wall`.
+    #[test]
+    fn the_crown_behind_a_wall_stands_only_after_that_wall_has_fallen() {
+        use crate::gadgets::Gadget;
+        let manifest = ena03();
+        let walls: Vec<usize> = manifest
+            .objects
+            .iter()
+            .enumerate()
+            .filter(|(_, object)| crate::gadgets::is_wall_rock(&object.kind))
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(walls.len(), 1, "ENA.03 places exactly one wall set piece");
+        let mut crowns = level_crowns(&manifest.objects, &Tunables::default());
+        assert_eq!(crowns.len(), 1, "…and exactly one crown, which is the one this level's spine ends on");
+        assert_eq!(
+            crowns[0].waits_for_wall,
+            Some(walls[0]),
+            "the crown belongs to that wall, by placement index — the level put them in one corridor"
+        );
+        assert!(crowns[0].waits_behind_a_wall(), "at the load it waits: nothing of it is drawn, nothing is marked");
+        assert_eq!(crowns[0].waits_for, None, "and it is not the arena's crown — the two waits are different things");
+
+        // WALKED THE WAY THE WORLD WALKS IT: the machine, its chain, and
+        // the ask on every tick. The crown opens at the tick the wall's
+        // chain ends, on the wall's clock, and never before.
+        let wall = &manifest.objects[walls[0]];
+        let mut gadgets =
+            vec![Gadget::from_placed(walls[0], wall, Tunables::default()).expect("the wall is a machine")];
+        open_the_fallen_walls_crowns(&mut crowns, &gadgets, &manifest.objects);
+        assert!(crowns[0].waits_behind_a_wall(), "the load's own state opens nothing");
+        assert!(gadgets[0].answer_shot(wall), "a met bolt is the wall's whole ask");
+        let mut seen = Vec::new();
+        let mut opened_at = None;
+        for _ in 0..6_000 {
+            gadgets[0].step(wall, PHYS_DT);
+            let state = wall.anims[gadgets[0].state_index()].state.clone();
+            open_the_fallen_walls_crowns(&mut crowns, &gadgets, &manifest.objects);
+            if crowns[0].waits_behind_a_wall() {
+                seen.push(state);
+            } else if opened_at.is_none() {
+                opened_at = Some(state);
+                break;
+            }
+        }
+        assert!(seen.iter().all(|state| state != "A_IDLE"), "while it cracked and crumbled the crown stayed hidden");
+        assert_eq!(opened_at.as_deref(), Some("A_IDLE"), "the tick its rubble stands is the tick the crown appears");
+        assert!(
+            !crowns[0].waits_behind_a_wall(),
+            "…and from there it is an ordinary crown: drawn, met, marking a checkpoint"
+        );
+    }
+
+    /// THE CONDITION IS THE CHAIN'S SHAPE, NOT A STATE'S LETTERS. The same
+    /// level's records carry TWO terminal rubble states: `A_IDLE`, which
+    /// its chain reaches, and `A_DEAD`, which nothing leads to — the same
+    /// sheet at the same frame 20, the same `SOLID2` word. Both mean the
+    /// wall came down, and matching letters would have had to choose
+    /// between them and get one wrong. The wall's own marked target
+    /// `SKALA_A` ends in a state that names no way out either, and opens
+    /// nothing: it is not a wall.
+    #[test]
+    fn a_wall_is_read_down_from_its_own_chain_and_not_from_a_states_letters() {
+        use crate::gadgets::wall_is_down;
+        let manifest = ena03();
+        let wall_index =
+            manifest.objects.iter().position(|object| crate::gadgets::is_wall_rock(&object.kind)).expect("one wall");
+        let wall = &manifest.objects[wall_index];
+        assert_eq!(
+            wall.anims.iter().map(|anim| anim.state.as_str()).collect::<Vec<_>>(),
+            vec!["A_RUN", "A_DESTROY", "A_DEAD", "A_IDLE"],
+            "the chain the level wrote: crack, crumble, rubble — and a second terminal rubble state (`A_DEAD`, the same \
+             sheet at the same frame 20, `SOLID2`, nothing leading to it) that the chain never reaches"
+        );
+        assert!(
+            !(wall_is_down(wall, 0) || wall_is_down(wall, 1)),
+            "standing and mid-crumb are not down: `A_RUN` is the first state and `A_DESTROY` names its own way out"
+        );
+        assert!(
+            wall_is_down(wall, 2) && wall_is_down(wall, 3),
+            "both terminal states are the rubble — same art, same `SOLID2` faces — and either one means the wall came down"
+        );
+        let mark = manifest
+            .objects
+            .iter()
+            .position(|object| object.kind.eq_ignore_ascii_case("SKALA_A"))
+            .expect("the level places the wall's marked target");
+        assert!(
+            !wall_is_down(&manifest.objects[mark], manifest.objects[mark].anims.len() - 1),
+            "the target's last state names no way out either — and it is not a wall, so it opens nothing"
+        );
+    }
+
+    /// NOTHING ELSE IS REACHED, MEASURED. The other three accepted bundles
+    /// place no wall of this family, so none of their crowns — RAN.01's
+    /// three and ZARIA.01's — waits behind anything: every one of them is
+    /// read, drawn and marked from the first frame, exactly as before.
+    #[test]
+    fn no_other_accepted_levels_crown_waits_behind_any_wall() {
+        for slug in ["ran-01", "zaria-01", "zaria-02"] {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../assets_cooked/{slug}"));
+            let text = std::fs::read_to_string(dir.join("manifest.ron"))
+                .unwrap_or_else(|_| panic!("the cooked {slug} bundle is an input this repository carries"));
+            let other: Manifest = ron::from_str(&text).expect("the cooked manifest reads");
+            let their_walls = other.objects.iter().filter(|object| crate::gadgets::is_wall_rock(&object.kind)).count();
+            let their_crowns = level_crowns(&other.objects, &Tunables::default());
+            assert_eq!(their_walls, 0, "{slug}: no wall of this family stands there");
+            assert_eq!(
+                their_crowns.len(),
+                other.objects.iter().filter(|object| is_crown(object)).count(),
+                "every crown the level places is read"
+            );
+            assert!(
+                their_crowns.iter().all(|crown| !crown.waits_behind_a_wall()),
+                "{slug}: and none of them waits behind anything — drawn and marked from the first frame, as they have always been"
+            );
+        }
     }
 }

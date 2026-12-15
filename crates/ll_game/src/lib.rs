@@ -1012,6 +1012,12 @@ impl Game {
         // behind `K_GEN1` (gadgets::tick_gadgets).
         let pour_ask = lion.take_pour_ask();
         tick_gadgets(&mut self.world.gadgets, level, lion, terrain, pour_ask, &self.world.sound, &self.world.tunables);
+        // The tick a wall's chain reaches its last state is the tick its
+        // corridor's crown appears — asked here, beside the walk of the
+        // machines, so the crown and the wall's faces change on the same
+        // tick and on the wall's own clock (`entities::open_the_fallen_
+        // walls_crowns`; the state boundary itself is `reface_wall`'s).
+        entities::open_the_fallen_walls_crowns(&mut self.world.crowns, &self.world.gadgets, &level.manifest.objects);
         for item in &mut self.world.items {
             if item.collect(lion_from, lion_pos) {
                 // What a pickup hands the lion depends on what it IS.

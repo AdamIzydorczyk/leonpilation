@@ -151,6 +151,26 @@ pub(crate) fn is_wall_family(kind: &str) -> bool {
     is_wall_rock(kind) || is_wall_target(kind)
 }
 
+/// WHETHER THIS WALL MACHINE HAS COME DOWN — read from the record's
+/// structure, not its letters. ENA.03's `SKALA` writes
+/// `A_RUN →(AC_BREAK_NEXT) A_DESTROY →(AC_BREAK_NEXT) A_IDLE`, and of
+/// those states only the last is terminal: `A_RUN` is the machine's first
+/// state and `A_DESTROY` names its own hand-off, so neither counts, while
+/// `A_IDLE` — and the unused `A_DEAD` this record also carries, the same
+/// sheet at the same frame 20 with the same `SOLID2` word and nothing
+/// leading to it — draws the rubble and stands the rubble's faces. Either
+/// one is the wall come down. No state NAME is matched and no engine-side
+/// count of bolts or seconds is asked: the chain's end is the record's own
+/// ending. Asked by the crown that stands in the same corridor
+/// (`entities::Crown::waits_for_wall`, his words of 2026-12-15:
+/// "eventually the entire structure should collapse, unlocking the passage.
+/// In its place, a crown with a checkpoint should appear"); reached by
+/// nothing else, because `SKALA` is placed by ENA.03 alone (the census
+/// `is_wall_rock` cites, measured 2026-12-12 over every cooked manifest).
+pub(crate) fn wall_is_down(object: &PlacedObject, state: usize) -> bool {
+    is_wall_rock(&object.kind) && state > 0 && object.anims.get(state).is_some_and(|anim| anim.transitions.is_empty())
+}
+
 /// THE PICTURES THE LEVEL PAINTS ITS ATMOSPHERE WITH — the `ANIBACK`
 /// backdrop family (an *animacja tła*: ENA.03's coral, kelp and rocks,
 /// 42 placements here, 88 at SADES.06, 53 at TUNGA.12) and the `OLEJ`

@@ -3378,6 +3378,58 @@ set`, which walks the real chain (`answer_shot` → `A_RUN` → `A_DESTROY` → 
 removed or made passable by this engine: the crumble already opened what the owner asked
 for, as soon as its picture was finally drawn.
 
+**AND ITS CROWN AND CHECKPOINT APPEAR WITH ITS FALL** (his same list: *"In its place, a
+crown with a checkpoint should appear (currently the object is transparent, and the crown
+is visible at all times)"*). THE ASK, THEN THE RECORD IT MEETS. The level places one
+`KORONA` at (1 500,350) — its own record is the ordinary one, `A_IDLE` parked behind
+`K_NEVER` and keyed `A_TWIST = K_GEN1`, `sample=24` = `korona.wav` — and it places one
+wall, `SKALA` at (1 896,704), whose chain ends in a state that names no way out of
+itself. The crown's record says nothing about waiting; the owner's word does, at that
+wall. So the condition is the wall, read from the machine's structure:
+`gadgets::wall_is_down` asks for a wall-family machine whose live state is not its first
+and writes no hand-off out — ENA.03's `A_IDLE`, and the unused `A_DEAD` the same record
+carries at the same frame with the same `SOLID2` word, which is why no state NAME is
+matched. Until that tick the crown is drawn by nothing (`present::placement_sprites` does
+not reach it) and answers no meet (`combat::answer_the_crowns` passes it by: no turn, no
+marked checkpoint); at that tick, in the same tick the wall's faces are swapped by
+`reface_wall`, `entities::open_the_fallen_walls_crowns` opens it and says so at info, and
+from there it is an ordinary crown of this engine. CITED AS THE BOUNDARY of the
+thirty-first word of 2026-12-08 at `Crown::waits_for` — *"checkpoint crown shouldnt
+appears at the end of fight should be on beginig"* refuses to hide an ARENA crown and
+stands untouched; the two fields are kept apart in the struct because the two rulings are
+apart, one a stage's end and this a set piece's fall.
+
+MEASURED AT THE CONTROLS, THE SAME DAY. With the wall standing and the body rising
+through the crown's own place (`--spawn 1500,450 --script u2.8,w1.0`), the engine as it
+was logged `the crown at (1500,350) turns: a lost life comes back there` on the way IN —
+the checkpoint before the wall had cost anything — while this tree logs only the load's
+own reason ("the crown at (1500,350) stands behind the wall the level places at
+(1896,704)…") and meets nothing. The same keys with three bolts at the mark first
+(`w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0`) run the records' order end to end — two
+bolts walk the mark's keyed lines, the third meets the wall, `A_RUN → A_DESTROY → A_IDLE`
+swaps 44 faces, 44 wider, then the rubble's 17 — and then: *"the wall at (1896,704) is
+down: the crown at (1500,350) stands where the level placed it, and a life lost from here
+comes back there"*, one second before *"the crown at (1500,350) turns"*. AT THE PICTURE,
+counting the crown's own art against the cooked sheet: a frame at that place with the
+wall standing carries **11 of its 299 ink px** — no picture, the same count anywhere in
+the window — and the same place after the fall carries **299 of 299**, every px of the
+level's own art, unshifted, at its own place. Pinned at the level's own records by three
+tests: `entities::tests::the_crown_behind_a_wall_stands_only_after_that_wall_has_fallen`
+walks the real machine, state by state, and opens the crown at the tick its rubble stands;
+`…::a_wall_is_read_down_from_its_own_chain_and_not_from_a_states_letters` holds the two
+terminal rubble states and refuses the mark's own one ("it is not a wall"); and
+`…::no_other_accepted_levels_crown_waits_behind_any_wall` measures the scope at the other
+three accepted bundles: no `SKALA` anywhere, every crown open from the first frame.
+
+*"IN ITS PLACE"* — MEASURED, AND NOT MOVED. The crown's picture stands at
+**x=1 488…1 514, y=332…351** (the placement's (1 500,350) with its frame's own anchor
+(12,18) subtracted); the wall's `A_RUN` art stands at x=1 807…1 945. So the level's
+crown is **307 px west of the wall's drawn west edge**, 376 px west of its centre, at the
+wall's own mid-height — a corridor stop in front of the wall, not in its place. No
+authored placement was moved on a guess: the engine keeps (1 500,350), and the reading is
+the owner's to make — if he wants the crown in the rubble's columns, that is an authored
+placement to re-author, and this engine will follow the record, not the guess.
+
 ## A `SOLID` WORD STANDS ITS FACES, WHATEVER PICTURE CARRIES IT
 
 The owner's first word at ENA.03 was "i got some bugs, first walls doesnt

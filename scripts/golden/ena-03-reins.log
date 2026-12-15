@@ -9,6 +9,7 @@ the level's tool wind-ups: this level's lion has none — the tool key at nothin
 the lion's hit reaction is the one the swim states raise: A_HIT
 the lion's fight: this level's lion has no attack states
 the level's question-mark boxes: 6 wearing 1,1,1,1,1,1 — exactly what the level authored
+the crown at (1500,350) stands behind the wall the level places at (1896,704) in the same corridor: it is drawn and marks a checkpoint only after that wall has come down
 the level hangs 2 chain-hung anchors at (1580,50) and (1400,50); their swing runs on the physics clock, and the price is asked at the anchor part of the picture, never the chain
 the level drips from 7 ceiling points at (1655,30), (1734,38), (1882,45), (2037,45), (2112,40), (2137,40), (2202,42); each swell and release runs on its own rows clock, its drop falls on its own `physics=` numbers to the levels ground, and the price is asked at the drop, never the swell
 the faces this level's SOLID words stand are armed: 81 from their states' own art

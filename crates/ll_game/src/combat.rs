@@ -1701,6 +1701,20 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
     // (see `Crown` for why that is a checkpoint here) — and since those
     // rows lead nowhere else, the marked crown goes on turning.
     for crown in crowns {
+        // A CROWN THE LEVEL STOOD BEHIND ITS WALL IS NOT THERE YET: no
+        // meet of any body turns it or marks it, until the wall's own
+        // chain has reached the state it never leaves
+        // (`entities::Crown::waits_for_wall`, the owner's words
+        // of 2026-12-15 at that set piece: "a crown with a checkpoint
+        // should appear… currently the crown is visible at all times").
+        // The tick the wall comes down this crown is opened
+        // (`entities::open_the_fallen_walls_crowns`) and from then on it
+        // behaves exactly like every other crown of every other level —
+        // which is what those levels keep doing today, since none of them
+        // places a wall.
+        if crown.waits_behind_a_wall() {
+            continue;
+        }
         // THE ARENA'S CROWN STANDS WHERE THE LEVEL STOOD IT, FROM THE
         // FIRST FRAME (the thirty-first word, 2026-12-08, at RAN.01:
         // "checkpoint crown shouldnt appears at the end of fight should

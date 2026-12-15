@@ -529,6 +529,17 @@ pub(super) fn read_the_levels_props(world: &mut World, args: &Args, level: &Leve
         );
     }
     world.crowns = level_crowns(&level.manifest.objects, &world.tunables);
+    for crown in world.crowns.iter().filter(|crown| crown.waits_behind_a_wall()) {
+        let wall = crown.waits_for_wall.unwrap();
+        log::info!(
+            "the crown at ({:.0},{:.0}) stands behind the wall the level places at ({},{}) in the same corridor: \
+             it is drawn and marks a checkpoint only after that wall has come down",
+            crown.centre,
+            crown.foot_line,
+            level.manifest.objects[wall].pos.left,
+            level.manifest.objects[wall].pos.top,
+        );
+    }
     for crown in world.crowns.iter().filter(|crown| crown.waits_for.is_some()) {
         let bird = crown.waits_for.unwrap();
         log::info!(
