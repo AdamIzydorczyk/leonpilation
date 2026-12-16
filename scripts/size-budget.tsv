@@ -205,7 +205,11 @@ crates/ll_game/src/rows.rs	301	11	5	3	1	83
 crates/ll_game/src/screens.rs	1169	91	19	6	5	788
 crates/ll_game/src/screens/tests.rs	645	74	8	3	1	475
 crates/ll_game/src/sound.rs	1290	50	14	6	4	723
-crates/ll_game/src/sound/tests.rs	921	46	4	3	2	649
+crates/ll_game/src/sound/tests/films_voice.rs	24	11	1	0	0	13
+crates/ll_game/src/sound/tests/mixer.rs	257	20	3	3	1	184
+crates/ll_game/src/sound/tests/music_radio.rs	187	46	3	0	1	144
+crates/ll_game/src/sound/tests.rs	154	13	4	1	2	92
+crates/ll_game/src/sound/tests/standing_sounds.rs	330	46	3	0	2	224
 crates/ll_game/src/state.rs	446	17	7	3	2	183
 crates/ll_game/src/terrain.rs	719	31	13	5	3	418
 crates/ll_game/src/tests/bird_arena.rs	88	49	4	0	2	51

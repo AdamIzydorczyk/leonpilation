@@ -10,6 +10,19 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the sound pins group into law files
+
+§Where tests live keeps a module's tests mirroring it as a directory
+once it owns more than one law: `sound/tests.rs` (28 laws — the
+device mixer, the standing sounds, the level's music and radio, the
+boot chain's film voice) became `sound/tests/` with one file per law
+group. What more than one group asks stays at the tests-module root
+as its shared scaffolding: the voice builders, the stage fixtures,
+and `sounding`/`stage`/`windows` — which the combat pins reach as
+`sound::tests::…`, so they stay reachable at that path. A multiset
+check says all functions moved whole; the suite is identical (705
+sim total) and every gate holds green.
+
 ## 2026-12-16 — the last over-limit file: the e2e cook suite splits by subject
 
 `crates/ll_cook/tests/cook_e2e.rs` (1 079 code lines) was the
