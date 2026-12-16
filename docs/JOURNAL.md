@@ -10,6 +10,48 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — measured: two windowed flow scenarios do not hold their wall-clock waits here
+
+The full gate was run in a shell that carries a display (`DISPLAY=:0`,
+`WAYLAND_DISPLAY=wayland-0`) instead of the headless one it had run in
+all day, so the windowed harness ran rather than announcing its skip, and
+two of `opening_flow`'s FLOW scenarios — the ones with no step target,
+which `docs/testing-and-harness.md` §Windowed test conventions says wait
+real seconds — did not answer inside their waits. THIS IS THE PIN, AS A
+MEASUREMENT, WITH THE DATE IT WAS CROSS-CHECKED:
+
+- `the_last_life_brings_up_the_main_menu` is cut by its own 8 s bound
+  just after `the lion is down out of the level: 0 lives left` — the
+  deflation chain is still walking its own rows when the harness lets go
+  of the process. Run alone, one scenario in one process, on `main` at
+  17519c7: FAILED at 8.07 s. Run the same way on `8d9eadc`, the last
+  commit before this sitting's four: FAILED at 8.05 s, one line further
+  into the same chain. So the wait, not the work, is what is short on
+  this machine — 8 s does not answer the death-out question here.
+- `framing_never_moves_the_measured_world` fails when its file runs as
+  its 14 scenarios run together (~16 min of real-time window work) and
+  passes run alone, in 273 s. A step-bounded scenario's log is the same
+  every run; its wait for the window's own teardown is not, and what
+  breaks it is load — the same thing the harness doc's "do not run two
+  windowed recipes at once" rule exists to keep off.
+
+Neither is a behaviour this sitting changed, and each ask says who can
+reach it: `loosen_row` answers only a picture whose role is a wall rock,
+`pumped_lane_ask` only a lane block, the drive's share only while
+`Lion::ride_drive` answers a drive at all, and the aim's line only the
+harpoon's `A_FIRE_*` family. Both scenarios run ZARIA.01, whose load line
+names its own weapon as the throw, the pickaxe and the stick and says
+nothing about a wall, a lane block or a drive the level holds. CI is
+headless, where these two print their skip and pass by design — which is
+exactly why the local display run is worth writing down rather than
+shrugging off. OWED, not done here: a `test[harness]` commit that either
+gives the death-out scenario a bound it can actually hold — a
+step-targeted death, or a wait whose number is measured and said — or a
+docs note that states the real-time length this machine needs; and the
+same question for the framing scenario's teardown wait under parallel
+load. Measured by running the file's scenarios one at a time, which is
+the only honest way to read a wall-clock test.
+
 ## 2026-12-16 — the aim tilts 25°, and the picture's 45° stays a picture
 
 The owner's word at the same window: "reduce angle of shoting during
