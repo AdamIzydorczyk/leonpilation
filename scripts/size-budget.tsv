@@ -13,7 +13,7 @@
 # The tree row: no blob in HEAD exceeds field 2, bytes (git ls-tree -rl HEAD).
 *	-	100	-	-	-	1000
 tree	41943040	-	-	-	-	-
-over	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/lib.rs	crates/ll_game/src/present/tests.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
+over	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/present/tests.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
 crates/ll_cook/examples/art_switches.rs	65	49	8	0	4	52
 crates/ll_cook/examples/film_frames.rs	45	35	10	0	2	38
 crates/ll_cook/examples/leaves.rs	40	30	2	0	3	33
@@ -138,7 +138,7 @@ crates/ll_game/src/level_build.rs	2439	56	11	6	3	1297
 crates/ll_game/src/level/mod.rs	170	24	4	3	1	105
 crates/ll_game/src/level_screens.rs	1755	51	16	6	3	1166
 crates/ll_game/src/levels.rs	506	46	9	2	3	306
-crates/ll_game/src/lib.rs	1790	79	18	6	4	1033
+crates/ll_game/src/lib.rs	1704	79	18	6	4	963
 crates/ll_game/src/lion/deflate.rs	140	25	4	2	2	64
 crates/ll_game/src/lion/fire.rs	952	70	16	6	2	434
 crates/ll_game/src/lion/game_glue.rs	434	82	23	4	4	267
@@ -183,7 +183,7 @@ crates/ll_game/src/playback.rs	967	38	9	4	2	555
 crates/ll_game/src/powerups.rs	1002	65	8	5	4	616
 crates/ll_game/src/present/hud.rs	585	79	13	6	3	240
 crates/ll_game/src/present/planes.rs	346	47	37	3	2	140
-crates/ll_game/src/present.rs	1161	160	45	4	5	620
+crates/ll_game/src/present.rs	1255	160	45	4	5	692
 crates/ll_game/src/present/sprites.rs	731	34	8	6	3	422
 crates/ll_game/src/present/tests.rs	2014	84	10	3	4	1460
 crates/ll_game/src/rope_art.rs	255	45	15	5	4	145

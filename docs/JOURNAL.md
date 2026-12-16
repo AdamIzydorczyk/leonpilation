@@ -10,6 +10,25 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the engine root lands under the 1 000-code-line law
+
+The root's final payment: `present()` — the picture half of a played
+frame — and `check_run_end` — the run's end taking the window — moved
+to `present.rs`, the module that already owns the frame assembly they
+present; the frame loop still calls them from its own place in the
+loop. With this the engine root stands at 963 code lines, under the
+law it was the list's largest engine file against (2 100 at the 2026-
+12-15 measurement). `docs/architecture.md` is restated with it: the
+seam list now names what stands in parts beside the loop
+(`gamepad.rs`, `audio_edges.rs`, `bird_plate.rs`, `machinery.rs`,
+`src/tests/`), and the old "the engine root itself is not a move
+waiting to happen" sentence and the root's ~2.3k line figure are
+marked superseded by the law — the loop's ORDER is still stated once,
+at the root, which is what that seam law was always protecting. Suite
+identical (705 sim total), goldens byte-identical, `refs-check` green
+(244 files), `cargo lint` clean. The over-1000 list stands at six;
+the remaining five are paid in their own steps.
+
 ## 2026-12-16 — the animals' step parts and the machinery tier move home
 
 The engine root's fifth payment. Three families, each to the module

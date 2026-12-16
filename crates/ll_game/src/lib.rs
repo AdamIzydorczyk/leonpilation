@@ -18,7 +18,7 @@ use anyhow::Result;
 use clap::Parser;
 use ll_format::manifest::{BakedLayer, FILM_LEVEL_END, Manifest, PlacedObject};
 
-use ll_render::{Camera, FrameUnavailable, Lens, Renderer, Sprite, TexId, WindowBinding};
+use ll_render::{Renderer, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -80,7 +80,6 @@ use powerups::steer_input;
 use present::lion_body;
 use state::{Game, RunState};
 use thrown::step_throws;
-use view::{frame_for, whole_level};
 use world::World;
 
 mod audio_edges;
@@ -1154,91 +1153,6 @@ impl Game {
         if let Some(west_face) = camera.his_pictures_west_face() {
             lion.centre = lion.centre.max(west_face.max(BODY_HALF)).min(world_width);
         }
-    }
-
-    /// Hand the picture to the window. `false` = no surface to draw on,
-    /// and the frame is over: no count, no end check.
-    fn present(&mut self, camera: &Camera, sprites: &[Sprite], armor_lens: &Option<Lens>) -> bool {
-        // --- present
-        let (Some(renderer), Some(surface), Some(window)) =
-            (&mut self.app.renderer, &self.app.surface, self.app.window.as_ref())
-        else {
-            return false;
-        };
-        let size = window.inner_size();
-        match renderer.begin_frame(surface) {
-            Ok(frame) => {
-                let (rect, _) = frame_for(
-                    whole_level(&self.app.args, self.world.level.as_ref()),
-                    self.app.zoom,
-                    size.width,
-                    size.height,
-                );
-                match &armor_lens {
-                    Some(lens) => renderer.draw_to_window_with_lens(&frame, &rect, camera, sprites, lens),
-                    None => renderer.draw_to_window(&frame, &rect, camera, sprites),
-                }
-                renderer.end_frame(frame);
-            }
-            Err(FrameUnavailable::Outdated | FrameUnavailable::Lost) => {
-                let Some(surface) = &mut self.app.surface else { return false };
-                renderer.configure(surface, size.width, size.height);
-            }
-            Err(FrameUnavailable::Skipped) => {}
-        }
-        true
-    }
-
-    /// What a finished run does with its last picture: the `--shot`
-    /// capture it asked for, and the level's own ending.
-    fn check_run_end(&mut self, camera: &Camera, sprites: &[Sprite], armor_lens: &Option<Lens>) {
-        // Last frame of a `--frames`/`--script` run with --shot:
-        // save what the simulation ended looking like (visible check
-        // of time-relative states, e.g. a mid-throw frame). A run that
-        // asked for a window of another shape (`--window`, or the config
-        // file's `window` section) saves the
-        // WHOLE window instead: on such a surface the margin beside the
-        // picture is part of what the player sees, and it is the thing
-        // that check is about.
-        if self.done()
-            && let (Some(path), Some(renderer)) = (self.app.args.shot.clone(), &mut self.app.renderer)
-        {
-            let whole_window = self.app.launch.window.is_some();
-            let (shot_width, shot_height) = if whole_window {
-                let Some(window) = self.app.window.as_ref() else { return };
-                let size = window.inner_size();
-                (size.width.max(1), size.height.max(1))
-            } else {
-                (camera.view_width.max(1.0) as u32, camera.view_height.max(1.0) as u32)
-            };
-            let target = renderer.create_render_target("end-shot", shot_width, shot_height);
-            if whole_window {
-                let (rect, _) = frame_for(
-                    whole_level(&self.app.args, self.world.level.as_ref()),
-                    self.app.zoom,
-                    shot_width,
-                    shot_height,
-                );
-                match &armor_lens {
-                    Some(lens) => renderer.draw_window_into_with_lens(&target, &rect, camera, sprites, lens),
-                    None => renderer.draw_window_into(&target, &rect, camera, sprites),
-                }
-            } else {
-                match &armor_lens {
-                    Some(lens) => renderer.draw_with_lens(&target, camera, sprites, lens),
-                    None => renderer.draw(&target, camera, sprites),
-                }
-            }
-            match renderer.read_rgba(&target) {
-                Ok(rgba) => {
-                    let _ = image::save_buffer(&path, &rgba, shot_width, shot_height, image::ColorType::Rgba8);
-                    log::info!("wrote {}/{}", path.display(), shot_width);
-                }
-                Err(cause) => log::warn!("end-shot failed: {cause}"),
-            }
-        }
-
-        self.walk_level_end();
     }
 
     /// The walk of a level's ending, answered every frame once the run

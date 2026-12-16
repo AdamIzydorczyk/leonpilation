@@ -221,17 +221,31 @@ The seams that matter, as the code states them:
    blow, the animals' rows, their blows, balloons, question boxes,
    crowns, the endings), and the order asked IS the law, the branches
    verbatim as the 2026-12-02 argument split left them (2026-12-06,
-   the function measured 291 NLOC / CCN 77 before this). The root keeps
-  the scheduler itself (`physics_tick`, `tick_input`, `step_bodies`,
-  `step_machines`, `step_animal_throws`, `step_machinery`,
-  `lake_answers_what_it_held`, `lose_a_life`) because the loop's
-  order IS its law, and the short tier of free helpers that were
-  never assigned an owner — the draw-order and decor laws
-  (`draw_order`, `is_backdrop`, `is_decor`), the pickup-sound
-  reading, the picture-box readers (`frame_box`, `object_picture_box`,
-  `attached_pictures`, `lion_strike_box`), the record readings
-  (`kind_of`, `rides_a_plane`, `creature_states`), `pickup_sound`,
-  `take_presses`, `opens_with_the_frame`, `PRY_PUSH_ROW`. The root's
+    the function measured 291 NLOC / CCN 77 before this). The root
+   keeps the scheduler itself (`physics_tick`, `tick_input`,
+   `step_bodies`, `step_machines`, `lose_a_life`) because the loop's
+   order IS its law. What that scheduler calls beyond the simulation
+   modules — the gamepad's ear (`gamepad.rs`), the audio edges, the
+   death cue and the radio (`audio_edges.rs`), the plate the level's
+   bird waits on (`bird_plate.rs`, re-exported through the root),
+   what the step does to boulders, supplies, falls and the mount
+   (`machinery.rs`), and the picture half of a played frame with the
+   run's end (`present()`, `check_run_end`, beside the frame
+   assembly) — stands in named parts beside it, the same convention
+   as `lion/ride.rs` and `world/level_records.rs`; the 1 000-code-line
+   law (measured 2026-12-15, paid 2026-12-16, dated JOURNAL entries)
+   is what moved them, and the root now stands under the law. The
+   short tier of free helpers that were never assigned an owner — the
+   draw-order and decor laws
+   (`draw_order`, `is_backdrop`, `is_decor`), the pickup-sound
+   reading, the picture-box readers (`frame_box`, `object_picture_box`,
+   `attached_pictures`, `lion_strike_box`), `pickup_sound`,
+   `take_presses`, `opens_with_the_frame`, `PRY_PUSH_ROW` — stays at
+   the root; the animals' step parts and the record readings
+   (`step_animal_throws`, `animal_left_behind`, `lion_stance`,
+   `creature_states`, `kind_of`) live with their modules
+   (`creatures/step.rs`, `creatures/classify.rs`), reached through
+   their `creatures::` re-exports. The root's
   own test module pins exactly those; every other test sits with the
   module it tests (D9).
 - `world.rs` owns one level's state — the lion, terrain, camera, creatures,
@@ -336,9 +350,10 @@ The engine-root split is RUN (2026-12-01):
 the launch surface, the run-state table, the screen flow, the level
 ownership, the measurement path, the presentation, the simulation
 methods, the key handlers and the test modules all live where that
-split put them (the dated JOURNAL entries of that day). What still sits in `lib.rs` is named exactly above —
-the loop, `App`, the scheduler, and the helper tier — and it is the
-root's own law, not a move waiting to happen.
+What still sits in `lib.rs` is named
+exactly above — the loop, `App`, the scheduler, the helper tier — and
+the rest of the loop's parts stand in named parts beside it (2026-12-16,
+the root's payment of the 1 000-code-line law; dated JOURNAL entries).
 
 ## Game flow: boot chain, title card, menu, level switch
 
@@ -863,16 +878,21 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   alone, its picture, answering and the map's memory standing in
   `screens`/`answers`/`map_memory`, each with the tests that pin it
   (dated JOURNAL entry).
-- The engine root itself is not a move waiting to happen: what still
-  lives in `lib.rs` (the frame loop and `App`, the fixed-step
-  scheduler and its dispatch, the helper tier the seams name above)
-  is the loop's own law. The ~250-line figure the 2026-12-01 work order
-  carried was written against the old directory spelling and, honestly
-  read, means the loop and `App` — which is what is there. The root is
-  ~2.3k lines, not ~250: the frame loop, the scheduler and the
-  root-pinned helpers are larger than that figure assumed, and every one
-  of them is named in the seam list above rather than hidden. It lands as
-  **flat module
+- The engine root was long held as "not a move waiting to happen" —
+  that sentence is now superseded by the 1 000-code-line law (measured
+  2026-12-15, paid 2026-12-16, dated JOURNAL entries): what still
+  lives in `lib.rs` is the frame loop and `App`, the fixed-step
+  scheduler and its dispatch, the run-state mirror and the small
+  helper tier the seams name above — under the law at 963 code lines,
+  down from 2 100 — and what that machinery used to hold has gone to
+  its subject's module or to a named part beside the root
+  (`gamepad.rs`, `audio_edges.rs`, `bird_plate.rs`, `machinery.rs`,
+  `src/tests/` for the root-pinned pins). The loop's ORDER is still
+  stated once, at the root, which is what the seam law was always
+  protecting. The ~250-line figure the 2026-12-01 work order carried
+  was written against the old directory spelling; the root was never
+  ~250 and never claimed to be — every item in it was named in the
+  seam list rather than hidden. It lands as **flat module
   files** — the old **directory** spelling (`app/`, `state/`, `level/`)
   was retired as the target on 2026-12-01 (dated JOURNAL entry), and
   the families this doc draws are its achieved form of P1–P3 plus the
