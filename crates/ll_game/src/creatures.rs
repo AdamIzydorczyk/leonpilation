@@ -42,8 +42,8 @@ mod step;
 pub(crate) use anim::{anim_seconds, ask_at, ask_at_strike, timeline_of, words_at};
 use anim::{art_opens, strike_rows};
 pub(crate) use classify::{
-    GIVE_UP_SCHOOL_PRICE, UNPRICED_HAZARD_PRICE, is_a_corridor_sawfish, is_a_giving_up_school, is_a_lane_block,
-    is_deathless, run_anim_index,
+    GIVE_UP_SCHOOL_PRICE, UNPRICED_HAZARD_PRICE, creature_states, is_a_corridor_sawfish, is_a_giving_up_school,
+    is_a_lane_block, is_deathless, kind_of, run_anim_index,
 };
 pub use classify::{LionBlow, LionStance, catch_in_the_ground, is_actor, is_swimmer, rest_frame, spawn_pos};
 use classify::{
@@ -57,6 +57,7 @@ use fight::{FightScript, RunningFight};
 #[cfg(test)]
 use flock::draw_the_next_pass;
 pub(crate) use flock::{CallDraw, FlockDraw, keep_the_flock_in_the_view};
+pub(crate) use step::{animal_left_behind, lion_stance, step_animal_throws};
 
 use ll_format::manifest::PlacedObject;
 #[cfg(test)]

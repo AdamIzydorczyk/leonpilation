@@ -2075,7 +2075,7 @@ whole reading at the lion standing on it.)
    point, the feet point of its own art (§Sprite anchors are subtracted,
    and two anchors are kept, and its reading of a placed picture's `y`).
    The engine hides that placement while he rides and hands it back at the
-   end of his chain (`lib::answer_the_mounts_picture`), so
+   end of his chain (`machinery::answer_the_mounts_picture`), so
    either the two lines are ONE line or the balloon visibly moves at the
    hand-back: measured before this law, the ride's own descent carried it
    to the plate at y=339 — his balloon's picture standing ON the rock, its

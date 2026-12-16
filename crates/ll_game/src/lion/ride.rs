@@ -597,7 +597,7 @@ pub(crate) struct Arena {
     /// `y` the level's own `lions_own` balloon placement states (RAN.01:
     /// the `BAL_RAN` at (14 520, 210), the same placement
     /// `level_build::the_mount_he_owns` gives his chain to walk to and
-    /// `lib::answer_the_mounts_picture` takes out of the world while he
+    /// `machinery::answer_the_mounts_picture` takes out of the world while he
     /// rides and puts back when his chain ends). That `y` is the
     /// placement's ANCHOR point, "the same point a lion's own state art
     /// carries at his feet" (`level_build::the_line_the_levels_balloons_-

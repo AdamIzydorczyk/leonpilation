@@ -10,6 +10,29 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the animals' step parts and the machinery tier move home
+
+The engine root's fifth payment. Three families, each to the module
+that owns its subject: what the step does with animals
+(`lion_stance`, `step_animal_throws`, `animal_left_behind`) joined
+the creature step at `creatures/step.rs`; the record readings
+(`creature_states`, `kind_of`) joined the classification pass at
+`creatures/classify.rs`; the boulders, supplies, falls, the lake's
+cargo and the mount's picture (`MachineryEnv`, `step_machinery`,
+`lake_answers_what_it_held`, `answer_the_mounts_picture`) stand as
+`machinery.rs`, the scheduler's own order unchanged at the root. The
+creatures module re-exports through its `creatures::` path as it
+already does for its other parts; `docs/architecture.md`'s §the-seams
+sentence — that the root keeps these tiers — is re-stated with the
+root's final payment. The move grows the receiving rows by design
+(`creatures/step.rs` 263 → 355 code lines, still under the law), the
+ratchet's reviewed `ALLOW_BUDGET_INCREASE` case; the root's row and
+the over-1000 list both come down or hold. The root-pinned pins keep
+their reach through the root (`#[cfg(test)]` re-exports, as D9
+draws them). Suite identical (705 sim total), goldens
+byte-identical, `refs-check` green, `cargo lint` clean. Root:
+1218 → 1033 code lines.
+
 ## 2026-12-16 — the bird's plate stands as bird_plate.rs
 
 The engine root's fourth payment: the plate the level's own bird
@@ -5180,7 +5203,7 @@ chain walks to — at (14 520, 210) over that same plate; a placement's `y` is
 its ANCHOR point, the feet point of its own art
 (`level_build::the_line_the_levels_balloons_hang_at`). The engine hides that
 placement while he rides and hands it back at the end of his chain
-(`lib::answer_the_mounts_picture`), and what the word describes is that hand-
+(`machinery::answer_the_mounts_picture`), and what the word describes is that hand-
 back being a second motion: the ride's own `[A_START_LAD1]` (`G=0,200`)
 carried the body to the plate at y=339 — the balloon picture standing on the
 rock — and at the last `[A_LADOW]` row the level's moored picture came back

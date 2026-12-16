@@ -1003,7 +1003,7 @@ impl Lion {
     /// this plate is that placement, and his ride's set-down art is the
     /// same 62×206 sheet at the same anchor row — the engine hides the
     /// placement while he rides and hands it back at the end of his chain
-    /// (`lib::answer_the_mounts_picture`), so one line for both, or the
+    /// (`machinery::answer_the_mounts_picture`), so one line for both, or the
     /// balloon visibly moves at the hand-back. Holding it is also what the
     /// record's own set-down asks: `[A_LADOW]` writes `F=0,0 G=0,0`, no
     /// motion at all, and its frames carry the ladder down by themselves

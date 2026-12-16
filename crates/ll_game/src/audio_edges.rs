@@ -6,11 +6,11 @@
 //! only the level's sound, which `sound.rs` owns, and stand here at
 //! the same module distance the other named parts keep.
 
-use crate::answer_the_mounts_picture;
 use crate::combat::{FightState, step_fight};
 use crate::level_build::{death_line, world_size};
 use crate::lion::PHYS_DT;
 use crate::lose_a_life;
+use crate::machinery::answer_the_mounts_picture;
 use crate::state::Game;
 use crate::{rows, stretch_deflation};
 

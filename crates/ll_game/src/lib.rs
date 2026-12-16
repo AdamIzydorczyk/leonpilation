@@ -12,7 +12,6 @@
 //! Debug keys: arrows/A/D walk; G toggles the ground-polyline overlay;
 //! R resets the lion; +/- change zoom; M hushes or restores the level's
 //! tune; Esc quits.
-use std::collections::BTreeMap;
 use std::time::Instant;
 
 use anyhow::Result;
@@ -69,27 +68,35 @@ pub mod wall_art;
 pub mod world;
 
 use config::{Args, Launch};
-use creatures::Creature;
-use entities::Balloon;
+use creatures::{Creature, animal_left_behind, creature_states, kind_of, lion_stance, step_animal_throws};
 use gadgets::tick_gadgets;
 use harness::{run_shot, sim_target};
 use items::ItemKind;
 use keymap::{KeyAction, KeyMap};
 use level_build::world_size;
 use lion::{Action, BODY_HALF, Facing, Lion, PHYS_DT, StepInput};
-use mechanics::{Boulder, Supply, Waterfall};
 use playback::stretch_deflation;
 use powerups::steer_input;
 use present::lion_body;
 use state::{Game, RunState};
-use terrain::Terrain;
-use thrown::{ThrowRecord, Thrown, step_throws};
-use tunables::Tunables;
+use thrown::step_throws;
 use view::{frame_for, whole_level};
 use world::World;
 
 mod audio_edges;
 mod bird_plate;
+mod machinery;
+
+use machinery::{MachineryEnv, lake_answers_what_it_held, step_machinery};
+
+// The root-pinned pins (src/tests/) reach these through this module,
+// as D9 draws them.
+#[cfg(test)]
+pub(crate) use crate::{
+    entities::Balloon,
+    mechanics::{Boulder, Supply},
+    terrain::Terrain,
+};
 
 // The plate family keeps its `crate::` path through the root that
 // every caller and citation already uses.
@@ -1374,22 +1381,6 @@ impl Game {
         self.show_menu();
     }
 }
-/// How the lion's body is committed this tick — on his feet, off the
-/// ground with a hand on a rung, or in his arc — as ONE value, because
-/// the two unsupported cases are different questions to an animal and a
-/// bare `grounded` flag conflated them (`creatures::LionStance`,
-/// `Creature::gesture_is_asked`). The order is the lion's own: a grip
-/// owns the tick (`Lion::step_climb` returns before any footing is
-/// read), so it is asked first.
-pub(crate) fn lion_stance(lion: &lion::Lion) -> creatures::LionStance {
-    if lion.gripping() {
-        creatures::LionStance::Hanging
-    } else if lion.grounded() {
-        creatures::LionStance::Standing
-    } else {
-        creatures::LionStance::Airborne
-    }
-}
 
 /// The lion being out: one of the lives the interface counts is spent and
 /// the next one starts again at the last spot he marked — the level's start
@@ -1512,209 +1503,6 @@ fn pickup_sound(kind: ItemKind, authored: Option<u32>) -> Pickup {
     }
 }
 
-/// One physics tick of everything in the air: the body flies under its
-/// own record's launch, reaches an animal once (the same one-hit-per-id
-/// law one machete blow uses, with the blow's force — it is his throw,
-/// and it must reach what his arm reaches), and is spent by the meeting:
-/// the reference's answer entry for `POCISK` ends by SPENDING the object.
-/// Anything the air gives up is taken out here, smoke included.
-/// What the animals that carry one let go of, at the row their own
-/// reach opens on: the body is the record their own placement named —
-/// its art, its smoke, its class — and what it costs the lion is the
-/// animal's authored `damage=`, the same number its bite carries. The
-/// animal's facing already answers which way: `Creature::step` turns it
-/// toward the lion its attack is aimed at.
-pub(crate) fn step_animal_throws(
-    creatures: &mut [Creature],
-    ammo: &BTreeMap<usize, ThrowRecord>,
-    thrown: &mut Vec<Thrown>,
-    next_id: &mut u32,
-    objects: &[PlacedObject],
-    view_left: f32,
-    props: Tunables,
-) {
-    for creature in creatures.iter_mut() {
-        if !creature.in_the_picture(view_left) {
-            continue; // the level's own bird, before its end stage
-        }
-        // Two ways a body leaves an animal: the gesture its own reach
-        // opens on, and — for the one animal whose leaf writes a fight
-        // of its own — letting go of it while a flight state runs, at
-        // the rhythm `BOSS_BOMB_SECONDS` states (RAN.01's vulture has
-        // no `A_ATAK` and no throw line at all: his record carries the
-        // body and states its fall, and the word of 2026-12-07 asks
-        // that he drop it on the lion below him).
-        let let_go = creature.fight_bomb_due();
-        if !let_go && !creature.throw_due() {
-            continue;
-        }
-        let Some(record) = ammo.get(&creature.src_index) else {
-            continue;
-        };
-        let (hand_across, hand_line) = if let_go { creature.fight_drop_point() } else { creature.throwing_hand() };
-        let id = *next_id;
-        *next_id += 1;
-        let spec = thrown::ThrowSpec {
-            record,
-            start: (hand_across, hand_line),
-            facing: creature.facing,
-            id,
-            thrower: Some(creature.src_index),
-            damage: creature.attack_damage(),
-            props,
-        };
-        if let_go {
-            thrown.push(Thrown::dropped(spec));
-            log::info!(
-                "the {} at ({:.0},{:.0}) lets go of the body its own record carries: a {} falls from it at \
-                 ({hand_across:.0},{hand_line:.0}) under the force its own flight states, {} off the lion",
-                kind_of(objects, creature.src_index),
-                creature.centre,
-                creature.foot_line,
-                kind_of(objects, record.src_index),
-                creature.attack_damage(),
-            );
-            continue;
-        }
-        thrown.push(Thrown::aimed_at(spec, creature.throw_aim()));
-        let (aim_across, aim_line) = creature.throw_aim();
-        log::info!(
-            "the {} at ({:.0},{:.0}) throws what its own record carries: a {} leaves it at \
-             ({hand_across:.0},{hand_line:.0}), aimed at ({aim_across:.0},{aim_line:.0}), {:.0} off the lion",
-            kind_of(objects, creature.src_index),
-            creature.centre,
-            creature.foot_line,
-            kind_of(objects, record.src_index),
-            creature.attack_damage(),
-        );
-    }
-}
-
-/// One physics tick of the cliff head: the boulders roll under their
-/// authored words to the x each of their own placements names, a
-/// boulder that stands up becomes ground (its `A_STAND` is authored
-/// `SOLID`), the waterfall whose column it now lies across stops, and
-/// when every fall of the level is closed the pool's own edge is
-/// answered — its supply is cut, its art becomes the still pool, and
-/// the shore opens. True when any of that happened this tick, which is
-/// when the terrain has to be rebuilt: a seated boulder is one-way
-/// ground AND the faces of its body. `column_speed` is
-/// how fast the water of a fall that still runs moves — the level's
-/// word (`World::water_speed`, resolved from `manifest.gameplay`),
-/// cooked at the art's own pattern `COLUMN_SPEED_PX_PER_S`.
-struct MachineryEnv<'a> {
-    manifest: &'a Manifest,
-    world_height: f32,
-    column_speed: f32,
-    props: &'a tunables::Tunables,
-}
-
-fn step_machinery(
-    boulders: &mut [Boulder],
-    falls: &mut [Waterfall],
-    water: &mut Option<Supply>,
-    terrain: &mut Terrain,
-    env: &MachineryEnv<'_>,
-) -> bool {
-    let MachineryEnv { manifest, world_height, column_speed, props } = *env;
-    if boulders.is_empty() {
-        return false;
-    }
-    let mut new_ground = Vec::new();
-    let mut new_faces = Vec::new();
-    for boulder in boulders.iter_mut() {
-        let Some(object) = manifest.objects.get(boulder.src_index) else { continue };
-        if boulder.step(object, PHYS_DT, terrain, world_height, props) {
-            if let Some(top) = boulder.platform() {
-                new_ground.push(top);
-            }
-            // The same `SOLID` word that makes its top ground makes its
-            // sides a wall: a stone that has come to rest is part of the
-            // rock, and the next one along is IN FRONT of him, not under
-            // his feet.
-            if let Some(faces) = boulder.side_walls(object) {
-                new_faces.extend(faces);
-            }
-        }
-    }
-    if !new_ground.is_empty() {
-        terrain.add_platforms(&new_ground);
-    }
-    if !new_faces.is_empty() {
-        terrain.add_walls(&new_faces);
-        log::info!("the seated stones are part of the rock now: {} faces added", new_faces.len());
-    }
-    let mut changed = false;
-    for fall in falls.iter_mut() {
-        fall.step(PHYS_DT, column_speed);
-        if fall.flowing() && boulders.iter().any(|boulder| fall.plugged_by(boulder)) {
-            changed |= fall.cut();
-        }
-    }
-    if !falls.is_empty()
-        && falls.iter().all(|fall| !fall.flowing())
-        && let Some(water) = water.as_mut()
-        && let Some(object) = manifest.objects.get(water.src_index)
-    {
-        water.cut(object);
-        changed = true;
-    }
-    changed
-}
-
-/// The lake answers its own creatures. With the supply cut, the ones it
-/// placed under the water come out — the two fish of the head and the
-/// spider at the foot of its falls — and are drawn and walk about from
-/// then on. Held in manifest order, like every other live list here.
-/// The supply is cut, and everything the level placed in its own water
-/// comes back out of it: the fish of its pool and the spider at the foot
-/// of its falls, and the balloons that hung under the lake (the user,
-/// 2026-11-30: "baloon below water should appears after water dissapears
-/// same way like fishes and spider"). One release for one law — see
-/// `split_in_the_water`, which is what held them back at load. Both lists
-/// go back in manifest order and their placements stop being hidden.
-pub(crate) fn lake_answers_what_it_held(
-    creatures: &mut Vec<Creature>,
-    waiting: &mut Vec<Creature>,
-    balloons: &mut Vec<Balloon>,
-    waiting_balloons: &mut Vec<Balloon>,
-    hidden: &mut Vec<usize>,
-) {
-    if waiting.is_empty() && waiting_balloons.is_empty() {
-        return;
-    }
-    let let_go: Vec<usize> = waiting.iter().map(|creature| creature.src_index).collect();
-    creatures.append(waiting);
-    creatures.sort_by_key(|creature| creature.src_index);
-    let free: Vec<usize> = waiting_balloons.iter().map(|balloon| balloon.src_index).collect();
-    balloons.append(waiting_balloons);
-    balloons.sort_by_key(|balloon| balloon.src_index);
-    hidden.retain(|object_index| !let_go.contains(object_index) && !free.contains(object_index));
-    log::info!("the water is gone: {} creatures and {} balloons come out of it", let_go.len(), free.len());
-}
-
-/// The mount's picture answers the chain that uses it. A balloon he
-/// stepped into is drawn by HIS art, so the still picture the level
-/// placed goes out of the world at the boarding (`Lion::take_ride_boarded`)
-/// and comes back when the chain ends — its last row run out, or a fall
-/// that ended it (`Lion::take_ride_ended`). The ride is a cycle (the law
-/// and its records: docs/engine-conventions.md §The balloon ride runs as
-/// the chain of states the lion wrote), so the same placement is walked to
-/// again, and a mount that stayed hidden after its own ride would leave a
-/// level with one balloon in it no balloon at all.
-pub(crate) fn answer_the_mounts_picture(lion: &mut Lion, mount: Option<usize>, hidden: &mut Vec<usize>) {
-    let (boarded, ended) = (lion.take_ride_boarded(), lion.take_ride_ended());
-    let Some(mount) = mount else {
-        return;
-    };
-    if boarded && !hidden.contains(&mount) {
-        hidden.push(mount);
-    }
-    if ended {
-        hidden.retain(|index| *index != mount);
-    }
-}
-
 /// The drawn art box of one frame at a placement — the exact geometry
 /// of `Sprite::anchored`, mirroring included. Every trigger, climb
 /// window and collision query uses this, so physics always matches
@@ -1733,55 +1521,11 @@ pub(crate) fn frame_box(
     (left_edge, top - anchor_line, left_edge + frame.width as f32, top - anchor_line + frame.height as f32)
 }
 
-/// One-line debug view of every live creature (kind @ x, foot y).
-pub(crate) fn creature_states(creatures: &[Creature], objects: &[ll_format::manifest::PlacedObject]) -> String {
-    creatures
-        .iter()
-        .map(|creature| {
-            format!(
-                "{}@({:.0},{:.0})",
-                objects[creature.src_index].kind.to_lowercase(),
-                creature.centre,
-                creature.foot_line
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 /// The plane a placement rides, when the level really put it on one:
 /// `None` for the world, and for any plane that moves with the world.
 fn rides_a_plane(layers: &[BakedLayer], object: &PlacedObject) -> Option<usize> {
     let plane_index = object.plane?;
     layers.get(plane_index).filter(|layer| layer.scroll != [100, 100]).map(|_| plane_index)
-}
-/// What a placement is called, for the log.
-pub(crate) fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
-    objects.get(src_index).map_or_else(|| "creature".to_string(), |object| object.kind.to_lowercase())
-}
-
-/// What an animal leaves behind when it is ended on the spot: the
-/// picture the level wrote inside it, placed where the animal fell and
-/// facing as its own art was facing — the frame the picture takes the
-/// place of. Both venues that end an animal owe the level this answer.
-pub(crate) fn animal_left_behind(
-    manifest: &Manifest,
-    objects: &[PlacedObject],
-    creature: &Creature,
-    left_behind: &mut Vec<(usize, f32, f32, Facing)>,
-) {
-    for (picture_index, _) in attached_pictures(manifest, &objects[creature.src_index]) {
-        if !left_behind.iter().any(|(other_index, ..)| *other_index == picture_index) {
-            left_behind.push((picture_index, creature.centre, creature.foot_line, creature.facing));
-            log::info!(
-                "the {} leaves its picture at ({:.0},{:.0}), facing {:?}",
-                kind_of(objects, creature.src_index),
-                creature.centre,
-                creature.foot_line,
-                creature.facing
-            );
-        }
-    }
 }
 
 /// Where the lion's blow answers: the same reach an animal's attack

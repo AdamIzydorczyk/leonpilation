@@ -90,11 +90,11 @@ crates/ll_game/src/combat/tests.rs	412	71	4	6	1	307
 crates/ll_game/src/combat/tests/sound_asks.rs	845	180	10	0	3	645
 crates/ll_game/src/config.rs	741	32	7	4	3	496
 crates/ll_game/src/creatures/anim.rs	141	17	3	2	1	55
-crates/ll_game/src/creatures/classify.rs	472	23	11	3	1	126
+crates/ll_game/src/creatures/classify.rs	493	23	11	3	1	143
 crates/ll_game/src/creatures/fight.rs	1089	47	11	7	2	457
 crates/ll_game/src/creatures/flock.rs	585	78	25	7	3	201
-crates/ll_game/src/creatures.rs	2706	169	25	6	3	813
-crates/ll_game/src/creatures/step.rs	640	50	26	6	3	263
+crates/ll_game/src/creatures.rs	2707	169	25	6	3	814
+crates/ll_game/src/creatures/step.rs	768	58	26	7	3	355
 crates/ll_game/src/creatures/tests/bird_boss.rs	1000	240	36	0	3	643
 crates/ll_game/src/creatures/tests/crocodile.rs	485	66	16	0	4	366
 crates/ll_game/src/creatures/tests/death.rs	326	61	8	0	3	232
@@ -138,7 +138,7 @@ crates/ll_game/src/level_build.rs	2439	56	11	6	3	1297
 crates/ll_game/src/level/mod.rs	170	24	4	3	1	105
 crates/ll_game/src/level_screens.rs	1755	51	16	6	3	1166
 crates/ll_game/src/levels.rs	506	46	9	2	3	306
-crates/ll_game/src/lib.rs	2046	79	18	7	4	1218
+crates/ll_game/src/lib.rs	1790	79	18	6	4	1033
 crates/ll_game/src/lion/deflate.rs	140	25	4	2	2	64
 crates/ll_game/src/lion/fire.rs	952	70	16	6	2	434
 crates/ll_game/src/lion/game_glue.rs	434	82	23	4	4	267
@@ -168,6 +168,7 @@ crates/ll_game/src/lion/tests/walls.rs	116	44	4	0	1	65
 crates/ll_game/src/lion/tests/water.rs	406	79	16	0	2	278
 crates/ll_game/src/lion/tests/weapon.rs	746	89	9	3	3	551
 crates/ll_game/src/lion/types.rs	650	16	8	5	1	212
+crates/ll_game/src/machinery.rs	141	48	16	5	3	92
 crates/ll_game/src/main.rs	9	3	1	0	0	3
 crates/ll_game/src/map_memory.rs	190	41	3	1	1	118
 crates/ll_game/src/mechanics.rs	1473	43	8	7	2	973

@@ -638,3 +638,131 @@ impl Creature {
         }
     }
 }
+
+/// How the lion's body is committed this tick — on his feet, off the
+/// ground with a hand on a rung, or in his arc — as ONE value, because
+/// the two unsupported cases are different questions to an animal and a
+/// bare `grounded` flag conflated them (`creatures::LionStance`,
+/// `Creature::gesture_is_asked`). The order is the lion's own: a grip
+/// owns the tick (`Lion::step_climb` returns before any footing is
+/// read), so it is asked first.
+use std::collections::BTreeMap;
+
+use ll_format::manifest::{Manifest, PlacedObject};
+
+use crate::attached_pictures;
+use crate::creatures::classify::kind_of;
+use crate::thrown::{ThrowRecord, Thrown};
+use crate::tunables::Tunables;
+
+pub(crate) fn lion_stance(lion: &crate::lion::Lion) -> crate::creatures::LionStance {
+    if lion.gripping() {
+        crate::creatures::LionStance::Hanging
+    } else if lion.grounded() {
+        crate::creatures::LionStance::Standing
+    } else {
+        crate::creatures::LionStance::Airborne
+    }
+}
+
+/// One physics tick of everything in the air: the body flies under its
+/// own record's launch, reaches an animal once (the same one-hit-per-id
+/// law one machete blow uses, with the blow's force — it is his throw,
+/// and it must reach what his arm reaches), and is spent by the meeting:
+/// the reference's answer entry for `POCISK` ends by SPENDING the object.
+/// Anything the air gives up is taken out here, smoke included.
+/// What the animals that carry one let go of, at the row their own
+/// reach opens on: the body is the record their own placement named —
+/// its art, its smoke, its class — and what it costs the lion is the
+/// animal's authored `damage=`, the same number its bite carries. The
+/// animal's facing already answers which way: `Creature::step` turns it
+/// toward the lion its attack is aimed at.
+pub(crate) fn step_animal_throws(
+    creatures: &mut [Creature],
+    ammo: &BTreeMap<usize, ThrowRecord>,
+    thrown: &mut Vec<Thrown>,
+    next_id: &mut u32,
+    objects: &[PlacedObject],
+    view_left: f32,
+    props: Tunables,
+) {
+    for creature in creatures.iter_mut() {
+        if !creature.in_the_picture(view_left) {
+            continue; // the level's own bird, before its end stage
+        }
+        // Two ways a body leaves an animal: the gesture its own reach
+        // opens on, and — for the one animal whose leaf writes a fight
+        // of its own — letting go of it while a flight state runs, at
+        // the rhythm `BOSS_BOMB_SECONDS` states (RAN.01's vulture has
+        // no `A_ATAK` and no throw line at all: his record carries the
+        // body and states its fall, and the word of 2026-12-07 asks
+        // that he drop it on the lion below him).
+        let let_go = creature.fight_bomb_due();
+        if !let_go && !creature.throw_due() {
+            continue;
+        }
+        let Some(record) = ammo.get(&creature.src_index) else {
+            continue;
+        };
+        let (hand_across, hand_line) = if let_go { creature.fight_drop_point() } else { creature.throwing_hand() };
+        let id = *next_id;
+        *next_id += 1;
+        let spec = crate::thrown::ThrowSpec {
+            record,
+            start: (hand_across, hand_line),
+            facing: creature.facing,
+            id,
+            thrower: Some(creature.src_index),
+            damage: creature.attack_damage(),
+            props,
+        };
+        if let_go {
+            thrown.push(Thrown::dropped(spec));
+            log::info!(
+                "the {} at ({:.0},{:.0}) lets go of the body its own record carries: a {} falls from it at \
+                 ({hand_across:.0},{hand_line:.0}) under the force its own flight states, {} off the lion",
+                kind_of(objects, creature.src_index),
+                creature.centre,
+                creature.foot_line,
+                kind_of(objects, record.src_index),
+                creature.attack_damage(),
+            );
+            continue;
+        }
+        thrown.push(Thrown::aimed_at(spec, creature.throw_aim()));
+        let (aim_across, aim_line) = creature.throw_aim();
+        log::info!(
+            "the {} at ({:.0},{:.0}) throws what its own record carries: a {} leaves it at \
+             ({hand_across:.0},{hand_line:.0}), aimed at ({aim_across:.0},{aim_line:.0}), {:.0} off the lion",
+            kind_of(objects, creature.src_index),
+            creature.centre,
+            creature.foot_line,
+            kind_of(objects, record.src_index),
+            creature.attack_damage(),
+        );
+    }
+}
+
+/// What an animal leaves behind when it is ended on the spot: the
+/// picture the level wrote inside it, placed where the animal fell and
+/// facing as its own art was facing — the frame the picture takes the
+/// place of. Both venues that end an animal owe the level this answer.
+pub(crate) fn animal_left_behind(
+    manifest: &Manifest,
+    objects: &[PlacedObject],
+    creature: &Creature,
+    left_behind: &mut Vec<(usize, f32, f32, Facing)>,
+) {
+    for (picture_index, _) in attached_pictures(manifest, &objects[creature.src_index]) {
+        if !left_behind.iter().any(|(other_index, ..)| *other_index == picture_index) {
+            left_behind.push((picture_index, creature.centre, creature.foot_line, creature.facing));
+            log::info!(
+                "the {} leaves its picture at ({:.0},{:.0}), facing {:?}",
+                kind_of(objects, creature.src_index),
+                creature.centre,
+                creature.foot_line,
+                creature.facing
+            );
+        }
+    }
+}

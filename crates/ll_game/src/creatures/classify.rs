@@ -470,3 +470,24 @@ pub fn catch_in_the_ground(creature: &mut Creature, terrain: &Terrain) {
         creature.grounding = Some(surface);
     }
 }
+
+/// One-line debug view of every live creature (kind @ x, foot y).
+pub(crate) fn creature_states(creatures: &[Creature], objects: &[ll_format::manifest::PlacedObject]) -> String {
+    creatures
+        .iter()
+        .map(|creature| {
+            format!(
+                "{}@({:.0},{:.0})",
+                objects[creature.src_index].kind.to_lowercase(),
+                creature.centre,
+                creature.foot_line
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// What a placement is called, for the log.
+pub(crate) fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
+    objects.get(src_index).map_or_else(|| "creature".to_string(), |object| object.kind.to_lowercase())
+}
