@@ -472,7 +472,7 @@ pub enum RideSteer {
 /// How far below a flying balloon the engine is willing to look for the
 /// level's own walking ground when it asks whether the ride should be set
 /// down (`Lion::ask_to_be_set_down`, and the stage law in
-/// `lib::answer_the_ground_the_levels_bird_waits_on`). ENGINE LAW, and a
+/// `crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`). ENGINE LAW, and a
 /// measured one: RAN.01's balloon line is y=252 and the arena's floor is
 /// y=339 — 87 px — while `[A_START_LAD1]`'s own `G=0,200` under its cap
 /// brings him down over seconds, not one tick. 400 px is that distance
@@ -549,7 +549,7 @@ pub const RIDE_VERTICAL_BOOST_PX: f32 = 180.0;
 
 /// The arena of a level whose own bird writes a fight of his own, as the
 /// caller said it for this tick (`Lion::arena`, set by
-/// `lib::answer_the_ground_the_levels_bird_waits_on`). One reading of one
+/// `crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`). One reading of one
 /// record — the ground the level authored under that bird — answers three
 /// of the thirteenth word's orders at once (the user, 2026-12-08):
 /// "since achive stage with volcanos throving lava auto camera move

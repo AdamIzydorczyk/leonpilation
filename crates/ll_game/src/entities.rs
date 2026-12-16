@@ -361,7 +361,7 @@ pub(crate) struct Crown {
     /// it answers). Since the thirty-first word (2026-12-08) this names
     /// TWO things, and nothing hides the crown: the place the level's
     /// ride is set down at is this crown's own place
-    /// (`lib::the_plate_the_levels_bird_waits_on` — "before boss fight
+    /// (`crate::bird_plate`, its plate reading — "before boss fight
     /// lion should land exacly in place where is crown check point"),
     /// and the stage's END — the bird flown out of his own leaving
     /// states — is what restores a part of the level's crown, which is
@@ -531,7 +531,7 @@ pub(crate) fn stage_the_bird_waits_on(
 /// IS the checkpoint, so the set-down takes its place from it and not
 /// from an arithmetic of the plate's end. Asked between the plate's west
 /// end and the bird the arena belongs to, which is the same ground the
-/// set-down may stand on at all (`lib::the_plate_the_levels_bird_waits_on`
+/// set-down may stand on at all (`crate::bird_plate`, its plate reading
 /// keeps that guard for every reading of `begin`); `None` says the level
 /// wrote no crown there, and the plate's own beginning is the answer, as
 /// it is on every other level this repository carries.

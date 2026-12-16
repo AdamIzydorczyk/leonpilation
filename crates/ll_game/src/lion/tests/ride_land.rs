@@ -77,7 +77,7 @@ fn the_arena_takes_the_ride_to_the_beginning_of_its_own_ground() {
 /// 18.4 s, the same passage its own films measure (roadmap §Q4) — and the
 /// bird's stage is raised by the lion's FEET on his plate, not by the end
 /// of those rows (the thirteenth word,
-/// `lib::answer_the_ground_the_levels_bird_waits_on`). Measured on the
+/// `crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`). Measured on the
 /// accepted route: the first body left the bird about a second after the
 /// ground answered and reached the lion two seconds later, while the
 /// getting-off art still had some 15 s to run and his keys asked nothing.

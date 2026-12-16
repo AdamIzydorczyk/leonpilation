@@ -177,7 +177,7 @@ pub(crate) fn the_mount_he_owns(manifest: &Manifest) -> Option<usize> {
 
 /// The line a level moors its OWN lion's balloon at BETWEEN two x — the
 /// third thing an arena answers, after where its ground begins and ends
-/// (`lib::the_plate_the_levels_bird_waits_on`, and `lion::Arena::moor_
+/// (`crate::bird_plate`, its plate reading, and `lion::Arena::moor_
 /// line` where the answer is used). RAN.01 places `BAL_RAN` at
 /// (14 520, 210), inside the plate its `ran.blk` lays at x=14 450…
 /// 14 950, and that `y` is the placement's ANCHOR point, "the same point
@@ -745,7 +745,7 @@ pub(crate) fn seat_the_levels_own_bird(
         // third thing this says him (`creatures::fight::BOSS_FLIGHT_LIFT_
         // PX`). It is the same
         // record the arena law reads when it brings the level's ride down
-        // onto it (`lib::answer_the_ground_the_levels_bird_waits_on`):
+        // onto it (`crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`):
         // RAN.01's `ran.blk` plate at x=14 450…14 950, the ground its
         // volcano band and its crown stand on. Without it the circle walks
         // him off his own stage: measured the day the flight line was

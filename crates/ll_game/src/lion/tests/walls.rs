@@ -83,7 +83,7 @@ fn the_arena_plate_is_walked_end_to_end_and_its_pictures_are_not_walls() {
     // The walk, on the ground the load now builds: the plate's own
     // beginning to past the bird's post, one walk, still on the level's
     // ground. `arena.begin` is where the ride sets him down
-    // (`lib::the_plate_the_levels_bird_waits_on`) — the plate's west end
+    // (`crate::bird_plate`, its plate reading) — the plate's west end
     // with a standing body's half.
     let walk = StepInput { dir: 1, push: 1, ..StepInput::default() };
     let mut lion = Lion::new(14_450.0 + BODY_HALF, 339.0, Tunables::default());

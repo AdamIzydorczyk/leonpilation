@@ -785,7 +785,7 @@ pub struct Lion {
     /// (`hold_his_ride_at_the_arena`).
     ride_of_the_level: bool,
     /// What the level's own bird's arena asks of this tick, said by the
-    /// caller every tick (`lib::answer_the_ground_the_levels_bird_waits_on`)
+    /// caller every tick (`crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`)
     /// because the arena is not a thing this body can know on its own: it
     /// is WHICH animal of the level waits on WHICH ground. `None` says
     /// none of that is near. See [`Arena`].

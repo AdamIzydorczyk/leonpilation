@@ -314,7 +314,7 @@ impl Lion {
     /// still the level's plate, and the lift to the mooring either runs at
     /// the ride's own pace or answers nothing at all, because the arena that
     /// states the mooring stops being stated once the level's bird is down
-    /// (`lib::the_plate_the_levels_bird_waits_on` asks the bird's own stage,
+    /// (`crate::bird_plate`, its plate reading asks the bird's own stage,
     /// measured: the boarding after his fight runs with no arena at all). The
     /// balloon is not with him in those rows: it stands where the level
     /// moored it — `Arena::moor_line` says that to the physics,

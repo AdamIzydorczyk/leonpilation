@@ -137,7 +137,7 @@ impl Lion {
                 // start to throw pocisk before lion is on ground").
                 // `[A_LADOW]` writes 46 rows of 400 ms, and RAN.01's bird is
                 // raised by his FEET on the plate, not by the end of those
-                // rows (`lib::answer_the_ground_the_levels_bird_waits_on`,
+                // rows (`crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`,
                 // the thirteenth word), so the fight was already throwing at
                 // him while he could still do nothing. CITED, NOT DROPPED:
                 // those rows still run, at their own clock, for anyone who

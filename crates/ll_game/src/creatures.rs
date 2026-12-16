@@ -952,7 +952,7 @@ pub struct Creature {
     /// seat_the_levels_own_bird`, which is where the load already asks
     /// what surface the level's own records stand at his post, and read
     /// from the same polyline the arena law brings the ride to
-    /// (`lib::answer_the_ground_the_levels_bird_waits_on`) — RAN.01:
+    /// (`crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`) — RAN.01:
     /// `ran.blk` at x=14 450…14 950. Nothing here is a distance this
     /// engine keeps: it is the level's own ground, and it is asked of his
     /// rising and circle states only, never of his leaving ones (the way
@@ -2204,7 +2204,7 @@ impl Creature {
     /// polyline: the load, which seats him and names the ground his stage
     /// is fought over (`level_build::seat_the_levels_own_bird`), and the
     /// running frame, which finds the arena that level's ride is brought
-    /// down onto (`lib::the_plate_the_levels_bird_waits_on`). If those
+    /// down onto (`crate::bird_plate`, its plate reading). If those
     /// asks reached differently, a bird could hold stage bounds at the
     /// load and no arena in play, or the other way round. For the
     /// volcano bird that is 122 px — the rock 58 px above his feet and

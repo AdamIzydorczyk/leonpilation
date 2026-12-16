@@ -74,6 +74,7 @@ crates/ll_format/tests/zaria.rs	521	45	8	1	2	372
 crates/ll_game/src/answers.rs	808	61	18	5	3	559
 crates/ll_game/src/assets.rs	537	67	9	5	3	396
 crates/ll_game/src/audio_edges.rs	285	89	13	1	4	173
+crates/ll_game/src/bird_plate.rs	383	63	12	5	2	164
 crates/ll_game/src/combat/hazards.rs	730	100	19	7	4	394
 crates/ll_game/src/combat/pickups.rs	617	66	20	4	5	290
 crates/ll_game/src/combat.rs	1593	85	19	5	4	758
@@ -137,7 +138,7 @@ crates/ll_game/src/level_build.rs	2439	56	11	6	3	1297
 crates/ll_game/src/level/mod.rs	170	24	4	3	1	105
 crates/ll_game/src/level_screens.rs	1755	51	16	6	3	1166
 crates/ll_game/src/levels.rs	506	46	9	2	3	306
-crates/ll_game/src/lib.rs	2394	79	18	7	4	1365
+crates/ll_game/src/lib.rs	2046	79	18	7	4	1218
 crates/ll_game/src/lion/deflate.rs	140	25	4	2	2	64
 crates/ll_game/src/lion/fire.rs	952	70	16	6	2	434
 crates/ll_game/src/lion/game_glue.rs	434	82	23	4	4	267

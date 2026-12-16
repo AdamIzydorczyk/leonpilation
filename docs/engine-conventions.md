@@ -2463,7 +2463,7 @@ out of the level it was placed in). So the record's edge is answered where
 the level has an edge that can answer it: at the picture's own borders,
 `Creature::stands_in_the_view(view_left, view_right)` with `view_right =
 camera.left + camera.view_width` (`f32::MAX` where no camera runs), asked
-from the creature loop (`lib::say_a_bird_that_has_flown_out`) — the body
+from the creature loop (`crate::bird_plate::say_a_bird_that_has_flown_out`) — the body
 is asked nothing else, and its stage being over is what
 `mark_fight_gone` records. A run that never had the bird at all
 (`--no-creatures`) says that on its own line instead.

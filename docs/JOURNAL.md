@@ -10,6 +10,25 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the bird's plate stands as bird_plate.rs
+
+The engine root's fourth payment: the plate the level's own bird
+waits on is ONE law the ride, the set-down and the level records all
+cite — the plate as ground, the faces that bound the walk on it, the
+crown line, the one word a bird that has flown out says, and the
+place the ground is free to set a body down at. That family — five
+items reading one record — moved whole to
+`crates/ll_game/src/bird_plate.rs`, named parts at the root's module
+distance; the two functions the loop calls are re-exported at the
+root so `crate::` callers never moved, and twenty cross-module
+citations were re-pointed to the new module path (comments naming the
+private plate reading now cite the module, which is where that law
+lives). `kind_of` widened to `pub(crate)` for the bird's one word.
+Suite identical (705 sim total), goldens byte-identical,
+`refs-check` green (242 files), `verify.sh --fast` PASS,
+`cargo lint` clean. The root stands at 1218 code lines; the animals-
+and-machinery tier is the last payment.
+
 ## 2026-12-16 — the sounds a step asks move to audio_edges.rs
 
 The engine root's third payment: `tick_audio_edges`, `death_music_audio`

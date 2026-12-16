@@ -137,7 +137,7 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
         // walk to it: the placement's own anchor point. His chain asks for it
         // at the boarding's first row and at its last, and the arena is no
         // answer there — the arena is stated only while the level's bird
-        // holds his stage (`lib::the_plate_the_levels_bird_waits_on` asks
+        // holds his stage (`crate::bird_plate`, its plate reading asks
         // him), so the walk back to his balloon after that fight ran the
         // whole boarding chain with no mooring at all and left him at the
         // foot of the picture: "baloon with lion when controls back is on

@@ -299,7 +299,7 @@ impl Terrain {
     /// in the band.
     ///
     /// Asked by the arena of the level's own bird
-    /// (`lib::answer_the_ground_the_levels_bird_waits_on`): the plate the
+    /// (`crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`): the plate the
     /// level authored IS the platform its fight is fought on, and the line
     /// it begins at is in that record — a place to set a balloon down and a
     /// line no balloon crosses again, taken from the level instead of
@@ -320,7 +320,7 @@ impl Terrain {
     /// `wall_ahead` asks a body that
     /// is moving a step; this asks a place — where the level's own ground
     /// is free to stand a body on. Asked by the arena law
-    /// (`lib::answer_the_ground_the_levels_bird_waits_on`) for the line its
+    /// (`crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`) for the line its
     /// level's platform begins at.
     pub fn first_wall_from(&self, from_across: f32, head_line: f32, feet_line: f32) -> Option<f32> {
         self.walls
@@ -562,7 +562,7 @@ mod tests {
     /// volcano at (14 459,281)) and at x=14 742, both y 280…380. The bird
     /// is painted at a seat of y=237 — a picture, not ground this engine
     /// asks — so the plate is the ground under it. Read the way the arena
-    /// law reads it (`lib::answer_the_ground_the_levels_bird_waits_on`):
+    /// law reads it (`crate::bird_plate::answer_the_ground_the_levels_bird_waits_on`):
     /// the ride is set down at the plate's own beginning, and the line it
     /// may not cross back over is x=14 450. The two walls this file puts
     /// ON the plate are read here because this is the terrain as the
