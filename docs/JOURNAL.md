@@ -10,6 +10,29 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the final docs sweep of the size-law task
+
+The task's closing pass read docs and AGENTS.md against the gates as
+recorded, and fixed what had drifted rather than assumed they were
+current: `docs/testing-and-harness.md` carried the old 20 MiB tree
+ceiling (the budget's tree row says 41 943 040 bytes — 40 MiB — and
+`docs/provenance.md` already records why it moved — the screens
+bundle's `intro_p.is` film), an old
+`size.sh check` example line (refreshed to today's record: 234 rows,
+largest file 2 707 raw, largest 997 code lines, zero over the law),
+and the §Where tests live wording still describing the subject-split
+directory as a past-1k exception — it is the standing spelling for
+every multi-law module since today's payments, so the sentence says
+that now. AGENTS.md's size invariant gained the 1 000-code-line law
+and its over-list rule, which the gates enforce since 2026-12-15 but
+AGENTS.md had not yet stated. The rest of the sweep came back clean:
+INDEX's inventory matches the files that exist, the GLOSSARY names no
+symbol the task moved, the topic docs' citations resolve
+(`refs-check` green, 274 files), and `clippy.toml`'s three numbers
+match the docs' quoted ceilings unchanged. No roadmap entry owned
+this task's work, so none closes; the task's law work is recorded
+here and in the invariant above, not in code TODOs.
+
 ## 2026-12-16 — the screens, level-build and level-screen pins group into law files
 
 The three sibling pins moved earlier the same day followed by the

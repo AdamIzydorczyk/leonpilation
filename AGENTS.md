@@ -145,6 +145,12 @@ Set up once: `git config core.hooksPath .githooks`
   sees them — both numbers only come down as refactors pay. Keep
   functions under 100 NLOC unless an explicit `#[allow(clippy::too_many_lines)]`
   is justified and recorded via `./scripts/size.sh record`.
+  No file stands over 1 000 CODE lines (blank and comment lines excluded,
+  counted by `scripts/code_lines.py`): the budget's `over` row names every
+  file the 2026-12-15 measurement left standing there — joining that list
+  and growing a listed file are both refused; the list shrinks only as
+  refactors pay (2026-12-15, dated JOURNAL entries; its twelve files stood
+  empty on 2026-12-16).
 - **Naming & wording in code:** Never use single-character identifiers —
   every variable, parameter, closure argument and field is named in full
   words (no `s`, `g`, `pt`, `props`-style shorthand; write `state`,

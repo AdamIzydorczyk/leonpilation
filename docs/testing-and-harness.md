@@ -289,15 +289,18 @@ writes a test's own output onto the harness's `test <name> …` line, so
    one subject each — with the shared run harness in a
    `tests/common` submodule every binary reads (the 2026-12-16
    `cook_e2e` split, dated JOURNAL entry).
-- Size decides the spelling, not taste: an inline test module over
+- Size decides the first move, not taste: an inline test module over
   ~600 lines becomes a submodule file — `#[cfg(test)] mod tests;` in
   the module, the body in `<module>/tests.rs`. The moved file is the
   **same module**: `use super::*` still sees the same private items,
   so the move is pure — identical names, counts and output is the
-  check. Past ~1k lines, split it by subject — `lion/tests/` is that
-  split (one child module per law group, its shared fixtures at the
-  module root). Never `#[path]` — the default layout is the
-  convention.
+  check. A module that owns more than one law then mirrors the
+  source's shape: `tests/` with one child file per group of laws and
+  the shared fixtures at the tests-module root — `lion/tests/` was
+  the first, and the 2026-12-16 size payments (present, sound,
+  level_build, screens, level_screens) made the directory the
+  standing spelling for every multi-law module. Never `#[path]` —
+  the default layout is the convention.
 - Test function names are citable API: docs, code comments and
   JOURNAL entries quote them. A rename is a `docs`+`test` commit that
   fixes every citation of the old name too.
@@ -1009,8 +1012,9 @@ route.
 
 ### The size ratchet
 
-There is no CI — the accept harness *is* the gate — so `accept.sh check`
-ends with the guardrail over the tree's own shape:
+The accept harness ends, like every other gate, with the guardrail over
+the tree's own shape (GitHub CI — `.github/workflows/ci.yml` — runs
+the same checks through `verify.sh --full`):
 
 ```sh
 ./scripts/size.sh check        # run from the gate; also standalone
@@ -1018,7 +1022,7 @@ ends with the guardrail over the tree's own shape:
 ```
 
 ```text
-size: 79 files within budget (largest file 3321 lines; largest function 354-NLOC, highest CCN 72; largest blob in HEAD 18789872 bytes under 20971520)
+size: 234 files within budget (largest file 2707 lines; largest function 312-NLOC, highest CCN 59, widest function 9-parameter, deepest nesting 6; largest 997 code lines with 0 file(s) over the law of 1000 in the over list; largest blob in HEAD 36502850 bytes under 41943040)
 ```
 
 What it measures, per `.rs` under `crates/`: the file's line count
@@ -1064,11 +1068,12 @@ That is what keeps the 9,424-line `main.rs` from coming back, and keeps
 test files under the same law as source files.
 
 The `tree` row holds the weight of the tree itself: no blob in `HEAD`
-(git ls-tree -rl HEAD) may exceed it. The ceiling is 20 MiB — above the
-largest thing the project ships (the chapter film riding the ZARIA.01
-bundle, 18,789,872 bytes) and below the largest blob the repository
-removed from its history (the originals, `docs/provenance.md`): a 20 MB
-original cannot come back by accident, and the git-lfs trigger
+(git ls-tree -rl HEAD) may exceed it. The ceiling is 41,943,040 bytes
+(40 MiB) — above the largest thing the project ships (the credits
+film, carried since 2026-12-02; provenance names the move from 20
+MiB and why) and below the largest blob the repository removed from
+its history (the originals, `docs/provenance.md`): a 40 MB original
+cannot come back by accident, and the git-lfs trigger
 (`docs/asset-pipeline.md`) says who decides if one ever should.
 
 Both were proven by breaking them on purpose (2026-12-02): one added
