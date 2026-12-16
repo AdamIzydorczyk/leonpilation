@@ -532,13 +532,14 @@ fn four_bolts_at_the_marked_place_loosen_the_base_and_bring_the_pile_down() {
     let lion = Lion::new(1500.0, 500.0, props);
     // The frames the owner's first presses park the wall at, asked
     // of its own standing cycle: the first row whose picture moves the
-    // base slab, then a little further at every press (rows 2, 4 and 6,
-    // `loosen_row` sharing them first..last). This record's
+    // base slab, then the NEXT moving row at every press, in order
+    // (rows 2, 3 and 4, `loosen_row` one frame per tap — the owner's
+    // reading of 2026-12-16). This record's
     // `A_RUN` rows name frames 0..6 in order, so the row IS the frame
     // the wall stands at (measured over `skala_0001` on 2026-12-15:
     // frames 0-1 are the wall intact, frames 2…6 work the base slab out
     // while the tower stands, frame 7 is where the tower breaks).
-    let loosen_frames = [2usize, 4, 6];
+    let loosen_frames = [2usize, 3, 4];
     for id in 1..=4u32 {
         walk_the_machines(&level, &mut gadgets, &mut terrain, &|walked| {
             wall_waits_again(&level, walked, rock, target, id == 1)

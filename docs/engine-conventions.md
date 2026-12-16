@@ -3600,12 +3600,20 @@ aligned to its own anchor: frames 0-1 are the wall intact (frame 1 differs from 
 ZERO px), frames 2…6 work the BASE SLAB out while the tower stands — the base band
 y≥560 changes by 1 448, 2 912, 3 888, 4 926 and 5 972 px at frames 2…6 — and the first
 `A_DESTROY` row, frame 7, is where the tower band's change passes the base's and the pile
-starts to fall. So the wall's own STANDING cycle is where the base loosens, and the taps
-before the last park its row clock one row deeper into it each — `gadgets::loosen_row`
+starts to fall. So the wall's own STANDING cycle is where the base loosens, and each tap
+before the last parks its row clock one row deeper into it — `gadgets::loosen_row`
 shares out the rows past the record's two-row lead-in (`STANDING_LEAD_IN_ROWS`, measured
-above), first..last inclusive, so the taps stand **rows 2, 4 and 6 of the record's
-seven** and the last hold is that cycle's closing picture. The last tap releases it and the record's
-own `AC_BREAK_NEXT` carries the wall into `A_DESTROY`, whose thirteen rows then run WHOLE,
+above) in ORDER, one per tap, so the taps stand **rows 2, 3 and 4 of the record's
+seven** and each shot moves the bottom stone a step further than the one before it. THE
+LAST TAP RUNS THE REST OF THE ANIMATION, IT DOES NOT JUMP ITS END (the owner's word of
+2026-12-16: "4 shots should invoke first, second, third frame of animation, and fourth
+shot invoke rest of animation countinously" — docs/JOURNAL.md). CITED AS REPLACED, the
+reading his word refused, twice over in one day: the count of 2026-12-15 stood the taps
+at rows 2, 4 and 6, two rows apart, so nothing between them ever moved a step at a time;
+and that same reading ended the last tap by parking the clock AT the cycle's closing row,
+which skipped every loosening picture still after the last hold and cut straight to the
+hand-off — the "stone frozen in air" he reported. What the last tap does now is let the
+parked clock GO: rows 5 and 6 walk at their own 400 ms holds, and only then does the record's own `AC_BREAK_NEXT` carry the wall into `A_DESTROY`, whose thirteen rows then run WHOLE,
 at their own 300 ms, with no engine hold cut into them. CITED AS REPLACED, the same
 sitting's first reading: it cut the `A_DESTROY` rows into five frozen stages and stood the
 first tap at their first frame — the owner saw the whole tower come down on shot one and

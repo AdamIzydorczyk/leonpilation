@@ -242,10 +242,13 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
 /// row clock at the first row of its STANDING cycle that moves the base:
 /// the engine's own park flag stands, the picture answers the same frame
 /// frame after frame, and the faces keep the closed column. Each later
-/// bolt takes the next row of that cycle and parks there, so the three
-/// holds stand rows 2, 4 and 6 of the record's seven (`loosen_row`) —
-/// the slab out a little further every time, the tower standing. The
-/// fourth lets that cycle finish and the `AC_BREAK_NEXT` the record wrote
+/// bolt takes the NEXT row of that cycle, in order, and parks there, so
+/// the three holds invoke rows 2, 3 and 4 of the record's seven — the
+/// first, second and third frame of its own loosening (`loosen_row`,
+/// the owner's reading of 2026-12-16) — the slab out a step further
+/// every time, the tower standing. The fourth lets the rest of that
+/// cycle RUN — rows 4, 5 and 6 walk their own holds, none skipped —
+/// and the `AC_BREAK_NEXT` the record wrote
 /// carries the wall through `A_DESTROY` to `A_IDLE` with no hold
 /// anywhere; the pile's own faces come at that last boundary and the
 /// column's two go with it.
@@ -291,7 +294,7 @@ fn the_wall_loosens_one_row_per_bolt_until_the_fourth_brings_the_fall() {
     assert_eq!(
         held,
         frame_at_row(2),
-        "THE FIRST BOLT MOVES THE BASE STONE AND NOTHING ELSE: it parks the wall at the first row of its OWN cycle that differs from the standing picture — the rows before it draw the wall intact (measured over `skala_0001` on 2026-12-15: frame 1 differs from frame 0 by zero px), and the tower only breaks at the first row of `A_DESTROY`, which no tap before the fifth reaches (the owner's correction at this wall of the same day, docs/JOURNAL.md)"
+        "THE FIRST BOLT MOVES THE BASE STONE AND NOTHING ELSE: it parks the wall at the first row of its OWN cycle that differs from the standing picture — the rows before it draw the wall intact (measured over `skala_0001` on 2026-12-15: frame 1 differs from frame 0 by zero px), and the tower only breaks at the first row of `A_DESTROY`, which no tap before the last reaches (the owner's correction at this wall of the same day, docs/JOURNAL.md)"
     );
     assert_eq!(
         face_counts,
@@ -307,8 +310,8 @@ fn the_wall_loosens_one_row_per_bolt_until_the_fourth_brings_the_fall() {
         );
     }
     // The owner's count, lowered by one on 2026-12-16 (docs/JOURNAL.md):
-    // the way opens after FOUR met bolts — the first three park one row
-    // deeper into the wall's own loosening each.
+    // the way opens after FOUR met bolts — the first three invoke the
+    // next moving row of the wall's own loosening each, in order.
     let mut loosen_frames = vec![held];
     for tap in 2..=3 {
         assert!(gadgets[0].answer_shot(object), "tap {tap} asks the next row of the wall's own cycle");
@@ -318,20 +321,30 @@ fn the_wall_loosens_one_row_per_bolt_until_the_fourth_brings_the_fall() {
     }
     assert_eq!(
         loosen_frames,
-        (0..3).map(|tap| frame_at_row(loosen_row(standing_rows.len(), tap, 3))).collect::<Vec<_>>(),
-        "THE THREE HOLDS STAND ROWS 2, 4 AND 6 OF THE RECORD'S {} — the rows of its own STANDING cycle, shared first..last, so the base slab is out a little further at every tap and the last hold is that cycle's closing picture (`loosen_row`, the owner's correction at this wall of 2026-12-15)",
+        (0..3).map(|tap| frame_at_row(loosen_row(standing_rows.len(), tap))).collect::<Vec<_>>(),
+        "THE THREE HOLDS INVOKE ROWS 2, 3 AND 4 OF THE RECORD'S {} — the rows of its own STANDING cycle, in order, one moving frame per tap (the owner's reading of 2026-12-16: the shots invoke the animation's first, second and third frame; skipping rows read as stones frozen in air, docs/JOURNAL.md)",
         standing_rows.len()
     );
     assert!(gadgets[0].answer_shot(object), "the fourth bolt asks the wall's own hand-off");
     assert!(!gadgets[0].wall_parked, "and nothing stands between it and the record's fall");
     let saw_the_fall = std::cell::Cell::new(false);
-    walk(&mut gadgets, &mut terrain, &mut face_counts, &|_: &Gadget, standing: &str| {
+    let ran_the_rest = std::cell::RefCell::new(Vec::new());
+    walk(&mut gadgets, &mut terrain, &mut face_counts, &|gadget: &Gadget, standing: &str| {
         saw_the_fall.set(saw_the_fall.get() || standing == "A_DESTROY");
+        if standing == "A_RUN" {
+            ran_the_rest.borrow_mut().push(gadget.current_frame(object).0);
+        }
         standing == "A_IDLE"
     });
     assert!(
         saw_the_fall.get(),
         "the fourth bolt's hand-off is the record's own: its crumble rows run whole, with no engine hold cut into them"
+    );
+    let ran = ran_the_rest.into_inner();
+    let closing_rows = [4, 5, 6].map(frame_at_row);
+    assert!(
+        closing_rows.iter().all(|frame| ran.contains(frame)),
+        "the fourth bolt INVOKES THE REST OF THE CYCLE, CONTINUOUSLY, not its end: the parked row and the two after it draw at their own holds before the hand-off (`answer_the_wall`, the owner's reading of 2026-12-16) — saw {ran:?}"
     );
     assert_eq!(
         face_counts,

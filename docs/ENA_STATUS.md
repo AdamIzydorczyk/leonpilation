@@ -150,14 +150,22 @@ route tests (run via `cargo test-sim ena_`):
      stands, and the first `A_DESTROY` row (frame 7) is where the tower
      breaks — so the loosening lives in the wall's own `A_RUN` cycle. The
      taps before the fall park its row clock at
-     `loosen_row(total_rows, tap, taps)` — rows 2, 4 and 6 of the
-     record's seven, past the measured `STANDING_LEAD_IN_ROWS` — and the
-     last one releases it, after which the record's own `AC_BREAK_NEXT` runs
+     `loosen_row(total_rows, tap)` — **rows 2, 3 and 4** of the
+     record's seven, in order, one moving row per tap, past the measured
+     `STANDING_LEAD_IN_ROWS` — and the
+     last one lets that clock GO, so the cycle's remaining rows walk at
+     their own holds and only then does the record's own `AC_BREAK_NEXT` run
      its thirteen `A_DESTROY` rows whole, at their own 300 ms. CITED AS
      REPLACED: this sitting's first reading cut those `A_DESTROY` rows
      into five frozen stages (`stage_rows`, `crumble_frozen`) and stood
      the first tap at their first frame — the owner refused the whole
-     tower coming down on shot one. Picture, faces and sound order stand
+     tower coming down on shot one; and the count of 2026-12-15 stood the
+     taps two rows apart at 2, 4 and 6 and ended the last one by parking
+     the clock at the cycle's closing row, which skipped every loosening
+     picture still after the last hold — the owner's report of 2026-12-16
+     that before the crumble shot the wall looks like a stone frozen in
+     air asked for the rows in order
+     and the last shot for the rest of the animation, run continuously. Picture, faces and sound order stand
      unchanged through the parks (pinned by
      `gadgets::tests::the_wall_loosens_one_row_per_bolt_until_the_fourth_brings_the_fall`).
 12. **The wall's marked plate is gone after its first shot

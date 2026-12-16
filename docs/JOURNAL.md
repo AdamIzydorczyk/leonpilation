@@ -10,6 +10,33 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the wall's rows, in order, and the last bolt runs what is left
+
+Same window, at the skala: "before crumble shoot looks strange, like
+stone frozen in air, 4 shots should invoke first, second, third frame of
+animation, and fourth shot invoke rest of animation countinously". The
+count of FOUR stands as the entry below set it; what moved is WHICH
+picture each tap may show. THE LAW, AT ITS DOC: the taps before the last
+invoke the wall's own loosening rows in ORDER — `gadgets::loosen_row`
+shares the rows past the measured `STANDING_LEAD_IN_ROWS` one per tap,
+rows 2, 3 and 4 of the record's seven, the base slab out a step further
+every time, the tower standing — and the last tap only lets the parked
+clock GO, so rows 5 and 6 play at the sheet's own 400 ms and the
+record's `AC_BREAK_NEXT` follows them with the thirteen `A_DESTROY` rows
+whole (docs/engine-conventions.md §THE WALL STANDS THE FACES ITS STATES
+WRITE; `docs/ENA_STATUS.md` item 11). CITED AS REPLACED, three readings
+now: the same sitting's first cut the `A_DESTROY` rows into five frozen
+stages and stood the first tap at their first frame; its second shared
+the taps out two rows apart at 2, 4 and 6 and ended the last one by
+parking the clock AT the cycle's closing row, which skipped every
+loosening picture after the last hold — that pair of readings is exactly
+the frozen stone he reported. Pinned by
+`gadgets::tests::the_wall_loosens_one_row_per_bolt_until_the_fourth_-
+brings_the_fall` (rows 2, 3 and 4 held, then the released cycle walked
+row by row before the fall) and re-recorded at the level in
+`ena-03-wall-down`, `ena-03-wall` and `ena-03-crown`, whose logs now say
+rows 2, 3 and 4 and "4 bolts are answered"; the recipe's own step prose
+was rewritten to the rows the wall now shows.
 ## 2026-12-16 — the owner's second ENA.03 list: seven reported items, six engine answers
 
 His list at the window, after the ride fix above: a sawfish picture
