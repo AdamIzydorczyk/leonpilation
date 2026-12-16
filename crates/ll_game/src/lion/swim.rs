@@ -67,10 +67,16 @@ pub const SWIM_ACCEL: f32 = 450.0;
 /// `swim_drag`).
 pub const SWIM_DRAG: f32 = 260.0;
 
-/// THE CLOCK EVERY STATE OF THIS FAMILY RUNS AT: one row list of the
-/// family per gait cycle — `playback::Animator::WALK_CYCLE_SECONDS`,
+/// THE CLOCK THE ONE-LIST-PER-STATE MEMBERS OF THIS FAMILY RUN AT: one
+/// row list of the family per gait cycle — `playback::Animator::WALK_CYCLE_SECONDS`,
 /// the one tempo in this engine that is tuned and not sourced, the one
-/// `[A_WALK]` runs at and the one these two steers already played at.
+/// `[A_WALK]` runs at. The way in, the stand, the spin and the blow taken
+/// are one list of their rows per state, and their state lengths are
+/// counted at this same clock (`entering_ticks`, `stand_ticks`,
+/// `turn_ticks`), so their pictures end with their states. The MOVING
+/// gait — the stroke's two art cycles and the two steers — is not one of
+/// these: it has no length its rows state, and its picture runs at
+/// `SWIM_GAIT_CYCLE_SECONDS` beside this (`swim_playback` states the split).
 ///
 /// CITED, NOT DROPPED: ENA.03 writes `A_TO_SWIM` as eleven rows
 /// totalling 2 700 ms and `A_SWIM`/`A_SWIM_WB` as twelve rows of 400 ms
@@ -95,6 +101,38 @@ pub const SWIM_DRAG: f32 = 260.0;
 /// family's lengths are what its physics decide — the way in ends when
 /// the push is over, the stroke ends at a key or at the bottom.
 const GAIT_CLOCK_SECONDS: f32 = crate::playback::Animator::WALK_CYCLE_SECONDS;
+
+/// THE CLOCK THE MOVING GAIT'S PICTURE RUNS AT: one row list of the
+/// stroke — `[A_SWIM]`'s twelve rows, `[A_SWIM_WB]`'s twelve, and the two
+/// steers' rows — per cycle of this many seconds. The property is
+/// swim_gait_cycle_seconds and this is its default.
+///
+/// CITED, NOT DROPPED: this family stood on `GAIT_CLOCK_SECONDS`, the
+/// ground walk's tuned cycle, because §Row grammar's rule was that "a gait
+/// that is not a walk rides that same tuned clock" (2026-12-13). The
+/// reason that rule was right for the STATES — a press answered by a wait
+/// — still holds, and it is why the way in, the stand, the spin and the
+/// blow taken keep that clock, their lengths counted at it so their
+/// pictures end with their states. What it never measured is the RATE OF
+/// THE STROKE: twelve rows of a paddling lion over 0.5 s is 24 frames a
+/// second, and at the owner's window that is a flutter, not a stroke
+/// (2026-12-16: the lion's moving animation in this level reads too fast,
+/// docs/JOURNAL.md). A stride and a stroke are not one knob — a land gait
+/// carries a body between footfalls, a water gait pushes a body through a
+/// medium that holds it (`SWIM_DRAG` is the same distinction in the
+/// physics) — so the moving picture has its own clock here.
+///
+/// WHY 1.2 s is measured, not tasted: this level's two stroke records each
+/// write twelve rows of 400 ms, and `rows::TIME_FEED_SCALE` is the one
+/// clock this engine runs the states whose length its physics decide at —
+/// the gait is exactly such a state, ended by a key or by the bottom, not
+/// by its rows. At that scale the records' own rows are 100 ms a frame and
+/// one pass is 1.2 s, so the number is the record's rhythm at the documented
+/// scale and not a new divisor. It is a property, and it moves on the
+/// owner's word the way `swim_speed` and `harpoon_speed` do — no record
+/// states a stroke rate (the module header, and §The water that IS the
+/// level), which is precisely why the magnitude is named.
+pub const SWIM_GAIT_CYCLE_SECONDS: f32 = 1.2;
 
 /// One row list of the family at that clock, in fixed-step ticks.
 fn gait_clock_ticks() -> i64 {
@@ -239,13 +277,14 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             from.transitions.iter().find(|(_, _, condition)| condition == word).map(|(target, ..)| target.clone())?;
         anims.iter().find(|state| state.state == next)
     }
+    /// A word of a transition line names a direction key: the key itself,
+    /// its release, or the pressed-while-held form.
+    fn names_a_key(word: &str) -> bool {
+        let word = word.trim();
+        word.starts_with('K') || word.starts_with("!K") || word.starts_with("|K")
+    }
     fn asks_a_key(state: &StateTimeline) -> bool {
-        state.transitions.iter().any(|(_, _, condition)| {
-            condition.split(',').any(|word| {
-                let word = word.trim();
-                word.starts_with('K') || word.starts_with("!K") || word.starts_with("|K")
-            })
-        })
+        state.transitions.iter().any(|(_, _, condition)| condition.split(',').any(names_a_key))
     }
     let names_reaction =
         |state: &StateTimeline| state.transitions.iter().any(|(_, _, condition)| condition == "AC_ENEMY_ATC");
@@ -491,20 +530,26 @@ impl Lion {
     }
 
     /// The state the gait is running, with the tempo the family runs
-    /// at: every state of it, the way in, the two steers, the gait and
-    /// its art pair, at the gait clock (`GAIT_CLOCK_SECONDS` — the walk's
-    /// tuned cycle, the one tempo here that is tuned and not sourced),
-    /// the same division the state machine counts its rows in, so the
-    /// picture and the state end together. THIS IS THE RATE OF THE ROWS:
-    /// how long one of the gait's two art cycles STANDS is the records'
-    /// own `AC_BREAK_NEXT` edge (`cycle_ticks`, `cycle_back_ticks`), and
-    /// which cycle's art stands is what picks a `smpauto` row of theirs
-    /// to sound (`ask_his_cycles_row`). The way in plays its one
+    /// at. Two clocks, and the split is which of them a state's LENGTH
+    /// belongs to: the way in, the stand, the spin and the blow taken are
+    /// one row list per state and run at the walk's tuned cycle
+    /// (`GAIT_CLOCK_SECONDS`), so their picture ends exactly with the state
+    /// the state machine counted at that same clock; the MOVING gait — the
+    /// stroke's two art cycles and the two steers — has no length its rows
+    /// state (it ends at a key or at the bottom), so its picture runs at
+    /// the water's own stroke clock (`SWIM_GAIT_CYCLE_SECONDS`, the property
+    /// swim_gait_cycle_seconds, the reason and the measurement on both).
+    /// THIS IS THE RATE OF THE ROWS: how long one of the gait's two art
+    /// cycles STANDS is the records' own `AC_BREAK_NEXT` edge
+    /// (`cycle_ticks`, `cycle_back_ticks`), and which cycle's art stands is
+    /// what picks a `smpauto` row of theirs to sound
+    /// (`ask_his_cycles_row`). The way in plays its one
     /// list in one cycle: `Cycle` would loop it, and the state never
     /// outlives the cycle it was counted at.
     pub(crate) fn swim_playback(&self) -> Option<(&StateTimeline, Tempo)> {
         let medium = self.swim_medium.as_ref()?;
         let gait = Tempo::Cycle(GAIT_CLOCK_SECONDS);
+        let stroke = Tempo::Cycle(self.props.swim_gait_cycle_seconds);
         // THE BLOW TAKEN OWNS THE FAMILY'S PICTURE, not its body:
         // while the reaction's window runs, the reaction's record
         // draws — the state every one of these states names with its
@@ -542,10 +587,10 @@ impl Lion {
         }
         match self.swimming? {
             Swimming::Entering { .. } => Some((&medium.enter, gait)),
-            Swimming::Gliding { back: false, .. } => Some((&medium.swim, gait)),
-            Swimming::Gliding { back: true, .. } => Some((&medium.swim_back, gait)),
-            Swimming::Up => Some((&medium.up, gait)),
-            Swimming::Down => Some((&medium.down, gait)),
+            Swimming::Gliding { back: false, .. } => Some((&medium.swim, stroke)),
+            Swimming::Gliding { back: true, .. } => Some((&medium.swim_back, stroke)),
+            Swimming::Up => Some((&medium.up, stroke)),
+            Swimming::Down => Some((&medium.down, stroke)),
         }
     }
 
@@ -567,7 +612,7 @@ impl Lion {
     /// body for its own length would be a press answered by a wait, the
     /// fault `GAIT_CLOCK_SECONDS` already refuses. CITED, NOT DROPPED: the
     /// record's rows are eleven of 300–800 ms, 4.3 s at face value; the
-    /// family runs at one clock and this is the family's own hand-off.
+    /// way in and this stand are one row list each, at that one clock.
     pub(crate) fn stand_playback(&self) -> Option<(&StateTimeline, Tempo)> {
         if self.stand_ticks == 0 {
             return None;

@@ -539,6 +539,24 @@ the shipped PNG, and walks the box reading and the no-anchor fallback, built by 
 anchors out of the sheets — and the
 construction law at [engine conventions](engine-conventions.md) §THE BOLT HAS NO RECORD.
 
+THE PICTURE STANDS ON THE LINE THE FLIGHT ALREADY ASKS (his word at the picture again,
+2026-12-16: the bolt looked as though it flew out from ABOVE the harpoon rather than out
+of the harpoon itself). Nothing about the muzzle moved — the launch measures the tool's
+point and the flight line stands where the 2026-12-14 paragraph above put it. What stood
+wrong was the DRAWING: every body in this engine hangs from the foot of its art
+(`present::sprites::art_anchor`), which is the law for a body that stands on ground, and
+the bolt has no foot — its `line` IS the middle of the box it meets things with
+(`harpoon::Bolt::reach`, "the bolt meets what its picture touches"). Standing the 12×5 px
+horizontal bar ON that line drew the whole bar above the line, so a shot left the harpoon
+about 2–3 px higher than the line its own collision runs at, and read as leaving from
+above the weapon. A bolt is now hung by its CENTRE — `present::sprites::bolt_sprite`,
+which anchors the frame at its middle instead of its foot and takes the pair the caller
+already holds — so picture and box are one shape again, the same reading as
+[engine conventions](engine-conventions.md) §A body is its ink, not its canvas, applied to
+a body whose ink has no foot line. Pinned by `present::tests::placements::the_bolts_picture_stands_on_the_line_it_flys`,
+which asks the shipped `pocisk_harpun` kit what a forward shot draws and refuses any bar
+that falls wholly above or wholly below the line its shot flies at.
+
 THE STEERERS AIM THE WEAPON WHEN THE TOOL KEY IS DOWN (2026-12-14, the owner's second
 ENA.03 list, item 3: *"When you press the up and down buttons, the lion should tilt… and
 projectile should follow direction of tilt"*). In the water, with the tool key down, the

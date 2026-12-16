@@ -5,11 +5,15 @@
 use super::*;
 
 /// What the picture draws for each state of the family, read from the
-/// shipped bundle: every state of it — the gait, its art pair, the two
-/// steers — at the one gait clock, the walk's tuned cycle; and the
-/// sheet named by the state that runs.
+/// shipped bundle, and at which of the family's two clocks — the split is
+/// which of them the state's LENGTH belongs to. The stroke and the two
+/// steers have no length their rows state (they end at a key or at the
+/// bottom), so they draw at the water's own stroke clock; the way in is one
+/// list of its rows per state and draws at the walk's tuned cycle, the same
+/// clock its state is counted at. And the sheet is named by the state that
+/// runs.
 #[test]
-fn the_family_draws_every_state_at_the_gaits_clock() {
+fn the_family_draws_its_states_at_the_clock_their_lengths_belong_to() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
     let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
     let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
@@ -19,26 +23,40 @@ fn the_family_draws_every_state_at_the_gaits_clock() {
         .iter()
         .map(|roof| (roof.left as f32, roof.left.saturating_add(roof.width) as f32, roof.top as f32))
         .collect();
+    // THE NUMBER IS MEASURED, NOT TASTED: these two records each write
+    // twelve rows of 400 ms, and the gait is a state whose length this
+    // engine's physics decide, so the records' own rows at the one
+    // state-feed scale ARE one pass of the stroke.
+    let authored_pass = rows::feed_clock_seconds(&medium.swim).max(rows::feed_clock_seconds(&medium.swim_back));
     let mut lion = Lion::new(300.0, 300.0, Tunables::default());
     lion.set_swim_medium(medium);
 
     let water = Terrain::from_polylines(&[], 574.0);
     let gait = Tempo::Cycle(crate::playback::Animator::WALK_CYCLE_SECONDS);
+    let stroke = Tempo::Cycle(crate::lion::SWIM_GAIT_CYCLE_SECONDS);
     let still = StepInput::default();
     let down = StepInput { down: true, ..StepInput::default() };
     lion.step(&still, &water, 4000.0);
     let (tl, tempo) = lion.swim_playback().expect("the gait draws its own state");
     assert_eq!(tl.state, "A_SWIM");
-    assert_eq!(tempo, gait, "his stroke is a gait, and a gait runs at the tuned cycle, as his walk does");
+    assert_eq!(
+        tempo, stroke,
+        "his stroke is the water's gait, and it runs at the water's own cycle — the owner's word at his window of 2026-12-16 that the moving animation reads too fast at the walk's 0.5 s"
+    );
+    assert!(
+        (crate::lion::SWIM_GAIT_CYCLE_SECONDS - authored_pass).abs() < 1e-3,
+        "the stroke clock stands at the shipped records' own rows at the ÷4 feed scale ({authored_pass:.2} s), not beside them"
+    );
     let up = StepInput { up: true, ..StepInput::default() };
     lion.step(&up, &water, 4000.0);
     let (tl, tempo) = lion.swim_playback().expect("the steer draws its own state");
     assert_eq!(tl.state, "A_UP");
-    assert_eq!(tempo, gait, "and the steer, which already ran at it");
+    assert_eq!(tempo, stroke, "and the steer he holds is part of the same moving picture");
     assert_eq!(lion.running_sheet(), Some("0002"), "and the sheet is the one the state itself names");
 
-    // The way in, at the same clock: its own picture, divided over its
-    // own rows, ending when the state ends.
+    // The way in, at the walk's clock: its own picture, divided over its
+    // own rows, ending when the state ends — its length IS one list of
+    // them, counted at `entering_ticks`, so the two clocks cannot part.
     let mut stood = Lion::new(300.0, 500.0, Tunables::default());
     stood.set_swim_medium(lion.swim_medium.clone().expect("the medium stays installed"));
     let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
@@ -52,7 +70,11 @@ fn the_family_draws_every_state_at_the_gaits_clock() {
 
     // The level's own roof, read with the family: ENA.03 writes one
     // `sufity=` span and it stands at y=20.
-    assert_eq!(lion.swim_medium.as_ref().map(|m| m.roofs.len()), Some(1), "the water is roofed by the record");
+    assert_eq!(
+        lion.swim_medium.as_ref().map(|medium| medium.roofs.len()),
+        Some(1),
+        "the water is roofed by the record"
+    );
 }
 
 /// THE WATER GAIT THAT NAMES ITS TURN STATE is read with the family:

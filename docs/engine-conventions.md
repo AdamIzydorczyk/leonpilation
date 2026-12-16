@@ -114,9 +114,17 @@ stays on the creature side (`FALLBACK_STATE_SECONDS`): that is an animal law, no
 one.
 
 Idle/ambient loops play at source tempo; only walk tempo is tuned — and a gait that is not a
-walk rides that same tuned clock, which is where the lion's swim family stands now (2026-12-13,
-§The water that IS the level: his stroke is twelve rows of 400 ms on the page and 4.8 s a half
-cycle is not a stroke). One rest loop is not tuned
+walk rides its OWN tuned tempo, not the walk's (2026-12-13 put the lion's swim family on the
+walk's clock, cited below; the owner's word at his window on 2026-12-16 moved the water's
+MOVING gait — the stroke's two art cycles and the two steers — onto the water's own named
+tempo, `lion::SWIM_GAIT_CYCLE_SECONDS`, property swim_gait_cycle_seconds, its number the
+records' own rows at `TIME_FEED_SCALE`: twelve rows of 400 ms are 100 ms a frame and one pass
+1.2 s, not 0.5 s. A stride and a stroke are one knob no more than a run and a swim are one
+speed; §The water that IS the level carries the law, the split and the measurement). What
+2026-12-13 refused still stands for what it was asked about — his stroke is twelve rows of
+400 ms on the page and 4.8 s a half cycle is not a stroke, and the states of that family
+whose length IS one row list (the way in, the stand, the spin, the blow taken) still ride the
+walk's clock so their pictures end with their states. One rest loop is not tuned
 either, because it shares a clock: the question-mark box's `A_IDLE` is a turn, and its 31 rows of
 200 are row for row what the level's crown writes for its `A_TWIST` — so the box rides the
 crown's clock (50 ms a row, one turn per 1.55 s; `object_animator`, `Tempo::Cycle`).
@@ -2840,13 +2848,27 @@ envelope, the rope and the ladder too, and none of those are anything the world 
 physics words read off the shipped bundle, by
 `lion::tests::the_gait_presents_one_body_in_both_of_its_art_cycles`.
 
-THE WHOLE FAMILY RUNS AT ONE CLOCK, AND IT IS THE GAIT'S — the way in, the gait and its
-art pair, the two steers: one row list of the state per cycle of this engine's gait clock,
+THE FAMILY RUNS AT TWO CLOCKS, AND THE SPLIT IS WHICH ONE A STATE'S LENGTH BELONGS TO —
+the way in, the stand his feet are met with, the spin his reversal names and the blow taken
+are ONE row list of their rows per state, and they run at this engine's gait clock,
 `playback::Animator::WALK_CYCLE_SECONDS` (§Row grammar's tuned tempo, the one `[A_WALK]`
-runs at and the one these two steers already played at), counted in the state machine at the
-same division `Tempo::Cycle` applies to the art — one clock for the picture and the body,
-as the volcano's chain has one (`lion::GAIT_CLOCK_SECONDS`, `lion::swim_playback`). That is
-the RATE at which a state's rows are drawn; how long one of the gait's two art cycles STANDS
+runs at), counted in the state machine at the same division `Tempo::Cycle` applies to the art
+— one clock for that picture and that body, as the volcano's chain has one
+(`lion::GAIT_CLOCK_SECONDS`, `lion::swim_playback`). The MOVING gait — `[A_SWIM]` and
+`[A_SWIM_WB]`, and the two steers `[A_UP]`/`[A_DOWN]` — has no length its rows state: it
+ends at a key, at the bottom, or at the next art cycle, never at its last row. Its picture
+runs at the water's own tempo, `lion::SWIM_GAIT_CYCLE_SECONDS` (the property
+swim_gait_cycle_seconds): one pass of the stroke in 1.2 s. CITED, NOT DROPPED — the law of
+2026-12-13 that this narrows put every state of the family on the walk's clock, and its
+reason for the STATES it named still holds and still runs them; what it never measured was
+the RATE of a stroke, and 0.5 s across twelve paddling rows is 24 frames a second, a flutter
+at the window (the owner's word at his own window, 2026-12-16, docs/JOURNAL.md). The number
+is not a taste: this level's two stroke records each write twelve rows of 400 ms, and a state
+whose length its physics decide is read at `rows::TIME_FEED_SCALE` — the class §Row grammar
+and the two feeds names — which is exactly 100 ms a row and one pass of those rows in 1.2 s.
+A stride and a stroke are one knob no more than his run speed and his swim speed are one
+speed (`RUN_SPEED` and `SWIM_SPEED` stand apart for the same reason).
+That is the RATE at which a state's rows are drawn; how long one of the gait's two art cycles STANDS
 is the next paragraph's law, not this one's.
 CITED, NOT DROPPED, and the record keeps its half: ENA spells the way in as eleven rows of
 200–400 ms (2 700 ms) and each half of the stroke as twelve of 400 ms (4 800 ms), and read

@@ -108,6 +108,7 @@
     "strike_start": 0.4,
     "swim_accel": 450,
     "swim_drag": 260,
+    "swim_gait_cycle_seconds": 1.2,
     "swim_speed": 90,
     "swimmer_leap_stretch": 0.25,
     "swimmer_row_px_s": 30,

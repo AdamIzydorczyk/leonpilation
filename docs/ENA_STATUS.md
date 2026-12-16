@@ -216,6 +216,28 @@ the_rock_and_asks_the_wall_nothing`).
     so the approach to the corridor is calm water and the corridor is the
     hazard (pinned by
     `headless::tests::ena_headless_corridor_sawfish_tracks_the_lion_inside_its_water`).
+20. **The stroke's own clock (`crates/ll_game/src/lion/swim.rs`,
+    `crates/ll_game/src/tunables.rs`):** the moving gait — `[A_SWIM]`,
+    `[A_SWIM_WB]` and the two steers — drew its twelve paddling rows at the
+    walk's 0.5 s cycle, 24 frames a second, a flutter at the window. It now
+    runs at the water's own named tempo `lion::SWIM_GAIT_CYCLE_SECONDS`
+    (property swim_gait_cycle_seconds, 1.2 s a pass): this level's two
+    stroke records each write twelve rows of 400 ms, and a state whose
+    length its physics decide is read at `rows::TIME_FEED_SCALE` — exactly
+    100 ms a row, one pass of those rows in 1.2 s. The states of the family
+    whose length IS one row list (the way in, the stand, the spin, the blow
+    taken) keep the walk's clock, so their pictures still end with their
+    states (pinned by
+    `lion::tests::the_family_draws_its_states_at_the_clock_their_lengths_belong_to`).
+21. **The bolt's picture stands on its flight line
+    (`crates/ll_game/src/present/sprites.rs`):** hanging the 12×5 px
+    `pocisk_harpun` bar from the FOOT of its art — the law for a body that
+    stands on ground — drew the whole bar above the line the bolt's own
+    collision box runs at, so a shot read as leaving from above the harpoon
+    rather than out of it. `present::sprites::bolt_sprite` hangs a bolt by
+    the CENTRE of its art, so the drawn bar sits on the line the shot meets
+    things with. No muzzle or flight number moved (pinned by
+    `present::tests::placements::the_bolts_picture_stands_on_the_line_it_flys`).
 
 ## Remaining Work Before Human Sign-Off
 

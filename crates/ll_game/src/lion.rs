@@ -70,7 +70,7 @@ pub use ride::{
 mod swim;
 use swim::Swimming;
 pub(crate) use swim::load_swim_medium;
-pub use swim::{SWIM_ACCEL, SWIM_DRAG, SWIM_SPEED, SwimMedium};
+pub use swim::{SWIM_ACCEL, SWIM_DRAG, SWIM_GAIT_CYCLE_SECONDS, SWIM_SPEED, SwimMedium};
 // The weapon poses a level's lion states write and the shot they ask
 // — the model, the running pose, and the ask its rows put out — are a
 // named part beside their owner, in `lion/fire.rs` (the same

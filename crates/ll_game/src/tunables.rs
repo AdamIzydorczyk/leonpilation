@@ -211,6 +211,13 @@ pub struct Tunables {
     pub swim_speed: f32,
     pub swim_accel: f32,
     pub swim_drag: f32,
+    // The clock the water's MOVING gait draws at — one row list of the
+    // stroke, or of either steer, per cycle (`lion/swim.rs`, the owner's
+    // word at his window of 2026-12-16 that the lion's moving animation
+    // in ENA.03 reads too fast, docs/JOURNAL.md). The records give the
+    // shape and no stroke rate; the default is those records' own rows at
+    // `rows::TIME_FEED_SCALE`, cited at the constant.
+    pub swim_gait_cycle_seconds: f32,
     // The mount ride's drive (lion/ride.rs): the animal's record
     // writes no speed at all — no `physics=` pair anywhere — so this
     // is the engine's number, cited as such at the constant.
@@ -358,6 +365,7 @@ impl Default for Tunables {
             swim_speed: lion::SWIM_SPEED,
             swim_accel: lion::SWIM_ACCEL,
             swim_drag: lion::SWIM_DRAG,
+            swim_gait_cycle_seconds: lion::SWIM_GAIT_CYCLE_SECONDS,
             mount_ride_speed: lion::MOUNT_RIDE_SPEED,
             harpoon_speed: harpoon::HARPOON_SPEED,
             harpoon_range_px: harpoon::HARPOON_RANGE_PX,
@@ -495,6 +503,7 @@ static REGISTRY: &[TunableSpec] = &[
     tunable_entry!(f swim_speed),
     tunable_entry!(f swim_accel),
     tunable_entry!(f swim_drag),
+    tunable_entry!(f swim_gait_cycle_seconds),
     tunable_entry!(f mount_ride_speed),
     tunable_entry!(f harpoon_speed),
     tunable_entry!(f harpoon_range_px),
@@ -675,7 +684,7 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ),
     (
         "lion/swim.GAIT_CLOCK_SECONDS",
-        "this engine's own gait cycle, named where it is owned (`playback::Animator::WALK_CYCLE_SECONDS`, the property `walk_cycle_seconds` states): the swim family is counted at that SAME number and cites it, so a second property would be a second name for one knob — and it is not the level's row times, which are cited beside it (docs/engine-conventions.md §The water that IS the level)",
+        "this engine's own gait cycle, named where it is owned (`playback::Animator::WALK_CYCLE_SECONDS`, the property `walk_cycle_seconds` states): the swim family's one-list-per-state members — the way in, the stand, the spin, the blow taken — are counted at that SAME number and cite it, so a second property there would be a second name for one knob. The water's MOVING gait left this entry's scope on 2026-12-16 and is its own named property, swim_gait_cycle_seconds (docs/engine-conventions.md §The water that IS the level)",
     ),
     (
         "lion/ladder.BORED_CHAIN_GAP_SECONDS",

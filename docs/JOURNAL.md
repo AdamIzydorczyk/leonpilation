@@ -10,6 +10,56 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the bolt's picture stands on the line its flight already asks
+
+His word at the ENA.03 picture: the harpoon's bolt looked as though it flew out from
+ABOVE the harpoon rather than out of the harpoon itself, and asked that the projectile
+sit at least slightly lower relative to the lion model. The muzzle was already right —
+`lion::fire::the_tools_point` measures the tool's own point out of the ink of the ask-row
+frame (2026-12-14, docs/gameplay-mechanics.md §THE BOLT LEAVES THE PICTURE'S OWN
+HARPOON) — and the flight line it sends is unchanged. What stood wrong was the DRAWING.
+Every body in this engine hangs from the foot of its art (`present::sprites::art_anchor`),
+which is the law for a body that stands on ground or on a foot line; a bolt has no foot,
+its `line` IS the middle of the box it meets things with (`harpoon::Bolt::reach`).
+Standing the 12×5 px `pocisk_harpun` bar ON that line drew the whole bar above the line,
+so the shot left the weapon about 2–3 px higher than the line its own collision runs at.
+THE FIX IS A SECOND ANCHOR, NOT A NUMBER: `present::sprites::bolt_sprite` hangs a bolt by
+the CENTRE of its art (`art_centre`, with the shared geometry in `art_rect`), picture and
+box one shape again — the same reading as engine-conventions §A body is its ink, not its
+canvas, applied to a body whose ink has no foot line. Verified: pinned by
+`present::tests::placements::the_bolts_picture_stands_on_the_line_it_flys`, which asks the
+shipped kit what a forward shot draws and refuses any bar that falls wholly above or
+wholly below its line; `bash scripts/verify.sh --sim` green, the ENA.03 log anchors
+unchanged (the flight line never moved, and no `--shot` anchor reads the bolt's pixels),
+goldens byte-identical. The law as shipped is
+docs/gameplay-mechanics.md §THE PICTURE STANDS ON THE LINE THE FLIGHT ALREADY ASKS.
+
+## 2026-12-16 — the water's stroke gets the water's own clock
+
+His word at his window on ENA.03: the lion's moving (swim) animation reads a bit too
+fast. Asked which parts and at what rate, he chose the stroke and the two steers at about
+1.2 s a pass, and left the push-off, the stand, the spin and the blow taken as they are.
+CITED, NOT DROPPED: the law of 2026-12-13 (docs/engine-conventions.md §The water that IS
+the level, §Row grammar) put the whole swim family on the walk's tuned 0.5 s cycle, and
+its reason for the STATES it named still holds — a state whose length IS one row list
+must end with its state, so the way in, the stand, the spin and the blow taken stay at
+`lion::GAIT_CLOCK_SECONDS`. What that law never measured is the RATE of a stroke: 0.5 s
+across twelve paddling rows is 24 frames a second, a flutter. THE NUMBER IS MEASURED, NOT
+TASTED: this level's two stroke records each write twelve rows of 400 ms, and a state
+whose length its own physics decide is read at `rows::TIME_FEED_SCALE` — exactly 100 ms a
+row, one pass of those rows in 1.2 s. That is `lion::SWIM_GAIT_CYCLE_SECONDS`, property
+`swim_gait_cycle_seconds`, read live through `Lion::swim_playback`; a stride and a stroke
+are one knob no more than his run speed and his swim speed are one speed. Verified: the
+tempo pin `lion::tests::the_family_draws_its_states_at_the_clock_their_lengths_belong_to`
+asserts both clocks and derives 1.2 s out of the shipped bundle's own rows; the art-cycle
+hand-off stays at the records' face-value `AC_BREAK_NEXT` edge, so no body or timing moved
+— goldens byte-identical, every accept recipe clean. The law as shipped is
+docs/engine-conventions.md §The water that IS the level. THE SIZE RATCHET moved seven rows
+— the two law files and their test files grew, and `tunables.rs` stands at its recorded
+1 000-code-line ceiling exactly — re-recorded with `ALLOW_BUDGET_INCREASE=1`, this entry is
+the review the ratchet asks for; `lion/swim.rs`'s nesting row came DOWN (3 → 2) because
+the transition-key test reads through one named helper now.
+
 ## 2026-12-16 — the fish's own end: ENA.03 plays the death its record drew without naming it
 
 *"all fishes death animation in ena are not appears"*, with the six cooked `rybka_0001…5001` sheets attached — and in

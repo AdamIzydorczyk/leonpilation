@@ -71,6 +71,7 @@ for future milestones: `SADES.06`, `KADMAR.07`, `KADMAR2`, `KARA.07`,
 | `kotwica` / `kropla` | Swinging chain anchor & ceiling drip (`ENA.03`) | `Anchor`, `Drip` (`crates/ll_game/src/mechanics.rs`) |
 | `K_FIRE`, `K_F1`, `K_UP`, `K_DOWN` | Legacy `.MOV` transition key conditions | `StepInput`, `FireFamily::slots` (`crates/ll_game/src/lion/fire.rs`) |
 | `AC_BREAK_NEXT` | Legacy transition: hand control back when timeline ends | `StateTimeline::transitions` (`crates/ll_format/src/manifest.rs`) |
+| `A_SWIM` / `A_SWIM_WB` / `A_UP` / `A_DOWN` | Legacy `.MOV` states of the lion's water gait | `lion::swim_playback` (`crates/ll_game/src/lion/swim.rs`); the moving gait's rows draw at `lion::SWIM_GAIT_CYCLE_SECONDS` (property swim_gait_cycle_seconds) — its length is the medium's, not the row list's — while the family's one-list-per-state members keep `lion::GAIT_CLOCK_SECONDS` |
 | `AC_DUP` | Legacy transition: feet touched ground surface | `Lion::step_swimming` (`crates/ll_game/src/lion/swim.rs`) |
 | `AC_XCHG_LEVEL` | Legacy transition: finish and advance to next level | `Action::ChangeLevel` |
 | `smpauto` | Legacy `.MOV` row-triggered sound index list | `StateTimeline::sound` (`crates/ll_format/src/manifest.rs`) |

@@ -212,3 +212,75 @@ fn the_frame_lookup_reaches_the_kits_no_object_and_no_state_name() {
     );
     assert!(sheet_frame(&level, "pocisk_nie_istnieje", 0).is_none(), "no such sheet is still nothing");
 }
+
+/// THE KIT'S PICTURE STANDS ON THE LINE THE BOLT FLIES (the owner, at
+/// the picture on 2026-12-16: the shot read as leaving from ABOVE the
+/// harpoon the pose holds, not out of its point, docs/JOURNAL.md). A bolt
+/// owns no foot line: its `line` is the flight line, the middle of the box
+/// it meets things with (`harpoon::Bolt::reach`, "the bolt meets what its
+/// picture touches"). `actor_sprite` hangs every other body from the foot
+/// of its art, which for a 5 px bar drew the bar wholly ABOVE the line —
+/// picture and box two shapes, and a muzzle the ink measured at the tool's
+/// own point still looked too high. `bolt_sprite` hangs the art by its
+/// centre instead: the drawn bar straddles the line the collision already
+/// asks, and the shot leaves the harpoon's point where the pose draws it.
+#[test]
+fn the_bolts_picture_stands_on_the_line_it_flys() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ena-03");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ENA.03 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let kit = manifest
+        .unclaimed
+        .iter()
+        .find(|sheet| sheet.name == "pocisk_harpun")
+        .expect("ENA carries the kit")
+        .name
+        .clone();
+    let level = LevelAssets {
+        manifest,
+        light_px: ll_render::TexId::zero(),
+        layers: Default::default(),
+        sheets: Default::default(),
+        screens_art: Default::default(),
+        unclaimed: std::collections::BTreeMap::from([(kit.clone(), ll_render::TexId::zero())]),
+        rope_pictures: Default::default(),
+        plant_pictures: Default::default(),
+        wall_pictures: Default::default(),
+        weapon_pictures: Default::default(),
+        plant_throws: Default::default(),
+        painted_ground: Default::default(),
+    };
+    let (centre, line) = (1_000.0, 400.0);
+    for (axis, frame, mirrored) in [
+        (crate::lion::ShotAxis::Across(crate::lion::Facing::Right), 0, false),
+        (crate::lion::ShotAxis::Up(crate::lion::Facing::Left), 1, true),
+        (crate::lion::ShotAxis::Down(crate::lion::Facing::Left), 2, true),
+    ] {
+        assert_eq!(crate::harpoon::bullet_picture(axis), (frame, mirrored), "the frame this axis draws");
+        let [draw_left, draw_top, draw_width, draw_height] =
+            bolt_sprite(&level, &kit, (frame, mirrored), (centre, line)).expect("the kit the load named draws").dst;
+        let (art_centre_x, art_centre_y) = (draw_left + draw_width / 2.0, draw_top + draw_height / 2.0);
+        assert!(
+            (art_centre_x - centre).abs() <= 1.0,
+            "the bar stays centred on the body's line across, whichever way he faces: {axis:?} drew {draw_left}..{:.0}",
+            draw_left + draw_width
+        );
+        assert!(
+            (art_centre_y - line).abs() <= 1.0,
+            "…and on the line it flies DOWNWARD: the picture spans {draw_top}..{:.0} around {line}",
+            draw_top + draw_height
+        );
+        assert!(
+            draw_top < line && draw_top + draw_height > line,
+            "the bar straddles the line, never stands wholly above it"
+        );
+        let picture = sheet_frame(&level, &kit, frame).expect("the frame the draw reads");
+        let half_height = picture.height as f32 / 2.0;
+        let above_line = line - draw_top;
+        assert!(
+            above_line <= half_height + 1.0,
+            "the whole of the offset the picture moved down is half its own height, not a taste: {} px of art, {above_line:.1} px above the line",
+            picture.height
+        );
+    }
+}

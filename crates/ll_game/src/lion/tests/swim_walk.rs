@@ -82,10 +82,14 @@ fn a_bottom_stands_him_and_the_press_off_it_runs_the_way_in() {
 /// of that state's rows (`A_SWIM(12)=AC_BREAK_NEXT →A_SWIM_WB`, twelve
 /// rows of 400 ms on ENA's sheet, `rows::row_clock_ticks` = 576 ticks).
 /// CITED, NOT DROPPED, and this is NOT the gait clock of 2026-12-13
-/// reversed: the ART of both cycles still plays at that one clock —
-/// `lion::tests::the_family_draws_every_state_at_the_gaits_clock` pins
-/// the tempo of every state of the family, and it does not move. What
-/// moves is the length of a cycle, and a cycle's length answers no key:
+/// reversed for the states it was asked about: the hand-off stays the
+/// records' own edge, and the clock that stands for the one-list-per-state
+/// members of the family — the way in, the stand, the spin — stands too
+/// (`lion::tests::the_family_draws_its_states_at_the_clock_their_lengths_-
+/// belong_to` pins both clocks and the split between them). What moves on
+/// 2026-12-16 is the RATE the stroke's rows are drawn at, and that answers
+/// no key any more than this edge does: what moves HERE is the length of a
+/// cycle, and a cycle's length answers no key either:
 /// the two records are one locomotion state's alternate paddling art —
 /// `K_FWD` self-lines, `AC_BREAK_NEXT` both ways, equal `F`/`T`/`G`
 /// pairs — and a hand-off between two art cycles of the SAME state that
@@ -327,7 +331,7 @@ fn his_bubble_cycle_asks_the_sound_his_own_row_names() {
 /// passed through him.
 ///
 /// Where the reach stops: the gait and the ride keep their own sheets (asked
-/// before this, and pinned by `the_family_draws_every_state_at_the_gaits_clock`),
+/// before this, and pinned by `the_family_draws_its_states_at_the_clock_their_lengths_belong_to`),
 /// a blow taken answers the reaction this level's own states name — the record
 /// the load hands to the family at `AC_ENEMY_ATC` — and a level that writes
 /// the `seq=` words never reaches here at all

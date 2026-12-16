@@ -416,10 +416,66 @@ pub(crate) fn actor_sprite(
 /// whichever way it faces. `frame_body` reads the same rectangle for the
 /// body itself; the two are one law in two directions.
 pub(super) fn art_anchor(frame: &ll_format::manifest::SpriteFrame) -> [i32; 2] {
-    let (left, top, width, height) =
-        frame.ink.map_or((0, 0, frame.width, frame.height), |ink| (ink.left, ink.top, ink.width, ink.height));
+    let (left, top, width, height) = art_rect(frame);
     [(left + width / 2) as i32, (top + height) as i32]
 }
+
+/// The art inside a frame, as one rectangle: the ink where the bake walked
+/// it, the whole cell where there is no ink to walk (`None` ink says the
+/// cell IS the art). [`art_anchor`] and [`art_centre`] are the two points
+/// a picture is hung by, and both are read off this one rectangle.
+fn art_rect(frame: &ll_format::manifest::SpriteFrame) -> (u32, u32, u32, u32) {
+    frame.ink.map_or((0, 0, frame.width, frame.height), |ink| (ink.left, ink.top, ink.width, ink.height))
+}
+
+/// The point at the CENTRE of a frame's art, for a body whose position IS
+/// its middle: a bolt in flight owns no foot line, so the picture hangs
+/// with its own middle on the line it flies (`bolt_sprite`).
+fn art_centre(frame: &ll_format::manifest::SpriteFrame) -> [i32; 2] {
+    let (left, top, width, height) = art_rect(frame);
+    [(left + width / 2) as i32, (top + height / 2) as i32]
+}
+
+/// Render of a harpoon bolt — the one thrown body in this engine that no
+/// record places, drawn from the unclaimed kit the load named
+/// (`harpoon::find_bullet_art`). It does NOT go through [`actor_sprite`],
+/// and the difference is the whole of the picture: `actor_sprite` hangs a
+/// body from the foot of its art, which is the law for a body that stands
+/// on ground or on a foot line. A bolt has no foot line — its `line` is
+/// the flight line, the middle of the box it meets things with
+/// (`harpoon::Bolt::reach`, which states that the bolt meets what its
+/// picture touches). Standing a 5 px bar ON that line drew the bar wholly
+/// above the line it flies, so the shot read as leaving from above the
+/// harpoon the pose holds rather than out of its point — the owner's word
+/// at the picture on 2026-12-16, docs/JOURNAL.md, correcting the same
+/// off-the-art reading he asked for on 2026-12-14. Hanging the art by its
+/// centre puts the drawn bar on the line the collision already asks:
+/// picture and box one shape again, the law of docs/engine-conventions.md
+/// §A body is its ink, not its canvas read in the other direction.
+///
+/// `picture` is what `harpoon::bullet_picture` answers for the shot's
+/// axis, and `at` is the bolt's own place: the two are passed as the
+/// pairs the caller already holds (the parameter law of AGENTS.md).
+pub(crate) fn bolt_sprite(level: &LevelAssets, kit: &str, picture: BulletPicture, at: BoltPlace) -> Option<Sprite> {
+    let (frame_index, mirrored) = picture;
+    let (centre, line) = at;
+    let frame = sheet_frame(level, kit, frame_index)?;
+    Some(Sprite::anchored(
+        *level.sheets.get(kit).or_else(|| level.unclaimed.get(kit))?,
+        [frame.left, frame.top, frame.width, frame.height],
+        art_centre(frame),
+        centre,
+        line,
+        mirrored,
+    ))
+}
+
+/// The frame a bolt draws and the side it draws it on: exactly what
+/// `harpoon::bullet_picture` answers for a shot's axis.
+type BulletPicture = (usize, bool);
+
+/// Where a bolt is: its centre along the picture and the line it flies.
+type BoltPlace = (f32, f32);
 
 /// One water-line track per sheet any swimmer object draws from.
 pub(crate) fn build_water_tracks(level: &LevelAssets) -> BTreeMap<String, Vec<i32>> {

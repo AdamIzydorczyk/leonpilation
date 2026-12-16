@@ -1006,11 +1006,13 @@ impl Game {
         // …and the bolts of a level whose lion throws what no record
         // places: drawn from the unclaimed kit the load named
         // (`harpoon::find_bullet_art`), the frame the direction says.
+        // `bolt_sprite`, not `actor_sprite`: a bolt owns no foot line, so
+        // its picture hangs with its own middle on the line it flies — the
+        // same middle its box is asked with (`harpoon::Bolt::reach`).
         for bolt in &self.world.bolts {
             let Some(kit) = self.world.bolt_kit.as_deref() else { continue };
             let (centre, line, axis) = bolt.pose();
-            let (frame, mirrored) = crate::harpoon::bullet_picture(axis);
-            if let Some(sprite) = actor_sprite(level, kit, frame, mirrored, centre, line) {
+            if let Some(sprite) = bolt_sprite(level, kit, crate::harpoon::bullet_picture(axis), (centre, line)) {
                 sprites.push(sprite);
             }
         }
