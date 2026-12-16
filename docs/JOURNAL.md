@@ -10,6 +10,23 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the sounds a step asks move to audio_edges.rs
+
+The engine root's third payment: `tick_audio_edges`, `death_music_audio`
+and `tick_radio` — what a step's edges turn into sound, the death cue
+the records name on the way down, the level's radio on its own clock —
+moved to `crates/ll_game/src/audio_edges.rs`, named parts standing at
+the root's own module distance, the same convention `lion/ride.rs` and
+`world/level_records.rs` state; the sound itself stays `sound.rs`'s
+alone. The helpers those parts reach (`lose_a_life`,
+`answer_the_mounts_picture`) widened to `pub(crate)` at the root. The
+first attempt parked them inside `sound.rs` and the honest ratchet
+refused the row increase — the payment went to a new file instead, so
+no budget grew and the over-list stayed at seven. Suite identical
+(705 sim total), goldens byte-identical, `refs-check` green
+(241 files), `verify.sh --fast` PASS, `cargo lint` clean. The root
+stands at 1365 code lines.
+
 ## 2026-12-16 — the gamepad's ear moves to gamepad.rs
 
 The engine root's second payment: what `gilrs` hears was a real seam

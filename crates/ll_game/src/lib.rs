@@ -68,7 +68,6 @@ pub mod view;
 pub mod wall_art;
 pub mod world;
 
-use combat::{FightState, step_fight};
 use config::{Args, Launch};
 use creatures::Creature;
 use entities::Balloon;
@@ -76,7 +75,7 @@ use gadgets::tick_gadgets;
 use harness::{run_shot, sim_target};
 use items::ItemKind;
 use keymap::{KeyAction, KeyMap};
-use level_build::{death_line, world_size};
+use level_build::world_size;
 use lion::{Action, BODY_HALF, Facing, Lion, PHYS_DT, StepInput};
 use mechanics::{Boulder, Supply, Waterfall};
 use playback::stretch_deflation;
@@ -89,6 +88,7 @@ use tunables::Tunables;
 use view::{frame_for, whole_level};
 use world::World;
 
+mod audio_edges;
 mod gamepad;
 
 /// The window side of a run: the window, the renderer that draws through it,
@@ -952,214 +952,6 @@ impl Game {
         }
     }
 
-    /// The level heard and answered where it stands: the falls by
-    /// distance, the power-ups' clocks, the fight's blow, the blade's
-    /// row, and a life spent at the bottom of the map.
-    fn tick_audio_edges(&mut self) {
-        let (Some(level), Some(lion)) = (&self.world.level, &mut self.world.lion) else {
-            return;
-        };
-        // The level's water, heard WHERE IT IS. There is ONE row for it
-        // — `wodospad`, "waterfall", and `ZWODOSPD` is the class this
-        // level places — for three authored columns, so it is one
-        // standing sound, aimed at the nearest column that still flows
-        // and turned down by how far off that water is (`sound::carry`:
-        // full at 150 px, silence past 450, a slope between). At the
-        // lion's own start the nearest water is 1 040 px away and the
-        // falls are not heard at all; walking down to the pool is a
-        // rise. Asking from the state every tick is the shape:
-        // `stand`/`stand_off` are idempotent, so nothing here hunts the
-        // tick a column was plugged and the sound cannot drift out of
-        // step with the water. The lake has no row of its own in this
-        // level's list, so the pool stays silent, and that is the
-        // level's silence, not a gap here.
-        let nearest = self
-            .world
-            .falls
-            .iter()
-            .filter(|water| water.flowing())
-            .map(|water| water.water_distance(lion.centre, lion.foot_line))
-            .min_by(f32::total_cmp);
-        match nearest {
-            Some(px) => self.world.sound.stand("wodospad.wav", sound::carry(px, &self.world.tunables)),
-            None => self.world.sound.stand_off("wodospad.wav"),
-        }
-        // The fight, then the balloons, the question-mark boxes and
-        // the crowns, answered once both bodies have moved this tick.
-        // The clocks of what the boxes handed over run on the same
-        // fixed step, and a power-up that has run out is reported:
-        // the player is meant to see it go.
-        for gone in self.world.powers.tick() {
-            log::info!("the lion is no longer under {}", gone.label());
-        }
-        step_fight(
-            lion,
-            &mut FightState {
-                props: &self.world.tunables,
-                creatures: &mut self.world.creatures,
-                volcanoes: &mut self.world.volcanoes,
-                lava: &mut self.world.lava,
-                // How far the level has been reached: the one question a
-                // level's own end-guard bird asks before it is in its
-                // picture at all (`Creature::in_the_picture`).
-                view_left: self.world.camera.as_ref().map_or(0.0, |camera| camera.left),
-                // …and its eastern edge. A run with no camera has no picture
-                // to be inside, so the level's own width is the picture and
-                // everything the level placed is in it.
-                view_right: self
-                    .world
-                    .camera
-                    .as_ref()
-                    .map_or_else(|| world_size(level).0, |camera| camera.left + camera.view_width),
-                lightning: &mut self.world.lightning,
-                anchors: &mut self.world.anchors,
-                drips: &mut self.world.drips,
-                terrain: self.world.terrain.as_ref(),
-                camera: self.world.camera.as_ref(),
-                storm: &mut self.world.storm,
-                painted_walls: &self.world.ride_faces,
-                fight: self.world.fight.as_ref(),
-                active: &mut self.world.active_fight,
-                balloons: &mut self.world.balloons,
-                surprises: &mut self.world.surprises,
-                draw: &mut self.world.draw,
-                powers: &mut self.world.powers,
-                crowns: &mut self.world.crowns,
-                inventory: &mut self.world.inventory,
-                object_anims: &mut self.world.object_anims,
-                hidden: &mut self.world.hidden_objects,
-                left_behind: &mut self.world.left_behind,
-                level_change_asked: &mut self.world.level_change_asked,
-                call_draw: &mut self.world.call_draw,
-                crown_parts: &mut self.world.crown_parts,
-                crown_won_at: &mut self.world.crown_won_at,
-                phys_steps: self.phys_steps,
-                lives: &mut self.world.lives,
-                checkpoint: &mut self.world.checkpoint,
-                departure_ticks: self.world.departure_ticks,
-                death_ticks: self.world.death_ticks,
-                sound: &self.world.sound,
-                level,
-                ride: self.world.balloon_ride.as_ref(),
-                mount: self.world.balloon_mount,
-                roof: &self.world.balloon_roof,
-                states_its_own_end: self.world.states_its_own_end,
-            },
-        );
-        // A balloon he stepped into is drawn by HIS art now, and his
-        // balloon is the level's own placement: the picture goes out of
-        // the world at the boarding and comes back when the chain ends.
-        answer_the_mounts_picture(lion, self.world.balloon_mount, &mut self.world.hidden_objects);
-        // The swing, at the row the state armed item. `Lion::fight_hit_open`
-        // is the window the original's one law of damage opens
-        // (`ATC_ON`…`ATC_OFF`), so its first tick IS the blow landing,
-        // not a drawing detail — and row 0 of the level's list is
-        // `miecz.wav`: `miecz`, sword. ENGINE READING: ZARIA.01's list
-        // carries one row for a blade and no row for the machete or the
-        // packa by name, and those are the two blades this level puts in
-        // his hand, so the blade row answers the blade's blow. The other
-        // blade-adjacent row, `metal` (1.64 s, a flat envelope), stays
-        // unbound: nothing in the level or the code says what rings like
-        // that, and guessing would be the engine's sound, not the level's.
-        if !self.world.prev_hit_open && lion.fight_hit_open() {
-            self.world.sound.play("miecz.wav");
-        }
-        self.world.prev_hit_open = lion.fight_hit_open();
-        // Falling out of the bottom of the map is answered on the
-        // tick it happens, like every other part of the world here.
-        // It used to sit below the loop — once per FRAME — so the
-        // lion kept falling for a few more steps on a slow frame
-        // than on a fast one, and two runs of one `--steps`
-        // scenario ended on different states with the same step
-        // count (measured: the same `--script w6` from (300,650)
-        // fell below the map at step 700 in both runs, was answered
-        // at step 149 in one and 150 in the other, and their lion
-        // ended 0.2 px apart at step 1100).
-        if lion.fell_out_of_the_world(death_line(level)) {
-            let (saved_centre, saved_line) = self.world.checkpoint;
-            if self.world.powers.is_god_mode() {
-                lion.respawn(saved_centre, saved_line);
-                lion.restore_energy();
-                log::info!("--god: pit fall returned lion to checkpoint without spending a life");
-            } else {
-                // Out of the world is not a free trip back: it costs the
-                // life, exactly as running out of energy does, and the
-                // reference is plain that this is the shipped law — its
-                // own self-test on THIS level walks five falls and prints
-                // `4,3,2,1,0` and then ends the run.
-                lose_a_life(
-                    &mut self.world.lives,
-                    lion,
-                    &mut self.world.creatures,
-                    (saved_centre, saved_line),
-                    "down out of the level",
-                    self.world.death_ticks,
-                );
-            }
-        }
-    }
-
-    fn death_music_audio(&mut self) {
-        let Some(lion) = &mut self.world.lion else {
-            return;
-        };
-        // THE EDGES OF A SPENT LIFE OWN THE SPEAKERS (the user,
-        // 2026-11-30: the deflation "should mute all other and play
-        // own"). The tune a lost life plays starts the frame a life is
-        // spent and is taken away the frame the deflation ends — by its
-        // own rows or by the key that skips it — and while it runs
-        // nothing else is asked: the step loop above takes its
-        // deflating branch and asks for no water, no animal and no tune,
-        // and `play_death_music` takes away the standing voices that
-        // were already running. What plays afterwards is what the game
-        // states from the world's state on every frame anyway — the
-        // level's tune if the player has it on, the water of the nearest
-        // fall — so nothing here is restored, only stopped.
-        let deflating = lion.deflating();
-        if deflating != self.death_music {
-            self.death_music = deflating;
-            if deflating {
-                // The cut is heard with a tune of its own, so its rows
-                // are given as much of their own loop as that ONE PLAY
-                // needs — the picture and the music end on the same
-                // frame, every row keeps the duration it was written
-                // with, and the jingle, which stands, is never left to
-                // start again inside its own picture. Without a tune the
-                // cut is the state's rows and nothing changes.
-                if let Some(rows) = self.world.death_rows.clone() {
-                    let tuned = stretch_deflation(&rows, self.world.sound.death_seconds().unwrap_or(0.0));
-                    // Held LONGER than the record wrote it, in ms, not in
-                    // rows: a state with a tail loop gains rows, and one
-                    // that writes no loop of its own gains only the length
-                    // of its last one (`playback::deflation_was_held`).
-                    if crate::playback::deflation_was_held(&rows, &tuned) {
-                        let rows_count = tuned.timeline.len();
-                        self.world.death_ticks = rows::state_ticks(&tuned, rows::TIME_FEED_SCALE);
-                        self.world.death_seconds = self.world.death_ticks as f32 * PHYS_DT;
-                        self.world.death_timeline = Some(tuned);
-                        lion.start_deflating(self.world.death_ticks);
-                        log::debug!(
-                            "the deflation is held to its own tune: {} rows over {:.1} s",
-                            rows_count,
-                            self.world.death_seconds
-                        );
-                    }
-                }
-                self.world.sound.play_death_music();
-            } else {
-                log::debug!(
-                    "the deflation is over: {} rows in {:.1} s",
-                    self.world.death_timeline.as_ref().map_or(0, |timeline| timeline.timeline.len()),
-                    self.world.death_seconds
-                );
-                self.world.sound.stop_death_music();
-                if self.music_on {
-                    self.world.sound.play_music();
-                }
-            }
-        }
-    }
-
     /// The picture of the world the step just ran: the lion's authored
     /// rows, then every animal's playback, on the step's clock. Returns
     /// the ACTION the step left him in and the animator's row — the
@@ -1221,66 +1013,6 @@ impl Game {
             }
         } else {
             self.world.standing_for = 0.0;
-        }
-    }
-
-    /// The radio: one ask at the row its own list names, then ONE
-    /// standing voice while the sit runs, and the level's tune back up
-    /// when it is put away.
-    fn tick_radio(&mut self) {
-        let Some(lion) = &self.world.lion else {
-            return;
-        };
-        // on its SECOND row, which is row 2 of this level's list,
-        // `metal.wav`. It is asked at the tick that row begins, on the
-        // clock the state's art plays at, so the sound starts on the frame
-        // that asks for it — the same pairing the animals' and machines'
-        // rows get (see `creatures::ask_at`, `Gadget::just_asked`). The
-        // ask is ONE ask; what it starts STANDS: the state's first row
-        // writes `smp_loop 0`, so the song loops under the whole wait
-        // (`Sound::stand_index`), and no other voice of it joins item.
-        // While it runs the level's own tune is OFF — the level ducks
-        // that tune for its radio in the numbers themselves (`VOL_MUSIC`
-        // 170→120→80→40 down the sit, 60→110→190 back up the stand) and
-        // the user asked the plain form of it (2026-11-30). The sit's
-        // animation loops by its own rows (`12,0` back to its fourth),
-        // so song and picture run the same loop until the player asks.
-        if !lion.walkman_playing() {
-            if let Some(song_index) = self.world.walkman_song.take() {
-                // The radio is put away: its song goes with it, and the
-                // tune comes back up — that is the level's `VOL_MUSIC`
-                // walk, and it only comes back if the player has it on.
-                if let Some(name) = self.world.sound.name_of(song_index) {
-                    self.world.sound.stand_off(name);
-                }
-                if self.music_on {
-                    self.world.sound.play_music();
-                }
-                log::debug!("sound: the radio is away and the level's tune plays again");
-            }
-            self.world.walkman_ask = None;
-            self.world.walkman_asked = false;
-        } else {
-            if !self.world.walkman_asked && self.world.walkman_ask.is_none() {
-                self.world.walkman_ask = self.world.walkman_play.as_ref().and_then(|timeline| {
-                    let (song_index, rows) = timeline.sound.clone()?;
-                    Some((song_index, rows::row_start_clock_ticks(timeline, *rows.first()?)))
-                });
-            }
-            if let Some((song_index, at)) = self.world.walkman_ask
-                && lion.walkman_elapsed() >= at
-            {
-                self.world.walkman_ask = None;
-                self.world.walkman_asked = true;
-                self.world.walkman_song = Some(song_index);
-                self.world.sound.stop_music();
-                self.world.sound.stand_index(song_index, 1.0);
-                log::debug!("sound: the radio stands, looping, and the level's tune is off");
-            }
-            if let Some(song_index) = self.world.walkman_song {
-                // Standing law: ask it every tick, hear one voice.
-                self.world.sound.stand_index(song_index, 1.0);
-            }
         }
     }
 
@@ -1642,7 +1374,7 @@ impl Game {
 /// `Creature::gesture_is_asked`). The order is the lion's own: a grip
 /// owns the tick (`Lion::step_climb` returns before any footing is
 /// read), so it is asked first.
-fn lion_stance(lion: &lion::Lion) -> creatures::LionStance {
+pub(crate) fn lion_stance(lion: &lion::Lion) -> creatures::LionStance {
     if lion.gripping() {
         creatures::LionStance::Hanging
     } else if lion.grounded() {
@@ -1673,7 +1405,7 @@ fn lion_stance(lion: &lion::Lion) -> creatures::LionStance {
 /// stone and waits again (`Creature::stand_down_to_his_stone`, the
 /// user's word of 2026-12-10, "fail during boss fight should reset
 /// timer of waiting to boss fly away").
-fn lose_a_life(
+pub(crate) fn lose_a_life(
     lives: &mut u32,
     lion: &mut Lion,
     creatures: &mut [Creature],
@@ -1711,7 +1443,7 @@ fn lose_a_life(
 /// order lists the central palms (ANIPL2) after their coconuts
 /// (ANI2, `kokos`), which hid the fruit behind the leaves. Palms,
 /// backdrop pictures and water paint behind props and actors.
-fn is_backdrop(object: &ll_format::manifest::PlacedObject) -> bool {
+pub(crate) fn is_backdrop(object: &ll_format::manifest::PlacedObject) -> bool {
     crate::level::ObjectRole::classify_kind(&object.kind).draws_behind_actors()
 }
 
@@ -1733,7 +1465,7 @@ fn draw_order(objects: &[ll_format::manifest::PlacedObject]) -> Vec<usize> {
 /// and they hold the fruit), water (the swimmers' lane), ladders,
 /// ropes, the catapult, stones, fruit, tools and their sparkles — all
 /// things the lion can stand on, take or use.
-fn is_decor(object: &ll_format::manifest::PlacedObject) -> bool {
+pub(crate) fn is_decor(object: &ll_format::manifest::PlacedObject) -> bool {
     crate::level::ObjectRole::is_decor(&object.kind)
 }
 
@@ -1785,7 +1517,7 @@ fn pickup_sound(kind: ItemKind, authored: Option<u32>) -> Pickup {
 /// animal's authored `damage=`, the same number its bite carries. The
 /// animal's facing already answers which way: `Creature::step` turns it
 /// toward the lion its attack is aimed at.
-fn step_animal_throws(
+pub(crate) fn step_animal_throws(
     creatures: &mut [Creature],
     ammo: &BTreeMap<usize, ThrowRecord>,
     thrown: &mut Vec<Thrown>,
@@ -1865,7 +1597,7 @@ fn step_animal_throws(
 /// takes him out — the user's "vulture fly out" (2026-12-08), read off
 /// the records and said here so the log carries which record was overruled
 /// and how.
-fn say_a_bird_that_has_flown_out(objects: &[PlacedObject], creature: &mut Creature) {
+pub(crate) fn say_a_bird_that_has_flown_out(objects: &[PlacedObject], creature: &mut Creature) {
     creature.mark_fight_gone();
     log::info!(
         "the {} has flown out of the picture at ({:.0},{:.0}): its own leaving states carried it there, and \
@@ -1959,7 +1691,7 @@ fn a_place_the_ground_is_free_to_stand_at(terrain: &Terrain, asked: f32, ground_
     }
 }
 
-fn the_plate_the_levels_bird_waits_on(
+pub(crate) fn the_plate_the_levels_bird_waits_on(
     lion: &Lion,
     creatures: &[Creature],
     terrain: &Terrain,
@@ -2289,7 +2021,7 @@ fn step_machinery(
 /// same way like fishes and spider"). One release for one law — see
 /// `split_in_the_water`, which is what held them back at load. Both lists
 /// go back in manifest order and their placements stop being hidden.
-fn lake_answers_what_it_held(
+pub(crate) fn lake_answers_what_it_held(
     creatures: &mut Vec<Creature>,
     waiting: &mut Vec<Creature>,
     balloons: &mut Vec<Balloon>,
@@ -2318,7 +2050,7 @@ fn lake_answers_what_it_held(
 /// the chain of states the lion wrote), so the same placement is walked to
 /// again, and a mount that stayed hidden after its own ride would leave a
 /// level with one balloon in it no balloon at all.
-fn answer_the_mounts_picture(lion: &mut Lion, mount: Option<usize>, hidden: &mut Vec<usize>) {
+pub(crate) fn answer_the_mounts_picture(lion: &mut Lion, mount: Option<usize>, hidden: &mut Vec<usize>) {
     let (boarded, ended) = (lion.take_ride_boarded(), lion.take_ride_ended());
     let Some(mount) = mount else {
         return;
@@ -2335,7 +2067,7 @@ fn answer_the_mounts_picture(lion: &mut Lion, mount: Option<usize>, hidden: &mut
 /// of `Sprite::anchored`, mirroring included. Every trigger, climb
 /// window and collision query uses this, so physics always matches
 /// what is on screen.
-fn frame_box(
+pub(crate) fn frame_box(
     authored_point: ll_format::manifest::PointI32,
     frame: &ll_format::manifest::SpriteFrame,
     mirrored: bool,
@@ -2350,7 +2082,7 @@ fn frame_box(
 }
 
 /// One-line debug view of every live creature (kind @ x, foot y).
-fn creature_states(creatures: &[Creature], objects: &[ll_format::manifest::PlacedObject]) -> String {
+pub(crate) fn creature_states(creatures: &[Creature], objects: &[ll_format::manifest::PlacedObject]) -> String {
     creatures
         .iter()
         .map(|creature| {
@@ -2372,7 +2104,7 @@ fn rides_a_plane(layers: &[BakedLayer], object: &PlacedObject) -> Option<usize> 
     layers.get(plane_index).filter(|layer| layer.scroll != [100, 100]).map(|_| plane_index)
 }
 /// What a placement is called, for the log.
-fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
+pub(crate) fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
     objects.get(src_index).map_or_else(|| "creature".to_string(), |object| object.kind.to_lowercase())
 }
 
@@ -2380,7 +2112,7 @@ fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
 /// picture the level wrote inside it, placed where the animal fell and
 /// facing as its own art was facing — the frame the picture takes the
 /// place of. Both venues that end an animal owe the level this answer.
-fn animal_left_behind(
+pub(crate) fn animal_left_behind(
     manifest: &Manifest,
     objects: &[PlacedObject],
     creature: &Creature,
@@ -2476,7 +2208,7 @@ pub(crate) fn placed_picture_box(
 /// left set repeats its action at whatever the lion walks up to next — the
 /// use key once was, and a single X then worked every stone on the cliff
 /// without another press.
-fn take_presses(
+pub(crate) fn take_presses(
     jump: &mut bool,
     equip: &mut bool,
     use_key: &mut bool,
