@@ -10,6 +10,18 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the level-screen pins move out too
+
+The same shape a third time, and the list's last ll_game entry:
+level_screens.rs stood at 1 166 code lines; its screen code — the
+page composition, the records' keys, the ask reading, the `Game`
+methods — measures 709 alone. The inline pins moved to
+`level_screens/tests.rs` (same module, names and output unchanged,
+multiset-verified). The over-1000 list drops to one: a test file in
+another crate, `ll_cook`'s `cook_e2e.rs`. Suite identical (705 sim
+total), goldens byte-identical, `refs-check` green (254 files),
+`verify.sh --fast` PASS, `cargo lint` clean.
+
 ## 2026-12-16 — the screens pins move out, the screen flow stays whole
 
 The same honest reading as `level_build.rs`: screens.rs stood at
