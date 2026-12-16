@@ -10,6 +10,23 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the present module's pins split by subject
+
+`present/tests.rs` stood over the 1 000-code-line law (1 460). It
+splits the way the lion's, creatures', combat's and gadgets' pins did:
+one child module per law group under `present/tests/` — the lion's
+sheets and the mirroring law (`lion_sheets`), water's rows and the
+column tiling (`water_rows`), the level's plans and what rides them
+(`planes`, `flocks`), the authored belt (`hud_belt`), the framing of
+a spent life (`deflation`), and placements with their bodies
+(`placements`). The shipped-bundle fixtures and the belt-law list
+reading — what more than one group asks — stay at the module root,
+which stays the same module. Test names are unchanged (a multiset
+check says all 44 items, 33 tests and 11 fixtures, moved whole);
+only the module path grew. The over-1000 list drops 6 → 5. Suite
+identical (705 sim total), goldens byte-identical, `refs-check`
+green (244 files), `verify.sh --fast` PASS, `cargo lint` clean.
+
 ## 2026-12-16 — the engine root lands under the 1 000-code-line law
 
 The root's final payment: `present()` — the picture half of a played

@@ -13,7 +13,7 @@
 # The tree row: no blob in HEAD exceeds field 2, bytes (git ls-tree -rl HEAD).
 *	-	100	-	-	-	1000
 tree	41943040	-	-	-	-	-
-over	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/present/tests.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
+over	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
 crates/ll_cook/examples/art_switches.rs	65	49	8	0	4	52
 crates/ll_cook/examples/film_frames.rs	45	35	10	0	2	38
 crates/ll_cook/examples/leaves.rs	40	30	2	0	3	33
@@ -185,7 +185,14 @@ crates/ll_game/src/present/hud.rs	585	79	13	6	3	240
 crates/ll_game/src/present/planes.rs	346	47	37	3	2	140
 crates/ll_game/src/present.rs	1255	160	45	4	5	692
 crates/ll_game/src/present/sprites.rs	731	34	8	6	3	422
-crates/ll_game/src/present/tests.rs	2014	84	10	3	4	1460
+crates/ll_game/src/present/tests/deflation.rs	268	84	5	0	2	192
+crates/ll_game/src/present/tests/flocks.rs	61	35	2	0	1	37
+crates/ll_game/src/present/tests/hud_belt.rs	483	80	8	2	2	366
+crates/ll_game/src/present/tests/lion_sheets.rs	279	53	7	2	2	192
+crates/ll_game/src/present/tests/placements.rs	214	50	3	0	1	135
+crates/ll_game/src/present/tests/planes.rs	488	69	7	3	3	337
+crates/ll_game/src/present/tests.rs	66	8	2	3	1	34
+crates/ll_game/src/present/tests/water_rows.rs	232	60	10	2	4	181
 crates/ll_game/src/rope_art.rs	255	45	15	5	4	145
 crates/ll_game/src/rows.rs	301	11	5	3	1	83
 crates/ll_game/src/screens.rs	1825	91	19	6	5	1281
