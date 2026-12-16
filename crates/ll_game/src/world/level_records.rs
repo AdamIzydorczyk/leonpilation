@@ -280,26 +280,20 @@ pub(super) fn read_the_levels_corridor(world: &mut World, level: &LevelAssets) {
 /// itself, and the walk's end IS the level's end — which is also why
 /// the far face asks nothing there: states before edge, census
 /// answer 7, read by `level_build::states_its_own_end`. WHERE the ride
-/// reaches that walk is the mark the level places east of its mount —
-/// for ENA.03 its own question box at x=6 515 (`ride::MountRide::
-/// arrival`, the owner's word of 2026-12-13); only a level that places
-/// nothing there still rides to its own face.
+/// reaches that walk is the level's OWN edge — it runs to the face its
+/// own `world_size` states and the ending runs there (the owner's word
+/// of 2026-12-16, superseding the question-box mark at x=6 515 that
+/// `ride::MountRide` carried from 2026-12-13 to this word; that reading
+/// had itself superseded the C6 far-face reading, which now stands).
 pub(super) fn read_the_levels_own_end(world: &mut World, level: &LevelAssets) {
-    world.level_finish = load_level_finish(&level.manifest.animations);
+    world.level_finish = load_level_finish(&level.manifest.animations, &level.manifest.sheets);
     if let Some(walk) = &world.level_finish {
         log::info!(
             "the ending his own rows state is read: {} runs its rows once, its one exit walks {} \
-             at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at {}",
+             at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at \
+             the world's own edge",
             walk.finish.state,
             walk.change.state,
-            // WHERE that walk is reached is the level's own placement, never
-            // a point this engine picks: the nearer thing it stands east of
-            // its mount (`ride::MountRide::arrival`). A level that places
-            // nothing there keeps its own face, as the C6 reading shipped.
-            match world.mount_ride.as_ref().and_then(|mount| mount.arrival) {
-                Some(x) => format!("the mark the level places at x={x:.0}"),
-                None => "the world's own face".to_string(),
-            }
         );
     }
 }

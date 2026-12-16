@@ -742,9 +742,9 @@ pub struct Lion {
     his_finish: Option<LevelFinish>,
     /// The finish walk while it runs: which leg, how many of its own
     /// ticks are left. No key raises it — the meet seats the pair and
-    /// starts it (`ride::seat_the_pair_at_the_meet`), and the arrival
-    /// the level places in its own corridor asks its one exit
-    /// (`ride::step_mount`, `MountRide::arrival`); while it runs no
+    /// starts it (`ride::seat_the_pair_at_the_meet`, the getting-on
+    /// frames first and the seated cycle after), and the level's OWN
+    /// edge asks its one exit (`ride::step_mount`); while it runs no
     /// part of the platformer does (`step_finish`, the departure's own
     /// order).
     finishing: Option<FinishLeg>,

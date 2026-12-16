@@ -5,7 +5,7 @@ the water that IS this level: the swim family is read — A_SWIM is the gait and
 the mount is read: KONIK at (4996,450) — the ride runs when a body reaches the mark at (5044,444)-(5056,456) with the reins in his hand, asked with their key
 the corridor that carries him is read: x=1600…4880, its first lane block to its last — the water moves east at its own pace and the view past that wall gives no ground back
 the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their first row, the bolt drawn from pocisk_harpun; the muzzle is the tool's own point in the frame its ask row draws: forward 41 px along the facing, 10.5 px up, up-pose 43 px along the facing, 10.5 px up, down-pose 42 px along the facing, 10.5 px up, walked 22 px along the facing, 37.5 px up, stood 22 px along the facing, 37.5 px up
-the ending his own rows state is read: A_FINISH_LEVEL runs its rows once, its one exit walks A_CHANGE_LEVEL at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at the mark the level places at x=6515
+the ending his own rows state is read: A_FINISH_LEVEL runs its rows once, its one exit walks A_CHANGE_LEVEL at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at the world's own edge
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's hit reaction is the one the swim states raise: A_HIT
 the lion's fight: this level's lion has no attack states
@@ -25,6 +25,7 @@ the seated pair runs his own finish rows from the meet
 the question-mark box at (6515,160) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (6515,160) is spent and goes
-the ride reaches the mark the level places at (6515,158): the seated pair's rows walk their one exit
+the lion is no longer under inverted controls
+the ride reaches the level's own edge at (7468,158): the seated pair's rows walk their one exit
 the lion's stated finish rows are run: the level ends at the end his own records state
 the level's end has played: the game lets go of the window

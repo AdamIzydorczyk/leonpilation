@@ -149,24 +149,48 @@ impl Lion {
     pub(crate) fn finish_playback(&self) -> Option<(&StateTimeline, Tempo)> {
         let walk = self.his_finish.as_ref()?;
         match self.finishing? {
-            FinishLeg::Finish(_) => Some((&walk.finish, Tempo::Cycle(walk.finish_seconds()))),
+            // The pair's OWN sheet is one figure for both the sitting-on
+            // and the riding, so it is played in two beats: the getting-
+            // on frames run ONCE, on the way in, and only the compact
+            // seated cycle comes round again while the mount carries him
+            // (`Tempo::LegacyLoopFrom`, the window `ride_cycle_start`
+            // measures off the sheet's own art). CITED, NOT DROPPED:
+            // this leg looped the whole row list at the walk's even pace
+            // — the pair visibly got back on once a cycle — until the
+            // owner asked the sit and the move be separated (2026-12-16).
+            FinishLeg::Finish(_) => Some((&walk.finish, Tempo::LegacyLoopFrom(walk.ride_cycle_start))),
             FinishLeg::Change(0) => Some((&walk.change, Tempo::LegacyHold)),
             FinishLeg::Change(_) => Some((&walk.change, Tempo::Cycle(walk.change_seconds()))),
         }
     }
 
-    /// THE LEVEL'S OWN ENDING WALK. Its raiser is the mount ride: the
-    /// meet seats him and starts its first leg (`ride::step_ride`), and
-    /// the arrival the level places in its own corridor asks its one
-    /// exit (`ride::step_mount`, `ride::MountRide::arrival` — the
-    /// owner's word of 2026-12-13, which retires the corridor's far
-    /// face as that raiser, cited there); no key of his and no animal
-    /// raises it, as with the departure; each leg runs exactly the ticks
-    /// its own rows gave it at face
-    /// value (`ride::load_level_finish`, the pure-art clock of every
-    /// authored one-shot here), and while it runs no part of the
-    /// platformer is asked — his body is in the level's last rows,
-    /// carried by the mount while they run.
+    /// Whether the sheet being drawn IS the pair-riding art of this
+    /// level's own ending (`A_FINISH_LEVEL`/`A_CHANGE_LEVEL`). Unlike
+    /// every other sheet of his — which `present::lion_mirrored` treats
+    /// as authored RIGHT-facing — these two cells are authored
+    /// LEFT-facing: the seahorse's snout reads left in every frame of
+    /// ENA.03's baked `0021`/`0022` (measured at the sheet, 2026-12-16).
+    /// The mount ride runs east and only east, so those two states are
+    /// drawn turned to his facing rather than sliding against it; the
+    /// ask is scoped to exactly the sheets the level's own finish names,
+    /// so no other lion or state meets the exception.
+    pub(crate) fn running_his_levels_end_on(&self, sheet: &str) -> bool {
+        self.finishing.is_some()
+            && self.his_finish.as_ref().is_some_and(|walk| walk.finish.sheet == sheet || walk.change.sheet == sheet)
+    }
+
+    /// THE LEVEL'S OWN ENDING WALK. Its raiser is the mount ride: the meet
+    /// seats him and starts its first leg (`ride::step_ride`), and the
+    /// level's OWN edge asks its one exit — the face its `world_size` states
+    /// (`ride::step_mount`; CITED AS REPLACED, the earlier raiser was the
+    /// arrival the level placed in its own corridor, `ride::MountRide::arrival`
+    /// cited as replaced, the owner's word of 2026-12-13, which itself retired
+    /// the far face — his word of 2026-12-16 restores the face, cited there);
+    /// no key of his and no animal raises it, as with the departure; each leg
+    /// runs exactly the ticks its own rows gave it at face value
+    /// (`ride::load_level_finish`, the pure-art clock of every authored
+    /// one-shot here), and while it runs no part of the platformer is asked —
+    /// his body is in the level's last rows, carried while they run.
     /// When the change's rows are out the word stands (`level_finished`),
     /// and the walk's last frame holds while the flow that already
     /// ends levels takes the run.
@@ -179,13 +203,13 @@ impl Lion {
             None => return false,
             Some(FinishLeg::Finish(left)) if left > 1 => Some(FinishLeg::Finish(left - 1)),
             // A MOUNT STILL CARRIES HIM: the seated pair's rows run once
-            // and HOLD their last frame — the walk's one exit belongs to
-            // the arrival the level built, the mark it stands in its own
-            // corridor (`step_mount`; for one hour of 2026-12-13 this
-            // engine read it as these rows' own count, which the owner's
-            // word and the recording he named both refuse), not to this
-            // clock. While it is carried this leg does not own the tick:
-            // the ride keeps driving.
+            // and hold their last frame while the drive carries the pair —
+            // the walk's one exit belongs to the level's OWN edge, the face
+            // its `world_size` states (`step_mount`; CITED AS REPLACED, for
+            // part of 2026-12-13 the raiser was the arrival the level placed
+            // in its own corridor, `ride::MountRide::arrival` cited as replaced,
+            // which the owner's 2026-12-16 word retires); not this clock. While
+            // it is carried this leg does not own the tick: the ride drives.
             Some(FinishLeg::Finish(_)) if carried => Some(FinishLeg::Finish(1)),
             // Only for a body these rows hold with no mount under it: no
             // shipped level reaches it — a level that states these rows

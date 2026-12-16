@@ -120,9 +120,22 @@ pub struct BoredWait {
 /// (5 170,0,5 300,1000), stands AT the wall the level builds its
 /// corridor behind; no mount is within its reach, so it is not an
 /// arrival ask and this load names it nowhere. Its meaning stays
-/// with the corridor's wall. The FURTHER mark of the ride is not a
-/// region at all: it is the nearer thing the level itself stands east
-/// of the mount, [`MountRide::arrival`].
+/// with the corridor's wall.
+///
+/// THE RIDE HAS NO FAR MARK OF ITS OWN: it runs to the level's own
+/// edge and no nearer column ends it. CITED, NOT DROPPED: this type
+/// carried an `arrival: Option<f32>` — the ride ending at the first
+/// question box the level stood east of its mount (for ENA.03 the
+/// `SURPRISE` at (6 515,160)) — a reading of the owner's word of
+/// 2026-12-13 against a named recording. The owner's word of
+/// 2026-12-16 supersedes it: the seahorse runs to the edge of the
+/// map and only there is the ending invoked. That reading had itself
+/// superseded the C6 reading of the day before, in which the corridor
+/// ended at the far face the level's own `world_size` states; that
+/// far face is the law again (docs/JOURNAL.md, 2026-12-16). The
+/// field is gone rather than held at `None`: nothing in this
+/// repository now places a nearer end, and a ride always runs to the
+/// face its own level states.
 #[derive(Clone, Debug)]
 pub struct MountRide {
     /// The mount's placement — the index its machine was built from
@@ -131,20 +144,6 @@ pub struct MountRide {
     pub object: usize,
     /// The arrival the level authored, as (left, top, right, bottom).
     pub zone: (f32, f32, f32, f32),
-    /// THE RIDE'S FAR MARK: the nearer end the level itself places east
-    /// of the mark — the first question box its own `SURPRISE`
-    /// placements stand there (`entities::is_surprise_box`). ENA.03
-    /// places six boxes and exactly one of them is east of its mount:
-    /// (6 515,160), on the chain in the corridor (measured at the
-    /// bundle, 2026-12-13). The ride ends THERE, at that column, and
-    /// the level's ending runs — the owner's word of 2026-12-13 that
-    /// after the reins the pair swims right briefly and the ending
-    /// movie starts, read against the recording he named
-    /// (`OvbbJTmp79I`, 26:02–26:20: mounted east along the corridor,
-    /// the cut landing at that box). `None` when the level places no
-    /// such thing east of the mark, and then the ride runs to the
-    /// world's own face as the C6 reading shipped it.
-    pub arrival: Option<f32>,
 }
 
 /// THE MOUNT'S RIDE RUNS EAST AT THIS ENGINE'S PACE, in px/s. CITED,
@@ -213,19 +212,10 @@ pub(crate) fn load_mount_ride(manifest: &ll_format::manifest::Manifest) -> Optio
             // band asks something else.
             *zl >= right && *zl - right <= MOUNT_ARRIVAL_REACH_PX && *zt < bottom && *zb > top
         })?;
-    // THE FAR MARK IS THE NEARER END THE LEVEL PLACES ITSELF: the first
-    // question box it stands EAST of that mark, at its own column. The
-    // reading and the one it replaces are cited at [`MountRide::arrival`].
-    // Nothing is invented here: the box is a placement the level wrote,
-    // and a level that places none east of its mark rides on to the face.
-    let arrival = manifest
-        .objects
-        .iter()
-        .filter(|placed| crate::entities::is_surprise_box(placed))
-        .map(|placed| placed.pos.left as f32)
-        .filter(|x| *x > zone.2)
-        .reduce(f32::min);
-    Some(MountRide { object, zone, arrival })
+    // THE RIDE HAS NO FAR MARK: it runs to the level's own face and
+    // nothing nearer ends it (`MountRide`, the owner's word of
+    // 2026-12-16 superseding the question-box reading of 2026-12-13).
+    Some(MountRide { object, zone })
 }
 
 /// THE END THE LION'S OWN ROWS STATE — read whole or not at all, the
@@ -260,19 +250,34 @@ pub struct LevelFinish {
     /// the caller counts them (`rows::row_clock_ticks`).
     pub finish_ticks: i64,
     pub change_ticks: i64,
+    /// THE FIRST FRAME OF THE SEATED-RIDING CYCLE, a row index into
+    /// `[A_FINISH_LEVEL]`'s own row list. The owner's word of
+    /// 2026-12-16 asked that "the animation of sitting on the
+    /// seahorse and [the] moving be separated": the sheet is one
+    /// figure for both. It is read off its own drawn art — the
+    /// getting-on frames stand the lion out wide (reaching, falling
+    /// off: 88…120 px of ink a frame) and the seated-riding frames
+    /// are the compact pair (62…76 px), so the cycle is the tail of
+    /// frames no wider than seven-tenths of the sheet's widest
+    /// frame, and the wide frames before it are the way on, played
+    /// once (`finish_playback` runs it as `LegacyLoopFrom`). The
+    /// picture, not the record, is what this reads: `[A_FINISH_LEVEL]`
+    /// writes no loop word of its own. Measured at ENA.03 (the split
+    /// lands on row 15 of 21), 2026-12-16; a sheet with no such
+    /// compact tail answers its last row, the old hold.
+    pub ride_cycle_start: usize,
+    /// The ticks the getting-on frames run at the picture's own clock
+    /// — the span of rows `0..ride_cycle_start`. The mount drives
+    /// nothing until they are out (`Lion::still_boarding_the_mount`):
+    /// the sit and the move are two beats, not one loop.
+    pub board_ticks: i64,
 }
 
 impl LevelFinish {
-    /// The legs' lengths in seconds at the fixed-step clock — the
-    /// picture's one, the same reading `world.departure_seconds`
-    /// gives the departure (`ticks × PHYS_DT`, asked at the load
-    /// nowhere else; the ÷4 feed scale is not this walk's — its rows
-    /// are pure art at their face value, the way-in states of
-    /// `lion/swim.rs` the nearest precedent).
-    pub(crate) fn finish_seconds(&self) -> f32 {
-        self.finish_ticks as f32 * PHYS_DT
-    }
-
+    /// The change leg's length in seconds at the fixed-step clock — the
+    /// picture's one, `ticks × PHYS_DT`. The change's rows are pure art
+    /// at their face value (this engine's row grammar for a state that
+    /// writes no physics), counted once at the load.
     pub(crate) fn change_seconds(&self) -> f32 {
         self.change_ticks as f32 * PHYS_DT
     }
@@ -289,7 +294,10 @@ pub enum FinishLeg {
     Change(i64),
 }
 
-pub(crate) fn load_level_finish(anims: &[StateTimeline]) -> Option<LevelFinish> {
+pub(crate) fn load_level_finish(
+    anims: &[StateTimeline],
+    sheets: &[ll_format::manifest::SpriteSheet],
+) -> Option<LevelFinish> {
     let named = |wanted: &str| -> Option<&StateTimeline> {
         anims.iter().find(|state| state.state.eq_ignore_ascii_case(wanted))
     };
@@ -303,12 +311,40 @@ pub(crate) fn load_level_finish(anims: &[StateTimeline]) -> Option<LevelFinish> 
     if !finish.transitions.iter().any(|(to, _, word)| to == "A_CHANGE_LEVEL" && word == "AC_BREAK_NEXT") {
         return None;
     }
+    let ride_cycle_start = seated_cycle_start(finish, sheets);
     Some(LevelFinish {
         finish_ticks: rows::row_clock_ticks(finish).max(1),
         change_ticks: rows::row_clock_ticks(change).max(1),
+        board_ticks: rows::row_start_clock_ticks(finish, ride_cycle_start),
+        ride_cycle_start,
         finish: finish.clone(),
         change: change.clone(),
     })
+}
+
+/// THE FIRST FRAME OF THE SEATED-RIDING CYCLE, read off the finish
+/// sheet's own drawn art (see [`LevelFinish::ride_cycle_start`]): the
+/// widest frame of the state's own sheet is the lion at his most
+/// sprawling, reaching for the mount; the seated pair is a compact
+/// figure, so the cycle is the longest run of end frames no wider than
+/// seven-tenths of that widest. Everything before it is the way on,
+/// played once. A sheet with no compact tail answers its last row —
+/// the whole list the way it was before the sit and the move were
+/// asked apart.
+fn seated_cycle_start(finish: &StateTimeline, sheets: &[ll_format::manifest::SpriteSheet]) -> usize {
+    let Some(sheet) = sheets.iter().find(|sheet| sheet.name == finish.sheet) else {
+        return finish.timeline.len().saturating_sub(1);
+    };
+    let ink_width = |frame: &ll_format::manifest::SpriteFrame| frame.ink.map_or(frame.width, |ink| ink.width);
+    let widths: Vec<u32> = sheet.frames.iter().map(ink_width).collect();
+    let widest = widths.iter().max().copied().unwrap_or(0);
+    let compact = |width: u32| f64::from(width) < 0.7 * f64::from(widest);
+    // Walk back from the settled frame while the pair stays compact.
+    let mut start = widths.len().saturating_sub(1);
+    while start > 0 && compact(widths[start - 1]) {
+        start -= 1;
+    }
+    start
 }
 
 /// The ride the lion's own states author, followed as ONE chain of

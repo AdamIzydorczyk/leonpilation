@@ -754,10 +754,27 @@ pub(crate) fn lion_sprite(
             [anchor.0, anchor.1],
             at.0,
             at.1,
-            lion_mirrored(&sheet.name, lion.picture_facing()),
+            his_picture_is_mirrored(lion, &sheet.name),
         )
         .with_mode(mode),
     )
+}
+
+/// WHICH WAY A LION PICTURE IS TURNED on this frame. The general law is
+/// `lion_mirrored` — every sheet of his is authored right-facing except
+/// `dry`. The one exception to that exception is a level that states its
+/// OWN ending as a pair riding its mount: those `A_FINISH_LEVEL`/
+/// `A_CHANGE_LEVEL` cells are authored left-facing (`Lion::running_-
+/// his_levels_end_on`, measured at ENA.03's `0021`/`0022`, 2026-12-16),
+/// so they are flipped to face the way the ride actually runs — the
+/// level's right edge — instead of drawn sliding backwards against it
+/// (the owner, at the window: the model should be turned to the direction
+/// of the level's right edge).
+fn his_picture_is_mirrored(lion: &Lion, sheet: &str) -> bool {
+    if lion.running_his_levels_end_on(sheet) {
+        return lion.picture_facing() == Facing::Right;
+    }
+    lion_mirrored(sheet, lion.picture_facing())
 }
 
 /// The one way a placement this engine does not drive is drawn: its own

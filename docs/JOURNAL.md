@@ -10,6 +10,49 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the seahorse ride runs to the map's edge, and the sit and the move are two animations
+
+His word at the window about the ENA.03 seahorse: the ride should go only
+as far as the edge of the map and start the ending movie there, the sitting-
+on and the moving should be separate animations, and the model should be
+turned toward the level's right edge.
+
+WHAT WAS DECIDED, three changes, none a knob. (1) THE RIDE ENDS AT THE
+LEVEL'S OWN EDGE, not a nearer column. `MountRide` no longer carries an
+`arrival` read from the level's question box east of its mount — the field
+the owner's word of 2026-12-13 put there, read against the recording he
+named (`OvbbJTmp79I`), is gone; `lion::ride::queries::step_mount` runs the
+drive to the face the level's own `world_size` states (ENA.03's x=7 500,
+the clamp a body half short) and hands him to his stated rows there. That
+2026-12-13 reading had itself superseded, the day before, the C6 reading of
+this same far face — so today's word restores the C6 edge and supersedes the
+box. The law is at engine-conventions.md §THE END HIS OWN ROWS STATE, AND
+THE RIDE WALKS IT and gameplay-mechanics.md; the earlier roadmap item and the
+old test name are cited as replaced, not dropped. (2) THE SIT AND THE MOVE
+ARE TWO BEATS. `0021` is one figure for both, so `LevelFinish::
+ride_cycle_start` reads the split off the sheet's own drawn widths — the
+wide reaching frames are the way on, played once, the compact narrow tail is
+the cycle, looped only once the pair is seated — and `Lion::still_boarding_-
+the_mount` holds the mount's drive for `LevelFinish::board_ticks` so the pair
+climbs on before it rides. `finish_playback` now plays the row list as
+`Tempo::LegacyLoopFrom` (the prefix once, the tail after) instead of one
+whole-list cycle. (3) THE PAIR IS TURNED THE RIGHT WAY. Its `0021`/`0022`
+cells are authored left-facing, unlike every other sheet of his, so
+`Lion::running_his_levels_end_on` and `present::sprites::his_picture_is_-
+mirrored` turn exactly those two states by his facing (the ride is east)
+rather than drawing them sliding backwards.
+
+AT THE CONTROLS AND THE PICTURE. `ena-03-ride` now ends at (7468,480) and
+`ena-03-corridor` rides past the box at (6 515,160) — whose whole 840-step
+window now runs, begun and ended — to the edge at (7468,158); both routes
+and their `--steps` were re-recorded for the longer run, and the golden
+opening anchors are unchanged. Pinned at
+`lion::tests::the_ride_ends_at_the_levels_own_edge_and_walks_its_own_end`
+(with a get-on-holds-the-drive check) and the `end_rows`/`mount`/`headless`
+test set. Whether a slow ride that sits the pair once and only then rides,
+halting the tick it reaches the level's own edge, reads as the level letting
+go, is his at the window.
+
 ## 2026-12-16 — the carried corridor starts at its first block, and its arrows steer without the swim key
 
 His report about the same stretch: the auto move should start earlier, and

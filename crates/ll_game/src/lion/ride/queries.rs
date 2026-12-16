@@ -476,7 +476,21 @@ impl Lion {
         // while keeping up/down — the same forward-key reading the
         // balloon's drive keeps (`open_ride_in_air` raises `[A_RIGHT_
         // WUL]` for the level), applied to a body the level carries.
+        // THE PAIR FACES WHERE IT IS GOING — the level's right edge.
+        // Its own `A_FINISH_LEVEL`/`A_CHANGE_LEVEL` cells are authored
+        // left-facing (the snout reads left in every frame, measured at
+        // the baked sheet 2026-12-16), so `present::lion_mirrored` turns
+        // them by this facing to ride rightward; nothing else of the
+        // lion's art is read that way and `running_his_levels_end_on`
+        // scopes the exception to exactly those two states.
         self.facing = Facing::Right;
+        // THE SIT AND THE MOVE ARE TWO BEATS: while the pair is still
+        // climbing on (`still_boarding_the_mount` — the getting-on
+        // frames the owner asked be kept apart from the riding) the
+        // mount drives nothing. The gait still holds the body in the
+        // water and its vertical keys still steer; only the eastward
+        // drive waits for the pair to be seated.
+        let boarding = self.still_boarding_the_mount();
         let mut gait = *input;
         gait.push = 0;
         // THE RIDE IS THE DRIVE. The control order of 2026-12-16 gates
@@ -488,40 +502,36 @@ impl Lion {
         gait.jump_held = true;
         let from = self.centre;
         self.step_swimming(&gait, terrain, world_width);
-        let drive = self.props.mount_ride_speed;
-        self.centre = (from + drive * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
-        self.speed_across = drive;
-        // THE ARRIVAL IS THE MARK THE LEVEL PLACES, and it owns the
+        if !boarding {
+            let drive = self.props.mount_ride_speed;
+            self.centre = (from + drive * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
+            self.speed_across = drive;
+        }
+        // THE RIDE ENDS AT THE LEVEL'S OWN EDGE, and that edge owns the
         // rows' one exit. The pair swims east from the meet at the pace
-        // its header cites, the map scrolling under it, until the column
-        // the level itself stands in the corridor — its question box at
-        // (6 515,160), `MountRide::arrival`, the reading of the owner's
-        // word of 2026-12-13 and of the recording he named for it
-        // (`OvbbJTmp79I`, 26:02–26:20: mounted along the corridor, the
-        // cut landing at that box). At that column the seated pair's
-        // rows — started at the meet, `seat_the_pair_at_the_meet` —
-        // walk their ONE recorded exit here and nowhere earlier:
-        // `[A_CHANGE_LEVEL]`, the change itself, whose ending raises the
-        // level's word (`step_finish` → `combat::answer_the_levels_endings`)
-        // and the same door the departure and the death-word raise, the
-        // `level_end` film and the chain included. CITED, NOT DROPPED,
-        // both readings this replaces: the corridor's far face at
-        // x=7 500 — the world's own width, the only ground line that
-        // far, no region nearer (measured at the bundle, C6's grounding)
-        // — asked the exit from 2026-12-12 until this word, and the
-        // drive ran to it; and asked the same day, an hour earlier, a
-        // closing that stopped 150 px past the mark with the map held
-        // still, which the recording he pointed at does not show. A
-        // level that places nothing east of its mount still rides to the
-        // face it states — `arrival` is `None` there and the clamp is
-        // the arrival, exactly as C6 shipped it — and a level whose lion
-        // writes no finish rows never hands off at all.
-        let mark = self.his_mount.as_ref().and_then(|mount| mount.arrival);
-        let at_the_mark = match mark {
-            Some(x) => self.centre >= x,
-            None => self.centre >= world_width - BODY_HALF - 0.01,
-        };
-        if at_the_mark && let Some(walk) = self.his_finish.clone() {
+        // its header cites, the map scrolling under it, to the face the
+        // level states (`world_size` — ENA.03's is x=7 500), and there
+        // the seated pair's rows — started at the meet, `seat_the_pair_-
+        // at_the_meet`, the sit first and the riding cycle after it —
+        // walk their ONE recorded exit: `[A_CHANGE_LEVEL]`, the change
+        // itself, whose ending raises the level's word (`step_finish` →
+        // `combat::answer_the_levels_endings`) and the same door the
+        // departure and the death-word raise, the `level_end` film and
+        // the chain included. CITED AS REPLACED, the reading this
+        // replaces: from 2026-12-13 to this word the ride ended at the
+        // nearer column the level itself stood east of its mount — its
+        // question box at (6 515,160), `MountRide::arrival` cited as replaced,
+        // the owner's earlier reading of the recording he named
+        // (`OvbbJTmp79I`, 26:02–26:20). His word of 2026-12-16 is the
+        // level's own edge — its far face — and the field that carried
+        // that nearer mark is gone with it (docs/JOURNAL.md, 2026-12-16). A level whose
+        // lion writes no finish rows never hands off at all, exactly as
+        // C6 shipped it.
+        let at_the_mark = self.centre >= world_width - BODY_HALF - 0.01;
+        if !boarding
+            && at_the_mark
+            && let Some(walk) = self.his_finish.clone()
+        {
             let seated_since_the_meet = self.finishing.is_some();
             self.mounted = None; // the ride hands him to his own rows
             self.finishing = Some(if seated_since_the_meet {
@@ -533,7 +543,7 @@ impl Lion {
                 FinishLeg::Finish(walk.finish_ticks)
             });
             log::info!(
-                "the ride reaches the mark the level places at ({:.0},{:.0}): {}",
+                "the ride reaches the level's own edge at ({:.0},{:.0}): {}",
                 self.centre,
                 self.foot_line,
                 if seated_since_the_meet {
@@ -551,6 +561,23 @@ impl Lion {
         // open there (`level_build::states_its_own_end`). Pinned at
         // `a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face`.
         true
+    }
+
+    /// THE PAIR IS STILL CLIMBING ON, not yet riding: the mount ride
+    /// asks its own finish rows at the meet (`seat_the_pair_at_the_meet`),
+    /// whose first beat is the getting-on and only then the seated
+    /// cycle (`LevelFinish::ride_cycle_start` / `board_ticks`). The
+    /// finish leg's countdown runs the whole row list, so the getting-
+    /// on is exactly its first `board_ticks`; until the count has
+    /// passed them the mount drives nothing. The owner's word of
+    /// 2026-12-16 asked the sit and the move be two separate
+    /// animations, not one merged loop — this is the half that holds
+    /// the body still for the first.
+    fn still_boarding_the_mount(&self) -> bool {
+        let (Some(walk), Some(FinishLeg::Finish(left))) = (self.his_finish.as_ref(), self.finishing) else {
+            return false;
+        };
+        left > walk.finish_ticks - walk.board_ticks
     }
 
     /// The state the ride is drawing right now, with the clock it draws

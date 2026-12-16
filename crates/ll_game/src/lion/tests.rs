@@ -236,13 +236,11 @@ fn swim_family_states() -> Vec<StateTimeline> {
 
 /// A model of ENA.03's records for the body tests: the mark the
 /// level authored (its `ZONE`, (5 044,444)-(5 056,456)) at a mount
-/// placement index no body test reads art from.
+/// placement index no body test reads art from. The ride it stands
+/// has no nearer mark: it runs to the level's own edge (the owner's
+/// word of 2026-12-16).
 fn ena_mount_mark() -> MountRide {
-    // The mark as `load_mount_ride` reads it from this bundle: the
-    // `ZONE` 31 px east of the animal's box, and the level's own
-    // further mark — the question box it places in the corridor at
-    // (6 515,160), the only one of its six east of the mount.
-    MountRide { object: 77, zone: (5044.0, 444.0, 5056.0, 456.0), arrival: Some(6515.0) }
+    MountRide { object: 77, zone: (5044.0, 444.0, 5056.0, 456.0) }
 }
 
 /// THE MEET'S ASK AT THE CONTROLS: the reins in his hand and the tool
