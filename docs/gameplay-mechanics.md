@@ -212,9 +212,13 @@ ten-frame `hud_energia` face (it was 5 once — half a frame, which the meter's 
 plunge runs.
 
 **A LEVEL CAN BE ALL WATER, AND THEN NOTHING COSTS** (the v0.4 order, 2026-12-12). ENA.03 writes no `DRECT` at all — the two laws above ask it, and it answers nothing, so on that level there is no
-plunge and no cost to pay. Its water is the medium the whole level runs in, and the way through it is the lion's swim family: all four direction keys steer, 8-way, capped per axis (and the
-jump key is the up-ask too, because the record raises the way in on `|K_JUMP,K_UP`); let go and the
-water glides him to rest rather than stopping him; a bottom stands him, the press off a bottom is the way in, and the level's own faces and `sufity=` lines are its walls and roof. Air does not
+plunge and no cost to pay. Its water is the medium the whole level runs in, and the way through
+it is the lion's swim family, under the control order of 2026-12-16 (docs/JOURNAL.md): the
+direction keys AIM — they land his facing and run the steer art — and the swim key DRIVES the
+aimed line, capped per axis; let go of the swim key and the body is not driven, the water gliding
+him to rest rather than stopping him; a bottom stands him — walking the seabed and the record's
+pair off it (`|K_JUMP,K_UP`) are the ground's laws, the one place the order does not reach — and
+the level's own faces and `sufity=` lines are its walls and roof. Air does not
 threaten there — the bubbles are scenery — and five seconds of swimming spend exactly nothing. The whole law, with the records it cites and the three it overrides, is
 [engine conventions](engine-conventions.md) §The water that IS the level.
 
@@ -566,7 +570,12 @@ with Down runs `[A_FIRE_DN]` and asks one DOWN — each at its own first row, wi
 `sample=3` sound and the muzzle measured off its own ask-row picture
 (`lion::fire::water_pose`, `lion::fire::step_firing`, `lion::fire::ask_shot`). Both keys
 held asks Up, the first of the two the pose list spells, stated because the records leave
-that tie open. A held steerer also carries a running cycle into the pose it names at its
+that tie open. SINCE THE CONTROL ORDER OF 2026-12-16 (docs/JOURNAL.md) the swim key is
+not one of the keys that ask — it is the drive, not an up-aim — so drive with the tool
+runs `[A_FIRE_FWD]` and only the vertical keys tilt (`lion::fire::water_pose` reads
+`input.up`/`input.down` alone; the pair-ask of 2026-12-13 that made the swim key ask Up
+here stands cited at that day's entry). A held steerer also carries a running cycle into
+the pose it names at its
 loop boundary — that IS the records' self-line chain.
 
 CITED, NOT DROPPED — THE LAW THIS REVERSES IS "THE STEERERS DO NOT AIM THE WEAPON" of

@@ -18,10 +18,10 @@ pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
 the rblok hits the lion for 30 at (2680,510): energy 70
-the tool-key pose sends a bolt from (2636,459)
-the bolt from (2911,459) reaches the rblok at (2940,470) and it goes down
-the tool-key pose sends a bolt from (2505,370)
+the tool-key pose sends a bolt from (2664,481)
+the bolt from (2664,481) reaches the rblok at (2680,510) and it goes down
+the tool-key pose sends a bolt from (2484,370)
 the bolt from (2890,370) reaches the rblok at (2920,370) and it goes down
-the tool-key pose sends a bolt from (2505,370)
+the tool-key pose sends a bolt from (2484,370)
 his gait has asked nothing for its own rows: the bored chain opens on A_BORING
 his bored chain goes on: A_BORING2

@@ -40,7 +40,11 @@ pub enum KeyAction {
     /// The way down a ladder/rope. DSL verb: `d`.
     MoveDown,
     /// The jump: a press, and the key held while down (a short hold
-    /// taps a low hop). DSL verb: `j`.
+    /// taps a low hop). In a level whose lion states author the water
+    /// that IS the level, this key is the DRIVE of the swim gait: it
+    /// moves him along the line the direction keys aim (`lion::swim::
+    /// gait_intent`, the owner's control order of 2026-12-16).
+    /// DSL verb: `j`.
     Jump,
     /// The equipment cycle is an edge action: one switch per press,
     /// so held-key auto-repeat must not blur it. Tab is the primary

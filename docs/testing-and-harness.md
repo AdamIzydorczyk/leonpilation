@@ -43,7 +43,7 @@ To inspect available cataloged levels before launching a scenario, run
 `cargo run -q -p ll_game -- --list-levels`. To simulate any step-bounded
 or scripted route in CI or a terminal with zero display, GPU, or audio
 backends, add `--headless` (e.g.
-`cargo run -q -p ll_game -- --headless --level ena-03 --steps 180 --script "u0.5,w0.5,x0.5"`).
+`cargo run -q -p ll_game -- --headless --level ena-03 --steps 180 --script "u0.05,j0.5,w0.05,j0.5,x0.5"`).
 
 ## The rules every harness run follows
 
@@ -969,8 +969,8 @@ else. A route's last key reaching a
 law is why these files carry the whole script: the anchor is the argument.
 
 THE NEGATIVE PAIR — ONE SCRIPT, ONE KEY, THE ANSWER AND THE REFUSAL.
-`ena-03-gaps` and `ena-03-ride` (2026-12-12) are the same script with
-one `d0.25` between them: the first holds `foot_line` 439 at the mount's
+`ena-03-gaps` and `ena-03-ride` (2026-12-12) stood as the same script
+with one `d0.25` between them: the first held `foot_line` 439 at the mount's
 mark — five px above the band its own `ZONE` rect draws, [444,512] — and
 its anchor's point is what never says, the mount never answering and the
 level's own `walls` record at x=5 170 holding the body at centre 5 138;
@@ -978,8 +978,12 @@ the second adds the quarter-second of the down key, and the mount
 answers at (5 012,469) and the ride walks the level's own end. A
 condition-level law — a meet that fires only for a body at the right
 height carrying the right thing — is not accepted by the run that passes
-it; both halves of that pair are anchored, and their scripts differ by
-the one key the law is about. The same acceptance is also the first run
+it; both halves of that pair were anchored, and their scripts differed by
+the one key the law is about. (That shape is the 2026-12-12 record: both
+routes have since moved — the threading rewrite of 2026-12-13/14, then the
+aim-then-drive form of the control order of 2026-12-16, docs/JOURNAL.md —
+and what carries the pair now is the law where it is written, not a shared
+script.) The same acceptance is also the first run
 through the bar with NO `--tune` anywhere: ENA.03 is accepted at the
 engine's default tunings and `config/levels.ron` carries no section for
 it, so every 30 and 32 in its anchors is the authored number at face

@@ -10,6 +10,34 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the arrows aim and the swim key drives: the control order of the water
+
+His word at the controls of ENA.03: “in ENA i want to change lion control, movement
+should be on space key, on arrows should be targeting, so left right arrows change
+direction but not run lion, on press up and down with shoot button lion should shot up
+and down, but without pressing space shouldnt move”. At the plan he chose the swim along
+the AIMED direction (arrows select the line, the swim key runs it) and kept the seabed
+walk untouched. THE ORDER, law now: in the medium the census reads (ENA.03 alone), a held
+direction key lands his facing on the key’s tick and runs the steer art but moves nothing;
+the swim key drives the aimed line — a purely vertical aim drives that line alone, the
+swim key with no direction key asked goes the way he stands — and letting the swim key go
+leaves only the water’s glide. THE RECORDS STAND CITED AND OVERRIDDEN on the playability
+invariant: they make the four direction keys the gait’s own steering, and the pair-ask of
+2026-12-13 made the jump key mean UP through the whole medium; both readings are named in
+`lion::swim::gait_intent` and its section of engine-conventions. TWO PLACES KEEP THE OLD
+WORD, both by his own answer: the seabed push-off stays the record’s `|K_JUMP,K_UP` pair
+(with the one reading the order forces — a drive held while the aim asks DOWN at the floor
+says stay, `lion::swim::leaves_the_bottom`), and the saddle is exempt because the mount IS
+the drive (`lion::ride::queries::step_mount`), so the ride and its vertical steering are
+unchanged to the step. The harpoon now tilts only at the vertical keys
+(`lion::fire::water_pose`). Verified: the swim/weapon/mount test files rewritten to the
+order, `cargo test-sim` green (700), ZARIA’s goldens byte-identical, and all thirteen
+ENA.03 accept anchors re-recorded from routes restated aim-first — the recorded diffs are
+the intended small phase moves (±3 px at hit positions), while the ride, corridor, box,
+pickup and refusal law-lines stand unchanged. The law as shipped is
+docs/engine-conventions.md §The water that IS the level, with the summary at
+docs/gameplay-mechanics.md §A LEVEL CAN BE ALL WATER and the status at docs/ENA_STATUS.md.
+
 ## 2026-12-16 — the bolt's picture stands on the line its flight already asks
 
 His word at the ENA.03 picture: the harpoon's bolt looked as though it flew out from

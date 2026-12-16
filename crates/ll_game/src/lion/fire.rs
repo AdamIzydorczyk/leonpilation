@@ -689,12 +689,19 @@ fn the_tools_point(cell: &SpriteFrame, picture: &RgbaImage) -> Option<(f32, f32)
 /// lines was that one key cannot mean two things at the player's hand.
 /// His own word a day later settles which meaning wins WHEN THE TOOL KEY
 /// IS DOWN — the tilt, because that is what the pose he asked for looks
-/// like — and the other meaning is untouched: with no tool key held, up
-/// and down steer and ask nothing else, exactly as that law's nine
-/// ENA.03 anchors still record. THE BODY IS STILL NOT THE POSE, which is
+/// like. And SINCE THE CONTROL ORDER OF 2026-12-16 the tension is gone:
+/// the vertical keys ARE the aim — they tilt the harpoon with the tool
+/// key and move the body only under the swim key (`lion::swim::gait_-
+/// intent`), so aiming and driving are one clean gesture pair and nothing
+/// else asks the tilt. THE ASK OF 2026-12-13 IS CITED AND NARROWED HERE:
+/// the jump key is no aim at all — it is the drive of the gait, and a
+/// held swim key with the tool key asks the forward pose, the shot going
+/// the way he faces; the pair-ask of that day keeps its half at the
+/// bottom, where the record's `|K_JUMP,K_UP` word stays the push-off
+/// (`lion::swim::leaves_the_bottom`). THE BODY IS STILL NOT THE POSE, which is
 /// what keeps both readings at once: a pose is a picture over the gait
 /// and its own physics pair is the gait's (`cap: (10,10)`, `G=0,0`), so
-/// the steerer that aimed the weapon goes on steering the body the whole
+/// the steerer that aimed the weapon goes on meaning its line the whole
 /// time the pose runs (the standing rule: an animation must not block
 /// movement). Tie, stated because the records leave it open and the two
 /// chains are separate lines: both keys held asks UP, the first of the
@@ -706,7 +713,7 @@ fn the_tools_point(cell: &SpriteFrame, picture: &RgbaImage) -> Option<(f32, f32)
 /// `A_FIGHT_DOWN(1)=K_FIRE,K_DOWN,K_F1` of the machete family, not this
 /// weapon's — down is not how this lion walks.
 fn water_pose(family: &FireFamily, input: &StepInput) -> Pose {
-    if super::swim::asked_up(input) && family.up.is_some() {
+    if input.up && family.up.is_some() {
         Pose::Up
     } else if input.down && family.dn.is_some() {
         Pose::Dn

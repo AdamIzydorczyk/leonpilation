@@ -17,14 +17,16 @@ fn the_swimmer_is_stopped_by_the_levels_own_faces_and_its_own_roof() {
     medium.roofs = vec![(0.0, 4000.0, 100.0)];
     lion.set_swim_medium(medium);
 
-    let right = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    // Driven to the face and up to the roof — the swim key down, the
+    // direction keys aimed (the control order of 2026-12-16).
+    let right = StepInput { dir: 1, push: 1, jump_held: true, ..StepInput::default() };
     for _ in 0..400 {
         lion.step(&right, &water, 4000.0);
     }
     assert!((lion.centre - (1000.0 - BODY_HALF)).abs() < 0.01, "flush at the face, not through it: {}", lion.centre);
     assert_eq!(lion.speed_across, 0.0, "and at rest against it");
 
-    let up = StepInput { up: true, ..StepInput::default() };
+    let up = StepInput { up: true, jump_held: true, ..StepInput::default() };
     for _ in 0..400 {
         lion.step(&up, &water, 4000.0);
     }
@@ -46,9 +48,10 @@ fn a_bottom_stands_him_and_the_press_off_it_runs_the_way_in() {
     let mut lion = Lion::new(2000.0, 300.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
 
-    // Down to the floor: he lands and stands, and the ground laws are
-    // his again.
-    let down = StepInput { down: true, ..StepInput::default() };
+    // Down to the floor driven (the swim key down, the down key aimed,
+    // 2026-12-16): he lands and stands, and the ground laws are his
+    // again.
+    let down = StepInput { down: true, jump_held: true, ..StepInput::default() };
     let still = StepInput::default();
     for _ in 0..400 {
         lion.step(&down, &floor, 4000.0);
@@ -360,11 +363,12 @@ fn the_poses_at_the_bottom_of_a_water_level_answer_his_ground_picture() {
     let mut lion = Lion::new(3000.0, 300.0, Tunables::default());
     lion.set_ground_picture(Some(&walk.sheet), None);
     lion.set_swim_medium(medium);
-    // The way a player gets there: the down key is how a body sinks in
-    // this medium, and his feet finding the bottom is the family's own
+    // The way a player gets there: the down key aimed and the swim key
+    // held sinks a body in this medium (the control order of
+    // 2026-12-16), and his feet finding the bottom is the family's own
     // `AC_DUP` — it stands him and hands him to the ground laws
     // (`Lion::step_swimming`).
-    let sink = StepInput { down: true, ..StepInput::default() };
+    let sink = StepInput { down: true, jump_held: true, ..StepInput::default() };
     for _ in 0..600 {
         lion.step(&sink, &floor, 7500.0);
     }
@@ -383,7 +387,7 @@ fn the_poses_at_the_bottom_of_a_water_level_answer_his_ground_picture() {
     // The two poses a body at the bottom of THIS level can be left in.
     // Looking UP is not one of them: in this medium the up key is the
     // medium's own ask — the press that leaves the seabed
-    // (`lion::swim::asked_up`, the gait-clock law of 2026-12-13) — so an
+    // (`lion::swim::leaves_the_bottom`, the gait-clock law of 2026-12-13) — so an
     // up key down there raises the gait, and the look-up pose belongs to
     // the levels that have no medium. The present-side pin
     // (`present::tests::a_lion_standing_at_the_bottom_of_a_water_level_-

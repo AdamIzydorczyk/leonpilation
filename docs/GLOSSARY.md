@@ -72,6 +72,7 @@ for future milestones: `SADES.06`, `KADMAR.07`, `KADMAR2`, `KARA.07`,
 | `K_FIRE`, `K_F1`, `K_UP`, `K_DOWN` | Legacy `.MOV` transition key conditions | `StepInput`, `FireFamily::slots` (`crates/ll_game/src/lion/fire.rs`) |
 | `AC_BREAK_NEXT` | Legacy transition: hand control back when timeline ends | `StateTimeline::transitions` (`crates/ll_format/src/manifest.rs`) |
 | `A_SWIM` / `A_SWIM_WB` / `A_UP` / `A_DOWN` | Legacy `.MOV` states of the lion's water gait | `lion::swim_playback` (`crates/ll_game/src/lion/swim.rs`); the moving gait's rows draw at `lion::SWIM_GAIT_CYCLE_SECONDS` (property swim_gait_cycle_seconds) — its length is the medium's, not the row list's — while the family's one-list-per-state members keep `lion::GAIT_CLOCK_SECONDS` |
+| aim / drive (the control order of 2026-12-16) | In a water that IS the level, the direction keys AIM (facing and steer art only) and the swim key DRIVES the aimed line; the mount is its rider's drive | `lion::swim::gait_intent`, `lion::swim::drive_side`, `lion::swim::leaves_the_bottom` (`crates/ll_game/src/lion/swim.rs`), `lion::ride::queries::step_mount`; dated `docs/JOURNAL.md`, law at `docs/engine-conventions.md` §The water that IS the level |
 | `AC_DUP` | Legacy transition: feet touched ground surface | `Lion::step_swimming` (`crates/ll_game/src/lion/swim.rs`) |
 | `AC_XCHG_LEVEL` | Legacy transition: finish and advance to next level | `Action::ChangeLevel` |
 | `smpauto` | Legacy `.MOV` row-triggered sound index list | `StateTimeline::sound` (`crates/ll_format/src/manifest.rs`) |

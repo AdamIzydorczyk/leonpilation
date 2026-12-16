@@ -35,7 +35,6 @@ fn the_family_draws_its_states_at_the_clock_their_lengths_belong_to() {
     let gait = Tempo::Cycle(crate::playback::Animator::WALK_CYCLE_SECONDS);
     let stroke = Tempo::Cycle(crate::lion::SWIM_GAIT_CYCLE_SECONDS);
     let still = StepInput::default();
-    let down = StepInput { down: true, ..StepInput::default() };
     lion.step(&still, &water, 4000.0);
     let (tl, tempo) = lion.swim_playback().expect("the gait draws its own state");
     assert_eq!(tl.state, "A_SWIM");
@@ -60,8 +59,11 @@ fn the_family_draws_its_states_at_the_clock_their_lengths_belong_to() {
     let mut stood = Lion::new(300.0, 500.0, Tunables::default());
     stood.set_swim_medium(lion.swim_medium.clone().expect("the medium stays installed"));
     let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
+    // To the bottom the driven way — the swim key down, the down key aimed
+    // (the control order of 2026-12-16).
+    let sink = StepInput { down: true, jump_held: true, ..StepInput::default() };
     for _ in 0..40 {
-        stood.step(&down, &floor, 4000.0);
+        stood.step(&sink, &floor, 4000.0);
     }
     stood.step(&up, &floor, 4000.0);
     let (tl, tempo) = stood.swim_playback().expect("the way in draws its own state");
@@ -443,8 +445,9 @@ fn the_arrival_at_the_bottom_of_a_water_level_plays_the_stand_its_word_names() {
     let one_pass = (playback::Animator::WALK_CYCLE_SECONDS / PHYS_DT).round() as i64;
     assert_eq!(medium.stand_ticks, one_pass, "one row list of it per landing, at the family's clock");
 
-    // The way a player gets there: the down key is how a body sinks in
-    // this medium, and his feet finding the bottom is the family's own
+    // The way a player gets there: the down key AIMED and the swim key
+    // held is how a body sinks in this medium (the control order of
+    // 2026-12-16), and his feet finding the bottom is the family's own
     // `AC_DUP` (`Lion::step_swimming`).
     let floor = Terrain::from_polylines(&[vec![pt(0, 564), pt(7500, 564)]], 574.0);
     let mut lion = Lion::new(3000.0, 300.0, Tunables::default());
@@ -452,9 +455,10 @@ fn the_arrival_at_the_bottom_of_a_water_level_plays_the_stand_its_word_names() {
     lion.set_swim_medium(medium);
     // Down to the seabed, and STOPPED at the tick his feet get there:
     // the performance this pin is about lasts one pass of its rows.
+    let sink = StepInput { down: true, jump_held: true, ..StepInput::default() };
     let mut sinking = 0;
     while !lion.grounded() && sinking < 900 {
-        lion.step(&StepInput { down: true, ..StepInput::default() }, &floor, 7500.0);
+        lion.step(&sink, &floor, 7500.0);
         sinking += 1;
     }
     assert!(lion.grounded(), "his feet are on the level's seabed: x={}, line={}", lion.centre, lion.foot_line);
@@ -651,7 +655,7 @@ fn the_gait_presents_one_body_in_both_of_its_art_cycles() {
     let mut stood = Lion::new(300.0, 500.0, Tunables::default());
     stood.set_swim_medium(lion.swim_medium.clone().expect("the medium stays installed"));
     let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
-    let down = StepInput { down: true, ..StepInput::default() };
+    let down = StepInput { down: true, jump_held: true, ..StepInput::default() };
     for _ in 0..40 {
         stood.step(&down, &floor, 4000.0);
     }
@@ -695,14 +699,19 @@ fn the_gait_presents_one_body_in_both_of_its_art_cycles() {
 /// press off the floor has him in the stroke within one cycle of the
 /// gait clock, the stroke is running while he rises, and coming down to
 /// the bottom and off it again a second time is answered on the tick it
-/// is asked — no latch at the floor, no pose past the push.
+/// is asked — no latch at the floor, no pose past the push. The keys
+/// are the ones the control order of 2026-12-16 puts at the player's
+/// hand there: the swim key presses off and drives (it is one of the
+/// pair the record's `|K_JUMP,K_UP` word spells anyway), the vertical
+/// key aims the line he rises along, and the walk along the bottom
+/// stays the ground's — the owner kept it at that plan.
 #[test]
 fn the_switch_between_the_bottom_and_the_gait_is_fluent() {
     let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
     let mut lion = Lion::new(2000.0, 500.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
-    let up = StepInput { up: true, ..StepInput::default() };
-    let down = StepInput { down: true, ..StepInput::default() };
+    let up = StepInput { up: true, jump_held: true, ..StepInput::default() };
+    let down = StepInput { down: true, jump_held: true, ..StepInput::default() };
     let walk = StepInput { dir: 1, push: 1, ..StepInput::default() };
     let gait = gait_clock();
 
@@ -739,7 +748,7 @@ fn the_switch_between_the_bottom_and_the_gait_is_fluent() {
         }
         assert!(
             lion.foot_line < stood - 100.0,
-            "cycle {cycle}: two seconds of the key is water, not a wait: {}",
+            "cycle {cycle}: two seconds of driving up is water, not a wait: {}",
             lion.foot_line
         );
         // Down onto the bottom, and off it again: the hand-off is asked
@@ -754,18 +763,23 @@ fn the_switch_between_the_bottom_and_the_gait_is_fluent() {
     }
 }
 
-/// THE KEY THAT RAISES THE GAIT DRIVES IT: the way in is spelled
-/// `|K_JUMP,K_UP` — either key — so holding the jump key off a bottom
-/// climbs him, and after the push-off ends the held key keeps running
-/// the steer. CITED, NOT DROPPED: the records name `K_UP` alone on the
-/// gait and its steers, and `K_JUMP` on no water state but the way in
-/// (`lion::asked_up`).
+/// THE PUSH-OFF IS A PUSH, AND THE SWIM KEY KEEPS THE GAIT RUNNING:
+/// the way in is spelled `|K_JUMP,K_UP` — either key — so pressing the
+/// swim key off a bottom enters the water and the push-off drives him
+/// up through its own rows (`Lion::step_swimming`, the 2026-12-13
+/// fluent switch, kept); after the push-off ends, the held swim key is
+/// the drive of the gait (the control order of 2026-12-16) and the
+/// aimed up key runs the steer — together they climb him, and the
+/// push-off's own picture never blocks the body. CITED, NOT DROPPED:
+/// the records name `K_UP` alone on the gait and its steers, and
+/// `K_JUMP` on no water state but the way in (`lion::swim::leaves_the_bottom` keeps
+/// that pair at the bottom alone).
 #[test]
 fn the_key_that_raises_the_gait_drives_it() {
     let floor = Terrain::from_polylines(&[vec![pt(0, 500), pt(4000, 500)]], 574.0);
     let mut lion = Lion::new(2000.0, 500.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
-    let down = StepInput { down: true, ..StepInput::default() };
+    let down = StepInput { down: true, jump_held: true, ..StepInput::default() };
     for _ in 0..40 {
         lion.step(&down, &floor, 4000.0);
     }
@@ -774,17 +788,27 @@ fn the_key_that_raises_the_gait_drives_it() {
     let held = StepInput { jump_held: true, ..StepInput::default() };
     lion.step(&pressed, &floor, 4000.0);
     assert!(matches!(lion.action(), Action::ToSwim), "the jump key off a bottom is the way in the record spells");
-    assert!(lion.speed_down < 0.0, "and it drives him up from that very tick: {}", lion.speed_down);
+    assert!(lion.speed_down < 0.0, "and the push-off drives him up from that very tick: {}", lion.speed_down);
     for _ in 0..40 {
         lion.step(&held, &floor, 4000.0);
     }
-    assert!(lion.foot_line < stood - 15.0, "and the key that raised it moves him: {}", lion.foot_line);
-    for _ in 0..80 {
-        lion.step(&held, &floor, 4000.0);
+    assert!(lion.foot_line < stood - 15.0, "and the push carries him off the bottom: {}", lion.foot_line);
+    // Aim up and drive: the held pair climbs him and runs the steer.
+    let climb = StepInput { up: true, jump_held: true, ..StepInput::default() };
+    for _ in 0..120 {
+        lion.step(&climb, &floor, 4000.0);
     }
     assert!(
         matches!(lion.action(), Action::SwimUp),
-        "and it keeps running the steer when the push-off ends: {:?}",
+        "the aimed key runs the steer when the push-off ends: {:?}",
         lion.action()
     );
+    assert!(lion.foot_line < stood - 100.0, "and the driven line climbs him: {}", lion.foot_line);
+    // The swim key alone, with no aim, drives the horizontal line and
+    // nothing else: the vertical line glides out to rest.
+    for _ in 0..120 {
+        lion.step(&held, &floor, 4000.0);
+    }
+    assert!(matches!(lion.action(), Action::Swim | Action::SwimTurnBack), "no aim, no steer: the gait's own picture");
+    assert_eq!(lion.speed_down, 0.0, "the vertical line he was climbing glides out under a drive with no aim");
 }

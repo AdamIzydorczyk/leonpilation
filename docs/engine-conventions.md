@@ -2782,11 +2782,33 @@ stays read from its chain.
 The medium owns every tick his feet are NOT on an authored floor — at a spawn, at a
 crown's respawn, and at the press that leaves a bottom (`[A_IDLE(1)]=|K_JUMP,K_UP
 →A_TO_SWIM`). No gravity owns a body in it: every row of every state of the family writes
-`G=0,0`, and a body with no key pressed stays where the water left it. The gait is 8-way
-at the direction keys and caps each axis on its own — the record's `cap: (10.0, 10.0)`
-shape, equal per axis, so a diagonal is a diagonal — at magnitudes the ENGINE owns
+`G=0,0`, and a body with no key pressed stays where the water left it. THE SWIMMER'S
+TWO HANDS, THE OWNER'S CONTROL ORDER OF 2026-12-16 (docs/JOURNAL.md): **the direction
+keys AIM, the swim key DRIVES.** A held direction key lands his facing on the tick of
+the key (and the spin his reversal names) and asks the steer art — the family's two
+steer states and their `!K_UP`/`!K_DOWN` releases ARE that picture — but it moves the
+body only under the swim key (`lion::swim::gait_intent`); with the swim key let go he
+holds his place and only the water's drag runs his speed down. Under the drive the aim
+is read whole: a held side key runs that line, a purely VERTICAL aim runs its line
+alone and never drifts to the side he happens to face, and the swim key with no
+direction key asked means go the way he stands (`lion::swim::drive_side`). The drive
+caps each axis on its own — the record's `cap: (10.0, 10.0)` shape, equal per axis, so
+a diagonal is a diagonal — at magnitudes the ENGINE owns
 (`swim_speed`/`swim_accel`/`swim_drag`): the records give the shape and no px/s, the same
-grammar the ride's vertical boost cites its absence with. The levels' own `blokady=` faces
+grammar the ride's vertical boost cites its absence with. CITED, NOT DROPPED, twice: the
+records make the four direction keys the gait's own steering — that IS the 1996 reading,
+what the steer states were read as until this order — and the pair-ask of 2026-12-13
+made the jump key mean UP through the whole medium; playability and consistency outrank
+those readings (the AGENTS.md invariant) and the owner's own hand at the window asked
+for this one. TWO PLACES STAND OUTSIDE THE ORDER, both named in `lion/swim.rs`. THE
+SEABED: walking the ground and pushing off it are the ground's laws and the owner kept
+them — the gait's laws begin where his feet left a floor, the ask off the bottom is
+still the record's pair, with the one reading the order forces: a swim key held while
+the vertical aim asks DOWN at the floor says stay, not the record's `|K_JUMP` press,
+which asks the way up (`lion::swim::leaves_the_bottom`). THE SADDLE, by the order's
+converse: **the mount is the drive** — `lion::ride::queries::step_mount` asks the
+gait's drive flag for the seated pair, so at the saddle the vertical keys steer without
+any swim key, exactly as they always did. The levels' own `blokady=` faces
 stop the swimmer at their faces — the one wall law, asked of the same body band — and the
 `sufity=` lines roof the water exactly as they roof the ride, the first line met going up.
 Feet on an authored bottom END the gait and hand him to the ground law: that is the
@@ -2798,9 +2820,9 @@ where the seabed is.
 
 THREE CITED OVERRIDES, all the playability invariant and all named in `lion/swim.rs`:
 `A_TURN` (`K_BKWD`, eight 100 ms rows — 0.8 s of turning before the other way may be
-swum) is NOT run: the direction keys swim directly and turn him as they do, as on the
-ground, because a turn-lockout in a level whose passages are its hard part is what the
-invariant refuses. And `A_TO_SWIM` is a picture, never a lock: the body answers its keys
+swum) is NOT run: the aim lands his facing on the tick of the key, as on the ground, and
+the drive runs what he aims, so nothing waits 0.8 s to be answered — a turn-lockout in
+a level whose passages are its hard part is what the invariant refuses. And `A_TO_SWIM` is a picture, never a lock: the body answers its keys
 while the entry's rows run (the balloon ladder's precedent, the user 2026-12-08), and those
 rows no longer run at their face value — the third override, the clock, is stated below,
 just after the body law it had to be measured against.
@@ -2959,16 +2981,19 @@ writes an entry from falling in, because no authored floor of this level has an 
 lion writes it (`lion::tests::only_enas_lion_writes_a_water_that_is_the_whole_level`), and
 ZARIA.01, ZARIA.02 and RAN.01 were asked nothing by any of it.
 
-AND THE KEY THAT RAISES THE GAIT IS THE KEY THAT DRIVES IT: the way in is spelled
-`|K_JUMP,K_UP`, either key, so in this medium both of them are the up-ask — through the
-push-off and after it, at the gait and its steers (`lion::asked_up`). CITED, NOT DROPPED:
-the records write `K_UP` alone on the gait and its two steers and name `K_JUMP` on no water
-state but the way in. The reading is one key, one meaning — nothing else in a medium that
-owns no gravity, no jump and no coyote time uses that key, and a key that means “up” at the
-bottom and nothing one row later is the same press answered twice. Measured before it, at
-the shipped bundle: a jump key held at the seabed kept the lion in the push-off pose for
-its whole 2.7 s and moved him 0 px. Pinned by
-`lion::tests::the_key_that_raises_the_gait_drives_it`.
+AND THE KEY THAT RAISES THE GAIT IS THE KEY THAT DRIVES IT — at the bottom through the
+push-off, and from the first gait tick on, as the drive that needs no up-key: the way in
+is spelled `|K_JUMP,K_UP`, either key, and that pair stays the ask AT THE BOTTOM — the
+control order of 2026-12-16 narrowed it to that edge, and in the gait the swim key
+drives alone (`lion::swim::leaves_the_bottom`, `lion::swim::gait_intent`). CITED, NOT
+DROPPED, the reading that order superseded: on 2026-12-13 both keys were made the up-ask
+through the WHOLE medium, one key one meaning, measured at the shipped bundle where a
+jump key held at the seabed kept the lion in the push-off pose for its face-value 2.7 s
+and moved him 0 px — that fault stays refused at the edge it belongs to. What the pin
+now reads: the held pair off a bottom drives from the push-off's very first tick; after
+the entry ends the held drive keeps running and the AIMED up key runs the steer; and a
+drive with no aim lets the vertical line glide out to rest while the gait draws its own
+picture (`lion::tests::the_key_that_raises_the_gait_drives_it`).
 
 HIS FEET ON THE BOTTOM ARE ANSWERED BY THE STAND THAT WORD NAMES (2026-12-14, at the
 owner's second word about this level: *"i dont see animation of 'landing' at the bottom"*).
@@ -3196,7 +3221,11 @@ WATER THE TOOL KEY AND A HELD STEERER TOGETHER ASK THE POSE THAT STEER NAMES
 (`lion::fire::water_pose`): the tool key alone runs the forward pose, the key with Up
 runs `[A_FIRE_UP]` and asks its bolt up, the key with Down runs `[A_FIRE_DN]` and asks
 one down — and a steerer that falls in during a running cycle carries the cycle into that
-pose at ITS OWN boundary, the records' self-line chain, not at every tick. CITED, NOT
+pose at ITS OWN boundary, the records' self-line chain, not at every tick. SINCE THE
+CONTROL ORDER OF 2026-12-16 the pair-ask is out of the pose too: the swim key is the
+drive, not an up-aim, so drive with the tool asks the FORWARD pose and only the vertical
+keys tilt the harpoon (`lion::fire::water_pose` reads `input.up`/`input.down` alone).
+CITED, NOT
 DROPPED — THIS IS THE 2026-12-14 CORRECTION (item 3 of the owner's second list: *"When
 you press the up and down buttons, the lion should tilt… and projectile should follow
 direction of tilt"*) OF THIS PARAGRAPH'S FIRST SENTENCE, which on 2026-12-13 read "the

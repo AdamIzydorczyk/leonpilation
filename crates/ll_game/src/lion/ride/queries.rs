@@ -479,6 +479,13 @@ impl Lion {
         self.facing = Facing::Right;
         let mut gait = *input;
         gait.push = 0;
+        // THE RIDE IS THE DRIVE. The control order of 2026-12-16 gates
+        // the gait's body on the swim key (`gait_intent`) — that is the
+        // lion driving HIMSELF; a body the level carries is driven by
+        // the mount at its constant, so the ride asks the gait's
+        // vertical always, exactly as it did before that order, and
+        // the direction keys keep their steer at it.
+        gait.jump_held = true;
         let from = self.centre;
         self.step_swimming(&gait, terrain, world_width);
         let drive = self.props.mount_ride_speed;

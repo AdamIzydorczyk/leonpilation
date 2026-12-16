@@ -61,8 +61,10 @@ fn the_ride_carries_him_through_the_wall_the_level_builds_and_never_stands_at_th
     // The reins in his hand and the key pressed on every one of these
     // steps: the meet asks the press, and it is the mark that decides
     // which press answers — so a test that swims through the zone holds
-    // the press out and lets the level's box do the asking.
-    let swim = StepInput { dir: 1, push: 1, use_pressed: true, ..StepInput::default() };
+    // the press out and lets the level's box do the asking. The swim
+    // key drives him east to the mark (the control order of 2026-12-16);
+    // the reins key stays the mount's own ask.
+    let swim = StepInput { dir: 1, push: 1, jump_held: true, use_pressed: true, ..StepInput::default() };
     for _ in 0..60 {
         lion.step(&swim, &sea, 7500.0);
     }

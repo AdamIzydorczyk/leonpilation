@@ -18,6 +18,7 @@ creatures alive: 0, waiting in the water: 0, gadgets armed: 3, lake: none, water
 pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
+his gait has asked nothing for its own rows: the bored chain opens on A_BORING
 the tool-key pose sends a bolt from (1572,490)
 the bolt from (1572,490) meets the skala_a at its face and its state walks
 the wall's base stone works loose at row 2 of its own a_run cycle and holds there until the next bolt (1 of 4 taps before the fall)

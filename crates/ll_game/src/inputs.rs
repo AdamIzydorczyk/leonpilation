@@ -13,7 +13,10 @@
 //!       low hop; the step itself lasts <s> too). A jump carries the
 //!       previous step's running direction and its climb keys: `u2,j0.5`
 //!       is Space pressed while Up is still held, which is how a player
-//!       hops off a ladder.
+//!       hops off a ladder — and in a level whose lion states author the
+//!       water that IS the level it is how a swimmer drives: the held
+//!       climb keys aim the line and the held jump key runs it
+//!       (`lion::swim::gait_intent`, 2026-12-16).
 //! e<s>  cycle equipment: one press at the step's start
 //! x<s>  hold the tool key <s>: one press at the step's start, the
 //!       key kept down through the step (an attack chain keeps

@@ -275,8 +275,11 @@ mod tests {
             Args::parse_from(args)
         };
         let (initial, _) = run_game(&make_args(&[], "1", "i1")).expect("ena-03 sawfish initial state");
+        // The corridor leg aims right and drives with the swim key —
+        // the syntax this level's swimmer asks (the control order of
+        // 2026-12-16; `inputs.rs` §Grammar).
         let (stepped, _) =
-            run_game(&make_args(&["--spawn", "2000,400"], "600", "w6.0")).expect("ena-03 sawfish corridor state");
+            run_game(&make_args(&["--spawn", "2000,400"], "600", "w0.1,j5.9")).expect("ena-03 sawfish corridor state");
         let manifest = &initial.world.level.as_ref().expect("level loaded").manifest;
         let sawfish_at_spawn: Vec<_> =
             initial.world.creatures.iter().filter(|c| manifest.objects[c.src_index].kind == "PILARYB").collect();
@@ -362,7 +365,7 @@ mod tests {
             "--steps",
             "600",
             "--script",
-            "w6.0",
+            "w0.1,j5.9",
         ]);
         let (mut stepped, _) = run_game(&args).expect("ena-03 sawfish corridor state");
         let manifest = &stepped.world.level.as_ref().expect("level loaded").manifest;
@@ -405,7 +408,7 @@ mod tests {
             "--steps",
             "1400",
             "--script",
-            "u3.3,x1.5,w2.2,d3.3",
+            "u0.05,j3.3,x1.5,w0.05,j2.2,d0.05,j3.3",
         ]);
         let (game, report) = run_game(&args).expect("ena-03-reins headless route");
         assert_eq!(game.world.inventory.count(ItemKind::Reins), 1, "route collects reins at the coral pocket");
@@ -429,7 +432,7 @@ mod tests {
             "--steps",
             "3400",
             "--script",
-            "w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0",
+            "w0.1,j5.9,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u0.05,j1.4,a0.05,j3.0",
         ]);
         let (game, report) = run_game(&args).expect("ena-03-crown headless route");
         assert_eq!(
@@ -456,7 +459,8 @@ mod tests {
     #[test]
     fn ena_headless_gaps_route_without_reins_refuses_mount_at_east_wall() {
         let bundle = bundle_path("ena-03");
-        let script = "w3.0,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,i2.0,w25.0,w25.0,w10.0";
+        let script =
+            "w0.1,j2.9,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,i2.0,w0.1,j25.0,w0.1,j25.0,w0.1,j10.0";
         let args = Args::parse_from([
             "ll-game",
             "--headless",
@@ -537,7 +541,7 @@ mod tests {
             "--steps",
             "1400",
             "--script",
-            "u3.3,x1.5,w2.2,d3.3",
+            "u0.05,j3.3,x1.5,w0.05,j2.2,d0.05,j3.3",
         ]);
         let (game, report) = run_game(&args).expect("ena-03 debug flags run");
         assert_eq!(report.energy, 100.0, "--god prevents all PERLOPL damage along the reins route");
@@ -562,7 +566,7 @@ mod tests {
             "--steps",
             "3400",
             "--script",
-            "w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0",
+            "w0.1,j5.9,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u0.05,j1.4,a0.05,j3.0",
         ]);
         let launch = Launch::resolve(&args).expect("launch resolves");
         let script = args.script.as_deref().map(Script::parse).transpose().expect("script parses");

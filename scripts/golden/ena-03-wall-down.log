@@ -18,6 +18,7 @@ creatures alive: 0, waiting in the water: 0, gadgets armed: 3, lake: none, water
 pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
+his gait has asked nothing for its own rows: the bored chain opens on A_BORING
 the tool-key pose sends a bolt from (1572,490)
 the bolt from (1572,490) meets the skala_a at its face and its state walks
 the wall's base stone works loose at row 2 of its own a_run cycle and holds there until the next bolt (1 of 4 taps before the fall)
@@ -39,4 +40,4 @@ skala's faces follow its state A_RUN → A_DESTROY: 2 taken back, 2 stood (x=156
 skala's faces follow its state A_DESTROY → A_IDLE: 2 taken back, 17 stood (x=1892 y=519..542, x=1901 y=542..556, x=1910 y=556..569, x=1919 y=569..584, x=1928 y=584..598, x=1937 y=598..610, x=1716 y=610..666, x=1716 y=666..701, x=1959 y=519..575, x=1989 y=575..625, x=2040 y=625..680, x=2031 y=680..689, x=2022 y=689..694, x=1927 y=694..695, x=1804 y=695..697, x=1785 y=697..699, x=1723 y=699..701)
 the wall at (1896,704) is down: the crown at (1500,350) stands where the level placed it, and a life lost from here comes back there
 his gait has asked nothing for its own rows: the bored chain opens on A_BORING
-his bored chain goes on: A_BORING2
+his bored chain goes on: A_BORING1

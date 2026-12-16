@@ -724,8 +724,38 @@ fn ena_water_fire_loop_stops_when_slot_changes_mid_burst() {
     assert!(!matches!(lion.action(), Action::FireFwd | Action::FireUp | Action::FireDown));
 }
 
+/// THE AIM IS THE DIRECTION KEYS AND ONLY THEM (the owner's control
+/// order, 2026-12-16): Up with the tool key runs the tilt pose and
+/// flies the bolt up — and the swim key, which is the DRIVE of the gait,
+/// asks no tilt at all: held with the tool key it asks the forward pose,
+/// the shot going the way he faces. CITED, NOT DROPPED: the law this
+/// narrows (2026-12-13, `ena_water_pose_aims_up_when_jump_held_-
+/// steers_upward`) made the jump key mean “up” throughout the medium,
+/// which was right while it WAS the up-ask of the water; the drive key
+/// aiming the weapon is the one key meaning two things this order
+/// removes.
 #[test]
-fn ena_water_pose_aims_up_when_jump_held_steers_upward() {
+fn ena_water_pose_aims_up_on_the_up_key_and_the_swim_key_asks_forward() {
+    let states = fire_family_states();
+    let medium = load_swim_medium(&states).expect("medium reads whole");
+    let family =
+        load_fire_family(&states, Some(&medium.swim), None, &[], &Default::default()).expect("fire family reads whole");
+    let water = Terrain::from_polylines(&[], 4000.0);
+    let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(medium);
+    lion.set_fire_family(family);
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
+
+    lion.step(&StepInput { use_pressed: true, use_held: true, up: true, ..StepInput::default() }, &water, 4000.0);
+    assert!(matches!(lion.action(), Action::FireUp), "the Up key with the tool asks the tilt");
+    assert_eq!(lion.take_shot_ask().map(|ask| ask.axis), Some(ShotAxis::Up(lion.facing)));
+}
+
+/// The other half of the same order: the swim key is the drive of the
+/// gait and asks no tilt — tool with the drive key and no direction key
+/// is the forward pose, the bolt on the facing's line.
+#[test]
+fn ena_water_pose_the_swim_key_asks_the_forward_pose() {
     let states = fire_family_states();
     let medium = load_swim_medium(&states).expect("medium reads whole");
     let family =
@@ -741,6 +771,6 @@ fn ena_water_pose_aims_up_when_jump_held_steers_upward() {
         &water,
         4000.0,
     );
-    assert!(matches!(lion.action(), Action::FireUp), "jump_held aims harpoon up just like Up arrow");
-    assert_eq!(lion.take_shot_ask().map(|ask| ask.axis), Some(ShotAxis::Up(lion.facing)));
+    assert!(matches!(lion.action(), Action::FireFwd), "the swim key drives, it does not tilt");
+    assert_eq!(lion.take_shot_ask().map(|ask| ask.axis), Some(ShotAxis::Across(lion.facing)));
 }

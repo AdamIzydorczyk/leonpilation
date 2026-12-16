@@ -63,10 +63,15 @@ route tests (run via `cargo test-sim ena_`):
    `asks_with_the_slot_in_hand` at each loop boundary while `use_held` is true,
    so switching from slot 0 (harpoon) to slot 1 (reins) mid-burst stops firing
    instead of continuing indefinitely.
-3. **Consistent upward aim with Jump/Space key
-   (`crates/ll_game/src/lion/fire.rs`, `crates/ll_game/src/lion/swim.rs`):**
-   `water_pose` now queries `swim::asked_up(input)` (`up || jump_held`) so
-   holding Space to swim upward aims `Pose::Up` consistently with Up arrow.
+3. **Aim and drive separated at the controls (control order of 2026-12-16,
+   `crates/ll_game/src/lion/fire.rs`, `crates/ll_game/src/lion/swim.rs`):**
+   the direction keys AIM and the swim key DRIVES in this level's water
+   (`swim::gait_intent`); `water_pose` reads `input.up`/`input.down`
+   alone, so only the vertical keys tilt the harpoon and the drive with
+   the tool asks `Pose::Fwd`. (This narrows the 2026-12-13 pair-ask —
+   `water_pose` had queried `asked_up` (`up || jump_held`) so Space also
+   aimed Up; that pair now stands only at the seabed push-off,
+   `swim::leaves_the_bottom`.)
 4. **Axis-aware harpoon surface collision (`crates/ll_game/src/harpoon.rs`):**
    Vertical bolts (`ShotAxis::Up`/`Down`) skip horizontal `wall_ahead` checks
    and test upward ceiling hits through the shared `CeilingSpan` helper.

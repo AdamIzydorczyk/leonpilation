@@ -7,6 +7,17 @@
 # substituted by the harness), so what is accepted is a clean cook, not a
 # shipped directory.
 #
+# THE SWIMMER'S LEGS ARE WRITTEN AIM-FIRST. Since the owner's control
+# order of 2026-12-16 (docs/JOURNAL.md) the direction keys AIM and the
+# swim key DRIVES in the water that IS this level, so every moving leg
+# of these routes is a pair: a short aim segment sets the line
+# (`u0.05`, `w0.1`, `a0.05`, `d0.05`) and the `j` segment that follows
+# drives it, with the length its key-leg had before that order — the
+# trajectory the anchors record is the same walk, asked the new way
+# (`inputs.rs` §Grammar, `lion::swim::gait_intent`). The ride routes are
+# exempt by law: the mount is the drive, and its rider's vertical keys
+# steer as ever (`lion::ride::queries::step_mount`).
+#
 # What these routes are the first to reach, level by level (a mechanic no
 # route of the level reaches is not accepted — docs/testing-and-harness.md
 # §The accept bar):
@@ -90,7 +101,7 @@
 #    stand to the world's floor, so there is no way round) — and each touch
 #    asks `GIVE_UP_SCHOOL_PRICE` = 5 at the meeting of the two models: the
 #    recorded dive pays FOUR touches — 20 of the 100 it starts with, the
-#    lines printed at (51,409), (47,349), (78,260) and (119,169) — because
+#    lines printed at (48,409), (47,349), (80,260) and (121,169) — because
 #    that touch prices him without throwing him
 #    (`creatures::is_a_giving_up_school`, docs/gameplay-mechanics.md
 #    §ENA.03's cast). CITED, not dropped: SIX lines and 30 paid is what the
@@ -103,7 +114,7 @@
 #    of with a body that gives way, so the bare crossing east along the
 #    plant's top edge is stopped at the rungs' west faces — the recorded
 #    answer is the tool: the first bolt reaches the rung model at
-#    (194,199), the second sends (190,199) `down`, and the crossing
+#    (192,199), the second sends (190,199) `down`, and the crossing
 #    swims through that open rung. The climb's four touches are unchanged
 #    to the step: the shove is across the facing, and the vertical keys
 #    keep rising between the rungs. And the `ZONE` mark at (5044,444)-(5056,456) runs the mount
@@ -168,8 +179,9 @@
 #    that answers where no ink can be read, and his next word is what
 #    this law is: "The harpoon projectile appears too high, it should
 #    shoot out of the harpoon tip". It reads in the recorded
-#    logs: `ena-03-toll` throws from (2 636,459) at the sand line the
-#    body came in on and, after the climb, from (2 505,370) at the high
+#    logs: `ena-03-toll` throws from (2 664,481), just after the meet's
+#    shove has begun carrying the body up off the sand line, and, after
+#    the climb, from (2 484,370) at the high
 #    line — the same 41 px and 10.5 px at every line; the older pair of
 #    readings, a lane at foot ≈325 flying at y=314 and a sand line under
 #    the first chain at ≈540 flying at y=530, is the threading route of
@@ -188,10 +200,11 @@
 #    at the animals themselves: `ena-03-toll` is met by the `RBLOK` the
 #    level stands at the second chain for its authored 30 at (2 680,510)
 #    and takes two of that chain's members down at their own rows — one
-#    at (2 940,470), one at (2 920,370), the top row — with a third press
+#    at (2 680,510), the very model of that meet, one at (2 920,370),
+#    the top row — with a third press
 #    throwing at nothing; the same anchor carries the muzzle offsets at
-#    both swim lines, thrown from (2 636,459) at the sand and from
-#    (2 505,370) at the high line. CITED, NOT DROPPED, the readings the
+#    both swim lines, thrown from (2 664,481) off the sand line and from
+#    (2 484,370) at the high line. CITED, NOT DROPPED, the readings the
 #    threading routes carried and no route of this recipe reaches now: a
 #    first bolt REACHING the `pirania` at (1 284,350) and a second, sent
 #    from (1 178,314) and reaching (1 264,314), sending the model at
@@ -401,8 +414,10 @@
 #    bullet above): the nearer thing the level places east of its mount is
 #    what the read takes as the mark, and nothing east of it is ever
 #    travelled. The ride's own vertical is what reaches the box — the swim
-#    gait steering the seated pair under the drive, the same key that
-#    answers on foot — and `ena-03-corridor` takes it at that column;
+#    gait steering the seated pair under the drive (the mount is the
+#    drive, so at the saddle the vertical keys steer their line as ever;
+#    on foot that steering answers under the swim key, 2026-12-16) —
+#    and `ena-03-corridor` takes it at that column;
 #    the straight lane of `ena-03-ride` rides under the box and ends at
 #    the mark at the meet's own line. And the plan's "the
 #    sawfish fill the corridor … the escape IS the ride (During the ride)"
@@ -447,24 +462,29 @@
 #    their swing runs on the physics clock, and the price is asked at the
 #    anchor part of the picture and never the chain (gameplay-mechanics.md
 #    §Walls and SOLID). THE ROUTE THAT MEETS THEM IS `ena-03-wall`: stood
-#    at (1 500,450) below them, its `u`/`i`/`a` legs climb to and hold the
-#    high line, which is exactly where the metal swings, and the anchor
-#    keeps its word — four meets across the two, `the chain-hung anchor at
-#    (1400,50) hits the lion for 30 at (1239,85)` (the row's metal on its
-#    swing, 161 px west of the post its record names), then the other one
-#    at (1 380,154), then the first again at (1 095,122) — a hundred px
-#    west of its post, where `plan1a`'s (130,130) drift has carried the
-#    picture, which is where the draw puts it and where a body meets it —
-#    and the second at (1 389,154). One price per touch at each of them
+#    at (1 500,450) below them, its aim-and-drive legs (`u0.05,j2.8` and
+#    the `a0.05,j4.0` at its tail; the `i` legs ask nothing, and an
+#    unasked gait drives nothing and lets the water's drag set the glide
+#    off — `lion::swim::gait_axis_targets`) climb to and hold
+#    the high line, which is exactly where the metal swings, and the anchor
+#    keeps its word — three meets on the swing that lane crosses,
+#    `the chain-hung anchor at (1580,50) hits the lion for 30 at
+#    (1320,232)` (the row's metal on its swing, 260 px west of the post
+#    its record names), the same metal again at (1 362,135) inside the
+#    inverted window the box at (1 450,100) opens on the lane, and once
+#    more at (1 323,154) — where the draw puts the picture and where a
+#    body meets it. One price per touch at each of them
 #    and the chain priced at NONE of them, and the route's own arithmetic
-#    is the level's: 100, −30 at the puffer (1 620,210), −30, −30, +32
-#    from the one balloon of the upper string it pops, −30, −30 to zero —
-#    `the lion is out of energy: 4 lives left`, the level read honestly at
-#    the lane the anchors own, with nothing held back. CITED, NOT DROPPED:
-#    the three meets this anchor printed before the muzzle line — (1 401,
-#    118), (1 251,85), (1 103,122) — are the same two swings met at
-#    another phase of the body, not another law; the numbers above are the
-#    recorded log.
+#    is the level's: 100, −30, −30, −30 to 10 — the 3 000-step window
+#    ends with the lane still the anchors' own, with nothing held back.
+#    CITED, NOT DROPPED:
+#    the meets earlier lanes and phases printed — (1 239,85), (1 380,154),
+#    (1 095,122), (1 389,154), (1 401,118), (1 251,85), (1 103,122), and
+#    (1 320,232) as this anchor last recorded it on 2026-12-15 — are the
+#    same swings met at another phase of the body, not another law; with
+#    them stands, cited, the arithmetic one older recording paid — the
+#    puffer at (1 620,210), −30, −30, the one balloon of the upper string
+#    at +32, and zero with `the lion is out of energy: 4 lives left`.
 #    No other route of this level meets them; `ena-03-rest`'s picture is
 #    unchanged bit for bit, which is the proof the draw path moved and the
 #    picture did not.
@@ -510,7 +530,7 @@ log_routes=(
     # NOTHING stands at this level like every other; the drops that DO
     # price a touch are docs/gameplay-mechanics.md §The ceiling drips at
     # seven points).
-    'ena-03-reins|--mute --assets $COOKED_BUNDLE --steps 1400 --script u3.3,x1.5,w2.2,d3.3'
+    'ena-03-reins|--mute --assets $COOKED_BUNDLE --steps 1400 --script u0.05,j3.3,x1.5,w0.05,j2.2,d0.05,j3.3'
     # THE DIVE TO THE REINS — the level's opening as the PLANT LAW of
     # 2026-12-13 shapes it (the owner: "here lion should be blocked… solid
     # plant is option", "coral whole box"; `gadgets::is_a_solid_plant`;
@@ -526,9 +546,10 @@ log_routes=(
     # 243 at the sand — each of those is the face the picture draws at that
     # depth — and never reaches the tool from outside. The route is the way
     # the word leaves open, and it is the level's
-    # teaching: `u3.3` to a foot line above the faces' top edge, an `x1.5`
+    # teaching (in the aim-then-drive pairs the control order of 2026-12-16
+    # writes): `u0.05,j3.3` to a foot line above the faces' top edge, an `x1.5`
     # ask of the tool at the ladder the level hangs before the plant,
-    # `w2.2` through the gap its bolts open, `d3.3` down the neck the
+    # `w0.05,j2.2` through the gap its bolts open, `d0.05,j3.3` down the neck the
     # faces wall —
     # 38 px of drawing against a 64 px body, which squeezes the body to the
     # stem's east side and stands it at centre 304.6, foot 500, its own box
@@ -541,17 +562,19 @@ log_routes=(
     # docs/gameplay-mechanics.md §Walls and SOLID) — the crossing has a
     # first half. The level's thirteen-model `PERLOPL` ladder, x=50…270
     # y=30…390, is the wall that word makes of an animal field: held east
-    # its rungs stop the body at their west faces, and the bare
-    # `u3.3,w2.2,d3.3` that was this anchor's shape prints no pick-up —
+    # its rungs stop the body at their west faces, and the same
+    # climb asked without a bolt (`u0.05,j3.3,w0.05,j2.2,d0.05,j3.3`) prints no
+    # pick-up —
     # the body comes off the rungs down the ladder's west face, asks a
     # fifth `perlopl` touch at (211,320), and stops. What moves on the
     # climb is unchanged to the step: the shove is across the facing, the
-    # vertical keys keep rising between the rungs, and the four touches of
+    # aimed vertical keys keep rising between the rungs while the swim key
+    # drives, and the four touches of
     # 5 stay exactly where they were. The way through is the tool the
     # level hands: the held tap throws from (141,200) and (141,186) — a
-    # first bolt reaches the rung's first model at (194,199), the second
+    # first bolt reaches the rung's first model at (192,199), the second
     # reaches the overlapped one at (190,199) and `it goes down` — and
-    # `w2.2` crosses through the gap that open rung leaves. CITED, NOT
+    # the driven leg `w0.05,j2.2` crosses through the gap that open rung leaves. CITED, NOT
     # DROPPED, twice over: the box-face
     # route of 2026-12-13, `u3.3,w1.5,d3.3,w0.8` — down the plant's WEST
     # side and along the floor of a 166 px shaft to the tool — prints
@@ -559,7 +582,7 @@ log_routes=(
     # "held east at any depth … centre x=177" measurement, which is one face
     # for every depth. The gait starts itself where there is
     # no floor (the C2 law) and the whole ask is bounded at 1 400 steps.
-    'ena-03-boxes|--mute --assets $COOKED_BUNDLE --spawn 2975,560 --steps 5400 --script u24.0,a1.0,d12.0'
+    'ena-03-boxes|--mute --assets $COOKED_BUNDLE --spawn 2975,560 --steps 5400 --script u0.05,j24.0,a0.05,j1.0,d0.05,j12.0'
     # THE BOX LANE, AND THE EFFECTS THE BOOK DRAWS. Stood in the water at
     # (2975,560) — just under the third zigzag's foot — the climb up
     # meets the level's box stack at (3 030,500), (2 970,340) and (2 930,
@@ -569,8 +592,8 @@ log_routes=(
     # log, each box `spent and goes` and never re-opening (the box law is
     # complete as ZARIA.01/02 left it; the visible-effects cut RAN.01 asks
     # for is RAN.01's section and is NOT reached for here — "works same
-    # like in zaria 1 and 2"). The `a1.0` leg is a held key INVERTED, and
-    # the anchor carries the walk it makes: under inversion the same letter
+    # like in zaria 1 and 2"). The `a0.05,j1.0` leg is a driven line INVERTED, and
+    # the anchor carries the run it makes: under inversion the same letter
     # goes the other way, and the route proves it by arriving at the box
     # the inversion was meant to escape.
     # ONE MORE THING THESE ANCHORS CARRY, since 2026-12-13: the threading
@@ -588,9 +611,9 @@ log_routes=(
     # law it carried stands at its pins, not at a re-run of that diff.
     # AND THE TRACKED SCHOOL REACHES THIS LANE, since 2026-12-15: the
     # re-recorded log carries the corridor's crossers arriving at the box
-    # lane itself — 30 at (3 148,161) and 30 at (3 370,161) and 30 at
-    # (3 186,161) across the high line, the second life priced at (2 980,
-    # 564), (2 853,513), (2 472,513) and (2 680,510), and `the lion is
+    # lane itself — 30 at (3 128,161) and 30 at (3 348,161) and 30 at
+    # (3 194,161) across the high line, the second life priced at (2 980,
+    # 564), (2 853,513), (2 471,513) and (2 680,510), and `the lion is
     # out of energy: 3 lives left` with the level unfinished. That is the
     # tracked-school law read at a route that never goes near the
     # corridor's mouth (the law and its strip are said at the corridor
@@ -600,7 +623,7 @@ log_routes=(
     # window running its stated 840 steps whole, each spent and gone,
     # stand in the same order they did, and that is what this anchor
     # exists to hold.
-    'ena-03-gaps|--mute --no-creatures --assets $COOKED_BUNDLE --spawn 1450,450 --steps 8100 --script w3.0,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,i2.0,w25.0,w18.0'
+    'ena-03-gaps|--mute --no-creatures --assets $COOKED_BUNDLE --spawn 1450,450 --steps 8100 --script w0.1,j2.9,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,i2.0,w0.1,j25.0,w0.1,j18.0'
     # THE PASSAGE, OPENED AT THE MARK AND HELD AT THE EAST WALL — read at
     # the mouth under the mark-zone law of 2026-12-15 (the wall is asked
     # only at the zones its own pictures mark — `harpoon::ask_the_set_pieces`
@@ -613,7 +636,8 @@ log_routes=(
     # `harpoon::drawn_column`, `gadgets::surfaces::stair_west_line`; the
     # measured box x=1 563…1 945 by the plate's shot line down to the
     # wall's foot is pinned by `harpoon::tests::the_marked_place_is_the_-
-    # plate_widened_to_the_walls_own_column`). `w3.0` from the mouth carries
+    # plate_widened_to_the_walls_own_column`). The aimed-and-driven pair
+    # `w0.1,j2.9` from the mouth carries
     # the body to that column, which holds him at centre 1 531 — the
     # approach line the owner's three scenarios asked to be blocked, at the
     # stair rather than at the art's edge; FIVE presses —
@@ -650,7 +674,8 @@ log_routes=(
     # sweep pins closed at every line a body can reach. The sixth bolt
     # meets the falling rock and asks nothing: a wall past its first state
     # is answered by its own rows. `i2.0` lets the
-    # last rows finish on their own, and `w25.0,w18.0` runs the east at
+    # last rows finish on their own, and the driven pairs `w0.1,j25.0` and
+    # `w0.1,j18.0` run the east at
     # the foot line the taps were thrown from — through the fallen column
     # and the stair the wall stood in, past the foot stone the level set
     # there (which keeps its own low faces from y=499 down, the owner's
@@ -688,12 +713,13 @@ log_routes=(
     # water, and the run ending with none left — the level read honestly
     # at the tracked animals, and the reason this anchor's lane runs
     # without them.
-    'ena-03-toll|--mute --assets $COOKED_BUNDLE --spawn 2500,500 --steps 2000 --script w2.0,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0'
+    'ena-03-toll|--mute --assets $COOKED_BUNDLE --spawn 2500,500 --steps 2000 --script w0.1,j1.9,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0'
     # THE FAUNA AT THEIR OWN PRICES, STOOD WHERE THEY STAND — since the
     # threading routes of 2026-12-13/14 stopped reaching them (the
     # mark-zone law leaves those lanes short of the wall, said at
     # `ena-03-gaps`), the level's animals are met at their own places.
-    # `w2.0` carries the body east from the sand west of the second
+    # The aimed-and-driven pair `w0.1,j1.9` carries the body east from the sand
+    # west of the second
     # zigzag chain into the `RBLOK` the level stands there: `the rblok
     # hits the lion for 30 at (2680,510): energy 70` — its authored 30,
     # asked at the two models and pricing the body without holding it (the
@@ -701,14 +727,17 @@ log_routes=(
     # and no `config/levels.ron` section softens it (there is none for
     # ENA). THREE PRESSES, each released by an `i` leg so each is its own
     # ask, answer at two members of that chain at their own rows: one bolt
-    # reaches (2 940,470) at the step row and `goes down`, the next
+    # reaches the very model of that meet, (2 680,510), at the sand row and
+    # `goes down`, the next
     # reaches (2 920,370) at the TOP row and goes down, and the third
     # throws and reaches nothing — the model is down, and the same
     # picture's chain has lost two of its rows. THE LINE IS THE MUZZLE
-    # LAW AT THE SWIM LINE: the first press throws from (2 636,459), at
-    # the sand line the body came in on — 41 px along the facing, 10.5 px
-    # up — and after the blow's shove and the climb the next two throw
-    # from (2 505,370), the same offset at the high line; the bolts fly
+    # LAW AT THE SWIM LINE: the first press throws from (2 664,481), the
+    # body a little above the sand line the route came in on, the meet's
+    # shove and the water's buoyancy already carrying it up — 41 px along
+    # the facing, 10.5 px
+    # up — and after the shove and the climb the next two throw
+    # from (2 484,370), the same offset at the high line; the bolts fly
     # the straight line the pose named
     # (`harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_-
     # nothing_pulls_it_down`) at the number `config/game.ron` states,
@@ -726,7 +755,7 @@ log_routes=(
     # the rung model down at (190,199)). What a bolt never ends stands at
     # the unit reading
     # `creatures::tests::the_sawfish_answers_no_end_and_the_fauna_answer_their_own_energies_to_the_bolt`.
-    'ena-03-wall|--mute --assets $COOKED_BUNDLE --spawn 1500,450 --steps 3000 --script u2.8,w1.0,x0.3,w2.0,i6.0,a4.0'
+    'ena-03-wall|--mute --assets $COOKED_BUNDLE --spawn 1500,450 --steps 3000 --script u0.05,j2.8,w0.05,j1.0,x0.3,w0.05,j2.0,i6.0,a0.05,j4.0'
     # THE WALL'S COLUMN, ANSWERED NOWHERE — stood below the one `SKALA`
     # at (1 500,450), one press at the high line. SINCE THE MARK-ZONE LAW
     # OF 2026-12-15 this is the REFUSAL half of the wall's ask: the bolt
@@ -753,21 +782,24 @@ log_routes=(
     # (docs/JOURNAL.md); the crown's turn and the checkpoint law stand at
     # `ena-03-crown`, and this level places ONE crown, not the two a plan
     # once claimed, which is said at the head of this file.
-    # Then `u2.8` climbs to the high line and `w1.0,x0.3` asks
+    # Then the aimed-and-driven pair `u0.05,j2.8` climbs to the high line and
+    # `w0.05,j1.0,x0.3` asks
     # the tool in it: the pose answers with its own picture's tool point — the
-    # log's `sends a bolt from (1614,181)`, which reads back as the body
-    # at centre 1 573, foot line 191, and the bolt 41 px ahead along the
+    # log's `sends a bolt from (1572,181)`, which reads back as the body
+    # at centre 1 531, foot line 170.5, held at the column's west face as at
+    # the three other anchors of this wall, and the bolt 41 px ahead along the
     # facing and 10.5 px above that line, out of the drawn harpoon's own
     # point (`lion::fire::FireFamily::muzzles`, `the_tools_point`; the
     # same press wrote (1 629,280) at the body's middle and, on the law of
     # 2026-12-13, (1 629,173) at the picture's box — both cited, neither
-    # the law now). AND WHERE THE BODY STANDS SINCE THE BODY WORD OF
-    # 2026-12-14: this press answers from 9 px west of the (1 623,181)
-    # this anchor used to record, because the puffer whose picture asks
-    # this lane its authored 30 at (1 620,210) now gives way with its
-    # BODY at the meet too — the word moves where the body stands and
-    # nothing else: the price, the pose, the muzzle's 41 px and the
-    # bolt's meeting are unchanged to the number.
+    # the law now). AND WHERE THE BODY STANDS: this press answers from the
+    # stair-welded west face itself, the body held at centre 1 531 — the
+    # same face `ena-03-gaps`, `ena-03-crown` and `ena-03-wall-down` read
+    # at their lines; the (1 623,181) and (1 614,181) this anchor recorded
+    # on the 2026-12-14/15 lanes, with the puffer at (1 620,210) giving way
+    # with its BODY at that meet, stand cited as those days' phase of this
+    # lane — the word, the price, the pose, the muzzle's 41 px and the
+    # bolt's meeting are unchanged.
     # THE CORRIDOR STAYS CLOSED AT THIS LANE, and the sweep that measured
     # it stands for his 2026-12-15 ask (that the passage cannot
     # be bypassed, from above or below) and for the same day's three
@@ -786,31 +818,39 @@ log_routes=(
     # under the top of the art. That lane is the record's doing, not a route's
     # and not a taller wall; the sweep of every line both ways is the pin
     # `gadgets::tests::the_wall_closes_the_corridor_at_every_line_he_can_reach`.
-    # THE `i` legs after each press float the
-    # body UP — in this medium nothing held climbs, and the route's lane
-    # is that climb — and the `a4.0` at the end holds the BACK key, which
-    # carries the body west along the water's line, back through the swing
+    # THE `i` legs after each press ask
+    # nothing — the unasked gait drives nothing and only the water's drag
+    # runs, so the body holds the line the driven legs raised (`lion::swim::
+    # gait_axis_targets`), and the route's lane is that hold — and the
+    # aimed-and-driven pair
+    # `a0.05,j4.0` at the end runs him along
+    # the water's line, back through the swing
     # of the metal. WHAT THAT HIGH LINE
     # CARRIES SINCE 2026-12-13: the two chain-hung anchors hang in it, and
     # the anchor law prices the metal and not the chain — this route pays
-    # 30 at (1 239,85) off the (1 400,50) anchor and 30 at (1 352,154) off
-    # the (1 580,50) one, metal on its swing, a hundred px west of its
-    # post in the first case, where the swing had carried that row's metal
+    # 30 three times on the (1 580,50) anchor's swing, at (1 320,232),
+    # (1 362,135) and (1 323,154), metal on its swing, two hundred and
+    # sixty px west of its
+    # post at the first meet, where the swing had carried that row's metal
     # and the plan's (130,130) drift had carried the picture, which is
     # where the draw puts it and where a body meets it. The chain is
-    # priced at NEITHER meet. CITED, NOT DROPPED: the four meets this lane
-    # wrote before the wall stopped falling to it — (1 239,85), (1 380,
-    # 154), (1 095,122), (1 389,154) — and the one balloon of the upper
+    # priced at NEITHER meet. CITED, NOT DROPPED: the meets this lane
+    # wrote on other days and phases — (1 239,85), (1 380,
+    # 154), (1 095,122), (1 389,154), (1 401,118), (1 251,85), (1 103,
+    # 122) — and the one balloon of the upper
     # string it popped for the code's one +32 between the third meet and
     # the fourth. That string at (1 050…1 150,70) is met by no route of
     # this recipe any more; the balloon law is RAN.01's and stands
     # accepted at `ran-01-sky`, and no ENA.03 route pays it now.
-    # THE ARITHMETIC IS THE LEVEL'S: 100, −30 at the puffer (1 620,210),
-    # −30 at the metal, −30 at the drop from the ceiling at (1 734,38),
+    # THE ARITHMETIC IS THE LEVEL'S: 100, −30, −30, −30 at the metal to
+    # 10, the 3 000-step window ending there — the level read honestly at
+    # the lane the anchors own, with nothing held back. CITED, NOT DROPPED,
+    # one older recording of the lane: −30 at the puffer (1 620,210), −30
+    # at the drop from the ceiling at (1 734,38)
     # which meets the body at (1 430,52) on the water's line, −30 at the
-    # metal again and zero — `the lion is out of energy: 4 lives left`,
-    # the level read honestly at the lane the anchors own, with nothing
-    # held back; the drop law itself is docs/gameplay-mechanics.md §The
+    # metal again, the one balloon's +32, and zero — `the lion is out of
+    # energy: 4 lives left`;
+    # the drop law itself is docs/gameplay-mechanics.md §The
     # ceiling drips at seven points. That is the level read honestly, not a route
     # tuned around its hazards: every fact this anchor exists for (the
     # wall's column refusing a bolt that meets no mark, the crown absent
@@ -985,7 +1025,7 @@ log_routes=(
     # legs leaves the band before its x reaches the mark, which belonged to
     # the carry, belongs now to no route at all: the mark-zone wall answers
     # only the mark, and the walked lane stopped reaching it.
-    'ena-03-crown|--mute --no-creatures --assets $COOKED_BUNDLE --spawn 1500,500 --steps 3400 --script w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0'
+    'ena-03-crown|--mute --no-creatures --assets $COOKED_BUNDLE --spawn 1500,500 --steps 3400 --script w0.1,j5.9,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u0.05,j1.4,a0.05,j3.0'
     # THE SET PIECE'S WHOLE ORDER, IN ONE LOG — his wall element of
     # 2026-12-15 end to end: "When you shoot at the target visible in its
     # center, it should move further with each shot, and eventually the
@@ -1004,7 +1044,8 @@ log_routes=(
     # WHAT IT SAYS, IN THE ORDER IT SAYS IT: first the load's own line —
     # "the crown at (1500,350) stands behind the wall the level places at
     # (1896,704) in the same corridor: it is drawn and marks a checkpoint
-    # only after that wall has come down". Then the walked approach: `w6.0`
+    # only after that wall has come down". Then the approached swim: the
+    # aimed-and-driven pair `w0.1,j5.9`
     # carries the body to the wall's own column, which holds him at centre
     # 1 531 — the west face at the stair the wall stands in, not the art's
     # edge (the owner's three blocking scenarios of the same day,
@@ -1049,8 +1090,9 @@ log_routes=(
     # edges its
     # own pictures draw. THEN THE SPINE CLOSES: "the wall at (1896,704) is
     # down: the crown at (1500,350) stands where the level placed it, and a
-    # life lost from here comes back there", and `u1.4,a3.0` — the climb
-    # into the lane the fall opened and back west along it — ends with "the
+    # life lost from here comes back there", and the driven pair `u0.05,j1.4`
+    # climbs into the lane the fall opened, `a0.05,j3.0` runs back west along
+    # it, and the run ends with "the
     # crown at (1500,350) turns: a lost life comes back there".
     # BEFORE THIS LAW THE SAME KEYS READ THE OTHER WAY, and the level's
     # first approach met that crown with the wall still standing: the log
@@ -1123,13 +1165,16 @@ shot_routes=(
     # stopped inside its dark rows, draw none; the law, its rows and its
     # boundary are at docs/engine-conventions.md §THE WALL STANDS THE FACES
     # ITS STATES WRITE. The passage that its fall opens is measured at the same
-    # place: `--script u3.0,w25.0` from foot 500 climbs to foot 223 and is held
-    # at centre 1 531 — the column's west face at the stair — with the wall
-    # standing, and the same keys after five bolts at
-    # the mark leave the body at x=3 788 — that pair is pinned in
+    # place: the driven pair `--script u0.05,j3.0,w0.1,j25.0` from foot 500 is
+    # held at centre 1 531 — the column's west face at the stair — with the wall
+    # standing (measured 2026-12-16, under the control order of that day), and
+    # the same legs after five bolts at
+    # the mark carry the body clean through the column — that pair is pinned in
     # gadgets/tests.rs (`a_fallen_wall_leaves_the_passage_open_above_the_foot_-
     # stone_the_level_set`), not re-recorded here, because the engine's log says
-    # nothing at info level about where a body stands.
+    # nothing at info level about where a body stands; the older pair's numbers,
+    # foot 223 and x=3 788, were measured at the pre-order key form on
+    # 2026-12-15 and stand cited as that day's reading.
     # THIS PICTURE IS THE ONE ANCHOR OF THIS RECIPE THE BELT IS IN — a windowed
     # `--shot` draws the interface at share 1.0, where the level-wide panoramas
     # (`ena-03-rest`, `ena-03-animals-off`) draw no belt at all, which is why
@@ -1142,7 +1187,7 @@ shot_routes=(
     # number was the water; now it is a red number on the water. The law, its
     # reach and the record it stands in the place of are docs/asset-pipeline.md
     # §The interface digits are one colour, where a level's own would bury them.
-    'ena-03-wall-down|--mute --no-creatures --assets $COOKED_BUNDLE --spawn 1500,500 --steps 3000 --script w6.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i22.0'
+    'ena-03-wall-down|--mute --no-creatures --assets $COOKED_BUNDLE --spawn 1500,500 --steps 3000 --script w0.1,j5.9,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i22.0'
     # THE BELT'S SECOND FRAME, WAITING — what his fourth item and its open
     # question come to: "reins shouldnt be in equip on start, should be
     # collectible" (2026-12-14), and asked which that empty frame should hold —
@@ -1160,10 +1205,12 @@ shot_routes=(
     # (85,127,149), (4,102,177), (5,61,117) at three sampled columns. The two
     # pictures differ at EXACTLY 840 px — the whole of that frame's ink, its box
     # 605,325-632,354, inside the cell — and nothing else in the frame moved. THE OTHER HALF OF THE ASK, IN ITS
-    # PLACE: `--script u3.3,x1.5,w2.2,d3.3,i0.5,e0.2` walks the level's own
-    # reins route, takes the pickup — `collected reins at (333,516) — holding
-    # 1` — and presses the same key, and its picture is byte-identical on both
-    # builds (393c733071f17d0a…) with that same frame at 840/840 in the cell:
+    # PLACE: `--script u0.05,j3.3,x1.5,w0.05,j2.2,d0.05,j3.3,i0.5,e0.2` walks
+    # the level's own reins route, takes the pickup — `collected reins at
+    # (333,516) — holding
+    # 1` — and presses the same key, and its picture was byte-identical on both
+    # builds of that law (393c733071f17d0a…, measured 2026-12-15) with that
+    # same frame at 840/840 in the cell:
     # the frame fills with its own thing the moment it is carried, which is
     # what `ena-03-ride` and `ena-03-corridor` already do at their `e0.2`
     # (`equipment: reins`) — and that is WHY no anchor of this recipe moved
@@ -1177,4 +1224,4 @@ shot_routes=(
     # is_carried`.
     'ena-03-belt-wait|--mute --no-creatures --assets $COOKED_BUNDLE --steps 200 --script e1.0'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself, and the coral at the opening now walls a pocket the width of its own stem — the tool sits at its bottom and the way past is over the top at y<206, through the RYBKA field the level authored there, and the PERLOPL ladder the way over goes through holds a swimming body rung by rung now, its way through a bolt's gap; the harpoon is walked and aimed, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is asked ONLY at the round marks its own pictures stand — a bolt that crosses the rock's column elsewhere answers nothing — and five marked taps, each its own press, take it down one row of its own animation at a time; the column that holds a body stands at the west edge of the \`RBLOK\` stair the wall is drawn in, 244 px west of the rock's own art, and the first four taps only work its base slab loose while the tower above it stands, the fifth bringing the pile down — whether being held in front of stone whose picture is 244 px further off reads as the wall the level painted or as an invisible wall, and whether four taps that leave the tower standing read as the level teaching the shot or as four wasted bolts, is exactly a window question; its faces walk its states, and since the picture read of 2026-12-15 its cracking frames and the mark's own flash are drawn at last — whether five bolts at a mark that flickers reads as the level teaching the shot, and whether a 200 ms bright row inside a 1.3 s cycle (the mark's 5 200 ms of record at the row feed's 4×) is legible at all under water, is exactly that same window question, and so is the crown now that it appears only with the fall: whether a checkpoint that was invisible while the wall stood reads as the level's reward for the five bolts, or as a lock whose key was never shown — and whether a player finds that he must swim back west into it, at (1 500,350), to mark it, is the same question at the controls; the reins carry to the seahorse and only a body at the horse's height starts the ride; the meet seats the pair and they swim east slowly, and the level ends at the short change sequence its rows state at the mark this level places in its own corridor — the chain-hung box at (6 515,160). NOT yet window-verified for feel: whether the walled opening reads as a puzzle a player solves by rising to the high lane — the plant is 406 px of wall with nothing but its top edge to aim at, and whether that reads as authored shape or an invisible ceiling is exactly a window question, and the same for the RYBKA toll collected on the way over, and now for the PERLOPL ladder the same way out goes through — four touches of 5 on a climb that keeps rising between the rungs, the touch priced at the models and asking no throw (the school law of 2026-12-14), and since the body word of 2026-12-14 the rungs holding too — whether an animal crowd reads as something to swim between or as an invisible wall, and whether finding the tap that opens the gap reads as the level's own teaching or as a lock with a hidden key, is exactly that same window question; and since the front-plane law of 2026-12-15 (his words: that texture should be foreground, currently other elements overlap it), whether standing in the near coral reads as depth or as losing the player — that plan now paints over half of a body box at 184 of the 336 columns sampled along this levels own ground line, all of it at the clusters near x 1 040, 2 600, 5 120 and 6 360 — is exactly that same kind of window question; the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug — and since the stroke-clock law of 2026-12-16, whether one pass of the stroke (1.2 s of the water's own tempo across the twelve paddling rows, the steers at that same rate, while each of the gait's two art cycles still STANDS 4.8 s — the length each of the two states' own rows states, since the correction of 2026-12-14 — and the push-off, the stand, the spin and the blow taken still ride one cycle of the walk's gait clock) reads as swimming and whether the press off the seabed now reads as ONE move: his words that opened the item were 'when lion walking on the bottom it is impossible to back to swim' and 'switching between walking on the bottom and swimming should be fluent', the scripts and the pins say the hand-off is answered on the tick it is asked, and whether it feels like water is his at the controls — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 624 px/s bolt (the fifth-faster ask of 2026-12-15) and its 480 px range against a moving pike — whether an aim that dies at half the screen reads as a weapon with reach or as a wall around the player's aim; and the aimed pair since 2026-12-14 — the tool key with Up or Down runs the tilt pose and flies the bolt from the drawn harpoon's point up or down while the same keys go on steering the body: does holding Up read as aiming and not as a mode switch, and does carrying a running cycle into the tilt at its boundary read as responsive or one stroke late; the seated pair riding at the chosen 120 px/s along a corridor its own records seed with fast crossers — eight seeded sawfish run the lane west at 200 px/s, and since the tracked-school law of 2026-12-15 the school's strip follows the lion's picture INSIDE its own water — the band's lanes only, no member seated or re-armed west of the corridor's mouth, and any body standing in that water is met, while the approach to the mouth is calm — while their art, which rests west-facing, draws the body's facing and never the record's mirror flag; the two generators stand at (1 860,40), so the plan's sawfish corridor is the recordings' word and the swarm is really west of the wall the lion cannot pass on foot — whether a school that comes to you reads as the level hunting back, and whether a fast fish drawn along its own travel reads as aimed or as sliding sideways, is his at the controls — whether the slow ride reads as a release after the threading rather than as a lane of fast hazards timed from behind, and whether the vertical keys that steer the pair under the drive — the climb from the mark that reaches the corridor's single box at (6 515,160), which is also where the ride ends — the pair climbs at the gait's own rate, so what a player holds is a height, not a key, and the straight lane rides under the box and ends at the mark at the meet's own line — read as a line a player finds or as an arbitrary height to hold; the mount meet, where the body must be STOOD: the mark's zone is grown by a body half and its foot band is 68 px, and this level's own water floats a swimming lion at foot 443 — one px ABOVE that band — so a body that swims the opened corridor at the surface passes its mount asking nothing, and the seat needs the down key held for a tenth of a second; whether that reads as the level asking the player to go down to the horse or as a pixel of bad luck at the surface is the window question this day's wall law opened (no walked lane reaches the mark any more), and it is the one thing on this day's list left to the window and not to the records; and the ending itself — the seated pair cycling its stated 200 ms rows for the whole twelve-second crossing to the level's own mark, then the change sequence's 36 ms of art, and the level's own film, which no scripted run ever sees: whether a slow ride that begins at the meet reads as the level letting go, and whether the ride STOPPING the tick the pair reaches that box reads as the cut the original's film makes or as a wall the pair ran into (the meet-seat law and the arrival law are settled at the records and at the recording the owner named for it; their feel is human); and the chain-hung anchors of the west opening — whether a swing that takes 10.3 s and 13.75 s to run, on a plan that drifts at (130,130), reads as a timing a player can read and swim past, whether the metal being the only half that hurts is felt as fair or as invisible, and what the four 30s and the one balloon the wall route pays in that lane are worth to a person playing it rather than scripting it"
+feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself, and the coral at the opening now walls a pocket the width of its own stem — the tool sits at its bottom and the way past is over the top at y<206, through the RYBKA field the level authored there, and the PERLOPL ladder the way over goes through holds a swimming body rung by rung now, its way through a bolt's gap; the harpoon is aimed and the body driven on the swim key, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is asked ONLY at the round marks its own pictures stand — a bolt that crosses the rock's column elsewhere answers nothing — and five marked taps, each its own press, take it down one row of its own animation at a time; the column that holds a body stands at the west edge of the \`RBLOK\` stair the wall is drawn in, 244 px west of the rock's own art, and the first four taps only work its base slab loose while the tower above it stands, the fifth bringing the pile down — whether being held in front of stone whose picture is 244 px further off reads as the wall the level painted or as an invisible wall, and whether four taps that leave the tower standing read as the level teaching the shot or as four wasted bolts, is exactly a window question; its faces walk its states, and since the picture read of 2026-12-15 its cracking frames and the mark's own flash are drawn at last — whether five bolts at a mark that flickers reads as the level teaching the shot, and whether a 200 ms bright row inside a 1.3 s cycle (the mark's 5 200 ms of record at the row feed's 4×) is legible at all under water, is exactly that same window question, and so is the crown now that it appears only with the fall: whether a checkpoint that was invisible while the wall stood reads as the level's reward for the five bolts, or as a lock whose key was never shown — and whether a player finds that he must swim back west into it, at (1 500,350), to mark it, is the same question at the controls; the reins carry to the seahorse and only a body at the horse's height starts the ride; the meet seats the pair and they swim east slowly, and the level ends at the short change sequence its rows state at the mark this level places in its own corridor — the chain-hung box at (6 515,160). NOT yet window-verified for feel: whether the walled opening reads as a puzzle a player solves by rising to the high lane — the plant is 406 px of wall with nothing but its top edge to aim at, and whether that reads as authored shape or an invisible ceiling is exactly a window question, and the same for the RYBKA toll collected on the way over, and now for the PERLOPL ladder the same way out goes through — four touches of 5 on a climb that keeps rising between the rungs, the touch priced at the models and asking no throw (the school law of 2026-12-14), and since the body word of 2026-12-14 the rungs holding too — whether an animal crowd reads as something to swim between or as an invisible wall, and whether finding the tap that opens the gap reads as the level's own teaching or as a lock with a hidden key, is exactly that same window question; and since the front-plane law of 2026-12-15 (his words: that texture should be foreground, currently other elements overlap it), whether standing in the near coral reads as depth or as losing the player — that plan now paints over half of a body box at 184 of the 336 columns sampled along this levels own ground line, all of it at the clusters near x 1 040, 2 600, 5 120 and 6 360 — is exactly that same kind of window question; the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug, and since the control order of 2026-12-16 — the direction keys aim, the swim key drives the aimed line, and letting the swim key go leaves only the water's glide — does aim-with-one-hand-and-drive-with-the-other read as one motion at the controls — and since the stroke-clock law of 2026-12-16, whether one pass of the stroke (1.2 s of the water's own tempo across the twelve paddling rows, the steers at that same rate, while each of the gait's two art cycles still STANDS 4.8 s — the length each of the two states' own rows states, since the correction of 2026-12-14 — and the push-off, the stand, the spin and the blow taken still ride one cycle of the walk's gait clock) reads as swimming and whether the press off the seabed now reads as ONE move: his words that opened the item were 'when lion walking on the bottom it is impossible to back to swim' and 'switching between walking on the bottom and swimming should be fluent', the scripts and the pins say the hand-off is answered on the tick it is asked, and whether it feels like water is his at the controls — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 624 px/s bolt (the fifth-faster ask of 2026-12-15) and its 480 px range against a moving pike — whether an aim that dies at half the screen reads as a weapon with reach or as a wall around the player's aim; and the aimed pair since 2026-12-14 — the tool key with Up or Down runs the tilt pose and flies the bolt from the drawn harpoon's point up or down while the same keys go on steering the body: does holding Up read as aiming and not as a mode switch, and does carrying a running cycle into the tilt at its boundary read as responsive or one stroke late; the seated pair riding at the chosen 120 px/s along a corridor its own records seed with fast crossers — eight seeded sawfish run the lane west at 200 px/s, and since the tracked-school law of 2026-12-15 the school's strip follows the lion's picture INSIDE its own water — the band's lanes only, no member seated or re-armed west of the corridor's mouth, and any body standing in that water is met, while the approach to the mouth is calm — while their art, which rests west-facing, draws the body's facing and never the record's mirror flag; the two generators stand at (1 860,40), so the plan's sawfish corridor is the recordings' word and the swarm is really west of the wall the lion cannot pass on foot — whether a school that comes to you reads as the level hunting back, and whether a fast fish drawn along its own travel reads as aimed or as sliding sideways, is his at the controls — whether the slow ride reads as a release after the threading rather than as a lane of fast hazards timed from behind, and whether the vertical keys that steer the pair under the drive — the climb from the mark that reaches the corridor's single box at (6 515,160), which is also where the ride ends — the pair climbs at the gait's own rate, so what a player holds is a height, not a key, and the straight lane rides under the box and ends at the mark at the meet's own line — read as a line a player finds or as an arbitrary height to hold; the mount meet, where the body must be STOOD: the mark's zone is grown by a body half and its foot band is 68 px, and this level's own water floats a swimming lion at foot 443 — one px ABOVE that band — so a body that swims the opened corridor at the surface passes its mount asking nothing, and the seat needs the down key held for a tenth of a second; whether that reads as the level asking the player to go down to the horse or as a pixel of bad luck at the surface is the window question this day's wall law opened (no walked lane reaches the mark any more), and it is the one thing on this day's list left to the window and not to the records; and the ending itself — the seated pair cycling its stated 200 ms rows for the whole twelve-second crossing to the level's own mark, then the change sequence's 36 ms of art, and the level's own film, which no scripted run ever sees: whether a slow ride that begins at the meet reads as the level letting go, and whether the ride STOPPING the tick the pair reaches that box reads as the cut the original's film makes or as a wall the pair ran into (the meet-seat law and the arrival law are settled at the records and at the recording the owner named for it; their feel is human); and the chain-hung anchors of the west opening — whether a swing that takes 10.3 s and 13.75 s to run, on a plan that drifts at (130,130), reads as a timing a player can read and swim past, whether the metal being the only half that hurts is felt as fair or as invisible, and what the four 30s and the one balloon the wall route pays in that lane are worth to a person playing it rather than scripting it"

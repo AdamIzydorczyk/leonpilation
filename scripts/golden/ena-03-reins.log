@@ -17,12 +17,12 @@ creatures alive: 94, waiting in the water: 0, gadgets armed: 3, lake: none, wate
 pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
-the perlopl hits the lion for 5 at (51,409): energy 95
+the perlopl hits the lion for 5 at (48,409): energy 95
 the perlopl hits the lion for 5 at (47,349): energy 90
-the perlopl hits the lion for 5 at (78,260): energy 85
+the perlopl hits the lion for 5 at (80,260): energy 85
 the tool-key pose sends a bolt from (141,200)
-the bolt from (172,200) reaches the perlopl at (194,199)
-the perlopl hits the lion for 5 at (119,169): energy 80
+the bolt from (172,200) reaches the perlopl at (192,199)
+the perlopl hits the lion for 5 at (121,169): energy 80
 the tool-key pose sends a bolt from (141,186)
 the bolt from (167,186) reaches the perlopl at (190,199) and it goes down
 collected reins at (333,516) — holding 1

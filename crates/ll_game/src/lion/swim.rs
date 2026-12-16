@@ -441,19 +441,97 @@ fn the_cycle_ask(cycle: &StateTimeline) -> Option<(u32, i64)> {
     Some((*sample, rows::row_clock_ticks(cycle).max(1) * asked_row / rows))
 }
 
-/// THE UP-ASK OF THIS MEDIUM: either of the two keys the family's own
-/// way in names — `[A_IDLE(1)]=|K_JUMP,K_UP →A_TO_SWIM` spells the pair,
-/// so the press that raises the gait is the press that drives it.
+/// THE PUSH-OFF ASK OF THIS MEDIUM: either of the two keys the family's
+/// own way in names — `[A_IDLE(1)]=|K_JUMP,K_UP →A_TO_SWIM` spells the
+/// pair, and that word belongs to `[A_IDLE]`, the STAND, so the pair
+/// stays the ask at the bottom: walking the seabed and pushing off from
+/// it are the ground's laws and the owner kept them (2026-12-16, his
+/// answer at the plan of that day's control order, docs/JOURNAL.md).
 /// CITED, NOT DROPPED: the records write `K_UP` alone on the gait and
 /// its two steers, and `K_JUMP` on no water state but the way in; the
-/// engine answers the pair as one ask everywhere in the medium, because
-/// nothing else in the medium uses the jump key (no gravity, no jump,
-/// no coyote time — the medium law above) and a key that means “up” at
-/// the bottom and nothing one row later is the same press answered
-/// twice (the owner, 2026-12-13: “when lion walking on the bottom it is
-/// impossible to back to swim”).
-pub(super) fn asked_up(input: &StepInput) -> bool {
-    input.up || input.jump_held
+/// engine answered the pair as one ask THROUGHOUT the medium
+/// (2026-12-13, the owner: “when lion walking on the bottom it is
+/// impossible to back to swim”) — the control order of 2026-12-16 narrows
+/// that to this one edge: in the gait the swim key drives and the
+/// direction keys aim (see [`gait_intent`]); at the bottom the pair is
+/// still the record's word, with the one reading that order forces —
+/// the swim key held while the vertical keys aim DOWN at the floor says
+/// “stay”, not the record's `|K_JUMP` press, which asks the way UP.
+pub(super) fn leaves_the_bottom(input: &StepInput) -> bool {
+    // The up key is the pair's upward half as the records spell it. The
+    // swim key asks it too — UNLESS the vertical keys are aimed DOWN:
+    // a body being driven at the floor is staying on it, and a key held
+    // through the landing must not bounce him back off (the drive is
+    // held at the controls all the time now; only an ask that means
+    // “off this floor” may raise the way in).
+    input.up || (input.jump_held || input.jump_pressed) && !input.down
+}
+
+/// What one tick's keys mean to the gait, and the control order they
+/// mean it under: **the direction keys AIM, the swim key DRIVES** (the
+/// owner's order, 2026-12-16, docs/JOURNAL.md: movement on the jump key,
+/// the arrows to target — left and right turn him without running him,
+/// up and down tilt him without moving him, and without the swim key he
+/// holds his place).
+///
+/// CITED, NOT DROPPED, twice over. The records make `K_FWD`/`K_BKWD`/
+/// `K_UP`/`K_DOWN` the steering of the gait itself — that is what the
+/// family's steer states and their `!K_UP`/`!K_DOWN` releases ARE — and
+/// the pair-ask of 2026-12-13 made the jump key mean “up” in the whole
+/// medium; both are the 1996 reading of the keys. Playability and
+/// consistency outrank that reading (AGENTS.md invariant), the owner's
+/// own hand at the window asked for this one, and the records keep their
+/// half entire: the steer states still answer their own keys, at their
+/// own words — the AIM draws exactly the art the steers are — and only
+/// the velocity gained a gate.
+struct GaitIntent {
+    /// The direction key held this tick: it lands his facing (and the
+    /// spin his reversal names), nothing else.
+    aim_x: i32,
+    /// The vertical keys: they ask the steer art and set the tilt of
+    /// the harpoon; they move the body only under the swim key.
+    aim_up: bool,
+    aim_down: bool,
+    /// Whether the swim key (the jump key) asks this tick at all.
+    driven: bool,
+}
+
+fn gait_intent(input: &StepInput, blow_taken: bool) -> GaitIntent {
+    // While a reaction holds the body no key is asked at all — the
+    // planted shadow the ground path uses for its own reactions.
+    if blow_taken {
+        return GaitIntent { aim_x: 0, aim_up: false, aim_down: false, driven: false };
+    }
+    GaitIntent {
+        aim_x: input.push,
+        aim_up: input.up,
+        aim_down: input.down,
+        // The press edge counts: one tick of the key is one tick of
+        // ask, and a key that drove nothing at all when tapped would
+        // be the press answered by a wait this engine refuses.
+        driven: input.jump_held || input.jump_pressed,
+    }
+}
+
+/// The side the drive runs, the aimed line read whole: a held direction
+/// key runs it; a purely VERTICAL aim (up or down, no side key) runs
+/// that line only — a body driven at the surface or down the water with
+/// the side keys let go goes straight, it does not drift to the side it
+/// happens to face; and the swim key with NO direction key asked at all
+/// means “go the way I stand” — the side the last aim left him facing.
+fn drive_side(aim: &GaitIntent, facing: Facing) -> i32 {
+    let side = aim.aim_x;
+    if side > 0 {
+        1
+    } else if side < 0 {
+        -1
+    } else if aim.aim_up || aim.aim_down {
+        0
+    } else if facing == Facing::Right {
+        1
+    } else {
+        -1
+    }
 }
 
 /// Which state of the family the gait is in, counted in the caller's
@@ -826,7 +904,7 @@ impl Lion {
         } else if self.swimming.is_none()
             && let Some(medium) = self.swim_medium.as_ref()
             && !self.climbing
-            && asked_up(input)
+            && leaves_the_bottom(input)
         {
             self.grounding = None;
             self.speed_down = 0.0;
@@ -848,8 +926,10 @@ impl Lion {
         // pushes off the bottom again in the middle of it leaves that
         // performance, it does not hold the body for it (`Lion::step_stand`).
         self.step_stand();
-        let hit = self.hit_ticks > 0;
-        let (ask_x, ask_up, ask_down) = if hit { (0, false, false) } else { (input.push, asked_up(input), input.down) };
+        // THE AIM AND THE DRIVE, one reading of the tick's keys — the
+        // direction keys aim, the swim key drives (`gait_intent`, the
+        // owner's order of 2026-12-16). A blow taken asks nothing.
+        let intent = gait_intent(input, self.hit_ticks > 0);
         // A weapon pose under the gait: the pose owns its picture and
         // its ask, the gait keeps owning the body every tick — which
         // is what the pose records' own physics pairs say (the gait's
@@ -858,12 +938,17 @@ impl Lion {
 
         // The gait moves as its records end their states — the steers
         // at their key words, the art pair at the hand-off its own rows
-        // state. If the medium is absent, disengage cleanly rather than
-        // panicking, and borrow `medium.roofs` directly below without cloning.
+        // state. THE STEERS ANSWER THE AIM: the tilt states are the
+        // picture of an up-or-down ask, so they run on the direction
+        // keys alone, exactly as the records raise them, driven or not —
+        // the aim shows (the owner's targeting, 2026-12-16). If the
+        // medium is absent, disengage cleanly rather than panicking, and
+        // borrow `medium.roofs` directly below without cloning.
         let Some((cycle, cycle_back)) = self.swim_medium.as_ref().map(|m| (m.cycle_ticks, m.cycle_back_ticks)) else {
             self.swimming = None;
             return false;
         };
+        let (ask_up, ask_down) = (intent.aim_up, intent.aim_down);
         self.swimming = Some(match gait {
             Swimming::Entering { left } if left > 1 => Swimming::Entering { left: left - 1 },
             Swimming::Entering { .. } => Swimming::Gliding { back: false, left: cycle },
@@ -926,25 +1011,23 @@ impl Lion {
         // is the playability invariant refused by name (the user,
         // 2026-12-12, at the plan itself), and the owner's settled
         // word makes the spin decorative and simultaneous instead.
+        // THE AIM LANDS HIS SIDE on the tick of the key, driven or not
+        // — the same steering law as ever, now asked without a step:
+        // left and right turn him and do not run him (2026-12-16).
         let was_facing = self.facing;
-        if ask_x > 0 {
+        if intent.aim_x > 0 {
             self.facing = Facing::Right;
-        } else if ask_x < 0 {
+        } else if intent.aim_x < 0 {
             self.facing = Facing::Left;
         }
         self.step_turn_spin(self.facing != was_facing);
 
-        // The velocity, per axis — the record's `cap: (10.0, 10.0)`
-        // shape: the cap is on each axis, so a diagonal is a diagonal.
-        // While a reaction holds him no key is asked and only the
-        // water's drag runs. `Entering` already belongs to the gait
-        // (see its variant: cited); the steers push as their states'
-        // `accel` words say on the one axis they name.
-        let accel = self.props.swim_accel;
-        let drag = self.props.swim_drag;
-        let cap = self.props.swim_speed;
-        let target_x = ask_x as f32 * cap;
-        let target_y = (ask_down as i32 - ask_up as i32) as f32 * cap;
+        // The velocity, per axis, at the asked targets — while a
+        // reaction holds him no key is asked and only the water's
+        // drag runs (`gait_axis_targets` holds the law of the ask).
+        let asked_vertical = i32::from(ask_down) - i32::from(ask_up);
+        let (target_x, target_y) = self.gait_axis_targets(gait, input, &intent, asked_vertical);
+        let (accel, drag) = (self.props.swim_accel, self.props.swim_drag);
         self.speed_across = steer(self.speed_across, target_x, accel, drag);
         self.speed_down = steer(self.speed_down, target_y, accel, drag);
 
@@ -999,6 +1082,43 @@ impl Lion {
             // less hand-off.
         }
         true
+    }
+
+    /// The velocity each axis is asked for — the record's
+    /// `cap: (10.0, 10.0)` shape: the cap is on each axis, so a
+    /// diagonal is a diagonal; the steers push as their states'
+    /// `accel` words say on the one axis they name. THE GATE IS THE
+    /// SWIM KEY: no drive, no asked velocity — the body holds its
+    /// place and only the water's glide runs (the control order of
+    /// 2026-12-16, `gait_intent`; the record's steering pair is cited
+    /// there, not dropped). THE PUSH-OFF OWNS ITS OWN THRUST: the way
+    /// in at a bottom is the record's pair — `[A_IDLE(1)]=|K_JUMP,K_UP
+    /// →A_TO_SWIM` — and this engine has settled twice that its rows
+    /// are a push, never a wait (2026-12-08 at the balloon's ladder,
+    /// 2026-12-13 at this seabed, and the owner kept that switch at
+    /// the plan of the 2026-12-16 order). So while the way-in rows run
+    /// (`Entering`, cited at its variant) the pair that raised the
+    /// gait drives it up; the moment the stroke is the state, the
+    /// order above is the whole law again.
+    fn gait_axis_targets(
+        &self,
+        gait: Swimming,
+        input: &StepInput,
+        aim: &GaitIntent,
+        asked_vertical: i32,
+    ) -> (f32, f32) {
+        let cap = self.props.swim_speed;
+        let pushed_off = matches!(gait, Swimming::Entering { .. }) && leaves_the_bottom(input);
+        let drive_x = drive_side(aim, self.facing);
+        let target_x = if aim.driven { drive_x as f32 * cap } else { 0.0 };
+        let target_y = if pushed_off {
+            -cap
+        } else if aim.driven {
+            asked_vertical as f32 * cap
+        } else {
+            0.0
+        };
+        (target_x, target_y)
     }
 
     /// The gait's horizontal step: to the asked line, or to the face

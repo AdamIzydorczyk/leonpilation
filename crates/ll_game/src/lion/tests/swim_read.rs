@@ -129,40 +129,68 @@ fn the_medium_owns_a_body_with_no_floor_and_holds_it_still() {
     assert!(plain.foot_line > 300.0, "and a level that is not water falls through it");
 }
 
-/// The gait is 8-way and caps each axis on its own — the record's
-/// `cap (10,10)` shape, magnitudes the engine's own — and a released
-/// key returns to the gait, never to a stop: the water coasts him
-/// down, which is what `!K_UP →A_SWIM` asks for.
+/// THE KEYS AIM, THE SWIM KEY DRIVES (the owner's control order,
+/// 2026-12-16, docs/JOURNAL.md). The direction keys run the gait's own
+/// states — `[A_UP]` answers the held up key with the same picture,
+/// driven or not, which is what targeting LOOKS like — and the direction
+/// key turns him on its tick without running him anywhere. Only the swim
+/// key puts velocity on the aimed line; then the gait is 8-way and caps
+/// each axis on its own, the record's `cap (10,10)` shape, magnitudes
+/// the engine's own, and a released key returns to the gait, never to a
+/// stop: the water coasts him down, which is what `!K_UP →A_SWIM` asks
+/// for. CITED, NOT DROPPED: before that order the direction keys drove
+/// by themselves, which is what the family's records write — playability
+/// and consistency outrank the 1996 reading, and the records keep their
+/// half: the steer states still answer their own keys, at their words.
 #[test]
-fn the_gait_steers_all_four_ways_caps_each_axis_and_glides_on_release() {
+fn the_gait_aims_on_the_direction_keys_and_drives_on_the_swim_key() {
     let water = Terrain::from_polylines(&[], 574.0);
     let mut lion = Lion::new(2000.0, 300.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
-    let up = StepInput { up: true, ..StepInput::default() };
+
+    // The aim alone: `[A_UP]` runs on the held up key — and the body
+    // holds its place: no drive, no motion (the owner's control order
+    // of 2026-12-16, docs/JOURNAL.md), pinned.
+    let aim_up = StepInput { up: true, ..StepInput::default() };
     for _ in 0..40 {
-        lion.step(&up, &water, 4000.0);
+        lion.step(&aim_up, &water, 4000.0);
     }
     assert!(matches!(lion.action(), Action::SwimUp), "the held up key runs `[A_UP]`");
+    assert_eq!((lion.speed_across, lion.speed_down), (0.0, 0.0), "the aim alone moves nothing");
+
+    // A left/right key changes his side and does not run him.
+    let aim_left = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    for _ in 0..20 {
+        lion.step(&aim_left, &water, 4000.0);
+    }
+    assert!(
+        matches!(lion.facing, Facing::Left),
+        "the direction key turns him directly — `A_TURN` cited and overridden"
+    );
+    assert_eq!((lion.speed_across, lion.speed_down), (0.0, 0.0), "turning is not running");
+
+    // The swim key drives the aimed line: up, to the engine's cap.
+    let swim_up = StepInput { up: true, jump_held: true, ..StepInput::default() };
+    for _ in 0..40 {
+        lion.step(&swim_up, &water, 4000.0);
+    }
     assert_eq!(lion.speed_down, -lion.props.swim_speed, "the axis is capped at the engine's number");
     let risen = 300.0 - lion.foot_line;
     assert!(risen > 10.0, "and he rose: {risen:.1} px");
 
-    // Up AND right: both axes, each to its own cap — a diagonal is a
-    // diagonal.
-    let up_right = StepInput { dir: 1, push: 1, up: true, ..StepInput::default() };
+    // Up AND right, driven: both axes, each to its own cap — a
+    // diagonal is a diagonal.
+    let up_right = StepInput { dir: 1, push: 1, up: true, jump_held: true, ..StepInput::default() };
     for _ in 0..40 {
         lion.step(&up_right, &water, 4000.0);
     }
     assert_eq!(lion.speed_across, lion.props.swim_speed);
     assert_eq!(lion.speed_down, -lion.props.swim_speed);
-    assert!(
-        matches!(lion.facing, Facing::Right),
-        "the direction key turns him directly — `A_TURN` cited and overridden"
-    );
+    assert!(matches!(lion.facing, Facing::Right), "and the aim still turns him on the tick of the key");
 
-    // Let go: `[A_UP(1)]=!K_UP →A_SWIM`. The gait runs again and the
-    // water glides him down to rest — over about a third of a second,
-    // not one tick, and never by a push the other way.
+    // Let go of everything: `[A_UP(1)]=!K_UP →A_SWIM`. The gait runs
+    // again and the water glides him down to rest — over about a third
+    // of a second, not one tick, and never by a push the other way.
     let still = StepInput::default();
     lion.step(&still, &water, 4000.0);
     assert!(matches!(lion.action(), Action::Swim), "the release is the way back to the gait");
@@ -172,6 +200,36 @@ fn the_gait_steers_all_four_ways_caps_each_axis_and_glides_on_release() {
     }
     assert!(still_gliding_up, "the glide keeps carrying him the way he was going");
     assert_eq!((lion.speed_across, lion.speed_down), (0.0, 0.0), "and brings him to rest in the water");
+}
+
+/// Letting go of the SWIM key alone stops the drive at once — the body
+/// does not keep running because a direction key is still aimed. The
+/// aim holds its state; the drive is the key's, not the aim's.
+#[test]
+fn releasing_the_swim_key_stops_the_drive_under_a_held_aim() {
+    let water = Terrain::from_polylines(&[], 574.0);
+    let mut lion = Lion::new(2000.0, 300.0, Tunables::default());
+    lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    let swim_right = StepInput { dir: 1, push: 1, jump_held: true, ..StepInput::default() };
+    for _ in 0..40 {
+        lion.step(&swim_right, &water, 4000.0);
+    }
+    assert_eq!(lion.speed_across, lion.props.swim_speed, "driven: he runs the aimed line");
+
+    // The aim keys stay held; the swim key is let go. The body glides
+    // out to rest, and the gait stays where the water left it.
+    let aimed = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    let at_release = (lion.centre, lion.foot_line);
+    for _ in 0..120 {
+        lion.step(&aimed, &water, 4000.0);
+    }
+    assert_eq!((lion.speed_across, lion.speed_down), (0.0, 0.0), "no drive, no asked velocity");
+    assert!(
+        (lion.centre - at_release.0).abs() < 30.0,
+        "a glide, not a run: {:.0} px after release",
+        lion.centre - at_release.0
+    );
+    assert!(matches!(lion.facing, Facing::Right), "the held aim keeps its side");
 }
 
 /// The medium is locomotion and not a cost: nothing in it spends his
@@ -184,7 +242,7 @@ fn being_in_the_medium_costs_him_nothing() {
     let water = Terrain::from_polylines(&[], 574.0);
     let mut lion = Lion::new(2000.0, 300.0, Tunables::default());
     lion.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
-    let steer = StepInput { dir: 1, push: 1, down: true, ..StepInput::default() };
+    let steer = StepInput { dir: 1, push: 1, down: true, jump_held: true, ..StepInput::default() };
     for _ in 0..600 {
         lion.step(&steer, &water, 4000.0);
     }
