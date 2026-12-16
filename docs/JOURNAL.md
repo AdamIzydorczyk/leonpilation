@@ -10,6 +10,50 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the corridor's school crosses its own middle, one animal at a time
+
+His words at the window of ENA.03: “in ena level, in second stage sawfishes not appears
+in the middle of level” — the second stage being the `RBLOK` corridor — and, on the same
+sitting, “individual sawfish should appear, not several at once”. MEASURED FIRST with a
+census of the school inside the picture’s own lines at every second of a route: at a lion
+stood at x=3 200 in the lane the school stood **six deep** on one picture (a 30 s census
+reads `[0,0,2,3,6,6,6,3,0,2,3,4,…]`); on the accepted `ena-03-gaps` line with its fauna
+standing it reached seven, and the wall fight and the corridor’s first stretch — the
+camera at 1 130…1 700 — held none of them at all. THE READING: the flock stream’s sky
+gate (`creatures/flock.rs`) asks a whole body WEST of a member’s strip before it will
+draw a pass — the law that keeps a bird from walking in place at its sky’s west end — and
+this school’s strip begins at its first `RBLOK` column (x=1 600), so the mouth of the
+corridor was never in its sky; and nothing asked how many of the school may cross at
+once, so eight members re-arming behind the view inside a gap shorter than one crossing
+is a shoal. CITED, NOT DROPPED: that gate and that entry-line ask are RAN.01’s flock
+laws of 2026-12-07 and 2026-12-10 and stand untouched for every bird. TWO LAWS, each
+keyed on `Creature::corridor_patrol` alone: **(1) A SCHOOL MEMBER IS ASKED AT THE
+PICTURE’S EDGE AND ITS PASS IS THE PICTURE** — the gate asks the view against the strip
+without the body’s margin, and the pass is flown at the picture’s own lines
+(`Creature::fly_the_picture`), not clipped at the strip’s box: the strip says WHICH water
+is the school’s and the gate asks that of the view; nothing shortens the run, so no fish
+is left standing at the corridor’s first column and the run stays one edge of the screen
+to the other. **(2) THE SCHOOL RUNS ONE OF ITSELF AT A TIME** — the entry ask for a
+school member (`flock::entry_is_clear`) is its own run, not an entry line: a member
+standing west of the line it would enter at is the run that is running, every other
+member sits out ANOTHER gap drawn from the same stream until that run ends, and members
+whose gap ran out at the same frame queue behind the earlier seat. A member already in the
+picture finishes its crossing — the ask holds the ones waiting at the line, never the one
+that is on the water. Pinned by `headless::tests::ena_headless_corridor_sawfish_crosses_
+the_middle_one_at_a_time` — the same two censuses after the change: never two in the
+picture at any of 30 seconds at x=3 200, one of them present in 16 of those seconds, and
+the level’s own corridor line likewise never shows two at once. The far-wall park of
+2026-12-15 (the school held at its strip’s east wall while the view stands west of its
+water) STANDS, re-measured this day: it is what keeps a sawfish out of the picture at the
+wall fight, and the same census with the school instead parked a body beyond the picture
+there printed two bolts eaten by an animal nobody could see. Anchors: `ena-03-boxes`
+re-recorded — the route pays four sawfish touches where it paid five, meets them at the
+deeper lanes (y=287, where the shoal met the lion at y=161) and keeps the second life it
+used to spend at the corridor’s east end: the ask of one-at-a-time at the window’s own
+numbers; the other twelve ena-03 anchors and every ZARIA/RAN golden are byte-identical. The law as shipped
+is docs/gameplay-mechanics.md §THE CORRIDOR’S SCHOOL TRACKS THE LION’S PICTURE, the
+status at docs/ENA_STATUS.md.
+
 ## 2026-12-16 — the arrows aim and the swim key drives: the control order of the water
 
 His word at the controls of ENA.03: “in ENA i want to change lion control, movement

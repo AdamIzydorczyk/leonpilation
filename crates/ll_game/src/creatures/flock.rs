@@ -147,7 +147,23 @@ pub(super) fn stream_one_flock_bird(
     // The bird's own body, plus the margin that keeps it clear of the
     // picture's edge at both ends of its passage.
     let body = 2.0 * creature.half_width + 8.0;
-    if !creature.fly_between(left - body, (right + body).min(world_width)) {
+    // THE SKY'S BIRD FLYS THE VIEW WITHIN ITS RECORD'S STRIP; THE
+    // SCHOOL'S FISH FLYS THE VIEW OUTRIGHT. The strip of a corridor
+    // school says WHERE its school is — the water its lane blocks make
+    // (`level_build::seed_corridor_sawfish`) — and the gate below asks
+    // that of the view. It does not shorten the run: the owner's word of
+    // 2026-12-16 asked these fish at the middle of that corridor, and a
+    // run that stopped at its strip's west edge while that edge stood
+    // inside the picture was the walking statue of the word of
+    // 2026-12-10 — one edge of the screen to the other is the picture
+    // the word of 2026-12-15 asked for.
+    let owns_this_view = if creature.corridor_patrol {
+        creature.fly_the_picture(left - body, (right + body).min(world_width));
+        true
+    } else {
+        creature.fly_between(left - body, (right + body).min(world_width))
+    };
+    if !owns_this_view {
         // None of this bird's authored strip is in this view: its
         // record keeps it, and the stream has no bird to place.
         return;
@@ -181,7 +197,19 @@ pub(super) fn stream_one_flock_bird(
     // unless the whole picture stands inside this bird's authored sky: its
     // west end at or west of `left − body`, the very line this function
     // parks every off-picture bird behind. No new number.
-    let skies_the_picture = creature.authored_bounds.is_none_or(|(from, _)| from <= left - body);
+    // THE CORRIDOR'S SCHOOL IS ASKED AT THE PICTURE'S OWN EDGE, not a
+    // body further west. Its strip begins at its first lane block, so a
+    // body-width of margin in front of that gate held the whole school
+    // out while the lion swam the corridor's first thousand pixels —
+    // measured on the accepted `ena-03-gaps` line the same day the word
+    // of 2026-12-16 arrived: 34 s of that route, from the wall at the
+    // corridor's west end to its own middle, with never one of them on
+    // the picture. The margin keeps a bird from stopping visibly at its
+    // sky's west end; this school stops at no west end at all now — its
+    // run is the picture — so nothing is left to stall and nothing is
+    // drawn that the corridor does not own.
+    let sky_west_line = if creature.corridor_patrol { left } else { left - body };
+    let skies_the_picture = creature.authored_bounds.is_none_or(|(from, _)| from <= sky_west_line);
     if !skies_the_picture {
         // A view standing west of this bird's authored sky streams none
         // of it — and it may hold none of it in the picture either. The
@@ -209,7 +237,13 @@ pub(super) fn stream_one_flock_bird(
         // wall, not this view's edge — so a view carried east by the
         // lion meeting the corridor finds no dead water: the school
         // already stands in it, and the flow draws its passes the
-        // frame its sky covers the picture.
+        // frame its sky covers the picture. Measured again on 2026-12-16
+        // for the ask of that day: the school reaches the corridor's own
+        // middle as soon as the gate above opens, and this hold is what
+        // keeps a body out of the picture while the lion works the wall
+        // at its mouth — a sawfish stood a body beyond the picture there
+        // eats his bolts unseen, which is what the wall's own anchor
+        // said when it was tried.
         // CITED, NOT DROPPED: the 2026-12-07 strip law is untouched —
         // no PASS of the bird leaves the record's strip; what stands
         // outside it is a parked body no view sees, and the walk's
@@ -217,7 +251,7 @@ pub(super) fn stream_one_flock_bird(
         // edge, because the walk was given the picture's lines
         // (bounds), which is what every wait branch of this stream
         // already asks.
-        let opens_east = creature.authored_bounds.is_some_and(|(from, _)| from > left - body);
+        let opens_east = creature.authored_bounds.is_some_and(|(from, _)| from > sky_west_line);
         let (park, park_bounds) = match creature.authored_bounds {
             Some(strip @ (_, to)) if opens_east => (to, strip),
             _ => (left - body, (left - body, right + body)),
@@ -264,6 +298,27 @@ pub(super) fn stream_one_flock_bird(
             }
         }
         creature.unstreamed = false;
+    }
+    // ONE OF THE SCHOOL AT A TIME (the owner's ask of 2026-12-16,
+    // docs/JOURNAL.md: the corridor's school crosses the picture one
+    // animal at a time). Measured on the accepted corridor line that
+    // same day, seven of the eight stood on one picture at once: members
+    // re-arming behind the view inside a gap shorter than the crossing
+    // itself is a shoal, not a hazard. A member whose gap has run out
+    // while another of its school holds the picture sits out ANOTHER gap
+    // drawn from the same stream — the wait branch below keeps it off the
+    // picture through it — and the school runs its next member when the
+    // picture is its own again. A member already standing in the picture
+    // is on its run and finishes it — this holds the ones waiting at the
+    // entry line, never the one that is crossing.
+    // The sky's birds are asked the twentieth word's entry line and
+    // nothing else.
+    if creature.corridor_patrol
+        && !entry_clear
+        && creature.flock_wait <= 0.0
+        && !creature.stands_in_the_view(left, right)
+    {
+        draw_the_next_pass(creature, props, draw);
     }
     if creature.flock_wait > 0.0 {
         creature.flock_wait -= dt;
@@ -472,20 +527,46 @@ pub(crate) fn keep_the_flock_in_the_view(
         .enumerate()
         .map(|(me, entry)| match entry {
             None => true,
-            Some((at, _)) => creatures.iter().enumerate().all(|(i, other)| {
-                i == me
-                    || !other.crosses_the_screen()
-                    || other.unstreamed
-                    || other.flock_wait > 0.0
-                    || other.phase() != Phase::Alive
-                    || other.authored_bounds != creatures[me].authored_bounds
-                    || (*at - other.centre).abs() >= other.half_width + creatures[me].half_width + FLOCK_ENTRY_CLEAR_PX
-            }),
+            Some((at, _)) => entry_is_clear(creatures, me, *at),
         })
         .collect();
     for (index, creature) in creatures.iter_mut().enumerate() {
         stream_one_flock_bird(creature, (left, right, top, bottom), world_width, dt, props, draw, clear[index]);
     }
+}
+
+/// Whether this member may hold a pass of its own at this frame.
+///
+/// THE SKY'S BIRD ASKS ITS ENTRY LINE: no member of the same strip may
+/// stand within their bodies and a clear of air of the edge it would
+/// enter at (`FLOCK_ENTRY_CLEAR_PX`, the twentieth word: "also birds
+/// shouldnt overlap").
+///
+/// THE CORRIDOR'S SCHOOL ASKS ITS RUN: one member of it crosses the
+/// picture at a time (the owner's ask of 2026-12-16, docs/JOURNAL.md). A
+/// member of the school standing west of the entry line it would enter
+/// at is on its run — in the picture or on its way in — and every other
+/// member sits its gap out behind that run; members whose gap ran out at the same frame queue behind the earlier
+/// seat, which is the order these positions are read in. A member still
+/// sitting a gap out at that line answers nothing, which is what keeps a
+/// school with one runner on it from blocking itself.
+fn entry_is_clear(creatures: &[Creature], me: usize, at: f32) -> bool {
+    let mine = &creatures[me];
+    creatures.iter().enumerate().all(|(index, other)| {
+        if index == me
+            || !other.crosses_the_screen()
+            || other.unstreamed
+            || other.flock_wait > 0.0
+            || other.phase() != Phase::Alive
+            || other.authored_bounds != mine.authored_bounds
+        {
+            return true;
+        }
+        if mine.corridor_patrol {
+            return other.centre >= at && index > me;
+        }
+        (at - other.centre).abs() >= other.half_width + mine.half_width + FLOCK_ENTRY_CLEAR_PX
+    })
 }
 
 /// The sky THIS bird's stream covers at THIS view and the edge it would

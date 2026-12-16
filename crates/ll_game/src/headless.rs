@@ -255,6 +255,114 @@ mod tests {
         assert_eq!(game.world.drips.len(), 7, "ENA.03 loads all 7 ceiling drip points");
     }
 
+    /// THE CORRIDOR'S OWN MIDDLE IS THEIR WATER, AND ONE OF THEM IS IN IT
+    /// AT A TIME (the owner's ask of 2026-12-16, docs/JOURNAL.md). Read
+    /// at the accepted `ena-03-gaps` line with that line's fauna standing:
+    /// the school of 2026-12-15 crossed nothing for the first thousand
+    /// pixels of the lane its lion had opened — the stream's sky gate
+    /// asked a whole body west of the corridor's first lane block before
+    /// it would draw a pass, and this level's camera stands short of that
+    /// line through the mouth — and it then stood seven members deep on
+    /// one picture, eight re-arms behind the view inside a gap shorter
+    /// than a crossing being a shoal rather than a hazard. The first
+    /// assertion asks the run of one; the second asks that the middle of
+    /// the water is crossed again and again; the last two ask the level's
+    /// own line, where the lion reaches that middle on foot.
+    #[test]
+    fn ena_headless_corridor_sawfish_crosses_the_middle_one_at_a_time() {
+        let at_the_middle = school_on_picture_each_second("3200,400", "i30", 3_600);
+        assert!(
+            at_the_middle.iter().all(|&on_picture| on_picture <= 1),
+            "one member of the school stands in the picture at a time: {at_the_middle:?}"
+        );
+        let crossing_seconds = at_the_middle.iter().filter(|&&on_picture| on_picture > 0).count();
+        assert!(
+            crossing_seconds >= at_the_middle.len() / 3,
+            "a lion stood in the middle of their water is met again and again, not once: \
+             {crossing_seconds} of {} seconds held one of the school",
+            at_the_middle.len(),
+        );
+        let along_the_lane = school_on_picture_each_second(
+            "1450,450",
+            "w0.1,j2.9,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,i2.0,w0.1,j25.0,w0.1,j18.0",
+            8_100,
+        );
+        assert!(
+            along_the_lane.iter().all(|&on_picture| on_picture <= 1),
+            "the level's own corridor line, fauna standing, never shows two of them at once: {along_the_lane:?}"
+        );
+        let past_its_wall = &along_the_lane[along_the_lane.len() / 2..];
+        assert!(
+            past_its_wall.iter().any(|&on_picture| on_picture > 0),
+            "and the lion who opens the wall and takes that lane meets them in its middle, not only at its mouth",
+        );
+    }
+
+    /// One route of this level, its fauna standing, and the number of the
+    /// corridor school's members standing inside the picture's own lines
+    /// at each second of it — the resolution the ask of 2026-12-16 was
+    /// measured at. The loop is `run_game`'s own: physics, playback and
+    /// the camera that follows it, since it is the view the school is
+    /// asked at.
+    fn school_on_picture_each_second(spawn: &str, script: &str, steps: u64) -> Vec<usize> {
+        let bundle = bundle_path("ena-03");
+        let args = Args::parse_from([
+            "ll-game",
+            "--headless",
+            "--seed",
+            "0",
+            "--assets",
+            bundle.to_str().expect("utf-8 bundle path"),
+            "--spawn",
+            spawn,
+            "--script",
+            script,
+        ]);
+        let launch = Launch::resolve(&args).expect("launch");
+        let world = World::load_headless(&args, &launch, Carry::default()).expect("world");
+        let mut game = Game::empty(args);
+        game.script = Some(Script::parse(script).expect("script"));
+        game.world = world;
+        game.run = RunState::Playing;
+        let kinds: Vec<String> = game
+            .world
+            .level
+            .as_ref()
+            .expect("level")
+            .manifest
+            .objects
+            .iter()
+            .map(|object| object.kind.clone())
+            .collect();
+        let mut census = Vec::new();
+        while game.phys_steps < steps {
+            let before = game.phys_steps;
+            let advanced = game.physics_tick(8.0 * PHYS_DT, steps, 8);
+            if advanced == 0 {
+                break;
+            }
+            game.sync_run_state();
+            let sim_dt = (game.phys_steps - before) as f32 * PHYS_DT;
+            if let Some((action, _)) = game.advance_playback(sim_dt) {
+                game.follow_camera(sim_dt, action);
+            }
+            if !game.phys_steps.is_multiple_of(120) {
+                continue;
+            }
+            let camera = game.world.camera.as_ref().expect("camera");
+            let (left, right) = (camera.left, camera.left + camera.view_width);
+            census.push(
+                game.world
+                    .creatures
+                    .iter()
+                    .filter(|fish| kinds[fish.src_index] == "PILARYB")
+                    .filter(|fish| fish.centre >= left && fish.centre <= right)
+                    .count(),
+            );
+        }
+        census
+    }
+
     #[test]
     fn ena_headless_corridor_sawfish_tracks_the_lion_inside_its_water() {
         let bundle = bundle_path("ena-03");

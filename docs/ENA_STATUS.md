@@ -243,6 +243,24 @@ the_rock_and_asks_the_wall_nothing`).
     the CENTRE of its art, so the drawn bar sits on the line the shot meets
     things with. No muzzle or flight number moved (pinned by
     `present::tests::placements::the_bolts_picture_stands_on_the_line_it_flys`).
+ 22. **The school crosses its own middle, one animal at a time
+     (`crates/ll_game/src/creatures/flock.rs`):** the owner's ask at the
+     window of 2026-12-16 — no sawfish in the middle of the corridor, and
+     several at once when they came. Measured first: six of the school
+     stood on one picture at x=3 200, seven on the accepted corridor line,
+     and the corridor's first stretch held none. The flock's sky gate asks
+     a member's strip a whole BODY west of the view, so a school whose
+     strip begins at the corridor's first `RBLOK` column (x=1 600) was
+     never armed while the camera stood at the wall fight; and no ask
+     counted how many of a school may cross together. A `corridor_patrol`
+     member is now gated at the picture's own edge and its pass is flown
+     at the picture's lines (`Creature::fly_the_picture`), and its entry
+     ask is the school's run, not an entry line (`entry_is_clear`): a
+     member west of the line it would enter at is the run that is running
+     and every other member re-draws its gap and waits. The seating,
+     lanes, gaps, speeds, the approach law of item 19 and the far-wall
+     park of 2026-12-15 stand unchanged (pinned by
+     `headless::tests::ena_headless_corridor_sawfish_crosses_the_middle_one_at_a_time`).
 
 ## Remaining Work Before Human Sign-Off
 

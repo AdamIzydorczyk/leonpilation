@@ -2092,6 +2092,18 @@ impl Creature {
         true
     }
 
+    /// The picture's own lines, unclipped by an authored strip. Asked only
+    /// of a school whose strip is the water its passes cross, not the box
+    /// they must stay inside (`creatures::flock::stream_one_flock_bird`):
+    /// the stream's gate there already refuses a view outside that water,
+    /// and a run clipped at a strip edge standing INSIDE the picture is the
+    /// animal walking in place at it — the statue of the word of
+    /// 2026-12-10 — where one edge of the screen to the other is the
+    /// picture that was asked.
+    pub(crate) fn fly_the_picture(&mut self, west_end: f32, east_end: f32) {
+        self.bounds = (west_end, east_end);
+    }
+
     /// Whether this animal is one of the level's GENERATED flock birds —
     /// a placement under a `GEN…` block, which the flock's stream drives
     /// (`oneway_west`). Asked at the read, where the stream's size is

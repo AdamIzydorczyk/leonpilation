@@ -936,6 +936,44 @@ view when he is in the band, and nothing meets a body held west of it) and
 `ena-03-ride`/`ena-03-corridor` of the acceptance recipe run the corridor with
 the fauna laned out, and the fauna-on prices of this same water stand at the `ena-03-toll` anchor.
 
+THE CORRIDOR’S SCHOOL CROSSES ITS OWN MIDDLE, AND ONE OF IT AT A TIME (2026-12-16, the
+owner’s ask at the window of this level, docs/JOURNAL.md — its animals were absent from the
+middle of the corridor and came seven-deep when they came). TWO LAWS, both keyed on
+`Creature::corridor_patrol` and leaving every bird of the sky at its own. **THE STRIP IS
+WHICH WATER, THE PICTURE IS THE RUN**: the flock’s sky gate asks a member’s authored strip
+against the view before it will draw a pass — RAN.01’s law of 2026-12-10, keeping a bird
+from walking in place at its sky’s west end — and it asks it a whole BODY west of that
+line. Read at a school whose strip is the corridor, that margin is the corridor’s own mouth:
+this school’s strip begins at its first `RBLOK` column (x=1 600) while the level’s camera
+stands at 1 130…1 700 through the wall fight there, so no pass was ever drawn for the
+mouth, and the lane past it opened only once the view had left it. A school member is now
+asked at the picture’s own edge, and its PASS is flown at the picture’s lines
+(`Creature::fly_the_picture`) instead of being clipped at the strip’s box — the run stays
+one edge of the screen to the other (the ask of 2026-12-15) and no animal is left standing
+at a strip edge inside the picture, which is the corner that margin was there to keep. The
+strip still decides WHERE the school is: no member crosses for a view west of its water,
+and it is held at that strip’s far wall while the view stands there — re-measured the same
+day, that far-wall hold is what keeps a sawfish out of the picture at the wall fight; with
+the school instead parked a body beyond that picture, the wall’s own anchor printed two
+bolts spent on an animal the player could not see. **THE SCHOOL RUNS ONE OF ITSELF AT A
+TIME**: the ask that keeps two of a flock from entering on top of each other (`FLOCK_ENTRY_-
+CLEAR_PX`, the twentieth word of RAN.01) is an entry line, and at eight members with a
+1.5–5 s gap against a crossing of some four seconds it keeps nothing apart — measured at a
+lion stood at x=3 200, six of the school stood on one picture at once, seven on the level’s
+own line. For the school the ask is its RUN (`flock::entry_is_clear`): a member of it
+standing west of the line it would enter at is the run that is running, every other member
+sits out another gap drawn from the same stream until that run ends, and members whose gap
+ran out at the same frame queue behind the earlier seat — the order the positions are read
+in. A member already standing in the picture finishes its crossing: the ask holds the ones
+at the line. Pinned by `headless::tests::ena_headless_corridor_sawfish_crosses_the_middle_
+one_at_a_time`, which is the census the ask was measured with — 30 seconds at x=3 200 with
+never two in the picture and one of them present in 16 of them, and the accepted
+`ena-03-gaps` line, fauna standing, likewise never two at once; the `ena-03-boxes` anchor
+carries the difference at the prices — four sawfish touches where it paid five, met at
+the deeper lanes, and the second life it used to spend at the corridor’s east end kept.
+The gaps and their drawing, the lanes, the speed and the seating of the section above
+stand unchanged.
+
 THE SCHOOL'S FOUR PHASES ARE ITS RECORD'S, PHASE BY PHASE (2026-12-14). Asked whether the `PERLOPL` has an attack at
 all — the report, in a table the level's cast was walked through row by row, was that the school costs nothing to touch,
 warns of nothing, and dies in one step — the reading went back to the leaf the placements name and its four states, and
