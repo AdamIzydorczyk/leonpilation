@@ -10,6 +10,22 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the screens, level-build and level-screen pins group into law files
+
+The three sibling pins moved earlier the same day followed by the
+directory rule §Where tests live states for a module owning more
+than one law: each `tests.rs` became a `tests/` directory with one
+file per law group — the screens' map painting apart from what a
+point answers; the level build's flocks and birds, its ownership
+answer, the ground its records write, and the chain-hung anchors
+apart; the level screens' records' places, pages and keys, and what
+a standing screen does to the run apart. The shared fixtures
+(`art`, `fresh_map_painted`, `zaria`, `bundle`, `picture` and the
+rest) stay at each tests-module root, reachable at the paths other
+pins cite. Multiset checks say every function moved whole (15, 14,
+18); the suite is identical (705 sim total). Goldens byte-identical,
+`refs-check` green, `verify.sh --fast` PASS, `cargo lint` clean.
+
 ## 2026-12-16 — the sound pins group into law files
 
 §Where tests live keeps a module's tests mirroring it as a directory
