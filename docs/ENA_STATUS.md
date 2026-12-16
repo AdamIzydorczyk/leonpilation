@@ -26,10 +26,15 @@ verified deterministically with zero GPU/audio hardware via `cargo test-sim ena_
   `crates/ll_game/src/lion/ride.rs`):** Collectible `GRABOBJ` reins at
   `(330, 500)` occupying belt frame 1, `KONIK` seahorse mount trigger at
   `(5044, 444)–(5056, 456)`, east corridor traversal past `x=5170` to
-  the level's own edge (`x=7468`, a body half short of `world_size.w` 7500),
-  the pair turned to face that edge and the ride splitting the sit-once
+  the mark the level stands at its own corridor mouth (the `ZONE`
+  `(5170, 0)–(5300, 1000)`, so the ride ends at `x=5268`, a body half short
+  of that band's face — `MountRide::corridor_face`),
+  the pair turned to face the way it is going, the ride splitting the sit-once
   animation from the seated-riding cycle (`LevelFinish::ride_cycle_start`,
-  `Lion::still_boarding_the_mount`), and level-end handoff
+  `Lion::still_boarding_the_mount`) with the mount standing its ground while
+  the pair climbs on (`Lion::boarded_at`), that ending sheet drawn at one
+  horizontal registration so the pair stays one figure (`LevelFinish::
+  pair_registration`), and level-end handoff
   (`A_FINISH_LEVEL` → `A_CHANGE_LEVEL` → `Action::ChangeLevel`).
 - **The carried corridor (`crates/ll_game/src/lion/current.rs`,
   `crates/ll_game/src/level_build.rs`):** the lane-block passage from its

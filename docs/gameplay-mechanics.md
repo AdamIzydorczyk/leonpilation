@@ -419,8 +419,9 @@ a rider before that, and answers nothing else — neither a brush nor a harpoon)
 what carries him is the level's own swim gait under a constant east drive — the
 mount's record writes no speed, so the drive is the code's named number,
 `mount_ride_speed`; its pace is the owner's, chosen when he asked that the swim be
-slow: 120 px/s, the corridor crossed in about twenty seconds (2026-12-13), its
-absence stated the way the plan asked. Up and down stay HIS keys; the way he is going
+slow: 120 px/s (2026-12-13), its absence from the record stated the way the plan
+asked. How long a ride is at that pace is what the level's own mark decides, and
+that mark moved on 2026-12-16, below. Up and down stay HIS keys; the way he is going
 is the ride's. The drive passes through the wall the level built (it is the only way
 through the level wrote), the seabed never sets him down, and no hit pose brakes it —
 the blow still costs, combat answering as everywhere. Death drops the ride like every
@@ -438,38 +439,51 @@ mount sprite stands at his feet under a picture that already carries the animal.
 fire cycle running at the meet ends AT the meet — the seated pair raises no pose and
 asks no bolt along the ride (cited: the same day measured that cycle alive before the
 law, the rider posing and throwing from (5 172,548) through (6 162,568)). The vertical
-keys keep steering the pair through the water: `ena-03-corridor`'s `u3.4` climb is what
-reaches that level's corridor box at (6 515,160) — which is also where the ride ends.
-`lion::tests::the_meet_seats_the_pair_and_no_pose_outlives_it`.
+keys keep steering the pair through the water: `ena-03-corridor`'s `u3.5` climb is
+what lifts the pair off the meet's line while the drive runs, and the mark is met a
+foot line higher for it. `lion::tests::the_meet_seats_the_pair_and_no_pose_outlives_it`.
 
-THE RIDE ENDS AT THE LEVEL'S OWN EDGE, AND THAT IS THE END HIS ROWS STATE
+THE RIDE ENDS AT THE MARK THE LEVEL STANDS AT ITS OWN CORRIDOR MOUTH, AND
+THAT IS THE END HIS ROWS STATE
 (v0.4 order C6, 2026-12-12; the meet-start restated by the owner's words of
 2026-12-13, and the ride's far mark restated by his words of 2026-12-16,
 just above). His stated rows run from the meet — the getting-on frames once,
-then the compact seated cycle while the mount carries him (`LevelFinish::
-ride_cycle_start`, `Lion::still_boarding_the_mount`, the owner's word that
+with the mount standing its ground at the meet through them (`LevelFinish::
+ride_cycle_start`, `Lion::still_boarding_the_mount`, `Lion::boarded_at`, the
+owner's word that
 the sit and the move be separate) — and HOLD their last frame, the walk's
 own clock never allowed to ask its exit mid-corridor, while the drive runs
-east, the map scrolling under it, to the face the level's own `world_size`
-states: for ENA.03 the clamp at x=7 468, a body half short of the 7 500
-that `world_size.w` writes. THE PAIR IS TURNED to face the level's right
+east, the map scrolling under it, to the east face of the region the level
+places at its corridor mouth: `MountRide::corridor_face`, from the `ZONE`
+regions east of the meet and beyond its reach — for ENA.03 the clamp at
+x=5 268, a body half short of the 5 300 that band writes. THE PAIR IS TURNED
+to face the level's right
 edge (`Lion::running_his_levels_end_on`): its `0021`/`0022` cells are
 authored LEFT-facing and are drawn turned by his facing, not sliding
-backwards. At that edge the rows' ONE exit walks — `[A_CHANGE_LEVEL]`, its
+backwards. AND THE SHEET IS ONE PICTURE AT ONE PLACE: every row of it is drawn at
+the horizontal registration of the row the ride runs (`LevelFinish::
+pair_registration`, asked by `Lion::his_levels_end_registration`), because those
+cells recorded origins run from +48 px to −11 and back to +50 — placed for a
+screen sequence, not a body — and row by row the animal stood up to 50 px off
+the body the physics drives and jumped sideways between rows, the lion apart
+from the seahorse; the vertical stays each rows own, since each origin already
+stands at its own inks bottom (the owner at the window, 2026-12-16). At that mark the rows' ONE exit walks — `[A_CHANGE_LEVEL]`, its
 short 36 ms sequence, the ending movie of the picture — and their ending
 raises the same ending door the departure and the death-word raise, film and
-chain included. CITED AS REPLACED, the reading this retires: for 2026-12-13
-to his word of 2026-12-16 the ride ended at the nearer thing the level
+chain included. CITED AS REPLACED, the readings this retires, in order, all
+of 2026-12-16: the level's own edge — the far face at x=7 500, the width the
+level's own `world_size` states, the only ground line that far, some twenty
+seconds of riding; and before it, for 2026-12-13
+to that word, the nearer thing the level
 placed east of its mount — its chain-hung question box at (6 515,160),
 `ride::MountRide::arrival` cited as replaced, read from the placement — a
 reading of the owner's earlier word and the recording he named
-(`OvbbJTmp79I`, 26:02–26:21); that field is gone. That reading had itself
-superseded, the day before, the far face at x=7 500 — the width the level's
-own `world_size` states, the only ground line that far — asked that exit and
-the drive ran to it; that far face is the law again. A level whose lion
-writes no such pair just keeps riding to the clamp — the edge ends the ride
-only for the level whose own rows say so. Whether that edge reads as the
-cave of the original's film is the acceptance window's.
+(`OvbbJTmp79I`, 26:02–26:21); that field is gone. A level whose lion
+writes no such pair just keeps riding — to its own mark if it places one, to
+the clamp its `world_size` states if it does not: the mark ends the ride
+only for the level whose own rows say so. Whether the pair sitting once,
+holding, then crossing a screen of water reads as the level
+letting go is the acceptance window's.
 
 ## The ceiling drips at seven points, and every drop falls on its own record's numbers (2026-12-15, the order of 2026-12-12)
 
@@ -1532,13 +1546,17 @@ not decoration: where a level names an end, its edge never gets to answer twice.
 THE THIRD SHAPE IS THE LIONS OWN TABLE, AND THE MOUNT RIDE IS THE WALK TO IT (2026-12-12, ENA.03, the v0.4 orders C6). ENA.03 states no `A_ODLOT`, places no `AC_XCHG_LEVEL` word, and names no ending
 region — but its lion writes the change himself: `[A_FINISH_LEVEL]`, 21 rows summing 5 000 ms with `F=0,0 G=0,0` on every one of them, whose single exit is `A_CHANGE_LEVEL(1)=AC_BREAK_NEXT`. Since answer 7
 puts STATES first, `states_its_own_end` now reads that table too (measured over the staged bundles: his is the only such table, and the answer-7 census had measured RAN.01's empty of the word — the re-run
-agrees), which is exactly why the far face is the ONE end the ride walks to — not nothing, the ride runs to it. The walk to the end is the mount ride: the drive carries him east, the map
-scrolling under him, to the level's OWN edge — the face its `world_size` states, for ENA.03 the clamp at x=7 468 a body half short of 7 500 — never chosen here (the owner's word of
-2026-12-16 for this item; CITED AS REPLACED, from 2026-12-13 to that word the arrival was the nearer thing the level stood east of its mount, its chain-hung box at (6 515,160), `ride::MountRide::arrival` cited as replaced, read from the placement and the recording he named, `OvbbJTmp79I`, whose frames ride the corridor) — and there the ride hands him to his stated rows (`ride::step_mount` → `Lion::step_finish`): the finish plays its
-own art at its own clock — pure-art rows, so the art clock IS the state clock (600 ticks), the getting-on frames run once and only the compact seated cycle loops (`LevelFinish::ride_cycle_start`, `Lion::still_boarding_the_mount`, the sit and the move kept apart at the owner's word of 2026-12-16), then the changes nine 4 ms rows (4 ticks), and its last frame holds with the word said while the flow that already
-ends levels takes the run — the SAME door, `level_change_asked`, the same `level_end` film and chain. What closes the ride is the level's own edge. The pair is turned to face it — its `0021`/`0022` cells are authored left-facing and drawn by his facing (`Lion::running_his_levels_end_on`). CITED: the nearer box at (6 515,160) was the arrival from 2026-12-13 until the 2026-12-16 word; before that the C6 reading of 2026-12-12 put the far face there, and that far face is the law again. A level whose lion writes no such pair still rides to the world's own clamp. `only_enas_lion_states_the_end_his_own_rows_walk`, `the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_all`,
-`the_ride_ends_at_the_levels_own_edge_and_walks_its_own_end` and `a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face` hold the shape and the numbers; the live proof is the C4 route of
-§The mount carries him through the wall run past the wall (its tail legs take the ride to the edge and its `u3.5` climb is the corridor's own vertical, met on the way) — it logs the read, the box, the edge, and the end.
+agrees), which is exactly why a marked end is the ONE end the ride walks to — not nothing, the ride runs to it. The walk to the end is the mount ride: the drive carries him east, the map
+scrolling under him, to the region the level stands at its own corridor mouth — `MountRide::corridor_face`, the east face of the level's `ZONE` regions that stand east of the meet and beyond the meet's
+reach (ENA.03 places one, (5 170,0,5 300,1000), so the ride ends at the clamp x=5 268 a body half short of 5 300); a level that places no such region keeps its `world_size` face — never chosen here (the owner at his window on
+2026-12-16, his hand drawn across the picture from the meet: the ride ends at the end of that line, close after the reins are used; CITED AS REPLACED, the two readings of that same day in order — the level's own edge at
+x=7 468, some twenty seconds of riding, and before it, from 2026-12-13, the nearer thing the level stood east of its mount, its chain-hung box at (6 515,160), `ride::MountRide::arrival` cited as replaced, read from the placement and the recording he named, `OvbbJTmp79I`, whose frames ride the corridor) — and there the ride hands him to his stated rows (`ride::step_mount` → `Lion::step_finish`): the finish plays its
+own art at its own clock — pure-art rows, so the art clock IS the state clock (600 ticks), the getting-on frames run once with the mount standing its ground at the meet and only the compact seated cycle loops (`LevelFinish::ride_cycle_start`, `Lion::still_boarding_the_mount`, `Lion::boarded_at`, the sit and the move kept apart at the owner's word of 2026-12-16), every row of that sheet drawn at ONE horizontal registration
+(`LevelFinish::pair_registration` — the recorded origins of those 21 cells run from +48 px to −11 and back to +50, placed for a screen sequence and not for a body, so row by row the animal stood up to 50 px off the body the physics drives), then the changes nine 4 ms rows (4 ticks), and its last frame holds with the word said while the flow that already
+ends levels takes the run — the SAME door, `level_change_asked`, the same `level_end` film and chain. What closes the ride is the mark the level stands at its own corridor mouth. The pair is turned to face the way it is going — its `0021`/`0022` cells are authored left-facing and drawn by his facing (`Lion::running_his_levels_end_on`). CITED: the nearer box at (6 515,160) was the arrival from 2026-12-13 until a 2026-12-16 word; that word's own successor, the same day, left the box east of the ride's end entirely. A level whose lion writes no such pair still rides — to its own mark if it places one, to the world's own clamp if not. `only_enas_lion_states_the_end_his_own_rows_walk`, `the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_all`,
+`the_ride_ends_at_the_corridors_mark_and_walks_its_own_end` and `a_ride_in_a_level_that_states_no_end_walks_no_exit` hold the shape and the numbers; the live proof is the C4 route of
+§The mount carries him through the wall run past the wall (its tail legs take the ride to the mark and its `u3.5` climb is the corridor's own vertical, met on the way) — it logs the read, the mark, and the end;
+the corridor's one `SURPRISE` at (6 515,160) stands east of that mark and no route reaches it now, the box law accepted whole at `ena-03-boxes` as it always was.
 
 ## The climb — pace measured off the art, and the palms it is not
 

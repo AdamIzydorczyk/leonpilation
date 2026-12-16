@@ -122,20 +122,30 @@ pub struct BoredWait {
 /// arrival ask and this load names it nowhere. Its meaning stays
 /// with the corridor's wall.
 ///
-/// THE RIDE HAS NO FAR MARK OF ITS OWN: it runs to the level's own
-/// edge and no nearer column ends it. CITED, NOT DROPPED: this type
-/// carried an `arrival: Option<f32>` — the ride ending at the first
-/// question box the level stood east of its mount (for ENA.03 the
-/// `SURPRISE` at (6 515,160)) — a reading of the owner's word of
-/// 2026-12-13 against a named recording. The owner's word of
-/// 2026-12-16 supersedes it: the seahorse runs to the edge of the
-/// map and only there is the ending invoked. That reading had itself
-/// superseded the C6 reading of the day before, in which the corridor
-/// ended at the far face the level's own `world_size` states; that
-/// far face is the law again (docs/JOURNAL.md, 2026-12-16). The
-/// field is gone rather than held at `None`: nothing in this
-/// repository now places a nearer end, and a ride always runs to the
-/// face its own level states.
+/// THE RIDE'S FAR MARK IS THE LEVEL'S OTHER `ZONE`. ENA.03 places two:
+/// the ask at (5 044,444,5 056,456) beside the animal, and a full-height
+/// band at (5 170,0,5 300,1000) stood AT the wall behind which the level
+/// draws its corridor — the mouth of the corridor, 244 px east of the ask.
+/// The ride runs to THAT region's east face and no further, and the end
+/// his rows state is invoked there (the owner at the window, 2026-12-16,
+/// his hand drawn across the picture at the meet: the ride ends at the
+/// end of that line, close after the reins are used — about one screen
+/// of travel, not the corridor's whole length). A level that places no
+/// such region keeps its `world_size` face as the ride's end, exactly as
+/// the same-day edge reading shipped it.
+///
+/// CITED AS REPLACED, the two readings of this same day that this
+/// replaces, both at docs/JOURNAL.md 2026-12-16: the world's own far
+/// face (`world_size.w`, x=7 500 for ENA.03, about twenty seconds of
+/// riding), and before it `MountRide::arrival` cited as replaced — the
+/// first question box the level stood east of its mount (its `SURPRISE`
+/// at (6 515,160)), the owner's word of 2026-12-13 read against a named
+/// recording. CITED, NOT DROPPED, what the earlier note in this type
+/// said of the second `ZONE` — that "no mount is within its reach, so it
+/// is not an arrival ask… its meaning stays with the corridor's wall":
+/// true of the MEET's ask, which is what that sentence was about; this
+/// reads the same region as the ride's far end, which is where the wall
+/// and the corridor it opens on are.
 #[derive(Clone, Debug)]
 pub struct MountRide {
     /// The mount's placement — the index its machine was built from
@@ -144,6 +154,11 @@ pub struct MountRide {
     pub object: usize,
     /// The arrival the level authored, as (left, top, right, bottom).
     pub zone: (f32, f32, f32, f32),
+    /// The east face of the region the level stands at its corridor
+    /// mouth, east of the ask and beyond the ask's reach — where this
+    /// ride ends. `None` where the level places no such region: the
+    /// world's own face is the end then.
+    pub corridor_face: Option<f32>,
 }
 
 /// THE MOUNT'S RIDE RUNS EAST AT THIS ENGINE'S PACE, in px/s. CITED,
@@ -196,26 +211,53 @@ pub(crate) fn load_mount_ride(manifest: &ll_format::manifest::Manifest) -> Optio
     let left = placed.pos.left as f32 - frame.anchor.left as f32;
     let (right, bottom) = (left + frame.width as f32, placed.pos.top as f32);
     let top = bottom - frame.height as f32;
-    let zone = manifest
+    // The level's `ZONE` regions, as extents — the corners are written
+    // in authored order, not normalized, so the extent is computed,
+    // never assumed. One reading of the region list feeds both questions
+    // below: the meet's ask and the ride's far mark.
+    let zones: Vec<(f32, f32, f32, f32)> = manifest
         .regions
         .iter()
         .filter(|region| region.kind == "ZONE")
-        .map(|r| {
-            let [a, b, c, d] = r.rect;
-            // Authored order, not normalized — the extent, not the points.
-            (a.min(c) as f32, b.min(d) as f32, a.max(c) as f32, b.max(d) as f32)
+        .map(|region| region_extent(&region.rect))
+        .collect();
+    let zone = zones.iter().copied().find(|(ask_left, ask_top, _ask_right, ask_bottom)| {
+        // The arrival stands at the mount's reach EAST of it, in
+        // its band: the rider comes from the west and the ride
+        // runs east. A zone west of the mount or outside its
+        // band asks something else.
+        *ask_left >= right && *ask_left - right <= MOUNT_ARRIVAL_REACH_PX && *ask_top < bottom && *ask_bottom > top
+    })?;
+    // THE RIDE'S FAR MARK IS THE LEVEL'S OTHER `ZONE`: the region stood
+    // east of the ask and BEYOND the ask's reach (`MOUNT_ARRIVAL_REACH_
+    // PX` keeps the meet's ask honest — a zone that far from the animal
+    // is not another way to start the ride). The nearest such region's
+    // east face is where the ride ends; ENA.03's one band gives x=5 300,
+    // 244 px east of the ask, at the wall its corridor is behind.
+    let corridor_face = zones
+        .iter()
+        .copied()
+        .filter(|(mark_left, _mark_top, _mark_right, _mark_bottom)| {
+            *mark_left >= right && *mark_left - right > MOUNT_ARRIVAL_REACH_PX
         })
-        .find(|(zl, zt, _zr, zb)| {
-            // The arrival stands at the mount's reach EAST of it, in
-            // its band: the rider comes from the west and the ride
-            // runs east. A zone west of the mount or outside its
-            // band asks something else.
-            *zl >= right && *zl - right <= MOUNT_ARRIVAL_REACH_PX && *zt < bottom && *zb > top
-        })?;
-    // THE RIDE HAS NO FAR MARK: it runs to the level's own face and
-    // nothing nearer ends it (`MountRide`, the owner's word of
-    // 2026-12-16 superseding the question-box reading of 2026-12-13).
-    Some(MountRide { object, zone })
+        .map(|(_mark_left, _mark_top, mark_right, _mark_bottom)| mark_right)
+        // The nearest such face — `f32` is not `Ord`, so the minimum is
+        // folded, not `.min()`.
+        .fold(None, |nearest: Option<f32>, face: f32| Some(nearest.map_or(face, |held| held.min(face))));
+    Some(MountRide { object, zone, corridor_face })
+}
+
+/// The extent one region's four authored corners describe, as (left,
+/// top, right, bottom) — the box the level means, not the order its
+/// record happens to write it in.
+fn region_extent(rect: &[i32; 4]) -> (f32, f32, f32, f32) {
+    let [corner_x_one, corner_y_one, corner_x_two, corner_y_two] = *rect;
+    (
+        corner_x_one.min(corner_x_two) as f32,
+        corner_y_one.min(corner_y_two) as f32,
+        corner_x_one.max(corner_x_two) as f32,
+        corner_y_one.max(corner_y_two) as f32,
+    )
 }
 
 /// THE END THE LION'S OWN ROWS STATE — read whole or not at all, the
@@ -271,6 +313,22 @@ pub struct LevelFinish {
     /// nothing until they are out (`Lion::still_boarding_the_mount`):
     /// the sit and the move are two beats, not one loop.
     pub board_ticks: i64,
+    /// THE ONE HORIZONTAL REGISTRATION every row of the end sheet is
+    /// drawn at, read from the row the ride actually runs — the first
+    /// seated row's own recorded origin (`SpriteFrame::anchor.left`).
+    /// CITED, NOT DROPPED, what the rows' own origins do: measured at
+    /// ENA.03's `0021` (2026-12-16) they run from +48 px down to −11
+    /// through the getting-on and back to +50 on the last row — those
+    /// cells were placed for a screen-space sequence, not for a body —
+    /// so drawn row by row the ANIMAL in the art stands up to 50 px
+    /// off the body the physics drives and jumps sideways as the rows
+    /// change. The owner's word at the window named exactly that: the
+    /// lion hangs in the water apart from the seahorse, the two out of
+    /// sync. One registration keeps the animal exactly at the ride's
+    /// place and lets only the lion's climbing move. `None` when this
+    /// load cannot read the sheet: each row then keeps its own origin,
+    /// the way it was before the pair was asked to hold together.
+    pub pair_registration: Option<i32>,
 }
 
 impl LevelFinish {
@@ -316,10 +374,26 @@ pub(crate) fn load_level_finish(
         finish_ticks: rows::row_clock_ticks(finish).max(1),
         change_ticks: rows::row_clock_ticks(change).max(1),
         board_ticks: rows::row_start_clock_ticks(finish, ride_cycle_start),
+        pair_registration: pair_row_registration(finish, sheets, ride_cycle_start),
         ride_cycle_start,
         finish: finish.clone(),
         change: change.clone(),
     })
+}
+
+/// THE REGISTRATION THE END SHEET'S ROWS ARE ALL DRAWN AT: the recorded
+/// origin of the row the ride runs (`LevelFinish::pair_registration`) —
+/// the first frame of the seated cycle, the pose the pair holds for the
+/// whole crossing. Nothing is measured here that the sheet does not
+/// write; a sheet this load has no row for answers `None`.
+fn pair_row_registration(
+    finish: &StateTimeline,
+    sheets: &[ll_format::manifest::SpriteSheet],
+    cycle_row: usize,
+) -> Option<i32> {
+    let sheet = sheets.iter().find(|sheet| sheet.name == finish.sheet)?;
+    let row = finish.timeline.get(cycle_row)?.0;
+    sheet.frames.get(row).map(|frame| frame.anchor.left)
 }
 
 /// THE FIRST FRAME OF THE SEATED-RIDING CYCLE, read off the finish

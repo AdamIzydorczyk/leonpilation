@@ -469,6 +469,15 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "level_build.ANCHOR_METAL_SIDE_PX",
         "the side of the box a `KOTWICA` anchor's blow is asked in — the metal's own size, measured off the thick ink of all 36 swing frames of both placements (it never spans more than 61 px on a side), so the ask stops at the anchor and leaves its chain and the canvas around it; the 2026-12-13 law that the box belongs to the row the chain has reached stands unchanged",
     ),
+    // The east face of the region ENA.03 itself stands at its corridor
+    // mouth (`ZONE` (5 170,0,5 300,1000)) — the mark its mount ride ends
+    // at (`ride::MountRide::corridor_face`), carried in the lion's test
+    // fixtures only so the pins name the number they assert. The level
+    // wrote it; it is a record value, not a knob (docs/JOURNAL.md, 2026-12-16).
+    (
+        "lion/tests.ENA_CORRIDOR_FACE",
+        "the east face of ENA.03's own corridor-mouth region, read from that level's records and asserted by its pins — not a property",
+    ),
     // The tilt of a fired bolt is the measured 45° of the pose's own
     // picture; the split of the speed along it is arithmetic on that
     // angle, not a tuned magnitude (`harpoon.rs`, the 2026-12-15 word).

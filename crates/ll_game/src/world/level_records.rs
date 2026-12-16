@@ -280,18 +280,21 @@ pub(super) fn read_the_levels_corridor(world: &mut World, level: &LevelAssets) {
 /// itself, and the walk's end IS the level's end — which is also why
 /// the far face asks nothing there: states before edge, census
 /// answer 7, read by `level_build::states_its_own_end`. WHERE the ride
-/// reaches that walk is the level's OWN edge — it runs to the face its
-/// own `world_size` states and the ending runs there (the owner's word
-/// of 2026-12-16, superseding the question-box mark at x=6 515 that
-/// `ride::MountRide` carried from 2026-12-13 to this word; that reading
-/// had itself superseded the C6 far-face reading, which now stands).
+/// reaches that walk is the region the level stands at its own corridor
+/// mouth (`ride::MountRide::corridor_face` — ENA.03's band at
+/// (5 170,0,5 300,1000)); a level that places no such region keeps its
+/// `world_size` face as the end. CITED AS REPLACED, the two readings of
+/// 2026-12-16 this follows, in order: the world's own edge (some twenty
+/// seconds of riding), and before it the question-box mark at x=6 515 that
+/// `ride::MountRide::arrival` cited as replaced carried from 2026-12-13
+/// (docs/JOURNAL.md, 2026-12-16).
 pub(super) fn read_the_levels_own_end(world: &mut World, level: &LevelAssets) {
     world.level_finish = load_level_finish(&level.manifest.animations, &level.manifest.sheets);
     if let Some(walk) = &world.level_finish {
         log::info!(
             "the ending his own rows state is read: {} runs its rows once, its one exit walks {} \
-             at AC_BREAK_NEXT — the level ends at his stated rows; the ride reaches it at \
-             the world's own edge",
+             at AC_BREAK_NEXT — the level ends at his stated rows, at the mark the level stands \
+             at its own corridor mouth",
             walk.finish.state,
             walk.change.state,
         );

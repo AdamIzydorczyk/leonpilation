@@ -180,12 +180,16 @@ impl Lion {
     }
 
     /// THE LEVEL'S OWN ENDING WALK. Its raiser is the mount ride: the meet
-    /// seats him and starts its first leg (`ride::step_ride`), and the
-    /// level's OWN edge asks its one exit — the face its `world_size` states
-    /// (`ride::step_mount`; CITED AS REPLACED, the earlier raiser was the
-    /// arrival the level placed in its own corridor, `ride::MountRide::arrival`
-    /// cited as replaced, the owner's word of 2026-12-13, which itself retired
-    /// the far face — his word of 2026-12-16 restores the face, cited there);
+    /// seats him and starts its first leg (`ride::step_ride`), and the mark
+    /// the level stands at its own corridor mouth asks its one exit — the
+    /// east face of the region the level places there
+    /// (`ride::step_mount`, `MountRide::corridor_face`; CITED AS REPLACED,
+    /// the two readings of 2026-12-16 this follows, in order — the arrival
+    /// the level placed in its own corridor (cited as replaced),
+    /// `ride::MountRide::arrival`, the owner's word of 2026-12-13, and that same day's
+    /// word for the level's own edge, the face its `world_size` states —
+    /// his word at the window after that, a line drawn from the meet, is the
+    /// corridor's mouth, cited at docs/JOURNAL.md);
     /// no key of his and no animal raises it, as with the departure; each leg
     /// runs exactly the ticks its own rows gave it at face value
     /// (`ride::load_level_finish`, the pure-art clock of every authored
@@ -204,11 +208,13 @@ impl Lion {
             Some(FinishLeg::Finish(left)) if left > 1 => Some(FinishLeg::Finish(left - 1)),
             // A MOUNT STILL CARRIES HIM: the seated pair's rows run once
             // and hold their last frame while the drive carries the pair —
-            // the walk's one exit belongs to the level's OWN edge, the face
-            // its `world_size` states (`step_mount`; CITED AS REPLACED, for
-            // part of 2026-12-13 the raiser was the arrival the level placed
+            // the walk's one exit belongs to the mark the level stands at its
+            // own corridor mouth (`step_mount`, `MountRide::corridor_face`;
+            // CITED AS REPLACED, the readings of 2026-12-16 this follows —
+            // for part of that day the raiser was the arrival the level placed
             // in its own corridor, `ride::MountRide::arrival` cited as replaced,
-            // which the owner's 2026-12-16 word retires); not this clock. While
+            // and for one sitting its own edge, the face its `world_size`
+            // states); not this clock. While
             // it is carried this leg does not own the tick: the ride drives.
             Some(FinishLeg::Finish(_)) if carried => Some(FinishLeg::Finish(1)),
             // Only for a body these rows hold with no mount under it: no

@@ -4059,45 +4059,86 @@ the word on 2026-12-06 and this re-run agrees). The law:
   ride line (`ena-03-gaps` recorded (5 172,548)…(6 162,568) the same
   day); this law ends that cycle AT the meet and refuses a pose to a body
   in the level's last rows (`lion/fire.rs::poseable_state`).
-- WHERE THE RIDE ENDS IS THE LEVEL'S OWN EDGE (2026-12-16). The owner's
-  word that day is the far face: the seahorse runs to the edge of the map
-  and only there is the ending invoked. The drive runs east at
-  `MOUNT_RIDE_SPEED` to the face the level's own `world_size` states
-  (ENA.03's is x=7 500, the clamp at x=7 468 a body half short of it),
-  the map scrolling as the ride has always scrolled, and there the seated
-  pair's rows walk their ONE recorded exit: `[A_CHANGE_LEVEL]`, the change
+- WHERE THE RIDE ENDS IS THE REGION THE LEVEL STANDS AT ITS OWN
+  CORRIDOR MOUTH (2026-12-16, later the same day). The owner's word at the
+  window, his hand drawn across the picture from the meet to the right edge
+  of the screen: the ride ends at the end of that line, close after the
+  reins are used — about one screen east of the meet, not the corridor's
+  whole length. The level marks that place itself: `MountRide::
+  corridor_face` reads the level's `ZONE` regions east of the meet and
+  BEYOND the meet's `MOUNT_ARRIVAL_REACH_PX` (a region that far from the
+  animal is not another way to START a ride), takes the nearest such
+  region's east face, and the drive ends a body half short of it — ENA.03's
+  band at (5 170,0,5 300,1000) gives x=5 268, 218 px and about two seconds
+  of water. A level that places no such region keeps its `world_size` face
+  as the ride's end, exactly as the edge reading of an hour earlier shipped
+  it, and there the seated pair's rows walk their ONE recorded exit:
+  `[A_CHANGE_LEVEL]`, the change
   itself, the level's word, its `level_end` film and the chain. The load
-  says it with the rest of the ending reading (`the ride reaches it at the
-  world's own edge`). THE SIT AND THE MOVE ARE TWO BEATS (the owner's word
-  of the same day): the animation of sitting on the seahorse and the
-  animation of moving are separate, and the model is turned to face the
-  level's right edge. `0021` is ONE figure for both, so it is played in two
-  beats — the getting-on frames (the lion drawn wide, reaching, the sheet's
-  widest rows) run ONCE at the meet and the mount drives NOTHING until they
-  are out, and only then does the compact seated cycle (the narrow rows)
-  come round again while the pair rides. `LevelFinish::ride_cycle_start`
-  reads that split off the sheet's own drawn widths (the compact tail no
-  wider than seven-tenths of the widest frame is the cycle, the wide frames
-  before it are the way on, played once), and `Lion::still_boarding_the_-
-  mount` holds the drive for `LevelFinish::board_ticks`, the rows before it.
-  The pair is TURNED to face where it is going (`Lion::running_his_levels_-
-  end_on`, `present::sprites::his_picture_is_mirrored`): unlike every other
-  sheet of his, these two cells are authored LEFT-facing and are drawn
-  turned by his facing rather than sliding backwards. CITED AS REPLACED, the
-  old `finish_playback` ran the whole row list on one even cycle, so the
-  pair visibly got back on every cycle. Also CITED AS REPLACED, the
-  nearer-mark reading this retires: for 2026-12-13 to this word the ride
+  says it with the rest of the ending reading (`the ride reaches the mark
+  the level stands at its own corridor mouth`). CITED AS REPLACED, both
+  readings of that same day, in order: the level's own edge, its `world_
+  size` face at x=7 468 — some twenty seconds of riding — and before it the
+  nearer-mark reading, for 2026-12-13 to this word the ride
   ended at the thing the level itself stood EAST of its mount — its first
   question-box placement past the mark (`entities::is_surprise_box`, for
   ENA.03 the box at (6 515,160)) — `ride::MountRide::arrival` cited as replaced,
   a reading of the owner's earlier word and a recording he named
   (`OvbbJTmp79I`, 26:02–26:21); that field is gone from `MountRide`. That
   reading had itself superseded, the day before, the C6 law in which the
-  corridor's end was the far face the level's own records state — that far
-  face is the law again (docs/JOURNAL.md, 2026-12-16). A ride in a level
-  that states no such walk just keeps riding to the world's own clamp — no
-  level gets an end it did not state. Whether that edge reads as the cave of
-  the original's film is the acceptance window's.
+  corridor's end was the far face the level's own records state. CITED,
+  NOT DROPPED, the C4 reading of the second `ZONE` — that it relates to
+  nothing placed, is 126 px past what a mount's reach is, and so is not an
+  arrival ask: true of the MEET, which is what that sentence measured; the
+  same region is read now as the ride's far end, which is where the wall
+  and the corridor it opens on are (docs/JOURNAL.md, 2026-12-16). A ride in a level
+  that states no such walk just keeps riding — to its own mark if the level
+  places one, to the world's own clamp if it does not: no
+  level gets an end it did not state. Whether the pair sitting once,
+  holding, then crossing a screen of water reads as the level
+  letting go is the acceptance window's.
+- THE END SHEET IS ONE PICTURE AT ONE PLACE (2026-12-16). The same word at
+  the window named the other half: the lion hangs in the water apart from
+  the seahorse, the two out of sync. Measured at `0021` before that law was
+  written, the 21 cells' recorded origins (`SpriteFrame::anchor.left`) run
+  from +48 px down to −11 across the getting-on and back to +50 on the last
+  row — those cells were placed for a screen-space sequence, not for a body
+  — so drawn each at its own origin the ANIMAL in the art stands up to 50 px
+  off the body the physics drives and jumps sideways as the rows change.
+  Every row of an `A_FINISH_LEVEL`/`A_CHANGE_LEVEL` sheet is drawn instead
+  at ONE horizontal registration — `LevelFinish::pair_registration`, the
+  recorded origin of the row the ride runs, the first seated row — asked by
+  `Lion::his_levels_end_registration` at `present::sprites::lion_sprite` and
+  only while those rows are the picture. The vertical stays each row's own:
+  measured the same day, every row's own origin already stands at its own
+  ink's bottom, which is one consistent registration already. Nothing is
+  measured off the ink here: the registration is a recorded number from the
+  row the ride actually runs, and a sheet this load has no row for answers
+  `None` and keeps each row's own origin.
+- THE SIT AND THE MOVE ARE TWO BEATS (the owner's word
+  of the same day): the animation of sitting on the seahorse and the
+  animation of moving are separate, and the model is turned to face the
+  level's right edge. `0021` is ONE figure for both, so it is played in two
+  beats — the getting-on frames (the lion drawn wide, reaching, the sheet's
+  widest rows) run ONCE at the meet and the mount NEITHER DRIVES NOR
+  DRIFTS until they are out, and only then does the compact seated cycle
+  (the narrow rows) come round again while the pair rides. `LevelFinish::ride_cycle_start`
+  reads that split off the sheet's own drawn widths (the compact tail no
+  wider than seven-tenths of the widest frame is the cycle, the wide frames
+  before it are the way on, played once), and `Lion::still_boarding_the_-
+  mount` holds the body for `LevelFinish::board_ticks`, the rows before it:
+  `Lion::boarded_at` stands it at the meet, the pair's place while climbing
+  on being the animal's. CITED AS REPLACED, the first half of that law
+  withheld only the DRIVE, and the water then carried the pair east some 300
+  px while the getting-on frames still ran — the pair sliding away from the
+  animal while its own art still showed it climbing on, the other half of
+  what read out of sync.
+  The pair is TURNED to face where it is going (`Lion::running_his_levels_-
+  end_on`, `present::sprites::his_picture_is_mirrored`): unlike every other
+  sheet of his, these two cells are authored LEFT-facing and are drawn
+  turned by his facing rather than sliding backwards. CITED AS REPLACED, the
+  old `finish_playback` ran the whole row list on one even cycle, so the
+  pair visibly got back on every cycle.
 - THE WORD RAISES THE SAME DOOR THE OTHER ENDINGS RAISE. When the
   change's rows are out the level's word stands (`level_finished`)
   and `combat::answer_the_levels_endings` raises `level_change_
@@ -4111,12 +4152,16 @@ bundles), `combat::tests::the_far_face_ends_only_the_level_whose_
 records_state_no_end` (ENA's face now ends nothing), and
 `lion::tests::only_enas_lion_states_the_end_his_own_rows_walk`,
 `the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_
-all`, `the_ride_ends_at_the_levels_own_edge_and_walks_its_own_end`
+all` (which pins the pair's one registration too), `the_ride_ends_at_
+the_corridors_mark_and_walks_its_own_end`
 —which stood as `the_ride_at_the_corridors_far_face_walks_the_levels_-
-own_end` and then `the_ride_ends_at_the_mark_the_level_places_and_walks_-
-its_own_end` before the level's own edge was the law —
+own_end`, then `the_ride_ends_at_the_mark_the_level_places_and_walks_-
+its_own_end`, then `the_ride_ends_at_the_levels_own_edge_and_walks_its_
+own_end`, one name per retired reading —
 `the_meet_seats_the_pair_and_no_pose_outlives_it` and
-`a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face`. The
+`a_ride_in_a_level_that_states_no_end_walks_no_exit` (its earlier name
+`a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face` — refs-check: named exception,
+it stands for the retired reading of that same day). The
 mount and its marked arrival are read whole at `gadgets::tests::the_mount_-
 and_its_arrival_are_read_whole_from_the_level`, which also holds that
 stripping every box east of the mount still reads the ride whole — the

@@ -734,6 +734,12 @@ pub struct Lion {
     /// mount out of the picture at the boarding (`take_mount_boarded`,
     /// the same reading as `ride_parked` for the balloon).
     mount_boarded: bool,
+    /// The place the ride opened — the meet's own centre and foot line,
+    /// said when the reins answer (`ride/step.rs`) and held while the
+    /// getting-on rows run: the mount stands its ground while the pair
+    /// climbs on, so the water carries the pair nowhere until the seated
+    /// cycle is riding (`step_mount`, `Lion::still_boarding_the_mount`).
+    boarded_at: Option<(f32, f32)>,
     /// The end this level's lion states write for it himself — the
     /// finish walk and the change it names (`ride::load_level_finish`,
     /// whole or not at all; the v0.4 order C6, ENA.03, 2026-12-12).
@@ -2121,6 +2127,7 @@ impl Lion {
             mounted: None,
             held_tool: None,
             mount_boarded: false,
+            boarded_at: None,
             his_finish: None,
             finishing: None,
             level_finished: false,
@@ -2209,6 +2216,7 @@ impl Lion {
         // reins themselves are the kit's, not this model's.
         self.mounted = None;
         self.mount_boarded = false;
+        self.boarded_at = None;
         // A finish walk belongs to the ride that raised it; the
         // respawn starts neither. (The door it raises ends the level
         // when it completes, so a new life only ever meets an

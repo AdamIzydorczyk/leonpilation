@@ -10,6 +10,66 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the seahorse ride ends at the corridor's mouth, and its ending sheet is drawn at one registration
+
+His word at the same window, an hour after the last entry, with a line
+drawn across the picture from just east of the pair to the right edge of
+the screen: the animation is still out of sync, and the ride should end
+much faster — at the end of that line, close after the reins are used.
+Asked which end he meant, he chose one screen east of the meet; asked
+which half of the sync was wrong, the pair must stay together.
+
+WHAT WAS DECIDED, three changes, none a knob. (1) THE RIDE'S FAR MARK IS
+THE REGION THE LEVEL STANDS AT ITS OWN CORRIDOR MOUTH. `MountRide::
+corridor_face` reads the level's second `ZONE` — ENA.03's (5 170,0,
+5 300,1000), the band stood on its own `walls` record at x=5 170 — the
+nearest region east of the meet and beyond the meet's `MOUNT_ARRIVAL_-
+REACH_PX`, and `lion::ride::queries::step_mount` ends the drive a body
+half short of its east face, 218 px and about two seconds of water from
+the meet; a level that places no such region keeps its `world_size` face.
+CITED AS REPLACED, both readings of this same day: the level's own edge at
+x=7 468 (some twenty seconds of riding) and, behind it, the question box
+at (6 515,160) of 2026-12-13. CITED, NOT DROPPED, the C4 note that said
+this region "relates to nothing placed": true of the ask that STARTS a
+ride, which is the sentence that was about the meet; read here, the same
+region is where the ride ENDS, which is where the wall and the corridor it
+opens on are. (2) THE END SHEET IS ONE PICTURE AT ONE PLACE. Measured at
+`0021` before this was written, the 21 cells' recorded origins run from
++48 px down to −11 across the getting-on and back to +50 on the last row
+— placed for a screen-space sequence, not for a body — so drawn each at
+its own origin the ANIMAL in that art stands up to 50 px off the body the
+physics drives and jumps sideways as the rows change: the lion hanging in
+the water apart from the seahorse. `LevelFinish::pair_registration` answers
+one horizontal origin for all of them — the recorded origin of the row the
+ride runs, the first seated row — asked by `Lion::his_levels_end_-
+registration` at `present::sprites::lion_sprite`. The vertical stays each
+row's own: measured the same day, every row's own origin already stands at
+its own ink's bottom, which is one consistent registration already. (3) THE
+MOUNT STANDS ITS GROUND WHILE THE PAIR CLIMBS ON. The previous entry's half
+of that law withheld only the DRIVE, and the water then carried the pair
+~0.8 px a step, some 300 px east, while the getting-on frames still ran —
+the pair sliding away from the animal while its own art still showed it
+climbing on, the other half of what read out of sync. `Lion::boarded_at`
+holds the body at the meet through those rows; only the seated cycle moves
+it.
+
+AT THE CONTROLS AND THE PICTURE. `ena-03-ride` now ends at (5 268,480) and
+`ena-03-corridor`, which asks its vertical while the drive runs, is met at
+the same face at foot line 433; both are re-recorded, and the pair east of
+the wall meets nothing on that stretch. CONSEQUENCE, SAID PLAINLY: this
+level's one corridor `SURPRISE` at (6 515,160) stands EAST of the ride's
+new end, so no route of the recipe reaches it any more — the box law is
+accepted whole where it always was, at `ena-03-boxes`. The picture itself
+was read at the window: at the get-on, at the seat and at the mark the pair
+holds as one figure. Pinned at `lion::tests::the_ride_ends_at_the_-
+corridors_mark_and_walks_its_own_end` (which now measures the hold at the
+meet and the short marked crossing), the registration pin in
+`the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_all`,
+and the `mount`/`headless` set; the level's own face number the pins assert
+is registered as a record value, not a property. Whether a ride that sits
+the pair, holds, then crosses two screens of water reads as the level
+letting go, is his at the window.
+
 ## 2026-12-16 — the seahorse ride runs to the map's edge, and the sit and the move are two animations
 
 His word at the window about the ENA.03 seahorse: the ride should go only

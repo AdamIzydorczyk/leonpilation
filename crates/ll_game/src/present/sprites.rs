@@ -735,6 +735,26 @@ pub(crate) fn lion_sprite(
     // whole picture below that ground. Every other state keeps the foot
     // line, which is what every accepted level stands on.
     let hang = if lion.runs_his_balloons_picture(&sheet.name) { balloon_picture_hang(sheet) } else { None };
+    // HIS LEVEL'S END SHEET IS ONE PICTURE AT ONE PLACE. The rows of an
+    // `A_FINISH_LEVEL`/`A_CHANGE_LEVEL` pair carry origins recorded for a
+    // screen-space sequence, not for a body — measured at ENA.03's `0021`
+    // they run from +48 px to −11 and back to +50 across one animation —
+    // so drawn each at its own origin the ANIMAL in that art stands up to
+    // 50 px off the body the ride drives and jumps sideways between rows
+    // (the owner at the window, 2026-12-16: the lion hangs in the water
+    // apart from the seahorse, the two out of sync). Every row is drawn
+    // instead at the registration of the row the ride runs
+    // (`LevelFinish::pair_registration`): the animal stays exactly at the
+    // ride's place and only the lion's climbing moves. The vertical is
+    // the row's own — measured the same day, each row's own origin
+    // already stands at its own ink's bottom, which is one consistent
+    // registration already.
+    let pair_registration =
+        if lion.running_his_levels_end_on(&sheet.name) { lion.his_levels_end_registration() } else { None };
+    let own_anchor = match pair_registration {
+        Some(across) => (across, frame.anchor.top),
+        None => (frame.anchor.left, frame.anchor.top),
+    };
     // The ACROSS he is drawn at is his own column while he is in the
     // balloon — the flight's art is centred on him and the ride is held at
     // the mooring by its own law — and the mooring's own column when he is
@@ -745,7 +765,7 @@ pub(crate) fn lion_sprite(
             (hang, lion.his_balloons_moor().unwrap_or((lion.centre, lion.foot_line)))
         }
         Some(hang) => (hang, (lion.centre, lion.foot_line)),
-        None => ((frame.anchor.left, frame.anchor.top), (lion.centre, lion.foot_line)),
+        None => (own_anchor, (lion.centre, lion.foot_line)),
     };
     Some(
         Sprite::anchored(

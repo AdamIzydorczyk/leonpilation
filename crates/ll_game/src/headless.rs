@@ -756,16 +756,19 @@ mod tests {
 
     /// THE RIDE'S OWN SCENARIO: the reins in hand and their key at the
     /// mark the level places beside the seahorse seats the pair
-    /// (`lion/ride/step.rs`), and the ride runs east to the level's OWN
-    /// edge — the face its `world_size` states at x=7 500 — the one exit
-    /// the seated pair's rows walk, which ends the level. The ride law
-    /// belongs to the mark and the key, not to the walk that gets a body
-    /// there, so the scenario stands at the mark itself; `--no-creatures`
-    /// keeps the corridor's animals out of the picture, the mount and its
-    /// mark the level placed stay in it (`world/level_records.rs` clears
-    /// only `world.creatures`). CITED, NOT DROPPED: this rode to the
-    /// corridor mark at x=6 515 (the owner's word of 2026-12-13); his
-    /// word of 2026-12-16 runs it to the map's edge.
+    /// (`lion/ride/step.rs`), and the ride runs east to the mark the
+    /// level stands at its own corridor mouth — the east face of its
+    /// `ZONE` (5 170,0,5 300,1000) at x=5 300 — the one exit the seated
+    /// pair's rows walk, which ends the level. The ride law belongs to the
+    /// mark and the key, not to the walk that gets a body there, so the
+    /// scenario stands at the mark itself; `--no-creatures` keeps the
+    /// corridor's animals out of the picture, the mount and its mark the
+    /// level placed stay in it (`world/level_records.rs` clears only
+    /// `world.creatures`). CITED AS REPLACED, this scenario's own earlier
+    /// ends, in order (docs/JOURNAL.md, 2026-12-16): the corridor mark at
+    /// x=6 515 (the owner's word of 2026-12-13) and the map's own edge at
+    /// x=7 500 (his word at the window on 2026-12-16, redrawn the same
+    /// day at the end of the line he drew from the meet).
     #[test]
     fn ena_headless_reins_key_at_the_mark_completes_seahorse_ride_and_level_finish() {
         let bundle = bundle_path("ena-03");
@@ -788,12 +791,12 @@ mod tests {
             script,
         ]);
         let report = run(&args).expect("ena-03-ride headless scenario");
-        assert!(report.level_change_asked, "the ride to the level's own edge must complete the level finish");
+        assert!(report.level_change_asked, "the ride to the corridor's mark must complete the level finish");
         assert_eq!(report.action, Action::ChangeLevel);
         assert_eq!(report.selected_item, Some(ItemKind::Reins));
         assert!(
-            (report.lion_pos.0 - (7500.0 - crate::lion::BODY_HALF)).abs() < 2.0,
-            "rode to the level's own edge: {:?}",
+            (report.lion_pos.0 - (5_300.0 - crate::lion::BODY_HALF)).abs() < 2.0,
+            "rode to the mark the level stands at its corridor mouth: {:?}",
             report.lion_pos
         );
         assert_eq!(report.lives, 5);

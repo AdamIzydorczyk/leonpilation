@@ -55,13 +55,15 @@
 #    a border. That is the (B) extent decision of 2026-12-12 (the census'
 #    hard fact, `FORMAT_VERSION` 44); `ena-03-open` carries the load lines
 #    that read it (the one ground polyline, the painted first layer as 802
-#    walls for a ride with its end stage at x=5 760), and the ride in
-#    `ena-03-ride` is the proof run: it rides 2 330 px past the x=5 170
-#    wall record — the corridor the 7 500 extent makes real — all the way
-#    to the level's OWN edge, x=7 500. It ends THERE, at the face its own
-#    `world_size` states, and the ending below says why (the owner's word
-#    of 2026-12-16, superseding the shorter run to x=6 515 this recipe
-#    once described; docs/JOURNAL.md).
+#    walls for a ride with its end stage at x=5 760). The extent is read
+#    whole and drawn whole; WHERE THE RIDE STOPS INSIDE IT is the region
+#    this level stands at its own corridor mouth, and the ending bullet
+#    below says why (the owner at his window, 2026-12-16, his hand drawn
+#    across the picture from the meet; docs/JOURNAL.md). CITED AS
+#    REPLACED, this paragraph's own earlier proof run: for one day
+#    `ena-03-ride` was written as riding 2 330 px past the x=5 170 wall
+#    record to the level's OWN edge at x=7 500, and before that as ending
+#    at x=6 515; the extent they both rode through stands unchanged.
 #  * the medium that IS the level: `ena-03-open`'s load says `the water
 #    that IS this level: the swim family is read` — `A_SWIM` the gait,
 #    `A_TO_SWIM` the way in, `A_UP`/`A_DOWN` the steering, and the whole
@@ -398,65 +400,83 @@
 #    stands the mount's own body in that box, so the way into it is past
 #    and over — the readings that measured that approach are cited at the
 #    meet bullet above).
-#  * the end his own rows state, and the ride walks it to the level's OWN
-#    edge: the load says `the ending his own rows state is read` —
-#    `A_FINISH_LEVEL`, its exit walking `A_CHANGE_LEVEL` at
-#    `AC_BREAK_NEXT`, and where the ride reaches that walk is the level's
-#    own face: `the ride reaches it at the world's own edge` — the edge,
-#    which is what every other staged level answers by. `ena-03-gaps` is
+#  * the end his own rows state, and the ride walks it to the MARK THE
+#    LEVEL STANDS AT ITS OWN CORRIDOR MOUTH: the load says `the ending his
+#    own rows state is read` — `A_FINISH_LEVEL`, its exit walking
+#    `A_CHANGE_LEVEL` at `AC_BREAK_NEXT`, and where the ride reaches that
+#    walk is the east face of the region this level places at its corridor
+#    mouth: `the ride reaches the mark the level stands at its corridor
+#    mouth`. `ena-03-gaps` is
 #    HELD at the x=5 170 wall on foot — centre 5 138, never further, and
 #    no door opens there for a body that is not aboard and mounted — while
 #    `ena-03-ride` is the only ending this level has: the mount answers at
 #    (5050,480), the body stood at the mark itself, and the meet seats the
-#    pair — their rows run in TWO beats, the getting-on frames once and
-#    then only the compact seated cycle while the mount carries him (the
-#    owner's 2026-12-16 ask that the sit and the move be separated) —
+#    pair — their rows run in TWO beats, the getting-on frames ONCE, with
+#    the mount standing its ground through them, and then only the compact
+#    seated cycle while the mount carries him (the owner's 2026-12-16 ask
+#    that the sit and the move be separated, and at the same window that
+#    the pair sliding east while it was still climbing on reads out of
+#    sync) —
 #    before the drive runs east at the engine's own `lion::MOUNT_RIDE_-
-#    SPEED` through the wall and the whole length of the corridor to the
-#    face this level states, x=7 468 (`world_size.w` 7 500 less a body
-#    half), about twenty seconds of water: the seated pair's rows walk
+#    SPEED` through the wall to the mouth this level states, x=5 268 (the
+#    `ZONE` (5 170,0,5 300,1000) is the region, its east face 5 300 less a
+#    body half), about two seconds of water: the seated pair's rows walk
 #    their ONE exit there, the stated finish rows run at their face-value
 #    numbers, the change row follows, and the run says `the level's end
-#    has played` (`lion::tests::the_ride_ends_at_the_levels_own_edge_and_-
-#    walks_its_own_end`). CITED, NOT DROPPED, the reading this replaces:
-#    from 2026-12-13 to this word the ride ended at the nearer column the
-#    level placed east of its mount — its own question box at (6 515,160),
-#    `lion::ride::MountRide::arrival` cited as replaced, 1 465 px at 120
-#    px/s, about twelve
+#    has played` (`lion::tests::the_ride_ends_at_the_corridors_mark_and_-
+#    walks_its_own_end`). CITED AS REPLACED, the two readings this
+#    replaces, both of 2026-12-16 and both at docs/JOURNAL.md: first the
+#    nearer column the level placed east of its mount — its own question
+#    box at (6 515,160) and `lion::ride::MountRide::arrival` cited as replaced,
+#    1 465 px at 120 px/s, about twelve
 #    seconds — a reading of the owner's earlier word and the recording he
-#    named (`OvbbJTmp79I`, 26:02–26:21). His word of 2026-12-16, that the
-#    ride reach the edge of the map, restores the world's own face the C6
-#    reading of 2026-12-12
-#    first shipped; the field that carried that nearer mark is gone with
-#    it (docs/JOURNAL.md, 2026-12-16). The face ends the ride of every
+#    named (`OvbbJTmp79I`, 26:02–26:21); then, the same day and for one
+#    sitting, the level's own edge, the face its `world_size` states at
+#    x=7 468, about twenty seconds of water. His word at the window after
+#    that, drawn with his hand across the picture at the meet, is the end
+#    of THAT line: close after the reins are used, about one screen of
+#    riding — which this level marks for itself, at the mouth of its own
+#    corridor. The face ends the ride of every
 #    level that states its own end; a level that states none just keeps
-#    riding to the world's own clamp, which the no-end pin below keeps.
+#    riding to the world's own clamp, which the no-end pin below keeps,
+#    and a level that places no such region keeps its `world_size` face.
 #  * what the corridor east of the wall carries — the (E) reading,
 #    2026-12-12: the second `ZONE`, (5 170,0)-(5 300,1 000), stands ON
 #    the level's own `walls` record at x=5 170 — same corner, same
 #    0…1 000 extent, carried 130 px east: the record names the wall and
-#    the passage through it. CITED, NOT DROPPED: this plan's C4 note left
+#    the passage through it. SINCE THE OWNER'S WORD AT THE WINDOW OF
+#    2026-12-16 THIS REGION IS THE RIDE'S FAR MARK: the ride ends at its
+#    east face — `lion::ride::MountRide::corridor_face`, x=5 300, the
+#    mouth of the corridor being the end of the line drawn from the meet.
+#    CITED, NOT DROPPED: this plan's C4 note left
 #    that rect to (E); asked of the records it relates to nothing placed
 #    — no animal, no tool, no water word — and this engine reads a region
 #    only through the thing the level authored beside it
 #    (`level_build::level_water`'s `DRECT`, `entities::level_chisel`'s
 #    mark, `lion::ride::load_mount_ride`'s zone within
 #    `MOUNT_ARRIVAL_REACH_PX` — and 5 170 is 126 px east of the mark
-#    zone's own edge, past the 120 that reach is), so nothing is built on
-#    it and the ride crosses that band with nothing answering. What
-#    the corridor does carry is one `SURPRISE`, at (6 515,160) — a box the
-#    pair rides PAST on the way to the edge, not the ride's end (CITED,
-#    NOT DROPPED: 2026-12-13 to 2026-12-16 this box WAS the ride's
+#    zone's own edge, past the 120 that reach is). That reading stands for
+#    the MEET — the ask to START a ride is still only the mark beside the
+#    animal — and the same region is read for one more thing, as the
+#    ride's END, which is where the wall and the corridor it opens on are.
+#    What the corridor east of that mouth carries is one `SURPRISE`, at
+#    (6 515,160) — a box NO route of this recipe reaches now, since it
+#    stands east of the ride's own end (CITED AS REPLACED: 2026-12-13 to
+#    2026-12-16 this box WAS the ride's
 #    arrival, `lion::ride::MountRide::arrival` cited as replaced; that
-#    field is gone and the
-#    ride runs to the level's own face, cited at the ending bullet above).
-#    The ride's own vertical is what reaches the box's height — the swim
-#    gait steering the seated pair under the drive (the mount is the
-#    drive, so at the saddle the vertical keys steer their line as ever;
-#    on foot that steering answers under the swim key, 2026-12-16) —
-#    and `ena-03-corridor` climbs to that column, opens the box, and rides
-#    on to the edge; the straight lane of `ena-03-ride` rides under the
-#    box and ends at the edge at the meet's own line. And the plan's "the
+#    field is gone, and for one sitting the pair rode PAST it to the
+#    level's own face — `ena-03-corridor` climbed to its column, opened
+#    the box and ran on, which is the lane this shorter ride retires).
+#    The box law itself is accepted whole where it always was, at
+#    `ena-03-boxes`, which opens three of the six on foot.
+#    The ride's own vertical stands, and it is what the (E) route is for:
+#    `ena-03-corridor` asks the up key while the drive runs and the pair
+#    climbs under it — the swim gait steering the seated pair (the mount is
+#    the drive, so at the saddle the vertical keys steer their line as ever;
+#    on foot that steering answers under the swim key, 2026-12-16) — and
+#    the pair is met at the mark at a foot line above the meet's; the
+#    straight lane of `ena-03-ride` asks no vertical
+#    and ends at the meet's own line. And the plan's "the
 #    sawfish fill the corridor … the escape IS the ride (During the ride)"
 #    was the recordings' word before 2026-12-15 and his ask made it the
 #    engine's: the level places NO
@@ -511,7 +531,8 @@
 #    same fish — `creatures::is_a_corridor_sawfish` and
 #    `Creature::current_frame` with its `mirrors_with_facing` seat, said
 #    at the same reading; and the ride itself
-#    runs its 1 465 px east of the wall with nothing meeting it, which
+#    runs from the x=5 170 wall to its own mark a hundred px further with
+#    nothing meeting it, which
 #    `ena-03-ride` says
 #    by what its anchor does not print.
 #  * the element the owner named on the day the anchors were asked
@@ -939,7 +960,7 @@ log_routes=(
     # rblok. The threading lane that met it is retired with the mark-zone
     # wall; the law and its numbers stand at `lion::gait_body_sheet`, and
     # the fauna a route does meet now stand at `ena-03-toll`.
-    'ena-03-ride|--mute --no-creatures --give reins --assets $COOKED_BUNDLE --spawn 5050,480 --steps 3600 --script i0.5,e0.2,i0.3,x0.5,w25.0,w25.0,w25.0'
+    'ena-03-ride|--mute --no-creatures --give reins --assets $COOKED_BUNDLE --spawn 5050,480 --steps 3600 --script i0.5,e0.2,i0.3,x0.5,w25.0,w25.0'
     # THE RIDE, RUN AT ITS MARK AND AT THE ENGINE'S OWN NUMBERS. The
     # meet's ask is a position, the slot in hand and the key — not the
     # walk that brings a body there (`lion/ride/step.rs`, THE MOUNT
@@ -984,21 +1005,42 @@ log_routes=(
     # MID-DESCENT). That lane died with the mark-zone wall: its walked
     # bolts no longer answer the wall at all, and once the fall is done
     # at the mark the tracked school holds the lane to it.
-    # THE RIDE ENDS AT THE LEVEL'S OWN EDGE, end to end: the owner's law
-    # of 2026-12-16 — the seated mount swims to the edge of the map and
-    # only there is the ending invoked (his words stand at docs/JOURNAL.md;
-    # they supersede the 2026-12-13 law and the `OvbbJTmp79I` clip that
-    # was read against it, both cited at the ending bullet above). The meet
+    # THE RIDE ENDS AT THE MARK THE LEVEL STANDS AT ITS OWN CORRIDOR
+    # MOUTH: the owner at his window, 2026-12-16, his hand drawn across the
+    # picture from the meet — the ride ends at the end of that line, close
+    # after the reins are used (docs/JOURNAL.md; the level's own `ZONE`
+    # (5 170,0,5 300,1000) is that end, `lion::ride::MountRide::
+    # corridor_face`, and they supersede both the 2026-12-13 law and the
+    # level's own edge the same day first shipped, both cited at the ending
+    # bullet above). The meet
     # seats him — `the seated pair runs his own finish rows from the meet`
     # — and the picture that rides is his own rows' cells (sheet `0021`,
     # lion and seahorse drawn as one figure); no bare mount stands at his
-    # feet under it (`present::figure`). THE SIT AND THE MOVE ARE TWO
+    # feet under it (`present::figure`), and every row of that sheet is
+    # drawn at ONE horizontal registration — the recorded origin of the row
+    # the ride runs, not each row's own (`lion::LevelFinish::
+    # pair_registration`, asked by `Lion::his_levels_end_registration` at
+    # `present::sprites::lion_sprite`). CITED, NOT DROPPED, what the rows'
+    # own origins do: measured at `0021` they run from +48 px down to −11
+    # through the getting-on and back to +50 on the last row — placed for a
+    # screen-space sequence, not for a body — and drawn row by row the
+    # animal in the art stands up to 50 px off the body the physics drives
+    # and jumps sideways as the rows change, which is what the owner's word
+    # at the window named: the lion apart from the seahorse, the two out of
+    # sync. The vertical stays each row's own: measured the same day, every
+    # row's own origin already stands at its own ink's bottom. THE SIT AND
+    # THE MOVE ARE TWO
     # BEATS: the getting-on frames (`0021` rows 0…14, the lion drawn wide,
-    # reaching) run ONCE, and the mount drives nothing until they are out;
+    # reaching) run ONCE, and the mount neither drives nor drifts until they
+    # are out — it stands at the meet with the pair (`Lion::boarded_at`);
     # only the compact seated cycle (rows 15…20) comes round again while the
     # pair rides — `lion::LevelFinish::ride_cycle_start` reads the split off
-    # the sheet's own widths and `lion::step_mount` holds the drive for
-    # `board_ticks` (`Lion::still_boarding_the_mount`). The pair is TURNED
+    # the sheet's own widths and `lion::step_mount` holds the body for
+    # `board_ticks` (`Lion::still_boarding_the_mount`). CITED AS REPLACED,
+    # the half-law this replaces withheld only the DRIVE, and the water then
+    # carried the pair some 300 px east while the getting-on frames still
+    # ran — the pair sliding away from the animal while its art still
+    # showed it climbing on, the other half of what read out of sync. The pair is TURNED
     # to face the way it is going, the level's right edge: `0021`/`0022`
     # are authored left-facing and `present::sprites::his_picture_is_-
     # mirrored` turns them by his facing (`Lion::running_his_levels_end_on`)
@@ -1011,50 +1053,49 @@ log_routes=(
     # (`follow::FollowCam::set_levels_drive`). Under that drive the swim
     # gait answers: the vertical keys steer the pair, while the tool
     # raises no pose and asks no bolt — the fire cycle a meet caught
-    # running ends AT the meet. THE LEVEL'S OWN EDGE DOES: the ride stops
-    # at the face this level's `world_size` states — x=7 468 (7 500 less a
-    # body half) — 2 418 px of corridor from the answer at 5 050 at the
-    # chosen pace, about twenty seconds of water — and there the seated
-    # pair's rows walk their ONE recorded exit: `the ride reaches the
-    # level's own edge at (7468,480): the seated pair's rows walk their one
+    # running ends AT the meet. THE MARK DOES: the ride stops at the face
+    # of the region this level stands at its corridor mouth — x=5 268 (the
+    # band's 5 300 less a body half), 218 px of water from the answer at
+    # 5 050 at the chosen pace, about two seconds after the getting-on has
+    # been sat through — and there the seated
+    # pair's rows walk their ONE recorded exit: `the ride reaches the mark
+    # the level stands at its corridor mouth at (5268,480): the seated
+    # pair's rows walk their one
     # exit` — at the meet's own line, because this scenario asks no
-    # vertical: the pair rides under the box, meets nothing in the corridor,
-    # and the box stays where it stands. The short `A_CHANGE_LEVEL` sequence
+    # vertical: the pair meets nothing on that short stretch, and the
+    # corridor's `SURPRISE` east of the mouth stays where it stands. The short `A_CHANGE_LEVEL` sequence
     # walks at the clock its own rows give, and the level ends: `the lion's
-    # stated finish rows are run`, `the level's end has played`. CITED, NOT
-    # DROPPED: from 2026-12-13 to this word this anchor ended at the box the
-    # level places in its own corridor, (6 515,480), `lion::ride::Mount-
-    # Ride::arrival` — that field is gone and the ride runs to the face
-    # (docs/JOURNAL.md, 2026-12-16); the `w25.0` legs of this scenario exist
-    # only to keep forward held while the drive carries the pair to the edge.
+    # stated finish rows are run`, `the level's end has played`. CITED AS
+    # REPLACED, this anchor's two earlier ends, in order (docs/JOURNAL.md,
+    # 2026-12-16): the box the level places in its own corridor,
+    # (6 515,480) and `lion::ride::MountRide::arrival` cited as replaced —
+    # that field is gone —
+    # and the face this level's `world_size` states, x=7 468, 2 418 px and
+    # some twenty seconds of water. The `w25.0` legs of this scenario exist
+    # only to keep forward held while the drive carries the pair to the mark.
     # A level whose lion writes no finish rows has no ending to reach and
-    # keeps riding to the world's own clamp.
+    # keeps riding — to its own mark if it places one, and to the world's
+    # own clamp if it places none.
     'ena-03-corridor|--mute --no-creatures --give reins --assets $COOKED_BUNDLE --spawn 5050,480 --steps 3600 --script i0.5,e0.2,i0.3,x0.5,w4.0,u3.5,w25.0,w25.0'
     # THE CORRIDOR'S OWN CONTENTS, TAKEN FROM THE RIDE — the (E) route, and
-    # the ride's own VERTICAL. The meet, the drive and the end are the
+    # the ride's own VERTICAL. The meet, the drive and the mark are the
     # `ena-03-ride` scenario's, stood at the mark itself for the same
     # reason (the tracked school and the mark-zone wall of 2026-12-15 hold
     # any walked lane short of this column); what this anchor adds is what
     # answers UNDER the drive. The swim gait keeps steering the seated
-    # pair: `w4.0` holds the forward key east and `u3.5` is three and a
-    # half seconds of the up key at the gait's own rate — 90 px/s —
-    # climbing the pair from the meet's own line (centre 480) to the
-    # corridor's high line while the mount keeps
+    # pair: `w4.0` holds the forward key east and `u3.5` is the up key at
+    # the gait's own rate — 90 px/s — climbing the pair off the meet's own
+    # line while the mount keeps
     # driving east at `lion::MOUNT_RIDE_SPEED`, the map scrolling under the
-    # pair (`follow::FollowCam::set_levels_drive`). And that climb is how
-    # this level's one corridor `SURPRISE` is met: the box at (6 515,160)
-    # opens mid-ride at the draw `--seed 0` names (inverted controls, its
-    # stated 840-step window run WHOLE — `the lion is under inverted controls
-    # for 840 steps (7.0 s)` then `the lion is no longer under inverted
-    # controls`), the box is spent and gone, and the ride runs ON past it to
-    # the level's own edge: `the ride reaches the level's own edge at
-    # (7468,158): the seated pair's rows walk their one exit`. The box asks
-    # a LINE and not merely a key, and the line is the gait's own climb —
-    # measured at this mouth the same day against the straight lane of
-    # `ena-03-ride`, which passes UNDER the box, meets nothing in the
-    # corridor and ends the ride at the edge at the meet's own line
-    # (7 468,480). CITED, NOT DROPPED, the same shape measured at the
-    # walked meet this replaces: `u3.1` met the box and ended at (6 516,162)
+    # pair (`follow::FollowCam::set_levels_drive`), and the mark is met at
+    # a foot line 47 px above the straight lanes: `the ride reaches the
+    # mark the level stands at its corridor mouth at (5268,433): the seated
+    # pair's rows walk their one exit`. The pair answers a LINE and not
+    # merely a key, and the line is the gait's own climb — measured at this
+    # mouth against the straight lane of
+    # `ena-03-ride`, which asks no vertical and ends the ride at the meet's
+    # own line (5 268,480). CITED, NOT DROPPED, the same shape measured at
+    # the walked meet this replaces: `u3.1` met the box and ended at (6 516,162)
     # and `u3.3` at (6 516,144), the line moving 18 px per tenth of a
     # second; and at the earlier west-approach meet (foot line 476) `u3.0`
     # ended at (6 516,200), `u3.2` at (6 516,182), `u3.4` at (6 516,164),
@@ -1062,16 +1103,20 @@ log_routes=(
     # at (6 516,128) with it missed, the box opened on the way at the first
     # four. Every one of those ends moved when the meet moved, and the meet
     # moved with the wall (re-measured at the walked prefix 2026-12-14, and
-    # at this mouth 2026-12-15).
-    # SO THE CORRIDOR'S SINGLE BOX is one thing this level's ride PASSES on
-    # the way to its own edge — the ride does not stop there (CITED, NOT
-    # DROPPED: from 2026-12-13 to the owner's word of 2026-12-16 this box
-    # WAS the ride's arrival and the cut landed on it, the `OvbbJTmp79I`
-    # reading; that field is gone and the pair rides to the face, cited at
-    # the ending bullet above). Because the ride runs past the box to the
-    # edge, the recorded log now carries the box's whole 840-step window —
-    # begun AND ended — and the level's end follows at the edge, not at the
-    # box. The same window stands whole at `ena-03-boxes` too, where the
+    # at this mouth 2026-12-15), and once more with the owners word of
+    # 2026-12-16 shortening the ride to his drawn line.
+    # SO THE CORRIDOR'S SINGLE BOX stands EAST OF WHERE THIS RIDE ENDS and
+    # no route of this recipe reaches it now (CITED AS REPLACED, the two
+    # readings this retires, both of 2026-12-16 and both at
+    # docs/JOURNAL.md: from 2026-12-13 the box WAS the rides arrival and
+    # the cut landed on it, the `OvbbJTmp79I`
+    # reading, `lion::ride::MountRide::arrival` cited as replaced; then,
+    # for one sitting, the pair rode PAST the box to the level's own face
+    # and this anchor carried the boxes whole 840-step window — begun AND
+    # ended — with the level's end following at the face. What the owner's
+    # next word left standing is a ride that ends at the corridor's mouth
+    # and never reaches that column.) The box law itself is untouched and
+    # stays accepted whole at `ena-03-boxes`, where the
     # walk runs it in the corridor the boxes are stood in.
     # CITED, NOT DROPPED, the walked approach this anchor carried: the full
     # threading prefix, then the meet end `e0.2,w7.5,d1.0,u0.3,a1.0,x1.0`
@@ -1283,4 +1328,4 @@ shot_routes=(
     # is_carried`.
     'ena-03-belt-wait|--mute --no-creatures --assets $COOKED_BUNDLE --steps 200 --script e1.0'
 )
-feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself, and the coral at the opening now walls a pocket the width of its own stem — the tool sits at its bottom and the way past is over the top at y<206, through the RYBKA field the level authored there, and the PERLOPL ladder the way over goes through holds a swimming body rung by rung now, its way through a bolt's gap; the harpoon is aimed and the body driven on the swim key, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is asked ONLY at the round marks its own pictures stand — a bolt that crosses the rock's column elsewhere answers nothing — and five marked taps, each its own press, take it down one row of its own animation at a time; the column that holds a body stands at the west edge of the \`RBLOK\` stair the wall is drawn in, 244 px west of the rock's own art, and the first four taps only work its base slab loose while the tower above it stands, the fifth bringing the pile down — whether being held in front of stone whose picture is 244 px further off reads as the wall the level painted or as an invisible wall, and whether four taps that leave the tower standing read as the level teaching the shot or as four wasted bolts, is exactly a window question; its faces walk its states, and since the picture read of 2026-12-15 its cracking frames and the mark's own flash are drawn at last — whether five bolts at a mark that flickers reads as the level teaching the shot, and whether a 200 ms bright row inside a 1.3 s cycle (the mark's 5 200 ms of record at the row feed's 4×) is legible at all under water, is exactly that same window question, and so is the crown now that it appears only with the fall: whether a checkpoint that was invisible while the wall stood reads as the level's reward for the five bolts, or as a lock whose key was never shown — and whether a player finds that he must swim back west into it, at (1 500,350), to mark it, is the same question at the controls; the reins carry to the seahorse and only a body at the horse's height starts the ride; the meet seats the pair — the getting-on frames once, then only the compact seated cycle while the mount carries them, the pair turned to face the level's right edge — and they swim east slowly to the level's OWN edge, and the level ends at the short change sequence its rows state there, at the face its own records state (x=7 500). NOT yet window-verified for feel: whether the walled opening reads as a puzzle a player solves by rising to the high lane — the plant is 406 px of wall with nothing but its top edge to aim at, and whether that reads as authored shape or an invisible ceiling is exactly a window question, and the same for the RYBKA toll collected on the way over, and now for the PERLOPL ladder the same way out goes through — four touches of 5 on a climb that keeps rising between the rungs, the touch priced at the models and asking no throw (the school law of 2026-12-14), and since the body word of 2026-12-14 the rungs holding too — whether an animal crowd reads as something to swim between or as an invisible wall, and whether finding the tap that opens the gap reads as the level's own teaching or as a lock with a hidden key, is exactly that same window question; and since the front-plane law of 2026-12-15 (his words: that texture should be foreground, currently other elements overlap it), whether standing in the near coral reads as depth or as losing the player — that plan now paints over half of a body box at 184 of the 336 columns sampled along this levels own ground line, all of it at the clusters near x 1 040, 2 600, 5 120 and 6 360 — is exactly that same kind of window question; the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug, and since the control order of 2026-12-16 — the direction keys aim, the swim key drives the aimed line, and letting the swim key go leaves only the water's glide — does aim-with-one-hand-and-drive-with-the-other read as one motion at the controls — and since the stroke-clock law of 2026-12-16, whether one pass of the stroke (1.2 s of the water's own tempo across the twelve paddling rows, the steers at that same rate, while each of the gait's two art cycles still STANDS 4.8 s — the length each of the two states' own rows states, since the correction of 2026-12-14 — and the push-off, the stand, the spin and the blow taken still ride one cycle of the walk's gait clock) reads as swimming and whether the press off the seabed now reads as ONE move: his words that opened the item were 'when lion walking on the bottom it is impossible to back to swim' and 'switching between walking on the bottom and swimming should be fluent', the scripts and the pins say the hand-off is answered on the tick it is asked, and whether it feels like water is his at the controls — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 624 px/s bolt (the fifth-faster ask of 2026-12-15) and its 480 px range against a moving pike — whether an aim that dies at half the screen reads as a weapon with reach or as a wall around the player's aim; and the aimed pair since 2026-12-14 — the tool key with Up or Down runs the tilt pose and flies the bolt from the drawn harpoon's point up or down while the same keys go on steering the body: does holding Up read as aiming and not as a mode switch, and does carrying a running cycle into the tilt at its boundary read as responsive or one stroke late; the seated pair riding at the chosen 120 px/s along a corridor its own records seed with fast crossers — eight seeded sawfish run the lane west at 200 px/s, and since the tracked-school law of 2026-12-15 the school's strip follows the lion's picture INSIDE its own water — the band's lanes only, no member seated or re-armed west of the corridor's mouth, and any body standing in that water is met, while the approach to the mouth is calm — and since the ask of 2026-12-16 the school crosses the lane's own middle and runs ONE of itself at a time, each fish drawn the whole picture through, so what meets the rider is a single crosser to read and time, never a shoal — while their art, which rests west-facing, draws the body's facing and never the record's mirror flag; the two generators stand at (1 860,40), so the plan's sawfish corridor is the recordings' word and the swarm is really west of the wall the lion cannot pass on foot — whether a school that comes to you reads as the level hunting back, and whether one fish at a time across the whole picture reads as a hazard a player can time or as sparse, and whether a fast fish drawn along its own travel reads as aimed or as sliding sideways, is his at the controls — whether the slow ride reads as a release after the threading rather than as a lane of fast hazards timed from behind, and whether the vertical keys that steer the pair under the drive — the climb from the mark that reaches the corridor's single box at (6 515,160) on the way east — the pair climbs at the gait's own rate, so what a player holds is a height, not a key, and the straight lane rides under the box and on to the level's own edge at the meet's own line — read as a line a player finds or as an arbitrary height to hold; the mount meet, where the body must be STOOD: the mark's zone is grown by a body half and its foot band is 68 px, and this level's own water floats a swimming lion at foot 443 — one px ABOVE that band — so a body that swims the opened corridor at the surface passes its mount asking nothing, and the seat needs the down key held for a tenth of a second; whether that reads as the level asking the player to go down to the horse or as a pixel of bad luck at the surface is the window question this day's wall law opened (no walked lane reaches the mark any more), and it is the one thing on this day's list left to the window and not to the records; and the ending itself — the seated pair getting on once and then cycling only its compact seated rows for the whole twenty-second crossing to the level's own edge, then the change sequence's 36 ms of art, and the level's own film, which no scripted run ever sees: whether a slow ride that begins with the pair climbing on and only then riding reads as the level letting go, and whether the ride STOPPING the tick the pair reaches the level's own edge reads as the cut the original's film makes or as a wall the pair ran into (the meet-seat law, the sit-then-move split, and the edge-arrival law are settled at the records and at the owner's word of 2026-12-16; their feel is human); and the carried second stage of 2026-12-16, moved to its earlier start and put on the arrows the same day — the water between this levels first lane block and its last (x 1 600…4 880, measured from its own placements and said at the load line) moves a body east at 150 px/s with nothing held, a held back key cannot row him west through it, and inside that band the up and down arrows steer him with no swim key asked, while past that walls far edge the view gives him no ground back and holds him at his own picture; his keys keep their aim, their tool, and the shoal stops at that wall while the carried lane still pays 30 at each of its lane blocks — whether a current that cannot be rowed against reads as this levels water rather than a back key that stopped working, whether the carry beginning at the first block, before the wall fight is behind him, reads as one second stage or as the first stage taken over, whether ~22 s of corridor with its metal priced the way it is reads as a fair second stage or as a run of unavoidable hits, whether arrow-only steering under the carry reads as command or as helplessness, whether the 150 is the right pace against the 90 of the first stage (corridor_current_px_s is the name to try), and whether a passage whose school has ended but whose blocks have not reads as the level emptying out before its ride, is exactly that same window question; and the chain-hung anchors of the west opening — whether a swing that takes 10.3 s and 13.75 s to run, on a plan that drifts at (130,130), reads as a timing a player can read and swim past, whether the metal being the only half that hurts is felt as fair or as invisible, and what the one 30 at the metal and the one balloon the wall route pays in that lane are worth to a person playing it rather than scripting it"
+feel_cmd="cargo run -q -p ll_game -- --level ena-03  # play it; the map's fourth arrow; the level opens in water with no ground anywhere and the gait starts itself, and the coral at the opening now walls a pocket the width of its own stem — the tool sits at its bottom and the way past is over the top at y<206, through the RYBKA field the level authored there, and the PERLOPL ladder the way over goes through holds a swimming body rung by rung now, its way through a bolt's gap; the harpoon is aimed and the body driven on the swim key, fauna takes more than one bolt, the shark and the fields price the lanes and the balloons pay them; the four zigzag walls are threaded at the lane the shot clears; the skala is asked ONLY at the round marks its own pictures stand — a bolt that crosses the rock's column elsewhere answers nothing — and five marked taps, each its own press, take it down one row of its own animation at a time; the column that holds a body stands at the west edge of the \`RBLOK\` stair the wall is drawn in, 244 px west of the rock's own art, and the first four taps only work its base slab loose while the tower above it stands, the fifth bringing the pile down — whether being held in front of stone whose picture is 244 px further off reads as the wall the level painted or as an invisible wall, and whether four taps that leave the tower standing read as the level teaching the shot or as four wasted bolts, is exactly a window question; its faces walk its states, and since the picture read of 2026-12-15 its cracking frames and the mark's own flash are drawn at last — whether five bolts at a mark that flickers reads as the level teaching the shot, and whether a 200 ms bright row inside a 1.3 s cycle (the mark's 5 200 ms of record at the row feed's 4×) is legible at all under water, is exactly that same window question, and so is the crown now that it appears only with the fall: whether a checkpoint that was invisible while the wall stood reads as the level's reward for the five bolts, or as a lock whose key was never shown — and whether a player finds that he must swim back west into it, at (1 500,350), to mark it, is the same question at the controls; the reins carry to the seahorse and only a body at the horse's height starts the ride; the meet seats the pair — the getting-on frames once, then only the compact seated cycle while the mount carries them, the pair turned to face the level's right edge, every row of that ending sheet drawn at one registration so the two stay one figure, and the mount standing its ground while the pair climbs on — and they swim east slowly to the mark the level stands at its own corridor mouth, the band it places there at (5 170,0,5 300,1000), the arrival a body half short of its face at x=5 268, and the level ends at the short change sequence its rows state there. NOT yet window-verified for feel: whether the walled opening reads as a puzzle a player solves by rising to the high lane — the plant is 406 px of wall with nothing but its top edge to aim at, and whether that reads as authored shape or an invisible ceiling is exactly a window question, and the same for the RYBKA toll collected on the way over, and now for the PERLOPL ladder the same way out goes through — four touches of 5 on a climb that keeps rising between the rungs, the touch priced at the models and asking no throw (the school law of 2026-12-14), and since the body word of 2026-12-14 the rungs holding too — whether an animal crowd reads as something to swim between or as an invisible wall, and whether finding the tap that opens the gap reads as the level's own teaching or as a lock with a hidden key, is exactly that same window question; and since the front-plane law of 2026-12-15 (his words: that texture should be foreground, currently other elements overlap it), whether standing in the near coral reads as depth or as losing the player — that plan now paints over half of a body box at 184 of the 336 columns sampled along this levels own ground line, all of it at the clusters near x 1 040, 2 600, 5 120 and 6 360 — is exactly that same kind of window question; the swim family under real keys at the code's own numbers — is 90 px/s of swim speed, 450 of accel and 260 of drag the right weight in water, and does the float-up on nothing held read as buoyancy or as a bug, and since the control order of 2026-12-16 — the direction keys aim, the swim key drives the aimed line, and letting the swim key go leaves only the water's glide — does aim-with-one-hand-and-drive-with-the-other read as one motion at the controls — and since the stroke-clock law of 2026-12-16, whether one pass of the stroke (1.2 s of the water's own tempo across the twelve paddling rows, the steers at that same rate, while each of the gait's two art cycles still STANDS 4.8 s — the length each of the two states' own rows states, since the correction of 2026-12-14 — and the push-off, the stand, the spin and the blow taken still ride one cycle of the walk's gait clock) reads as swimming and whether the press off the seabed now reads as ONE move: his words that opened the item were 'when lion walking on the bottom it is impossible to back to swim' and 'switching between walking on the bottom and swimming should be fluent', the scripts and the pins say the hand-off is answered on the tick it is asked, and whether it feels like water is his at the controls — and the same numbers inside the tight gaps the plan says must stay tight (the owner's word of 2026-12-12: positioning and timing critical; fair lanes are his); the harpoon's 624 px/s bolt (the fifth-faster ask of 2026-12-15) and its 480 px range against a moving pike — whether an aim that dies at half the screen reads as a weapon with reach or as a wall around the player's aim; and the aimed pair since 2026-12-14 — the tool key with Up or Down runs the tilt pose and flies the bolt from the drawn harpoon's point up or down while the same keys go on steering the body: does holding Up read as aiming and not as a mode switch, and does carrying a running cycle into the tilt at its boundary read as responsive or one stroke late; the seated pair riding at the chosen 120 px/s along a corridor its own records seed with fast crossers — eight seeded sawfish run the lane west at 200 px/s, and since the tracked-school law of 2026-12-15 the school's strip follows the lion's picture INSIDE its own water — the band's lanes only, no member seated or re-armed west of the corridor's mouth, and any body standing in that water is met, while the approach to the mouth is calm — and since the ask of 2026-12-16 the school crosses the lane's own middle and runs ONE of itself at a time, each fish drawn the whole picture through, so what meets the rider is a single crosser to read and time, never a shoal — while their art, which rests west-facing, draws the body's facing and never the record's mirror flag; the two generators stand at (1 860,40), so the plan's sawfish corridor is the recordings' word and the swarm is really west of the wall the lion cannot pass on foot — whether a school that comes to you reads as the level hunting back, and whether one fish at a time across the whole picture reads as a hazard a player can time or as sparse, and whether a fast fish drawn along its own travel reads as aimed or as sliding sideways, is his at the controls — whether the slow ride reads as a release after the threading rather than as a lane of fast hazards timed from behind, and whether the vertical keys that steer the pair under the drive lift it while the short crossing runs — the pair climbs at the gait's own rate, so what a player holds is a height, not a key, and the straight lane ends at the mark at the meet's own line while a climbed lane is met a foot line higher — read as a line a player finds or as an arbitrary height to hold (the corridor's single box at (6 515,160) stands EAST of that mark now, and no lane reaches it: cited, not dropped, that the longer ride of earlier the same day met it on the way); the mount meet, where the body must be STOOD: the mark's zone is grown by a body half and its foot band is 68 px, and this level's own water floats a swimming lion at foot 443 — one px ABOVE that band — so a body that swims the opened corridor at the surface passes its mount asking nothing, and the seat needs the down key held for a tenth of a second; whether that reads as the level asking the player to go down to the horse or as a pixel of bad luck at the surface is the window question this day's wall law opened (no walked lane reaches the mark any more), and it is the one thing on this day's list left to the window and not to the records; and the ending itself — the seated pair getting on once, the mount standing its ground at the meet while it does and the whole sheet drawn at one registration so animal and rider stay one figure, then cycling only its compact seated rows across the two-second crossing to the corridor's mouth, then the change sequence's 36 ms of art, and the level's own film, which no scripted run ever sees: whether a ride that sits the pair, holds, and only then crosses reads as the level letting go, and whether the ride STOPPING the tick the pair reaches that mark reads as the cut the original's film makes or as a wall the pair ran into (the meet-seat law, the sit-then-move split, the one-registration law and the corridor-mouth arrival are settled at the records and at the owner's words of 2026-12-16; their feel is human); and the carried second stage of 2026-12-16, moved to its earlier start and put on the arrows the same day — the water between this levels first lane block and its last (x 1 600…4 880, measured from its own placements and said at the load line) moves a body east at 150 px/s with nothing held, a held back key cannot row him west through it, and inside that band the up and down arrows steer him with no swim key asked, while past that walls far edge the view gives him no ground back and holds him at his own picture; his keys keep their aim, their tool, and the shoal stops at that wall while the carried lane still pays 30 at each of its lane blocks — whether a current that cannot be rowed against reads as this levels water rather than a back key that stopped working, whether the carry beginning at the first block, before the wall fight is behind him, reads as one second stage or as the first stage taken over, whether ~22 s of corridor with its metal priced the way it is reads as a fair second stage or as a run of unavoidable hits, whether arrow-only steering under the carry reads as command or as helplessness, whether the 150 is the right pace against the 90 of the first stage (corridor_current_px_s is the name to try), and whether a passage whose school has ended but whose blocks have not reads as the level emptying out before its ride, is exactly that same window question; and the chain-hung anchors of the west opening — whether a swing that takes 10.3 s and 13.75 s to run, on a plan that drifts at (130,130), reads as a timing a player can read and swim past, whether the metal being the only half that hurts is felt as fair or as invisible, and what the one 30 at the metal and the one balloon the wall route pays in that lane are worth to a person playing it rather than scripting it"

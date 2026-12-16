@@ -234,13 +234,18 @@ fn swim_family_states() -> Vec<StateTimeline> {
     ]
 }
 
+/// The east face of the region ENA.03 stands at its own corridor mouth
+/// (`ZONE` (5 170,0,5 300,1000), `manifest.ron`) — where its mount ride
+/// ends (`ride::MountRide::corridor_face`). A body stops a half-width
+/// short of the face it is asked at, so the arrival is at 5 268.
+pub(crate) const ENA_CORRIDOR_FACE: f32 = 5_300.0;
+
 /// A model of ENA.03's records for the body tests: the mark the
 /// level authored (its `ZONE`, (5 044,444)-(5 056,456)) at a mount
-/// placement index no body test reads art from. The ride it stands
-/// has no nearer mark: it runs to the level's own edge (the owner's
-/// word of 2026-12-16).
+/// placement index no body test reads art from, and the far mark the same
+/// level stands at its corridor mouth (`ENA_CORRIDOR_FACE`).
 fn ena_mount_mark() -> MountRide {
-    MountRide { object: 77, zone: (5044.0, 444.0, 5056.0, 456.0) }
+    MountRide { object: 77, zone: (5044.0, 444.0, 5056.0, 456.0), corridor_face: Some(5300.0) }
 }
 
 /// THE MEET'S ASK AT THE CONTROLS: the reins in his hand and the tool

@@ -79,7 +79,7 @@ fn the_ride_carries_him_through_the_wall_the_level_builds_and_never_stands_at_th
         assert_eq!(
             lion.mounted_on(),
             Some(77),
-            "no end the records wrote is reached yet — this corridor runs to its far face"
+            "no mark the level wrote has been reached yet — this run stops short of the corridor's mouth"
         );
         assert!((lion.centre - x0 - per_tick).abs() < 0.001, "the drive is the constant, not a key");
         x0 = lion.centre;
@@ -104,10 +104,17 @@ fn the_ride_carries_him_through_the_wall_the_level_builds_and_never_stands_at_th
         lion.foot_line
     );
     assert_eq!(lion.mounted_on(), Some(77), "the drive does not set him down at the bottom");
+    // The ride carries him to the mark the level stands at its own
+    // corridor mouth — the east face of its `ZONE` (5 170,0,5 300,1000)
+    // — and holds there with the feet still on the authored line (the
+    // owner at the window, 2026-12-16, his hand drawn across the picture
+    // from the meet: the ride ends at the end of that line; the level's
+    // own region is that end). CITED AS REPLACED: this pin once let the
+    // ride run the corridor's whole length to the world's face.
     assert!(
-        (lion.centre - x0).abs() > 100.0,
-        "while the feet held the line, the ride kept carrying: east {:.0} px",
-        lion.centre - x0
+        (lion.centre - (ENA_CORRIDOR_FACE - BODY_HALF)).abs() < 0.01,
+        "the ride stops at the mark the level stands and holds him there: x={:.0}",
+        lion.centre
     );
 }
 

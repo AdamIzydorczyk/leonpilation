@@ -64,6 +64,7 @@ impl Lion {
         {
             self.mounted = Some(mount.object);
             self.mount_boarded = true;
+            self.boarded_at = Some((self.centre, self.foot_line));
             log::info!(
                 "the mount answers the reins at ({:.0},{:.0}) — the ride runs east",
                 self.centre,

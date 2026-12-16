@@ -60,6 +60,24 @@ fn the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_all() {
         "the way on is exactly the rows before it"
     );
     assert!(walk.board_ticks > 0 && walk.board_ticks < walk.finish_ticks, "the sit runs, then the move");
+    // THE END SHEET IS ONE PICTURE AT ONE PLACE (the owner at the window,
+    // 2026-12-16: the lion hangs in the water apart from the seahorse,
+    // the two out of sync). Measured at these rows: the recorded origins
+    // of the pair's 21 cells run from +48 px down to −11 through the
+    // getting-on and back to +50 on the last row — placed for a
+    // screen-space sequence, not for a body — so the load answers ONE
+    // horizontal origin for all of them: the recorded origin of the row
+    // the ride runs, the first seated row. The animal then stands exactly
+    // at the ride's place and only the lion's climbing moves.
+    let pair_sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == walk.finish.sheet).expect("the pair's sheet is carried");
+    let seated_row = walk.finish.timeline[walk.ride_cycle_start].0;
+    assert!(walk.pair_registration.is_some(), "the shipped sheet carries that row, so the pair is registered");
+    assert_eq!(
+        walk.pair_registration,
+        Some(pair_sheet.frames[seated_row].anchor.left),
+        "every row of the end sheet is drawn at the registration of the row the ride runs"
+    );
     assert!(
         walk.finish.physics.is_none_or(|p| p.accel == [0.0, 0.0] && p.gravity == [0.0, 0.0]),
         "every row is art — the art clock IS the state clock"
@@ -81,24 +99,28 @@ fn the_finish_walk_is_read_whole_at_the_records_own_numbers_or_not_at_all() {
     assert!(load_level_finish(&only_change, &manifest.sheets).is_none(), "the change state alone states no walk to it");
 }
 
-/// THE RIDE ENDS AT THE LEVEL'S OWN EDGE, AND WALKS THE LEVEL'S
-/// OWN END: the meet seats him, his stated rows run from the mark (the
-/// getting-on frames once, then the seated cycle), the drive carries him
+/// THE RIDE ENDS AT THE MARK THE LEVEL STANDS AT ITS OWN CORRIDOR
+/// MOUTH, AND WALKS THE LEVEL'S OWN END: the meet seats him, his stated
+/// rows run from the mark (the getting-on frames once, with the mount
+/// standing its ground, then the seated cycle), the drive carries him
 /// east at the owner's pace with the map scrolling, and the arrival is
-/// the level's OWN edge — the world face its `world_size` states
-/// (x=7 500) — where the rows' ONE exit walks: off the mount, the
-/// change's rows at their own clock, then their last frame held with the
-/// word said (`level_finished`) while the ending flow the other endings
-/// already use takes the run. No key answers the walk, and a ride in a
-/// level that states no such walk just keeps riding to the face. CITED,
-/// NOT DROPPED: this test ended at the box the level stood in its
-/// corridor (x=6 515, `ride::MountRide::arrival` cited as replaced, the
-/// owner's word of 2026-12-13 read against a recording he named). His word
-/// of 2026-12-16 — the seahorse runs to the edge of the map and only there
-/// is the ending invoked — restores the far face that the day-before C6
-/// reading shipped (docs/JOURNAL.md, 2026-12-16).
+/// the east face of the region the level itself places at its corridor
+/// mouth (`ZONE` (5 170,0,5 300,1000)) — where the rows' ONE exit
+/// walks: off the mount, the change's rows at their own clock, then
+/// their last frame held with the word said (`level_finished`) while the
+/// ending flow the other endings already use takes the run. No key
+/// answers the walk, and a ride in a level that states no such walk just
+/// keeps riding. CITED AS REPLACED, the readings of this end, in order
+/// (docs/JOURNAL.md, 2026-12-16): the question box the level stood in
+/// its corridor (x=6 515, `ride::MountRide::arrival` cited as replaced,
+/// the word of 2026-12-13 read against a recording he named), then the
+/// level's own edge — the world face its `world_size` states (x=7 500,
+/// some twenty seconds of riding), the owner's word at the window that
+/// same day, redrawn an hour later with his hand across the picture at
+/// the meet: the ride ends at the end of THAT line, at the corridor's
+/// mouth, close after the reins were used.
 #[test]
-fn the_ride_ends_at_the_levels_own_edge_and_walks_its_own_end() {
+fn the_ride_ends_at_the_corridors_mark_and_walks_its_own_end() {
     let mut sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
     sea.add_walls(&[
         crate::terrain::Wall { face: 0.0, top: 0.0, bottom: 1000.0 },
@@ -122,45 +144,49 @@ fn the_ride_ends_at_the_levels_own_edge_and_walks_its_own_end() {
     assert!(matches!(lion.action(), Action::FinishLevel), "the meet starts his own rows");
     assert_eq!(lion.running_sheet(), Some("0021"), "the seated pair's OWN sheet rides from the meet");
     // THE SIT AND THE MOVE ARE TWO BEATS: the getting-on frames run once
-    // and the mount drives NOTHING until they are out (the owner,
+    // and the mount stands its ground until they are out (the owner,
     // 2026-12-16: "animation of sitting on seahorse and moving should be
-    // separated"). For the first `board_ticks` steps the mount drives
-    // nothing; past them it runs east at the named pace.
-    //
-    // The body still drifts a little in the water from the meet while it
-    // is getting on, so the test measures the DRIVE by its rate once that
-    // initial coast has died out: over the LAST steps of the getting-on
-    // the body barely moves, over the first steps after it the mount
-    // carries it at `MOUNT_RIDE_SPEED` (≈1 px/step at this clock).
+    // separated", and at the same window that the pair sliding east while
+    // it was still climbing on reads out of sync). For the first
+    // `board_ticks` steps the body does not move at all; past them the
+    // mount carries it east at `MOUNT_RIDE_SPEED` (≈1 px/step at this
+    // clock). CITED AS REPLACED, the half-law this follows withheld only
+    // the drive, and the water then carried the pair some 300 px east
+    // while the getting-on still ran.
+    let met_at = lion.centre;
+    // While riding, `step_mount` sets the body to the exact drive pace, so
+    // 10 steps carry it `10 × MOUNT_RIDE_SPEED × PHYS_DT`.
+    let the_drive_over_10 = 10.0 * 120.0 * PHYS_DT;
     let mut steps = 0;
-    for _ in 0..(board_ticks - 10) {
+    // `board_frames` is one at the first step after the meet, so the
+    // windows below stay strictly inside `0..board_ticks`.
+    for _ in 0..(board_ticks - 11) {
         lion.step(&hold, &sea, 7500.0);
         steps += 1;
     }
-    let settling_before = lion.centre;
+    let settled_before = lion.centre;
     for _ in 0..10 {
         lion.step(&hold, &sea, 7500.0);
         steps += 1;
     }
-    let settled_while_getting_on = lion.centre - settling_before;
-    // While riding, `step_mount` overrides the body to the exact drive
-    // pace, so 10 steps carry it `10 × MOUNT_RIDE_SPEED × PHYS_DT`. While
-    // getting on it only drifts in the water (measured ~0.78 px/step),
-    // clearly short of that — the mount drives nothing.
-    let the_drive_over_10 = 10.0 * 120.0 * PHYS_DT;
     assert!(
-        settled_while_getting_on < 0.9 * the_drive_over_10,
-        "the mount drives nothing while the pair is getting on: {:.1} px over the last 10 getting-on steps, the drive alone carries {:.1}",
-        settled_while_getting_on,
-        the_drive_over_10
+        (lion.centre - settled_before).abs() < 0.01,
+        "the mount stands its ground while the pair is getting on: it moved {:.1} px over the last 10 getting-on steps",
+        lion.centre - settled_before,
+    );
+    assert!(
+        (lion.centre - met_at).abs() < 0.01,
+        "the pair holds at the meet through the whole getting-on: x={:.0}, met at {:.0}",
+        lion.centre,
+        met_at,
     );
     assert!(
         matches!(lion.action(), Action::FinishLevel) && lion.mounted_on().is_some(),
         "still seated and getting on at the end of the getting-on window"
     );
     // Past the getting-on the drive runs east at the owner's pace, the
-    // map scrolling under it (the ride's camera law stands untouched —
-    // `follow::FollowCam::set_levels_drive`), to the face the level states.
+    // map scrolling under it, to the mark the level stands at its own
+    // corridor mouth.
     let before_the_move = lion.centre;
     for _ in 0..10 {
         lion.step(&hold, &sea, 7500.0);
@@ -175,21 +201,22 @@ fn the_ride_ends_at_the_levels_own_edge_and_walks_its_own_end() {
     while lion.mounted_on().is_some() {
         lion.step(&hold, &sea, 7500.0);
         steps += 1;
-        assert!(steps < 3_600, "the ride ends at the level's own edge: x={:.0}", lion.centre);
+        assert!(steps < 3_600, "the ride ends at the mark the level stands: x={:.0}", lion.centre);
     }
     assert!(
-        (lion.centre - (7500.0 - BODY_HALF)).abs() < 0.02,
-        "the arrival is the level's own edge, its stated world face: x={:.0}",
+        (lion.centre - (ENA_CORRIDOR_FACE - BODY_HALF)).abs() < 0.02,
+        "the arrival is the mark the level stands at its corridor mouth: x={:.0}",
         lion.centre
     );
-    // The crossing is the whole corridor the 7 500 extent makes real —
-    // the ride runs 2 300+ px past the x=5 170 wall record to the face,
-    // CITED against the shorter run this pin once asserted (2026-12-13,
-    // ending at the box at x=6 515, a reading the owner's 2026-12-16
-    // word replaces).
+    // The drive is the crossing to that mark and no further — 248 px from
+    // this meet, after the getting-on window. CITED, NOT DROPPED: the
+    // same pin once ran to the box at x=6 515 (2026-12-13) and then to
+    // the world's face at x=7 500 (2026-12-16, an hour earlier).
+    let the_drive_steps = (ENA_CORRIDOR_FACE - BODY_HALF - met_at) / (120.0 * PHYS_DT);
+    let the_whole_walk = the_drive_steps + board_ticks as f32;
     assert!(
-        (steps as f32) > (7500.0 - 5020.0) / (120.0 * PHYS_DT) - 3.0,
-        "the pair swims the whole corridor at the named pace: {steps} steps"
+        (steps as f32) > the_whole_walk - 3.0 && (steps as f32) < the_whole_walk + 3.0,
+        "the getting-on holds, then the marked crossing runs at the named pace: {steps} steps, expected {the_whole_walk:.0}"
     );
     assert!(
         matches!(lion.action(), Action::ChangeLevel),
@@ -263,7 +290,7 @@ fn the_meet_seats_the_pair_and_no_pose_outlives_it() {
             );
             break;
         }
-        assert!(steps < 3_600, "the ride ends at the level's own edge: x={:.0}", lion.centre);
+        assert!(steps < 3_600, "the ride ends at the corridor's mark: x={:.0}", lion.centre);
         assert!(
             matches!(lion.action(), Action::FinishLevel),
             "from the meet his picture is the seated pair, whatever is pressed: {:?}",
@@ -272,31 +299,34 @@ fn the_meet_seats_the_pair_and_no_pose_outlives_it() {
         assert_eq!(lion.running_sheet(), Some("0021"), "the pair's cells ride — no bare mount stands under them");
         assert!(lion.take_shot_ask().is_none(), "the tool asks no bolt along the ride line");
     }
-    assert!(lion.mounted_on().is_none(), "the ride ended at the level's own edge: x={:.0}", lion.centre);
-    // And it ran the WHOLE corridor to the face the level states, at his
-    // chosen pace — not a shorter run to a box down the line. CITED, NOT
-    // DROPPED: this pin once ended the pair at x=6 515 (the owner's word
-    // of 2026-12-13); his word of 2026-12-16 runs it to the map's edge
-    // and the ending there.
+    assert!(lion.mounted_on().is_none(), "the ride ended at the corridor's mark: x={:.0}", lion.centre);
+    // And it ran to the mark the level stands at its own corridor mouth,
+    // at his chosen pace — not to the world's far face, and not to a box
+    // down the line. CITED AS REPLACED, this pin's two earlier readings
+    // (docs/JOURNAL.md, 2026-12-16): the box at x=6 515 (the owner's word
+    // of 2026-12-13) and the map's own edge at x=7 500 (his word at the
+    // window on 2026-12-16, redrawn the same day at the end of his line).
     assert!(
-        (lion.centre - (7500.0 - BODY_HALF)).abs() < 0.02,
-        "the pair reaches the level's own edge: x={:.0}",
+        (lion.centre - (ENA_CORRIDOR_FACE - BODY_HALF)).abs() < 0.02,
+        "the pair reaches the mark the level stands at its corridor mouth: x={:.0}",
         lion.centre
     );
     assert!(
-        (steps as f32) > (7500.0 - 5020.0) / (120.0 * PHYS_DT) - 3.0,
-        "the whole corridor is swum at the named pace: {steps} steps"
+        (steps as f32) > (ENA_CORRIDOR_FACE - 5020.0) / (120.0 * PHYS_DT) - 3.0,
+        "the marked crossing runs at the named pace: {steps} steps"
     );
 }
 
-/// A RIDE THAT STATES NO END KEEPS RIDING: the far face is a walk
-/// only for the level whose lion wrote one. The same body, the same
-/// mark, the same corridor — no finish read, and the ride holds at
-/// the world's own clamp with the mount answering, exactly as C4
-/// shipped it. This is why the reading is whole-or-not-at-all: no
-/// level gets an end it did not state.
+/// A RIDE THAT STATES NO END WALKS NO EXIT: the mark is a place only for
+/// the level whose lion wrote the walk. The same body, the same mark, the
+/// same corridor — no finish read — and the ride stops at the mark the
+/// level stands with the mount answering and the level's word unsaid,
+/// exactly as C4 shipped it at the world's face. And a mount whose level
+/// places no far mark at all runs on to the world's own clamp and holds
+/// there. This is why the reading is whole-or-not-at-all: no level gets
+/// an end it did not state.
 #[test]
-fn a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face() {
+fn a_ride_in_a_level_that_states_no_end_walks_no_exit() {
     let mut sea = Terrain::from_polylines(&[vec![pt(1, 560), pt(7500, 570)]], 574.0);
     sea.add_walls(&[
         crate::terrain::Wall { face: 0.0, top: 0.0, bottom: 1000.0 },
@@ -314,8 +344,27 @@ fn a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face() {
     assert_eq!(lion.mounted_on(), Some(77), "no stated walk — the ride does not hand him off");
     assert!(!lion.level_finished(), "and the level's word is not said");
     assert!(
-        (lion.centre - (7500.0 - BODY_HALF)).abs() < 0.01,
-        "the ride holds at the world's own clamp: x={:.0}",
-        lion.centre
+        (lion.centre - (ENA_CORRIDOR_FACE - BODY_HALF)).abs() < 0.01,
+        "the ride stops and holds at the mark the level stands: x={:.0}",
+        lion.centre,
+    );
+    // The other half: no far mark in the records, and the ride runs to
+    // the world's own clamp, exactly as it did before any level placed
+    // one (`ride::load_mount_ride` answers `None`).
+    let mut unmarked = ena_mount_mark();
+    unmarked.corridor_face = None;
+    let mut unmarked_rider = Lion::new(5020.0, 500.0, Tunables::default());
+    unmarked_rider.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    unmarked_rider.set_his_mount(unmarked);
+    unmarked_rider.tell_of_his_tool(Some(ItemKind::Reins));
+    unmarked_rider.step(&the_key_at_the_mark(), &sea, 7500.0);
+    for _ in 0..2_999 {
+        unmarked_rider.step(&hold, &sea, 7500.0);
+    }
+    assert_eq!(unmarked_rider.mounted_on(), Some(77), "no stated walk, no mark — still riding");
+    assert!(
+        (unmarked_rider.centre - (7500.0 - BODY_HALF)).abs() < 0.01,
+        "with nothing marked short of it, the ride holds at the world's own clamp: x={:.0}",
+        unmarked_rider.centre,
     );
 }

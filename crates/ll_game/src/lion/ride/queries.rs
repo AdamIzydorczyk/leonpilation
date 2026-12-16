@@ -448,6 +448,13 @@ impl Lion {
         self.mounted.is_some() && self.finishing.is_some()
     }
 
+    /// The one horizontal origin his level's end-sheet rows are all
+    /// drawn at (`LevelFinish::pair_registration`) — asked only while
+    /// those rows are the picture (`Lion::running_his_levels_end_on`).
+    pub(crate) fn his_levels_end_registration(&self) -> Option<i32> {
+        self.his_finish.as_ref()?.pair_registration
+    }
+
     /// The mount placement goes out of the world at the meet, like
     /// the balloon at its boarding (`take_ride_boarded`): the picture
     /// now runs at his body, and the placed one drawn there too would
@@ -486,10 +493,10 @@ impl Lion {
         self.facing = Facing::Right;
         // THE SIT AND THE MOVE ARE TWO BEATS: while the pair is still
         // climbing on (`still_boarding_the_mount` — the getting-on
-        // frames the owner asked be kept apart from the riding) the
-        // mount drives nothing. The gait still holds the body in the
-        // water and its vertical keys still steer; only the eastward
-        // drive waits for the pair to be seated.
+        // frames the owner asked be kept apart from the riding) the mount
+        // neither drives nor drifts: it stands at the meet, and the
+        // pair's place is the animal's. Only the seated cycle moves the
+        // body, east at the pace its header cites.
         let boarding = self.still_boarding_the_mount();
         let mut gait = *input;
         gait.push = 0;
@@ -502,38 +509,63 @@ impl Lion {
         gait.jump_held = true;
         let from = self.centre;
         self.step_swimming(&gait, terrain, world_width);
-        if !boarding {
+        // THE FACE THIS RIDE RUNS TO: the east face of the region the
+        // level stands at its own corridor mouth (`MountRide::corridor_
+        // face` — ENA.03's band at (5 170,0,5 300,1000), so the face is
+        // x=5 300), or the world's own face where the level places no
+        // such region. The body stops a half-width short of it.
+        let ride_face =
+            self.his_mount.as_ref().and_then(|mount| mount.corridor_face).unwrap_or(world_width).min(world_width);
+        let ride_limit = (ride_face - BODY_HALF).max(BODY_HALF);
+        if boarding {
+            // THE MOUNT STANDS ITS GROUND WHILE THE PAIR CLIMBS ON. The
+            // half-law of the same day only withheld the DRIVE, and the
+            // water then carried the pair east at ~0.8 px a step — some
+            // 300 px crossed while the getting-on frames still ran, so the
+            // pair slid away from the animal's own place while its art
+            // still showed it climbing on (the owner at the window,
+            // 2026-12-16: the two read out of sync). The body holds at
+            // the meet until those rows are out; only the seated cycle
+            // moves it. The pair's place while climbing on IS the mount's.
+            if let Some((held_centre, held_line)) = self.boarded_at {
+                self.centre = held_centre;
+                self.foot_line = held_line;
+            }
+            self.speed_across = 0.0;
+        } else {
             let drive = self.props.mount_ride_speed;
-            self.centre = (from + drive * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
+            self.centre = (from + drive * PHYS_DT).clamp(BODY_HALF, ride_limit);
             self.speed_across = drive;
         }
-        // THE RIDE ENDS AT THE LEVEL'S OWN EDGE, and that edge owns the
-        // rows' one exit. The pair swims east from the meet at the pace
-        // its header cites, the map scrolling under it, to the face the
-        // level states (`world_size` — ENA.03's is x=7 500), and there
-        // the seated pair's rows — started at the meet, `seat_the_pair_-
-        // at_the_meet`, the sit first and the riding cycle after it —
-        // walk their ONE recorded exit: `[A_CHANGE_LEVEL]`, the change
-        // itself, whose ending raises the level's word (`step_finish` →
+        // THE RIDE ENDS AT THAT FACE, and that face owns the rows' one
+        // exit. The pair swims east from the meet at the pace its header
+        // cites, the map scrolling under it, and there the seated pair's
+        // rows — started at the meet, `seat_the_pair_at_the_meet`, the
+        // sit first and the riding cycle after it — walk their ONE
+        // recorded exit: `[A_CHANGE_LEVEL]`, the change itself, whose
+        // ending raises the level's word (`step_finish` →
         // `combat::answer_the_levels_endings`) and the same door the
         // departure and the death-word raise, the `level_end` film and
-        // the chain included. CITED AS REPLACED, the reading this
-        // replaces: from 2026-12-13 to this word the ride ended at the
-        // nearer column the level itself stood east of its mount — its
-        // question box at (6 515,160), `MountRide::arrival` cited as replaced,
-        // the owner's earlier reading of the recording he named
-        // (`OvbbJTmp79I`, 26:02–26:20). His word of 2026-12-16 is the
-        // level's own edge — its far face — and the field that carried
-        // that nearer mark is gone with it (docs/JOURNAL.md, 2026-12-16). A level whose
-        // lion writes no finish rows never hands off at all, exactly as
-        // C6 shipped it.
-        let at_the_mark = self.centre >= world_width - BODY_HALF - 0.01;
+        // the chain included. CITED AS REPLACED, the reading of the same
+        // day this follows: the level's own edge, its `world_size` face
+        // (x=7 500 for ENA.03, some twenty seconds of riding) — the
+        // owner's word at the window that day, drawn with his hand
+        // across the picture at the meet, is the END OF THAT LINE: the
+        // ride ends near where the reins were used, at the corridor's
+        // own mouth (docs/JOURNAL.md, 2026-12-16). CITED AS REPLACED in
+        // turn, the earlier mark this engine read: the question box the
+        // level stood east of its mount (its `SURPRISE` at (6 515,160),
+        // `MountRide::arrival` cited as replaced, the word of 2026-12-13
+        // against a named recording). A level whose lion writes no
+        // finish rows never hands off at all, exactly as C6 shipped it.
+        let at_the_mark = self.centre >= ride_limit - 0.01;
         if !boarding
             && at_the_mark
             && let Some(walk) = self.his_finish.clone()
         {
             let seated_since_the_meet = self.finishing.is_some();
             self.mounted = None; // the ride hands him to his own rows
+            self.boarded_at = None;
             self.finishing = Some(if seated_since_the_meet {
                 FinishLeg::Change(walk.change_ticks)
             } else {
@@ -543,7 +575,7 @@ impl Lion {
                 FinishLeg::Finish(walk.finish_ticks)
             });
             log::info!(
-                "the ride reaches the level's own edge at ({:.0},{:.0}): {}",
+                "the ride reaches the mark the level stands at its corridor mouth at ({:.0},{:.0}): {}",
                 self.centre,
                 self.foot_line,
                 if seated_since_the_meet {
@@ -559,7 +591,7 @@ impl Lion {
         // no end asked, because `answer_the_levels_endings` answers a
         // stated end only where the rows exist and its edge clause is
         // open there (`level_build::states_its_own_end`). Pinned at
-        // `a_ride_in_a_level_that_states_no_end_keeps_riding_at_the_face`.
+        // `a_ride_in_a_level_that_states_no_end_walks_no_exit`.
         true
     }
 
