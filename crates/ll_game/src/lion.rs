@@ -1357,6 +1357,12 @@ impl Lion {
             return false;
         }
         self.pay_a_blow(damage);
+        // THE FULL PASS OF THE REACTION belongs to the form that throws
+        // (`hit_from`, the owner's ask of 2026-12-16 that the animation
+        // stand fully WHEN ITS PUSH EFFECT IS INVOKED). This form pushes
+        // nothing, so the picture it shows is the caller's window, as
+        // ever — the school's ladder and the ride's line stay what they
+        // are.
         self.hurt_cd = for_ticks.max(self.props.hit_grace_ticks).max(1) as f32 * PHYS_DT;
         self.blink_cd = self.hurt_cd;
         self.hit_ticks = for_ticks.max(1);
@@ -1396,10 +1402,23 @@ impl Lion {
         if let Some((tl, _)) = self.ride_playback() {
             return Some(tl.sheet.as_str());
         }
-        if let Some((tl, _)) = self.swim_playback() {
+        // THE PICTURE ASKS THE ORDER `Lion::action()` STATES — reaction,
+        // pose, gait — because `present::lion_playback` feeds the ROWS by
+        // that very order and the two halves can never disagree. Asked in
+        // the other order, a weapon pose run UNDER this family drew the
+        // gait's art while its rows ran: the frames advanced along the
+        // pose's row list over the gait's sheet, so ENA's aim poses
+        // (`0014`/`0015`) never stood (the owner's word of 2026-12-16 and
+        // the pin `the_pose_run_under_the_gait_draws_its_own_pose_art`).
+        // A pose cannot answer here against a reaction that outranks it:
+        // a blow taken ends the pose (`step_firing`), so the reaction's
+        // own arm below is reached with no pose running. The body under a
+        // pose is a separate question and keeps its own answer
+        // (`gait_body_sheet`).
+        if let Some((tl, _)) = self.fire_playback() {
             return Some(tl.sheet.as_str());
         }
-        if let Some((tl, _)) = self.fire_playback() {
+        if let Some((tl, _)) = self.swim_playback() {
             return Some(tl.sheet.as_str());
         }
         match self.action() {
@@ -1900,13 +1919,17 @@ impl Lion {
         }
         self.pay_a_blow(damage);
         // The IMMUNITY is the animation his body is IN: the reaction's
-        // own rows when the reaction can play, and the rest of the climb
+        // own rows when the reaction can play — at the water, the
+        // family's own `[A_HIT]` pass, the caller's number never shorter
+        // (`Lion::his_families_reaction_ticks`, the owner's ask of
+        // 2026-12-16 that the reaction stand fully) — and the rest of the climb
         // or the plunge when one of THOSE keeps the body — a pickaxe
         // pull up the rock outlasts the reaction's rows, and the player
         // asked for that climb to be his i-frame window (the user,
         // 2026-12-01: "for whole animation character should have
         // i-frame(be immortal)").
-        self.hurt_cd = for_ticks.max(self.holds_body_ticks()).max(self.props.hit_grace_ticks).max(1) as f32 * PHYS_DT;
+        let reaction = for_ticks.max(self.his_families_reaction_ticks());
+        self.hurt_cd = reaction.max(self.holds_body_ticks()).max(self.props.hit_grace_ticks).max(1) as f32 * PHYS_DT;
         // The BLINK is not the same window there. A ladder, a rope, the
         // ground: it ends with the immunity, at the reaction's own rows,
         // as ever. At the rock and at the boulder his tool pose is the
@@ -1935,7 +1958,7 @@ impl Lion {
         // …and the radio is put away by the same blow: his script raises
         // this reaction out of every state, and the Walkman is one of them.
         self.walkman = None;
-        self.hit_ticks = for_ticks.max(1);
+        self.hit_ticks = reaction.max(1);
         let away = if self.centre - from_centre > 0.5 {
             1.0
         } else if self.centre - from_centre < -0.5 {

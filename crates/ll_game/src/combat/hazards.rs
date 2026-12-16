@@ -409,10 +409,16 @@ pub(super) fn answer_the_dripping_ceiling(lion: &mut Lion, state: &mut FightStat
                 let cost = props.price_of(member.damage.unwrap_or(UNPRICED_HAZARD_PRICE) as f32);
                 if cost > 0.0 && state.powers.takes_damage() {
                     drop.met = true;
+                    // THE DROP PRICES, IT DOES NOT THROW. The owner's word of
+                    // 2026-12-16 at what moves him: a falling drop is a touch
+                    // like the ceiling it swells from, not a blow — the health,
+                    // the window and the reaction are paid, and nothing moves
+                    // him (`Lion::price_without_throw`, the one form the
+                    // touching bodies take; docs/JOURNAL.md).
                     let paid = if lion.riding() {
                         lion.hit_in_the_air((at.0 + at.2) * 0.5, cost, hit_len)
                     } else {
-                        lion.hit_from((at.0 + at.2) * 0.5, cost, hit_len)
+                        lion.price_without_throw(cost, hit_len)
                     };
                     if paid {
                         sound.play("au.wav");

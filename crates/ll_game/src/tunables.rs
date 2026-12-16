@@ -509,13 +509,16 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "lion/tests.ENA_CORRIDOR_FACE",
         "the east face of ENA.03's own corridor-mouth region, read from that level's records and asserted by its pins — not a property",
     ),
-    // The tilt of a fired bolt runs at the owner's 25° of 2026-12-16
-    // (his word lowering it from the 45° the pose's own picture holds
-    // its tool); the split of the speed along the line is arithmetic
-    // on that angle, not a tuned magnitude (`harpoon.rs`, the
-    // 2026-12-15 word and its correction).
-    ("harpoon.TILT_ACROSS", "cos of the owner's 25° aim line of 2026-12-16 (45° before it) — geometry, not a property"),
-    ("harpoon.TILT_UP", "sin of that same 25° line — the other half of the same arithmetic, not a property"),
+    // The tilt of a fired bolt runs at the 45° the pose's own picture
+    // holds its tool; the owner's 25° of one 2026-12-16 sitting was
+    // asked back the same day, cited at the constant. The split of the
+    // speed along the line is arithmetic on that angle, not a tuned
+    // magnitude (`harpoon.rs`, the 2026-12-15 word and its correction).
+    (
+        "harpoon.TILT_ACROSS",
+        "cos of the aim line the pose art draws at 45° — geometry, not a property; the same sitting's 25° is cited at the constant",
+    ),
+    ("harpoon.TILT_UP", "sin of that same 45° line — the other half of the same arithmetic, not a property"),
     // The role table: every level object kind mapped to its engine role
     // in one place, so a new kind is one row instead of another `if`
     // (`level/mod.rs`, `ObjectRole::classify_kind`). Words, not a magnitude.
@@ -1038,7 +1041,7 @@ mod tests {
     /// nothing else: `config/game.ron` names every property at its
     /// default, so the file is a complete starting point and any move
     /// in it is a decision someone can read; `config/levels.ron`
-    /// carries no section until one is authored.
+    /// carries exactly the authored per-level sections listed below.
     #[test]
     fn the_shipped_files_are_the_codes_own_numbers() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -1058,13 +1061,24 @@ mod tests {
         let text = std::fs::read_to_string(root.join(LEVELS_FILE)).expect("the repo carries config/levels.ron");
         let layers = parse_layers(&text).expect("the shipped level file reads");
         // Exactly the sections this repository has decided on, no more. One
-        // exists, at three properties: RAN.01's boxes, which the player
+        // exists at three properties: RAN.01's boxes, which the player
         // asked to see working (the paragraph on that property below), and
         // the two the word of 2026-12-11 wrote — what its
-        // bodies cost and what its balloons fill. A new section is a
-        // decision, and this pin is where it has to be made.
+        // bodies cost and what its balloons fill. The second exists at two:
+        // ENA.03's gentler throw on a hit, the owner's word of 2026-12-16
+        // at this level's water (the file says the why; the rule of WHICH
+        // blows throw at all is code, at `combat::answer_blow`). A new
+        // section is a decision, and this pin is where it has to be made.
         let sections: Vec<&str> = layers.keys().map(String::as_str).collect();
-        assert_eq!(sections, ["ran-01"], "the shipped level file's sections are decisions, not drift");
+        assert_eq!(sections, ["ena-03", "ran-01"], "the shipped level file's sections are decisions, not drift");
+        let water = &layers["ena-03"];
+        let asked: Vec<&str> = water.keys().map(String::as_str).collect();
+        assert_eq!(
+            asked,
+            ["hit_impulse_across", "hit_impulse_up"],
+            "the `{}` section reaches exactly the throw's two halves",
+            "ena-03"
+        );
         let sky = &layers["ran-01"];
         let names: Vec<&str> = sky.keys().map(String::as_str).collect();
         assert_eq!(

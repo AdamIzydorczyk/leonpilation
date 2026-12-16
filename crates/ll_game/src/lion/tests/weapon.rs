@@ -774,3 +774,81 @@ fn ena_water_pose_the_swim_key_asks_the_forward_pose() {
     assert!(matches!(lion.action(), Action::FireFwd), "the swim key drives, it does not tilt");
     assert_eq!(lion.take_shot_ask().map(|ask| ask.axis), Some(ShotAxis::Across(lion.facing)));
 }
+
+/// THE POSE RUN UNDER THE GAIT DRAWS ITS OWN ART, not the gait's.
+/// The owner's ENA.03 word of 2026-12-16, at his sheets `0014`/`0015`,
+/// named exactly this fault: the aim poses read only partly present at
+/// the window. It was no state fault — the state, the shot ask and the
+/// picture's ROWS all answered the aim pose, while the picture's SHEET
+/// was still the gait's, so the pose art never stood. Measured before this fix: with the aim pose
+/// running, `lion.action()` answered `FireUp` and `fire_playback()`
+/// the `[A_FIRE_UP]` rows, while `running_sheet()` answered the gait
+/// sheet — the frames ran along the pose's rows over the gait's art.
+/// The picture half must ask the order `Lion::action()` states
+/// (reaction, pose, gait), which is what this pins. CITED, NOT
+/// DROPPED: his BODY under a pose is a separate question with its own
+/// answer, untouched here (`Lion::gait_body_sheet`,
+/// `the_gait_presents_one_body_in_both_of_its_art_cycles`); what moved
+/// is the picture.
+#[test]
+fn the_pose_run_under_the_gait_draws_its_own_pose_art() {
+    // The fixture's family, told apart by sheet like ENA spells it:
+    // the gait on `0001`, the water poses on `0013`–`0015`, the
+    // reaction on `0016a` (the names are the level's, the rows are
+    // the short test ones).
+    let mut states = fire_family_states();
+    let named_sheets = |state: &mut StateTimeline| match state.state.as_str() {
+        "A_FIRE_FWD" => state.sheet = "0013".into(),
+        "A_FIRE_UP" => state.sheet = "0014".into(),
+        "A_FIRE_DN" => state.sheet = "0015".into(),
+        "A_HIT" => state.sheet = "0016a".into(),
+        _ => (),
+    };
+    states.iter_mut().for_each(named_sheets);
+    let medium = load_swim_medium(&states).expect("the fixture's medium reads whole");
+    let family = load_fire_family(&states, Some(&medium.swim), None, &[], &Default::default())
+        .expect("the water half reads whole");
+    let water = Terrain::from_polylines(&[], 4000.0);
+    let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(medium);
+    lion.set_fire_family(family);
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
+
+    // (a) The bare gait draws the gait's sheet — the order asked here
+    // changes nothing with no pose running.
+    for _ in 0..3 {
+        lion.step(&StepInput::default(), &water, 4000.0);
+    }
+    assert_eq!(lion.running_sheet(), Some("0001"), "no pose: the gait's art stands");
+
+    // (b) The aim pose asked with the up key draws the pose's sheet —
+    // and the gait keeps running underneath it. His body under a pose
+    // is a separate question with its own answer already pinned
+    // (`Lion::gait_body_sheet`, the swim tests); what was broken, and
+    // what this pins, is the picture.
+    lion.step(&StepInput { use_pressed: true, use_held: true, up: true, ..StepInput::default() }, &water, 4000.0);
+    assert!(matches!(lion.action(), Action::FireUp), "the state is the pose");
+    assert_eq!(lion.running_sheet(), Some("0014"), "the picture is the pose's own art");
+    assert!(lion.swim_playback().is_some(), "the gait keeps running under the pose");
+
+    // (c) A blow taken outranks the pose — the reaction the family's
+    // `AC_ENEMY_ATC` word names draws, and the pose is gone with it.
+    // And the picture ends with ITS rows, not the caller's number: the
+    // strike of a blow brings a small `hit_len`, while the window the
+    // reaction needs is one pass of the family's `[A_HIT]` list at the
+    // family's clock — `SwimMedium::reaction_ticks` (the owner's ask
+    // of 2026-12-16, at his `0016a` sheet, that the hit animation
+    // stand fully when its push effect is invoked).
+    assert!(lion.hit_from(lion.centre - 10.0, 10.0, 5), "a blow lands");
+    lion.step(&StepInput::default(), &water, 4000.0);
+    assert_eq!(lion.action(), Action::Hit, "the reaction outranks the pose, as action() states");
+    assert_eq!(lion.running_sheet(), Some("0016a"), "and the picture asks the same order");
+    for _ in 0..8 {
+        lion.step(&StepInput::default(), &water, 4000.0);
+    }
+    assert_eq!(
+        (lion.action(), lion.running_sheet()),
+        (Action::Hit, Some("0016a")),
+        "and past the caller's five ticks the reaction still stands — the family's rows decide when it ends"
+    );
+}

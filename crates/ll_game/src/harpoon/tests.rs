@@ -93,9 +93,10 @@ fn the_bullet_kit_is_named_by_the_word_the_poses_sound_is_and_its_frame_by_the_a
 /// THE LINE THE POSE ASKS, AND NOTHING ELSE: a straight line at the
 /// engine's constant, no gravity — every physics pair of this level's
 /// own records writes `G=0,0` (the module header). The forward pose
-/// flies the facing, the up pose the tilt at the owner's 25° of
-/// 2026-12-16 (his word lowering it from the 45° the art itself
-/// holds), and the down pose the same tilt below it (the owner's
+/// flies the facing, the up pose the tilt at the picture's 45° — the
+/// line the pose art and the bullet kit draw, which the owner's one
+/// 2026-12-16 sitting lowered to 25° and asked back the same day —
+/// and the down pose the same tilt below it (the owner's
 /// rulings of 2026-12-15, docs/JOURNAL.md, the second correcting the
 /// first); the speed holds along the line, not per axis. WHERE the launch
 /// stands is a separate law and has its own pin —
@@ -133,9 +134,10 @@ fn the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down() {
     }
     assert_eq!(bolts.len(), 1, "the guard is not spent and it meets nothing");
 
-    // The tilt pair: the owner's 25° of 2026-12-16, his word
-    // lowering the shot angle from the 45° the pose art itself
-    // points its tool. The line runs AND rises, runs the wider leg,
+    // The tilt pair: the picture's 45°, the line the pose art points
+    // its tool and the kit draws its diagonals at — the owner's ask of
+    // 2026-12-16 back to it after one sitting at 25°. The line runs
+    // AND rises, leg for equal leg,
     // and the speed is kept ALONG the line — the same distance a
     // forward bolt covers.
     let mut up = vec![Bolt::launch(&lion, ShotAxis::Up(Facing::Right), None, 8, &props)];
@@ -146,20 +148,17 @@ fn the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down() {
     assert_eq!(axis, ShotAxis::Up(Facing::Right), "the ask, drawn and asked alike, is the tilt toward the facing");
     let (run, rise) = (x - x0, line0 - line);
     assert!(run > 0.0 && rise > 0.0, "up-forward, as the pose's picture points it");
-    assert!(
-        (rise - run * (25.0_f32).to_radians().tan()).abs() < 0.01,
-        "the owner's 25°, not the art's 45°: run {run}, rise {rise}"
-    );
+    assert!((rise - run).abs() < 0.01, "the picture's 45°, leg for equal leg: run {run}, rise {rise}");
     let along = (run * run + rise * rise).sqrt();
     let expected = props.harpoon_speed * PHYS_DT * 12.0;
     assert!((along - expected).abs() < 0.01, "the speed holds along the line, not per axis: {along} vs {expected}");
 
-    // And the DOWN tilt: the same 25° below the horizontal, the
+    // And the DOWN tilt: the same 45° below the horizontal, the
     // owner's follow-up of 2026-12-15 refusing the straight-down
     // line this engine first drew (docs/JOURNAL.md) — the kit's
     // third picture is the same ask, a down-forward diagonal. It
-    // launches off the lion's side like the other asks, running the
-    // wide leg and falling the shallow one.
+    // launches off the lion's side like the other asks, running one
+    // leg and falling the equal one.
     let mut down = vec![Bolt::launch(&lion, ShotAxis::Down(Facing::Left), None, 9, &props)];
     let (dx0, dline0) = {
         let (x, line, _) = down[0].pose();
@@ -173,10 +172,7 @@ fn the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down() {
     assert!(line - dline0 > 0.0, "down");
     let (drift, fall) = (dx0 - x, line - dline0);
     assert!(drift > 0.0, "and toward the side he faces: {drift}");
-    assert!(
-        (fall - drift * (25.0_f32).to_radians().tan()).abs() < 0.01,
-        "the same 25° below the up line: {drift} vs {fall}"
-    );
+    assert!((fall - drift).abs() < 0.01, "the same 45° below the up line, leg for equal leg: {drift} vs {fall}");
     let along = (drift * drift + fall * fall).sqrt();
     let expected = props.harpoon_speed * PHYS_DT * 12.0;
     assert!((along - expected).abs() < 0.01, "the speed holds along the line: {along} vs {expected}");
@@ -612,7 +608,7 @@ fn four_bolts_at_the_marked_place_loosen_the_base_and_bring_the_pile_down() {
 }
 
 /// THE TILT MEETS THE LEVEL'S SURFACES ON BOTH AXES AT ONCE: the
-/// tilted line (the owner's 25° of 2026-12-16) runs over a low face
+/// tilted line (the picture's 45°, asked back on 2026-12-16) runs over a low face
 /// in its path — that face stands below the line it crosses at the x
 /// it meets — and the roof span closes its climb. Cited against the
 /// law this replaces (the axis-aware ask of 2026-12-14, which existed

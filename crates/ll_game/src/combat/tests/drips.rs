@@ -223,12 +223,24 @@ fn a_drip_prices_his_touch_at_its_picture_and_holds_him_not_one_pixel() {
     let his_box = lion_body(&level, &lion, None).expect("the gait the level states draws a body");
     assert!(boxes_hit(his_box, drop_box), "the gait stands in the drop: his {his_box:?} vs the drop {drop_box:?}");
     let (stood_at, stood_depth, energy) = (lion.centre, lion.foot_line, lion.energy());
+    let (kept_across, kept_down) = (lion.speed_across, lion.speed_down);
     the_ceiling_asks_at(&level, &props, &mut lion, &mut drips, None, None);
     assert_eq!(energy - lion.energy(), 30.0, "the same constant the unpriced `RBLOK` and `KOTWICA` hazards pay");
     assert_eq!(
         (lion.centre, lion.foot_line),
         (stood_at, stood_depth),
         "the drop is asked as a price and never as a body"
+    );
+    // AND IT THROWS HIM NOTHING (2026-12-16, the owner's word that a drop
+    // must not invoke the push effect — the one rule at
+    // `combat::answer_blow`, the touch form `Lion::price_without_throw`):
+    // the speed he stood with is the speed he keeps. CITED: until that
+    // word the drop asked `hit_from`, whose impulse this assert would
+    // have refused.
+    assert_eq!(
+        (lion.speed_across, lion.speed_down),
+        (kept_across, kept_down),
+        "…and the falling picture moves his velocity not one number"
     );
 
     // ONE TOUCH, ONE PRICE: a second body in the same touch pays nothing — the

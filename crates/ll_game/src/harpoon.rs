@@ -39,9 +39,11 @@
 //! holds its tool up-forward at 45° — measured off the ask-row frames
 //! at the muzzle reading of 2026-12-14, 43 px along and 42 up — and
 //! the down pose draws a down-forward diagonal; the owner's words of
-//! 2026-12-15 put each picture on its own line, and his word of
-//! 2026-12-16 set the FLIGHT at 25° — shallower than the art, cited
-//! at `TILT_ACROSS`. The law's full citation stands at
+//! 2026-12-15 put each picture on its own line. His word of
+//! 2026-12-16 first lowered the FLIGHT to 25° and the same sitting
+//! put it back: the flight runs the picture's line again, the 45°
+//! both pose arts and the kit's diagonals are drawn at, cited at
+//! `TILT_ACROSS`. The law's full citation stands at
 //! `lion::fire::ShotAxis` and `bullet_picture`.
 
 use crate::assets::LevelAssets;
@@ -51,21 +53,22 @@ use crate::lion::{BODY_HALF, BODY_TOP, Facing, Lion, Muzzle, PHYS_DT, ShotAxis};
 use crate::tunables::Tunables;
 
 /// The tilted shots' line, as a share of the speed on each axis.
-/// THE ANGLE IS THE OWNER'S: 25° from the horizontal since 2026-12-16,
-/// his word to reduce the shooting angle of the aim up and down from
-/// 45° to 25° (docs/JOURNAL.md). CITED, NOT DROPPED: the pose art
-/// holds its tool at 45° (43 along, 42 up, measured 2026-12-13) and
-/// the kit's diagonals are drawn at that steeper line — the pictures
-/// stay what they are; his word moves the FLIGHT, which is the half
-/// the player aims with. BOTH tilts share the one line, up and down
+/// THE ANGLE IS THE PICTURE'S, AT THE OWNER'S WORD: the flight runs
+/// at 45° — the same line the pose art holds its tool at (43 along,
+/// 42 up, measured 2026-12-13) and the kit's two diagonal frames are
+/// drawn at. CITED, NOT KEPT: for one sitting on 2026-12-16 his word
+/// lowered the flight to 25° (`harpoon::TILT_ACROSS` = cos 25°,
+/// `harpoon::TILT_UP` = sin 25°), and the same sitting asked the
+/// projectile's angle back to the picture's 45° (docs/JOURNAL.md).
+/// BOTH tilts share the one line, up and down
 /// alike (the owner's word of 2026-12-15: the down shot must not go
 /// straight down either — an aim up is an aim down alike; the kit's
 /// third picture walks forward as it walks down, re-measured at the
-/// sheet that same day). cos and sin of 25° are unit shares, so the
+/// sheet that same day). cos and sin of 45° are unit shares, so the
 /// bolt keeps [`HARPOON_SPEED`] along its line (`launch`,
 /// `bullet_picture`).
-const TILT_ACROSS: f32 = 0.906_308;
-const TILT_UP: f32 = 0.422_618;
+const TILT_ACROSS: f32 = std::f32::consts::FRAC_1_SQRT_2;
+const TILT_UP: f32 = std::f32::consts::FRAC_1_SQRT_2;
 
 /// How hard the shot goes, px/s. ENGINE LAW at a cited absence: no
 /// record states the flight (the module header). The magnitude is set
@@ -176,9 +179,10 @@ impl Bolt {
             ShotAxis::Across(Facing::Left) => (Facing::Left, -1.0, 0.0),
             // The up pose tilts up-forward toward the side he holds
             // the tool (the axis carries his facing from `ask_shot`),
-            // at the owner's 25° of 2026-12-16 — a flight shallower
-            // than the 45° the pose art and the kit's diagonals are
-            // drawn at, cited on `TILT_ACROSS`. The down pose mirrors
+            // at the 45° the pose art and the kit's diagonals are
+            // drawn at — the owner's ask of 2026-12-16 back to the
+            // picture's line after one sitting at 25°, cited on
+            // `TILT_ACROSS`. The down pose mirrors
             // it down-forward, the owner's word of 2026-12-15 (
             // docs/JOURNAL.md) — and its picture is the kit's
             // down-forward diagonal, which the first reading of that

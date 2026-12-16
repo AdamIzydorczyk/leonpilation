@@ -82,8 +82,9 @@ pub struct FireFamily {
     /// the tool key on the vertical keys (`(that, 1, "K_FIRE,K_UP,K_F1")`
     /// and its `K_DOWN` twin, written on every water pose's transition
     /// list), which is how the shot goes the tilt's line — the pose art
-    /// points its tool at 45°, the FLIGHT runs at the owner's 25° of
-    /// 2026-12-16 (`harpoon::TILT_ACROSS`; see [`ShotAxis`]). READ at
+    /// points its tool at 45° and the FLIGHT runs that same line, the
+    /// owner's ask of 2026-12-16 back to the picture's angle after one
+    /// sitting at 25° (`harpoon::TILT_ACROSS`; see [`ShotAxis`]). READ at
     /// the load and ASKED in play since 2026-12-14, at the key pair
     /// the records spell — the law, the one of 2026-12-13 it reverses
     /// and the records both cite are at
@@ -160,8 +161,9 @@ pub struct FireFamily {
     /// along and 42 above the foot line, `[A_FIRE_DN]`'s 43 and 42 below,
     /// and the bolt has flown that line since the owner's word of
     /// 2026-12-15 ("the projectile … should follow the direction the
-    /// lion's animation is pointing"), at his 25° of 2026-12-16 (the
-    /// angle lowered, the direction unchanged — cited at
+    /// lion's animation is pointing") — the picture's own 45°, after one
+    /// sitting on 2026-12-16 that lowered the angle to 25° and asked it
+    /// back (cited at
     /// `harpoon::TILT_ACROSS`); the law this closes, and why the kit's
     /// axis-aligned bars still draw, is on [`ShotAxis`]. The
     /// forward pose's row-0 picture is the same weapon levelled, so its
@@ -298,9 +300,9 @@ impl PoseRun {
 /// down-forward at the body's own tilt — measured at the ask-row
 /// frames: `[A_FIRE_UP]`'s tool point stands 43 px along and 42 px
 /// above the foot line, `[A_FIRE_DN]`'s 43 and 42 below the level —
-/// one line at 45° either way, and the bolt flies that line — at the
-/// owner's 25° of 2026-12-16, his word lowering the flight angle
-/// while keeping each pose's direction (see `harpoon::TILT_ACROSS`).
+/// one line at 45° either way, and the bolt flies that line — the
+/// picture's own angle, the owner having asked his one-sitting 25° of
+/// 2026-12-16 back to it (see `harpoon::TILT_ACROSS`).
 /// CITED, NOT
 /// DROPPED: the law of 2026-12-13 that this closes ("THE FLIGHT STAYS
 /// ORTHOGONAL because the kit's art says so: `pocisk_harpun` carries
@@ -318,8 +320,9 @@ pub enum ShotAxis {
     /// Along the facing, from the leading edge of the pose's picture.
     Across(Facing),
     /// The `[A_FIRE_UP]` line: forward-and-up along the facing, at the
-    /// owner's 25° (the pose art holds its tool at 45° — the art stands
-    /// cited, the flight angle is his).
+    /// 45° the pose art and the bullet kit are drawn at (the owner's
+    /// 25° of one 2026-12-16 sitting, cited at `harpoon::TILT_ACROSS`,
+    /// was asked back the same day).
     Up(Facing),
     /// The `[A_FIRE_DN]` line: forward-and-down along the facing, at
     /// the same angle below.

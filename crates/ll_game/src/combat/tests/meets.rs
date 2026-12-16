@@ -951,3 +951,140 @@ fn a_levels_own_section_prices_its_records_for_its_own_run() {
         "and every other level's fills the pickup path's 32"
     );
 }
+
+/// WHAT THROWS HIM AND WHAT ONLY PRICES IS ONE RULE, READ FROM THE
+/// SOURCE OF THE BLOW (the owner at ENA.03, 2026-12-16, twice: the
+/// touch damage of a fish and the drops of his dripping ceiling price
+/// him and move him nothing, while the creatures that attacked him
+/// from their own rows and the chain-hung metal throw — and, asked at
+/// his stage 2, no push anywhere in the corridor the level's lane
+/// blocks make, where the carried
+/// water owns his place). THE FORMS ARE THE ENGINE'S ALREADY:
+/// `Lion::hit_from`
+/// pays with the throw; `Lion::price_without_throw` pays without one
+/// and is what the give-up school and the ride already take
+/// (`Creature::prices_without_a_throw`, `Lion::hit_in_the_air`). What
+/// this word settles is WHICH BLOW TAKES WHICH FORM, and that one
+/// rule stands at `combat::answer_blow`. The anchor half stays there
+/// by the same word — its chains hang at x=1 400 and 1 580, west of
+/// this corridor's x=1 600 mouth, so the two asks never meet — and is
+/// pinned at `combat::tests::anchors`; the drop half at
+/// `combat::tests::drips`. This pins the three the word names at the
+/// animals: the touch, the attack, and the corridor's refusal.
+#[test]
+fn the_push_of_a_blow_belongs_to_the_attack_and_the_corridor_refuses_it() {
+    let level = records_only("ena-03");
+    let manifest = &level.manifest;
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let props = Tunables::default();
+
+    // (1) THE TOUCH PRICES AND MOVES NOTHING. The `RYBKA` field the level
+    // places at (1 000,160), asked in its body — the meeting of the two
+    // models is its whole bite — at his own water. The health and the
+    // window are paid; the throw is not. (His teaching water, west of the
+    // corridor, so what moves him here is only ever the rule.)
+    let mut creatures = vec![placed_swimmer_at(manifest, "RYBKA", (1000, 160), props)];
+    let stood_at = (creatures[0].centre, creatures[0].foot_line);
+    let mut lion = stood_in_his_water(&level, stood_at);
+    let full = lion.energy();
+    for _ in 0..300 {
+        lion.centre = stood_at.0;
+        lion.foot_line = stood_at.1;
+        lion.speed_across = 0.0;
+        lion.speed_down = 0.0;
+        creatures[0].step(PHYS_DT, &terrain, stood_at, LionStance::Standing, world_height);
+        asked_about_them(&level, &mut lion, &mut creatures, &mut [], &mut [], &[]);
+        if lion.energy() < full {
+            break;
+        }
+    }
+    assert!(lion.energy() < full, "the fish's body is the bite: the meeting prices him");
+    assert_eq!(
+        (lion.speed_across, lion.speed_down),
+        (0.0, 0.0),
+        "…and a touch-armed blow at his water moves him nothing: no throw, at the code's own impulse or any other"
+    );
+
+    // (2) THE ATTACK THROWS. The `RBLOK` puffer at (1 620,180) at the
+    // distance its own reach wakes it at, the lion stood where
+    // `a_blow_that_had_to_reach_the_lion_prices_him…` pins that wake —
+    // and this lion carries no corridor band, the case of a body out of
+    // the carried water: the blow lands through the reaction, and the
+    // reaction throws at the properties the run carries. What the
+    // owner's word of 2026-12-16 keeps for the ground and the open
+    // water is exactly this; (3) asks the corridor.
+    let mut creatures = vec![placed_swimmer_at(manifest, "RBLOK", (1620, 180), props)];
+    let reached_from = (creatures[0].centre + 45.0, creatures[0].foot_line);
+    let mut lion = stood_in_his_water(&level, reached_from);
+    assert!(
+        !lion.stands_in_his_levels_corridor(),
+        "no band installed on this body — outside the carried water by construction"
+    );
+    let full = lion.energy();
+    for _ in 0..600 {
+        // Stood at that one point, re-pinned each tick as the reaching
+        // test above does: what this scenario asks is the throw, not
+        // the drift between the two bodies.
+        lion.centre = reached_from.0;
+        lion.foot_line = reached_from.1;
+        creatures[0].step(PHYS_DT, &terrain, reached_from, LionStance::Standing, world_height);
+        if creatures[0].striking() {
+            asked_about_them(&level, &mut lion, &mut creatures, &mut [], &mut [], &[]);
+        }
+        if lion.energy() < full {
+            break;
+        }
+    }
+    assert!(lion.energy() < full, "the puffer's own rows put the blow on him, as ever");
+    assert!(lion.in_hit_window(), "…through the reaction the family draws");
+    assert!(
+        (lion.speed_across - props.hit_impulse_across).abs() < 0.01
+            && (lion.speed_down + props.hit_impulse_up).abs() < 0.01,
+        "and the throw carries him off the striker — east, away from the puffer — at the properties the run carries: {:?}",
+        (lion.speed_across, lion.speed_down)
+    );
+
+    // (3) THE CORRIDOR REFUSES IT. The same animal, the same reached
+    // gesture — stood inside the corridor this level's lane blocks
+    // measure (x=1 600…4 880, its stage 2), the band installed as the
+    // load installs it: the price, the window and the reaction are
+    // still his, and the carried water keeps its claim on his place
+    // alone.
+    let band = crate::level_build::corridor_current(&manifest.objects, true)
+        .expect("this level's lane blocks measure a corridor");
+    let mut creatures = vec![placed_swimmer_at(manifest, "RBLOK", (1620, 180), props)];
+    let reached_from = (creatures[0].centre + 45.0, creatures[0].foot_line);
+    assert!(
+        band.mouth() <= reached_from.0 && reached_from.0 <= band.far_wall(),
+        "the fight stands in the corridor's water — the passage his stage 2 IS"
+    );
+    let mut lion = stood_in_his_water(&level, reached_from);
+    lion.set_his_levels_current(band);
+    let full = lion.energy();
+    for _ in 0..600 {
+        lion.centre = reached_from.0;
+        lion.foot_line = reached_from.1;
+        assert!(
+            lion.stands_in_his_levels_corridor(),
+            "the body stands between the mouth and the far wall — the corridor holds him the whole fight"
+        );
+        creatures[0].step(PHYS_DT, &terrain, reached_from, LionStance::Standing, world_height);
+        if creatures[0].striking() {
+            asked_about_them(&level, &mut lion, &mut creatures, &mut [], &mut [], &[]);
+        }
+        if lion.energy() < full {
+            break;
+        }
+    }
+    assert!(lion.energy() < full, "the same gesture still prices him in the corridor's water");
+    assert!(
+        lion.in_hit_window(),
+        "…and the reaction's window is still armed there — the price and the picture, not the shove"
+    );
+    assert_eq!(
+        (lion.speed_across, lion.speed_down),
+        (0.0, 0.0),
+        "…and inside the corridor even an armed attack pays without a throw"
+    );
+}

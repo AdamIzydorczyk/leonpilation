@@ -2,10 +2,10 @@
 // picks by and the catalog's own word (docs/testing-and-harness.md).
 // A level with no section here runs exactly the global values above.
 //
-// THREE PROPERTIES, EVERY ONE OF THEM THIS LEVEL'S OWN WORD (2026-12-10,
-// 2026-12-11; docs/gameplay-mechanics.md §Boxes and powers, and its
-// balloon and head-meter paragraphs). Nothing here reaches another level:
-// every one of these names holds the code's own number everywhere else.
+// TWO SECTIONS, EVERY PROPERTY IN THEM THAT LEVEL'S OWN WORD
+// (2026-12-10, 2026-12-11; 2026-12-16). Nothing here reaches another
+// level: every one of these names holds the code's own number
+// everywhere else.
 //
 // WHAT USED TO STAND HERE IS CITED, NOT KEPT (2026-12-11). This section
 // carried a second property, `ride_shell_energy`: a health for the balloon
@@ -143,5 +143,27 @@
         // is touched by it: the animals' own `energy=` (their hp) and the
         // lion's own bite are other numbers and other laws.
         "damage_price_scale": 0.5,
+    },
+    "ena-03": {
+        // A HIT THROWS HIM GENTLY HERE (2026-12-16, the owner at this
+        // level: the push when the lion is hit is too strong and should
+        // be gentle, docs/JOURNAL.md). Half the code's own numbers:
+        // `hit_impulse_across` 320 → 160 px/s and `hit_impulse_up`
+        // 250 → 125 px/s, the throw-back's two halves at
+        // `Lion::hit_from`. WHY HERE AND NOT EVERYWHERE: the throw was
+        // measured on ground bodies — ZARIA's and RAN's accepted routes
+        // pin their exact lands (their goldens and accept recipes
+        // keep the un-moved values) — while at this level's water the
+        // same impulse reads far harder, because the swim body carries
+        // no friction that eats it and a thrown lion loses a lane he is
+        // steering. The owner's word moved the water's feel, not the
+        // ground's, so only this level moves. What the same word also
+        // decided — WHICH blows throw at all — is not a property and
+        // stands at `combat::answer_blow`: touch and drops and any
+        // blow inside the level's corridor price without a throw, and
+        // row-armed attacks and the chain-hung metal throw, gently,
+        // at these two numbers.
+        "hit_impulse_across": 160.0,
+        "hit_impulse_up": 125.0,
     },
 }

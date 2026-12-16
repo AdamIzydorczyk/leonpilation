@@ -19,13 +19,20 @@ pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
 the rblok hits the lion for 30 at (2680,510): energy 70
-the tool-key pose sends a bolt from (2575,370)
-the bolt from (2892,370) reaches the rblok at (2920,370) and it goes down
-the tool-key pose sends a bolt from (2874,370)
-the tool-key pose sends a bolt from (3174,370)
-the rblok hits the lion for 30 at (3660,410): energy 40
-the rblok hits the lion for 30 at (3620,210): energy 10
-his gait has asked nothing for its own rows: the bored chain opens on A_BORING
-the rblok hits the lion for 30 at (3600,110): energy 0
+the tool-key pose sends a bolt from (2818,490)
+the rblok hits the lion for 30 at (2940,470): energy 40
+the question-mark box at (3030,500) opens: inverted controls — energy 40, 5 lives
+the lion is under inverted controls for 840 steps (7.0 s)
+the question-mark box at (3030,500) is spent and goes
+the tool-key pose sends a bolt from (3118,490)
+the bolt from (3451,490) reaches the pilaryb at (3518,513)
+the pilaryb hits the lion for 30 at (3450,513): energy 10
+the tool-key pose sends a bolt from (3418,490)
+the bolt from (3418,490) reaches the pilaryb at (3442,513)
+the rblok hits the lion for 30 at (3680,510): energy 0
 the lion is out of energy: 4 lives left
 the rblok hits the lion for 30 at (2680,510): energy 70
+the rblok hits the lion for 30 at (2940,470): energy 40
+the lion is no longer under inverted controls
+his gait has asked nothing for its own rows: the bored chain opens on A_BORING
+the pilaryb hits the lion for 30 at (3533,513): energy 10

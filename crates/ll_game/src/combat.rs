@@ -1060,7 +1060,8 @@ fn answer_the_balloon_meet(lion: &mut Lion, state: &mut FightState<'_>) {
         }
         // The blow lands on the one health, through the same window and
         // the same one-blow budget a blow on foot spends (`answer_blow`
-        // asks `hit_in_the_air` while a ride carries him).
+        // asks `hit_in_the_air` while a ride carries him). A ride is not
+        // the water, so the throw rule of `answer_blow` never asks here.
         if !answer_blow(creature, lion, dmg, hit_len) {
             continue;
         }
@@ -1139,6 +1140,9 @@ fn answer_the_meets_on_foot(lion: &mut Lion, state: &mut FightState<'_>) {
         // …and the touch is paid, on the same window and the same budget
         // every other blow spends. Paint pays nothing, and the armor and
         // the invisibility answer here exactly as they do at the balloon.
+        // `answer_blow` carries the one throw rule — the owner's word of
+        // 2026-12-16 — and asks which form this meet takes of the
+        // striker's own state.
         let dmg = creature.attack_damage();
         if dmg <= 0.0 || !powers.takes_damage() {
             continue;
@@ -1384,13 +1388,33 @@ pub(crate) fn answer_blow(creature: &mut Creature, lion: &mut Lion, damage: f32,
     // its states — and pays in the air (`Lion::hit_in_the_air`); a lion
     // standing takes it as his own (`hit_from`). One ledger for both
     // (2026-12-11: "balloon shell and lion shouldnt have separated hp").
-    // And a body that GIVES UP asks its price without a throw at all
-    // (`Creature::prices_without_a_throw`, the owner's order of 2026-12-14
-    // at ENA.03's clam school — the touch is the only way it reaches him,
-    // and it is not a blow that hurls him out of the level's opening).
+    //
+    // WHAT THROWS HIM AND WHAT ONLY PRICES, ONE RULE (the owner's word of
+    // 2026-12-16 at ENA.03, docs/JOURNAL.md): the throw-back belongs to
+    // the ATTACK — the blow a creature armed from its own rows, which is
+    // `Creature::striking` asked here, the same ask the loop above makes
+    // of it, and the level's chain-hung metal, which swings at him —
+    // while the price of a TOUCH asks health, window and reaction and
+    // moves him nothing. So in the water his own states wrote: a body the
+    // lion's meeting is the whole of — the touch-biters, asked with no
+    // rows of their own — pays through `Lion::price_without_throw`, and
+    // so does ANY blow inside the corridor the level's lane blocks make,
+    // where the carried water owns his place and a throw would spend a
+    // lane he is steering. CITED, NOT DROPPED: the give-up school's own
+    // no-throw law of 2026-12-14 (`Creature::prices_without_a_throw`)
+    // stands, now one named case of that one rule rather than a family
+    // exception; and the ground keeps its reaction whole — his word here
+    // is about the water's push, and ZARIA's and RAN's throws stand
+    // exactly as pinned there. The chain-hung anchors keep their throw by
+    // the same word — they attack him — and it is the anchor path
+    // (`answer_the_chain_hung_anchors`) that still calls `hit_from`,
+    // while the drops now pay without one.
     let landed = if lion.riding() {
         lion.hit_in_the_air(creature.centre, damage, hit_len)
-    } else if creature.prices_without_a_throw() {
+    } else if creature.prices_without_a_throw()
+        || !creature.striking() && lion.in_his_water()
+        || lion.stands_in_his_levels_corridor()
+    {
         lion.price_without_throw(damage, hit_len)
     } else {
         lion.hit_from(creature.centre, damage, hit_len)

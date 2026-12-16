@@ -10,6 +10,93 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the hit's push is one rule by the source of the blow, and gentler at this level
+
+The owner, at ENA.03: getting hit pushes the lion too strongly, and the
+push is inconsistent — the touch damage of his fish and the drops from
+his dripping ceiling shouldn't invoke it, while the creatures that
+attack him and the chain-hung anchors should; and at the same window,
+his stage 2's corridor should invoke it nowhere. THE LAW, AT ITS DOC AND
+CODE, NOT RESTATED HERE: the throw-back belongs to the ATTACK — a blow
+armed from the striker's own rows, and the swinging metal — while the
+price of a TOUCH, a DROP, or any blow inside the corridor his stage 2
+is asks health, window and reaction and moves him nothing, through
+`Lion::price_without_throw`; the one rule stands at
+`combat::answer_blow` (docs/ENA_STATUS.md item 31). THE GENTLENESS is
+an authored `ena-03` section of `config/levels.ron` —
+`hit_impulse_across`/`hit_impulse_up` 320/250 → 160/125 px/s — cited
+against ZARIA's and RAN's accepted throws, which stand unmoved; the
+`corridor_current` precedent says why a per-level section is the shape,
+and `tunables::tests::the_shipped_files_are_the_codes_own_numbers` now
+carries the decision. CITED, NOT DROPPED: the give-up school's
+no-throw law of 2026-12-14 (`Creature::prices_without_a_throw`) stands,
+now a named case of the one rule; the no-throw form's window stays the
+caller's — the full pass of the reaction belongs to the form that
+pushes (next entry), and the ENA reins route's rungs prove that
+boundary unmoved. Pinned by
+`combat::tests::meets::the_push_of_a_blow_belongs_to_the_attack_and_the_corridor_refuses_it`
+at the touch, the attack and the corridor. The `ena-03` accept anchors
+were re-recorded for the gentler numbers; the other bundles' goldens
+and anchors say the ground did not move (`./scripts/golden.sh check`).
+
+## 2026-12-16 — the aim poses draw at the window: the picture asks the order action() states
+
+The owner's second ENA.03 word, at his `0014`/`0015` sheets: the
+aim-up and aim-down poses "seem only partly" present — the lion should
+get the shooting position at the press. IT WAS NEVER THE STATE THAT
+REFUSED: at the press `Lion::action()` answered the pose, the shot ask
+went out on the pose's line, and `Lion::fire_playback()` drew the
+pose's ROWS — but `Lion::running_sheet()` asked the swim family BEFORE
+the fire family, so the picture's SHEET was still the gait's and the
+pose art never stood; at the seabed, where the gait stops, the ground
+pose did draw, which is the "partly". THE FIX: the picture half asks
+the order `Lion::action()` states (reaction, pose, gait) — the order
+`present::lion_playback` already feeds the rows by — so the two halves
+can never disagree again. CITED, NOT TOUCHED: his BODY under a pose
+keeps its own answer (`Lion::gait_body_sheet`, the swim tests'
+one-state-one-body line); what moved is the picture. Pinned by
+`lion::tests::weapon::the_pose_run_under_the_gait_draws_its_own_pose_art`,
+which measured the fault before the fix (the scratch run printed
+`action=FireUp`, `fire_playback=[A_FIRE_UP]`, `running_sheet` the
+gait's) and now pins the order.
+
+## 2026-12-16 — the hit reaction stands its full pass when its push is invoked
+
+The owner's third word at the same window, at his `0016a` sheet: verify
+the hit animation is fully invoked when the push effect is. IT WAS NOT:
+the window a blow armed is what calls the reaction's picture, and the
+callers bring the GROUND reaction's number — ZARIA's `[A_DOSTAL]` row
+count, often one tick — while this level's lion writes `A_HIT` with
+twelve rows of its own. So a throwing blow's window at a lion whose
+states name a water family is now at least one pass of that record at
+the family's one clock (`SwimMedium::reaction_ticks`, counted in
+`Lion::hit_from`), the same pairing the way in, the stand and the
+spin's windows already carry. CITED, NOT EXTENDED: the no-throw form
+keeps the caller's window — it invokes no push, and the school's ladder
+and the ride's line stayed exactly as pinned (the reins route ran
+unmoved across the sitting). Pinned by section (c) of
+`lion::tests::weapon::the_pose_run_under_the_gait_draws_its_own_pose_art`,
+which stands the reaction ten times past a caller's five ticks.
+
+## 2026-12-16 — the bolt's line is back at the picture's 45°
+
+The owner's word at the same sitting, after the 25° one above: "back to
+45' angle of projectile on shoting up and down". THE LAW: the flight
+runs the picture's line again — `harpoon::TILT_ACROSS` and
+`TILT_UP` are cos and sin of 45° once more, one line for both tilts
+unchanged. CITED, NOT KEPT: this sitting's own 25° (above) stood for
+one sitting and is cited at the constants and at this entry, not
+carried in the code; the pose art and the bullet kit — always 45° —
+were never touched and now match the flight again. The test pins moved
+with it: the run-to-rise ratio in
+`harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_-
+nothing_pulls_it_down` asks equal legs, and
+`ena_tilted_bolt_runs_over_a_low_face_and_ends_at_the_roof_span`
+re-clears the same low face at the steeper line (docs/engine-
+conventions.md §THE TWO TILTS SHARE THEIR LINE; docs/ENA_STATUS.md
+items 8 and 15). The ENA accept routes hold their aim keys level, so
+no anchor moved for this half alone.
+
 ## 2026-12-16 — measured: two windowed flow scenarios do not hold their wall-clock waits here
 
 The full gate was run in a shell that carries a display (`DISPLAY=:0`,

@@ -117,13 +117,14 @@ route tests (run via `cargo test-sim ena_`):
    left-side muzzle, the bolt flies the tilt (pinned by
    `harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down`
    and `ena_tilted_bolt_runs_over_a_low_face_and_ends_at_the_roof_span`).
-   The tilt's own angle is **25° from the level line** since the owner's
-   word of 2026-12-16 ("reduce angle of shoting during aiming up and
-   down, from 45' to 25'"): `harpoon::TILT_ACROSS` = cos 25° and
-   `harpoon::TILT_UP` = sin 25°, one line for both tilts. CITED AS
-   REPLACED: the 45° this item first read off the pose art and the bullet
-   kit — the art and the kit pictures are still drawn at 45°, only the
-   flight is shallower, and the item below still picks those frames.
+   The tilt's own angle is **45° from the level line** — the line the pose
+   art and the bullet kit are drawn at (`harpoon::TILT_ACROSS` =
+   `harpoon::TILT_UP` = 1/√2), one line for both tilts. CITED, NOT KEPT:
+   the owner's word of 2026-12-16 ("reduce angle of shoting during aiming
+   up and down, from 45' to 25'") lowered the flight to cos 25°/sin 25°
+   for one sitting, and the same sitting asked the projectile's angle back
+   to the picture's line ("back to 45' angle of projectile on shoting up
+   and down", docs/JOURNAL.md); the pictures were never touched.
 9. **Harpoon limited range (`crates/ll_game/src/harpoon.rs`,
    `crates/ll_game/src/tunables.rs`):** A bolt ends at the engine's named
    property `harpoon_range_px` (default 480 px = half the picture's width),
@@ -214,9 +215,10 @@ route tests (run via `cargo test-sim ena_`):
      `pocisk_harpun` frame whose drawn line IS the shot's axis — the 12×5 bar
      for a straight shot, the 12×13 diagonal for `ShotAxis::Up` and the 6×13
      diagonal for `ShotAxis::Down`, each flipped for the side he faces (both
-     tilts fly one line, at the owner's 25° since 2026-12-16 — `TILT_ACROSS`
-     and `TILT_UP`; the two diagonal frames are still the picture's own 45°
-     and are drawn exactly as the sheet carries them, whatever the flight's
+     tilts fly one line, at the 45° these frames are drawn at — `TILT_ACROSS`
+     and `TILT_UP`; the owner's one-sitting 25° of 2026-12-16 stands cited
+     at the constants, and the frames are drawn exactly as the sheet carries
+     them whatever the flight's
      angle) — replacing the first
      reading that drew one of two bars for every ask and a straight-down bolt
      (pinned by
@@ -467,6 +469,53 @@ the_rock_and_asks_the_wall_nothing`).
    stands_there`, and at the mount ride's own answer by
    `lion::tests::mount::the_mount_answers_the_reins_at_the_mark_and_an_-
    empty_hands_arrival_is_refused`).
+31. **What throws him and what only prices is one rule, read from the
+   source of the blow (`crates/ll_game/src/combat.rs`,
+   `crates/ll_game/src/lion.rs`):** On the owner's word at this level
+   (2026-12-16, twice) the push of a hit must be consistent and gentle.
+   THE RULE: the throw-back belongs to the ATTACK — a blow a creature
+   armed from its own rows, and the chain-hung metal, which swings at
+   him — while the price of a TOUCH asks health, window and reaction
+   and moves him nothing: the touch-biters at his water (`Creature::
+   bites_on_contact` — the `RYBKA` fields, the `PERLOPL` school), the
+   ceiling drops (`combat::hazards`, the drips ask through `Lion::
+   price_without_throw`), and ANY blow inside the corridor his stage 2
+   is (`Lion::stands_in_his_levels_corridor` — the carried water owns
+   his place there) pay through `Lion::price_without_throw`, the form
+   the give-up school of 2026-12-14 and the balloon ride already took.
+   THE GENTLENESS is this level's section of `config/levels.ron`:
+   `hit_impulse_across`/`hit_impulse_up` 320/250 → 160/125 px/s, half
+   the code's own numbers, cited against ZARIA's and RAN's accepted
+   throws which stand unmoved (`tunables::tests::the_shipped_files_are_
+   the_codes_own_numbers` carries the decision). The anchor's chains
+   hang at x=1 400 and 1 580, west of the corridor's x=1 600 mouth, so
+   its throw and the corridor's refusal never meet; the anchor path
+   still asks `Lion::hit_from`. Pinned by
+   `combat::tests::meets::the_push_of_a_blow_belongs_to_the_attack_and_
+   the_corridor_refuses_it` at the touch, the attack and the corridor,
+   and by the drips' and anchors' own tests for the other two halves.
+32. **A pose run under the gait draws its own art, and the reaction
+   stands its full pass (`crates/ll_game/src/lion.rs`,
+   `crates/ll_game/src/lion/swim.rs`):** The owner's ENA.03 word at his
+   `0014`/`0015` sheets named a picture fault, not a state fault: the
+   aim pose, the shot ask and the picture's ROWS all answered the pose
+   while the picture's SHEET was still the gait's — `Lion::running_
+   sheet` asked the gait before the family, so the frames advanced along
+   the pose's rows over the gait's art and `0014`/`0015` never stood at
+   the window. The picture now asks the order `Lion::action()` states
+   (reaction, pose, gait), which is the order `present::lion_playback`
+   already feeds the rows by; his BODY under a pose keeps its own answer
+   untouched (`Lion::gait_body_sheet`). And at the same window's ask
+   about his `0016a` sheet — the hit animation must stand fully when a
+   push effect is invoked: a throwing blow's window is at least one
+   pass of the family's `[A_HIT]` list at the family's one clock
+   (`SwimMedium::reaction_ticks`, `Lion::hit_from`), the same pairing
+   the way in, the stand and the spin carry; the no-throw form keeps
+   the caller's window, as its school and ride law always did (the
+   reins route's rungs prove it unmoved). Pinned by
+   `lion::tests::weapon::the_pose_run_under_the_gait_draws_its_own_-
+   pose_art`, its (c) half standing the reaction past a caller's five
+   ticks.
 
 
 ## Remaining Work Before Human Sign-Off
@@ -501,8 +550,11 @@ the_rock_and_asks_the_wall_nothing`).
   spot-checked on a windowed run.
 - **Human playtest feel sign-off (`scripts/recipes/ena-03.sh` `feel_cmd`):**
   Windowed visual and control feel verification (swimming drag/buoyancy, near
-  coral foreground occlusion, tight `KONIK` mount-meet window, and `KOTWICA`
-  anchor swing legibility).
+  coral foreground occlusion, tight `KONIK` mount-meet window, `KOTWICA`
+  anchor swing legibility, and since 2026-12-16 the hit's push at the
+  controls — the half-strength impulses of the `ena-03` section, the
+  no-push touches, drops and corridor, the full `A_HIT` pass at a thrown
+  blow — and the aim poses' art standing at the window).
 - **The seat band at the water's own surface (opened 2026-12-15, closed at
   the controls 2026-12-16):**
   The mark's seat asked for standing on the `KONIK` zone with the reins in

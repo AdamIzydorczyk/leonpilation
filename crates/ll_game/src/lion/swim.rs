@@ -245,6 +245,22 @@ pub struct SwimMedium {
     pub entering_ticks: i64,
     pub cycle_ticks: i64,
     pub cycle_back_ticks: i64,
+    /// ONE PASS OF THE REACTION'S ROWS, at the family's one clock — the
+    /// same pairing the way in, the stand and the spin carry, and for the
+    /// same reason: `hit_playback` plays `[A_HIT]`'s list at that clock,
+    /// so what makes the picture complete is a window of this many ticks,
+    /// counted where a THROWING blow is armed (`Lion::hit_from`). CITED:
+    /// the window the callers used to bring belongs to the ground
+    /// reaction's own records — ZARIA's `[A_DOSTAL]` rows — and this
+    /// family writes `A_HIT` by its own word, twelve rows of its own; a
+    /// window of the caller's one tick showed none of them (the owner's
+    /// ask of 2026-12-16 that the hit animation stand fully when its
+    /// push effect is invoked). The no-throw form keeps the caller's
+    /// window — it pushes nothing, and the school's ladder and the
+    /// ride's line stay what they are (`Lion::price_without_throw`).
+    /// `0` when the family names no reaction, which asks no picture of
+    /// its own.
+    pub reaction_ticks: i64,
     /// THE SOUND EACH ART CYCLE ASKS, indexed by the same `back` flag the
     /// state machine carries: `(row of this level's sound list, ticks into
     /// the cycle the record asks it at)`, `None` for a cycle that names
@@ -397,6 +413,7 @@ pub(crate) fn load_swim_medium(anims: &[StateTimeline]) -> Option<SwimMedium> {
             swim_back: back.clone(),
             up: up.clone(),
             down: down.clone(),
+            reaction_ticks: if hit.is_some() { gait } else { 0 },
             hit,
             stand: stand.clone(),
             bored: load_bored_ladder(anims, swim, back),
@@ -723,11 +740,14 @@ impl Lion {
     /// running: the way in and the two steers ARE other states and are
     /// met as the frames they draw, and the ride's states and the
     /// level's finish leg outrank the family exactly where the body is
-    /// asked — the same order `Lion::running_sheet` asks its families
-    /// in. A weapon pose run UNDER the gait takes no body either, and
-    /// this engine already said so: `running_sheet` asks `swim_playback`
-    /// BEFORE `fire_playback`, so the pose never was his box; the gait's
-    /// pair was, whichever half was drawing. Measured at the gait clock,
+    /// asked. A weapon pose run UNDER the gait takes no body either,
+    /// and this engine already said so: before the picture order of
+    /// 2026-12-16 (`Lion::running_sheet`, the owner's word and the pin
+    /// `the_pose_run_under_the_gait_draws_its_own_pose_art`) the gait
+    /// was asked first there too, so the pose never was his box; the
+    /// gait's pair was, whichever half was drawing. The picture order
+    /// moved; this answer, scoped to the gait's own state, did not.
+    /// Measured at the gait clock,
     /// with this answer scoped to `action()` instead: the accepted
     /// `ena-03-ride` route was hit at (2660,410) by the rblok at that
     /// line while `action()` answered `A_FIRE_FWD` and the gait's taller
@@ -774,6 +794,19 @@ impl Lion {
         self.turn_run?;
         let medium = self.swim_medium.as_ref()?;
         Some((medium.turn.as_ref()?, Tempo::Cycle(GAIT_CLOCK_SECONDS)))
+    }
+
+    /// The window the family's OWN reaction needs: one pass of `[A_HIT]`'s
+    /// rows at the family's clock (`SwimMedium::reaction_ticks`), `0` for
+    /// a lion whose states name no water reaction. The place a THROWING
+    /// blow is armed (`Lion::hit_from`) takes the greater of what its
+    /// striker carries and this — the picture the family draws must end
+    /// with its rows, exactly as the way in, the stand and the spin's do
+    /// (the owner's ask of 2026-12-16 that the hit animation stand fully
+    /// on the push effect). The no-throw form asks nothing of it — see
+    /// `Lion::price_without_throw`.
+    pub(crate) fn his_families_reaction_ticks(&self) -> i64 {
+        self.swim_medium.as_ref().map_or(0, |medium| medium.reaction_ticks)
     }
 
     /// THE REACTION, while the mechanism's window runs: `[A_HIT]`, the
