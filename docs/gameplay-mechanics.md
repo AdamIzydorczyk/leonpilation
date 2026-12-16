@@ -1211,7 +1211,7 @@ WHAT THIS OVERRIDES, CITED: 23 belt lines across 11 bundles ask for digits their
 `hud_litmm` are still what the role law above asks and this engine's code is untouched; every part still stands at its authored x,y; and every sheet is still baked through the level's own palette, so a level
 draws the one font in its own colours — that last half is the part the readability law of 2026-12-15 took back, below. Measured on 2026-12-06 over the staged tree: 25 digit sheets in 12 bundles, all the same 130×29 lives geometry and the same 102×15 fruit geometry, alpha identical,
 colours the level's. Pinned by `pipeline::tests::the_digit_rule_reads_the_family_in_the_name_and_the_counter_in_the_place`, `pipeline::tests::the_digits_answer_from_the_reference_block_whatever_the_level_names`,
-and `cook_e2e::every_belt_draws_the_one_digit_font`; the ZARIA.02 case byte-for-byte, with its placements, is `cook_e2e::zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout`. The picture is still
+and `cook_belt::every_belt_draws_the_one_digit_font`; the ZARIA.02 case byte-for-byte, with its placements, is `cook_belt::zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout`. The picture is still
 not a golden — the `--shot` anchors are rest-frame shots and the belt draws only in play — so what proves it here is the geometry, and what proves the play is the window.
 
 THE COUNTERS ARE ONE COLOUR WHERE A LEVEL'S OWN WOULD BURRY THEM (2026-12-14, the owner, at a picture of ENA.03's lives number: "number of lifes on hud have wrong color should be whole red — that

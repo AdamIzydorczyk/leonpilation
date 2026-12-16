@@ -625,7 +625,7 @@ ZARIA.02 — which is what the original does (heard 2026-11-30).
 THE GAP IS THE TEST, AND IT IS PINNED. Every `.MOD` in the SOUND archive
 is named by a level's `muzyka=` line, or is one of the two screen tunes
 (`MAPKA`, `LOOSER`), or is one of these chapter tunes, or is the common
-one — and `cook_e2e::every_module_the_sound_archive_carries_has_a_role`
+one — and `cook_media::every_module_the_sound_archive_carries_has_a_role`
 refuses any other split of that set. Until 2026-12-10 that census was one
 record short: `RAN1.MOD` was carried by nothing, and the default answered
 RAN.01, which is exactly what the user heard ("its playng sound like in

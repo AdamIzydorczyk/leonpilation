@@ -19,6 +19,8 @@
 //! doc's, not this file's.
 #![allow(dead_code)]
 
+pub mod cook_runs;
+
 use std::path::{Path, PathBuf};
 
 /// The workspace root — the one place a test derives a repository path

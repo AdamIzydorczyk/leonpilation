@@ -10,6 +10,26 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the last over-limit file: the e2e cook suite splits by subject
+
+`crates/ll_cook/tests/cook_e2e.rs` (1 079 code lines) was the
+over-1000 list's last entry. §Where tests live keeps `crates/*/tests/`
+the process boundary, so the split follows the boundary's own shape:
+the subject groups became their own e2e binaries — `cook_states_rows`,
+`cook_media`, `cook_belt`, `cook_placed_records`, `cook_screens_hub`
+— beside the core, and the shared cook-run harness (what a run is
+given, the cached ZARIA.01, `cooked`) moved into the crate's
+`tests/common` as `common::cook_runs`, where every binary reads it.
+The cached single cook names its temp tree by process id, since more
+than one binary may now cook. Nine citations to moved test names were
+re-pointed to their new binaries; test names are unchanged and the
+ll_cook suite counts exactly the same 78 before and after. The shared
+test-side `allow` (unwrap/expect/panic in test code) moves with the
+harness into `common::cook_runs` — the permission is unchanged, not
+widened. Goldens byte-identical, `refs-check` green (255 files),
+`cargo lint` clean. The over-1000 list is now empty: twelve files
+over it at the 2026-12-15 measurement, zero on 2026-12-16.
+
 ## 2026-12-16 — the level-screen pins move out too
 
 The same shape a third time, and the list's last ll_game entry:
@@ -3727,7 +3747,7 @@ in that table — the gap and the shape are the evidence, and the table and
 `bake_laws`'s header say so out loud. `config/bake_laws.ron` gains
 `("RAN", "RAN1.MOD")`, the bundle now carries that record verbatim (SHA
 `2b425e82…`, 146 418 bytes, the archive's own), and the census is refused
-open again by `cook_e2e::every_module_the_sound_archive_carries_has_a_role`
+open again by `cook_media::every_module_the_sound_archive_carries_has_a_role`
 — verified both ways: with the row removed that test names `RAN1.MOD` and
 fails.
 
@@ -3749,7 +3769,7 @@ the game; this closes it at the runtime edge, which is where the word was.
 
 PINNED. `pipeline::tests::the_bake_laws_file_holds_the_shipped_chapter_table`
 and `a_lost_life_plays_its_chapter_s_own_tune_or_the_common_one` now read
-RAN.01 → `RAN1.MOD`; `cook_e2e::every_module_the_sound_archive_carries_has_a_role`
+RAN.01 → `RAN1.MOD`; `cook_media::every_module_the_sound_archive_carries_has_a_role`
 is the census, in both directions, skipping only when the CD's containers
 are in neither `data/` nor `$LL_CD`; `playback::the_hold_is_applied_whether_it_adds_rows_or_adds_length_to_one_row`
 asks both shapes off the shipped bundles (ZARIA's rows write a loop, RAN's
@@ -7790,7 +7810,7 @@ is RAN.01's (TUNGA.11, TUNGA2.12 and JUNCTION have no film on the disc —
 docs/asset-pipeline.md §Every level, in one run carries the count).
 Pinned by `pipeline::tests::an_icon_the_levels_own_block_lacks_is_borrowed_and_its_own_art_always_wins`
 and
-`cook_e2e::the_belt_borrows_the_interface_parts_a_levels_block_does_not_carry`,
+`cook_belt::the_belt_borrows_the_interface_parts_a_levels_block_does_not_carry`,
 which also refuses a borrow over an authored record; the digit law's own
 pins say what changed in their expectations — a level answered from its
 own block is not a borrow and says nothing. What is owed to the window:

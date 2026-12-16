@@ -284,7 +284,11 @@ writes a test's own output onto the harness's `test <name> …` line, so
   test would trade that privacy for a wider `pub` surface nobody
   owns. `crates/*/tests/` stays the process boundary: the flow and
   characterization scenarios that drive the built binary
-  (§Windowed test conventions).
+   (§Windowed test conventions). An end-to-end file past ~1k lines
+   splits the same way by subject — sibling binaries under `tests/`,
+   one subject each — with the shared run harness in a
+   `tests/common` submodule every binary reads (the 2026-12-16
+   `cook_e2e` split, dated JOURNAL entry).
 - Size decides the spelling, not taste: an inline test module over
   ~600 lines becomes a submodule file — `#[cfg(test)] mod tests;` in
   the module, the body in `<module>/tests.rs`. The moved file is the

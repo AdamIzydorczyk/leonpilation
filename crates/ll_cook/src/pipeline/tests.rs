@@ -58,7 +58,7 @@ fn the_bake_laws_file_holds_the_shipped_chapter_table() {
 /// "its playng sound like in zaria 1 and 2". RAN owns a tune of its
 /// own in the archive (`RAN1.MOD`) — what says so is measured in
 /// `bake_laws`'s header and refused by
-/// `cook_e2e::every_module_the_sound_archive_carries_has_a_role`.
+/// `cook_media::every_module_the_sound_archive_carries_has_a_role`.
 #[test]
 fn a_lost_life_plays_its_chapter_s_own_tune_or_the_common_one() {
     let laws = bake_laws();
@@ -411,7 +411,7 @@ fn pose_state(sheet: &str, frames: &[usize], atc: Vec<(usize, usize)>) -> Object
 /// `CYFRYD` and `CYFRY_M`, and ZARIA.02, ENA.03, RAN.01, KADMAR2 and
 /// SADES.06 each spell a counter differently again. The end-to-end half
 /// of the law — every one of them drawing the reference block's
-/// geometry — is `cook_e2e::every_belt_draws_the_one_digit_font`, and
+/// geometry — is `cook_belt::every_belt_draws_the_one_digit_font`, and
 /// the records themselves are counted by `tests/digit_font_census.rs`.
 /// (The user, 2026-12-06: "hud in zaria 1 have other font of lives and
 /// coconut counter that zaria 2, zaria 2 should have like zaria 1".)

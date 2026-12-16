@@ -326,9 +326,9 @@ ZARIA.02's belt names litt.seq — the interface digits are one font, taking CYF
 and
 `pipeline::tests::the_digits_answer_from_the_reference_block_whatever_the_level_names`
 pin the rule and its scope, `tests/digit_font_census.rs` counts the records
-the law stands on, `cook_e2e::every_belt_draws_the_one_digit_font`
+the law stands on, `cook_belt::every_belt_draws_the_one_digit_font`
 walks every shipped belt and compares the drawn geometry, and
-`cook_e2e::zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout`
+`cook_belt::zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout`
 holds the byte-for-byte case where two levels share a palette. The game is
 untouched: it asks belt parts by role (§docs/gameplay-mechanics.md), and a
 role does not care which record its art came from.
@@ -482,7 +482,7 @@ RAN.01's belt names crown.seq — an interface icon is the game's one record, no
 `pipeline::tests::an_icon_the_levels_own_block_lacks_is_borrowed_and_its_own_art_always_wins`
 names the two holes and the records that fill them and refuses a borrow
 over an authored record;
-`cook_e2e::the_belt_borrows_the_interface_parts_a_levels_block_does_not_carry`
+`cook_belt::the_belt_borrows_the_interface_parts_a_levels_block_does_not_carry`
 walks the whole RAN.01 belt and compares the drawn geometry with the
 lender's; and §Every level, in one run above counts what the loop says
 now — three `warn` lines, none of them RAN.01's.

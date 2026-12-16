@@ -13,7 +13,6 @@
 # The tree row: no blob in HEAD exceeds field 2, bytes (git ls-tree -rl HEAD).
 *	-	100	-	-	-	1000
 tree	41943040	-	-	-	-	-
-over	crates/ll_cook/tests/cook_e2e.rs
 crates/ll_cook/examples/art_switches.rs	65	49	8	0	4	52
 crates/ll_cook/examples/film_frames.rs	45	35	10	0	2	38
 crates/ll_cook/examples/leaves.rs	40	30	2	0	3	33
@@ -42,8 +41,14 @@ crates/ll_cook/src/screens_def.rs	97	57	11	5	3	60
 crates/ll_cook/src/screens.rs	354	56	23	5	3	222
 crates/ll_cook/src/sha256.rs	141	45	4	3	1	109
 crates/ll_cook/src/unplaced.rs	241	61	13	7	3	154
-crates/ll_cook/tests/common/mod.rs	100	20	5	2	1	56
-crates/ll_cook/tests/cook_e2e.rs	1540	312	32	1	4	1079
+crates/ll_cook/tests/common/cook_runs.rs	85	21	5	1	1	55
+crates/ll_cook/tests/common/mod.rs	102	20	5	2	1	57
+crates/ll_cook/tests/cook_belt.rs	269	47	8	1	3	174
+crates/ll_cook/tests/cook_e2e.rs	443	312	32	0	1	316
+crates/ll_cook/tests/cook_media.rs	181	32	6	1	3	115
+crates/ll_cook/tests/cook_placed_records.rs	141	29	4	0	1	95
+crates/ll_cook/tests/cook_screens_hub.rs	213	50	9	0	4	146
+crates/ll_cook/tests/cook_states_rows.rs	284	70	6	0	2	197
 crates/ll_cook/tests/digit_font_census.rs	87	47	6	1	2	59
 crates/ll_cook/tests/fixtures_are_slices.rs	95	42	6	0	3	69
 crates/ll_cook/tests/interface_digits_colour.rs	100	36	6	2	2	58
