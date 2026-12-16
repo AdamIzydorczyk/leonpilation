@@ -415,6 +415,28 @@ the_rock_and_asks_the_wall_nothing`).
    reach asks nothing (pinned by `lion::tests::mount::the_reins_answer_-
    across_the_marks_reach_and_not_past_it`).
 
+29. **A pumped lane block reaches the middle of the place between it and
+   its neighbour (`crates/ll_game/src/creatures.rs`,
+   `crates/ll_game/src/tunables.rs`):** The 2026-12-13 law asks a blow in
+   the picture the body stands in, and at this level's puffers that left a
+   measured hole: the `RBLOK` chains step Δ(20,100) while the resting art
+   is 54×31, so 69 px of lane answered nothing between two blocks whose
+   `A_ATAK` art — a 76×76 spiked ball — was drawn across it. The owner's
+   word of 2026-12-16 asked that two pumped puffers leave no space without
+   a price between them, one block holding half of that place in its
+   hitbox. So `Creature::blow_box` asks a lane block in its
+   `Creature::pumped_lane_ask` while `A_ATAK` runs: the picture's side
+   faces stay exactly the picture, its top and bottom stand at its own
+   middle ± lane_block_pumped_half_px (50 px, half the level's own step, a
+   named property). A block at rest still asks exactly its picture, and
+   `attack_box` is still only what wakes and aims (pinned by
+   `creatures::tests::water_fauna::the_pumped_puffer_prices_the_lane_to_its_-neighbour`).
+   CITED AS REPLACED, this sitting's first reading: it grew the box on all
+   four sides by the same 50 px, and that price fell twice over — the
+   stair's faces as much as the lane — stopping the accepted threading
+   route at the wall it opens. The lane's new cost is re-recorded honestly
+   in the anchors: `ena-03-boxes` pays one more 30 at (3 680,510) and
+   `ena-03-toll` now rides its corridor to an empty belt.
 ## Remaining Work Before Human Sign-Off
 
 - **Documented unasked secondary states (`crates/ll_game/tests/animation_reach.rs`):**

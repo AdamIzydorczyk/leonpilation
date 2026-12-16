@@ -27,7 +27,12 @@ pub(crate) struct TunableSpec {
 }
 
 macro_rules! tunable_entry {
-    (f $field:ident) => {
+    // THE KIND IS SPELLED IN FULL WORDS. The one-letter spellings below
+    // are the table's standing rows — recorded debt under the wording
+    // law (AGENTS.md, 2026-12-15), lowered one row at a time as a row
+    // is rewritten — and they answer to this arm, so the row body is
+    // written once.
+    (float $field:ident) => {
         TunableSpec {
             name: stringify!($field),
             kind: 'f',
@@ -38,6 +43,9 @@ macro_rules! tunable_entry {
             #[cfg(test)]
             format: |props| format!("{}", props.$field),
         }
+    };
+    (f $field:ident) => {
+        tunable_entry!(float $field)
     };
     (i $field:ident) => {
         TunableSpec {
@@ -102,6 +110,7 @@ pub(crate) static REGISTRY: &[TunableSpec] = &[
     tunable_entry!(f predator_swim_px_s),
     tunable_entry!(f predator_vertical_px),
     tunable_entry!(f lane_block_notice_px),
+    tunable_entry!(float lane_block_pumped_half_px),
     tunable_entry!(f corridor_sawfish_speed_px_s),
     tunable_entry!(f corridor_sawfish_gap_s),
     tunable_entry!(f corridor_sawfish_gap_rand_s),

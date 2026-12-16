@@ -267,10 +267,22 @@ mod tests {
     /// than a crossing being a shoal rather than a hazard. The first
     /// assertion asks the run of one; the second asks that the middle of
     /// the water is crossed again and again; the last two ask the level's
-    /// own line, where the lion reaches that middle on foot.
+    /// own line, where the lion reaches that middle on foot. THE LANE'S
+    /// OWN PRICE IS NOT WHAT THIS ASKS: since the pumped lane blocks
+    /// reach to the middle of the place between them (the owner's word
+    /// of the same day, `Creature::blow_box` and the lane half-step at
+    /// `LANE_BLOCK_PUMPED_HALF_PX`), the lion who walks that lane is
+    /// priced by every `RBLOK` line he crosses, and the knock-back of
+    /// those prices keeps this script at the wall it opens — a reading
+    /// that ends at the wall answers the school with an empty picture.
+    /// The second reading therefore asks the lane blocks to hold their
+    /// post (lane_block_notice_px tuned to nothing), which changes
+    /// nothing about the school, the picture or the camera. The lane's
+    /// price is pinned where it belongs, at
+    /// `the_pumped_puffer_prices_the_lane_to_its_neighbour`.
     #[test]
     fn ena_headless_corridor_sawfish_crosses_the_middle_one_at_a_time() {
-        let at_the_middle = school_on_picture_each_second("3200,400", "i30", 3_600);
+        let at_the_middle = school_on_picture_each_second("3200,400", "i30", 3_600, &[]);
         assert!(
             at_the_middle.iter().all(|&on_picture| on_picture <= 1),
             "one member of the school stands in the picture at a time: {at_the_middle:?}"
@@ -286,6 +298,7 @@ mod tests {
             "1450,450",
             "w0.1,j2.9,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,x1.5,i2.5,i2.0,w0.1,j25.0,w0.1,j18.0",
             8_100,
+            &["--tune", "lane_block_notice_px=0"],
         );
         assert!(
             along_the_lane.iter().all(|&on_picture| on_picture <= 1),
@@ -304,9 +317,9 @@ mod tests {
     /// measured at. The loop is `run_game`'s own: physics, playback and
     /// the camera that follows it, since it is the view the school is
     /// asked at.
-    fn school_on_picture_each_second(spawn: &str, script: &str, steps: u64) -> Vec<usize> {
+    fn school_on_picture_each_second(spawn: &str, script: &str, steps: u64, extra: &[&str]) -> Vec<usize> {
         let bundle = bundle_path("ena-03");
-        let args = Args::parse_from([
+        let mut argv = vec![
             "ll-game",
             "--headless",
             "--seed",
@@ -317,7 +330,9 @@ mod tests {
             spawn,
             "--script",
             script,
-        ]);
+        ];
+        argv.extend_from_slice(extra);
+        let args = Args::parse_from(argv);
         let launch = Launch::resolve(&args).expect("launch");
         let world = World::load_headless(&args, &launch, Carry::default()).expect("world");
         let mut game = Game::empty(args);
@@ -555,12 +570,12 @@ mod tests {
     /// of 2026-12-15 standing untouched inside its own bounds.
     #[test]
     fn ena_headless_the_school_stops_at_the_corridors_far_wall() {
-        let past_the_far_wall = school_on_picture_each_second("5100,450", "i20", 2_400);
+        let past_the_far_wall = school_on_picture_each_second("5100,450", "i20", 2_400, &[]);
         assert!(
             past_the_far_wall.iter().all(|&on_picture| on_picture == 0),
             "no member of the school crosses into a picture the corridor has left: {past_the_far_wall:?}"
         );
-        let in_the_middle = school_on_picture_each_second("3200,400", "i20", 2_400);
+        let in_the_middle = school_on_picture_each_second("3200,400", "i20", 2_400, &[]);
         let crossing_seconds = in_the_middle.iter().filter(|&&on_picture| on_picture > 0).count();
         assert!(
             crossing_seconds >= in_the_middle.len() / 3,

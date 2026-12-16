@@ -10,6 +10,39 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — a pumped puffer prices half the lane to its neighbour
+
+The same list, at ENA.03's second chain: "two red fugu fish 'pumped'
+between them should have no space without demage between in context of
+size of hitboxes (one fugu fish pumped, half of place between in
+hitbox)". Measured before anything was written: this level's 44 `RBLOK`
+steps stand 100 px apart along y and 20 across, and the resting art is
+54×31 — so 69 px of drawn-and-priced nothing sat between two puffers
+whose `A_ATAK` art, a 76×76 spiked ball, was drawn across most of it.
+THE LAW, AT ITS DOC: while a lane block's `A_ATAK` runs, its blow is
+asked in `Creature::pumped_lane_ask` — the picture's side faces
+untouched, its top and bottom at the picture's own middle ±
+lane_block_pumped_half_px, 50 px, the level's step halved, a named
+property — and two pumped blocks price the whole of the place between
+them (docs/gameplay-mechanics.md §THE BLOW IS ASKED IN THE PICTURE THE
+BODY STANDS IN; `docs/ENA_STATUS.md` item 29). The 2026-12-13 law that
+a blow is asked in the picture it stands in is not moved: at rest the
+ask is still exactly the picture, and `attack_box` is still only what
+wakes and aims. This sitting's own first reading — the same 50 px
+reached out on all four sides — is cited as replaced: it priced the
+stair's faces as much as the lane and stopped the accepted threading
+route at the wall it opens. Pinned by
+`creatures::tests::water_fauna::the_pumped_puffer_prices_the_lane_to_its_-neighbour`.
+The lane's new cost is in the re-recorded anchors, honestly said:
+`ena-03-boxes` pays one more 30 at (3 680,510) and `ena-03-toll` rides
+its corridor to an empty belt and pays (2 680,510) after the respawn.
+The corridor school test now stands the lane's notice aside on purpose
+(`--tune lane_block_notice_px=0` on the level's own line) — with the
+lane priced the scripted lion is knocked back at the puffers and never
+reaches the water the school is asked in, and a reading that ends at the
+wall answers the school with an empty picture; its own doc says why, and
+where the price is pinned instead.
+
 ## 2026-12-16 — the wall's rows, in order, and the last bolt runs what is left
 
 Same window, at the skala: "before crumble shoot looks strange, like

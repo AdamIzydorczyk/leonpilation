@@ -68,6 +68,7 @@
     "jump_velocity": 490,
     "kilof_row_ms_scale": 3,
     "lane_block_notice_px": 120,
+    "lane_block_pumped_half_px": 50,
     "lead_follow_rate": 1.2,
     "lead_full_v": 100,
     "lead_view": 0.25,

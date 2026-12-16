@@ -541,3 +541,89 @@ fn the_standing_puffer_turns_and_winds_up_at_a_lion_in_its_water() {
         "the puffer holds its post — `F=0,0 G=0,0` still says where it lives"
     );
 }
+
+/// THE PUMPED PUFFER PRICES THE LANE TO ITS NEIGHBOUR. THE MEASUREMENT
+/// IS THE LEVEL'S: its 44 `RBLOK` steps stand 100 px apart in line —
+/// the shipped columns read (1 600,80),(1 620,180),(1 640,280)…, every
+/// neighbouring pair of a chain 100 px along y (census of the bundle,
+/// 2026-12-16). The owner's word at two of these with a lion between
+/// them: the pumped pair should leave no space without damage between
+/// them, one puffed puffer carrying half the place between in its
+/// hitbox (2026-12-16, docs/JOURNAL.md) — `LANE_BLOCK_PUMPED_HALF_PX`
+/// is that half. AT REST the ask stays exactly the picture: the law of
+/// 2026-12-13 (docs/gameplay-mechanics.md §Walls and SOLID) stands for
+/// a resting puffer and for every other animal; only the `A_ATAK`
+/// state's ask is widened, and that state's art is the 76×76 spiked
+/// ball that already crowds the lane.
+#[test]
+fn the_pumped_puffer_prices_the_lane_to_its_neighbour() {
+    let manifest = ena03();
+    let (air, sea) =
+        (level_build::the_air_the_level_authors(&manifest), level_build::the_water_the_level_authors(&manifest));
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let (index, object) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "RBLOK")
+        .expect("the level places its puffers");
+    let run = object.anims.iter().position(|anim| anim.state == "A_RUN").expect("the animal has its moving state");
+    let sheet = manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run].sheet).expect("its art is baked");
+    let rest = &sheet.frames[creatures::rest_frame(object)];
+    let mut puffer =
+        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air, sea)
+            .expect("the animal is built");
+    let born = (puffer.centre, puffer.foot_line);
+
+    // AT REST: the ask IS the picture, exactly as the 2026-12-13 law
+    // writes it, and the 69 px of open water between two of these
+    // blocks is a lane, not a price.
+    assert_eq!(puffer.blow_box(), puffer.picture_box(), "a resting puffer asks exactly its picture");
+
+    // PUMP IT: the same walk the test above uses, then ask the box.
+    let near = (born.0 + 100.0, born.1);
+    for _ in 0..120 {
+        puffer.step(PHYS_DT, &terrain, near, LionStance::Standing, world_height);
+        if puffer.attacking {
+            break;
+        }
+    }
+    assert!(puffer.attacking, "the lion 100 px along the lane winds the puffer up");
+    let (left, top, right, bottom) = puffer.blow_box();
+    let (rest_left, rest_top, rest_right, rest_bottom) = puffer.picture_box();
+    let middle_y = (rest_top + rest_bottom) / 2.0;
+    let half_step = LANE_BLOCK_PUMPED_HALF_PX;
+    assert_eq!(half_step, 50.0, "half of the level's own 100 px `RBLOK` step");
+    assert_eq!(
+        (left, right),
+        (rest_left, rest_right),
+        "the ask grows ALONG the lane and nowhere else — its side faces stay exactly the picture's"
+    );
+    // The block the level drew next in this chain stands with its
+    // middle 100 px along y and 20 px across (the shipped columns'
+    // step). The mid-point of the lane before it must fall inside
+    // THIS ask — and inside nothing the resting picture owns.
+    let (neighbour_middle_x, neighbour_middle_y) = (puffer.centre + 20.0, middle_y + 100.0);
+    let (lane_midpoint_x, lane_midpoint_y) =
+        ((puffer.centre + neighbour_middle_x) / 2.0, (middle_y + neighbour_middle_y) / 2.0);
+    assert!(
+        left <= lane_midpoint_x && lane_midpoint_x <= right && top <= lane_midpoint_y && lane_midpoint_y <= bottom,
+        "the pumped ask reaches the mid-point of the lane, where its neighbour's ask begins: ask \
+         ({left:.0},{top:.0},{right:.0},{bottom:.0}), midpoint ({lane_midpoint_x:.0},{lane_midpoint_y:.0})"
+    );
+    assert!(
+        rest_bottom < lane_midpoint_y,
+        "and the rest picture never reached it — the widening belongs to the pumped state alone"
+    );
+    assert!(
+        (top - (middle_y - half_step)).abs() < 0.01 && (bottom - (middle_y + half_step)).abs() < 0.01,
+        "the ask is measured from the picture's middle, the middle its own art paints, to exactly \
+         the half-step: top {top:.0}, middle {middle_y:.0}, bottom {bottom:.0}"
+    );
+    assert!(
+        top <= rest_top && rest_bottom <= bottom,
+        "the resting picture stands whole inside the pumped ask — the pumped state asks all it \
+         asked before, and the lane ends too"
+    );
+}

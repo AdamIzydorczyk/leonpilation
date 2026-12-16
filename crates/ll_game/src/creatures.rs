@@ -230,6 +230,28 @@ pub const PREDATOR_VERTICAL_PX: f32 = 140.0;
 /// open it.
 pub const LANE_BLOCK_NOTICE_PX: f32 = PREDATOR_NOTICE_PX;
 
+/// HOW FAR A PUMPED LANE BLOCK PRICES ALONG ITS LANE, px from the
+/// middle of its picture to each end of the ask. THE MEASUREMENT IS
+/// THE LEVEL'S: its 44 `RBLOK` steps stand in lines 100 px apart — the
+/// shipped columns read (1 600,80),(1 620,180),(1 640,280)…; every
+/// neighbouring pair of a chain is 100 px along y and 20 across
+/// (census over the bundle, 2026-12-16), so the lane between two of
+/// them runs from top to bottom. Half that step is 50 px: two pumped
+/// puffers' asks meet at the middle of the lane and the lane leaves no
+/// unpriced space — one puffed puffer carries half the place between
+/// in its hitbox, its neighbour the other half (the owner's word at
+/// these two, 2026-12-16, docs/JOURNAL.md). THE ASK GROWS ALONG THE
+/// LANE AND NOWHERE ELSE: its side faces stay exactly the picture's
+/// (the law of 2026-12-13 that a blow is asked in the picture it
+/// stands in, §Walls and SOLID — it stands for every animal and for
+/// these blocks sideways and at rest); what is reached out is the end
+/// toward the neighbour the level drew there, which the pumped state's
+/// own spiked-ball art (76×76 over the 54×31 it rests in) already
+/// crowds to that line. A named property (tunables,
+/// lane_block_pumped_half_px); the number here is the code's own
+/// default.
+pub const LANE_BLOCK_PUMPED_HALF_PX: f32 = 50.0;
+
 /// The tempo at which a water animal's own BY_X locomotion rows feed
 /// while it holds its post, px/s stated against the rows' own px
 /// steps (`advance_playback`, the owner's word of 2026-12-15 that the
@@ -661,6 +683,11 @@ pub struct Creature {
     /// across its lane without stopping for a multi-second wind-up and deals
     /// damage on body-box contact.
     corridor_patrol: bool,
+
+    /// Whether this animal is one of the level's lane blocks — see
+    /// `is_a_lane_block` for the price law, and `LANE_BLOCK_PUMPED_-
+    /// HALF_PX` for what its pumped state asks.
+    lane_block: bool,
 
     /// Whether this animal's picture turns with its facing even though it
     /// swims. The swimmer exemption in `current_frame` exists for spot-
@@ -1370,6 +1397,7 @@ impl Creature {
             oneway_west,
             dies_when_met,
             gives_up,
+            lane_block,
             corridor_patrol: false,
             mirrors_with_facing: false,
             bite_is_a_reach: true, // no gesture has been asked yet: the first one decides this
@@ -1525,7 +1553,26 @@ impl Creature {
     /// accepted threading route paid its chains over and never reached its
     /// mark. The law is docs/gameplay-mechanics.md §Walls and SOLID.
     pub(crate) fn blow_box(&self) -> (f32, f32, f32, f32) {
-        self.picture_box()
+        let picture = self.picture_box();
+        if self.lane_block && self.attacking {
+            return self.pumped_lane_ask(picture);
+        }
+        picture
+    }
+
+    /// THE PUMPED LANE BLOCK'S ASK: its `A_ATAK` state is the puffed
+    /// spiked ball, and while that state runs the ask is reached out
+    /// along the lane to the mid-point of the place between it and the
+    /// neighbour the level drew there — `LANE_BLOCK_PUMPED_HALF_PX`
+    /// carries the number, the level's own 100 px step it is half of,
+    /// and the owner's word of 2026-12-16 it answers (docs/JOURNAL.md).
+    /// Two pumped blocks then price the whole place between them. The
+    /// side faces and the rest state stay exactly the picture (the
+    /// paragraph above this one).
+    fn pumped_lane_ask(&self, picture: (f32, f32, f32, f32)) -> (f32, f32, f32, f32) {
+        let half = self.props.lane_block_pumped_half_px;
+        let middle_y = (picture.1 + picture.3) / 2.0;
+        (picture.0, middle_y - half, picture.2, middle_y + half)
     }
 
     /// The art's own rectangle: the ink cell the picture paints, stood on

@@ -266,6 +266,14 @@ pub struct Tunables {
     // notice for the animals of this water; the bite itself stays
     // the record's window.
     pub lane_block_notice_px: f32,
+    // How far a pumped lane block prices ALONG its lane, px from the
+    // middle of its picture to each end of the ask (creatures.rs
+    // `LANE_BLOCK_PUMPED_HALF_PX`, the owner's word of 2026-12-16 at a
+    // pair of ENA.03's puffers: two pumped blocks are to leave no
+    // unpriced place between them). Half the level's own 100 px
+    // `RBLOK` step; the side faces of the ask stay the picture's and
+    // a resting block asks exactly its picture.
+    pub lane_block_pumped_half_px: f32,
     // The tempo of a water animal's own locomotion art rows while it
     // holds its post (`creatures::advance_playback`, the owner's word
     // of 2026-12-15 that the fish show no animation but a slide,
@@ -407,6 +415,7 @@ impl Default for Tunables {
             predator_swim_px_s: creatures::PREDATOR_SWIM_PX_S,
             predator_vertical_px: creatures::PREDATOR_VERTICAL_PX,
             lane_block_notice_px: creatures::LANE_BLOCK_NOTICE_PX,
+            lane_block_pumped_half_px: creatures::LANE_BLOCK_PUMPED_HALF_PX,
             swimmer_row_px_s: creatures::SWIMMER_ROW_PX_S,
             corridor_sawfish_speed_px_s: level_build::CORRIDOR_SAWFISH_SPEED_PX_S,
             corridor_sawfish_gap_s: level_build::CORRIDOR_SAWFISH_GAP_S,
