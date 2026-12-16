@@ -505,14 +505,22 @@ fn the_balloon_takes_its_horizontal_keys_and_the_level_keeps_the_pace() {
     let mut lion = Lion::new(2_000.0, 200.0, Tunables::default());
     assert_eq!(lion.ride_drive(), None, "on foot the view has no pace of its own");
     lion.open_ride_in_air(&kit, None, &[]);
-    assert_eq!(lion.ride_drive(), Some((90.0, true)), "the record's own `T=90`, and the drive has not moved him yet");
+    assert_eq!(
+        lion.ride_drive(),
+        Some((90.0, Some(lion.props.ride_carry_view))),
+        "the record's own `T=90`, and the drive has not moved him yet — the level holds the ride, at the balloon's carry share of the picture"
+    );
     let forward = StepInput { dir: 1, push: 1, ..StepInput::default() };
     for _ in 0..60 {
         lion.step(&forward, &ground, 29100.0);
     }
     // A forward key is the player moving against the view, not the view
     // changing pace: the drive stays the record's own `T=90`.
-    assert_eq!(lion.ride_drive(), Some((90.0, false)), "the drive runs: the view keeps that pace whatever he does");
+    assert_eq!(
+        lion.ride_drive(),
+        Some((90.0, None)),
+        "the drive runs: the view keeps that pace whatever he does, and stands him nowhere"
+    );
     // A ride a CROWN called is the player's, start to finish: the view
     // follows him and has no pace of its own.
     let mut called = Lion::new(2_000.0, 600.0, Tunables::default());

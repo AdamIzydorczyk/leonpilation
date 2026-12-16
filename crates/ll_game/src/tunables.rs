@@ -145,6 +145,12 @@ pub struct Tunables {
     pub lead_full_v: f32,
     pub lead_follow_rate: f32,
     pub ride_carry_view: f32,
+    // Where a ride the ENGINE holds — the mount ride, the seated pair on
+    // the level's own swimmer — stands in the picture. The owner's word
+    // of 2026-12-16 at ENA.03's seahorse: centred (follow.rs
+    // `MOUNT_RIDE_CARRY_VIEW`); the balloon's carry share above stands
+    // for the ride the level drives and the player steers.
+    pub mount_ride_carry_view: f32,
     pub ride_back_edge_view: f32,
     // The level's machinery (mechanics.rs): `follow` is the cliff-
     // head follow distance, `reach`/`side` the pry-stick's length
@@ -356,6 +362,7 @@ impl Default for Tunables {
             lead_full_v: follow::LEAD_FULL_V,
             lead_follow_rate: follow::LEAD_FOLLOW_RATE,
             ride_carry_view: follow::RIDE_CARRY_VIEW,
+            mount_ride_carry_view: follow::MOUNT_RIDE_CARRY_VIEW,
             ride_back_edge_view: follow::RIDE_BACK_EDGE_VIEW,
             roll_speed: mechanics::ROLL_SPEED,
             follow: mechanics::FOLLOW,

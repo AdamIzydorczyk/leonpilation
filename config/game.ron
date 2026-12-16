@@ -80,6 +80,7 @@
     "max_lives": 9,
     "melee_reach": 60,
     "mount_meet_reach_px": 120,
+    "mount_ride_carry_view": 0.5,
     "mount_ride_speed": 120,
     "offered_climb_floor_px_per_s": 45,
     "pit_respawn_margin": 200,

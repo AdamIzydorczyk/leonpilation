@@ -437,6 +437,29 @@ the_rock_and_asks_the_wall_nothing`).
    route at the wall it opens. The lane's new cost is re-recorded honestly
    in the anchors: `ena-03-boxes` pays one more 30 at (3 680,510) and
    `ena-03-toll` now rides its corridor to an empty belt.
+30. **The view stands the seated pair at the middle of its picture and
+   walks it there (`crates/ll_game/src/follow.rs`,
+   `crates/ll_game/src/lion/ride/queries.rs`):** The mount ride reported
+   its drive as a bare "the level holds this ride" flag, so the pair was
+   stood at the balloon's carry line — 120 px of 640 from the picture's
+   left edge — and a view already east of that line never came back. The
+   drive now carries WHERE the ride is stood: `Lion::ride_drive` answers
+   `(pace, Some(share))`, the balloon keeping `follow::RIDE_CARRY_VIEW`
+   and the mount ride answering `follow::MOUNT_RIDE_CARRY_VIEW` = 0.5, the
+   middle, on the owner's word of 2026-12-16 that the camera be centred on
+   the seahorse once its run begins and come to that centre fluently,
+   during the mounting rows. Nothing is cut there: the view comes to the
+   line at `smooth_rate`, the same smoothing every other camera move runs
+   with. CITED, NOT DROPPED: the balloon's carry share, the accepted
+   `ran-01-*` anchors that stand at it, and the held view's "never
+   retreats past a ride" law are untouched — only the line a ride the
+   ENGINE holds is stood at moved (pinned by
+   `follow::tests::a_ride_the_engine_holds_is_walked_to_the_middle_and_-
+   stands_there`, and at the mount ride's own answer by
+   `lion::tests::mount::the_mount_answers_the_reins_at_the_mark_and_an_-
+   empty_hands_arrival_is_refused`).
+
+
 ## Remaining Work Before Human Sign-Off
 
 - **Documented unasked secondary states (`crates/ll_game/tests/animation_reach.rs`):**

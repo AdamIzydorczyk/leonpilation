@@ -93,6 +93,7 @@ pub(crate) static REGISTRY: &[TunableSpec] = &[
     tunable_entry!(f boss_fight_seconds),
     tunable_entry!(i box_effects_are_visible),
     tunable_entry!(f ride_carry_view),
+    tunable_entry!(float mount_ride_carry_view),
     tunable_entry!(f ride_back_edge_view),
     tunable_entry!(f ride_ground_reach_px),
     tunable_entry!(f ride_forward_boost_px),

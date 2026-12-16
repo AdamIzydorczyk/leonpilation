@@ -94,6 +94,31 @@ pub const LEAD_FOLLOW_RATE: f32 = 1.2;
 /// so the carry is the same at any zoom.
 pub const RIDE_CARRY_VIEW: f32 = 120.0 / 640.0;
 
+/// Where a ride the level holds stands in the picture, when the ride is
+/// the engine's MOUNT — the seated pair on the level's own swimmer. THE
+/// OWNER'S WORD OF 2026-12-16, docs/JOURNAL.md: the view is to stand
+/// centred on the seahorse once its run begins, and to come to that
+/// centre fluently, during the mounting rows themselves — not to jump
+/// there. The frame loop asks this through the drive the ride reports
+/// (`lion::ride::Lion::ride_drive` → [`FollowCam::set_levels_drive`]),
+/// and the exponential smoothing every other camera move already runs
+/// with is what makes the coming fluent: nothing is snapped, the view
+/// converges.
+///
+/// CITED, NOT DROPPED: the share above (120/640) is the balloon ride's
+/// law and stands untouched — it is the ride the LEVEL drives and the
+/// player steers, and it is what the accepted anchors of that stage
+/// keep. What the owner's word changes is only where a ride the engine
+/// holds sits: the centre of the picture, which is where every view
+/// that is not driving an auto-scroll already stands its target. That
+/// centre is come to from the west only, exactly as the carry line above
+/// is — a held view comes to its ride and never retreats for one — which
+/// is what a mount met from the west asks: the lead already stands him
+/// left of the middle, so the line he is framed at lies east of the view.
+/// A named property (tunables, mount_ride_carry_view); the number
+/// here is the code's own default.
+pub const MOUNT_RIDE_CARRY_VIEW: f32 = 0.5;
+
 /// How far inside the picture a ride the LEVEL drives may be STEERED
 /// back to — the share of the view's width the view's left edge will not
 /// let him pass (30 px of the 640-wide view it was framed on).
@@ -126,10 +151,12 @@ pub struct FollowCam {
     focus: f32,
     lead_speed: f32,
     /// The level's own drive, while it has one: `(the pace its ride
-    /// record caps the drive at, whether the level is holding the ride)`.
+    /// record caps the drive at, where a ride the level HOLDS stands in
+    /// the picture — a share of the view's width, or `None` when the
+    /// level only drives the pace and the ride's own x is the player's).
     /// Said every frame by [`Self::set_levels_drive`]; `None` is a view
     /// that follows its target and nothing else.
-    levels_drive: Option<(f32, bool)>,
+    levels_drive: Option<(f32, Option<f32>)>,
     /// Whether this view may give ground back — said every frame by
     /// [`Self::keep_his_ground`] and false everywhere it is not named.
     holds_his_ground: bool,
@@ -210,7 +237,7 @@ impl FollowCam {
         // Exponential smoothing — identical convergence at any frame rate.
         let alpha = 1.0 - (-self.tunables.smooth_rate * dt).exp();
         let frame_start = self.left;
-        if let Some((pace, held_by_the_level)) = self.levels_drive {
+        if let Some((pace, held_at_view)) = self.levels_drive {
             // THE LEVEL OWNS THE HORIZONTAL PACE while it drives a ride
             // (`set_levels_drive`, [`RIDE_CARRY_VIEW`]). The followed path
             // above is not used for that axis at all: its lead is an
@@ -220,11 +247,15 @@ impl FollowCam {
             // picture's pace comes out of the balloon instead of out of
             // the record. The level's `pace` is the only pace here. Two
             // cases, one each of the user's two sentences:
-            if held_by_the_level {
+            if let Some(share_of_the_view) = held_at_view {
                 // "when the camera catches up to the character from the
                 // left, it should stop": the view comes to him and goes no
-                // further — and never retreats for him.
-                let boundary = target_centre - self.view_width * self.tunables.ride_carry_view;
+                // further — and never retreats for him. WHERE it stands him
+                // is the drive's own asking: the balloon's carry at
+                // [`RIDE_CARRY_VIEW`], the engine's mount ride at the
+                // middle of its picture ([`MOUNT_RIDE_CARRY_VIEW`], the
+                // owner's word of 2026-12-16, cited there).
+                let boundary = target_centre - self.view_width * share_of_the_view;
                 self.left = frame_start + (boundary - frame_start).max(0.0) * alpha;
             } else {
                 // "the camera should move forward in own pace … ballon
@@ -260,11 +291,14 @@ impl FollowCam {
 
     /// THE LEVEL OWNS THE PICTURE'S PACE while it drives a ride: say it
     /// every frame with `(the pace the ride's own record caps its drive
-    /// at, whether the level is holding the ride)`, and say `None` the
-    /// moment the ride is not the level's drive. `update` then keeps
-    /// that pace (see [`RIDE_CARRY_VIEW`]), and [`Self::ride_carry_line`]
-    /// answers where its left edge stands ready to carry the ride.
-    pub fn set_levels_drive(&mut self, drive: Option<(f32, bool)>) {
+    /// at, where the ride stands in the picture when the level is HOLDING
+    /// it — a share of the view's width, or `None` when the level only
+    /// drives the pace)`, and say `None` the moment the ride is not the
+    /// level's drive. `update` then keeps that pace (see
+    /// [`RIDE_CARRY_VIEW`] and [`MOUNT_RIDE_CARRY_VIEW`]), and
+    /// [`Self::ride_carry_line`] answers where its left edge stands ready
+    /// to carry the ride.
+    pub fn set_levels_drive(&mut self, drive: Option<(f32, Option<f32>)>) {
         self.levels_drive = drive;
     }
 
@@ -331,7 +365,7 @@ impl FollowCam {
     /// stage runs; the caller keeps it off anything inside a body's half, so
     /// the world's own edge stays the harder face.
     pub fn his_pictures_west_face(&self) -> Option<f32> {
-        let driven_and_not_held = self.levels_drive.is_some_and(|(_, held_by_the_level)| !held_by_the_level);
+        let driven_and_not_held = self.levels_drive.is_some_and(|(_, held_at_view)| held_at_view.is_none());
         (driven_and_not_held || self.holds_his_ground).then(|| self.ride_back_line())
     }
 
@@ -773,7 +807,7 @@ mod tests {
             for _ in 0..(seconds / dt) as i64 {
                 centre += ride_speed * dt;
                 let (before, held) = (cam.left, elapsed >= held_from);
-                cam.set_levels_drive(Some((pace, held)));
+                cam.set_levels_drive(Some((pace, held.then_some(RIDE_CARRY_VIEW))));
                 cam.update(dt, (centre, 300.0), ride_speed, 0, (world, 400.0));
                 if !held {
                     centre = centre.max(cam.ride_carry_line());
@@ -827,6 +861,79 @@ mod tests {
         assert!((stopped - settled_longer).abs() <= 1.0, "…and stays there: {stopped} against {settled_longer}");
     }
 
+    /// A RIDE THE ENGINE HOLDS STANDS AT THE MIDDLE OF THE PICTURE AND IS
+    /// WALKED THERE, NOT CUT THERE (the owner's word at ENA.03's seahorse
+    /// of 2026-12-16, docs/JOURNAL.md: the view is to stand centred on
+    /// the mount once its run begins, and to come to that centre
+    /// fluently, during the mounting rows themselves). The mount ride
+    /// reports its drive with its own share — `MOUNT_RIDE_CARRY_VIEW`,
+    /// cited there against the balloon's carry line it does NOT change.
+    /// This asks the three halves of the word: a view that is already at
+    /// the pair is not pulled away to the balloon's 120 px; a view that
+    /// stands short of the pair walks to the middle over many frames at
+    /// the smoothing every other camera move runs with; and a ride that
+    /// then runs east at its own pace stays at that middle instead of
+    /// falling to the picture's left edge.
+    #[test]
+    fn a_ride_the_engine_holds_is_walked_to_the_middle_and_stands_there() {
+        let (dt, world) = (1.0 / 60.0, 20_000.0);
+        let pair = 3_000.0f32;
+        let centred_left = pair - 640.0 * MOUNT_RIDE_CARRY_VIEW;
+        // THE VIEW IS ALREADY AT THE PAIR: the mount ride is asked and
+        // the picture does not move, where the balloon's carry law would
+        // have run it 200 px east and left the pair at the left edge.
+        let mut cam = FollowCam::new(pair, 300.0, 640.0, 360.0, world, 4_000.0, Tunables::default());
+        for _ in 0..(2.0 / dt) as i64 {
+            cam.set_levels_drive(Some((0.0, Some(MOUNT_RIDE_CARRY_VIEW))));
+            cam.update(dt, (pair, 300.0), 0.0, 0, (world, 4_000.0));
+        }
+        assert!(
+            (cam.left - centred_left).abs() < 1.0,
+            "the pair stands at {:.0} px from the picture's edge, not its middle",
+            pair - cam.left
+        );
+        // THE VIEW STANDS SHORT OF THE PAIR: the mounting rows open, and
+        // the view comes to the middle at the smoothing — never more than
+        // one frame's share of the gap per frame, which is what "first be
+        // centered fluently" asks and a `snap` would refuse.
+        let mut behind = FollowCam::new(pair, 300.0, 640.0, 360.0, world, 4_000.0, Tunables::default());
+        behind.left = pair - 640.0 * 0.9;
+        let mut worst_frame_move = 0.0f32;
+        for _ in 0..(3.0 / dt) as i64 {
+            let before = behind.left;
+            behind.set_levels_drive(Some((0.0, Some(MOUNT_RIDE_CARRY_VIEW))));
+            behind.update(dt, (pair, 300.0), 0.0, 0, (world, 4_000.0));
+            worst_frame_move = worst_frame_move.max(behind.left - before);
+        }
+        assert!(
+            (behind.left - centred_left).abs() < 1.0,
+            "the view did not come to the middle: it stands at {:.0}",
+            behind.left
+        );
+        let one_frames_share = Tunables::default().smooth_rate * dt;
+        assert!(
+            worst_frame_move <= one_frames_share * 640.0 * (0.9 - MOUNT_RIDE_CARRY_VIEW) + 0.01,
+            "the coming was a jump: one frame moved the view {worst_frame_move} px"
+        );
+        // THE RUN: the pair goes east at the pace the mount ride runs at
+        // and the picture goes with it at that middle, not at the
+        // picture's left edge.
+        let pace = crate::lion::MOUNT_RIDE_SPEED;
+        let mut centre = pair;
+        let mut worst_share = MOUNT_RIDE_CARRY_VIEW;
+        for _ in 0..(6.0 / dt) as i64 {
+            centre += pace * dt;
+            cam.set_levels_drive(Some((pace, Some(MOUNT_RIDE_CARRY_VIEW))));
+            cam.update(dt, (centre, 300.0), pace, 0, (world, 4_000.0));
+            worst_share = worst_share.min((centre - cam.left) / 640.0);
+        }
+        assert!(
+            (worst_share - MOUNT_RIDE_CARRY_VIEW).abs() < 0.05,
+            "the ride fell to {worst_share} of the picture while it ran — it was asked at {}",
+            MOUNT_RIDE_CARRY_VIEW
+        );
+    }
+
     /// THE BACK KEY IS WORTH THE ROOM ITS OWN LINE GIVES (the user,
     /// 2026-12-08, on the balloon's controls: "control should give
     /// possibility move forward and back (still with auto move camera)").
@@ -850,7 +957,7 @@ mod tests {
             let mut centre = 3_400.0;
             for _ in 0..(seconds / dt) as i64 {
                 centre -= pace * dt;
-                cam.set_levels_drive(Some((pace, false)));
+                cam.set_levels_drive(Some((pace, None)));
                 cam.update(dt, (centre, 300.0), -pace, 0, (world, 400.0));
                 centre = centre.max(line(&cam));
             }
@@ -935,12 +1042,12 @@ mod tests {
         // pushed through the rock; a drive the level does not hold answers the
         // line the word of 2026-12-08 asked for.
         let mut driven = FollowCam::new(3_000.0, 300.0, 640.0, 360.0, world, 400.0, Tunables::default());
-        driven.set_levels_drive(Some((pace, true)));
+        driven.set_levels_drive(Some((pace, Some(RIDE_CARRY_VIEW))));
         assert!(
             driven.his_pictures_west_face().is_none(),
             "a ride the level holds is at its own ground, not at the picture's edge"
         );
-        driven.set_levels_drive(Some((pace, false)));
+        driven.set_levels_drive(Some((pace, None)));
         assert_eq!(
             driven.his_pictures_west_face(),
             Some(driven.ride_back_line()),

@@ -36,7 +36,12 @@ fn the_mount_answers_the_reins_at_the_mark_and_an_empty_hands_arrival_is_refused
     // The meet's edge fires once, for the picture's hand-off.
     assert_eq!(lion.take_mount_boarded(), Some(77), "the placed mount goes out of the world once");
     assert_eq!(lion.take_mount_boarded(), None, "and not again");
-    assert_eq!(lion.ride_drive(), Some((lion.props.mount_ride_speed, true)), "the level holds the view's pace");
+    assert_eq!(
+        lion.ride_drive(),
+        Some((lion.props.mount_ride_speed, Some(lion.props.mount_ride_carry_view))),
+        "the level holds the view's pace — and holds the seated pair at the MIDDLE of its picture, \
+         the owner's word at the seahorse of 2026-12-16 (`follow::MOUNT_RIDE_CARRY_VIEW`)"
+    );
 }
 
 /// THE MEET IS ASKED AT THE ENGINE'S REACH AROUND THE MARK, NOT AT

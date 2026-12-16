@@ -181,22 +181,27 @@ impl Lion {
     /// What the level's own drive asks the VIEW to run at, while a drive
     /// the level opened is flying: the pace the ride's OWN record caps
     /// its forward state at — `[A_RIGHT_WUL]`'s `F=1000,0` under its
-    /// `T=90` — and whether the level is holding the ride: a drive that
+    /// `T=90` — and, when the level is HOLDING the ride, where that ride
+    /// stands in the picture: a share of the view's width. A drive that
     /// is asked and answers with no forward speed is a drive against a
     /// face of the level's ground, and the view stops with it instead of
-    /// pushing the ride through the rock (`follow::FollowCam::
-    /// set_levels_drive`). A ride a crown called has no pace of its
-    /// own — the player's keys run it and the view follows him there as
-    /// it does on foot.
-    pub fn ride_drive(&self) -> Option<(f32, bool)> {
+    /// pushing the ride through the rock — at the balloon's carry share
+    /// ([`follow::RIDE_CARRY_VIEW`]). A ride a crown called has no pace
+    /// of its own — the player's keys run it and the view follows him
+    /// there as it does on foot.
+    pub fn ride_drive(&self) -> Option<(f32, Option<f32>)> {
         // THE MOUNT RIDE IS A DRIVE THE LEVEL HOLDS: it runs at the
         // engine's pace (`MOUNT_RIDE_SPEED`, its header carries the
-        // citation) and never lets go, so the view carries it under
-        // the same `RIDE_CARRY_VIEW` law the balloon's drive runs by
-        // (`follow::FollowCam::set_levels_drive`, asked every frame
-        // at `lib`'s one call).
+        // citation) and never lets go. It stands in the MIDDLE of the
+        // picture, not at the balloon's carry line: the owner's word at
+        // the seahorse of 2026-12-16, cited at
+        // `follow::MOUNT_RIDE_CARRY_VIEW` — the view is to be centred
+        // on the pair through the mounting rows and the run alike, and
+        // the smoothing every camera move already runs with is what
+        // makes that coming fluent (`follow::FollowCam::
+        // set_levels_drive`, asked every frame at `lib`'s one call).
         if self.mounted.is_some() {
-            return Some((self.props.mount_ride_speed, true));
+            return Some((self.props.mount_ride_speed, Some(self.props.mount_ride_carry_view)));
         }
         if !self.ride_auto || !matches!(self.ride, Some(Ride::Flying)) {
             return None;
@@ -240,7 +245,10 @@ impl Lion {
         // (`RIDE_FORWARD_BOOST_PX`, this repository's fifteenth word), so
         // the band is crossed at the same pace — by the player.
         let pace = self.ride_records.as_ref()?.steer_right.physics.as_ref()?.cap[0].abs();
-        Some((pace, self.speed_across == 0.0))
+        // The balloon's own carry line, and only while the level holds
+        // it — a drive answered with no forward speed is the ride
+        // standing on a face of the level's ground.
+        Some((pace, (self.speed_across == 0.0).then_some(self.props.ride_carry_view)))
     }
 
     /// What the level's own bird's arena asks of this tick — said by the

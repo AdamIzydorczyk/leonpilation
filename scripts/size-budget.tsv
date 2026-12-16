@@ -114,7 +114,7 @@ crates/ll_game/src/creatures/tests/water_fauna.rs	629	90	10	0	2	441
 crates/ll_game/src/entities.rs	1437	63	6	5	2	847
 crates/ll_game/src/films.rs	256	19	3	5	2	165
 crates/ll_game/src/flow.rs	1006	53	13	3	2	656
-crates/ll_game/src/follow.rs	972	54	6	7	3	507
+crates/ll_game/src/follow.rs	1079	54	6	7	3	557
 crates/ll_game/src/gadgets/overlays.rs	101	32	7	4	3	82
 crates/ll_game/src/gadgets.rs	2490	50	15	7	3	919
 crates/ll_game/src/gadgets/surfaces.rs	696	39	9	5	2	336
@@ -158,7 +158,7 @@ crates/ll_game/src/lion/deflate.rs	140	25	4	2	2	64
 crates/ll_game/src/lion/fire.rs	959	70	16	6	2	434
 crates/ll_game/src/lion/game_glue.rs	434	82	23	4	4	267
 crates/ll_game/src/lion/ladder.rs	297	58	17	3	2	169
-crates/ll_game/src/lion/ride/queries.rs	678	48	19	4	2	277
+crates/ll_game/src/lion/ride/queries.rs	686	48	19	4	2	277
 crates/ll_game/src/lion/ride.rs	808	54	11	3	4	297
 crates/ll_game/src/lion/ride/step.rs	1185	87	30	6	3	505
 crates/ll_game/src/lion.rs	2458	117	33	4	2	971
@@ -170,8 +170,8 @@ crates/ll_game/src/lion/tests/end_rows.rs	370	92	9	0	2	247
 crates/ll_game/src/lion/tests/fight.rs	714	47	8	1	1	498
 crates/ll_game/src/lion/tests/ground.rs	355	41	7	0	3	301
 crates/ll_game/src/lion/tests/life.rs	147	29	5	0	1	102
-crates/ll_game/src/lion/tests/mount.rs	218	51	6	0	1	144
-crates/ll_game/src/lion/tests/ride_drive.rs	881	97	18	0	3	577
+crates/ll_game/src/lion/tests/mount.rs	223	51	6	0	1	149
+crates/ll_game/src/lion/tests/ride_drive.rs	889	97	18	0	3	585
 crates/ll_game/src/lion/tests/ride_land.rs	910	52	8	5	3	613
 crates/ll_game/src/lion/tests/ride_read.rs	142	30	5	1	2	104
 crates/ll_game/src/lion/tests.rs	266	27	9	3	1	188
@@ -231,8 +231,8 @@ crates/ll_game/src/tests/run_clock.rs	130	22	4	0	2	87
 crates/ll_game/src/tests/run_end.rs	90	24	3	0	1	56
 crates/ll_game/src/tests/stage_bodies.rs	244	81	5	0	1	164
 crates/ll_game/src/thrown.rs	1543	141	37	5	6	957
-crates/ll_game/src/tunables/registry.rs	198	3	1	2	0	169
-crates/ll_game/src/tunables.rs	1235	119	18	3	4	858
+crates/ll_game/src/tunables/registry.rs	199	3	1	2	0	170
+crates/ll_game/src/tunables.rs	1242	120	18	3	4	860
 crates/ll_game/src/view.rs	289	36	18	4	3	166
 crates/ll_game/src/wall_art.rs	204	32	9	4	3	105
 crates/ll_game/src/world/every_level.rs	65	12	2	3	1	36

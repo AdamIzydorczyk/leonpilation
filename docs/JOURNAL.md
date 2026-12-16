@@ -10,6 +10,34 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the view stands the seated pair at the middle of its picture
+
+Same window, the seahorse again: "camera should be centred on seahorse
+after run animation, and should first be centrized fuently during of
+mounting animation". The drive the camera is handed carried a bare flag
+— "the level holds this ride" — so the seated pair was stood at the
+balloon's carry line, 120 px of a 640 px picture, and a view already
+east of that line never came back. THE LAW, AT ITS DOC: the drive now
+carries WHERE its ride stands, per drive — `Lion::ride_drive` answers
+`(pace, Some(share))`, the mount ride answering
+`follow::MOUNT_RIDE_CARRY_VIEW` = 0.5, and the view comes to that line
+at `smooth_rate`, the smoothing every other camera move already runs
+with, so the mounting rows carry it to the centre and the run keeps it
+there; nothing is snapped (docs/rendering-and-camera.md §While the level
+drives a ride; docs/engine-conventions.md §the mount ride;
+`docs/ENA_STATUS.md` item 30). CITED, NOT DROPPED: `RIDE_CARRY_VIEW`
+and the accepted `ran-01-*` anchors that stand at it belong to the ride
+the LEVEL drives and the player steers, and the held view's other law —
+it comes to a ride and is never pulled backwards for one — is untouched,
+which is why the centre is come to from the west only: a meet
+approached from the west is already stood left of the middle by the
+lead, so the line it is framed at lies east of the view. Pinned by
+`follow::tests::a_ride_the_engine_holds_is_walked_to_the_middle_and_-
+stands_there` and at the ride's own answer by
+`lion::tests::mount::the_mount_answers_the_reins_at_the_mark_and_an_-
+empty_hands_arrival_is_refused`. RAN.01's anchors — the balloon's sky,
+its tree stop at x≈1 745, its ride edge — checked unchanged.
+
 ## 2026-12-16 — a pumped puffer prices half the lane to its neighbour
 
 The same list, at ENA.03's second chain: "two red fugu fish 'pumped'

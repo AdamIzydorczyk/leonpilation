@@ -594,8 +594,10 @@ whole level without moving at all.
 One case takes the horizontal axis away from the followed path entirely.
 On a ride the LEVEL opened (RAN.01's sky, opened at its own load), the
 game says the camera the ride's own record states — `Lion::ride_drive`
-answers `(the pace that record caps its drive state at, whether the
-level is holding the ride)` and `follow::FollowCam::set_levels_drive`
+answers `(the pace that record caps its drive state at, where the ride
+stands in the picture while the level is the one holding it — a share of
+the view's width, or `None` when the level only drives the pace)` and
+`follow::FollowCam::set_levels_drive`
 holds it for the frame. The view then advances that far every tick and
 nothing more from the target: the deadzone, the lead and the smoothing
 are not asked for that axis at all. Asking them was tried first and it
@@ -625,6 +627,23 @@ there the view comes to him, goes no further, and nobody is pushed through
 the rock. A ride that
 outruns the pace is followed, but only past the deadzone every other
 target is held inside, and the view is never pulled backwards for a ride.
+A RIDE THE ENGINE HOLDS IS STOOD AT THE MIDDLE OF ITS PICTURE (the owner,
+2026-12-16, at ENA.03's seahorse: "camera should be centred on seahorse
+after run animation, and should first be centrized fluently during of
+mounting animation"). The drive says where it stands, per drive: the mount
+ride answers `MOUNT_RIDE_CARRY_VIEW`, default 0.5, and the same smoothing
+every other camera move runs with (`smooth_rate`) is what walks the view
+there — the mounting rows carry it to the middle and the run keeps it
+there; no `snap`, no cut, and no jump east to the balloon's 120 px that
+was the picture his word refused. CITED, NOT DROPPED: this line is come to
+from the west only, exactly as the carry line above is — the view comes to
+a ride and never retreats for one — and that is enough for this meet,
+because a body walking in from the west is already stood left of centre by
+the lead, so the line he is asked at lies east of the view. The balloon's
+share and the accepted `ran-01-*` anchors stand at 120/640 unchanged
+(pinned by
+`follow::tests::a_ride_the_engine_holds_is_walked_to_the_middle_and_-
+stands_there`).
 And a ride the ARENA has taken says it is not the level's drive at all
 (`Lion::ride_drive` → `None` from the moment the ride flies over that
 ground — its west end, the line the arena's claim arms at), so from that

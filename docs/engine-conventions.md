@@ -4026,7 +4026,19 @@ The parts, each at its record:
   interrupts the drive — the gait already runs under a reaction; what
   a blow costs, `combat` answers unchanged. While it drives, the view
   runs the level's drive law (`ride_drive` answers the pace to
-  `FollowCam::set_levels_drive`, the balloon's reading unchanged).
+  `FollowCam::set_levels_drive`). WHERE THE SEATED PAIR STANDS IN THAT
+  PICTURE IS THE OWNER'S WORD OF 2026-12-16 ("camera should be centred on
+  seahorse after run animation, and should first be centrized fluently
+  during of mounting animation", docs/JOURNAL.md): the drive says its
+  share, `follow::MOUNT_RIDE_CARRY_VIEW` = 0.5 — the middle — and the
+  view comes to that line at the smoothing every other camera move already
+  runs with, so the mounting rows carry it there and the run keeps it
+  there; no `snap`, no cut. CITED, NOT DROPPED: `RIDE_CARRY_VIEW` (120 px
+  of 640) is the share of the ride the LEVEL drives and the player steers,
+  the balloon's accepted `ran-01-*` anchors stand at it unchanged, and the
+  held view's other law — it comes to a ride and never retreats past it —
+  is untouched; only the line the pair is stood at moved, and only for a
+  ride the engine itself holds.
 - THE RESPAWN DROPS IT. The deflation outranks the ride in the step
   order and `Lion::respawn` clears it with everything else; the
   level's mark and mount stay, and the same arrival answers the new
@@ -4546,7 +4558,10 @@ band's two lines, and who is handed the ride between them, are §THE ARENA
 IS THE PLATE THE LEVEL LAID UNDER HIS STONE — `Lion::ride_drive` says the
 pace
 its own record caps the drive at (RAN's 90 px/s, `[A_RIGHT_WUL]`'s `T`)
-and whether the LEVEL is holding the ride — a drive asked and answered
+and, when the LEVEL is holding the ride, WHERE that ride stands in the
+picture (a share of its width: the balloon's `RIDE_CARRY_VIEW`, the
+engine's mount ride at its middle, §the mount ride above) — a drive asked
+and answered
 with no forward speed, which is a ride against a face of its own painted
 ground; `follow::FollowCam::set_levels_drive` hands that to the camera,
 and the camera's horizontal axis then runs on it and on nothing else. The
