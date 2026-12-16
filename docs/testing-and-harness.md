@@ -106,6 +106,18 @@ backends, add `--headless` (e.g.
   of the gate for any change to a level's physics, its boxes or its animals**
   — and re-record (`accept.sh record <slug>`) with the new arithmetic
   restated in `scripts/recipes/<slug>.sh`, never quietly.
+- **A build belongs to one tree.** A scratch tree built with
+  `CARGO_TARGET_DIR` pointed at this tree's `target/` leaves *its* binary
+  here, and the next run from this tree can answer out of it: the binary is
+  shared, the data it reads at run time is not. Measured 2026-12-16: after
+  a scratch tree at an earlier commit had been built that way and removed,
+  `cargo run -q -p ll_game -- --level ena-03` here refused `properties:
+  unknown property 'lane_block_pumped_half_px'` — this tree's config file
+  against the other tree's compiled property table, a confusing error for a
+  change that stands in both files. `--list-tunables` is the one look that
+  says which table a binary carries; a rebuild (`touch` the source, or
+  `cargo build --workspace`) settles it. The habit: build a scratch tree in
+  its own `target/`, or rebuild here before running here.
 
 The engine keeps quiet unless asked: set `RUST_LOG=info` to hear what a
 run says (every harness script does). `RUST_LOG=ll_game=debug` adds the
