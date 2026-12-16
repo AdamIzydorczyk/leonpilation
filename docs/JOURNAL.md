@@ -10,6 +10,29 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the aim tilts 25°, and the picture's 45° stays a picture
+
+The owner's word at the same window: "reduce angle of shoting during
+aiming up and down, from 45' to 25'". THE LAW, AT ITS DOC, NOT RESTATED
+HERE: the one line both tilts fly is his angle, not the art's —
+`harpoon::TILT_ACROSS` = cos 25° and `harpoon::TILT_UP` = sin 25°
+replace `harpoon::TILT_SHARE` = 1/√2, the speed still held along the
+line and not per axis (docs/engine-conventions.md §THE TWO TILTS SHARE
+THEIR LINE; `docs/ENA_STATUS.md` items 8 and 15). CITED, NOT DROPPED:
+the 45° was read off the pose art, which holds its tool 43 px along and
+42 px off, and off the bullet kit, whose two diagonal frames ARE 45° —
+both stay exactly as the sheets draw them, `bullet_picture` still picks
+the diagonal frame for a tilted shot; only the flight moved, because the
+flight is the half the player aims with. His number over the picture's
+edge, on the standing order that what the controls do outranks what a
+drawn frame implies. Pinned in
+`harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_-
+nothing_pulls_it_down` (the run-to-rise ratio now the 25° tangent) and
+answered at the level's faces by
+`ena_tilted_bolt_runs_over_a_low_face_and_ends_at_the_roof_span`, which
+still clears the same low face at the shallower line. No accept anchor
+of any level moved: the levels' routes hold their aim keys level.
+
 ## 2026-12-16 — the view stands the seated pair at the middle of its picture
 
 Same window, the seahorse again: "camera should be centred on seahorse

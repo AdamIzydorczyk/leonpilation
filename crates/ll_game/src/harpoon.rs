@@ -34,13 +34,15 @@
 //! gesture id); the level's bodies — its `blokady=` faces, its
 //! ground, its `sufity=` roof — stop it.
 //!
-//! WHERE ITS LINE COMES FROM: each pose's own picture. The forward
-//! pose levels its tool along the facing; the up pose holds its tool
-//! up-forward at 45° — measured off the ask-row frames at the muzzle
-//! reading of 2026-12-14, 43 px along and 42 up — and the down pose's
-//! own bullet picture points straight down; since the owner's words of
-//! 2026-12-15 the bolt flies the line its picture points, the law's
-//! full citation at `lion::fire::ShotAxis` and `bullet_picture`.
+//! WHERE ITS LINE COMES FROM: the poses draw it, the owner angles it.
+//! The forward pose levels its tool along the facing; the up pose
+//! holds its tool up-forward at 45° — measured off the ask-row frames
+//! at the muzzle reading of 2026-12-14, 43 px along and 42 up — and
+//! the down pose draws a down-forward diagonal; the owner's words of
+//! 2026-12-15 put each picture on its own line, and his word of
+//! 2026-12-16 set the FLIGHT at 25° — shallower than the art, cited
+//! at `TILT_ACROSS`. The law's full citation stands at
+//! `lion::fire::ShotAxis` and `bullet_picture`.
 
 use crate::assets::LevelAssets;
 use crate::combat::boxes_hit;
@@ -48,17 +50,22 @@ use crate::creatures::{LionBlow, Phase};
 use crate::lion::{BODY_HALF, BODY_TOP, Facing, Lion, Muzzle, PHYS_DT, ShotAxis};
 use crate::tunables::Tunables;
 
-/// The tilted shots' line, as a share of the speed on each axis: the
-/// 45° the pose art holds its tool (43 along, 42 up, measured) — cos
-/// 45° = sin 45° = 1/√2, so the bolt keeps [`HARPOON_SPEED`] along its
-/// line. BOTH tilts share it (the owner's word of 2026-12-15,
-/// docs/JOURNAL.md: the down shot must not go straight down either —
-/// a 45° aim is an aim up and an aim down alike). The kit agrees: its
-/// third picture is a down-forward diagonal, not a vertical bar —
-/// re-measured at the sheet the same day (its ink walks forward as it
-/// walks down), the first reading's "straight down" was this
-/// paragraph's error (`launch`, `bullet_picture`).
-const TILT_SHARE: f32 = std::f32::consts::FRAC_1_SQRT_2;
+/// The tilted shots' line, as a share of the speed on each axis.
+/// THE ANGLE IS THE OWNER'S: 25° from the horizontal since 2026-12-16,
+/// his word to reduce the shooting angle of the aim up and down from
+/// 45° to 25° (docs/JOURNAL.md). CITED, NOT DROPPED: the pose art
+/// holds its tool at 45° (43 along, 42 up, measured 2026-12-13) and
+/// the kit's diagonals are drawn at that steeper line — the pictures
+/// stay what they are; his word moves the FLIGHT, which is the half
+/// the player aims with. BOTH tilts share the one line, up and down
+/// alike (the owner's word of 2026-12-15: the down shot must not go
+/// straight down either — an aim up is an aim down alike; the kit's
+/// third picture walks forward as it walks down, re-measured at the
+/// sheet that same day). cos and sin of 25° are unit shares, so the
+/// bolt keeps [`HARPOON_SPEED`] along its line (`launch`,
+/// `bullet_picture`).
+const TILT_ACROSS: f32 = 0.906_308;
+const TILT_UP: f32 = 0.422_618;
 
 /// How hard the shot goes, px/s. ENGINE LAW at a cited absence: no
 /// record states the flight (the module header). The magnitude is set
@@ -167,19 +174,20 @@ impl Bolt {
         let (side, vx, vy) = match axis {
             ShotAxis::Across(Facing::Right) => (Facing::Right, 1.0, 0.0),
             ShotAxis::Across(Facing::Left) => (Facing::Left, -1.0, 0.0),
-            // The up pose flies the line its picture points, toward
-            // the side he holds the tool (the axis carries his facing
-            // from `ask_shot`): 45° up-forward, the tool's own
-            // measured line. The down pose mirrors it — 45°
-            // down-forward, the owner's word of 2026-12-15 (
+            // The up pose tilts up-forward toward the side he holds
+            // the tool (the axis carries his facing from `ask_shot`),
+            // at the owner's 25° of 2026-12-16 — a flight shallower
+            // than the 45° the pose art and the kit's diagonals are
+            // drawn at, cited on `TILT_ACROSS`. The down pose mirrors
+            // it down-forward, the owner's word of 2026-12-15 (
             // docs/JOURNAL.md) — and its picture is the kit's
             // down-forward diagonal, which the first reading of that
             // kit had called a vertical bar (the re-measurement is
-            // cited on `TILT_SHARE` and `bullet_picture`).
-            ShotAxis::Up(Facing::Right) => (Facing::Right, TILT_SHARE, -TILT_SHARE),
-            ShotAxis::Up(Facing::Left) => (Facing::Left, -TILT_SHARE, -TILT_SHARE),
-            ShotAxis::Down(Facing::Right) => (Facing::Right, TILT_SHARE, TILT_SHARE),
-            ShotAxis::Down(Facing::Left) => (Facing::Left, -TILT_SHARE, TILT_SHARE),
+            // cited on `bullet_picture`).
+            ShotAxis::Up(Facing::Right) => (Facing::Right, TILT_ACROSS, -TILT_UP),
+            ShotAxis::Up(Facing::Left) => (Facing::Left, -TILT_ACROSS, -TILT_UP),
+            ShotAxis::Down(Facing::Right) => (Facing::Right, TILT_ACROSS, TILT_UP),
+            ShotAxis::Down(Facing::Left) => (Facing::Left, -TILT_ACROSS, TILT_UP),
         };
         let (vx, vy) = (vx * props.harpoon_speed, vy * props.harpoon_speed);
         let (across, line) = (

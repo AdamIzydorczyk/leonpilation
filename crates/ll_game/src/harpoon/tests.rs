@@ -90,14 +90,14 @@ fn the_bullet_kit_is_named_by_the_word_the_poses_sound_is_and_its_frame_by_the_a
     );
 }
 
-/// THE LINE THE POSE'S PICTURE POINTS, AND NOTHING ELSE: a straight
-/// line at the engine's constant, no gravity — every physics pair of
-/// this level's own records writes `G=0,0` (the module header). The
-/// forward pose flies the facing, the up pose the 45° its own art
-/// holds the tool, and the down pose the same 45° below it (the
-/// owner's rulings of 2026-12-15, docs/JOURNAL.md, the second
-/// correcting the first); the speed holds along the line, not per
-/// axis. WHERE the launch
+/// THE LINE THE POSE ASKS, AND NOTHING ELSE: a straight line at the
+/// engine's constant, no gravity — every physics pair of this level's
+/// own records writes `G=0,0` (the module header). The forward pose
+/// flies the facing, the up pose the tilt at the owner's 25° of
+/// 2026-12-16 (his word lowering it from the 45° the art itself
+/// holds), and the down pose the same tilt below it (the owner's
+/// rulings of 2026-12-15, docs/JOURNAL.md, the second correcting the
+/// first); the speed holds along the line, not per axis. WHERE the launch
 /// stands is a separate law and has its own pin —
 /// `lion::tests::the_bolt_leaves_the_picture_the_pose_draws` — so
 /// these asks pass `muzzle: None`, the fallback that stands at the
@@ -133,9 +133,11 @@ fn the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down() {
     }
     assert_eq!(bolts.len(), 1, "the guard is not spent and it meets nothing");
 
-    // The tilt pair: the 45° the pose art points its tool. The line
-    // rises AND runs on at the same rate, and the speed is kept
-    // ALONG the line — the same distance a forward bolt covers.
+    // The tilt pair: the owner's 25° of 2026-12-16, his word
+    // lowering the shot angle from the 45° the pose art itself
+    // points its tool. The line runs AND rises, runs the wider leg,
+    // and the speed is kept ALONG the line — the same distance a
+    // forward bolt covers.
     let mut up = vec![Bolt::launch(&lion, ShotAxis::Up(Facing::Right), None, 8, &props)];
     for _ in 0..12 {
         step_bolts_in(&mut up, &mut [], &mut [], &env);
@@ -144,17 +146,20 @@ fn the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down() {
     assert_eq!(axis, ShotAxis::Up(Facing::Right), "the ask, drawn and asked alike, is the tilt toward the facing");
     let (run, rise) = (x - x0, line0 - line);
     assert!(run > 0.0 && rise > 0.0, "up-forward, as the pose's picture points it");
-    assert!((run - rise).abs() < 0.01, "the 45° the tool's own points measure (43 along, 42 up): {run} vs {rise}");
+    assert!(
+        (rise - run * (25.0_f32).to_radians().tan()).abs() < 0.01,
+        "the owner's 25°, not the art's 45°: run {run}, rise {rise}"
+    );
     let along = (run * run + rise * rise).sqrt();
     let expected = props.harpoon_speed * PHYS_DT * 12.0;
     assert!((along - expected).abs() < 0.01, "the speed holds along the line, not per axis: {along} vs {expected}");
 
-    // And the DOWN tilt: the same 45° below, the owner's follow-up
-    // of the same day refusing the straight-down line this engine
-    // first drew (docs/JOURNAL.md) — the kit's third picture is
-    // the same ask, a down-forward diagonal. It launches off the
-    // lion's side like the other asks and runs AND falls at the
-    // same rate.
+    // And the DOWN tilt: the same 25° below the horizontal, the
+    // owner's follow-up of 2026-12-15 refusing the straight-down
+    // line this engine first drew (docs/JOURNAL.md) — the kit's
+    // third picture is the same ask, a down-forward diagonal. It
+    // launches off the lion's side like the other asks, running the
+    // wide leg and falling the shallow one.
     let mut down = vec![Bolt::launch(&lion, ShotAxis::Down(Facing::Left), None, 9, &props)];
     let (dx0, dline0) = {
         let (x, line, _) = down[0].pose();
@@ -168,7 +173,10 @@ fn the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down() {
     assert!(line - dline0 > 0.0, "down");
     let (drift, fall) = (dx0 - x, line - dline0);
     assert!(drift > 0.0, "and toward the side he faces: {drift}");
-    assert!((drift - fall).abs() < 0.01, "the same 45° below the up line: {drift} vs {fall}");
+    assert!(
+        (fall - drift * (25.0_f32).to_radians().tan()).abs() < 0.01,
+        "the same 25° below the up line: {drift} vs {fall}"
+    );
     let along = (drift * drift + fall * fall).sqrt();
     let expected = props.harpoon_speed * PHYS_DT * 12.0;
     assert!((along - expected).abs() < 0.01, "the speed holds along the line: {along} vs {expected}");
@@ -604,20 +612,21 @@ fn four_bolts_at_the_marked_place_loosen_the_base_and_bring_the_pile_down() {
 }
 
 /// THE TILT MEETS THE LEVEL'S SURFACES ON BOTH AXES AT ONCE: the
-/// 45° line runs over a low face in its path — that face stands
-/// below the line it crosses at the x it meets — and the roof span
-/// closes its climb. Cited against the law this replaces (the
-/// axis-aware ask of 2026-12-14, which existed only because a
-/// straight-up bolt crossed no face): the tilt line sweeps both
-/// axes, so both are asked, and the surfaces answer where the
-/// drawn bar of the bolt is.
+/// tilted line (the owner's 25° of 2026-12-16) runs over a low face
+/// in its path — that face stands below the line it crosses at the x
+/// it meets — and the roof span closes its climb. Cited against the
+/// law this replaces (the axis-aware ask of 2026-12-14, which existed
+/// only because a straight-up bolt crossed no face): the tilt line
+/// sweeps both axes, so both are asked, and the surfaces answer where
+/// the drawn bar of the bolt is.
 #[test]
 fn ena_tilted_bolt_runs_over_a_low_face_and_ends_at_the_roof_span() {
     let level = level_records("ena-03");
     let props = Tunables::default();
     let mut terrain = Terrain::from_polylines(&[], 1074.0);
-    // A low face stands in the firing column: the 45° line is above
-    // its top edge at the x it crosses, and the roof closes its climb.
+    // A low face stands in the firing column: the tilted line is
+    // above its top edge at the x it crosses, and the roof closes its
+    // climb.
     terrain.add_walls(&[crate::terrain::Wall { face: 640.0, top: 500.0, bottom: 1000.0 }]);
     let roofs = [(400.0_f32, 900.0_f32, 320.0_f32)];
     let lion = Lion::new(500.0, 480.0, props);

@@ -3290,16 +3290,25 @@ and drew a straight-down bolt, which is the picture the owner refused) —
 and `harpoon::bullet_picture` draws the frame whose own line IS the shot's axis:
 forward on 0, up-forward on 1 and down-forward on 2, each flipped for the side he faces
 (`ShotAxis::Up`, `ShotAxis::Down`). THE TWO TILTS SHARE THEIR LINE
-(the same day's next word, that a down aim is the same 45°): `harpoon::TILT_SHARE` =
-1/√2 on each axis for BOTH tilts, so `harpoon_speed` holds along the line and not per
-axis, and the down bolt drifts as far as it falls — which is the line both pose arts
-hold their tools at, 43 px along and 42 px off. CITED, NOT DROPPED, the reasoning this
-replaces: nothing in this renderer turns a sprite, and the row-0 art of all three
-water poses is the same forward-held weapon (94×37), so there was no drawn barrel
-angle to follow at the row the record asks the throw — true, and still true; what the
-kit did hold, un-read, was a bullet for each line. Asked with the three frames in
+(the same day's next word, that a down aim is the same angle as an up aim): one line,
+its across-axis share `harpoon::TILT_ACROSS` and its up-axis share `harpoon::TILT_UP`,
+so `harpoon_speed` holds along the line and not per
+axis, and the down bolt drifts as far as it falls. The angle of that line is the
+owner's word of 2026-12-16 — "reduce angle of shoting during aiming up and down, from
+45' to 25'" — so the shares are cos 25° and sin 25°, not the 45° pair this section
+carried (`harpoon::TILT_SHARE` = 1/√2, CITED AS REPLACED, 2026-12-16: the owner's own
+number over the picture's edge, on his order that what the controls do outranks what a
+drawn frame implies). CITED, NOT DROPPED, what the 45° reading was right about and
+still is: the pose art holds its tool at 43 px along and 42 px off, which IS a 45°
+line, and the kit's three bullet frames are drawn for 45° — the pictures stay exactly
+as the sheet draws them (`harpoon::bullet_picture` still picks frame 1 for an up bolt
+and frame 2 for a down bolt) and only the flight is shallower than the picture of the
+bolt. Nothing in this renderer turns a sprite, and the row-0 art of all three
+water poses is the same forward-held weapon (94×37), so there is no drawn barrel
+angle to follow at the row the record asks the throw. Asked with the three frames in
 front of him,
-the owner chose the picture's edge over an invented angle, and 2026-12-14's word is
+the owner chose the picture's edge over an invented angle in 2026-12-15, and 2026-12-16
+is his word that the angle itself is too steep at the controls; 2026-12-14's word is
 where inside that picture the edge is. THE LINE THE BOLT LEAVES ON IS THE TOOL'S OWN
 LINE, not the picture's body line: this section's reading of 2026-12-13 —
 `cell.anchor.top − cell.source_anchor.top`, the frame's normalized foot line under the

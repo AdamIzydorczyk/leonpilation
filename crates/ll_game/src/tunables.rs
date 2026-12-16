@@ -509,10 +509,13 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "lion/tests.ENA_CORRIDOR_FACE",
         "the east face of ENA.03's own corridor-mouth region, read from that level's records and asserted by its pins — not a property",
     ),
-    // The tilt of a fired bolt is the measured 45° of the pose's own
-    // picture; the split of the speed along it is arithmetic on that
-    // angle, not a tuned magnitude (`harpoon.rs`, the 2026-12-15 word).
-    ("harpoon.TILT_SHARE", "cos/sin of one measured 45° line — geometry, not a property"),
+    // The tilt of a fired bolt runs at the owner's 25° of 2026-12-16
+    // (his word lowering it from the 45° the pose's own picture holds
+    // its tool); the split of the speed along the line is arithmetic
+    // on that angle, not a tuned magnitude (`harpoon.rs`, the
+    // 2026-12-15 word and its correction).
+    ("harpoon.TILT_ACROSS", "cos of the owner's 25° aim line of 2026-12-16 (45° before it) — geometry, not a property"),
+    ("harpoon.TILT_UP", "sin of that same 25° line — the other half of the same arithmetic, not a property"),
     // The role table: every level object kind mapped to its engine role
     // in one place, so a new kind is one row instead of another `if`
     // (`level/mod.rs`, `ObjectRole::classify_kind`). Words, not a magnitude.

@@ -109,7 +109,7 @@ route tests (run via `cargo test-sim ena_`):
    `KORONA` checkpoint) across four staggered vertical lanes, dealing
    `UNPRICED_HAZARD_PRICE` (`30`) on body contact without halting on the
    5-second `A_ATAK` wind-up.
-8. **Shot axis follows the aim pose (45° diagonals)
+8. **Shot axis follows the aim pose (one tilt, the owner's angle)
    (`crates/ll_game/src/lion/fire.rs`, `crates/ll_game/src/harpoon.rs`):**
    Holding an aim key while firing a Walk/Stand pose aims the bolt along the
    tilt the pose names (`Pose::Up`/`Down` → `ShotAxis::Up`/`Down`), and the
@@ -117,6 +117,13 @@ route tests (run via `cargo test-sim ena_`):
    left-side muzzle, the bolt flies the tilt (pinned by
    `harpoon::tests::the_bolt_flys_the_straight_line_the_pose_named_and_nothing_pulls_it_down`
    and `ena_tilted_bolt_runs_over_a_low_face_and_ends_at_the_roof_span`).
+   The tilt's own angle is **25° from the level line** since the owner's
+   word of 2026-12-16 ("reduce angle of shoting during aiming up and
+   down, from 45' to 25'"): `harpoon::TILT_ACROSS` = cos 25° and
+   `harpoon::TILT_UP` = sin 25°, one line for both tilts. CITED AS
+   REPLACED: the 45° this item first read off the pose art and the bullet
+   kit — the art and the kit pictures are still drawn at 45°, only the
+   flight is shallower, and the item below still picks those frames.
 9. **Harpoon limited range (`crates/ll_game/src/harpoon.rs`,
    `crates/ll_game/src/tunables.rs`):** A bolt ends at the engine's named
    property `harpoon_range_px` (default 480 px = half the picture's width),
@@ -207,8 +214,10 @@ route tests (run via `cargo test-sim ena_`):
      `pocisk_harpun` frame whose drawn line IS the shot's axis — the 12×5 bar
      for a straight shot, the 12×13 diagonal for `ShotAxis::Up` and the 6×13
      diagonal for `ShotAxis::Down`, each flipped for the side he faces (both
-     tilts fly the same 45°: `TILT_SHARE` on each axis, the pose art's own
-     line) — replacing the first
+     tilts fly one line, at the owner's 25° since 2026-12-16 — `TILT_ACROSS`
+     and `TILT_UP`; the two diagonal frames are still the picture's own 45°
+     and are drawn exactly as the sheet carries them, whatever the flight's
+     angle) — replacing the first
      reading that drew one of two bars for every ask and a straight-down bolt
      (pinned by
      `harpoon::tests::the_bullet_kit_is_named_by_the_word_the_poses_sound_is_and_its_frame_by_the_axis`).
