@@ -10,6 +10,60 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the chain-hung anchors ask their blow at the metal, not at the cell's canvas
+
+His report about ENA.03: in ena map anchors have too much range or too big
+hitboxes. The element and its half-price are the 2026-12-13 law (docs/JOURNAL.md
+there, docs/gameplay-mechanics.md §TWO PICTURES HANG ON A CHAIN): the swing runs
+on the physics clock and only the anchor part costs a body a blow, never the
+chain. What he is meeting is the SIZE of that part, and the box the law read off
+the frames was too big: `Anchor::the_anchors_part_of_the_picture` stood a square
+of the cell's NARROW SIDE at the corner away from the frame's ring, so a cell
+whose chain lies out along its own width — `kotwica_0001`'s first row, 254×111 —
+answered an 111×111 box, 9 300 px² of air around a 58×52 piece of metal, and a
+mid-swing row (a 128×247 cell) an even wider one.
+
+MEASURED, THIS TIME OFF THE PIXELS. Both bundles' swing sheets were read frame
+by frame (36 rows, `assets_cooked/ena-03/sheets/kotwica_0001.png` and
+`kotwica_1001.png`, 2026-12-16): eroding the frame's ink by a 9×9 block leaves
+exactly the anchor — its body, stock and flukes, its chain being 4…8 px of line —
+and that thick ink never spans more than 61 px across or 71 px down at any row,
+most rows measuring 50…60. The anchor is one rigid object about 60 px long; the
+cell it is packed in is not.
+
+WHAT WAS DECIDED: the box keeps its law and loses its canvas. It is still stood
+at the corner away from the ring and still belongs to the row the chain has
+reached — a box that stood still through the swing would price air where the
+metal is not — but its side is now `level_build::ANCHOR_METAL_SIDE_PX` = 60 px,
+the metal's own measured size, registered in `tunables::EXCEPTIONS` as a reading
+of the art and not a knob. The 2026-12-13 reading is named in the code comment
+and in the law, not dropped. Playability and consistency outrank a literal
+reading of the frame's canvas (AGENTS.md §Invariants), and the same rule is
+applied to both placements and every row alike.
+
+MEASURED AT THE BUNDLE: the (1580,50) anchor's opening row moves from
+(1 327,46)-(1 438,157) to (1 327,97)-(1 387,157) and its sixth row to
+(1 457,236)-(1 517,296), each box inside the metal its own frame draws; the
+(1400,50) anchor's boxes do not move, because its pictures are no taller than
+its metal — a check that the rule is one size, not a shrink of one element.
+`ena-03-wall`, the one route of this level that swims that lane, now pays 30
+once, at (1 424,219), instead of three times, keeps its line instead of falling
+to 10 energy, and pops the upper balloon string at (1 150,70) to end its window
+at 100; the question box at (1 450,100) is left unopened on that lane, which is
+a knock-back consequence and said as one. No other route of the level meets
+these two, and no other level hangs any. Re-recorded:
+`scripts/golden/ena-03-wall.log` (the lane's older three-meet recording is cited
+in `scripts/recipes/ena-03.sh`), and the size ratchet re-recorded with
+`ALLOW_BUDGET_INCREASE=1` for the four files this asked to grow.
+
+PINNED by
+`level_build::tests::the_anchors_part_of_the_picture_is_the_metal_at_the_end_away_from_its_chain`
+(now also: no row of either swings asks a box wider than the metal) and by the
+new `combat::tests::the_anchor_asks_at_the_metal_and_never_at_the_cells_canvas`
+(one body at the top of the row's canvas pays nothing, one body at its metal
+pays 30). Whether 60 px of metal reads as a hazard a player can see and swim
+past stays a window question, at the feel line of `scripts/recipes/ena-03.sh`.
+
 ## 2026-12-16 — the second stage carries him: the corridor's own water, its school's far wall, and a way back that closes
 
 His words at this stretch of ENA.03: the lion should be “carried automatically to right”

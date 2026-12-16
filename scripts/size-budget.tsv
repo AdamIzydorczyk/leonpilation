@@ -83,7 +83,7 @@ crates/ll_game/src/bird_plate.rs	383	63	12	5	2	164
 crates/ll_game/src/combat/hazards.rs	730	100	19	7	4	394
 crates/ll_game/src/combat/pickups.rs	617	66	20	4	5	290
 crates/ll_game/src/combat.rs	1593	85	19	5	4	758
-crates/ll_game/src/combat/tests/anchors.rs	173	66	2	5	1	124
+crates/ll_game/src/combat/tests/anchors.rs	216	58	2	5	1	148
 crates/ll_game/src/combat/tests/balloons.rs	923	122	11	4	2	708
 crates/ll_game/src/combat/tests/blow_rows.rs	292	35	5	0	2	213
 crates/ll_game/src/combat/tests/crowns.rs	535	83	8	7	3	418
@@ -139,8 +139,8 @@ crates/ll_game/src/items.rs	1240	63	9	4	4	712
 crates/ll_game/src/keymap.rs	591	65	59	2	3	370
 crates/ll_game/src/layer_art.rs	336	32	9	3	2	119
 crates/ll_game/src/layer_art/tests.rs	320	30	3	3	1	202
-crates/ll_game/src/level_build.rs	1937	47	11	6	3	895
-crates/ll_game/src/level_build/tests/anchors.rs	83	54	9	0	2	61
+crates/ll_game/src/level_build.rs	1958	47	11	6	3	896
+crates/ll_game/src/level_build/tests/anchors.rs	100	61	10	0	2	68
 crates/ll_game/src/level_build/tests/flocks_birds.rs	247	54	6	0	2	164
 crates/ll_game/src/level_build/tests/ground_records.rs	142	43	3	2	0	104
 crates/ll_game/src/level_build/tests/ownership.rs	82	26	4	0	2	55
@@ -232,7 +232,7 @@ crates/ll_game/src/tests/run_end.rs	90	24	3	0	1	56
 crates/ll_game/src/tests/stage_bodies.rs	220	66	5	0	1	149
 crates/ll_game/src/thrown.rs	1543	141	37	5	6	957
 crates/ll_game/src/tunables/registry.rs	187	3	1	2	0	163
-crates/ll_game/src/tunables.rs	1193	116	18	3	4	844
+crates/ll_game/src/tunables.rs	1202	116	18	3	4	848
 crates/ll_game/src/view.rs	289	36	18	4	3	166
 crates/ll_game/src/wall_art.rs	204	32	9	4	3	105
 crates/ll_game/src/world/every_level.rs	65	12	2	3	1	36

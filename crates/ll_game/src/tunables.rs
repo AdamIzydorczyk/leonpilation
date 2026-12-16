@@ -460,6 +460,15 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "level_build.CORRIDOR_TRACK_APPROACH_PX",
         "how far west of the corridor's mouth the school may be seated or re-armed — 0 px since the 2026-12-15 follow-up asking that these animals be the corridor's hazard, not the approach's (the school's speeds and gaps are the named properties above)",
     ),
+    // The size of a chain-hung anchor's metal, read off the pictures of both
+    // swings rather than tuned (the owner's report that these two reach too
+    // far, 2026-12-16): a reading of the art, not a feel knob. The law with
+    // its measurement is docs/gameplay-mechanics.md §TWO PICTURES HANG ON A
+    // CHAIN.
+    (
+        "level_build.ANCHOR_METAL_SIDE_PX",
+        "the side of the box a `KOTWICA` anchor's blow is asked in — the metal's own size, measured off the thick ink of all 36 swing frames of both placements (it never spans more than 61 px on a side), so the ask stops at the anchor and leaves its chain and the canvas around it; the 2026-12-13 law that the box belongs to the row the chain has reached stands unchanged",
+    ),
     // The tilt of a fired bolt is the measured 45° of the pose's own
     // picture; the split of the speed along it is arithmetic on that
     // angle, not a tuned magnitude (`harpoon.rs`, the 2026-12-15 word).

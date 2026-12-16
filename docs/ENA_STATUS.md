@@ -49,7 +49,7 @@ and cross-checked against `crates/ll_game/tests/animation_reach.rs`:
 | `PERLOPL` | 13 | Opening pearl-oyster ladder (`GIVE_UP_SCHOOL_PRICE = 5`, holds rungs, killable) |
 | `KROPLA` / `KROPLAS` | 7 / 7 | Ceiling drip generators releasing timed falling drops priced on contact |
 | `KOLC` | 4 | Sea urchins (`damage = 30`) |
-| `KOTWICA` | 2 | Chain-hung anchors on parallax plane `(130, 130)` (metal half `30`) |
+| `KOTWICA` | 2 | Chain-hung anchors on parallax plane `(130, 130)`; the price is asked at a 60 px box at the metal, `level_build::ANCHOR_METAL_SIDE_PX` measured off the swing frames (2026-12-16), never at the chain or the picture's canvas |
 | `PIRANIA`, `KRAB`, `ROZGW` | 2 each | Corridor & seabed fauna (`damage = 30`, killable) |
 | `RMLOT`, `RPILA`, `REKIN` | 1 each | Hammerhead, sawshark, and shark hazards (`damage = 30`) |
 | `SKALA_A` / `SKALA` | 1 / 1 | 3-bolt destructible rock wall hiding `KORONA` checkpoint |
@@ -308,6 +308,28 @@ the_rock_and_asks_the_wall_nothing`).
      the_corridors_far_wall`,
      `headless::tests::ena_headless_the_view_past_the_corridor_gives_no_-
      ground_back` and the six pins of `lion::tests::corridor`.
+
+23. **The chain-hung anchors ask their blow at the metal's own size
+   (`crates/ll_game/src/level_build.rs`):** The box the `KOTWICA` metal costs a
+   body a blow in was the square of the swing frame's narrow side, so a cell
+   whose chain lies out along its own width (`kotwica_0001`'s first row, a
+   254×111 cell) answered an 111×111 box over a 58×52 piece of metal — the
+   anchors reached far past anything the level drew. Measured off the shipped
+   sheets of both swings (36 rows): the part of a frame a 9×9 block of its ink
+   fits inside, the anchor's body against its 4…8 px chain, never spans more
+   than 61 px on a side, so the box is `ANCHOR_METAL_SIDE_PX` = 60 px, still
+   stood at the corner away from the frame's ring and still following the row
+   the chain has reached. Measured at the level: the (1580,50) anchor's opening
+   row moves from (1 327,46)-(1 438,157) to (1 327,97)-(1 387,157); the
+   (1400,50) anchor's box does not move at all, because that picture is no
+   taller than its metal. `ena-03-wall`, the one route that swims that lane,
+   pays 30 once instead of three times, keeps its line to the upper balloon
+   string and ends its window full. Pinned by
+   `level_build::tests::the_anchors_part_of_the_picture_is_the_metal_at_the_end_away_from_its_chain`
+   (no row of either swing asks a wider box) and
+   `combat::tests::the_anchor_asks_at_the_metal_and_never_at_the_cells_canvas`.
+   The law, with the 2026-12-13 reading it replaces named:
+   docs/gameplay-mechanics.md §TWO PICTURES HANG ON A CHAIN.
 
 ## Remaining Work Before Human Sign-Off
 

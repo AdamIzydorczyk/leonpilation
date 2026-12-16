@@ -1357,6 +1357,23 @@ fn draws_any_ink(manifest: &Manifest, sheet: &str, index: usize) -> bool {
         .is_some_and(|frame| frame.ink.is_some())
 }
 
+/// THE METAL'S OWN SIZE — the side of the square the anchor's blow is asked
+/// in. The metal is one rigid object and its own pictures say how big it is:
+/// measured off the shipped frames of both swings (36 rows, 2026-12-16), the
+/// part of the picture a 9×9 block of ink fits inside — the anchor's body, its
+/// stock and its flukes, against the 4…8 px line of its chain — never spans
+/// more than 61 px across or 71 px down, and at almost every row it measures
+/// 50…60. The box is that size. CITED, NOT DROPPED: what stood here until this
+/// reading was the square of the cell's narrow side (2026-12-13), and a cell
+/// whose chain lies out along its own width — `kotwica_0001`'s first row, a
+/// 254×111 cell — answers that as an 111×111 box over a 58×52 piece of metal:
+/// the reach the owner reported on 2026-12-16 was that box, not the anchor.
+/// Playability outranks the literal canvas (§Playability and consistency in
+/// AGENTS.md), the record it overrides is named here, and the law with the
+/// measurement stands in docs/gameplay-mechanics.md §TWO PICTURES HANG ON A
+/// CHAIN.
+pub(crate) const ANCHOR_METAL_SIDE_PX: f32 = 60.0;
+
 /// THE CHAIN-HUNG ANCHORS — ENA.03's two `KOTWICA` pictures, let down on
 /// their chains from the top of its opening at (1580,50) and (1400,50).
 ///
@@ -1409,18 +1426,17 @@ impl Anchor {
     /// is the only part of these pictures that costs a body a blow. The
     /// chain's ring is the point the picture is drawn by: the frame's
     /// `source_anchor`, which `placed_picture_box` and `present::picture_at`
-    /// both stand at the placement's own point. The shipped frames say what
-    /// that point is: `kotwica_0001`'s first cell is 254×111 with its ring
-    /// at (253,4) — the chain out along the cell's width, the fluke at the
-    /// other end — and a row five further on is a 128×247 cell with its ring
-    /// at (123,1), the same chain hung straight down. So the chain leaves the
-    /// cell through the edge the ring stands on, and the anchor is the square
-    /// at the opposite edge spanning the cell's narrow side: 111×111 for that
-    /// first frame and 57×57 for `kotwica_1001`'s, measured against the ink
-    /// of the fluke itself. CITED, NOT DROPPED: the box belongs to the row the
-    /// chain has reached, not to one frame — the swing is the level's own
-    /// picture of the element, and a box that stood still through it would
-    /// price air where the metal is not.
+    /// both stand at the placement's own point. The chain leaves the cell
+    /// through the edge the ring stands on, and the metal is at the opposite
+    /// corner — so the box is `ANCHOR_METAL_SIDE_PX`, the metal's own measured
+    /// size, stood at that corner: 60×60 for `kotwica_0001`'s first frame (a
+    /// 254×111 cell whose ring stands at (253,4)) and 57×57 for
+    /// `kotwica_1001`'s (a 180×57 cell, ring (178,24)) — that second picture
+    /// is no taller than the metal, so its box was already its own size and
+    /// stays. CITED, NOT DROPPED: the box belongs to the row the chain has
+    /// reached, not to one frame — the swing is the level's own picture of the
+    /// element, and a box that stood still through it would price air where
+    /// the metal is not.
     pub(crate) fn the_anchors_part_of_the_picture(
         &self,
         object: &PlacedObject,
@@ -1435,7 +1451,12 @@ impl Anchor {
         let whole = crate::placed_picture_box(manifest, object, state, frame_index)?;
         let (wide, high) = (picture.width as f32, picture.height as f32);
         let (ring_x, ring_y) = (picture.source_anchor.left as f32, picture.source_anchor.top as f32);
-        let side = wide.min(high);
+        // Never bigger than the metal, and never bigger than the picture that
+        // row draws. Where a cell is narrower and shorter than the metal the
+        // box is the picture — which is honest: a cell that small is the metal
+        // and nothing else.
+        let side = wide.min(high).min(ANCHOR_METAL_SIDE_PX);
+
         // The corner diagonally opposite the ring, in each axis at a time.
         // Where a cell is square the corner question has no far side and the
         // box is the picture — which is honest: a square picture of this
