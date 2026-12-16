@@ -10,6 +10,20 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the screens pins move out, the screen flow stays whole
+
+The same honest reading as `level_build.rs`: screens.rs stood at
+1 281 code lines, but its code — the paint readers, the `Game`
+menu-screen methods, the geometry — measures 787 without the test
+module; it is one subject (the menu's window) already split once by
+the 2026-12-03 menu work into `screens`/`answers`/`map_memory`. The
+inline pins (656 raw lines, past the ~600 line spelling) moved to
+`screens/tests.rs` — same module, `use super::*` unchanged, every
+function moved whole by multiset check. Suite identical (705 sim
+total), over-1000 list 3 → 2, goldens byte-identical,
+`refs-check` green (253 files), `verify.sh --fast` PASS,
+`cargo lint` clean.
+
 ## 2026-12-16 — the level-build pins move out, the build stays whole
 
 `level_build.rs` stood at 1 297 code lines over the law — but the
