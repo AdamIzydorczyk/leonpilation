@@ -1,7 +1,7 @@
 //! ENA.03's animals in the water that IS the level: the sea the
 //! level owns, its barriers become their strip, the sawfish that
-//! answers no end, the fauna to the bolt, and the clam school's
-//! four phases.
+//! answers no end, the fauna to the bolt, the clam school's
+//! four phases, and the end a fish's own record drew without naming it.
 
 use super::*;
 
@@ -332,4 +332,86 @@ fn the_clam_school_answers_the_four_phases_its_own_record_writes() {
     assert_eq!(state(&clam), "A_DEAD", "the end wears the burst rows, and its sound row, as written");
     step(&mut clam, far, 100);
     assert!(clam.dying_finished(), "the burst runs its rows out and the level takes the body out");
+}
+
+/// THE END THE RECORD DREW WITHOUT NAMING IT, AT THE SEAM (the owner, at
+/// the controls, 2026-12-16: none of this level's fish ever shows its
+/// end). Read at the shipped bundle: all sixteen `RYBKA` placements write
+/// TWO states — `[A_RUN]`, four rows of the swim, and `[A_ESCAPE]`, which
+/// `[A_RUN]` keys to `AC_ENEMY_ATC` and nothing else keys anywhere — and
+/// no `A_DEAD` anywhere. Those eight rows (200, 200, 500, 200, 200, 200,
+/// 200, 100 source ms) are 0.45 s at this engine's ÷4 row clock, and the
+/// frames they name — 0, 3, 4, 5, 6, 7, 8 and the blank — are the fish
+/// tipping over and coming apart into a thread of bubbles. The law is on
+/// the classifier (`classify::the_death_a_wound_line_drew`); this is the
+/// seam: the felled body wears that state, draws its rows in the
+/// record's order, and leaves the level at its blank row.
+#[test]
+fn a_felled_rybka_plays_the_end_its_own_record_drew_and_goes_out_at_its_blank_row() {
+    let manifest = ena03();
+    let (air, sea) =
+        (level_build::the_air_the_level_authors(&manifest), level_build::the_water_the_level_authors(&manifest));
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let far = (world_height * 10.0, world_height * 10.0);
+    let (index, object) =
+        manifest.objects.iter().enumerate().find(|(_, object)| object.kind == "RYBKA").expect("the level places it");
+    // THE RECORD, CITED: it names no end. That is the reading this law
+    // overrides, and the reach audit's 2026-12-14 register line said the
+    // same thing out loud before the owner's report took it back.
+    assert!(
+        object.anims.iter().all(|anim| anim.state != "A_DEAD"),
+        "no `A_DEAD` in this record, at the shipped bundle"
+    );
+    let swim = object.anims.iter().position(|anim| anim.state == "A_RUN").expect("the fish has its swim");
+    let sheet = manifest.sheets.iter().find(|sheet| sheet.name == object.anims[swim].sheet).expect("its art is baked");
+    let rest = &sheet.frames[creatures::rest_frame(object)];
+    let mut fish =
+        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air, sea)
+            .expect("the animal is built");
+    let state = |animal: &Creature| object.anims[animal.active_anim()].state.as_str();
+    assert_eq!(
+        fish.hp(),
+        5.0,
+        "the class's authored `energy=5`, read at the record like every other animal's number — far under one throw of 35, which is why this is the one animal of the level a single bolt ends"
+    );
+    assert_eq!(state(&fish), "A_RUN", "alive, the fish wears its swim — frames 0…2, and nothing of its end");
+    assert!(fish.hit_by_lion(1, LION_CONTACT_DAMAGE, LionBlow::Thrown), "the bolt lands");
+    assert_eq!(fish.phase(), Phase::Dying, "…and ends it");
+    assert_eq!(
+        state(&fish),
+        "A_ESCAPE",
+        "the end it wears is the state its own wound line drew: the record writes no other, and the shape is an end — only the wound word enters, nothing leads out, the last row names no picture"
+    );
+    // THE ART IT DRAWS, IN THE RECORD'S ORDER, AND THE CLOCK IT RUNS
+    // ON. The rows are 1 800 source ms at this engine's ÷4 row clock —
+    // 0.45 s — and no fallback length stands in for that. A blank row
+    // holds the last drawn picture (the engine's reading of one), so the
+    // thread of bubbles is the last thing the level draws.
+    let step = |animal: &mut Creature, ticks: usize| {
+        for _ in 0..ticks {
+            animal.step(PHYS_DT, &terrain, far, LionStance::Standing, world_height);
+            animal.advance_playback(object, PHYS_DT);
+        }
+    };
+    let mut drawn: Vec<usize> = Vec::new();
+    for _ in 0..52 {
+        fish.step(PHYS_DT, &terrain, far, LionStance::Standing, world_height);
+        fish.advance_playback(object, PHYS_DT);
+        let frame = fish.current_frame(object).1;
+        if drawn.last() != Some(&frame) {
+            drawn.push(frame);
+        }
+    }
+    assert_eq!(
+        drawn,
+        vec![0, 3, 4, 5, 6, 7, 8],
+        "the whole fish, the tip, the long break at frame 4, the bubbles — and none of the frames 1…2 its swim draws"
+    );
+    assert!(!fish.dying_finished(), "0.43 s of its own 0.45 s: the clock is the record's rows, to the row");
+    step(&mut fish, 8);
+    assert!(
+        fish.dying_finished(),
+        "its last blank row is the record's word that there is no picture any more: that is where the level takes the body out"
+    );
 }

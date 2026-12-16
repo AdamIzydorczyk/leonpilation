@@ -792,6 +792,33 @@ the difference. A body in the air is never `dying_finished` — the map's bottom
 not a death. And a jump word says which rows repeat: `SEP.MOV`'s `[A_DEAD]` ends `-12,400,GOTO_REL -3`, so rows 1…10 play once on the way in and only rows 11…14 cycle, the four frames under the open
 parachute (`Tempo::LegacyLoopFrom`); cycling the whole list put the bird back on its feet in mid-fall.
 
+AN END THE RECORD DREW WITHOUT NAMING IT IS AN END (2026-12-16, the owner at the controls: "all fishes death
+animation in ena are not appears", with the six cooked `rybka_*` sheets beside the word). ENA.03's sixteen `RYBKA`
+placements write TWO states and no `A_DEAD`: `[A_RUN]`, four rows of the swim, and `[A_ESCAPE]`, which `[A_RUN]` keys
+to the wound word alone — `A_ESCAPE(1)=AC_ENEMY_ATC`, the same word every other record of these bundles keys its
+wound reel with. What `[A_ESCAPE]` rows draw is no flight: frame 0 stands, 3 tips, 4 holds five times as long as its
+neighbours while the body breaks, 5…8 are a thread of bubbles, and the last row names no picture at all. **ENGINE
+LAW**: an animal's end is read from that SHAPE, never from a state name — a record with no `A_DEAD`, and a state that
+only the wound words enter, writes no way out of itself, and ends on the blank row the record's grammar means as *no
+art any more*, IS that animal's death. The felled body wears it on the same clocks as a named one: its rows at the ÷4
+row clock (1 800 source ms, 0.45 s here), its row sounds at their own rows, and its blank row — the record's word that
+there is nothing to draw — is where the level takes the body out. What the reading does NOT touch is the meeting law:
+`RYBKA` stays an animal whose body IS its blow and which holds nothing — the green-fish answer under §Walls and SOLID
+and the unworded-animal law in §The fish — because the state its body meets is still its walk and this read asks
+nothing of a living body. MEASURED AT THE RUNNING GAME the same day: a bolt from (973,290) reaching the fish at
+(988,301) prints `the rybka … and it goes down`, and the frames shot across that window draw the whole fish, the tip,
+the break, and a thread of bubbles thinning to nothing — the picture the sheets always carried and the level never
+showed. CITED, NOT DROPPED: the reach audit of 2026-12-14 registered this very state as asked by
+nothing, on the reading that an animal's reactions are asked by name only; the owner's report at the controls is what
+overrode that reading — playability at the controls outranks a literal reading of the records — and the register line
+came out with the law. THE CENSUS, measured over every staged bundle that day: exactly those sixteen `RYBKA`
+placements (all six of its sheets) answer this shape; no other record that writes no `A_DEAD` holds a state entered
+only by a wound word, ended by a blank row and with no way out — pinned by
+`animation_reach::the_shape_read_of_an_unnamed_end_fires_on_the_records_that_drew_one`, with the seam at
+`creatures::tests::a_felled_rybka_plays_the_end_its_own_record_drew_and_goes_out_at_its_blank_row` and the reading at
+`classify::the_death_a_wound_line_drew`.
+
+
 AN ANIMAL'S RECORD CAN CARRY ITS OWN PICTURE, and the list shape says such a line is the ENTRY'S CHILD, not a placement: `PICT,panc.seq,20,29` inside the rhino's record is kept with the entry that
 carried it (`Placement::attached_to`, cooked position = parent + offset, FORMAT_VERSION 18). It belongs to the animal's END, not its back: never drawn while it walks, never at the coordinates its line
 names — it is drawn where the animal is DEFEATED and stays there (`World.left_behind`). WHERE is answered by the animal's own art: its `A_DEAD` ends by throwing the body off and leaving the armour on
@@ -1577,11 +1604,14 @@ there first.
 THE RAISERS, AS THE CODE STANDS THEM. Each row is one machine, the words it follows a line or a gate on, and the role
 names it asks a state by — read as §A name names its role, not its letter means they are meant to be read. Nothing here
 invents a word: a machine that reads a switch word off the record (`Boulder::waits_for`) raises that word and no other,
-and a machine that never follows a line raises none.
+and a machine that never follows a line raises none. ONE reading is not by name at all: the animal's machine also reads
+an end that the record never named, off the SHAPE of its rows and lines (the last row of this page's §Animals — AN END
+THE RECORD DREW WITHOUT NAMING IT, 2026-12-16), and the audit carries that reading as its fourth way beside rest,
+role and chain.
 
 | machine | module | follows a line or gate on | asks a state by name |
 |---|---|---|---|
-| the animal's own play | `creatures` | `AC_ENEMY`, `AC_XCHG_LEVEL`, `K_NEVER` | `A_RUN`, `A_RUN1`, `A_ATAK`, `A_DEAD`, `A_DOSTAL*` |
+| the animal's own play | `creatures` | `AC_ENEMY`, `AC_XCHG_LEVEL`, `K_NEVER` | `A_RUN`, `A_RUN1`, `A_ATAK`, `A_DEAD`, `A_DOSTAL*` — and, read from the record's shape where it names no `A_DEAD`, the end its own wound line drew |
 | a flying animal's chain | `creatures::fight` | `K_GEN1`, `K_GEN2`, `AC_BREAK_NEXT` | `A_START_FLY`, `A_ODLOT`, and the `A_FLY*` grammar |
 | a set piece's machine | `gadgets` | `AC_BREAK_NEXT`, `AC_TIME`, `AC_START`, `AC_OFF`, `K_GEN*`, `K_NEVER` | `A_RUN`, `A_IDLE`, `A_WAIT`, `A_GROW`, `A_BREAK`, `A_SHAKE`, `A_DROP`, `A_JUMP` |
 | the water and its boulders | `mechanics` | `AC_BREAK_NEXT`, and the held state's own switch word | `A_RUN`, `A_STOP`, `A_GO`, `A_STAND` |
@@ -1596,18 +1626,22 @@ and a machine that never follows a line raises none.
 | the lion's aim on the water | `lion::fire` | `K_FIRE`, `K_F1`, `AC_BREAK_NEXT`, `AC_ENEMY_ATC` | the poses their ask words name, at load |
 | the lion's balloon ride | `lion::ride` | `AC_TIME`, `K_GEN1`, `K_GEN2`, `K_GEN3`, `AC_BREAK_NEXT`, `K_FWD`, `K_BKWD`, `K_UP`, `K_DOWN` | `A_CHANGE_LEVEL`, `A_FINISH_LEVEL`, and the flight grammars |
 
-WHAT THAT LEAVES UNASKED, AND WHY — every one of the 48 states is written out with its reason in the test's `REGISTER`,
+WHAT THAT LEAVES UNASKED, AND WHY — every one of the 37 pairs the register carries today is written out with its
+reason in the test's `REGISTER`,
 and the test refuses both directions: a state the engine reaches that is still listed, and a state nothing reaches that
 is not. Read by family, since the owner asked about the creatures first:
 
-- **Fifteen animal states.** The crab (`KRAB`) and the star (`ROZGW`) chain an alert stage — `A_READY = AC_TIME →
-  A_FOLLOW`, and `A_RUN = K_GEN2 → A_FOLLOW` — and the eel, the shark, the hammer and the saw each write a vertical
-  variant of the run (`A_RUN_UP`, `A_RUN_DN`); the little fish (`RYBKA`) flees on `A_RUN = AC_ENEMY_ATC → A_ESCAPE`.
-  None of it is asked, because the animal machine asks its play **by role** — the walk, the strike at its own `contact:`
-  row, the wound, the death — and never walks an animal's script. That is the reading of 2026-12-11 ("what makes an
-  animal here is the authored play, not the legs") carried to its census: the records' alert and turn stages are art
-  this engine does not stand on. Nothing was reached to make the count green — the owner's own words in that same bullet
-  forbid it — and each of these is a candidate for a later sitting with a word at the controls, not a fix for this one.
+- **Four animal states.** The crab (`KRAB`) and the star (`ROZGW`) chain an alert stage — `A_READY = AC_TIME →
+  A_FOLLOW`, and `A_RUN = K_GEN2 → A_FOLLOW` — and none of it is asked, because the animal machine asks its play
+  **by role** — the walk, the strike at its own `contact:` row, the wound, the death — and never walks an animal's
+  script. That is the reading of 2026-12-11 ("what makes an animal here is the authored play, not the legs") carried
+  to its census: the records' alert and turn stages are art this engine does not stand on. Nothing was reached to make
+  the count green — the owner's own words in that same bullet forbid it — and each of these is a candidate for a later
+  sitting with a word at the controls, not a fix for this one. TWO families have left this list since it was first
+  written, each with a reason at the controls rather than a count: the swimmers' vertical hunt variants `A_RUN_UP`/
+  `A_RUN_DN`, asked by role since the water hunt of 2026-12-15, and the little fish's (`RYBKA`) `A_ESCAPE`, which the
+  owner's report at the controls turned into that animal's end on 2026-12-16 — the shape read at the head of this
+  page, not a line the machine walks.
 - **Three generator states, two of them a generator's own end.** The drop family was the shape this bullet used
   to name; the owner's order of 2026-12-12 was carried on 2026-12-15, and its release and its drops' end are asked
   now — `combat::answer_the_dripping_ceiling` runs the generators' chains and the falling copies (§The ceiling
@@ -1615,14 +1649,16 @@ is not. Read by family, since the owner asked about the creatures first:
   drop generator (`KROPLA`) and the saw generator (`PILAGEN`) each spell an `A_DEAD` no line leads to, and
   `PILAGEN`'s own `A_GEN` stands where it always did — the sawfish are their own placements, and that generator
   releases nothing. That half of the order stays open work, and the register line says so.
-- **Three set-piece ends** — the wall, its target and the mount spell an `A_DEAD` that nothing names and no line leads
-  to, because their records end them another way: the wall through `A_DESTROY`, the target at `A_RUN3` with no line out,
-  the ride on its own rows.
+- **Seven set-piece ends.** ENA.03's wall, its target and the mount spell an `A_DEAD` that nothing names and no line
+  leads to, because their records end them another way: the wall through `A_DESTROY`, the target at `A_RUN3` with no
+  line out, the ride on its own rows; and ZARIA.02's branch, its broken branch, the climbing rope and the sign each
+  write an `A_DEAD` this engine ends by taking the thing out, not by playing a state.
 - **Three painted pictures** — the atmosphere family (`ANIBACK`) is drawn at the state its record puts first and asked
   by nothing (`gadgets::is_painted_atmosphere`): its `A_WAIT`/`A_SHOW`/`A_BLINK` are not states of anything.
-- **Nine of ZARIA's own lion and water states.** `AC_EDGE`, `AC_BLOK`, `AC_ONAIR` are words no machine of this engine
+- **Ten of ZARIA's own lion and water states.** `AC_EDGE`, `AC_BLOK`, `AC_ONAIR` are words no machine of this engine
   raises: the climb's entry and exit (`A_SCIAG`, `A_PODCIAG`), the blocked walk (`A_ZABLOK`), the jump-down and the
-  fall, and the flow's after-variant (`WODA A_RUN_AF`, spelled `A_RUN = K_GEN1 → A_RUN_AF` with no line out) stay on
+  fall (`A_JUMP_DOWN`, `A_FALL_DOWN`), and the flow's after-variant (`WODA A_RUN_AF`, spelled `A_RUN = K_GEN1 →
+  A_RUN_AF` with no line out) stay on
   the page unread. The engine reads the climb by state name (`A_WSP`, `A_WSP_LIN`) and the air as its own `Action::Air`
   — so this is not a hole in ZARIA's play, which is what the accepted routes measure; it is the shape of what this
   engine chose to read, and the census says it out loud instead of leaving it to be discovered.

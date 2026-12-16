@@ -10,7 +10,58 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the fish's own end: ENA.03 plays the death its record drew without naming it
+
+*"all fishes death animation in ena are not appears"*, with the six cooked `rybka_0001…5001` sheets attached — and in
+those sheets the answer was already drawn: every sheet's trailing frames are a fish tipping over, breaking, and coming
+apart into a thread of bubbles. Nothing in the running level ever showed them.
+
+WHAT THE RECORDS SAY, read at the shipped bundle and at the original containers. ENA.03 places sixteen `RYBKA` across
+six variants (`R1…R6.MOV`, read out of `ENA.03` in the `.DES`-held ANIMACJE tree); every one writes TWO states and no
+`A_DEAD`: `[A_RUN]`, four rows of the swim over frames 0…2, and `[A_ESCAPE]`, which `[A_RUN]` keys to the wound word
+alone — `A_ESCAPE(1)=AC_ENEMY_ATC`, the same word ENA.03's own animals key their wound reels with (its clam's
+`[A_DOSTAL]` is spelled exactly that way), and the word the `SAD.06` and `KADMAR.07` trees — cooked here, never staged
+— key an `A_DEAD` with in 18 records. `[A_ESCAPE]` writes no way out of itself and its rows are the end's art:
+0, 3, 4, 5, 6, 7, 8 and then a blank — frame 4 standing five times as long as its neighbours, the break — 1 800 source
+ms, 0.45 s at the row clock every other animal's death runs on. Its `SEQ` carries nine frames; 0…2 are the swim and 0
+and 3…8 are the tip, the break and the bubbles.
+
+WHY IT NEVER RAN. `Creature::from_placed` looked for the death state BY NAME (`"A_DEAD"`); finding none, the felled
+fish fell back to its swim picture for `FALLBACK_STATE_SECONDS` (1.2 s) and the level took it out. The audit of
+2026-12-14 had already seen this shape and ANSWERED IT THE OTHER WAY — its register carried `ena-03 RYBKA A_ESCAPE`
+with the reason "the reaction this engine asks an animal by name is `A_DOSTAL`". That reading is what this sitting
+overrides, and it is overridden at the controls, not in the abstract: an animal the player has speared shows no end at
+all, and the binding order is playability and consistency over a literal reading of the records.
+
+THE DECISION. Read the shape, not the name (`classify::the_death_a_wound_line_drew`, wired at the one `dead_anim`
+index in `creatures::from_placed`, so everything downstream — the dying clock, the state's rows and sounds, the taking
+out — follows it): a record that writes no `A_DEAD`, and a state that ONLY the wound words enter, writes no way out,
+and ends on the blank row the record's grammar means as *no art any more*, IS that animal's end. The read asks nothing
+of a living body, so the family's meeting laws — the green fish "Hurts, doesn't hold" — stand untouched; `dies_when_met`
+still asks `A_DEAD` by name, and the fish is still ended only by the bolt (its authored 5 against the throw's 35).
+THE CENSUS, measured over every staged bundle the same day and pinned by a test: exactly those sixteen `RYBKA`
+placements answer the shape; no other record without an `A_DEAD` holds a state entered only by a wound word, ended by
+a blank row, and with no way out. The audit gained its fourth way — rest, role, chain, and now SHAPE — its register
+line came out, and its ena-03 census moved from 105 reached/12 registered to 106/11.
+
+VALIDATION. `creatures::tests::a_felled_rybka_plays_the_end_its_own_record_drew_and_goes_out_at_its_blank_row` walks
+one fish of the staged bundle from the bolt to the end: the state it wears, the frames it draws (0, 3, 4, 5, 6, 7, 8 —
+never the swim's 1…2), 0.43 s of its own 0.45 s not finished, and the body taken out past the blank row;
+`animation_reach::the_shape_read_of_an_unnamed_end_fires_on_the_records_that_drew_one` pins the census. The running
+game answers the same way: `--level ena-03 --god --seed 7 --spawn 880,300 --script 'i0.6,x0.6,i1.0'` prints `the bolt
+from (973,290) reaches the rybka at (988,301) and it goes down`, and its `--shot` frames taken across that window
+(`--steps 100 · 108 · 116 · 124 · 132 · 140`) draw the whole fish, the fish tipped over, the break with its first
+bubbles, a thread of bubbles, a shorter thread, and then empty water — the picture the owner's six sheets describe,
+which is what was missing. `verify.sh --fast` and `--full` pass; four files' size ratchet re-recorded with
+`ALLOW_BUDGET_INCREASE=1` (the reviewed
+diff the ratchet asks for). Whether the bubble thread now reads as the fish's death at the window, at the keys rather
+than a script, stays the owner's: `cargo run -q -p ll_game -- --level ena-03`, a bolt at any of the sixteen.
+
+The law as shipped: docs/gameplay-mechanics.md §Animals — AN END THE RECORD DREW WITHOUT NAMING IT IS AN END, with the
+register's side at docs/asset-pipeline.md §Every state a level writes is read or named.
+
 ## 2026-12-16 — the final docs sweep of the size-law task
+
 
 The task's closing pass read docs and AGENTS.md against the gates as
 recorded, and fixed what had drifted rather than assumed they were

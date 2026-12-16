@@ -15,7 +15,14 @@
 //!     role, not its letter”, `docs/engine-conventions.md`);
 //!   * **chain** — a machine that walks a script follows one of its
 //!     `transitions:` lines, or releases a `gate:`, on a word that machine
-//!     raises — and only out of a state it could already stand on.
+//!     raises — and only out of a state it could already stand on;
+//!   * **shape** — a record that names no end is read for one: the state that
+//!     only the wound word enters, writes no way out, and ends on a blank row
+//!     IS that animal's end, and the felled body wears it
+//!     (`creatures/classify::the_death_a_wound_line_drew`, 2026-12-16 — the
+//!     mirror below is `the_end_a_wound_line_drew_at_the_record`, and
+//!     `the_shape_read_of_an_unnamed_end_fires_on_the_records_that_drew_one`
+//!     pins its census).
 //!
 //! What is left is UNASKED, and every unasked state stands in `REGISTER`
 //! below with its reason: a law, a record that makes it meaningless here, or
@@ -39,7 +46,7 @@
 //! the forward pose until the owner asked otherwise. The register names each
 //! case like that on its own line.
 
-use ll_format::manifest::Manifest;
+use ll_format::manifest::{Manifest, NO_ART_FRAME, PlacedObject};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -83,7 +90,12 @@ const ANIMAL: Machine = Machine {
     // swimming animal whose record writes both), the strike (`A_ATAK`, whose
     // `contact:` row arms
     // the window), the wound (`A_DOSTAL` and the two named reactions), the
-    // death (`A_DEAD`). It does not walk the animal's script: it asks these.
+    // death (`A_DEAD`) — and, for a record that writes no `A_DEAD` at all,
+    // the end its own wound line drew, read from the shape of its rows and
+    // its lines (`classify::the_death_a_wound_line_drew`, 2026-12-16; the
+    // audit's mirror is `the_end_a_wound_line_drew_at_the_record` and its
+    // census is pinned by a test below). It does not walk the animal's
+    // script: it asks these.
     name: "the animal's own play",
     raises: &["AC_ENEMY", "AC_XCHG_LEVEL", "K_NEVER"],
     walks_from: &[],
@@ -530,6 +542,45 @@ fn asked_by_role(machine: &Machine, state: &str) -> bool {
     machine.asks.contains(&state) || machine.asks_by_prefix.iter().any(|prefix| state.starts_with(prefix))
 }
 
+/// Every word one of a record's lines rests on names the landing of a blow.
+/// The record's own grammar: `,` is AND, `|` is OR, `!` is the same word's
+/// release — and `AC_ENEMY`/`AC_ENEMY_ATC` are the words the records key
+/// their wound reels with. Mirrored from the classifier, which splits the
+/// same way.
+fn every_word_names_a_wound(condition: &str) -> bool {
+    let words: Vec<&str> = condition.split(['|', ',']).map(str::trim).filter(|word| !word.is_empty()).collect();
+    !words.is_empty() && words.iter().all(|word| word.trim_start_matches('!').starts_with("AC_ENEMY"))
+}
+
+/// THE FOURTH WAY, mirrored from the code: THE END A RECORD DREW WITHOUT
+/// NAMING IT. `creatures/classify.rs` reads this shape — a record with no
+/// `A_DEAD`, and a state that only the wound words enter, writes no way out
+/// of itself, and whose last row names no picture — and stands the felled
+/// body on it. The law, the record it cites and the census it states are the
+/// classifier's; this mirror only lets the audit count what the engine
+/// already plays, and `the_shape_read_of_an_unnamed_end_fires_on_the_records_
+/// that_drew_one` keeps its answer pinned to that census.
+fn the_end_a_wound_line_drew_at_the_record(object: &PlacedObject) -> Option<String> {
+    if object.anims.iter().any(|anim| anim.state == "A_DEAD") {
+        return None;
+    }
+    object
+        .anims
+        .iter()
+        .find(|end_state| {
+            !end_state.timeline.is_empty()
+                && end_state.transitions.is_empty()
+                && end_state.timeline.last().is_some_and(|(frame, _, _)| *frame == NO_ART_FRAME)
+                && object.anims.iter().any(|other_state| {
+                    other_state
+                        .transitions
+                        .iter()
+                        .any(|(to, condition)| to == &end_state.state && every_word_names_a_wound(condition))
+                })
+        })
+        .map(|end_state| end_state.state.clone())
+}
+
 /// The machines that own one kind's script. The lion's script belongs to his
 /// several machines at once; every other kind has the one the load gave it.
 fn machines_for(kind: &str, manifest: &Manifest) -> Vec<&'static Machine> {
@@ -576,6 +627,21 @@ fn the_states_this_engine_reaches(manifest: &Manifest) -> BTreeMap<String, Strin
                 reached.insert(key, format!("asked by role in {}", machine.cited_in));
                 break;
             }
+        }
+    }
+    // THE FOURTH WAY — the end a record drew without naming it, read off the
+    // shape and not the name. Only the animal's own machine reads a record
+    // this way (`creatures::from_placed` → `classify::the_death_a_wound_line_
+    // drew`), so only the kinds that machine owns are asked.
+    for object in &manifest.objects {
+        if !machines_for(&object.kind, manifest).iter().any(|machine| std::ptr::eq(*machine, &ANIMAL)) {
+            continue;
+        }
+        if let Some(end) = the_end_a_wound_line_drew_at_the_record(object) {
+            let key = format!("{}\t{}", object.kind, end);
+            reached.entry(key).or_insert_with(|| {
+                "the end its own wound line drew, read by shape in creatures/classify.rs".to_string()
+            });
         }
     }
     // A chain, walked to its end: a machine that reaches a state can walk on
@@ -675,13 +741,15 @@ const REGISTER: &[(&str, &str, &str, &str)] = &[
         "A_WAIT",
         "the painted atmosphere: `gadgets::is_painted_atmosphere` names this family to refuse it a face, and no machine asks its states — only the rest state the record puts first is drawn",
     ),
-    // THE ANIMALS' OWN STAGES — the owner's “especially in context of
+    // THE ANIMALS' OWN STAGES — the owner’s “especially in context of
     // creatures”. This engine asks an animal's play BY ROLE (walk, strike at
     // its `contact:` row, wound, death) and never walks its script, so the
     // stages its records chain with `AC_TIME`/`K_GEN2`/`AC_ENEMY_ATC` stay
-    // unasked. Reached: their `A_RUN`, `A_ATAK`, `A_DOSTAL`, `A_DEAD`, and —
-    // for every swimmer whose record writes both — the vertical hunt variants
-    // `A_RUN_UP`/`A_RUN_DN`, asked by role since the water hunt of 2026-12-15.
+    // unasked. Reached: their `A_RUN`, `A_ATAK`, `A_DOSTAL`, `A_DEAD`, the
+    // vertical hunt variants `A_RUN_UP`/`A_RUN_DN` for every swimmer whose
+    // record writes both (asked by role since the water hunt of 2026-12-15),
+    // and — read by shape, not by name — the end a record that writes no
+    // `A_DEAD` drew with its wound line (`RYBKA`'s `A_ESCAPE`, 2026-12-16).
     (
         "ena-03",
         "KRAB",
@@ -706,12 +774,10 @@ const REGISTER: &[(&str, &str, &str, &str)] = &[
         "A_FOLLOW",
         "the same walk-to-his-post stage: spelled on `AC_TIME`/`K_GEN2`; one run state per animal is asked",
     ),
-    (
-        "ena-03",
-        "RYBKA",
-        "A_ESCAPE",
-        "spelled `A_RUN = AC_ENEMY_ATC → A_ESCAPE`; the reaction this engine asks an animal by name is `A_DOSTAL`, and a fish with no attack rows is met where it stands",
-    ),
+    // `RYBKA`'s `A_ESCAPE` came out of this register on 2026-12-16 at the
+    // owner's report that no fish of that level ever shows its end: the
+    // engine now reads that record's own wound line as its end (the shape
+    // read is `classify::the_death_a_wound_line_drew`, mirrored above).
     // THE DROP FAMILY, still partly unread after the 2026-12-15 working of the
     // owner's ask (*"should be implemented droped drops — dripping at designated
     // points, dealing damage on contact"*): the generators' release and the
@@ -1021,10 +1087,33 @@ fn the_census_of_states_each_staged_level_writes_is_the_one_this_audit_reads() {
     counts.sort();
     assert_eq!(
         counts.join("\n"),
-        "ena-03: 117 pairs over 30 kinds — 105 reached, 12 registered\n\
+        "ena-03: 117 pairs over 30 kinds — 106 reached, 11 registered\n\
          ran-01: 71 pairs over 11 kinds — 61 reached, 10 registered\n\
          zaria-01: 93 pairs over 26 kinds — 88 reached, 5 registered\n\
          zaria-02: 109 pairs over 24 kinds — 98 reached, 11 registered",
         "the audit reads the states the shipped bundles write"
     );
+}
+
+#[test]
+fn the_shape_read_of_an_unnamed_end_fires_on_the_records_that_drew_one() {
+    // The census the law on the classifier states, measured here over every
+    // bundle the catalog stages: which records draw an end without naming it.
+    let mut drawn: BTreeSet<String> = BTreeSet::new();
+    let mut placements = 0_usize;
+    for slug in staged_levels() {
+        let manifest = manifest_at(&slug);
+        for object in &manifest.objects {
+            if let Some(end) = the_end_a_wound_line_drew_at_the_record(object) {
+                drawn.insert(format!("{slug}: {} → {end}", object.kind));
+                placements += 1;
+            }
+        }
+    }
+    assert_eq!(
+        drawn.into_iter().collect::<Vec<_>>().join("\n"),
+        "ena-03: RYBKA → A_ESCAPE",
+        "no other record of any staged level draws an end its record never named"
+    );
+    assert_eq!(placements, 16, "and it is all sixteen of that level's fish, not one placement's quirk");
 }

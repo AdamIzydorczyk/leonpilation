@@ -48,7 +48,7 @@ pub(crate) use classify::{
 pub use classify::{LionBlow, LionStance, catch_in_the_ground, is_actor, is_swimmer, rest_frame, spawn_pos};
 use classify::{
     NamedReaction, its_script_speaks_flight, named_reactions, the_boxes_the_art_sizes, the_death_a_meeting_ends,
-    the_notice_a_flock_without_a_range_names,
+    the_death_a_wound_line_drew, the_notice_a_flock_without_a_range_names,
 };
 pub(crate) use fight::{
     BOSS_ARENA_PX, BOSS_BOMB_SECONDS, BOSS_FIGHT_SECONDS, BOSS_FLIGHT_LIFT_PX, BOSS_STOP_PX, writes_its_own_fight,
@@ -1167,7 +1167,16 @@ impl Creature {
         let hunts_in_water = run_up_anim.is_some() && run_dn_anim.is_some() && water.is_some();
         let atk_anim = object.anims.iter().position(|anim| anim.state == "A_ATAK");
         let hit_base = object.anims.iter().position(|anim| anim.state == "A_DOSTAL");
-        let dead_anim = object.anims.iter().position(|anim| anim.state == "A_DEAD");
+        // The death state: the record's own named end where it writes one,
+        // or — the law and the census are on the classifier — the end its
+        // own wound line drew when the record wrote no name for an end at
+        // all. Everything that reads a death below (`dead_len`, the dying
+        // state's row sounds and words, `active_anim` under `Phase::Dying`,
+        // the path that takes the body out) follows this one index, so the
+        // unnamed end plays on the felled body exactly as a named one does
+        // and nothing else about the animal changes.
+        let dead_anim =
+            object.anims.iter().position(|anim| anim.state == "A_DEAD").or_else(|| the_death_a_wound_line_drew(object));
         // The reactions named by the blow, read exactly as the plain
         // one is read. A record that names none (every other animal
         // here) builds none; the plain answer stays the whole answer.
@@ -1715,8 +1724,10 @@ impl Creature {
     /// own state had already spent. The reaction is the creature's own
     /// `A_DOSTAL` — or, for a record that names its reactions by the
     /// blow (`blow`: the blade, or a thrown body), the named variant
-    /// for the kind that landed. At zero life it plays its own
-    /// `A_DEAD` instead and asks to be taken out when that ends. A blow
+    /// for the kind that landed. At zero life it plays its own end
+    /// instead — its `A_DEAD`, or the end its own wound line drew where
+    /// the record named none (`classify::the_death_a_wound_line_drew`) —
+    /// and asks to be taken out when that ends. A blow
     /// that lands while the animal is already reeling costs it life and
     /// leaves the reel it is in running its own rows; a blow that lands
     /// while it is mid-gesture costs it life at once and leaves the

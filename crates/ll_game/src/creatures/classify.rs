@@ -299,6 +299,62 @@ pub(super) fn the_death_a_meeting_ends(object: &PlacedObject) -> bool {
         .any(|anim| anim.transitions.iter().any(|(to, word)| word.starts_with("AC_ENEMY") && to == "A_DEAD"))
 }
 
+/// Whether every word this line rests on names the landing of a blow — the
+/// records' condition grammar splits AND-words on `,` and OR-words on a
+/// leading `|`, and this engine reads a `!` release word as the same
+/// machine's answer, as the reach audit reads them too.
+fn every_word_names_a_wound(condition: &str) -> bool {
+    let words: Vec<&str> = condition.split(['|', ',']).map(str::trim).filter(|word| !word.is_empty()).collect();
+    !words.is_empty() && words.iter().all(|word| word.trim_start_matches('!').starts_with("AC_ENEMY"))
+}
+
+/// THE END THE RECORD DREW WITHOUT NAMING IT (**ENGINE LAW**, 2026-12-16).
+/// Every other animal of these records spells its end by name: it writes an
+/// `A_DEAD`, or a chain whose last state names the rubble. ENA.03's
+/// `RYBKA` records do not: they write `[A_RUN]` — the swim — and
+/// `[A_ESCAPE]`, which `[A_RUN]` keys to the wound word alone
+/// (`A_ESCAPE(1)=AC_ENEMY_ATC`). What that state's rows draw is no flight:
+/// the fish tips over, breaks apart, and comes apart into a thread of
+/// bubbles (`rybka_0001…5001`, frames 0, 3, 4, 5, 6, 7 and 8 — frame 4
+/// stands five times as long as its neighbours, the break); it writes no way
+/// out of itself and its last row names no picture. So the end is read from
+/// the shape the record wrote: a state entered ONLY by the wound word —
+/// `AC_ENEMY_ATC`, the word this level's own animals key their `A_DOSTAL`
+/// reels with — that names no way out and a blank as its own last row, IS
+/// that animal's death, and
+/// the felled body plays it: its rows at their own row clock, its row
+/// sounds at their own rows, and its last blank row — the record's word
+/// that there is no picture any more — is what ends the body. This reads
+/// structure, never a state NAME, and asks nothing of a living body: the
+/// meeting laws that family already answers stand untouched. CITED, NOT
+/// DROPPED: these records write no `A_DEAD`, and the reach audit of
+/// 2026-12-14 registered this state as asked by nothing, on the reading
+/// that an animal's reactions are asked by name only — that register line
+/// was taken back on 2026-12-16 at the owner's report, at the controls,
+/// that no fish of that level ever shows its end, and the override is the
+/// playability law: what the game does at the controls outranks a literal
+/// reading of the records. THE CENSUS, measured over the staged bundles
+/// that day: exactly ENA.03's sixteen `RYBKA` placements — all six
+/// variants — carry this shape; no other record that writes no `A_DEAD`
+/// holds a state entered only by a wound word, ended by a blank row, and
+/// with no way out.
+pub(super) fn the_death_a_wound_line_drew(object: &PlacedObject) -> Option<usize> {
+    if object.anims.iter().any(|anim| anim.state == "A_DEAD") {
+        return None;
+    }
+    object.anims.iter().position(|end_state| {
+        !end_state.timeline.is_empty()
+            && end_state.transitions.is_empty()
+            && end_state.timeline.last().is_some_and(|(frame_number, _, _)| *frame_number == NO_ART_FRAME)
+            && object.anims.iter().any(|other_state| {
+                other_state
+                    .transitions
+                    .iter()
+                    .any(|(to, condition)| to == &end_state.state && every_word_names_a_wound(condition))
+            })
+    })
+}
+
 /// THE NOTICE RANGE A FLOCK'S BIRD TAKES WHEN ITS RECORD NAMES NONE. The
 /// range the record states is the range it acts at; a generator's bird —
 /// one of `ptaki.des`'s `GPTAK` members, which fly one way and are

@@ -1052,16 +1052,16 @@ A cooked `manifest.ron` is the record of what a level *can* show; the game's sta
 does show. The audit between them is a test with a pinned census, not an inspection: `crates/ll_game/tests/
 animation_reach.rs` reads every `(kind, state)` pair the bundles of every level in `config/catalog.ron` write, works out
 whether a machine of this engine can stand on that state, and refuses the level unless each pair is either reached or
-listed with its reason. The census it pins is the one measured at the shipped bundles on 2026-12-14:
+listed with its reason. The census it pins is the one measured at the shipped bundles on 2026-12-16:
 
 ```
-ena-03: 117 pairs over 30 kinds — 95 reached, 22 registered
+ena-03: 117 pairs over 30 kinds — 106 reached, 11 registered
 ran-01: 71 pairs over 11 kinds — 61 reached, 10 registered
 zaria-01: 93 pairs over 26 kinds — 88 reached, 5 registered
 zaria-02: 109 pairs over 24 kinds — 98 reached, 11 registered
 ```
 
-WHAT THE AUDIT TREATS AS REACHED — the three ways, and no other. **Rest**: the state a placement's script puts first,
+WHAT THE AUDIT TREATS AS REACHED — the four ways, and no other. **Rest**: the state a placement's script puts first,
 or the one it names `A_RUN`, is what the load draws it at (`creatures::run_anim_index`, `creatures::rest_frame`); a
 lion has no rest state of his own, because his picture is his action's, so his script is never rooted that way.
 **Role**: a machine asks the state by the role its name states — §A name names its role, not its letter in
@@ -1070,7 +1070,12 @@ docs/gameplay-mechanics.md §Who raises a condition. **Chain**: a machine that w
 `transitions:` lines, or releases a `gate:`, on a word that machine raises — and only out of a state it could already
 stand on, so a chain that starts nowhere is not a chain. A `gate:` whose word is empty is no gate; a `K_NEVER` gate is
 the park idiom, not a signal, which is why the audit classifies a kind by the play its states speak before it looks for
-a gate at all.
+a gate at all. **Shape** (2026-12-16): a record that names no end at all is read for the end its own wound line drew —
+the state only `AC_ENEMY`/`AC_ENEMY_ATC` enters, that writes no way out, and whose last row is the blank row the
+record's grammar means as *no art any more*. This is the one reading that asks nothing of a state's NAME, so the audit
+mirrors the code's own test of the shape (`classify::the_death_a_wound_line_drew`, and the mirror's census is pinned by
+`the_shape_read_of_an_unnamed_end_fires_on_the_records_that_drew_one`); the law it carries is docs/gameplay-mechanics.md
+§Animals — AN END THE RECORD DREW WITHOUT NAMING IT IS AN END.
 
 WHAT THE REGISTER IS FOR. A state nothing reaches is not a bug and not a maybe: it is a fact about this engine and those
 records, and it is written down with its reason — a law, a record that makes it meaningless here, or no path in this

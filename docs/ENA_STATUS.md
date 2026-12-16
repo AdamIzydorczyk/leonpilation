@@ -38,7 +38,7 @@ and cross-checked against `crates/ll_game/tests/animation_reach.rs`:
 | --- | ---: | --- |
 | `PILARYB` | 46 authored → 8 seeded | Unpositioned `(0, 0)` deathless sawfish templates seeded as 8 staggered corridor cruisers across the `RBLOK` corridor (`x=1720..4880`, `UNPRICED_HAZARD_PRICE = 30` on body contact) |
 | `RBLOK` | 44 | Diagonal corridor lane blocks (`UNPRICED_HAZARD_PRICE = 30`, killable) |
-| `RYBKA` | 16 | Green corridor fish (`damage = 30`, body-holds in water) |
+| `RYBKA` | 16 | Green corridor fish (`damage = 30`, body-holds in water; its authored `energy = 5` ends at one bolt, and the end it plays is the tip-and-bubbles state its own record drew — 2026-12-16) |
 | `PERLOPL` | 13 | Opening pearl-oyster ladder (`GIVE_UP_SCHOOL_PRICE = 5`, holds rungs, killable) |
 | `KROPLA` / `KROPLAS` | 7 / 7 | Ceiling drip generators releasing timed falling drops priced on contact |
 | `KOLC` | 4 | Sea urchins (`damage = 30`) |
@@ -222,11 +222,26 @@ the_rock_and_asks_the_wall_nothing`).
 - **Documented unasked secondary states (`crates/ll_game/tests/animation_reach.rs`):**
   `PILAGEN::A_GEN` (sawfish generator spawn trigger), `PILAGEN`/`KROPLA`
   `A_DEAD`, and remaining secondary animal states (`KRAB`/`ROZGW` `A_READY`
-  alert chains, and `RYBKA::A_ESCAPE`
-  flee state) remain intentionally registered as unasked unless gameplay
-  recordings show they are required. (The vertical hunt variants
-  `A_RUN_UP`/`A_RUN_DN` left this list on 2026-12-15: the water hunt asks
-  them by role for every swimmer whose record writes both.)
+  alert chains) remain intentionally registered as unasked unless gameplay
+  recordings show they are required. (Two families have left this list.
+  The vertical hunt variants `A_RUN_UP`/`A_RUN_DN` left it on 2026-12-15:
+  the water hunt asks them by role for every swimmer whose record writes
+  both. `RYBKA::A_ESCAPE` left it on 2026-12-16 — the owner reported at the
+  controls that no fish of this level ever shows its end, and the record's
+  own wound line is now read as that fish's death: its eight rows are the
+  tip, the break and the thread of bubbles, and the blank row after them is
+  where the level takes the body out
+  (`classify::the_death_a_wound_line_drew`; the law is
+  docs/gameplay-mechanics.md §Animals — AN END THE RECORD DREW WITHOUT
+  NAMING IT IS AN END).)
+- **The fish's end, at the window (`RYBKA`, reached 2026-12-16):** the
+  bubble end its own record drew now runs wherever a bolt reaches one of
+  the sixteen — measured at a scripted bolt and in `--shot` frames across
+  its 0.45 s (docs/JOURNAL.md, 2026-12-16). NO accepted route of
+  `scripts/recipes/ena-03.sh` spears one of those fish, so the picture
+  stands at that measurement and not at an accept anchor; whether the
+  bubble thread reads as a death at the keys rather than a script, and an
+  `ena-03-*` route that carries it, are the open half of this item.
 - **Audio & ambience pass:** Core in-level sound triggers (`harpun.wav`,
   `korona.wav`) are verified headlessly against the cooked `ena-03` bank by
   `headless::tests::ena_headless_audio_bank_and_cues_trigger`; real-device
