@@ -489,7 +489,9 @@ struct GaitIntent {
     /// spin his reversal names), nothing else.
     aim_x: i32,
     /// The vertical keys: they ask the steer art and set the tilt of
-    /// the harpoon; they move the body only under the swim key.
+    /// the harpoon; they move the body only under the swim key, except
+    /// in the corridor a level's lane blocks make, where the water
+    /// drives and they answer on their own (`lion::current`).
     aim_up: bool,
     aim_down: bool,
     /// Whether the swim key (the jump key) asks this tick at all.
@@ -1117,9 +1119,14 @@ impl Lion {
         // word of 2026-12-16). Outside that water the line is the same
         // line it was.
         let target_x = self.the_currents_ask(if aim.driven { drive_x as f32 * cap } else { 0.0 });
+        // THE SAME BAND ANSWERS THE VERTICAL KEY UN-DRIVEN: where the
+        // water owns his side, the arrows steer it on their own
+        // (`Lion::the_currents_answer_the_vertical`, the same word);
+        // outside it the gate above is the whole law.
+        let vertical_asked = aim.driven || self.the_currents_answer_the_vertical();
         let target_y = if pushed_off {
             -cap
-        } else if aim.driven {
+        } else if vertical_asked {
             asked_vertical as f32 * cap
         } else {
             0.0

@@ -20,6 +20,14 @@
 //! standing on the floor of a corridor is the same case as swimming in
 //! it, and one rule answers both.
 //!
+//! THE SAME BAND STEERS HIM WITH THE ARROWS ALONE (**ENGINE LAW**, the
+//! same owner's word of 2026-12-16, docs/JOURNAL.md): where the current
+//! holds him, the up and down keys ask their line WITHOUT the swim key
+//! — in the carried water the water drives and the arrows aim
+//! (`Lion::the_currents_answer_the_vertical`). The control order keeps
+//! its whole law everywhere else; only the band the level's own lane
+//! blocks measure answers its vertical asks un-driven.
+//!
 //! CITED, NOT DROPPED, three numbers and one reading. The swim states
 //! author `T=10,10` and the gait's cap is `lion::SWIM_SPEED` (90 px/s);
 //! the seabed under it walks at `lion::RUN_SPEED`; the mount this level
@@ -47,7 +55,7 @@
 use super::Lion;
 
 /// The corridor's water as the body is told it: the two columns it is
-/// carried between — its mouth (the last hazard the level hangs there,
+/// carried between — its mouth (the first lane block's own column,
 /// `level_build::corridor_current` says which) and its far wall. The
 /// pace is not carried here: it is the run's resolved property, so
 /// `--tune corridor_current_px_s=` and a level's own section reach it
@@ -115,5 +123,20 @@ impl Lion {
             return asked_east_px_s;
         }
         asked_east_px_s.max(self.props.corridor_current_px_s)
+    }
+
+    /// THE CORRIDOR ANSWERS THE VERTICAL KEYS WITHOUT HIS THRUST: where
+    /// the water has taken his side, the up and down keys steer it on
+    /// their own — no swim key asked. THE LAW OF THE BAND IN ONE
+    /// SENTENCE: the water drives him, his arrows aim him. CITED, NOT
+    /// DROPPED: the control order of 2026-12-16 gates the vertical ask
+    /// on the swim key (`lion::swim::gait_intent`) and that order
+    /// stands in every water the level does not carry him through —
+    /// outside this band his own thrust is still what moves him. The
+    /// same sitting's word asked the second stage to run of itself and
+    /// to be steered; a stage where no key answers the height is a
+    /// tube slid through, not a lane aimed at its gaps.
+    pub(crate) fn the_currents_answer_the_vertical(&self) -> bool {
+        self.stands_in_his_levels_corridor()
     }
 }

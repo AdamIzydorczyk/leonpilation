@@ -30,9 +30,10 @@ verified deterministically with zero GPU/audio hardware via `cargo test-sim ena_
   `Action::ChangeLevel`).
 - **The carried corridor (`crates/ll_game/src/lion/current.rs`,
   `crates/ll_game/src/level_build.rs`):** the lane-block passage from its
-  dripping-ceiling mouth (`x=2202`) to its far wall (`x=4880`) carries a
+  first lane block (`x=1600`) to its far wall (`x=4880`) carries a
   body east at the named property corridor_current_px_s (150 px/s) as a
-  floor on any eastward ask — the gait and the seabed walk both — and past
+  floor on any eastward ask — the gait and the seabed walk both — and
+  inside that band the up and down arrows steer without the swim key; past
   that wall the view gives no ground back, the sawfish school draws no pass,
   and only a level-named place (`Lion::respawn`) reopens the way back.
 
@@ -276,30 +277,36 @@ the_rock_and_asks_the_wall_nothing`).
      than the first; the sawfish should stop spawning at its end; and the
      view should not run back west there. THE BAND IS THE LEVELS MEASURE:
      `level_build::corridor_current` reads the passage from the placements
-     the level itself stands — its mouth at the eastmost dripping ceiling
-     (`KROPLA`, x=2 202, the end of its teaching water, because the owner
-     asked the carry to begin after the falling part) to its far wall at
-     the last lane block (`RBLOK`, x=4 880) — and says it to the body at
+     the level itself stands — its mouth at its FIRST lane block (`RBLOK`,
+     x=1 600, the same owner's next word the same day, that the auto-move
+     starts earlier) to its far wall at the last lane block (x=4 880) —
+     and says it to the body at
      the load beside the medium (`Lion::set_his_levels_current`), logging
-     `the corridor that carries him is read: x=2202…4880`. THE LAW IS A
+     `the corridor that carries him is read: x=1600…4880`. THE LAW IS A
      FLOOR, NOT A PUSH AND NOT A KEY: inside that band the asked eastward
      velocity has a floor at the named property corridor_current_px_s
      (default 150 px/s, above the gait's 90, the seabed walk's 100 and the
-     mount's 120; ~18 s of carried water, one lane block per ~2.5 s). A
+     mount's 120; ~22 s of carried water, one lane block per ~2.5 s). A
      held back key cannot take it away, the swim key is not asked for it —
      his own thrust stays gated on that key — and the same floor answers
      the gait's targets and the seabed walk, because a body stood on a
-     corridor's floor is in its water. PAST THE FAR WALL the view gives no
+     corridor's floor is in its water. THE SAME BAND ANSWERS THE ARROWS
+     UN-DRIVEN (his same-day word): where the current holds him the up and
+     down keys ask their line with no swim key — the water drives, the
+     arrows aim (`Lion::the_currents_answer_the_vertical`) — and outside
+     the band the control order's gate stands whole. PAST THE FAR WALL the
+     view gives no
      ground back — the frame loop extends RAN.01's `FollowCam::keep_his_-
      ground` ask with `Lion::stands_past_his_levels_corridor`, latched, and
      `FollowCam::his_pictures_west_face` holds him at his picture; only a
      place the level names west of the wall (`Lion::respawn`) releases it.
      THE SCHOOL IS THE CORRIDORS: its strip now ends at the far wall and
      `water_holds_the_picture` draws no pass once the picture has left that
-     water. CITED, NOT DROPPED: the first reading began the carry at the
-     corridors first lane block (x=1 600, inside the `SKALA` walls closed
-     column), and the tracked-school law of 2026-12-15 stocked the far
-     water with this same school. The law and its measurements:
+     water. CITED, NOT DROPPED: for one day this laws mouth hung at the
+     eastmost dripping ceiling (`KROPLA`, x=2 202, read as the end of the
+     levels teaching water), and the tracked-school law of 2026-12-15
+     stocked the far water with this same school. The law and its
+     measurements:
      docs/engine-conventions.md §The corridor that CARRIES him,
      docs/gameplay-mechanics.md §Water and waterfalls, and
      docs/rendering-and-camera.md for the latch. Pinned by
@@ -307,7 +314,7 @@ the_rock_and_asks_the_wall_nothing`).
      and_not_before_it`, `headless::tests::ena_headless_the_school_stops_at_-
      the_corridors_far_wall`,
      `headless::tests::ena_headless_the_view_past_the_corridor_gives_no_-
-     ground_back` and the six pins of `lion::tests::corridor`.
+     ground_back` and the seven pins of `lion::tests::corridor`.
 
 23. **The chain-hung anchors ask their blow at the metal's own size
    (`crates/ll_game/src/level_build.rs`):** The box the `KOTWICA` metal costs a

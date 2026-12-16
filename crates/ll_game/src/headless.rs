@@ -460,6 +460,11 @@ mod tests {
     /// the whole drop is asked — one meeting, 30 energy.
     #[test]
     fn ena_headless_corridor_sawfish_prices_one_contact_at_30() {
+        // The lane is the carried water itself: stood east of the
+        // corridor's first block with no key held, the current runs
+        // him along his lane, the school tracks his picture, and the
+        // body comes to the meet un-hit — the carry asks its price
+        // exactly as the rowed lane did before the mouth moved.
         let bundle = bundle_path("ena-03");
         let args = Args::parse_from([
             "ll-game",
@@ -469,11 +474,11 @@ mod tests {
             "--assets",
             bundle.to_str().expect("utf-8 bundle path"),
             "--spawn",
-            "2000,400",
+            "2100,400",
             "--steps",
-            "600",
+            "400",
             "--script",
-            "w0.1,j5.9",
+            "i4",
         ]);
         let (mut stepped, _) = run_game(&args).expect("ena-03 sawfish corridor state");
         let manifest = &stepped.world.level.as_ref().expect("level loaded").manifest;
@@ -504,28 +509,33 @@ mod tests {
     }
 
     /// THE CORRIDOR CARRIES HIM EAST, FROM ITS OWN MOUTH (the owner's
-    /// word at this stretch, 2026-12-16, docs/JOURNAL.md): the level's
-    /// lane-block passage moves a body east at the run's corridor_current_px_s
-    /// with nothing asked of him, and the passage begins past the
-    /// dripping ceiling the level hangs at its mouth — the end of its own
-    /// teaching water. Read on the body alone (`--no-creatures`), because
-    /// the ask is the water's, not the fauna's: west of that line the same
-    /// lion with the same stillness holds his place at the gait's own law,
-    /// and east of it he crosses at the corridor's pace. The mouth this
-    /// level's records give is x=2 202, its last `KROPLA`; the far wall is
-    /// x=4 880, its last `RBLOK` — `level_build::corridor_current`.
+    /// word at this stretch, 2026-12-16, docs/JOURNAL.md, its mouth
+    /// moved earlier the same day at his next word):
+    /// the level's lane-block passage moves a body east at the run's
+    /// corridor_current_px_s with nothing asked of him, and the passage
+    /// begins at its FIRST lane block — the whole corridor is the
+    /// carried second stage. Read on the body alone (`--no-creatures`),
+    /// because the ask is the water's, not the fauna's: west of that
+    /// line the same lion with the same stillness holds his place at
+    /// the gait's own law, and east of it he crosses at the corridor's
+    /// pace. The mouth this level's records give is x=1 600, its first
+    /// `RBLOK`; the far wall is x=4 880, its last —
+    /// `level_build::corridor_current`. The carried body stands at
+    /// x=2 100 — a metre of water the old reading left calm and this
+    /// one carries, which is the whole of "start earlier" at the
+    /// controls.
     #[test]
     fn ena_headless_the_corridor_carries_him_from_its_mouth_and_not_before_it() {
-        let west_of_the_mouth = run(&ena_headless_args(&["--no-creatures", "--spawn", "2150,480"], "600", "i5"))
+        let west_of_the_mouth = run(&ena_headless_args(&["--no-creatures", "--spawn", "1550,480"], "600", "i5"))
             .expect("ena-03 corridor-mouth headless run");
         assert!(
-            (west_of_the_mouth.lion_pos.0 - 2150.0).abs() < 1.0,
+            (west_of_the_mouth.lion_pos.0 - 1550.0).abs() < 1.0,
             "the water before the corridor asks nothing of a body with no key held: {:?}",
             west_of_the_mouth.lion_pos
         );
-        let in_the_corridor = run(&ena_headless_args(&["--no-creatures", "--spawn", "2250,480"], "600", "i5"))
+        let in_the_corridor = run(&ena_headless_args(&["--no-creatures", "--spawn", "2100,480"], "600", "i5"))
             .expect("ena-03 carried corridor headless run");
-        let carried = in_the_corridor.lion_pos.0 - 2250.0;
+        let carried = in_the_corridor.lion_pos.0 - 2100.0;
         assert!(
             (690.0..760.0).contains(&carried),
             "five seconds of corridor is five seconds at its pace — 150 px/s less the half-second ramp: {carried}"

@@ -564,30 +564,26 @@ pub const CORRIDOR_CURRENT_PX_S: f32 = 150.0;
 
 /// THE CORRIDOR THAT CARRIES HIM, measured from the level's own
 /// placements (`Option` for every level that authors no lane-block
-/// corridor, or none under water): east from the last hazard the level
-/// hangs at the corridor's mouth — its dripping ceiling, the eastmost
-/// `KROPLA` picture it stands — to the corridor's far wall, the last
-/// lane block's own column. The level's dripping ceiling is the end of
-/// its teaching water: ENA.03 stands its seven at x=1 655…2 202, past
-/// the wall fight, and the owner's word of 2026-12-16 asked the carry
-/// to begin after he is past that falling part. CITED, NOT DROPPED:
-/// the first reading of this law started the carry at the corridor's
-/// first lane block (x=1 600) — the same column the wall's own column
-/// law closes (gadgets::surfaces::stair_west_line), so a lion brought
-/// down that wall would have been carried before he had passed the
-/// fight. A level that hangs no dripping ceiling is carried along its
-/// whole lane-block corridor. Nothing here is a level name: the scope
-/// is the lane blocks and the drips, and a level that places neither
-/// is asked nothing.
+/// corridor, or none under water): the corridor's whole length, from
+/// its FIRST lane block's own column to its last one — for ENA.03
+/// x=1 600…4 880, the exact measure `corridor_band` reads and the
+/// school is seated along. The owner's word of 2026-12-16 asked the
+/// auto-move to start earlier than the mouth this law first hung: the
+/// second stage IS the lane-block passage, and its first block is
+/// where its character begins. CITED, NOT DROPPED, twice: an earlier
+/// reading of the same day (2026-12-16) started the carry past the
+/// level's dripping ceiling — the eastmost `KROPLA`, x=2 202 for this
+/// level — reading the seven drips as the end of its teaching water,
+/// and older still the wall's column law (gadgets::surfaces::
+/// stair_west_line) warned that a lion brought down that wall would be
+/// carried before he had passed the fight. Both are the same band's
+/// west end argued over; the owner's hand at the window asked for the
+/// earlier one, and the far wall, the pace and the school's strip
+/// stand untouched. Nothing here is a level name: the scope is the
+/// lane blocks, and a level that places none is asked nothing.
 pub(crate) fn corridor_current(objects: &[PlacedObject], is_water: bool) -> Option<CorridorCurrent> {
     let band = is_water.then(|| corridor_band(objects)).flatten()?;
-    let drips = objects
-        .iter()
-        .filter(|object| is_a_ceiling_drip_generator(object))
-        .map(|object| object.pos.left as f32)
-        .fold(f32::NEG_INFINITY, f32::max);
-    let west = if drips.is_finite() { drips.max(band.left) } else { band.left };
-    (west < band.right).then(|| CorridorCurrent::between(west, band.right))
+    (band.left < band.right).then(|| CorridorCurrent::between(band.left, band.right))
 }
 
 /// The level as the flock's copies are read from it: its placements, the

@@ -222,26 +222,36 @@ the level's own faces and `sufity=` lines are its walls and roof. Air does not
 threaten there — the bubbles are scenery — and five seconds of swimming spend exactly nothing. The whole law, with the records it cites and the three it overrides, is
 [engine conventions](engine-conventions.md) §The water that IS the level.
 
-**AND ONE PASSAGE OF IT CARRIES HIM — THE CORRIDOR'S WATER MOVES EAST ON ITS OWN** (the owner's
-word at that stretch, 2026-12-16, docs/JOURNAL.md: the second stage goes right by itself and goes
-faster than the first). A level's own lane blocks (`RBLOK`) make a passage; from that passage's
-MOUTH — the last dripping ceiling (`KROPLA`) the level hangs there, the end of its teaching water —
-to its FAR WALL — the last lane block's column — the asked eastward velocity has a FLOOR at
-corridor_current_px_s (150 px/s at this engine's numbers, above the gait's 90 and the seabed
-walk's 100). What that means at the controls: he goes east with nothing held, a held back key
-cannot pull him west through it, and his keys keep everything else — the direction keys still aim,
-up and down still steer, the tool still fires, and standing on the corridor's floor is the same
-case as swimming in its water, so the carry holds there too. It is a floor, not a push: nothing
-is added to his speed, and outside that band — the level's first stage, or its ride past the far
-wall — his own speed is the only answer. Past that far wall the way back is closed as well: the
-view gives no ground back and the picture's left edge holds him, the same ask RAN.01's lava band
-already makes, and it is released only where the level names a place west of the wall — a life
-sent back to its own crown. And the sawfish school belongs to the corridor: east of its last lane
-block no fish is drawn and none re-arms, while a body stood anywhere inside that water is still
-met again and again. CITED, NOT DROPPED: the first reading of this law began the carry at the
-corridor's first lane block, and the tracked-school law of 2026-12-15 stocked the far water with
-this same school; the owner's next word named that far water a ride, not a hazard, and named the
-carry's beginning after the falling drops. The law, its measurements and its pins are
+**AND ONE PASSAGE OF IT CARRIES HIM — THE CORRIDOR'S WATER MOVES EAST ON
+ITS OWN** (the owner's word at that stretch, 2026-12-16, docs/JOURNAL.md:
+the second stage goes right by itself and goes faster than the first, and
+his next word the same day moved its start to the corridor's first block
+and put the vertical on the arrows alone). A level's own lane blocks
+(`RBLOK`) make a passage; from that passage's MOUTH — its first lane
+block's own column — to its FAR WALL — the last lane block's column — the
+asked eastward velocity has a FLOOR at corridor_current_px_s (150 px/s at
+this engine's numbers, above the gait's 90 and the seabed walk's 100).
+What that means at the controls: he goes east with nothing held, a held
+back key cannot pull him west through it, and his keys keep everything
+else — the direction keys still aim, and inside this band up and down
+steer him on their own, no swim key asked (the water drives, the arrows
+aim; outside the band the control order's gate stands), the tool still
+fires, and standing on the corridor's floor is the same case as swimming
+in its water, so the carry holds there too. It is a floor, not a push:
+nothing is added to his speed, and outside that band — the level's first
+stage, or its ride past the far wall — his own speed is the only answer.
+Past that far wall the way back is closed as well: the view gives no
+ground back and the picture's left edge holds him, the same ask RAN.01's
+lava band already makes, and it is released only where the level names a
+place west of the wall — a life sent back to its own crown. And the
+sawfish school belongs to the corridor: east of its last lane block no
+fish is drawn and none re-arms, while a body stood anywhere inside that
+water is still met again and again. CITED, NOT DROPPED: the tracked-school
+law of 2026-12-15 stocked the far water with this same school, and for one
+day the carry's beginning hung at the level's last dripping ceiling
+(`KROPLA`, x=2 202 here) — the end of its teaching water — before the
+owner asked the earlier start; the corridor's own measure is the band now.
+The law, its measurements and its pins are
 [engine conventions](engine-conventions.md) §The corridor that CARRIES him.
 
 ## Walls and SOLID — the level's own, never the engine's

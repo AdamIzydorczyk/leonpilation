@@ -133,13 +133,13 @@ crates/ll_game/src/gamepad.rs	135	27	13	4	2	89
 crates/ll_game/src/harness.rs	481	102	20	7	3	320
 crates/ll_game/src/harpoon.rs	581	56	18	5	4	273
 crates/ll_game/src/harpoon/tests.rs	638	75	11	5	2	451
-crates/ll_game/src/headless.rs	869	62	13	3	2	712
+crates/ll_game/src/headless.rs	879	62	13	3	2	712
 crates/ll_game/src/inputs.rs	358	69	23	1	3	238
 crates/ll_game/src/items.rs	1240	63	9	4	4	712
 crates/ll_game/src/keymap.rs	591	65	59	2	3	370
 crates/ll_game/src/layer_art.rs	336	32	9	3	2	119
 crates/ll_game/src/layer_art/tests.rs	320	30	3	3	1	202
-crates/ll_game/src/level_build.rs	1958	47	11	6	3	896
+crates/ll_game/src/level_build.rs	1954	47	11	6	3	890
 crates/ll_game/src/level_build/tests/anchors.rs	100	61	10	0	2	68
 crates/ll_game/src/level_build/tests/flocks_birds.rs	247	54	6	0	2	164
 crates/ll_game/src/level_build/tests/ground_records.rs	142	43	3	2	0	104
@@ -153,7 +153,7 @@ crates/ll_game/src/level_screens/tests/records_place.rs	209	41	3	0	1	144
 crates/ll_game/src/level_screens/tests.rs	31	6	1	2	0	19
 crates/ll_game/src/levels.rs	506	46	9	2	3	306
 crates/ll_game/src/lib.rs	1715	79	18	6	4	965
-crates/ll_game/src/lion/current.rs	119	6	2	2	1	37
+crates/ll_game/src/lion/current.rs	142	6	2	2	1	40
 crates/ll_game/src/lion/deflate.rs	140	25	4	2	2	64
 crates/ll_game/src/lion/fire.rs	959	70	16	6	2	434
 crates/ll_game/src/lion/game_glue.rs	434	82	23	4	4	267
@@ -163,9 +163,9 @@ crates/ll_game/src/lion/ride.rs	678	54	11	3	4	258
 crates/ll_game/src/lion/ride/step.rs	1175	85	30	6	3	503
 crates/ll_game/src/lion.rs	2450	116	33	4	2	968
 crates/ll_game/src/lion/step.rs	1039	69	28	4	5	527
-crates/ll_game/src/lion/swim.rs	1209	90	35	4	2	452
+crates/ll_game/src/lion/swim.rs	1216	90	35	4	2	453
 crates/ll_game/src/lion/tests/climb.rs	505	49	7	0	2	371
-crates/ll_game/src/lion/tests/corridor.rs	176	27	4	3	1	124
+crates/ll_game/src/lion/tests/corridor.rs	247	51	6	3	1	176
 crates/ll_game/src/lion/tests/end_rows.rs	260	53	5	0	2	172
 crates/ll_game/src/lion/tests/fight.rs	714	47	8	1	1	498
 crates/ll_game/src/lion/tests/ground.rs	355	41	7	0	3	301

@@ -159,6 +159,77 @@ fn the_seabed_of_a_corridor_is_carried_like_its_water() {
     );
 }
 
+/// THE BAND STEERS HIM WITH THE ARROWS ALONE (the owner's word of
+/// 2026-12-16, docs/JOURNAL.md — in the carried water the arrows steer
+/// and the swim key is not asked): where the current holds him, the
+/// vertical keys ask their line with no swim key — the water drives,
+/// the arrows aim. CITED, NOT DROPPED: outside the band the control order of
+/// 2026-12-16 is the whole law — the same body, the same held up key,
+/// a corridor away only glides and holds its depth — and the last arm
+/// below shows the drive still answers there as it always did.
+#[test]
+fn the_carried_water_answers_the_arrows_without_the_swim_key() {
+    let water = Terrain::from_polylines(&[], 574.0);
+    let up_no_drive = StepInput { up: true, ..StepInput::default() };
+
+    let mut carried = lion_carried_between(2_000.0, 4_000.0, 3_000.0);
+    // Stood where a swimmer stands in a 700 px world, well clear of
+    // the roof clamp at the top edge: the ask, not the ceiling, is
+    // what this measures.
+    carried.foot_line = 450.0;
+    for _ in 0..60 {
+        carried.step(&up_no_drive, &water, 7_500.0);
+    }
+    assert!(
+        carried.speed_down <= -carried.props.swim_speed + 0.01,
+        "the held up key climbs the carried body at the gait's own cap: {}",
+        carried.speed_down
+    );
+    let depth_at = carried.foot_line;
+    for _ in 0..120 {
+        carried.step(&up_no_drive, &water, 7_500.0);
+    }
+    assert!(
+        carried.foot_line < depth_at - carried.props.swim_speed * 0.9,
+        "one second of the held arrow is one second of climb: {}",
+        carried.foot_line
+    );
+
+    // The down key answers the same way, and the current keeps its
+    // floor while he steers: the two laws are one band, not two.
+    let mut descending = lion_carried_between(2_000.0, 4_000.0, 3_000.0);
+    let down_no_drive = StepInput { down: true, ..StepInput::default() };
+    for _ in 0..120 {
+        descending.step(&down_no_drive, &water, 7_500.0);
+    }
+    assert!(
+        descending.speed_down >= descending.props.swim_speed - 0.01,
+        "the down key descends him: {}",
+        descending.speed_down
+    );
+    assert!(
+        descending.speed_across >= descending.props.corridor_current_px_s - 0.01,
+        "steering never takes the water's pace away: {}",
+        descending.speed_across
+    );
+
+    // A corridor away, the same stillness-of-thrust holds the old law:
+    // the aim alone tilts him, it does not move him.
+    let mut outside = lion_carried_between(2_000.0, 4_000.0, 1_900.0);
+    for _ in 0..120 {
+        outside.step(&up_no_drive, &water, 7_500.0);
+    }
+    assert_eq!(
+        outside.speed_down, 0.0,
+        "west of the mouth the swim key gates the vertical ask, as the control order says"
+    );
+    let driven_up = StepInput { up: true, jump_held: true, ..StepInput::default() };
+    for _ in 0..60 {
+        outside.step(&driven_up, &water, 7_500.0);
+    }
+    assert!(outside.speed_down < 0.0, "and the drive still answers it there: {}", outside.speed_down);
+}
+
 /// A LEVEL THAT DREW NO CORRIDOR IS ASKED NOTHING: no band installed,
 /// the gait answers its keys exactly as it did before this law — the
 /// scope is the level's lane blocks, never a level name.

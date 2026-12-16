@@ -248,21 +248,21 @@ pub(super) fn read_the_levels_mount(world: &mut World, level: &LevelAssets) {
 }
 
 /// THE CORRIDOR THAT CARRIES HIM, read from the placements the level
-/// itself stands: its lane blocks (`RBLOK`) make the passage and give its
-/// far wall, and the dripping ceiling (`KROPLA`) it hangs at the passage's
-/// mouth is where the carrying begins — the end of the level's own
-/// teaching water. Measured over the bundles this cook carries
-/// (2026-12-16): ENA.03's four `RBLOK` stair chains and seven dripping
-/// ceilings, x=2 202…4 880 of carried water; no other staged level
-/// writes lane blocks at all, so none is asked. The law, the scope and
-/// what the pace is not: `lion::current` and `level_build::corridor_current`.
+/// itself stands: its lane blocks (`RBLOK`) make the passage, from their
+/// first column to their last, and that last column is its far wall.
+/// Measured over the bundles this cook carries (2026-12-16, its mouth
+/// moved earlier the same day at the owner's word): ENA.03's four
+/// `RBLOK` stair chains, x=1 600…4 880 of carried water; no other
+/// staged level writes lane blocks at all, so none is asked. The law,
+/// the scope and what the pace is not: `lion::current` and
+/// `level_build::corridor_current`.
 pub(super) fn read_the_levels_corridor(world: &mut World, level: &LevelAssets) {
     let is_water = world.swim_medium.is_some() && the_water_the_level_authors(&level.manifest).is_some();
     world.corridor_current = corridor_current(&level.manifest.objects, is_water);
     if let Some(band) = world.corridor_current {
         log::info!(
-            "the corridor that carries him is read: x={:.0}…{:.0}, past the level's own dripping ceiling \
-             to its last lane block — the water moves east at its own pace and the view past that wall \
+            "the corridor that carries him is read: x={:.0}…{:.0}, its first lane block to its last \
+             — the water moves east at its own pace and the view past that wall \
              gives no ground back",
             band.mouth(),
             band.far_wall(),

@@ -10,6 +10,56 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the carried corridor starts at its first block, and its arrows steer without the swim key
+
+His report about the same stretch: the auto move should start earlier, and
+during it the controls are the arrows, up and down, without the space key.
+The law is today's own (§The corridor that CARRIES him, docs/engine-conventions.md,
+added a few hours earlier): the lane-block passage carried a body east from
+its mouth — read that morning at the level's eastmost dripping ceiling,
+x=2 202 — with a floor at corridor_current_px_s, while the control order of
+the same sitting left the vertical ask gated on the swim key, so the carried
+second stage could be steered only with the drive held.
+
+WHAT WAS DECIDED, both at his word and neither a knob. (1) THE MOUTH IS THE
+FIRST LANE BLOCK: `level_build::corridor_current` now returns the corridor's
+whole own measure, x=1 600…4 880 for ENA.03 — the same columns
+`corridor_band` reads and the school is already seated along — and the
+dripping-ceiling reading stands cited in the code comment, the law and the
+status doc, not dropped; the wall-column warning that once argued against
+this start (a lion carried while he finishes the fight at the corridor's
+head) is named there too, and his hand at the window asked the earlier
+start over it. Nothing else in the band moves: same far wall, same pace,
+same school strip. (2) THE BAND ANSWERS THE ARROWS UN-DRIVEN:
+`Lion::the_currents_answer_the_vertical`, asked by
+`lion::swim::gait_axis_targets` — where the current holds him, up and down
+ask their line with no swim key; the control order keeps its whole law in
+every other water, a corridor away the same held arrow only tilts him. The
+carried stage now reads as one sentence: the water drives, the arrows aim.
+
+AT THE CONTROLS. `ena-03-boxes`, the one route whose recorded meets moved:
+its high line paid the tracked crosser's 30 at (3 569,161) and now pays the
+level's own metal first, at (3 600,110) — at the band's pace the metal
+out-runs the crosser — and its lives run to `2 lives left` where they ended
+at 3. The wall fight, the crown and the gaps keep every meet and every bolt
+their anchors record; only their eastward legs run at the floor from the
+first block now. The `ena-03-*` load line says the new measure —
+`the corridor that carries him is read: x=1600…4880` — and `accept.sh
+record ena-03` moved nothing else in any log and no picture hash.
+
+PINNED AND CHECKED: `lion::tests::corridor::the_carried_water_answers_the_-
+arrows_without_the_swim_key` (the band steers un-driven, the current keeps
+its floor while it does, a corridor away the gate stands), and the moved
+lanes of `headless::tests::ena_headless_the_corridor_carries_him_from_its_-
+mouth_and_not_before_it` (a body at x=2 100 — calm water under the morning's
+law — crosses at its pace) and `ena_headless_corridor_sawfish_prices_one_-
+contact_at_30` (the pricing asked in carried water, no key held). `cargo
+test-sim` green; `scripts/accept.sh record ena-03` re-recorded eleven of
+thirteen anchors, `check` green; the law stands corrected in
+docs/engine-conventions.md §The corridor that CARRIES him,
+docs/gameplay-mechanics.md §Water and waterfalls, docs/ENA_STATUS.md item
+22, and the ena-03 recipe's notes carry both readings of that lane.
+
 ## 2026-12-16 — the chain-hung anchors ask their blow at the metal, not at the cell's canvas
 
 His report about ENA.03: in ena map anchors have too much range or too big
