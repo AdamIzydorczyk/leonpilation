@@ -17,6 +17,7 @@ use ll_format::manifest::PointI32;
 use std::path::Path;
 
 mod climb;
+mod corridor;
 mod end_rows;
 mod fight;
 mod ground;

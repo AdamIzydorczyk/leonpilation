@@ -28,6 +28,7 @@
     "climb_mount_clear": 13,
     "climb_mount_reach": 60,
     "climb_pace_fallback_px_per_s": 40,
+    "corridor_current_px_s": 150,
     "corridor_sawfish_gap_rand_s": 3.5,
     "corridor_sawfish_gap_s": 1.5,
     "corridor_sawfish_speed_px_s": 200,

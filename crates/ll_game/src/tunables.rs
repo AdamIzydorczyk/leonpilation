@@ -28,6 +28,12 @@
 //! float of seconds — the physics tick is the only clock
 //! (`docs/engine-conventions.md`).
 //!
+//! The rows themselves are a named part beside this module, in
+//! `tunables/registry.rs` — the same convention as `lion/ride.rs` and
+//! `world/level_records.rs` — because a row is a declaration and is
+//! kept whole in one file. Every name and every lookup still reads
+//! through this module, so no caller sees a second path.
+//!
 //! The exception list below is the debt register, the way the
 //! `too_many_lines` allow list is the length debt: every
 //! engine constant the table does not name appears in it by name,
@@ -44,6 +50,12 @@ use crate::{
     sound, thrown,
 };
 
+// The property table is a named part beside its owner (`tunables/registry.rs`);
+// it is reached through this module, so every caller keeps the `tunables::…`
+// path and the table has exactly one home.
+mod registry;
+use registry::{REGISTRY, lookup_spec};
+
 /// A property value as a file or a flag states it: a float, or a
 /// whole number (tick-counted windows and counts are whole ticks).
 /// Which kind a name takes is the table's, not the file's; a value
@@ -51,23 +63,23 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
 #[serde(untagged)]
 pub enum PropValue {
-    F(f64),
-    I(i64),
+    Float(f64),
+    Whole(i64),
 }
 
 impl PropValue {
     fn as_f32(&self) -> f32 {
         match self {
-            PropValue::F(value) => *value as f32,
-            PropValue::I(value) => *value as f32,
+            PropValue::Float(value) => *value as f32,
+            PropValue::Whole(value) => *value as f32,
         }
     }
 
     fn as_i64(&self) -> Result<i64, String> {
         match self {
-            PropValue::I(value) => Ok(*value),
-            PropValue::F(value) if value.fract() == 0.0 => Ok(*value as i64),
-            PropValue::F(value) => Err(format!("{value} is not a whole number of ticks")),
+            PropValue::Whole(value) => Ok(*value),
+            PropValue::Float(value) if value.fract() == 0.0 => Ok(*value as i64),
+            PropValue::Float(value) => Err(format!("{value} is not a whole number of ticks")),
         }
     }
 }
@@ -255,6 +267,13 @@ pub struct Tunables {
     pub corridor_sawfish_speed_px_s: f32,
     pub corridor_sawfish_gap_s: f32,
     pub corridor_sawfish_gap_rand_s: f32,
+    // The corridor that carries the lion east (level_build.rs,
+    // `lion::current`, the owner's word at that stretch of 2026-12-16,
+    // docs/JOURNAL.md: the second stage moves right on its own and moves
+    // faster than the first). A floor on the asked eastward velocity,
+    // never an added push; its band is the level's own lane blocks, so
+    // this number reaches no other level's water.
+    pub corridor_current_px_s: f32,
     // What the lion throws (thrown.rs).
     pub flight_guard: f32,
     pub throw_arm: f32,
@@ -377,6 +396,7 @@ impl Default for Tunables {
             corridor_sawfish_speed_px_s: level_build::CORRIDOR_SAWFISH_SPEED_PX_S,
             corridor_sawfish_gap_s: level_build::CORRIDOR_SAWFISH_GAP_S,
             corridor_sawfish_gap_rand_s: level_build::CORRIDOR_SAWFISH_GAP_RAND_S,
+            corridor_current_px_s: level_build::CORRIDOR_CURRENT_PX_S,
             flight_guard: thrown::FLIGHT_GUARD,
             throw_arm: thrown::THROW_ARM,
             throw_seconds: thrown::THROW_SECONDS,
@@ -423,177 +443,6 @@ impl Tunables {
             .expect("the shipped section names only properties the table names");
         props
     }
-}
-
-/// One registered tunable property: its RON/`--tune` name, kind (`'f'` float
-/// or `'i'` whole number), setter, and default formatter. Generated from a
-/// single declarative table so `apply`, `--list-tunables`, `parse_properties`,
-/// and `dump_game_file` can never drift apart.
-struct TunableSpec {
-    name: &'static str,
-    kind: char,
-    apply: fn(&mut Tunables, PropValue) -> Result<(), String>,
-    #[cfg(test)]
-    format: fn(&Tunables) -> String,
-}
-
-macro_rules! tunable_entry {
-    (f $field:ident) => {
-        TunableSpec {
-            name: stringify!($field),
-            kind: 'f',
-            apply: |props, value| {
-                props.$field = value.as_f32();
-                Ok(())
-            },
-            #[cfg(test)]
-            format: |props| format!("{}", props.$field),
-        }
-    };
-    (i $field:ident) => {
-        TunableSpec {
-            name: stringify!($field),
-            kind: 'i',
-            apply: |props, value| {
-                props.$field = value.as_i64()?;
-                Ok(())
-            },
-            #[cfg(test)]
-            format: |props| props.$field.to_string(),
-        }
-    };
-    (u $field:ident, $label:expr) => {
-        TunableSpec {
-            name: stringify!($field),
-            kind: 'i',
-            apply: |props, value| {
-                props.$field = whole($label, value.as_i64()?)?;
-                Ok(())
-            },
-            #[cfg(test)]
-            format: |props| props.$field.to_string(),
-        }
-    };
-}
-
-/// Every tunable property in one declarative registry. The coverage test
-/// reconciles it against every engine constant in `src/`.
-static REGISTRY: &[TunableSpec] = &[
-    tunable_entry!(f air_accel),
-    tunable_entry!(f air_intent),
-    tunable_entry!(f animal_call_gap_rand_seconds),
-    tunable_entry!(f animal_call_gap_seconds),
-    tunable_entry!(f animal_call_voices),
-    tunable_entry!(f apex_hang),
-    tunable_entry!(f apex_threshold),
-    tunable_entry!(f attack_cooldown),
-    tunable_entry!(f balloon_energy),
-    tunable_entry!(f damage_price_scale),
-    tunable_entry!(f boss_arena_px),
-    tunable_entry!(f boss_stop_px),
-    tunable_entry!(f boss_flight_lift_px),
-    tunable_entry!(f boss_bomb_seconds),
-    tunable_entry!(f boss_fight_seconds),
-    tunable_entry!(i box_effects_are_visible),
-    tunable_entry!(f ride_carry_view),
-    tunable_entry!(f ride_back_edge_view),
-    tunable_entry!(f ride_ground_reach_px),
-    tunable_entry!(f ride_forward_boost_px),
-    tunable_entry!(f ride_vertical_boost_px),
-    tunable_entry!(f swim_speed),
-    tunable_entry!(f swim_accel),
-    tunable_entry!(f swim_drag),
-    tunable_entry!(f swim_gait_cycle_seconds),
-    tunable_entry!(f mount_ride_speed),
-    tunable_entry!(f harpoon_speed),
-    tunable_entry!(f harpoon_range_px),
-    tunable_entry!(i wall_crumble_shots),
-    tunable_entry!(f predator_notice_px),
-    tunable_entry!(f predator_swim_px_s),
-    tunable_entry!(f predator_vertical_px),
-    tunable_entry!(f corridor_sawfish_speed_px_s),
-    tunable_entry!(f corridor_sawfish_gap_s),
-    tunable_entry!(f corridor_sawfish_gap_rand_s),
-    tunable_entry!(i branch_hold_ticks),
-    tunable_entry!(i buffer_ticks),
-    tunable_entry!(f climb_mount_clear),
-    tunable_entry!(f climb_mount_reach),
-    tunable_entry!(f climb_pace_fallback_px_per_s),
-    tunable_entry!(i coyote_ticks),
-    tunable_entry!(f dead_zone_view),
-    tunable_entry!(f deflation_carry_view),
-    tunable_entry!(f deflation_carry_view_per_s),
-    tunable_entry!(f effect_seconds),
-    tunable_entry!(f energy_at_start),
-    tunable_entry!(f exit_ground_reach),
-    tunable_entry!(f fallback_state_seconds),
-    tunable_entry!(i fight_buffer_ticks),
-    tunable_entry!(f flock_bird_speed),
-    tunable_entry!(f flock_line_spread),
-    tunable_entry!(f flock_notice_px),
-    tunable_entry!(f flock_return_rand_seconds),
-    tunable_entry!(f flock_edge_buffer_px),
-    tunable_entry!(f flock_return_seconds),
-    tunable_entry!(f flock_stream_size),
-    tunable_entry!(f storm_gap_seconds),
-    tunable_entry!(f storm_gap_rand_seconds),
-    tunable_entry!(f fling_drift_across),
-    tunable_entry!(f fling_moment),
-    tunable_entry!(f fling_velocity),
-    tunable_entry!(f flight_guard),
-    tunable_entry!(f follow),
-    tunable_entry!(f ground_accel),
-    tunable_entry!(f gravity_fall),
-    tunable_entry!(f gravity_rise),
-    tunable_entry!(f heard_at),
-    tunable_entry!(f heard_past),
-    tunable_entry!(i hit_grace_ticks),
-    tunable_entry!(f hit_impulse_up),
-    tunable_entry!(f hit_impulse_across),
-    tunable_entry!(f jump_cut),
-    tunable_entry!(f jump_velocity),
-    tunable_entry!(f kilof_row_ms_scale),
-    tunable_entry!(f lead_follow_rate),
-    tunable_entry!(f lead_full_v),
-    tunable_entry!(f lead_view),
-    tunable_entry!(f letdown_speedup),
-    tunable_entry!(f mark_line_speedup),
-    tunable_entry!(f lion_contact_damage),
-    tunable_entry!(f look_view),
-    tunable_entry!(f max_fall),
-    tunable_entry!(u max_lives, "the life ceiling"),
-    tunable_entry!(f melee_reach),
-    tunable_entry!(f offered_climb_floor_px_per_s),
-    tunable_entry!(f pit_respawn_margin),
-    tunable_entry!(f plant_spring),
-    tunable_entry!(f pour_reach),
-    tunable_entry!(f pour_up),
-    tunable_entry!(f reach),
-    tunable_entry!(f rest_tol),
-    tunable_entry!(f rhino_notice_px),
-    tunable_entry!(f roll_speed),
-    tunable_entry!(f rope_bounce),
-    tunable_entry!(f run_speed),
-    tunable_entry!(f side),
-    tunable_entry!(f smooth_rate),
-    tunable_entry!(f spring_start),
-    tunable_entry!(f spring_stop),
-    tunable_entry!(u start_lives, "the starting life count"),
-    tunable_entry!(f step_tol),
-    tunable_entry!(f strike_end),
-    tunable_entry!(f swimmer_leap_stretch),
-    tunable_entry!(f swimmer_row_px_s),
-    tunable_entry!(f strike_start),
-    tunable_entry!(f throw_arm),
-    tunable_entry!(f throw_range),
-    tunable_entry!(f throw_seconds),
-    tunable_entry!(f walk_cycle_seconds),
-    tunable_entry!(f walk_eps),
-    tunable_entry!(f water_dive_damage),
-];
-
-fn lookup_spec(name: &str) -> Option<&'static TunableSpec> {
-    REGISTRY.iter().find(|spec| spec.name == name)
 }
 
 /// The constants that are not properties, by name, one sentence
@@ -981,7 +830,7 @@ pub(crate) fn apply(props: &mut Tunables, name: &str, value: PropValue) -> Resul
 }
 
 /// Counts a run counts from (lives) are whole and not negative.
-fn whole(what: &str, value: i64) -> Result<u32, String> {
+pub(crate) fn whole(what: &str, value: i64) -> Result<u32, String> {
     i32::try_from(value).map(|_| value as u32).map_err(|_| format!("{what} is a small whole number, not {value}"))
 }
 
@@ -1064,9 +913,9 @@ pub(crate) fn list_tunables() -> Vec<(&'static str, &'static str)> {
 pub(crate) fn parse_flag(arg: &str) -> Result<(String, PropValue), String> {
     let (name, text) = arg.split_once('=').ok_or_else(|| format!("--tune wants name=value, got '{arg}'"))?;
     let value = if let Ok(ticks) = text.parse::<i64>() {
-        PropValue::I(ticks)
+        PropValue::Whole(ticks)
     } else if let Ok(decimal) = text.parse::<f64>() {
-        PropValue::F(decimal)
+        PropValue::Float(decimal)
     } else {
         return Err(format!("--tune {name}: '{text}' is not a number"));
     };
@@ -1098,6 +947,7 @@ pub(crate) fn slug_of(bundle: &std::path::Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use registry::TunableSpec;
 
     /// A named override lands on the table, and a tick-counted name
     /// refuses a float of seconds.
@@ -1108,14 +958,14 @@ mod tests {
         apply_layer(&mut props, &layer).expect("named and honoured");
         assert_eq!(props.jump_velocity, 600.0);
         assert_eq!(props.coyote_ticks, 6);
-        assert!(apply(&mut props, "coyote_ticks", PropValue::F(6.5)).is_err());
+        assert!(apply(&mut props, "coyote_ticks", PropValue::Float(6.5)).is_err());
     }
 
     /// An unknown name is refused out loud, from either door.
     #[test]
     fn an_unknown_property_is_refused() {
         let mut props = Tunables::default();
-        assert!(apply(&mut props, "jump_velocty", PropValue::F(1.0)).is_err());
+        assert!(apply(&mut props, "jump_velocty", PropValue::Float(1.0)).is_err());
         assert!(parse_properties(r#"{ "jumping_velocity": 600.0 }"#).is_err());
         assert!(parse_layers(r#"{ "zaria-01": { "gravity_rises": 900.0 } }"#).is_err());
     }
@@ -1219,7 +1069,7 @@ mod tests {
         // and docs/gameplay-mechanics.md §Boxes and powers.
         assert_eq!(
             sky.get("box_effects_are_visible"),
-            Some(&PropValue::F(1.0)),
+            Some(&PropValue::Float(1.0)),
             "and its boxes hand over no effect the player cannot see working"
         );
         // WHAT ITS BODIES COST AND WHAT ITS BALLOONS FILL — the two names
@@ -1228,12 +1078,12 @@ mod tests {
         // numbers, not hand-typed ones.
         assert_eq!(
             sky.get("damage_price_scale"),
-            Some(&PropValue::F(0.5)),
+            Some(&PropValue::Float(0.5)),
             "half of what this level's records priced its bodies at"
         );
         assert_eq!(
             sky.get("balloon_energy"),
-            Some(&PropValue::F(100.0)),
+            Some(&PropValue::Float(100.0)),
             "and one full run from one of the balloons it hung along its sky line"
         );
     }
@@ -1270,7 +1120,7 @@ mod tests {
         assert_eq!(zaria.jump_velocity, 640.0);
         assert_eq!(zaria.gravity_rise, lion::GRAVITY_RISE, "the OTHER level's section never reaches this one");
         // And the flag lands above the section, never below it.
-        apply(&mut zaria, "jump_velocity", PropValue::F(700.0)).expect("a flag is the last word");
+        apply(&mut zaria, "jump_velocity", PropValue::Float(700.0)).expect("a flag is the last word");
         assert_eq!(zaria.jump_velocity, 700.0);
     }
 

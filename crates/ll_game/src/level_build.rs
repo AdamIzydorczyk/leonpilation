@@ -11,6 +11,7 @@ use crate::assets::{self, LevelAssets};
 use crate::creatures::{self, Creature};
 use crate::entities::is_surprise_box;
 use crate::gadgets::{self, Gadget};
+use crate::lion::CorridorCurrent;
 use crate::lion::Facing;
 use crate::lion::PHYS_DT;
 use crate::lion::Water;
@@ -420,16 +421,19 @@ pub(crate) const CORRIDOR_SAWFISH_GAP_RAND_S: f32 = 3.5;
 
 /// Horizontal and vertical extent of a level's lane-block corridor (`RBLOK`).
 #[derive(Clone, Copy, Debug)]
-struct CorridorBand {
-    left: f32,
-    right: f32,
-    top: f32,
-    bottom: f32,
+pub(crate) struct CorridorBand {
+    pub left: f32,
+    pub right: f32,
+    pub top: f32,
+    pub bottom: f32,
 }
 
 /// Measure the corridor formed by a level's lane-block placements (`RBLOK`).
-/// Returns `None` for any level that does not author lane blocks.
-fn corridor_sawfish_band(objects: &[PlacedObject]) -> Option<CorridorBand> {
+/// Returns `None` for any level that does not author lane blocks. This is the
+/// one reading of that corridor: the school is seated across it, the carried
+/// stretch is measured along it, and the view that stops giving ground back
+/// starts at its far wall.
+pub(crate) fn corridor_band(objects: &[PlacedObject]) -> Option<CorridorBand> {
     let mut left = f32::INFINITY;
     let mut right = f32::NEG_INFINITY;
     let mut top = f32::INFINITY;
@@ -454,7 +458,7 @@ fn seed_corridor_sawfish(
     is_water: bool,
     props: &Tunables,
 ) -> Vec<Creature> {
-    let Some(band) = is_water.then(|| corridor_sawfish_band(objects)).flatten() else {
+    let Some(band) = is_water.then(|| corridor_band(objects)).flatten() else {
         return creatures;
     };
     let mut slot = 0usize;
@@ -514,18 +518,76 @@ fn seat_corridor_sawfish(animal: &mut Creature, band: CorridorBand, slot: usize,
     let facing = if slot.is_multiple_of(2) { Facing::Left } else { Facing::Right };
     // The tracked sky: the school crosses whenever the lion's picture
     // stands at or past the corridor's approach (`CORRIDOR_TRACK_
-    // APPROACH_PX` above) and never stops for the corridor's far edge
-    // — the strip runs to the level's own end (`f32::MAX` is answered
-    // by the stream as the framed world, which is what caps a passage
-    // anyway). The opening water west of the approach stays the
-    // level's own teaching, unreadied by this school.
+    // APPROACH_PX` above) and its water ENDS AT THE CORRIDOR'S FAR
+    // WALL — the last lane block's own column (the owner's word of
+    // 2026-12-16, docs/JOURNAL.md: the school belongs to the corridor,
+    // not to the water past it). CITED, NOT DROPPED: the tracked-school
+    // law of 2026-12-15 ran this strip to the level's own end
+    // (`f32::MAX`), because that word refused dead water past the last
+    // block; the same owner's next word named the water east of the
+    // corridor the ride's, and asked no sawfish there. The school is
+    // still asked at the picture's edge and still flown edge to edge of
+    // the picture (`creatures::flock`), so no member stands at this
+    // line — the stream simply has no water to enter at once the
+    // picture has left it. The opening water west of the approach stays
+    // the level's own teaching, unreadied by this school.
     animal.seat_in_corridor(
         centre,
         foot_line,
-        (band.left - CORRIDOR_TRACK_APPROACH_PX, f32::MAX),
+        (band.left - CORRIDOR_TRACK_APPROACH_PX, band.right),
         facing,
         props.corridor_sawfish_speed_px_s,
     );
+}
+
+/// THE CORRIDOR'S OWN PACE: the eastward speed the corridor's water
+/// carries a lion at, in this engine's px/s, and the property
+/// corridor_current_px_s it lives under. No record states a current —
+/// ENA.03's swim states author `T=10,10`, a cap on what the body asks
+/// for itself, and the lane blocks it stands across the passage state
+/// no water that moves (the module header and §The water that IS the
+/// level) — so the magnitude is the engine's and is named, exactly as
+/// `CORRIDOR_SAWFISH_SPEED_PX_S` is.
+///
+/// WHY IT STANDS ABOVE THE GAIT'S CAP AND THE RIDE'S PACE: the owner's
+/// word at this stretch, 2026-12-16 (docs/JOURNAL.md), asked the second
+/// stage to run of itself and to run faster than the first — and the
+/// first stage IS the gait's own speed, `lion::SWIM_SPEED` (90 px/s),
+/// with the seabed walk's `lion::RUN_SPEED` (100) under it. 150 px/s is
+/// above both and above the mount's `lion::MOUNT_RIDE_SPEED` (120), and
+/// it is measured against the passage, not tasted: the carried stretch
+/// this level makes is 2 678 px of lane blocks, so the crossing takes
+/// ~18 s — one lane block's 380 px per ~2.5 s, which is a beat to read
+/// the gap and answer the animal crossing it. At the gait's own 90 the
+/// same stretch takes half a minute, which is what the word called slow.
+pub const CORRIDOR_CURRENT_PX_S: f32 = 150.0;
+
+/// THE CORRIDOR THAT CARRIES HIM, measured from the level's own
+/// placements (`Option` for every level that authors no lane-block
+/// corridor, or none under water): east from the last hazard the level
+/// hangs at the corridor's mouth — its dripping ceiling, the eastmost
+/// `KROPLA` picture it stands — to the corridor's far wall, the last
+/// lane block's own column. The level's dripping ceiling is the end of
+/// its teaching water: ENA.03 stands its seven at x=1 655…2 202, past
+/// the wall fight, and the owner's word of 2026-12-16 asked the carry
+/// to begin after he is past that falling part. CITED, NOT DROPPED:
+/// the first reading of this law started the carry at the corridor's
+/// first lane block (x=1 600) — the same column the wall's own column
+/// law closes (gadgets::surfaces::stair_west_line), so a lion brought
+/// down that wall would have been carried before he had passed the
+/// fight. A level that hangs no dripping ceiling is carried along its
+/// whole lane-block corridor. Nothing here is a level name: the scope
+/// is the lane blocks and the drips, and a level that places neither
+/// is asked nothing.
+pub(crate) fn corridor_current(objects: &[PlacedObject], is_water: bool) -> Option<CorridorCurrent> {
+    let band = is_water.then(|| corridor_band(objects)).flatten()?;
+    let drips = objects
+        .iter()
+        .filter(|object| is_a_ceiling_drip_generator(object))
+        .map(|object| object.pos.left as f32)
+        .fold(f32::NEG_INFINITY, f32::max);
+    let west = if drips.is_finite() { drips.max(band.left) } else { band.left };
+    (west < band.right).then(|| CorridorCurrent::between(west, band.right))
 }
 
 /// The level as the flock's copies are read from it: its placements, the

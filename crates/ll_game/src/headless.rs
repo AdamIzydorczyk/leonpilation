@@ -503,6 +503,156 @@ mod tests {
         assert_eq!(paid, 30.0, "touching a corridor sawfish deals 30 energy damage");
     }
 
+    /// THE CORRIDOR CARRIES HIM EAST, FROM ITS OWN MOUTH (the owner's
+    /// word at this stretch, 2026-12-16, docs/JOURNAL.md): the level's
+    /// lane-block passage moves a body east at the run's corridor_current_px_s
+    /// with nothing asked of him, and the passage begins past the
+    /// dripping ceiling the level hangs at its mouth — the end of its own
+    /// teaching water. Read on the body alone (`--no-creatures`), because
+    /// the ask is the water's, not the fauna's: west of that line the same
+    /// lion with the same stillness holds his place at the gait's own law,
+    /// and east of it he crosses at the corridor's pace. The mouth this
+    /// level's records give is x=2 202, its last `KROPLA`; the far wall is
+    /// x=4 880, its last `RBLOK` — `level_build::corridor_current`.
+    #[test]
+    fn ena_headless_the_corridor_carries_him_from_its_mouth_and_not_before_it() {
+        let west_of_the_mouth = run(&ena_headless_args(&["--no-creatures", "--spawn", "2150,480"], "600", "i5"))
+            .expect("ena-03 corridor-mouth headless run");
+        assert!(
+            (west_of_the_mouth.lion_pos.0 - 2150.0).abs() < 1.0,
+            "the water before the corridor asks nothing of a body with no key held: {:?}",
+            west_of_the_mouth.lion_pos
+        );
+        let in_the_corridor = run(&ena_headless_args(&["--no-creatures", "--spawn", "2250,480"], "600", "i5"))
+            .expect("ena-03 carried corridor headless run");
+        let carried = in_the_corridor.lion_pos.0 - 2250.0;
+        assert!(
+            (690.0..760.0).contains(&carried),
+            "five seconds of corridor is five seconds at its pace — 150 px/s less the half-second ramp: {carried}"
+        );
+        assert!(
+            in_the_corridor.energy > 0.0,
+            "the carried body pays nothing for the water itself: {}",
+            in_the_corridor.energy
+        );
+    }
+
+    /// THE SCHOOL BELONGS TO THE CORRIDOR AND NOT TO THE WATER EAST OF IT
+    /// (the owner's word of 2026-12-16, docs/JOURNAL.md): the school's water
+    /// is the lane blocks' passage, so east of its far wall no pass is drawn
+    /// and none re-arms — while a body standing in the middle of that
+    /// passage is still met again and again, which is the tracked-school law
+    /// of 2026-12-15 standing untouched inside its own bounds.
+    #[test]
+    fn ena_headless_the_school_stops_at_the_corridors_far_wall() {
+        let past_the_far_wall = school_on_picture_each_second("5100,450", "i20", 2_400);
+        assert!(
+            past_the_far_wall.iter().all(|&on_picture| on_picture == 0),
+            "no member of the school crosses into a picture the corridor has left: {past_the_far_wall:?}"
+        );
+        let in_the_middle = school_on_picture_each_second("3200,400", "i20", 2_400);
+        let crossing_seconds = in_the_middle.iter().filter(|&&on_picture| on_picture > 0).count();
+        assert!(
+            crossing_seconds >= in_the_middle.len() / 3,
+            "the same school still comes for a body stood in its water: {crossing_seconds} of {} seconds",
+            in_the_middle.len()
+        );
+    }
+
+    /// PAST THE CORRIDOR'S FAR WALL THE WAY BACK IS CLOSED (the owner's
+    /// word of 2026-12-16, docs/JOURNAL.md): the view gives no ground back,
+    /// the same ask RAN.01's lava band already makes of `FollowCam::
+    /// keep_his_ground`, and the picture's left edge becomes a face of the
+    /// map for this body too (`FollowCam::his_pictures_west_face`). The run
+    /// is the level's own ride route, because the level places its wall at
+    /// the corridor's end and only the mount this level marks goes through
+    /// it: the view runs east with the ride and the reins hold the body
+    /// back at his picture's west face. Read against a control run in the
+    /// level's own teaching water west of the corridor, where the view
+    /// follows its lion both ways exactly as it always did.
+    #[test]
+    fn ena_headless_the_view_past_the_corridor_gives_no_ground_back() {
+        let beyond = lion_and_camera_each_second(
+            &["--no-creatures", "--give", "reins", "--spawn", "5050,480"],
+            "i0.5,e0.2,i0.3,x0.5,w25.0,w25.0",
+            6_000,
+        );
+        let (furthest_east, _) = beyond.iter().fold((0.0, 0.0), |best, &at| if at.0 > best.0 { at } else { best });
+        assert!(furthest_east > 4_880.0, "the run crosses the corridor's far wall at all: {furthest_east}");
+        assert!(
+            beyond.windows(2).all(|pair| pair[1].1 >= pair[0].1),
+            "east of the far wall the view never runs back over water he has crossed: {:?}",
+            beyond.iter().map(|(_, left)| *left).collect::<Vec<_>>()
+        );
+        let (last_body, last_view) = *beyond.last().expect("a sampled run");
+        let held_at_his_picture = last_view + 640.0 * 0.3;
+        assert!(
+            last_body >= held_at_his_picture - 64.0,
+            "the reins row him back to his picture's west face, not into the corridor he left: {last_body} vs {held_at_his_picture}",
+        );
+        let teaching_water =
+            lion_and_camera_each_second(&["--no-creatures", "--spawn", "1000,450"], "w0.1,j4.0,a0.1,j4.0", 960);
+        assert!(
+            teaching_water.windows(2).any(|pair| pair[1].1 < pair[0].1),
+            "west of the corridor the view still follows its lion both ways: {:?}",
+            teaching_water.iter().map(|(_, left)| *left).collect::<Vec<_>>()
+        );
+    }
+
+    /// One route of this level and the pair the view and the body stand at
+    /// each second of it — `(the lion's centre, the camera's left edge)`.
+    /// The same loop as `school_on_picture_each_second`: it is the run the
+    /// ask is made at, physics, playback and the camera that follows it.
+    fn lion_and_camera_each_second(extra: &[&str], script: &str, steps: u64) -> Vec<(f32, f32)> {
+        let args = ena_headless_args(extra, &steps.to_string(), script);
+        let launch = Launch::resolve(&args).expect("launch");
+        let world = World::load_headless(&args, &launch, Carry::default()).expect("world");
+        let mut game = Game::empty(args);
+        game.script = Some(Script::parse(script).expect("script"));
+        game.world = world;
+        game.run = RunState::Playing;
+        let mut sampled = Vec::new();
+        while game.phys_steps < steps {
+            let before = game.phys_steps;
+            let advanced = game.physics_tick(8.0 * PHYS_DT, steps, 8);
+            if advanced == 0 {
+                break;
+            }
+            game.sync_run_state();
+            let sim_dt = (game.phys_steps - before) as f32 * PHYS_DT;
+            if let Some((action, _)) = game.advance_playback(sim_dt) {
+                game.follow_camera(sim_dt, action);
+            }
+            if !game.phys_steps.is_multiple_of(120) {
+                continue;
+            }
+            let camera = game.world.camera.as_ref().expect("camera");
+            let lion = game.world.lion.as_ref().expect("lion");
+            sampled.push((lion.centre, camera.left));
+        }
+        sampled
+    }
+
+    /// The flags every headless run of this level shares: the bundle, the
+    /// seed the anchors replay on, the bound and the keys.
+    fn ena_headless_args(extra: &[&str], steps: &str, script: &str) -> Args {
+        let bundle = bundle_path("ena-03");
+        let mut args = vec![
+            "ll-game",
+            "--headless",
+            "--seed",
+            "0",
+            "--assets",
+            bundle.to_str().expect("utf-8 bundle path"),
+            "--steps",
+            steps,
+            "--script",
+            script,
+        ];
+        args.extend(extra);
+        Args::parse_from(args)
+    }
+
     #[test]
     fn ena_headless_reins_route_collects_reins_and_keeps_energy_80() {
         let bundle = bundle_path("ena-03");

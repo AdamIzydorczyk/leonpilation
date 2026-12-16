@@ -3070,6 +3070,115 @@ shipped bundle by the four tests named at `lion/tests.rs`
 which also prove the two bodies — with the spin named and with it removed — agree to the
 bit through the whole spin.
 
+## The corridor that CARRIES him: the water a level's own lane blocks make
+
+§The water that IS the level above says what a body asks of itself in this
+medium: the aim on the direction keys, the drive on the swim key, the caps
+per axis, the glide when nothing is held. That is the level's FIRST stage —
+its teaching water — and the owner's word at ENA.03's second stage,
+2026-12-16 (docs/JOURNAL.md), asked for something the records do not hold:
+**that stretch moves him of itself, and faster than the first stage moves
+him.** So this engine states a current as its own number and bounds it by
+the level's own placements, both of which is what the invariant asks of an
+invention — the law's why here, the magnitude as a named property, the
+band measured from records and never typed.
+
+THE BAND IS MEASURED, NOT AUTHORED (`level_build::corridor_current`, read
+at the load by `read_the_levels_corridor` and installed on the body beside
+the medium, `Lion::set_his_levels_current`): a level's lane blocks
+(`RBLOK`) make its passage and give its FAR WALL — the last block's own
+column; the carry begins at the level's MOUTH, the eastmost dripping
+ceiling (`KROPLA`) it hangs at that passage, because that ceiling is where
+the level's teaching water ends and the owner asked the carry to begin
+after he is past the falling part. A level that hangs no dripping ceiling
+is carried along its whole lane-block corridor; a level that places no
+lane blocks, or places them with no swim medium, has no corridor and is
+asked nothing. Measured over the bundles this cook carries (2026-12-16):
+ENA.03's four `RBLOK` stair chains and seven `KROPLA` pictures, x=2 202
+…4 880, 2 678 px of carried water; no other staged level writes lane
+blocks at all. CITED, NOT DROPPED, one earlier reading of the mouth: the
+first version of this law began the carry at the corridor's first lane
+block, x=1 600 — the column the wall's own column law closes
+(`gadgets::surfaces::stair_west_line`), so a lion brought down that wall
+would have been carried before he had finished the fight the level places
+there.
+
+THE LAW IS A FLOOR ON AN ASKED VELOCITY, NOT A PUSH AND NOT A KEY (**ENGINE
+LAW**): inside the band, the asked eastward velocity has a FLOOR at
+corridor_current_px_s. It is not an added offset — a held back key, aimed
+and driven at the gait's own cap, cannot take that pace away — and it is
+not gated on the swim key, because the water is not what his keys drive:
+the control order of 2026-12-16 gates HIS OWN thrust on that key
+(`lion::swim::gait_intent`) and stands untouched beside this. The ask
+belongs to the body and is asked by whichever state owns it — the gait of
+its targets (`lion::swim::gait_axis_targets`) and the seabed walk of its
+own (`lion::step::step_walk`) — because standing on the floor of a corridor
+is the same case as swimming in it, and one rule answers both (`Lion::the_-
+currents_ask`). Outside the band, and in every level that measured no
+corridor, those lines are the lines they were.
+
+THE PACE IS THE ENGINE'S, STATED AS A PROPERTY. No record states a current:
+ENA.03's swim states author `T=10,10`, which is a cap on what the body
+asks for itself, and the lane blocks state no moving water (§The water that
+IS the level, §A name names its role, not its letter). So the magnitude is
+this engine's, named corridor_current_px_s with its default
+`level_build::CORRIDOR_CURRENT_PX_S` and reachable by `--tune` and a
+level's own section like every other number — and the geometry is NOT in
+that table, because the band is the level's measure and a per-level section
+may never reach what the level's own records state. WHY 150: the first
+stage IS the gait's own speed, `lion::SWIM_SPEED` (90 px/s), with the
+seabed walk's `lion::RUN_SPEED` (100) under it and the mount's
+`lion::MOUNT_RIDE_SPEED` (120) past the corridor's wall, where the level
+places its ride and this law does not reach; 150 stands above all three by
+the asking. And it is measured against the passage rather than tasted:
+2 678 px of carried water is ~18 s, one lane block's 380 px per ~2.5 s —
+a beat to read the gap and answer the animal crossing it — where the gait's
+own 90 would take half a minute, which is the walk the owner called slow.
+
+THE SAME BAND CLOSES THE WAY BACK. East of the far wall the view gives no
+ground back: the frame loop's `FollowCam::keep_his_ground` ask, written for
+RAN.01's lava band, is answered a second time by
+`Lion::stands_past_his_levels_corridor`, and the picture's left edge
+becomes a face of the map for this body too
+(`FollowCam::his_pictures_west_face`) — nothing is added to the camera for
+it, and no level is named by it (§THE PICTURE'S LEFT EDGE IS A FACE OF THE
+MAP WHERE ITS VIEW GIVES NO GROUND BACK, and [Rendering and
+camera](rendering-and-camera.md) for the latch). The ask is LATCHED at the
+first centre east of the wall, not re-read from his centre each frame: the
+face that ask puts on the picture would hold him back west of the line it
+just armed, and the way back would open again the moment it did. Only a
+place the LEVEL names west of the wall lets it go — the life law sending
+him back to its own crown (`Lion::respawn`).
+
+THE SCHOOL IS THE CORRIDOR'S, AND NOT THE WATER EAST OF IT. The same
+measure ends the sawfish: the school's strip now runs to the corridor's far
+wall rather than to the level's end, and a member of a corridor school is
+asked for a pass only while the picture still stands west of that wall
+(`water_holds_the_picture`, `crates/ll_game/src/creatures/flock.rs`), so
+east of the last lane block no pass is drawn and none re-arms — the water
+there is the level's ride, not the school's. CITED, NOT DROPPED: the
+tracked-school law of 2026-12-15 opened this school as far as the level's
+own end, because a strip stopping at the last block left the stretch past
+it unstocked; the same owner's next word named that far water something
+else. The tracked ask stands whole INSIDE the corridor — any body in that
+water is met again and again, from its first lane block to its last — and
+nothing here shortens a run in flight: a member already crossing finishes
+it, and only the ones waiting at the entry line are held.
+
+Pinned, at the shipped bundle, by `ena_headless_the_corridor_carries_him_-
+from_its_mouth_and_not_before_it`, `ena_headless_the_view_past_the_-
+corridor_gives_no_ground_back` and `ena_headless_the_school_stops_at_the_-
+corridors_far_wall`; at the body by the five pins of
+`lion/tests/corridor.rs` — `the_corridor_carries_a_body_with_no_key_held`,
+`a_rowed_back_key_cannot_pull_him_west_through_the_corridor`,
+`nothing_carries_him_outside_the_corridor_the_level_measured`,
+`the_seabed_of_a_corridor_is_carried_like_its_water` and
+`a_level_that_drew_no_corridor_keeps_its_gaits_own_ask` — and by
+`the_way_back_closes_at_the_far_wall_and_reopens_only_where_the_level_-
+names_a_place` for the latch; and the band's own measure is said at the
+load — `the corridor that carries him is read: x=2202…4880`, which every
+ena-03 anchor now prints.
+
 ## The weapon is asked by the role its poses play
 
 ENA.03's lion states author no fight kit — nothing `load_fight` reads — yet they DO

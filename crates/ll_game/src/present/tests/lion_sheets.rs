@@ -212,8 +212,11 @@ fn a_lion_arriving_at_the_bottom_of_a_water_level_draws_the_stand_his_word_names
         .expect("the stand the family's own hand-off word names");
     assert_eq!(stand_rows, 11, "one pass of eleven rows, as this level spells it");
 
-    // The way a player gets there: the down key sinks a body in this
-    // medium, and the bottom answers with the family's `AC_DUP`.
+    // The way a player gets there: the down key AIMED and the swim key
+    // DRIVEN sinks a body in this medium (the control order of
+    // 2026-12-16 — `lion::swim::gait_intent` asks that pair, and the
+    // vertical aim alone moves nothing), and the bottom answers with the
+    // family's `AC_DUP`.
     let floor = Terrain::from_polylines(&[vec![pt(0, 564), pt(7500, 564)]], 574.0);
     let mut lion = Lion::new(3000.0, 300.0, Tunables::default());
     lion.set_ground_picture(Some(&walk.sheet), None);
@@ -222,7 +225,8 @@ fn a_lion_arriving_at_the_bottom_of_a_water_level_draws_the_stand_his_word_names
     // the performance asked about here lasts one pass of its rows.
     let mut sinking = 0;
     while !lion.grounded() && sinking < 900 {
-        lion.step(&StepInput { down: true, ..StepInput::default() }, &floor, 7500.0);
+        let sinking_keys = StepInput { down: true, jump_held: true, ..StepInput::default() };
+        lion.step(&sinking_keys, &floor, 7500.0);
         sinking += 1;
     }
     assert!(lion.grounded(), "his feet are on the level's seabed");

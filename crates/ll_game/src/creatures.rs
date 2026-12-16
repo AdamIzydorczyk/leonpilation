@@ -640,7 +640,7 @@ pub struct Creature {
     gives_up: bool,
 
     /// Unpositioned corridor sawfish seeded along a level's lane-block
-    /// corridor (`level_build::corridor_sawfish_band`): cruises continuously
+    /// corridor (`level_build::corridor_band`): cruises continuously
     /// across its lane without stopping for a multi-second wind-up and deals
     /// damage on body-box contact.
     corridor_patrol: bool,

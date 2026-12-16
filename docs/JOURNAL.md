@@ -10,6 +10,80 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the second stage carries him: the corridor's own water, its school's far wall, and a way back that closes
+
+His words at this stretch of ENA.03: the lion should be “carried automatically to right”
+through the corridor at a pace “faster than the first stage”, and there “at the end sawfish
+spawning should be stopped and way back should be blocked (camera shouldnt move left at the
+end)”; then, narrowing where it begins, “coridor should start after lion pass drop falling
+part”. MEASURED FIRST, because no record states a current: the swim family the level's own
+states write caps what the BODY asks for itself (`T=10,10`, `lion::SWIM_SPEED` 90 px/s), the
+seabed under it walks at `lion::RUN_SPEED` (100), the mount past the corridor rides at
+`lion::MOUNT_RIDE_SPEED` (120), and the 44 `RBLOK` placements and 7 `KROPLA` pictures state
+no moving water at all — so the pace is this engine's to state and to name, and the band is
+the level's to measure. WHAT WAS DECIDED, three laws and one scope: **(1) THE CORRIDOR'S
+WATER MOVES EAST ON ITS OWN** — inside the band the asked eastward velocity has a FLOOR at
+the named property corridor_current_px_s (default `level_build::CORRIDOR_CURRENT_PX_S` 150),
+a floor and not a push: a held back key aimed and driven at the gait's own cap cannot take
+that pace away, the swim key is not asked for it (the control order of this same day gates
+HIS thrust on that key and stands untouched), and the same ask answers the gait's targets and
+the seabed walk, because standing on a corridor's floor is the same case as swimming in its
+water. **(2) THE BAND IS MEASURED, NOT TYPED** — `level_build::corridor_current` reads the
+mouth at the level's eastmost dripping ceiling (x=2 202, the end of its teaching water) and
+the far wall at its last lane block (x=4 880): 2 678 px of carried water, ~18 s at the chosen
+pace, one lane block per ~2.5 s, where the gait's own 90 would take half a minute. CITED,
+NOT DROPPED: the first reading of this law began the carry at the corridor's first lane
+block, x=1 600 — inside the column the `SKALA` wall's own column law closes, so a lion
+brought down that wall would have been carried before he finished the fight the level places
+there. **(3) THE SCHOOL IS THE CORRIDOR'S AND NOT THE FAR WATERS** — the strip ends at that
+far wall and `water_holds_the_picture` draws no pass once the picture has left that water;
+CITED, NOT DROPPED, the tracked-school law of 2026-12-15, which stocked the far water with
+this same school and is superseded by the same owner's next word. **(4) THE WAY BACK CLOSES
+AT THE FAR WALL** — no camera law was invented: the frame loop extends RAN.01's
+`FollowCam::keep_his_ground` ask with `Lion::stands_past_his_levels_corridor`, and the face
+that ask already puts on the picture's left edge holds him. That ask is LATCHED, not
+re-read: the face holds the body west of the line that armed it, so asked afresh from his
+centre the way back would open again the moment it did; only a place the level names west of
+the wall — the life law at its own crown, `Lion::respawn` — releases it, and the control run
+in the level's own teaching water still follows its lion both ways. No level name is said in
+any of it: the scope is lane blocks, dripping ceilings and a swim medium, and the twelve
+other staged bundles place no lane blocks and are asked nothing. THE EVIDENCE: the body's six
+pins in `lion/tests/corridor.rs` (carried with nothing held, at its pace; rowed against and
+still carried; nothing outside the band; the seabed carried too; no corridor, no carry; the
+latch and its one release) and the three runs at the shipped bundle —
+`ena_headless_the_corridor_carries_him_from_its_mouth_and_not_before_it` (a body at 2 150
+holds its place, one at 2 250 crosses 710 px in five seconds, paying nothing for the water),
+`ena_headless_the_school_stops_at_the_corridors_far_wall` (a picture at 5 100 sees no member
+for twenty seconds, a body stood at 3 200 is still met across a third of its seconds),
+`ena_headless_the_view_past_the_corridor_gives_no_ground_back` (the view's left edge never
+runs back once the far wall is crossed, the reins row him to his own picture, and the same
+keys west of the corridor hand the view back and forth as they always did). The load says its
+measure — `the corridor that carries him is read: x=2202…4880` — and every `ena-03-*` anchor
+carries that line now; `ena-03-toll` and `ena-03-boxes` re-recorded at the carried lane,
+where the corridor's own `RBLOK` now collect the bodies that walked them: the toll's bolts
+are thrown from (2 565,387) and (3 122,370) where they were thrown from (2 484,370), and the
+boxes lane ends the 3 000-step window at 2 lives with the metal's four −30 in place of the
+school's, the honest lane at the new law with nothing held back. The law as shipped:
+docs/engine-conventions.md §The corridor that CARRIES him, docs/gameplay-mechanics.md
+§Water and waterfalls, docs/rendering-and-camera.md for the latch, docs/ENA_STATUS.md item 22.
+ONE PINNED LEG WAS RE-ASKED THE WAY THIS DAY'S CONTROL ORDER ASKS IT: the windowed sheet
+pin `present::tests::lion_sheets::a_lion_arriving_at_the_bottom_of_a_water_level_draws_the_-
+stand_his_word_names` sank its body on the down key alone, which since this morning's order
+moves nothing in this medium; its sinking legs now hold the aim and the swim key together, and
+on a machine with a GPU adapter — where that pin is not skipped — it draws the stand it exists
+for. THE SIZE RATCHET moved eleven rows and one file was split to keep the 1 000-code-line law
+standing: this sitting's work put `tunables.rs` over it, so the property table — the spec
+type, the row macro, the rows and their one lookup — is a named part beside its owner now,
+`tunables/registry.rs`, reached only through `tunables` and cited as `tunables::REGISTRY`
+(1 003 → 844 code lines there, 163 in the new part); the two single-letter variants of
+`PropValue` are named in full words (Float, Whole), which pays the wording ratchet this
+sitting's new table row had grown (167 → 166 across the tree). THE ASK THAT REMAINS HIS:
+whether a carry that cannot be rowed against reads as the level's water and not as a lost
+back key, whether ~18 s of corridor with its lane blocks priced at 30 is a fair second
+stage, and whether the corridor's first carried stretch — where the school is no longer
+drawn but its lane blocks are — reads as a passage emptying out or as the level letting go
+before its ride: `cargo run -q -p ll_game -- --level ena-03`, and the map's fourth arrow.
+
 ## 2026-12-16 — the corridor's school crosses its own middle, one animal at a time
 
 His words at the window of ENA.03: “in ena level, in second stage sawfishes not appears

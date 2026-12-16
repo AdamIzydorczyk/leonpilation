@@ -1125,7 +1125,18 @@ impl Game {
         // move camera back"). Named, not general: outside that band, and in
         // every level that places no lava, this view follows both ways, as
         // its own foot work has always done.
-        camera.keep_his_ground(lion.stands_in_his_levels_lava().unwrap_or(false));
+        // …AND THE CORRIDOR'S FAR WALL IS THE SAME ASK IN ANOTHER LEVEL'S
+        // WATER. ENA.03 carries its lion east across the passage its own lane
+        // blocks make (`lion::current`); past that passage's last lane block the
+        // way back is closed the same way this band closes its own — the view
+        // gives no ground back and the picture's left edge is the body's west
+        // face, so backing up does not slide the picture over water he has
+        // already crossed (the owner's word at that stretch, 2026-12-16). One
+        // ask, two answers, and neither names a level: each is what its own
+        // records stand.
+        camera.keep_his_ground(
+            lion.stands_in_his_levels_lava().unwrap_or(false) || lion.stands_past_his_levels_corridor(),
+        );
         camera.update(sim_dt, (lion.centre, lion.foot_line), lion.speed_across, look, (world_width, world_height));
         // THE PICTURE'S LEFT EDGE IS HIS WEST FACE, IN EITHER HAND. Two words
         // stand behind this line and neither is dropped by the other. The

@@ -209,7 +209,7 @@ pub(super) fn stream_one_flock_bird(
     // run is the picture — so nothing is left to stall and nothing is
     // drawn that the corridor does not own.
     let sky_west_line = if creature.corridor_patrol { left } else { left - body };
-    let skies_the_picture = creature.authored_bounds.is_none_or(|(from, _)| from <= sky_west_line);
+    let skies_the_picture = water_holds_the_picture(creature, sky_west_line, (right + body).min(world_width));
     if !skies_the_picture {
         // A view standing west of this bird's authored sky streams none
         // of it — and it may hold none of it in the picture either. The
@@ -407,6 +407,32 @@ pub(super) fn stream_one_flock_bird(
             draw_the_next_pass(creature, props, draw);
         }
     }
+}
+
+/// THE WATER A SCHOOL MAY BE DRAWN IN, AND THE SKY A BIRD'S RECORD OWNS:
+/// a member of the stream is asked only where its own records put its
+/// ground. Its sky's west end must stand at or west of the line a pass is
+/// asked at — the law of the refusal and the park below — and, for the
+/// corridor's school, whose strip is the water its lane blocks make rather
+/// than a box its passes are clipped at, its far wall must stand at or east
+/// of the edge a pass would enter at. East of that wall the stream owns no
+/// water, so no pass is drawn and none re-arms: the school is the
+/// corridor's hazard and the water past its last lane block is the level's
+/// ride (the owner's word of 2026-12-16, docs/JOURNAL.md; the seating that
+/// gives the school its water is `level_build::seat_corridor_sawfish`).
+/// CITED, NOT DROPPED: the tracked-school law of 2026-12-15 opened this
+/// school as far as the level's own end, because a strip that stopped at
+/// the last block left the stretch past it unstocked; the same owner's
+/// next word named that far water something else. The tracked ask stands
+/// whole inside the corridor — the school still comes for any body standing
+/// in that water, from its first lane block to its last — and nothing here
+/// shortens a run: a member that is already crossing finishes it, and only
+/// the ones waiting at the entry line are held.
+fn water_holds_the_picture(creature: &Creature, sky_west_line: f32, entry_line: f32) -> bool {
+    let Some((from, to)) = creature.authored_bounds else {
+        return true;
+    };
+    from <= sky_west_line && (!creature.corridor_patrol || to >= entry_line)
 }
 
 /// THE FLOCK IS AN OBSTACLE STREAM, NOT A ROW OF PLACEMENTS (the user,

@@ -28,10 +28,10 @@ use crate::entities::{
 use crate::items::{self};
 use crate::kind_of;
 use crate::level_build::{
-    Lightning, actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
-    palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_chain_hung_anchors,
-    the_dripping_ceilings, the_levels_lightning, the_line_the_levels_balloons_hang_at, the_mount_he_owns,
-    the_volcanoes, the_water_the_level_authors, throw_state_ticks,
+    Lightning, actors, branch_ground, corridor_current, level_falls, level_gadgets, level_walls, level_water,
+    object_animator, ownership, palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors,
+    the_chain_hung_anchors, the_dripping_ceilings, the_levels_lightning, the_line_the_levels_balloons_hang_at,
+    the_mount_he_owns, the_volcanoes, the_water_the_level_authors, throw_state_ticks,
 };
 use crate::lion::{PHYS_DT, load_balloon_ride, load_level_finish, load_mount_ride, load_swim_medium};
 use crate::mechanics::{Boulder, Supply};
@@ -202,6 +202,13 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
     // marks: read whole or not at all, the medium's own law applied
     // to the second ride — `read_the_levels_mount`.
     read_the_levels_mount(world, level);
+    // THE CORRIDOR THAT CARRIES HIM across this level's water, measured
+    // from the lane blocks and the dripping ceiling the level itself
+    // stands — `level_build::corridor_current`, `lion::current`. Asked
+    // of the same placements the school is seated across, so the corridor
+    // the lion is carried along and the corridor the school is the hazard
+    // of cannot drift apart.
+    read_the_levels_corridor(world, level);
     // The weapon poses this same lion states write, read by the role
     // they play, beside the rows they hang on.
     read_the_levels_own_weapons(world, level);
@@ -236,6 +243,29 @@ pub(super) fn read_the_levels_mount(world: &mut World, level: &LevelAssets) {
             mount.zone.1 as i32,
             mount.zone.2 as i32,
             mount.zone.3 as i32,
+        );
+    }
+}
+
+/// THE CORRIDOR THAT CARRIES HIM, read from the placements the level
+/// itself stands: its lane blocks (`RBLOK`) make the passage and give its
+/// far wall, and the dripping ceiling (`KROPLA`) it hangs at the passage's
+/// mouth is where the carrying begins — the end of the level's own
+/// teaching water. Measured over the bundles this cook carries
+/// (2026-12-16): ENA.03's four `RBLOK` stair chains and seven dripping
+/// ceilings, x=2 202…4 880 of carried water; no other staged level
+/// writes lane blocks at all, so none is asked. The law, the scope and
+/// what the pace is not: `lion::current` and `level_build::corridor_current`.
+pub(super) fn read_the_levels_corridor(world: &mut World, level: &LevelAssets) {
+    let is_water = world.swim_medium.is_some() && the_water_the_level_authors(&level.manifest).is_some();
+    world.corridor_current = corridor_current(&level.manifest.objects, is_water);
+    if let Some(band) = world.corridor_current {
+        log::info!(
+            "the corridor that carries him is read: x={:.0}…{:.0}, past the level's own dripping ceiling \
+             to its last lane block — the water moves east at its own pace and the view past that wall \
+             gives no ground back",
+            band.mouth(),
+            band.far_wall(),
         );
     }
 }

@@ -1110,7 +1110,13 @@ impl Lion {
         let cap = self.props.swim_speed;
         let pushed_off = matches!(gait, Swimming::Entering { .. }) && leaves_the_bottom(input);
         let drive_x = drive_side(aim, self.facing);
-        let target_x = if aim.driven { drive_x as f32 * cap } else { 0.0 };
+        // THE CORRIDOR'S FLOOR IS UNDER THE ASK: in a corridor the
+        // level's own lane blocks make, the water's pace is the floor of
+        // the asked x whether the swim key is held or not — the key
+        // gates HIS thrust, not the water (`lion::current`, the owner's
+        // word of 2026-12-16). Outside that water the line is the same
+        // line it was.
+        let target_x = self.the_currents_ask(if aim.driven { drive_x as f32 * cap } else { 0.0 });
         let target_y = if pushed_off {
             -cap
         } else if aim.driven {

@@ -71,6 +71,12 @@ mod swim;
 use swim::Swimming;
 pub(crate) use swim::load_swim_medium;
 pub use swim::{SWIM_ACCEL, SWIM_DRAG, SWIM_GAIT_CYCLE_SECONDS, SWIM_SPEED, SwimMedium};
+// The corridor that carries him — the band the level's own lane blocks
+// measure, the pace that band asks, and the view that gives no ground
+// back past its far wall — is a named part beside its owner, in
+// `lion/current.rs` (the same convention as the three above).
+mod current;
+pub use current::CorridorCurrent;
 // The weapon poses a level's lion states write and the shot they ask
 // — the model, the running pose, and the ask its rows put out — are a
 // named part beside their owner, in `lion/fire.rs` (the same
@@ -651,6 +657,20 @@ pub struct Lion {
     /// author, read whole at load by `load_swim_medium` (ENA.03, the
     /// v0.4 order 2026-12-12) or `None` for every level that is not.
     swim_medium: Option<SwimMedium>,
+    /// The corridor this level measured from its own lane blocks and the
+    /// dripping ceiling it hangs at its mouth (`level_build::corridor_current`,
+    /// `lion::current`) — the water that carries him east, and the far
+    /// wall past which his view gives no ground back. Said at the load
+    /// like the medium; `None` for every level that draws no such corridor.
+    levels_current: Option<CorridorCurrent>,
+    /// Latched once his centre has passed that corridor's far wall: the
+    /// way back stays closed after it was crossed, not re-asked from his
+    /// centre every frame — the face law that holds him inside his own
+    /// picture would otherwise hand the ask back the moment it held him
+    /// west of the line (`lion::current`; the same one-way latching the
+    /// lava band's two lines keep, docs/rendering-and-camera.md). Cleared
+    /// only where the level names a place west of it (`Lion::respawn`).
+    left_his_levels_corridor: bool,
     /// Which state of the family the gait is running, if he is in the
     /// water: one variant per state, each ended as its record ends it.
     /// `None` while his feet stand on an authored floor — which is
@@ -2089,6 +2109,8 @@ impl Lion {
             walk_sheet: None,
             idle_sheet: None,
             swim_medium: None,
+            levels_current: None,
+            left_his_levels_corridor: false,
             swimming: None,
             stand_ticks: 0,
             ladder: None,
@@ -2157,6 +2179,12 @@ impl Lion {
         // turned at — so the view comes to it. Said here, asked at the
         // camera; the law is at that ask.
         self.view_owed = true;
+        // …and that place is where the view stands, corridor law included:
+        // a life sent back west of the corridor's far wall is a life in the
+        // level's teaching water again, and the way-back latch starts over
+        // from there (`lion::current`, and §THE PLACE THE LEVEL NAMED IS
+        // WHERE ITS VIEW STANDS in docs/rendering-and-camera.md).
+        self.left_his_levels_corridor = false;
         self.speed_across = 0.0;
         self.speed_down = 0.0;
         self.grounding = None;

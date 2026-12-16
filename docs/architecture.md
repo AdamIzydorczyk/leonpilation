@@ -120,7 +120,7 @@ flowchart TD
         CONFIG["config.rs"]
         KEYMAP["keymap.rs"]
         INPUTS["inputs.rs"]
-        TUNABLES["tunables.rs"]
+        TUNABLES["tunables.rs + tunables/registry.rs"]
     end
     subgraph leveldata ["Level data, roles & catalog"]
         LEVELS["levels.rs + level/mod.rs"]
@@ -270,7 +270,9 @@ The seams that matter, as the code states them:
   that one order one layer further — code default, the global file
   `config/game.ron`, the loaded level's section of `config/levels.ron`,
   the `--tune` flags — and the table of names, kinds and exceptions is
-  `tunables.rs`, resolved at each level's load. `keymap.rs` is the data table of
+  `tunables.rs`, resolved at each level's load; the rows themselves are
+  a named part beside it, `tunables/registry.rs`, reached only through
+  that module (the same module-directory convention as `lion/ride.rs`). `keymap.rs` is the data table of
   what a key can mean; the gamepad's verbs ride a second table in it
   (`PAD_BINDINGS`, mapped to the same `KeyAction`s — one ask table for
   keyboard, mouse and pad; asked 2026-12-02 for the OPCJE JOYSTICK row

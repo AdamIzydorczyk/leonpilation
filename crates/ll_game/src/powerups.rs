@@ -855,7 +855,7 @@ mod tests {
             );
         }
         let mut sky = Tunables::default();
-        apply(&mut sky, "box_effects_are_visible", PropValue::I(1)).expect("the name is on the table");
+        apply(&mut sky, "box_effects_are_visible", PropValue::Whole(1)).expect("the name is on the table");
         assert_eq!(
             power_effects(&sky_boxes().objects, &sky).iter().map(|effect| effect.label()).collect::<Vec<_>>(),
             vec!["health", "an extra life", "the predator's armor"],
@@ -943,7 +943,7 @@ mod tests {
             "RAN.01's five boxes, as its own roster wrote them"
         );
         let mut refused = Tunables::default();
-        apply(&mut refused, "box_effects_are_visible", PropValue::I(1)).expect("the name is on the table");
+        apply(&mut refused, "box_effects_are_visible", PropValue::Whole(1)).expect("the name is on the table");
         assert_eq!(
             power_effects(&sky.objects, &refused).len(),
             3,

@@ -135,6 +135,12 @@ pub(crate) struct World {
     /// (2026-12-12): ENA.03 is the only lion that writes this family.
     /// `None` for every level that is not under water end to end.
     pub(crate) swim_medium: Option<lion::SwimMedium>,
+    /// The corridor that carries him across this level's water — the
+    /// band its own lane blocks and dripping ceiling measure
+    /// (`level_build::corridor_current`, `lion::current`). Said to the
+    /// body at the load like the medium; `None` for every level that
+    /// draws no lane-block corridor.
+    pub(crate) corridor_current: Option<lion::CorridorCurrent>,
     /// The mount this level places and the arrival its own `ZONE`
     /// marks (`lion::load_mount_ride`, whole or not at all — the
     /// v0.4 order C4, ENA.03, 2026-12-12; measured over the staged
@@ -565,6 +571,7 @@ impl World {
             balloon_line: None,
             balloon_roof: Vec::new(),
             swim_medium: None,
+            corridor_current: None,
             mount_ride: None,
             level_finish: None,
             fire_family: None,
@@ -910,6 +917,15 @@ impl World {
         // carries the one law and its records).
         if let Some(medium) = &wd.swim_medium {
             lion.set_swim_medium(medium.clone());
+        }
+        // …and the corridor that carries him across that water, said to
+        // the body the same way: from here the water asks a floor on any
+        // eastward velocity inside its band, and past its far wall the
+        // view gives no ground back (`lion::current`, the owner's word
+        // at this stretch of 2026-12-16). The band is the level's
+        // measure; the pace stays the run's resolved property.
+        if let Some(band) = wd.corridor_current {
+            lion.set_his_levels_current(band);
         }
         // …and the mount the level placed, told to the body the same
         // way: the placement and its marked arrival are the level's,

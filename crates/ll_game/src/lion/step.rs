@@ -1022,7 +1022,12 @@ impl Lion {
         // "when lion is bumped up it should works similar like during
         // jump in air").
         let thrust = if self.grounded() { self.props.run_speed } else { self.props.air_intent };
-        let target_vx = self.launch_vx + input.dir as f32 * thrust;
+        // A body stood on the floor of a corridor is in the same water as
+        // a body swimming in it, so the corridor's floor on an asked
+        // eastward velocity is asked here too — one rule, every case that
+        // meets it (`lion::current`). Outside a corridor this line is the
+        // line it was.
+        let target_vx = self.the_currents_ask(self.launch_vx + input.dir as f32 * thrust);
         let accel = if self.grounded() { self.props.ground_accel } else { self.props.air_accel };
         self.speed_across = approach(self.speed_across, target_vx, accel * PHYS_DT);
         match input.dir {

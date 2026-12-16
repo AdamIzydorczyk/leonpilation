@@ -718,6 +718,27 @@ latch is in the one reading the ride and this view share
 `lion::tests::backing_west_of_the_crown_hands_his_sky_back_to_no_one`). What
 stands at that edge is a balloon and a sky that both wait for his keys.
 
+THE SAME ASK ANSWERS A SECOND TIME, IN ANOTHER LEVEL'S WATER, AND ITS LATCH IS
+THE BODY'S. ENA.03 carries its lion east along the passage its own lane blocks
+make (the owner's word at that stretch, 2026-12-16, docs/JOURNAL.md); east of
+that passage's last lane block the way back is closed exactly as this band
+closes its own — the frame loop says
+`camera.keep_his_ground(… || lion.stands_past_his_levels_corridor())`, and the
+picture's west face does the rest, with nothing new in the camera and no level
+named in it. That ask is LATCHED rather than re-read: the face it puts on the
+picture's left edge holds the body back WEST of the line that armed it, so
+asked afresh from his centre each frame the way back would open again the
+moment the face did — the same one-way shape the band's two crowns keep above,
+arrived at by a different route. Only a place the LEVEL names west of that wall
+lets the latch go, and this engine has exactly one such place: the life law
+sending him back to its own crown (`Lion::respawn`), after which §A FACE OF THE
+PICTURE NEVER ANSWERS BACK OVER A PLACE THE LEVEL NAMED stands the view at that
+mark and the hold resumes from there. Pinned at the body by
+`the_way_back_closes_at_the_far_wall_and_reopens_only_where_the_level_names_a_-
+place` and at the run by `ena_headless_the_view_past_the_corridor_gives_no_-
+ground_back`, which also proves the other half: west of the corridor, where the
+level taught its water, the view still follows its lion both ways.
+
 The vertical axis keeps the followed path in every case: a balloon's
 climb and dive are the player's. Pinned by
 `follow::the_levels_drive_keeps_its_pace_and_carries_a_ride_that_lags` and
