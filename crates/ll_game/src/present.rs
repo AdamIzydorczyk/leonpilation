@@ -917,6 +917,16 @@ impl Game {
                 if !bodies.is_empty() {
                     continue;
                 }
+                if creatures::is_a_corridor_sawfish(object) {
+                    // THE BUILD CONSUMED THIS PLACEMENT. ENA.03's origin
+                    // `PILARYB` templates stand at (0,0); the build keeps
+                    // `CORRIDOR_SAWFISH_COUNT` of them for the school and
+                    // drops the rest (`level_build::seed_corridor_sawfish`)
+                    // — a template that owns no body draws NOTHING, or its
+                    // rest picture stands in the map's corner (the owner,
+                    // 2026-12-16: a sawfish visible in the left-up corner).
+                    continue;
+                }
                 // An animal this engine never armed (the one case
                 // `actors()` leaves out) still draws the picture its
                 // record placed — the fallback under the actor path,

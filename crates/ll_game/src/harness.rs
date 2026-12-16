@@ -326,6 +326,16 @@ fn shot_placements(
             // authored position otherwise — the bottom-line anchor
             // reproduces the authored placement exactly.
             let creature = creatures.iter().find(|creature| creature.src_index == object_index);
+            if creature.is_none() && creatures::is_a_corridor_sawfish(object) {
+                // THE BUILD CONSUMED THIS PLACEMENT. ENA.03's origin
+                // `PILARYB` templates stand at (0,0); the build keeps
+                // `CORRIDOR_SAWFISH_COUNT` for the school and drops the
+                // rest (`level_build::seed_corridor_sawfish`) — a template
+                // that owns no body draws NOTHING, or its rest picture
+                // stands in the map's corner (the owner, 2026-12-16; the
+                // same rule `present.rs` gives the window).
+                continue;
+            }
             let (anim_index, frame, mirrored, centre, foot_line) = match creature {
                 Some(creature) => {
                     let (anim_index, frame, mirrored) = creature.current_frame(object);

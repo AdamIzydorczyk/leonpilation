@@ -38,6 +38,11 @@ impl Creature {
         // (see `sound_of_the_running_state`).
         self.sound_of_the_running_state();
 
+        // The corridor pass that never wears its `A_ATAK` still has the
+        // sound that state records, and the owner asked to hear it
+        // (`sound_of_the_pass`, the owner's word of 2026-12-16).
+        self.sound_of_the_pass(lion);
+
         // And the words the SAME rows write to the game — the level
         // signalling from inside the animation (see
         // `words_of_the_running_state`); the caller answers them by name.
@@ -306,6 +311,37 @@ impl Creature {
                 self.asked = Some(row);
                 self.asked_done = true;
             }
+        }
+    }
+
+    /// THE SOUND OF A PASS THAT WEARS NO ATTACK STATE. A corridor
+    /// sawfish's crossing is never interrupted by a gesture — nothing
+    /// turns it aside, the lion included (`walk_the_authored_path`) —
+    /// so the `A_ATAK` rows that carry its record's attack sound never
+    /// run, and the crossing that meets the lion (and prices him, the
+    /// school law of 2026-12-14) is silent. CITED, NOT DROPPED: the
+    /// sound stands at the record's `A_ATAK` row, and the row's clock
+    /// belongs to an art this pass never plays; the owner asked for
+    /// exactly this sound at the attack (2026-12-16, docs/JOURNAL.md),
+    /// so the sound is asked at the crossing's own strike — the first
+    /// tick its reach covers the lion, the same ask `run_attack_-
+    /// gesture` would make — once per pass, re-armed when the pass
+    /// lets him go. What does NOT change:
+    /// the pass keeps running, and the state's rows, art and any
+    /// GEN words stay unplayed.
+    fn sound_of_the_pass(&mut self, lion: (f32, f32)) {
+        if !self.corridor_patrol || self.phase != Phase::Alive {
+            return;
+        }
+        if !self.reach_covers(lion) {
+            self.pass_sound_asked = false;
+            return;
+        }
+        if !self.pass_sound_asked {
+            if let Some((row, _)) = self.ask_attack {
+                self.asked = Some(row);
+            }
+            self.pass_sound_asked = true;
         }
     }
 

@@ -171,8 +171,9 @@ pub(crate) fn wall_is_down(object: &PlacedObject, state: usize) -> bool {
 }
 
 /// HOW MANY BOLTS BRING A STANDING WALL DOWN, and what each of them is
-/// allowed to show — the owner's count at ENA's wall (2026-12-15,
-/// docs/JOURNAL.md): FIVE, and the first four are not the fall.
+/// allowed to show — the owner's count at ENA's wall: FIVE on 2026-12-15
+/// (docs/JOURNAL.md), FOUR from 2026-12-16, his word that the shots the
+/// wall needs should be reduced by one. The first three are not the fall.
 ///
 /// THE ART SAYS WHERE THE FALL BEGINS. `SKALA`'s own STANDING cycle, not
 /// its `A_DESTROY`, is where the bottom stone works loose: `A_RUN` is
@@ -183,23 +184,24 @@ pub(crate) fn wall_is_down(object: &PlacedObject, state: usize) -> bool {
 /// 2 912, 3 888, 4 926 and 5 972 px while the tower band above it moves
 /// by less than that again; the first `A_DESTROY` row — frame 7 — is
 /// where the tower band's change jumps past the base's and the whole
-/// pile starts to fall). So the first four bolts walk that loosening,
-/// one row per bolt, and the fifth releases the record's OWN
-/// `AC_BREAK_NEXT` hand-off: the crumble then runs as the record wrote,
-/// 13 rows of 300 ms of fall to the rubble, with nothing cut into it.
+/// pile starts to fall). So the first three bolts walk that loosening,
+/// one row per tap (`loosen_row`: rows 2, 4 and 6 of the cycle), and the
+/// fourth releases the record's OWN `AC_BREAK_NEXT` hand-off: the crumble
+/// then runs as the record wrote, 13 rows of 300 ms of fall to the
+/// rubble, with nothing cut into it.
 ///
 /// CITED, NOT DROPPED, twice over. The same sitting's first reading cut
 /// the record's `A_DESTROY` rows into five frozen stages and stood the
 /// first tap at its first frame — the owner saw the whole tower come
 /// down on shot one and refused it (docs/JOURNAL.md, the same day: the
-/// first four shots may only move the bottom stone, the fifth brings the
-/// rest of the pile down). And no record asks a bolt for any of this:
+/// shots before the last may only move the bottom stone, the last brings
+/// the rest of the pile down). And no record asks a bolt for any of this:
 /// the records run the whole chain as one unprompted cycle. The rows,
 /// their order, their clock and their sound stay the record's — only the
 /// holds between taps are the engine's (`Gadget::answer_the_wall`). A
 /// named property (`tunables`, `wall_crumble_shots`); one is the
 /// record's own single cycle.
-pub(crate) const WALL_CRUMBLE_SHOTS: i64 = 5;
+pub(crate) const WALL_CRUMBLE_SHOTS: i64 = 4;
 
 /// The first row of a standing wall's own cycle whose picture differs
 /// from the standing picture. `SKALA`'s row 0 is the wall intact and its
@@ -215,9 +217,9 @@ const STANDING_LEAD_IN_ROWS: usize = 2;
 /// record's lead-in through the cycle's own last — shared out
 /// first..last inclusive, so the last tap before the fall stands the
 /// wall at the closing picture of its cycle and the record's hand-off is
-/// the next thing that happens. At ENA.03 (`A_RUN`'s 7 rows, four taps):
-/// rows 2, 3, 4 and 6 — the slab out a little further at every tap, the
-/// tower standing all the while.
+/// the next thing that happens. At ENA.03 (`A_RUN`'s 7 rows, three taps
+/// before the fall): rows 2, 4 and 6 — the slab out a little further at
+/// every tap, the tower standing all the while.
 fn loosen_row(total_rows: usize, tap: usize, taps: usize) -> usize {
     let (first, last) = (STANDING_LEAD_IN_ROWS, total_rows - 1);
     if taps < 2 || tap + 1 >= taps {

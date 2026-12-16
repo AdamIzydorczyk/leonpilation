@@ -234,6 +234,11 @@ pub struct Tunables {
     // writes no speed at all — no `physics=` pair anywhere — so this
     // is the engine's number, cited as such at the constant.
     pub mount_ride_speed: f32,
+    // How far around its mark a body may stand and still be AT the
+    // mount (lion/ride.rs `MOUNT_MEET_REACH_PX`, the owner's word of
+    // 2026-12-16 that the reins' interaction area must be larger; the
+    // mark's own extent is the level's and stands untouched).
+    pub mount_meet_reach_px: f32,
     // The bolt of a fire pose in a level that places no bullet
     // (harpoon.rs): no record states the flight, so these are the
     // engine's numbers, cited as such at the constants.
@@ -253,6 +258,14 @@ pub struct Tunables {
     pub predator_notice_px: f32,
     pub predator_swim_px_s: f32,
     pub predator_vertical_px: f32,
+    // The standing lane blocks (creatures.rs `LANE_BLOCK_NOTICE_PX`,
+    // the owner's word of 2026-12-16 at ENA.03's puffers): the
+    // `RBLOK` family writes no `scope=`, and the engine's notice is
+    // what makes one turn and wind up its own `A_ATAK` at all. The
+    // number is the water's predator distance of 2026-12-15 — one
+    // notice for the animals of this water; the bite itself stays
+    // the record's window.
+    pub lane_block_notice_px: f32,
     // The tempo of a water animal's own locomotion art rows while it
     // holds its post (`creatures::advance_playback`, the owner's word
     // of 2026-12-15 that the fish show no animation but a slide,
@@ -386,12 +399,14 @@ impl Default for Tunables {
             swim_drag: lion::SWIM_DRAG,
             swim_gait_cycle_seconds: lion::SWIM_GAIT_CYCLE_SECONDS,
             mount_ride_speed: lion::MOUNT_RIDE_SPEED,
+            mount_meet_reach_px: lion::MOUNT_MEET_REACH_PX,
             harpoon_speed: harpoon::HARPOON_SPEED,
             harpoon_range_px: harpoon::HARPOON_RANGE_PX,
             wall_crumble_shots: gadgets::WALL_CRUMBLE_SHOTS,
             predator_notice_px: creatures::PREDATOR_NOTICE_PX,
             predator_swim_px_s: creatures::PREDATOR_SWIM_PX_S,
             predator_vertical_px: creatures::PREDATOR_VERTICAL_PX,
+            lane_block_notice_px: creatures::LANE_BLOCK_NOTICE_PX,
             swimmer_row_px_s: creatures::SWIMMER_ROW_PX_S,
             corridor_sawfish_speed_px_s: level_build::CORRIDOR_SAWFISH_SPEED_PX_S,
             corridor_sawfish_gap_s: level_build::CORRIDOR_SAWFISH_GAP_S,

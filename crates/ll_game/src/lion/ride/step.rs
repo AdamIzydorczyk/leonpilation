@@ -46,10 +46,19 @@ impl Lion {
         // `ItemKind::tools_frame`), so the reins are a slot like a tool
         // is a slot, and their gesture is the key.
         let at_his_mark = self.his_mount.as_ref().is_some_and(|mount| {
-            self.centre + BODY_HALF >= mount.zone.0
-                && self.centre - BODY_HALF <= mount.zone.2
-                && self.foot_line >= mount.zone.1
-                && self.foot_line - BODY_TOP <= mount.zone.3
+            // THE MARK'S OWN EXTENT, WIDENED BY THE ENGINE'S REACH for
+            // what counts as being at the mount (`lion::MOUNT_MEET_-
+            // REACH_PX`, the owner's word of 2026-12-16 that the
+            // interaction area for the reins must be larger — and the
+            // measurement it answers: this level's water floats a
+            // swimming lion at foot 443, one px above the mark's own
+            // top, so the exact-extent ask could never be met at the
+            // surface at all).
+            let reach = self.props.mount_meet_reach_px;
+            self.centre + BODY_HALF >= mount.zone.0 - reach
+                && self.centre - BODY_HALF <= mount.zone.2 + reach
+                && self.foot_line >= mount.zone.1 - reach
+                && self.foot_line - BODY_TOP <= mount.zone.3 + reach
         });
         // The key AND the slot: the tool key of a different frame is a
         // spent press here, not this one's ask (the pose gate in
@@ -723,10 +732,10 @@ impl Lion {
             // A direction word named by this state leads to the ride
             // state it names: end the wait and the flight's own scan,
             // still this tick, opens that very state with that very key.
-            let rides_key = (input.push > 0 && current.transitions.iter().any(|(_, _, c)| c == "K_FWD"))
-                || (input.push < 0 && current.transitions.iter().any(|(_, _, c)| c == "K_BKWD"))
-                || (input.up && current.transitions.iter().any(|(_, _, c)| c == "K_UP"))
-                || (input.down && current.transitions.iter().any(|(_, _, c)| c == "K_DOWN"));
+            let rides_key = (input.push > 0 && current.transitions.iter().any(|(_, _, word)| word == "K_FWD"))
+                || (input.push < 0 && current.transitions.iter().any(|(_, _, word)| word == "K_BKWD"))
+                || (input.up && current.transitions.iter().any(|(_, _, word)| word == "K_UP"))
+                || (input.down && current.transitions.iter().any(|(_, _, word)| word == "K_DOWN"));
             if rides_key {
                 self.end_bored_wait(&format!("his {} opens the ride state its record names", current.state));
                 return;

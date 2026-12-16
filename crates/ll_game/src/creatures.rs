@@ -213,6 +213,23 @@ pub const PREDATOR_SWIM_PX_S: f32 = 40.0;
 /// is the depth it walks back to when the aggro is lost.
 pub const PREDATOR_VERTICAL_PX: f32 = 140.0;
 
+/// What a lane block — the standing red puffer of the `RBLOK` family,
+/// ENA.03's water — notices a lion at. Its record writes no `scope=`
+/// at all: read literally the puffer never turns and never winds up,
+/// so it met the lion only by standing in his way — a hazard that
+/// never reacts, reacting late and only at arm's length, hard for the
+/// player to trade a blow with (the owner's word at this animal,
+/// 2026-12-16, docs/JOURNAL.md). The notice is the engine's, stated at
+/// the family and set at the same distance the water's hunting
+/// predators were given on 2026-12-15 — one distance for the animals
+/// of this water, and barely above the rhino's authored numbers, the
+/// same correction that made the 2026-12-15 predators read right. What
+/// stands unchanged is the record's own answer inside the notice: the
+/// puffer holds its post (`F=0,0 G=0,0` — it does not chase), it only
+/// turns, winds up its `A_ATAK` and pays its bite where its own rows
+/// open it.
+pub const LANE_BLOCK_NOTICE_PX: f32 = PREDATOR_NOTICE_PX;
+
 /// The tempo at which a water animal's own BY_X locomotion rows feed
 /// while it holds its post, px/s stated against the rows' own px
 /// steps (`advance_playback`, the owner's word of 2026-12-15 that the
@@ -897,6 +914,10 @@ pub struct Creature {
     /// Whether this attack has already had its call. Cleared when a new
     /// attack opens, so one blow is one call at most.
     call_asked_this_attack: bool,
+    /// Whether this pass of a corridor animal has already had its attack
+    /// sound (`sound_of_the_pass`, 2026-12-16). Re-armed when the pass
+    /// stops covering the lion, so one crossing is one sound at most.
+    pass_sound_asked: bool,
     asked_state: u8,
     asked_done: bool,
     /// The `GEN …` words these same three states write on their rows, at
@@ -1225,6 +1246,20 @@ impl Creature {
             scope_across = scope_across.max(props.predator_notice_px);
             scope_down = scope_down.max(props.predator_notice_px);
         }
+        // THE SAME ASK FOR THE STANDING PUFFERS (see
+        // `LANE_BLOCK_NOTICE_PX`, the owner's word of 2026-12-16). The
+        // `RBLOK` family writes no `scope=`; without a number here the
+        // puffer neither turns nor winds up, and the meeting is only
+        // the hold of two bodies. The notice asks the turn and the
+        // wind-up — the walk's notice branch turns a patrol toward a
+        // lion inside the box even where the record's `F=0,0` keeps it
+        // at its post — and the bite stays the record's: the gesture
+        // opens its `ATC_ON…ATC_OFF` window and the price is spent
+        // inside that window, nowhere earlier.
+        if is_a_lane_block(object) {
+            scope_across = scope_across.max(props.lane_block_notice_px);
+            scope_down = scope_down.max(props.lane_block_notice_px);
+        }
         let spawn =
             if swimmer { (object.pos.left as f32, object.pos.top as f32) } else { spawn_pos(object, rest_frame.1) };
         // The generator's own word-mark: `ptaki.des` places no birds, it
@@ -1421,6 +1456,7 @@ impl Creature {
             call_offset: None,
             call_held: None,
             call_asked_this_attack: false,
+            pass_sound_asked: false,
             asked_state: u8::MAX,
             asked_done: false,
             words_attack: reads.words_attack,

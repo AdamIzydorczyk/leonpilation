@@ -21,21 +21,20 @@ the game hears the gamepads
 the question-mark box at (3030,500) opens: inverted controls — energy 100, 5 lives
 the lion is under inverted controls for 840 steps (7.0 s)
 the question-mark box at (3030,500) is spent and goes
-the rblok hits the lion for 30 at (3600,110): energy 70
+the rblok hits the lion for 30 at (3620,210): energy 70
 the rblok hits the lion for 30 at (3860,70): energy 40
 the lion is no longer under inverted controls
 the rblok hits the lion for 30 at (3860,70): energy 10
 the rblok hits the lion for 30 at (3860,70): energy 0
 the lion is out of energy: 4 lives left
-the rblok hits the lion for 30 at (3600,110): energy 70
+the rblok hits the lion for 30 at (3620,210): energy 70
 the rblok hits the lion for 30 at (3860,70): energy 40
 the rblok hits the lion for 30 at (3860,70): energy 10
 the rblok hits the lion for 30 at (3860,70): energy 0
 the lion is out of energy: 3 lives left
 the rblok hits the lion for 30 at (2980,564): energy 70
 the rblok hits the lion for 30 at (3680,510): energy 40
-the rblok hits the lion for 30 at (3980,565): energy 10
-the rblok hits the lion for 30 at (4580,510): energy 0
+the pilaryb hits the lion for 30 at (3694,513): energy 10
+the rblok hits the lion for 30 at (3980,565): energy 0
 the lion is out of energy: 2 lives left
 his gait has asked nothing for its own rows: the bored chain opens on A_BORING
-the rblok hits the lion for 30 at (3980,565): energy 70

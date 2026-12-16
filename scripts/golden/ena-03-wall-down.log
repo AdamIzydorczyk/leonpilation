@@ -22,20 +22,17 @@ the game hears the gamepads
 his gait has asked nothing for its own rows: the bored chain opens on A_BORING
 the tool-key pose sends a bolt from (1572,490)
 the bolt from (1572,490) meets the skala_a at its face and its state walks
-the wall's base stone works loose at row 2 of its own a_run cycle and holds there until the next bolt (1 of 4 taps before the fall)
+the wall's base stone works loose at row 2 of its own a_run cycle and holds there until the next bolt (1 of 3 taps before the fall)
 the bolt from (1572,490) meets the skala at its face and its state walks
 the wall's marked target is gone: its one line (A_MOVE1) ran, and the plate law takes the part out of the level
 the tool-key pose sends a bolt from (1572,490)
-the wall's base stone works loose at row 3 of its own a_run cycle and holds there until the next bolt (2 of 4 taps before the fall)
+the wall's base stone works loose at row 4 of its own a_run cycle and holds there until the next bolt (2 of 3 taps before the fall)
 the bolt from (1572,490) meets the skala at its face and its state walks
 the tool-key pose sends a bolt from (1572,490)
-the wall's base stone works loose at row 4 of its own a_run cycle and holds there until the next bolt (3 of 4 taps before the fall)
+the wall's base stone works loose at row 6 of its own a_run cycle and holds there until the next bolt (3 of 3 taps before the fall)
 the bolt from (1572,490) meets the skala at its face and its state walks
 the tool-key pose sends a bolt from (1572,490)
-the wall's base stone works loose at row 6 of its own a_run cycle and holds there until the next bolt (4 of 4 taps before the fall)
-the bolt from (1572,490) meets the skala at its face and its state walks
-the tool-key pose sends a bolt from (1572,490)
-the wall's 5 bolts are answered: its own hand-off brings the pile down
+the wall's 4 bolts are answered: its own hand-off brings the pile down
 the bolt from (1572,490) meets the skala at its face and its state walks
 skala's faces follow its state A_RUN → A_DESTROY: 2 taken back, 2 stood (x=1563 y=0..523, x=2012 y=0..523)
 skala's faces follow its state A_DESTROY → A_IDLE: 2 taken back, 17 stood (x=1892 y=519..542, x=1901 y=542..556, x=1910 y=556..569, x=1919 y=569..584, x=1928 y=584..598, x=1937 y=598..610, x=1716 y=610..666, x=1716 y=666..701, x=1959 y=519..575, x=1989 y=575..625, x=2040 y=625..680, x=2031 y=680..689, x=2022 y=689..694, x=1927 y=694..695, x=1804 y=695..697, x=1785 y=697..699, x=1723 y=699..701)

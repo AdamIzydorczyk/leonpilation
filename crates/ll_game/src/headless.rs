@@ -700,18 +700,18 @@ mod tests {
             "--steps",
             "3400",
             "--script",
-            "w0.1,j5.9,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u0.05,j1.4,a0.05,j3.0",
+            "w0.1,j5.9,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u0.05,j1.4,a0.05,j3.0",
         ]);
         let (game, report) = run_game(&args).expect("ena-03-crown headless route");
         assert_eq!(
             game.world.checkpoint,
             (1500.0, 350.0),
-            "five harpoon bolts at the mark breach SKALA and reveal the KORONA checkpoint"
+            "four harpoon bolts at the mark breach SKALA and reveal the KORONA checkpoint"
         );
         assert_eq!(report.energy, 100.0);
     }
 
-    /// THE MARK-ZONE LAW AT THE CORRIDOR'S WEST END, END TO END: five
+    /// THE MARK-ZONE LAW AT THE CORRIDOR'S WEST END, END TO END: four
     /// bullseye bolts (each released by an `i` leg so each is its own press)
     /// stand up the wall's stages and take it down; the corridor then opens
     /// for the swim. The lion carries no reins, so the ride's mark at
@@ -844,7 +844,7 @@ mod tests {
             "--steps",
             "3400",
             "--script",
-            "w0.1,j5.9,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u0.05,j1.4,a0.05,j3.0",
+            "w0.1,j5.9,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u0.05,j1.4,a0.05,j3.0",
         ]);
         let launch = Launch::resolve(&args).expect("launch resolves");
         let script = args.script.as_deref().map(Script::parse).transpose().expect("script parses");

@@ -189,6 +189,26 @@ pub const MOUNT_RIDE_SPEED: f32 = 120.0;
 /// thing).
 pub(super) const MOUNT_ARRIVAL_REACH_PX: f32 = 120.0;
 
+/// HOW FAR AROUND THE MARK A BODY MAY STAND AND STILL BE AT THE MOUNT.
+/// The meet's ask was the `ZONE` extent exactly, and the level's
+/// numbers leave a body almost no room in it: ENA.03's zone is 12 px
+/// wide and 12 px tall, and the level's own water floats a swimming
+/// lion at foot 443 — ONE PIXEL above the zone's top at 444 — so a
+/// body that swam the opened corridor at the surface passed its mount
+/// asking nothing, and only a held down key dipped it into the band
+/// (measured and named as the open window question in
+/// `docs/ENA_STATUS.md`, and refused outright by the owner on
+/// 2026-12-16: the interaction area for the reins should be
+/// increased). The number is the one this file already uses for what
+/// counts as belonging to a mount — `MOUNT_ARRIVAL_REACH_PX`, 120 px
+/// — so one distance answers both questions: a ZONE that far east is
+/// this mount's arrival, and a body that far from the mark is AT it.
+/// CITED, NOT DROPPED: the ZONE's own extent is the level's and stays
+/// what it is; this widening is the engine's ask around it, and it
+/// reaches no mount ride anywhere else — the mark's ownership is still
+/// the load-time law above.
+pub const MOUNT_MEET_REACH_PX: f32 = MOUNT_ARRIVAL_REACH_PX;
+
 /// The mount and its arrival, read from one manifest and accepted
 /// ONLY WHOLE: a placement of the mount family (`gadgets::is_mount`)
 /// whose states write an `A_RUN` state — the running picture the

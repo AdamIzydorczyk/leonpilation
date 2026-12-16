@@ -1345,11 +1345,11 @@ mod tests {
             gadgets[0].step(wall, PHYS_DT);
             let state = wall.anims[gadgets[0].state_index()].state.clone();
             // The wall's row clock parks at each row of its own
-            // loosening until the fifth bolt takes its hand-off
-            // (`WALL_CRUMBLE_SHOTS`, 2026-12-15, five bolts to the
-            // ground): the walk asks the park whenever it is there — an
-            // ask before it answers nothing, so this retries until every
-            // row has been taken.
+            // loosening until the last bolt takes its hand-off
+            // (`WALL_CRUMBLE_SHOTS`, 2026-12-15, its count lowered by
+            // one on 2026-12-16): the walk asks the park whenever it is
+            // there — an ask before it answers nothing, so this retries
+            // until every row has been taken.
             if gadgets[0].wall_park_holds() {
                 gadgets[0].answer_shot(wall);
             }

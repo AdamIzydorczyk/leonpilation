@@ -415,3 +415,129 @@ fn a_felled_rybka_plays_the_end_its_own_record_drew_and_goes_out_at_its_blank_ro
         "its last blank row is the record's word that there is no picture any more: that is where the level takes the body out"
     );
 }
+
+/// THE CORRIDOR PASS SOUNDS ITS ATTACK, ONCE PER PASS (the owner asked
+/// at this school, 2026-12-16, for the sound its attack makes — the
+/// pass had none). The pass wears no `A_ATAK` — nothing turns it aside,
+/// the lion included — so the sound its record writes on that state's
+/// row never ran; `sound_of_the_pass` asks the same number at the
+/// crossing's own strike instead, and this test pins that ask at the
+/// shipped record's own value: this `PILARYB`'s `[A_ATAK]` writes
+/// `sound=(8, …)`, so the tick its reach covers the lion must ask
+/// index 8, the next tick standing in the same place must ask nothing,
+/// and the next crossing must ask again.
+#[test]
+fn the_corridor_sawfish_sounds_its_pass_once_and_its_record_sounds_it() {
+    let manifest = ena03();
+    let (air, sea) =
+        (level_build::the_air_the_level_authors(&manifest), level_build::the_water_the_level_authors(&manifest));
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let (index, object) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "PILARYB")
+        .expect("the level places the school");
+    let run = object.anims.iter().position(|anim| anim.state == "A_RUN").expect("the animal has its moving state");
+    let sheet = manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run].sheet).expect("its art is baked");
+    let rest = &sheet.frames[creatures::rest_frame(object)];
+    let mut sawfish =
+        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air, sea)
+            .expect("the animal is built");
+    sawfish.seat_in_corridor(3_000.0, 400.0, (0.0, 5_170.0), Facing::Left, 200.0);
+    // The record's own word: index 8, the row-number its `[A_ATAK]`
+    // carries in `sound=`.
+    assert_eq!(
+        object.anims.iter().find(|anim| anim.state == "A_ATAK").and_then(|anim| anim.sound.as_ref()).map(|ask| ask.0),
+        Some(8),
+        "the shipped record is what this test cites: `sound=(8, …)` on `[A_ATAK]`"
+    );
+    let far = (9_000.0, 9_000.0);
+    for _ in 0..10 {
+        sawfish.step(PHYS_DT, &terrain, far, LionStance::Standing, world_height);
+        assert_eq!(sawfish.just_asked(), None, "with nothing in its way the pass asks no sound");
+    }
+    // The crossing meets him: the reach its own blow is measured in
+    // covers the lion, and the record's attack sound is asked, once.
+    let in_his_lane = (sawfish.centre - 20.0, sawfish.foot_line);
+    sawfish.step(PHYS_DT, &terrain, in_his_lane, LionStance::Standing, world_height);
+    assert_eq!(
+        sawfish.just_asked(),
+        Some(8),
+        "the tick the pass meets the lion asks its record's attack sound — the owner's word of 2026-12-16"
+    );
+    sawfish.step(PHYS_DT, &terrain, in_his_lane, LionStance::Standing, world_height);
+    assert_eq!(sawfish.just_asked(), None, "one crossing is one sound; the same crossing says it once");
+    // The pass lets him go and the next crossing sounds again.
+    for _ in 0..10 {
+        sawfish.step(PHYS_DT, &terrain, far, LionStance::Standing, world_height);
+    }
+    sawfish.step(PHYS_DT, &terrain, in_his_lane, LionStance::Standing, world_height);
+    assert_eq!(sawfish.just_asked(), Some(8), "a new crossing asks its sound again");
+    // And the pass never wore the state: no `A_ATAK` art, no bite
+    // window, the run unchanged — only the sound was asked.
+    assert!(!sawfish.attacking, "the crossing keeps running — the gesture law still refuses this animal");
+}
+
+/// THE STANDING PUFFER TURNS AND WINDS UP AT A LION IN ITS WATER
+/// (the owner, 2026-12-16: the red puffer reacted late and at too
+/// short a range, and trading blows with one was hard; see the dated
+/// record in docs/JOURNAL.md). The `RBLOK` record
+/// writes no `scope=`, so read literally it never notices, never turns
+/// and never wears its `A_ATAK` — the puffer met the lion only by
+/// standing in his way. The engine notice (`LANE_BLOCK_NOTICE_PX`)
+/// asks the turn and the wind-up at the water's own 120 px; what the
+/// record owns is unchanged: the puffer holds its post (`F=0,0 G=0,0`
+/// — the sentry law above this file), and the bite stays the record's
+/// `ATC_ON…ATC_OFF` window.
+#[test]
+fn the_standing_puffer_turns_and_winds_up_at_a_lion_in_its_water() {
+    let manifest = ena03();
+    let (air, sea) =
+        (level_build::the_air_the_level_authors(&manifest), level_build::the_water_the_level_authors(&manifest));
+    let world_height = manifest.level.world_size.height as f32;
+    let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+    let (index, object) = manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.kind == "RBLOK")
+        .expect("the level places its puffers");
+    let run = object.anims.iter().position(|anim| anim.state == "A_RUN").expect("the animal has its moving state");
+    let sheet = manifest.sheets.iter().find(|sheet| sheet.name == object.anims[run].sheet).expect("its art is baked");
+    let rest = &sheet.frames[creatures::rest_frame(object)];
+    let mut puffer =
+        Creature::from_placed(index, object, (rest.width as i32, rest.height as i32), Tunables::default(), air, sea)
+            .expect("the animal is built");
+    assert_eq!(object.scope, Vec::new(), "the record writes no `scope=` at all — the notice below is the engine's");
+    let born = (puffer.centre, puffer.foot_line);
+    // Far outside the notice: nothing. This is the same sentry the
+    // tests above hold at its post.
+    let far = (born.0 + 400.0, born.1);
+    for _ in 0..60 {
+        puffer.step(PHYS_DT, &terrain, far, LionStance::Standing, world_height);
+        assert!(!puffer.attacking, "a lion 400 px away is nothing to a puffer of this water");
+    }
+    // Inside it, at the same height: the turn, then the wind-up. The
+    // turn first (the walk's notice branch), then the gesture asked by
+    // the notice-range clause the rhinos and the water's predators
+    // already stand on.
+    let near = (born.0 + 100.0, born.1);
+    let mut wound_up = false;
+    for _ in 0..120 {
+        puffer.step(PHYS_DT, &terrain, near, LionStance::Standing, world_height);
+        if puffer.attacking {
+            wound_up = true;
+            break;
+        }
+    }
+    assert!(wound_up, "a lion 100 px along the lane is answered with the record's own wind-up");
+    assert_eq!(puffer.facing, Facing::Right, "…and the puffer turned to face him first");
+    // The record still owns the post: the wind-up moves it no further
+    // than its own `T=25` cap lets a meeting move it at all.
+    assert!(
+        (puffer.centre - born.0).abs() < 40.0 && (puffer.foot_line - born.1).abs() < 0.01,
+        "the puffer holds its post — `F=0,0 G=0,0` still says where it lives"
+    );
+}

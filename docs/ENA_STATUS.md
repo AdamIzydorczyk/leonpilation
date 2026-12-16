@@ -122,7 +122,7 @@ route tests (run via `cargo test-sim ena_`):
    property `harpoon_range_px` (default 480 px = half the picture's width),
    replacing the unbounded 1.5 s time-guard; a bolt over the opened wall
    place flies past every face and drops at the limit
-    (`harpoon::tests::five_bolts_at_the_marked_place_loosen_the_base_and_bring_the_pile_down`).
+    (`harpoon::tests::four_bolts_at_the_marked_place_loosen_the_base_and_bring_the_pile_down`).
 10. **The standing wall blocks its whole column
     (`crates/ll_game/src/gadgets/surfaces.rs`):** While a `SKALA` stands in
     any state before the last, its faces are the column that corridor holds
@@ -137,33 +137,35 @@ route tests (run via `cargo test-sim ena_`):
     gap to the ceiling (pinned by
     `gadgets::tests::the_wall_stands_the_faces_its_states_write…` and the
     corridor sweep `…closes_the_corridor_at_every_line_he_can_reach`).
-11. **A wall loosens one row of its OWN cycle per bolt, and the fifth
+11. **A wall loosens one row of its OWN cycle per bolt, and the fourth
      bolt brings the pile down (`crates/ll_game/src/gadgets.rs`,
      `crates/ll_game/src/tunables.rs`):** The named property
-     `wall_crumble_shots` (default **5**, the owner's count of 2026-12-15)
+     `wall_crumble_shots` (the owner's count of 2026-12-15, **five**
+     then; **4** since 2026-12-16, his word that the wall should need
+     one shot less)
      counts the BOLTS; which picture each may show is read off the shipped
      sheet. Measured over `skala_0001` with every frame aligned to its own
      anchor: frames 0-1 are the wall intact (frame 1 differs from frame 0
      by zero px), frames 2…6 work the BASE SLAB out while the tower
      stands, and the first `A_DESTROY` row (frame 7) is where the tower
      breaks — so the loosening lives in the wall's own `A_RUN` cycle. The
-     four taps before the fall park its row clock at
-     `loosen_row(total_rows, tap, taps)` — rows 2, 3, 4 and 6 of the
+     taps before the fall park its row clock at
+     `loosen_row(total_rows, tap, taps)` — rows 2, 4 and 6 of the
      record's seven, past the measured `STANDING_LEAD_IN_ROWS` — and the
-     fifth releases it, after which the record's own `AC_BREAK_NEXT` runs
+     last one releases it, after which the record's own `AC_BREAK_NEXT` runs
      its thirteen `A_DESTROY` rows whole, at their own 300 ms. CITED AS
      REPLACED: this sitting's first reading cut those `A_DESTROY` rows
      into five frozen stages (`stage_rows`, `crumble_frozen`) and stood
      the first tap at their first frame — the owner refused the whole
      tower coming down on shot one. Picture, faces and sound order stand
      unchanged through the parks (pinned by
-     `gadgets::tests::the_wall_loosens_one_row_per_bolt_until_the_fifth_brings_the_fall`).
+     `gadgets::tests::the_wall_loosens_one_row_per_bolt_until_the_fourth_brings_the_fall`).
 12. **The wall's marked plate is gone after its first shot
     (`crates/ll_game/src/gadgets.rs`):** When the `AC_BREAK_NEXT` edge would
     carry the `SKALA_A` mark to its second keyed line, the mark is instead
     retired (`Gadget::gone`) — not drawn, not asked, standing no face, and
     it still owns its marked zone. A
-    mark no bolt ever met keeps flashing, and the harpoon five-bolt route
+    mark no bolt ever met keeps flashing, and the harpoon four-bolt route
     walks the whole order at the wall (`harpoon::tests`).
 13. **Water predators notice and hunt the lion
    (`crates/ll_game/src/creatures.rs`, `crates/ll_game/src/creatures/step.rs`,
@@ -346,6 +348,65 @@ the_rock_and_asks_the_wall_nothing`).
    The law, with the 2026-12-13 reading it replaces named:
    docs/gameplay-mechanics.md §TWO PICTURES HANG ON A CHAIN.
 
+24. **A face answers a body that was shoved past it
+   (`crates/ll_game/src/terrain.rs`):** `wall_ahead` asks a face inside the
+   FORWARD half of a moving body's span, not only one its leading edge
+   crosses on the step. Body-to-body separation (`combat::separate_from_-
+   body`) owns no terrain — an animal's hold or a blow's throw can set the
+   lion across a wall's face — and under the pure sweep law the crossed
+   face then answered nothing, so at ENA.03's set piece an enemy's push
+   could carry him through the standing wall to its far side (the owner,
+   2026-12-16, at that wall). A face in the REAR half keeps answering
+   nothing: a body with the face behind it has already left it, and the
+   mount ride passes the column the ride's own law gives it
+   (pinned by `terrain::tests::a_wall_stops_the_body_at_its_face_from_-
+   either_side`).
+25. **A build-consumed placement draws no picture in its empty place
+   (`crates/ll_game/src/present.rs`, `crates/ll_game/src/harness.rs`):**
+   ENA.03 stacks 46 origin `PILARYB` templates at (0,0) and the build
+   keeps eight for the school (`level_build::seed_corridor_sawfish`);
+   a template whose body the build dropped drew its REST PICTURE at its
+   authored spot through the actor path's fallback — a mirrored sawfish
+   standing in the map's corner (the owner, 2026-12-16). The draw, window
+   and still alike now ask the same law: an `Owner::Actor` placement no
+   body owns and the build named as consumed draws NOTHING — the same
+   reading `--no-creatures` already gave every animal placement.
+26. **A corridor pass sounds its record's attack, once per pass
+   (`crates/ll_game/src/creatures/step.rs`):** The tracked school never
+   wears its `A_ATAK` — nothing turns a crosser aside — so that state's
+   recorded sound never played and the crossing that meets and prices the
+   lion was silent (the owner, 2026-12-16, asked the attack to be heard).
+   `sound_of_the_pass` asks the SAME sample its `[A_ATAK]` row carries
+   (`ask_attack`) at the first tick the pass's reach covers the lion,
+   once per crossing, re-armed when the pass lets him go; the pass itself,
+   its rows, its art and its GEN words are unchanged
+   (pinned by `creatures::tests::water_fauna::the_corridor_sawfish_-
+   sounds_its_pass_once_and_its_record_sounds_it`).
+27. **A standing lane block notices at the water's distance
+   (`crates/ll_game/src/creatures.rs`, `crates/ll_game/src/tunables.rs`):**
+   The `RBLOK` family writes no `scope=`; read literally a puffer neither
+   turned nor wound up, and meeting one meant only holding against its
+   body — late, short, and no exchange to play (the owner, 2026-12-16).
+   The notice is the engine's, lane_block_notice_px — the water's
+   predator distance of 2026-12-15, one notice for this water — and it
+   asks ONLY the walk's notice turn and the notice-range gesture ask: the
+   puffer still holds its post (`F=0,0 G=0,0`, the sentry law), and the
+   bite stays the record's own `ATC_ON…ATC_OFF` window
+   (pinned by `creatures::tests::water_fauna::the_standing_puffer_turns_-
+   and_winds_up_at_a_lion_in_its_water`).
+28. **The mount's meet is asked at the engine's reach around its mark
+   (`crates/ll_game/src/lion/ride/step.rs`, `crates/ll_game/src/lion/ride.rs`):**
+   The seat asked the level's `ZONE` extent exactly — 12 px of room —
+   while this level's own water floats a swimming lion one px above that
+   box, so the reins could never answer at the surface (the open question
+   left here on 2026-12-15, refused outright by the owner on 2026-12-16:
+   the interaction area is to be larger). The meet now widens the mark's
+   box by mount_meet_reach_px (120 px) on every side — the same reach
+   the load already uses to decide a `ZONE` belongs to this mount. The
+   mark's authored extent stays what it is, and a body clear of the
+   reach asks nothing (pinned by `lion::tests::mount::the_reins_answer_-
+   across_the_marks_reach_and_not_past_it`).
+
 ## Remaining Work Before Human Sign-Off
 
 - **Documented unasked secondary states (`crates/ll_game/tests/animation_reach.rs`):**
@@ -380,11 +441,14 @@ the_rock_and_asks_the_wall_nothing`).
   Windowed visual and control feel verification (swimming drag/buoyancy, near
   coral foreground occlusion, tight `KONIK` mount-meet window, and `KOTWICA`
   anchor swing legibility).
-- **The seat band at the water's own surface (open question, 2026-12-15):**
-  The mark's seat asks for standing on the `KONIK` zone with the reins in
+- **The seat band at the water's own surface (opened 2026-12-15, closed at
+  the controls 2026-12-16):**
+  The mark's seat asked for standing on the `KONIK` zone with the reins in
   hand — foot line 444…512 — but the level's open water floats a swimming
   lion at foot 443, one px under that band, so no walked or swum lane seats
-  the mount at the controls as written. The accept anchors meet the mark
-  with `--spawn 5050,480 --give reins` for that reason. Whether the band
-  should reach the surface line is a window/feel decision, flagged at
-  `feel_cmd`, not an unasked law change.
+  the mount at the controls as written. The accept anchors met the mark
+  with `--spawn 5050,480 --give reins` for that reason. The owner refused
+  it on 2026-12-16 — the interaction area for the reins is to be larger —
+  and the meet is now asked at mount_meet_reach_px (120 px) around the
+  mark, the engine's own mount-adjacency distance; the mark's own extent
+  stands cited and untouched (status item 27).

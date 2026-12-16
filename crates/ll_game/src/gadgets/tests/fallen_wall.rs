@@ -172,11 +172,17 @@ fn the_solid_word_stands_faces_whatever_the_picture_is() {
     // its box begins 10 px ABOVE the level's roof record at y=20 — and
     // standing it would close the one lane the level's staircases leave:
     // a body at the surface line, top at y=20 and foot at 76, threads the
-    // gap between the world's edge and the crown step at (2 600,50..81),
-    // and with the oil stood it stops at x=1587, 32 px short of the first
-    // of them. Measured 2026-12-12, same reading in the run.
+    // gap between the world's edge and the crown step at (2 600,50..81)
+    // past the wall's column — east of its faces, where nothing else
+    // stands either. With the oil stood it that lane stops at x=1 587,
+    // 32 px short of the first of them. Measured 2026-12-12, same
+    // reading in the run. (This test first probed from x=1 550, whose
+    // forward edge already stood inside the wall column's west face —
+    // a straddled face answered nothing under the sweep law alone; the
+    // push-hold of 2026-12-16 answers it, so the probe now runs clear
+    // of the column, which the assertion above already pins.)
     assert_eq!(
-        terrain.wall_ahead(1550.0, 1700.0, 32.0, 20.0, 76.0),
+        terrain.wall_ahead(1_980.0, 2_300.0, 32.0, 20.0, 76.0),
         None,
         "the surface line runs through the oil the level drew at the same word: the level's own lane is open"
     );
@@ -461,9 +467,9 @@ fn the_wall_closes_the_corridor_at_every_line_he_can_reach() {
 /// is held at centre 1 531 at every line it tries — the column's west face
 /// at the west edge of the `RBLOK` stair the wall stands in
 /// (`stair_west_line`, measured 2026-12-15) — and
-/// never gets past the set piece. The SAME KEYS after five bolts at the
-/// mark walk the wall to its rubble (`w3.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,`
-/// `x0.5,i1.5,x0.5,i3.0,`
+/// never gets past the set piece. The SAME KEYS after four bolts at the
+/// mark walk the wall to its rubble (`w3.0,x0.5,i1.5,x0.5,i1.5,x0.5,`
+/// `i1.5,x0.5,i3.0,`
 /// in front of them): the only stop in the whole run is the foot stone at
 /// x=1 781 before the climb, and the body runs east through the lane its
 /// fall opened — 2 250 px of it in the 25 s the script holds the key, from
@@ -492,9 +498,9 @@ fn a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_set() {
         .expect("the level places its wall");
 
     // BREAK IT: a met bolt answers the gate, and the wall's own cycle
-    // loosens one row per bolt until the fifth takes the hand-off that
-    // runs the crumble to the rubble, the faces swapping state by state.
-    // One walked clock, asked once: run to a stop.
+    // loosens one row per bolt until the last one takes the hand-off
+    // that runs the crumble to the rubble, the faces swapping state by
+    // state. One walked clock, asked once: run to a stop.
     let object = &level.manifest.objects[gadgets[rock].src_index];
     assert!(gadgets[rock].answer_shot(object), "one met bolt is the wall's whole ask");
     let state = |gadgets: &[Gadget]| {
@@ -516,18 +522,18 @@ fn a_fallen_wall_leaves_the_passage_open_above_the_foot_stone_the_level_set() {
         "one bolt loosens the BASE AND HOLDS THERE: the wall stands one row deeper in its own cycle and the way stays shut (`WALL_CRUMBLE_SHOTS`, the owner's count and his correction at this wall of 2026-12-15)"
     );
     assert!(gadgets[rock].wall_parked, "…parked at that row, the park itself the ask of the next bolt");
-    // …and the owner's count of the same day is FIVE met bolts: the
-    // first four park one row deeper into that loosening each, the fifth
-    // takes the hand-off the record wrote and the way opens
-    // (docs/JOURNAL.md).
-    for tap in 2..=5 {
+    // …and the owner's count — lowered by one on 2026-12-16 — is FOUR
+    // met bolts: the first three park one row deeper into that
+    // loosening each, the last takes the hand-off the record wrote and
+    // the way opens (docs/JOURNAL.md).
+    for tap in 2..=4 {
         assert!(gadgets[rock].answer_shot(object), "tap {tap} asks the wall's next row");
     }
     walk(&mut gadgets, &|standing: &str| standing == "A_IDLE");
     assert_eq!(
         state(&gadgets),
         "A_IDLE",
-        "loosen, loosen, loosen, loosen, then the record's own fall to the rubble — the states its records wrote, one row per bolt"
+        "loosen, loosen, loosen, then the record's own fall to the rubble — the states its records wrote, one row per bolt"
     );
 
     // EVERY LINE HE CAN REACH, BOTH WAYS — and the line where the answer

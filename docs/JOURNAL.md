@@ -10,6 +10,54 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the owner's second ENA.03 list: seven reported items, six engine answers
+
+His list at the window, after the ride fix above: a sawfish picture
+standing in the map's left-up corner; the shots to demolish the rock
+wall should be reduced by one; the red puffer reacts too slowly or at
+too short a range, hard to take damage from; the corridor sawfish has
+no attack sound; after using the reins on the seahorse the camera
+moves too far right; the interaction area for the reins should be
+increased; and an enemy's push attack can carry the lion through the
+wall to be demolished to its far side. Six changes followed; the
+seventh item — the camera — is the earlier entry's own law, and the
+report at that window tested a build from before it landed: the ride
+now ends at the corridor mouth (x=5 268), a re-check at the window
+was asked for. THE LAW, EACH AT ITS DOC, NOT RESTATED HERE:
+
+- NO PICTURE FOR A PLACEMENT NO BODY OWNS — the phantom sawfish at
+  (0,15) was one of 46 origin `PILARYB` templates the build consumed
+  and the actor path still drew; the draw, window and still ask the
+  same law now (`docs/ENA_STATUS.md` item 25). The full-world shot
+  diff for the change moved only that phantom's region.
+- THE WALL NEEDS FOUR BOLTS, NOT FIVE — his own count lowered by one
+  at his word; `wall_crumble_shots` is 4, the taps park rows 2, 4 and
+  6 and the fourth releases the fall (docs/engine-conventions.md
+  §THE WALL STANDS THE FACES ITS STATES WRITE; `docs/ENA_STATUS.md`
+  item 11).
+- THE STANDING LANE BLOCK NOTICES AT THE WATER'S DISTANCE —
+  `lane_block_notice_px`, the same 120 px as the water's predators;
+  the puffer turns and winds up its own `A_ATAK` and still holds its
+  post (docs/gameplay-mechanics.md §THE PASS SOUNDS ITS RECORD'S
+  ATTACK…; `docs/ENA_STATUS.md` item 27).
+- THE CORRIDOR PASS SOUNDS ITS RECORD'S ATTACK, ONCE PER PASS — the
+  sample its own `[A_ATAK]` row carries, asked at the crossing's
+  strike (`docs/ENA_STATUS.md` item 26).
+- THE MOUNT'S MEET IS ASKED AT THE ENGINE'S REACH AROUND ITS MARK —
+  `mount_meet_reach_px`, 120 px, closing the foot-443 open question
+  this doc's own status section carried (`docs/ENA_STATUS.md` item 28).
+- A FACE ANSWERS A BODY THAT WAS SHOVED PAST IT — `Terrain::wall_ahead`
+  also asks a face inside the forward half of a moving body's span,
+  so a separation shove cannot set the lion across a standing wall's
+  face (docs/ENA_STATUS.md item 24; the ENA.03 oil probe that straddled
+  the wall's own face moved east of the column with the law).
+
+The accept recipes and the headless scripts walked their routes at the
+new counts, the ena-03 anchors re-recorded and every level's recipe
+then checked; the sim tier stands at 715 green. The sitting's own growth
+(fifteen files) was re-recorded with `ALLOW_BUDGET_INCREASE=1`, the
+reviewed diff the ratchet asks for.
+
 ## 2026-12-16 — the seahorse ride ends at the corridor's mouth, and its ending sheet is drawn at one registration
 
 His word at the same window, an hour after the last entry, with a line

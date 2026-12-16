@@ -234,22 +234,23 @@ fn the_wall_stands_the_faces_its_states_write_and_they_follow_it_state_by_state(
     );
 }
 
-/// THE WALL LOOSENS ONE ROW OF ITS OWN CYCLE PER BOLT, AND THE FIFTH
-/// BRINGS THE FALL (the law at this wall of 2026-12-15, docs/JOURNAL.md:
-/// `WALL_CRUMBLE_SHOTS` counts the bolts, and the sheet the level ships
-/// says what each of them may show). The first met bolt PARKS the wall's
+/// THE WALL LOOSENS ONE ROW OF ITS OWN CYCLE PER BOLT, AND THE FOURTH
+/// BRINGS THE FALL (the law at this wall of 2026-12-15 and its owner's
+/// count, lowered by one on 2026-12-16: `WALL_CRUMBLE_SHOTS` counts the
+/// bolts, and the sheet the level ships says what each of them may
+/// show). The first met bolt PARKS the wall's
 /// row clock at the first row of its STANDING cycle that moves the base:
 /// the engine's own park flag stands, the picture answers the same frame
 /// frame after frame, and the faces keep the closed column. Each later
-/// bolt takes the next row of that cycle and parks there, so the four
-/// holds stand rows 2, 3, 4 and 6 of the record's seven (`loosen_row`) —
+/// bolt takes the next row of that cycle and parks there, so the three
+/// holds stand rows 2, 4 and 6 of the record's seven (`loosen_row`) —
 /// the slab out a little further every time, the tower standing. The
-/// fifth lets that cycle finish and the `AC_BREAK_NEXT` the record wrote
+/// fourth lets that cycle finish and the `AC_BREAK_NEXT` the record wrote
 /// carries the wall through `A_DESTROY` to `A_IDLE` with no hold
 /// anywhere; the pile's own faces come at that last boundary and the
 /// column's two go with it.
 #[test]
-fn the_wall_loosens_one_row_per_bolt_until_the_fifth_brings_the_fall() {
+fn the_wall_loosens_one_row_per_bolt_until_the_fourth_brings_the_fall() {
     let level = ena03_records();
     let rock = level.manifest.objects.iter().position(|object| object.kind == "SKALA").expect("ENA places its wall");
     let object = &level.manifest.objects[rock];
@@ -305,23 +306,23 @@ fn the_wall_loosens_one_row_per_bolt_until_the_fifth_brings_the_fall() {
             "the same picture, frame after frame, until another bolt asks the next row"
         );
     }
-    // The owner's count of 2026-12-15 (docs/JOURNAL.md): the way opens
-    // after FIVE met bolts — the first four park one row deeper into the
-    // wall's own loosening each.
+    // The owner's count, lowered by one on 2026-12-16 (docs/JOURNAL.md):
+    // the way opens after FOUR met bolts — the first three park one row
+    // deeper into the wall's own loosening each.
     let mut loosen_frames = vec![held];
-    for tap in 2..=4 {
+    for tap in 2..=3 {
         assert!(gadgets[0].answer_shot(object), "tap {tap} asks the next row of the wall's own cycle");
         walk(&mut gadgets, &mut terrain, &mut face_counts, &park_is_asked);
-        assert!(gadgets[0].wall_parked, "tap {tap} of the owner's five parks there, the column still closed");
+        assert!(gadgets[0].wall_parked, "tap {tap} of the owner's four parks there, the column still closed");
         loosen_frames.push(gadgets[0].current_frame(object).0);
     }
     assert_eq!(
         loosen_frames,
-        (0..4).map(|tap| frame_at_row(loosen_row(standing_rows.len(), tap, 4))).collect::<Vec<_>>(),
-        "THE FOUR HOLDS STAND ROWS 2, 3, 4 AND 6 OF THE RECORD'S {} — the rows of its own STANDING cycle, shared first..last, so the base slab is out a little further at every tap and the last hold is that cycle's closing picture (`loosen_row`, the owner's correction at this wall of the same day)",
+        (0..3).map(|tap| frame_at_row(loosen_row(standing_rows.len(), tap, 3))).collect::<Vec<_>>(),
+        "THE THREE HOLDS STAND ROWS 2, 4 AND 6 OF THE RECORD'S {} — the rows of its own STANDING cycle, shared first..last, so the base slab is out a little further at every tap and the last hold is that cycle's closing picture (`loosen_row`, the owner's correction at this wall of 2026-12-15)",
         standing_rows.len()
     );
-    assert!(gadgets[0].answer_shot(object), "the fifth bolt asks the wall's own hand-off");
+    assert!(gadgets[0].answer_shot(object), "the fourth bolt asks the wall's own hand-off");
     assert!(!gadgets[0].wall_parked, "and nothing stands between it and the record's fall");
     let saw_the_fall = std::cell::Cell::new(false);
     walk(&mut gadgets, &mut terrain, &mut face_counts, &|_: &Gadget, standing: &str| {
@@ -330,12 +331,12 @@ fn the_wall_loosens_one_row_per_bolt_until_the_fifth_brings_the_fall() {
     });
     assert!(
         saw_the_fall.get(),
-        "the fifth bolt's hand-off is the record's own: its crumble rows run whole, with no engine hold cut into them"
+        "the fourth bolt's hand-off is the record's own: its crumble rows run whole, with no engine hold cut into them"
     );
     assert_eq!(
         face_counts,
         vec![2, 17],
-        "the closed column through the whole loosening, the pile's own 17 faces only once the fifth bolt has run the fall — the faces change at the record's two boundaries and nowhere else"
+        "the closed column through the whole loosening, the pile's own 17 faces only once the fourth bolt has run the fall — the faces change at the record's two boundaries and nowhere else"
     );
 }
 

@@ -39,6 +39,47 @@ fn the_mount_answers_the_reins_at_the_mark_and_an_empty_hands_arrival_is_refused
     assert_eq!(lion.ride_drive(), Some((lion.props.mount_ride_speed, true)), "the level holds the view's pace");
 }
 
+/// THE MEET IS ASKED AT THE ENGINE'S REACH AROUND THE MARK, NOT AT
+/// THE MARK'S OWN TWELVE PIXELS (the owner, 2026-12-16: the
+/// interaction area for the reins should be increased — and the
+/// measurement it answers: this level's water floats a swimming lion
+/// at a foot line ABOVE the zone's top, so the exact-extent ask could
+/// not be met at the surface). A body above the mark's band, beside
+/// it, and below it — each outside the authored extent and inside
+/// mount_meet_reach_px — is met; a body a clear screen west is not.
+#[test]
+fn the_reins_answer_across_the_marks_reach_and_not_past_it() {
+    let water = Terrain::from_polylines(&[], 574.0);
+    // Above the band: where the surface floats this level's swimmer.
+    let mut at_the_surface = Lion::new(5050.0, 430.0, Tunables::default());
+    at_the_surface.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    at_the_surface.set_his_mount(ena_mount_mark());
+    at_the_surface.tell_of_his_tool(Some(ItemKind::Reins));
+    at_the_surface.step(&the_key_at_the_mark(), &water, 7500.0);
+    assert_eq!(
+        at_the_surface.mounted_on(),
+        Some(77),
+        "a body floated a px above the mark's own top is AT the mark now"
+    );
+    // West of the mark, at the level's own swim line: the corridor's
+    // approach meets without hunting for a pixel.
+    let mut on_the_approach = Lion::new(4960.0, 470.0, Tunables::default());
+    on_the_approach.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    on_the_approach.set_his_mount(ena_mount_mark());
+    on_the_approach.tell_of_his_tool(Some(ItemKind::Reins));
+    on_the_approach.step(&the_key_at_the_mark(), &water, 7500.0);
+    assert_eq!(on_the_approach.mounted_on(), Some(77), "the reach opens west of the authored extent too");
+    // A clear screen west, with the same press: no mount anywhere near.
+    let mut away = Lion::new(4700.0, 470.0, Tunables::default());
+    away.set_swim_medium(load_swim_medium(&swim_family_states()).expect("the family is read whole"));
+    away.set_his_mount(ena_mount_mark());
+    away.tell_of_his_tool(Some(ItemKind::Reins));
+    for _ in 0..10 {
+        away.step(&the_key_at_the_mark(), &water, 7500.0);
+    }
+    assert_eq!(away.mounted_on(), None, "the reach is the engine's reach, not an open sea");
+}
+
 /// THE RIDE CARRIES HIM EAST THROUGH THE WALL, AND THE SEABED NEVER
 /// SETS HIM DOWN: the drive is the constant its header cites
 /// (`MOUNT_RIDE_SPEED`, cited absence), the wall ENA.03 builds at

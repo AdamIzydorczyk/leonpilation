@@ -60,8 +60,8 @@ mod ride;
 use ride::Ride;
 pub(crate) use ride::{Arena, load_balloon_ride, load_level_finish, load_mount_ride};
 pub use ride::{
-    BalloonRide, BoredWait, FinishLeg, LevelFinish, MOUNT_RIDE_SPEED, MountRide, RIDE_FORWARD_BOOST_PX,
-    RIDE_GROUND_REACH_PX, RIDE_IDLE_WAIT_SECONDS, RIDE_VERTICAL_BOOST_PX, RideSteer,
+    BalloonRide, BoredWait, FinishLeg, LevelFinish, MOUNT_MEET_REACH_PX, MOUNT_RIDE_SPEED, MountRide,
+    RIDE_FORWARD_BOOST_PX, RIDE_GROUND_REACH_PX, RIDE_IDLE_WAIT_SECONDS, RIDE_VERTICAL_BOOST_PX, RideSteer,
 };
 // The water that IS the level and the swim family that moves in it —
 // the model, the gait, and the gait's engine-owned numbers — are a

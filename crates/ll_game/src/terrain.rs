@@ -206,7 +206,10 @@ impl Terrain {
     /// to `to_centre` — `half_width` each side of the anchor, its height the band
     /// `head..feet` (y down). `None` when the path is clear, which
     /// includes standing on top of the wall, below its bottom, or
-    /// walking away from one it touches.
+    /// walking away from one it touches. A face the body has ALREADY been
+    /// shoved past — the face stands inside the forward half of its span —
+    /// answers the same way, so a push through a face is held back at it
+    /// on the body's next step (2026-12-16, docs/JOURNAL.md).
     pub fn wall_ahead(
         &self,
         from_centre: f32,
@@ -229,10 +232,21 @@ impl Terrain {
             .iter()
             .filter(|wall| wall.top < feet_line && wall.bottom > head_line)
             .filter(|wall| {
+                // A face the body is moving INTO answers, and so does a
+                // face already standing inside the forward half of its
+                // span: a body shoved through a face by another body's
+                // push (combat's `separate_from_body`, which asks no
+                // terrain) meets this same ask on its next step and is
+                // held back at the face, the same stop the walk gave it
+                // before the shove (the owner, 2026-12-16, at ENA.03's
+                // wall: an enemy's push moved the lion to the far side
+                // of the standing wall). A face in the REAR half is not
+                // asked — that body has the face behind it and is not
+                // crossing it.
                 if travel > 0.0 {
-                    wall.face > lo - 0.01 && wall.face <= hi
+                    wall.face >= from_centre && wall.face <= hi
                 } else {
-                    wall.face >= lo && wall.face < hi + 0.01
+                    wall.face >= lo && wall.face <= from_centre
                 }
             })
             .map(|wall| wall.face)
@@ -515,6 +529,22 @@ mod tests {
         // Walking right into it, and walking back left into it.
         assert_eq!(terrain.wall_ahead(80.0, 105.0, 16.0, 60.0, 100.0), Some(120.0));
         assert_eq!(terrain.wall_ahead(140.0, 129.0, 16.0, 60.0, 100.0), Some(120.0));
+        // A body already SHOVEN across the face by another body's push —
+        // the face stands inside its forward half — meets the same stop
+        // on its next step, and the face behind it stays free (the owner,
+        // 2026-12-16, at ENA.03's wall: an enemy's push moved the lion to
+        // the far side of the standing wall).
+        assert_eq!(terrain.wall_ahead(108.0, 112.0, 16.0, 60.0, 100.0), Some(120.0));
+        assert_eq!(
+            terrain.wall_ahead(115.0, 108.0, 16.0, 60.0, 100.0),
+            None,
+            "the face behind the body's centre is not asked"
+        );
+        assert_eq!(
+            terrain.wall_ahead(134.0, 138.0, 16.0, 60.0, 100.0),
+            None,
+            "a body clear east of the face and moving east is free"
+        );
         // Walking away from it is free, and so is the body of the world
         // under the wall, where the wall does not reach — and so is a body
         // ABOVE its top, which is how the head of a waterfall, and a leap

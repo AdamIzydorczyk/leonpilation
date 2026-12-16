@@ -3592,18 +3592,19 @@ NOT DROPPED: until this ask the accepted route of this level BROKE the wall from
 wherever its walked bolts happened to fly — `ena-03-wall`'s high-line bolt at
 (1 801,181) and the threading lane's shots at every height — and the wall answered its
 face, its states and its fall to any of them; that reading is what the owner refused.
-THE COUNT AND ITS SHAPE: FIVE marked taps take it down — `wall_crumble_shots`, the
-owner's own count of the same day, docs/JOURNAL.md — and WHAT EACH TAP MAY SHOW is read
+THE COUNT AND ITS SHAPE: FOUR marked taps take it down — `wall_crumble_shots`, the
+owner's count of the same day (FIVE on 2026-12-15, lowered by one at his word of
+2026-12-16, docs/JOURNAL.md) — and WHAT EACH TAP MAY SHOW is read
 off the sheet the level ships, not invented. Measured over `skala_0001` with every frame
 aligned to its own anchor: frames 0-1 are the wall intact (frame 1 differs from frame 0 by
 ZERO px), frames 2…6 work the BASE SLAB out while the tower stands — the base band
 y≥560 changes by 1 448, 2 912, 3 888, 4 926 and 5 972 px at frames 2…6 — and the first
 `A_DESTROY` row, frame 7, is where the tower band's change passes the base's and the pile
-starts to fall. So the wall's own STANDING cycle is where the base loosens, and the four
-first taps park its row clock one row deeper into it each — `gadgets::loosen_row` shares
-out the rows past the record's two-row lead-in (`STANDING_LEAD_IN_ROWS`, measured above),
-first..last inclusive, so the taps stand **rows 2, 3, 4 and 6 of the record's seven** and
-the last hold is that cycle's closing picture. The FIFTH tap releases it and the record's
+starts to fall. So the wall's own STANDING cycle is where the base loosens, and the taps
+before the last park its row clock one row deeper into it each — `gadgets::loosen_row`
+shares out the rows past the record's two-row lead-in (`STANDING_LEAD_IN_ROWS`, measured
+above), first..last inclusive, so the taps stand **rows 2, 4 and 6 of the record's
+seven** and the last hold is that cycle's closing picture. The last tap releases it and the record's
 own `AC_BREAK_NEXT` carries the wall into `A_DESTROY`, whose thirteen rows then run WHOLE,
 at their own 300 ms, with no engine hold cut into them. CITED AS REPLACED, the same
 sitting's first reading: it cut the `A_DESTROY` rows into five frozen stages and stood the
@@ -3662,11 +3663,12 @@ picture at every one of the 3 119 px where the two sheets overlap (measured, see
 PICTURE IT IS ON): a position of ours would paint the mark twice. What advances per
 bolt is the chain itself — the flash pauses in the `A_MOVE` state and starts again in the
 next `A_RUN` — and the wall's own cracking frames, `A_RUN` rows 0..6, which reach the
-picture for the first time since that read was fixed. *"Eventually"* is the five the
-owner gave this set piece the same day (docs/JOURNAL.md): the mark's two keyed lines,
-then the wall's own gate, four parks standing between. That number IS an engine-side
+picture for the first time since that read was fixed. *"Eventually"* is the count the
+owner gave this set piece (FIVE the same day he asked for it, FOUR since his word of
+2026-12-16, docs/JOURNAL.md): the mark's two keyed lines, then the wall's own gate,
+three parks standing between. That number IS an engine-side
 count now — `wall_crumble_shots` in `config/game.ron`, in `tunables::EXCEPTIONS` beside
-it — and it carries no frames of its own: every picture the wall shows between those five
+it — and it carries no frames of its own: every picture the wall shows between those
 presses is a row of the record's own `A_RUN`, shared out by `loosen_row` past the
 measured `STANDING_LEAD_IN_ROWS`.
 
@@ -3690,7 +3692,7 @@ after the column law above, animals out:
 `--spawn 1500,500 --script u3.0,w25.0` climbs to foot 223 and is held at **centre 1 531**
 (the column's west face at the stair-line, 1 563 minus `lion::BODY_HALF`) with the wall
 standing; the same keys after
-five bolts at the mark (`w3.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,` in
+four bolts at the mark (`w3.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,` in
 front of them) stop him only once, at the foot stone (x=1 781) *before* the
 climb, and leave him at **x=3 788** — 2 257 px east of where the wall held him, through
 the lane its fall opened, at a foot line the head stone cannot reach. Pinned by
@@ -3726,7 +3728,7 @@ through the crown's own place (`--spawn 1500,450 --script u2.8,w1.0`), the engin
 was logged `the crown at (1500,350) turns: a lost life comes back there` on the way IN —
 the checkpoint before the wall had cost anything — while this tree logs only the load's
 own reason ("the crown at (1500,350) stands behind the wall the level places at
-(1896,704)…") and meets nothing. The same keys with five bolts at the mark first
+(1896,704)…") and meets nothing. The same keys with four bolts at the mark first
 (`w3.0,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i1.5,x0.5,i3.0,u1.4,a3.0`, from foot line 450)
 run the records' order end to end — the first bolt spends the plate and answers the wall's
 gate, the next three take rows 3, 4 and 6 of its own loosening, and the fifth hands the
@@ -3965,6 +3967,20 @@ The parts, each at its record:
   further half is unchanged: a body at the mark with nothing in hand,
   or with another slot's key, asks nothing
   (`the_mount_answers_the_reins_at_the_mark_and_an_empty_hands_arrival_is_refused`).
+- THE MEET IS ASKED AT THE ENGINE'S REACH AROUND THE MARK, NOT AT THE
+  MARK'S OWN TWELVE PIXELS (2026-12-16, the owner's word that the
+  interaction area for the reins must be larger, docs/JOURNAL.md). The
+  seat first asked the `ZONE` extent exactly; this level's zone is
+  12 px on a side and its own water floats a swimming lion one px
+  ABOVE that box, so no swum lane could ever meet it at the surface —
+  the measurement the open question left at `docs/ENA_STATUS.md` on
+  2026-12-15 named. The meet now widens the mark's box by the named
+  property mount_meet_reach_px (120 px) on every side — deliberately
+  the SAME reach the load law above uses to decide a `ZONE` belongs to
+  this mount, so one distance answers both adjacency questions. The
+  mark's authored extent is the level's and stands untouched, and a
+  body clear of the reach asks nothing
+  (`the_reins_answer_across_the_marks_reach_and_not_past_it`).
 - THE PICTURE IS THE MOUNT'S OWN MACHINE. The `KONIK` is claimed by
   family name as the third spelling of a wound machine (first state
   ungated, its only exit keyed to the level's ask —

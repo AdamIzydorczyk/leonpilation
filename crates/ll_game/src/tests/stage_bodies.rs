@@ -68,7 +68,14 @@ fn seating_a_stone_puts_its_faces_in_the_lion_s_way() {
         );
         // Walking at its side, on the ground it stands on, he is
         // stopped AT the face rather than walking through the rock.
-        let got = terrain
+        // Asked at that stone's OWN faces alone: the seated row leaves
+        // gaps no lion-wide body stands clean in, and a body pressed
+        // into the stone west of it is answered by that face first
+        // (the push-hold of 2026-12-16) — the shared-terrain walk
+        // below is where the whole row is asked together.
+        let mut solo = Terrain::from_polylines(&[], world_height);
+        solo.add_walls(&faces);
+        let got = solo
             .wall_ahead(
                 boulder.centre - 80.0,
                 boulder.centre - 50.0,
@@ -83,11 +90,28 @@ fn seating_a_stone_puts_its_faces_in_the_lion_s_way() {
         // starts AT the top, so he walks across and off the edge.
         let top = boulder.foot_line - boulder.height;
         assert_eq!(
-            terrain.wall_ahead(boulder.centre - 10.0, boulder.centre + 10.0, BODY_HALF, top - BODY_TOP, top),
+            solo.wall_ahead(boulder.centre - 10.0, boulder.centre + 10.0, BODY_HALF, top - BODY_TOP, top),
             None,
             "the top of the stone he stands on is not a wall"
         );
     }
+
+    // And the shared terrain is the one that answers the walk: at the
+    // row's west end, where no seated neighbour stands, walking east
+    // into the first stone is stopped at that first face.
+    let westmost =
+        boulders.iter().min_by(|this_stone, other| this_stone.centre.total_cmp(&other.centre)).expect("three stones");
+    let first_left = westmost.centre - westmost.width / 2.0;
+    let walked = terrain
+        .wall_ahead(
+            westmost.centre - 80.0,
+            westmost.centre - 50.0,
+            BODY_HALF,
+            westmost.foot_line - BODY_TOP,
+            westmost.foot_line,
+        )
+        .expect("the stone in front of him is in his way");
+    assert!((walked - first_left).abs() < 0.01, "the shared terrain stops him at the row's first face");
 }
 
 /// The meet that pops a balloon is his box against the box of the

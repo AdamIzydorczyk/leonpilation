@@ -1027,6 +1027,27 @@ the deeper lanes, and the second life it used to spend at the corridor’s east 
 The gaps and their drawing, the lanes, the speed and the seating of the section above
 stand unchanged.
 
+THE PASS SOUNDS ITS RECORD'S ATTACK, AND THE STANDING LANE BLOCK NOTICES AT
+THE WATER'S DISTANCE (2026-12-16, the owner's list at this level, docs/JOURNAL.md —
+the corridor sawfish had no attack sound, and the red puffer met him too late and too
+short to trade a blow with). TWO ASKS, each at the family that names it. **THE SOUND IS
+AT THE CROSSING'S STRIKE**: a tracked member never wears its `A_ATAK` — nothing turns a
+crosser aside — so the sound its record writes on that state's row never ran, and the
+crossing that meets and prices the lion was silent. `creatures::step::sound_of_the_pass`
+asks the SAME sample that row carries (`ask_attack`) at the first tick the pass's reach
+covers the lion, once per crossing, re-armed when the pass lets him go; the pass itself,
+its rows, its art and its GEN words stay unplayed. Pinned by
+`creatures::tests::water_fauna::the_corridor_sawfish_sounds_its_pass_once_and_its_record_sounds_it`,
+which pins the asked index at the shipped `PILARYB`'s own `sound=(8, …)`. **THE NOTICE
+IS THE ENGINE'S, THE ANSWER IS THE RECORD'S**: the `RBLOK` family writes no `scope=` at
+all, so read literally a puffer neither turned nor wound up and meeting one meant only
+holding against its body. The family's notice floor is the named property
+lane_block_notice_px — the water's predator distance of 2026-12-15, one notice for
+this water — asked ONLY at the walk's notice turn and the notice-range gesture ask: the
+puffer still holds its post (`F=0,0 G=0,0`, the sentry law), and the bite stays the
+record's own `ATC_ON…ATC_OFF` window. Pinned by
+`creatures::tests::water_fauna::the_standing_puffer_turns_and_winds_up_at_a_lion_in_its_water`.
+
 THE SCHOOL'S FOUR PHASES ARE ITS RECORD'S, PHASE BY PHASE (2026-12-14). Asked whether the `PERLOPL` has an attack at
 all — the report, in a table the level's cast was walked through row by row, was that the school costs nothing to touch,
 warns of nothing, and dies in one step — the reading went back to the leaf the placements name and its four states, and
