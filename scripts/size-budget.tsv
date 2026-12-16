@@ -13,7 +13,7 @@
 # The tree row: no blob in HEAD exceeds field 2, bytes (git ls-tree -rl HEAD).
 *	-	100	-	-	-	1000
 tree	41943040	-	-	-	-	-
-over	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/screens.rs	crates/ll_game/src/sound.rs
+over	crates/ll_cook/tests/cook_e2e.rs	crates/ll_game/src/level_build.rs	crates/ll_game/src/level_screens.rs	crates/ll_game/src/screens.rs
 crates/ll_cook/examples/art_switches.rs	65	49	8	0	4	52
 crates/ll_cook/examples/film_frames.rs	45	35	10	0	2	38
 crates/ll_cook/examples/leaves.rs	40	30	2	0	3	33
@@ -196,7 +196,8 @@ crates/ll_game/src/present/tests/water_rows.rs	232	60	10	2	4	181
 crates/ll_game/src/rope_art.rs	255	45	15	5	4	145
 crates/ll_game/src/rows.rs	301	11	5	3	1	83
 crates/ll_game/src/screens.rs	1825	91	19	6	5	1281
-crates/ll_game/src/sound.rs	2225	52	14	6	4	1391
+crates/ll_game/src/sound.rs	1290	50	14	6	4	723
+crates/ll_game/src/sound/tests.rs	921	46	4	3	2	649
 crates/ll_game/src/state.rs	446	17	7	3	2	183
 crates/ll_game/src/terrain.rs	719	31	13	5	3	418
 crates/ll_game/src/tests/bird_arena.rs	88	49	4	0	2	51

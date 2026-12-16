@@ -10,6 +10,20 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-16 — the sound module's pins move out at the named spelling
+
+`sound.rs` stood at 1 391 code lines, 669 of them an inline test
+module. §Where tests live names the spelling for exactly this: an
+inline test module past ~600 lines becomes `<module>/tests.rs` — the
+same module, `use super::*` unchanged, identical names, counts and
+output the check. That move is the whole payment: the sound engine
+itself is one subject — the mixer, the samples, the radio and the
+cues — and stays whole at 723 code lines. A multiset check says all
+80 functions moved whole; the suite is identical (705 sim total) and
+the over-1000 list drops 5 → 4. Goldens byte-identical,
+`refs-check` green (251 files), `verify.sh --fast` PASS,
+`cargo lint` clean.
+
 ## 2026-12-16 — the present module's pins split by subject
 
 `present/tests.rs` stood over the 1 000-code-line law (1 460). It
