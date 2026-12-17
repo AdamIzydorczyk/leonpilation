@@ -98,7 +98,7 @@ fn the_weapon_poses_are_read_from_his_own_states_whole_or_not_at_all() {
     assert!(
         family.shot_ticks.iter().any(|ticks| !ticks.is_empty())
             && family.shot_ticks.iter().flatten().all(|tick| *tick == 0),
-        "every pose asks its shot at its FIRST row — the `smpauto 0` beside the sample word"
+        "a pose that writes no wind-up asks at its own `smpauto` rows — every row here is one tempo, so row 0"
     );
 
     // Half the family by half the records: with no gait anchored, the
@@ -133,6 +133,56 @@ fn the_weapon_poses_are_read_from_his_own_states_whole_or_not_at_all() {
     );
 }
 
+/// THE POSE WINDS UP, THEN THROWS (2026-12-17, docs/JOURNAL.md: at the window
+/// the bolt appeared before the picture threw its tool). A pose whose records
+/// hold its leading rows at a longer
+/// tempo than its cycle rows winds the tool up, and its moment — the bolt and
+/// its sound, which the records keep as one moment — is the FIRST FULL-TEMPO
+/// ROW: nothing is asked during the wind-up, and the row the picture reaches
+/// its tool out asks the shot. A pose that writes one tempo throughout keeps
+/// its `smpauto` ask, its record untouched. CITED, NOT KEPT: the fixture
+/// poses' own `smpauto 0` words put this fixture's wind-up pose's moment at
+/// its row 0 — the reading the owner refused at the picture.
+#[test]
+fn the_pose_asks_its_shot_at_the_end_of_its_own_windup() {
+    let mut states = fire_family_states();
+    for state in &mut states {
+        if state.state == "A_FIRE_FWD" {
+            // ENA's tempo shape, at this fixture's row count: three 120 ms
+            // wind-up holds, then 100 ms cycle rows.
+            state.timeline = vec![(0, 120), (1, 120), (2, 120), (3, 100), (4, 100), (5, 100)];
+        }
+    }
+    let medium = load_swim_medium(&states).expect("the fixture's medium reads whole");
+    let family =
+        load_fire_family(&states, Some(&medium.swim), None, &[], &Default::default()).expect("fire family reads whole");
+    assert_eq!(
+        family.shot_ticks[0],
+        vec![43],
+        "the shot is asked at the first full-tempo row: 360 ms of wind-up is 43 of the engine's ticks"
+    );
+    assert_eq!(family.shot_ticks[1], vec![0], "a pose writing no wind-up keeps its record's ask row");
+
+    let water = Terrain::from_polylines(&[], 4000.0);
+    let mut lion = Lion::new(1000.0, 500.0, Tunables::default());
+    lion.set_swim_medium(medium);
+    lion.set_fire_family(family);
+    lion.tell_of_his_tool(Some(ItemKind::Machete));
+    let mut first_ask = None;
+    for tick in 0..60 {
+        let input = if tick == 0 {
+            StepInput { use_pressed: true, use_held: true, ..StepInput::default() }
+        } else {
+            StepInput { use_held: true, ..StepInput::default() }
+        };
+        lion.step(&input, &water, 4000.0);
+        if first_ask.is_none() && lion.take_shot_ask().is_some() {
+            first_ask = Some(tick);
+        }
+    }
+    assert_eq!(first_ask, Some(43), "the wind-up asks no bolt: the picture throws, and the row that throws asks");
+}
+
 /// The census, as a pin: over every bundle this repository carries,
 /// ENA.03 is the only lion whose states write weapon poses — and the
 /// family it reads is the states the census names (measured 2026-12-12,
@@ -149,7 +199,7 @@ fn only_enas_lion_writes_weapon_poses_on_the_tool_key() {
         let walk = playback::find_timeline(&manifest.animations, "A_WALK", "walk");
         if let Some(family) = load_fire_family(
             &manifest.animations,
-            medium.as_ref().map(|m| &m.swim),
+            medium.as_ref().map(|loaded| &loaded.swim),
             walk,
             &manifest.sheets,
             &Default::default(),
@@ -177,6 +227,18 @@ fn only_enas_lion_writes_weapon_poses_on_the_tool_key() {
             // refused the weapon — the level's reins, and their thing is
             // the mount (`the_mount_answers_the_reins_at_the_mark…`).
             assert_eq!(family.slots, [Some(0); 5], "the weapon is the first frame's gesture in this level");
+            // THE MOMENT IS THE WIND-UP'S END (2026-12-17): the water trio
+            // writes 120 ms wind-up holds before its 100 ms cycle rows —
+            // 360, 840 and 720 ms to their first full-tempo rows, 43, 101
+            // and 86 ticks — and the picture throws exactly at those rows
+            // (measured at the sheets: maximum reach along the facing, the
+            // tip thrust 84 px high, the tool thrown down-forward). The
+            // ground pair writes one tempo and keeps its `smpauto` row.
+            assert_eq!(
+                family.shot_ticks,
+                [vec![43], vec![101], vec![86], vec![0], vec![0]],
+                "the shot is asked at the first full-tempo row of the pose's own clock"
+            );
             for (which, named) in
                 [(0usize, "A_FIRE_FWD"), (1, "A_FIRE_UP"), (2, "A_FIRE_DN"), (3, "A_FIRE_WALK1"), (4, "A_FIRE_WALK2")]
             {
@@ -483,24 +545,78 @@ fn the_point_this_test_draws(cell: &ll_format::manifest::SpriteFrame, picture: &
     )
 }
 
+/// THE POINT, SCANNED BY THIS TEST. The same reading the load runs — the
+/// extreme of the frame's drawn harpoon-tip ink along the line the shot
+/// flies — written out again here so the pin asks the READING and not the
+/// code's numbers: a change to `lion::fire::the_tools_tip_point` that
+/// moves a muzzle moves this loop's answer too, and the two must agree.
+/// The ink cutoffs are the ones the load reads art at, copied rather than
+/// imported because a pin that borrows the code's constants cannot catch
+/// them moving. `aimed`: +1 for the line up-forward, −1 down-forward,
+/// 0 level along the facing — the lines the poses' art holds its tool at.
+fn the_tip_this_test_draws(
+    cell: &ll_format::manifest::SpriteFrame,
+    picture: &image::RgbaImage,
+    aimed: i32,
+) -> (f32, f32) {
+    let tip = |column: u32, row: u32| {
+        let ink = picture.get_pixel(column, row).0;
+        ink[3] >= 40 && ink[0] >= 120 && ink[1] <= 45 && ink[2] <= 45 && i16::from(ink[0]) - i16::from(ink[1]) >= 100
+    };
+    let reach = |column: u32, row: u32| {
+        (i64::from(column) - i64::from(cell.left)) as f64
+            + f64::from(aimed) * (i64::from(cell.anchor.top) - i64::from(row)) as f64
+    };
+    let mut best = f64::NEG_INFINITY;
+    let mut edge = 0u32;
+    for column in cell.left..cell.left + cell.width {
+        for row in cell.top..cell.top + cell.height {
+            if tip(column, row) && reach(column, row) > best {
+                best = reach(column, row);
+                edge = column;
+            }
+        }
+    }
+    assert!(best.is_finite(), "the throw-row frame draws its tool's red tip");
+    let band: Vec<u32> = (cell.top..cell.top + cell.height).filter(|row| tip(edge, *row)).collect();
+    let (top, lowest) =
+        (*band.iter().min().expect("the tip's band has ink"), *band.iter().max().expect("the tip's band has ink"));
+    (
+        (i64::from(edge) + 1 - i64::from(cell.left) - i64::from(cell.anchor.left)) as f32,
+        match aimed {
+            1 => (i64::from(cell.anchor.top) - i64::from(top)) as f32,
+            -1 => (i64::from(cell.anchor.top) - i64::from(lowest) - 1) as f32,
+            _ => {
+                -((i64::from(top) + i64::from(lowest) + 1 - 2 * i64::from(cell.top) - 2 * i64::from(cell.anchor.top))
+                    as f32
+                    / 2.0)
+            }
+        },
+    )
+}
+
 /// THE MUZZLE IS THE TOOL'S OWN POINT IN THE PICTURE (2026-12-14, the
-/// owner's ENA.03 list, item 3: *"The harpoon projectile appears too high,
-/// it should shoot out of the harpoon tip"*). The law this refines is the
-/// one that answered *"Leave the picture, not the body"* a day earlier:
+/// owner's ENA.03 list, item 3: the bolt appeared too high and had to leave
+/// from the drawn harpoon tip, docs/JOURNAL.md; carried to the throw row and
+/// to the drawn tip on 2026-12-17 — the projectile's start stands where the
+/// tool its pose holds actually ends). The law this refines is the
+/// one that answered for the picture over the body a day earlier:
 /// the launch used to stand at `BODY_HALF` and `BODY_TOP / 2` — the body's
 /// numbers — so a bolt appeared out of the lion's middle instead of out of
 /// the harpoon his pose is holding. That answer stands, and its reading of
 /// the frame's box and `source_anchor` is what a picture with no ink to
 /// read still gets ([`MuzzleRead::PicturesBox`], walked last below); what
 /// changed is that where the ink CAN be read, the point is the tool's own
-/// end — the same off-the-art reading `wall_art`, `plant_art` and
+/// drawn tip — the same off-the-art reading `wall_art`, `plant_art` and
 /// `layer_art` run.
 ///
 /// Every number here is read off the bundle in this test, none is typed:
-/// the ask row is row zero of every pose (the load's own log says so) and
-/// the row's frame indexes the state's own sheet — for the walked pair that
-/// is frame 10 of `0023`, which is the frame the draw stands, not the
-/// first one. The expected point is scanned from the decoded PNG by this
+/// the row is the pose's THROW row — the wind-up rows held slower than the
+/// cycle end where the picture reaches its tool out (rows 3, 7 and 6 of
+/// the water poses, measured at these records 2026-12-17; the walked pair
+/// holds one tempo throughout and asks at its `smpauto` row 0, whose frame
+/// 10 of `0023` the draw stands) — and the row's frame indexes the state's
+/// own sheet. The expected point is scanned from the decoded PNG by this
 /// test's own loop, so the pin asks the READING and not a copy of the
 /// code's numbers.
 #[test]
@@ -517,46 +633,57 @@ fn the_bolt_leaves_the_picture_the_pose_draws() {
     let family = load_fire_family(&manifest.animations, Some(&medium.swim), walk, &manifest.sheets, &pictures)
         .expect("the cast this lion states reads whole");
 
-    // What the baked frames say: the outermost inked column of the frame
-    // the ask row draws, and the middle line of the ink in its last three
-    // columns. Measured twice — once by the load, once here.
+    // What the baked frames say: the extreme of the drawn tip ink along
+    // the line the shot flies, at the row each pose throws from. Measured
+    // twice — once by the load, once here.
+    let throw_rows = [3usize, 7, 6, 0, 0];
+    let aimed = [0i32, 1, -1, 0, 0];
     for which in 0..5 {
         let asked = family.muzzles[which].expect("a real bundle carries its poses' art");
         let pose = [&family.fwd, &family.up, &family.dn, &family.walk, &family.stand][which]
             .as_ref()
             .expect("this family writes this pose");
-        let row = 0;
+        let row = throw_rows[which];
         let frame = pose.timeline[row].0;
         let sheet_name =
             pose.art.iter().find(|(at, _)| *at == row).map_or(pose.sheet.as_str(), |(_, name)| name.as_str());
-        let sheet = manifest.sheets.iter().find(|s| s.name == sheet_name).expect("and bakes its sheet");
+        let sheet = manifest.sheets.iter().find(|searched| searched.name == sheet_name).expect("and bakes its sheet");
         let cell = &sheet.frames[frame];
         let picture = pictures.get(sheet_name).expect("the load decoded the sheet that row draws");
-        let (across, up) = the_point_this_test_draws(cell, picture);
+        let (across, up) = the_tip_this_test_draws(cell, picture, aimed[which]);
         assert_eq!(
             asked.read,
-            MuzzleRead::ToolsPoint,
-            "the {} pose's art is in this bundle, so its tool's point answers",
+            MuzzleRead::ToolsTip,
+            "the {} pose's art is in this bundle, so its tool's drawn tip answers",
             pose.state
         );
         assert_eq!(
             (asked.across, asked.up),
             (across, Some(up)),
-            "the {} muzzle is the point its row {row} art draws — {}×{} of frame {frame} of {sheet_name}, read off the ink, not typed",
+            "the {} muzzle is its row {row} art's drawn tip — {}×{} of frame {frame} of {sheet_name}, read off the ink, not typed",
             pose.state,
             cell.width,
             cell.height
         );
         // And the point is IN the picture, which is the whole ask: the box
-        // reading put the bolt past the tool's end and above its line.
+        // reading put the bolt past the tool's end.
         let drawn_edge = (i64::from(cell.width) - i64::from(cell.anchor.left)) as f32;
         assert!(asked.across <= drawn_edge, "…and no further out than that frame draws ({drawn_edge} px)");
-        let boxed_line = (i64::from(cell.anchor.top) - i64::from(cell.source_anchor.top)) as f32;
-        assert!(
-            asked.up.expect("a line read from the ink") <= boxed_line,
-            "…nor above the line its source anchor named ({boxed_line} px), which is the line the owner called too high"
-        );
     }
+
+    // A frame that draws a tool but no tip ink is answered by the outer
+    // ink tier — cited, not dropped: row 4 of `[A_FIRE_FWD]`'s sheet is
+    // such a frame, and the 2026-12-14 reading still runs where the tip
+    // ink is silent.
+    let outer_tier_frame =
+        &manifest.sheets.iter().find(|searched| searched.name == "0013").expect("the forward sheet").frames[4];
+    let outer_picture = pictures.get("0013").expect("decoded above");
+    assert!(
+        super::super::fire::the_tools_tip_point(outer_tier_frame, outer_picture, super::super::fire::Pose::Fwd)
+            .is_none(),
+        "that frame draws no red tip for the tip tier to read"
+    );
+    assert!(the_point_this_test_draws(outer_tier_frame, outer_picture).0 > 0.0, "…while the outer ink still answers");
 
     // The launch, at those numbers: at the tool's point in front of him,
     // mirrored when he faces left, and the SAME point for a shot going up
@@ -626,15 +753,16 @@ fn where_the_picture_gives_no_tool_to_read_the_box_and_then_the_body_answer() {
     let by_box = boxed.muzzles[0].expect("the frame's box is still the picture's");
     assert_eq!(by_box.read, MuzzleRead::PicturesBox, "no ink to read: the box answers, and names itself");
     let asked_frame =
-        manifest.animations.iter().find(|a| a.state == "A_FIRE_FWD").expect("ENA writes this pose").timeline[0].0;
-    let cell = &manifest.sheets.iter().find(|s| s.name == "0013").expect("and bakes its sheet").frames[asked_frame];
+        manifest.animations.iter().find(|anim| anim.state == "A_FIRE_FWD").expect("ENA writes this pose").timeline[3].0;
+    let cell = &manifest.sheets.iter().find(|searched| searched.name == "0013").expect("and bakes its sheet").frames
+        [asked_frame];
     assert_eq!(
         (by_box.across, by_box.up),
         (
             cell.ink.expect("ENA bakes its ink bounds").width as f32 / 2.0,
             Some((i64::from(cell.anchor.top) - i64::from(cell.source_anchor.top)) as f32),
         ),
-        "half the ink box's width, and the line between the bake's foot anchor and the source's origin — the numbers of 2026-12-13, unchanged"
+        "half the ink box's width, and the line between the bake's foot anchor and the source's origin — the 2026-12-13 reading, at the throw row of 2026-12-17 (row 3, the first full-tempo row)"
     );
     // Second: a bake whose source named no body origin asks nothing of the
     // line, and the launch goes back to the body's middle — the reading

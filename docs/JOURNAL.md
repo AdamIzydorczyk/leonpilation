@@ -10,6 +10,46 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-17 — the shot asks at the end of its own wind-up, and the bolt starts at the drawn tip
+
+The owner, at ENA.03, three times over one sitting: "in ena level moment of
+shooting is not sync with lion animation when aiming up or down, first appears
+projectile and moment of shooting is after, also point of projectile start
+should be sync with harpoon position before shoot" — and again for the forward
+shot ("on shooting forward also is same issue with sync animation of shoot and
+projectile appears"). WHAT THE RECORDS SAY, AND WHAT WAS OVERRIDDEN, AND WHY:
+the water fire poses `[A_FIRE_FWD]`/`[A_FIRE_UP]`/`[A_FIRE_DN]` hold their
+leading rows at 120 ms and run their cycle rows at 100 ms — a wind-up — while
+their `smpauto` word asks the shot (and its sound, which the records keep as
+one moment) at row 0, the first row of the wind-up; the engine asked there, so
+the projectile appeared before the picture threw. Playability outranks the
+literal reading (AGENTS.md Invariants), and the pictures say where the moment
+actually stands: the first full-tempo row is exactly where each frame thrusts
+its tool out — row 3 of `[A_FIRE_FWD]` carries the weapon to its farthest
+reach along the facing, row 7 of `[A_FIRE_UP]` thrusts its tip 84 px off the
+line, row 6 of `[A_FIRE_DN]` throws it
+down-forward. THE LAW, AT ITS DOC AND CODE, NOT RESTATED HERE:
+`lion::fire::the_throws_rows` reads that row for every fire pose, and a pose
+that writes one tempo throughout — ENA's walked and stood pair — keeps its
+`smpauto` ask untouched; the sound moves with the shot, one moment still
+(docs/engine-conventions.md §THE BOLT HAS NO RECORD, docs/ENA_STATUS.md
+item 33). THE MUZZLE of the same ask: the start point stands where the held
+tool's own tip is at the throw — `the_tools_tip_point` reads the extreme of
+the throw-row frame's red tip ink along the shot's line (54/26.5 px FWD,
+26/84 UP, 24/1 DN, 18/43 for the walked pair at their row 0); the outer-ink
+tier of 2026-12-14 keeps answering where no tip ink is drawn, and its census
+(41/10.5, 43/42, 22/37.5 at row 0) is cited there as the WIND-UP frames'
+points, which is the reading the owner's word refused. Pinned by
+`lion::tests::weapon::the_pose_asks_its_shot_at_the_end_of_its_own_windup` and
+the ink re-scan of `the_bolt_leaves_the_picture_the_pose_draws`. THE ROUTES
+MOVED AS THE MOMENT MOVED: the `ena-03` accept anchors and the two headless
+reins routes were re-recorded — the held press now asks 0.36 s into the swim
+while the corridor water carries the body, so the west-opening dive pays five
+rungs where its old ask grazed four and took the top rung with a bolt, and the
+wall-fight bolts stand 16 px higher off the same foot lines (the mark zones
+still answer every tap); the ground poses and every other bundle's goldens say
+the ground did not move (`./scripts/golden.sh check`).
+
 ## 2026-12-16 — the hit's push is one rule by the source of the blow, and gentler at this level
 
 The owner, at ENA.03: getting hit pushes the lion too strongly, and the

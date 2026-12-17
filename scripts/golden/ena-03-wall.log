@@ -4,7 +4,7 @@ the level's painted first layer stands as 802 walls for a ride, at the size it d
 the water that IS this level: the swim family is read — A_SWIM is the gait and A_SWIM_WB its other art cycle, A_TO_SWIM is the way in, A_UP and A_DOWN steer, on 24 row-cycles of their own
 the mount is read: KONIK at (4996,450) — the ride runs when a body reaches the mark at (5044,444)-(5056,456) with the reins in his hand, asked with their key
 the corridor that carries him is read: x=1600…4880, its first lane block to its last — the water moves east at its own pace and the view past that wall gives no ground back
-the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their first row, the bolt drawn from pocisk_harpun; the muzzle is the tool's own point in the frame its ask row draws: forward 41 px along the facing, 10.5 px up, up-pose 43 px along the facing, 10.5 px up, down-pose 42 px along the facing, 10.5 px up, walked 22 px along the facing, 37.5 px up, stood 22 px along the facing, 37.5 px up
+the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their own throw rows, the bolt drawn from pocisk_harpun; the muzzle is the tool's own point in the frame its throw row draws: forward 54 px along the shot's line, 26.5 px up — the drawn tip, up-pose 26 px along the shot's line, 84 px up — the drawn tip, down-pose 24 px along the shot's line, 1 px up — the drawn tip, walked 18 px along the shot's line, 43 px up — the drawn tip, stood 18 px along the shot's line, 43 px up — the drawn tip
 the ending his own rows state is read: A_FINISH_LEVEL runs its rows once, its one exit walks A_CHANGE_LEVEL at AC_BREAK_NEXT — the level ends at his stated rows, at the mark the level stands at its own corridor mouth
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's hit reaction is the one the swim states raise: A_HIT
@@ -18,7 +18,8 @@ creatures alive: 94, waiting in the water: 0, gadgets armed: 3, lake: none, wate
 pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
-the tool-key pose sends a bolt from (1572,181)
+the tool-key pose sends a bolt from (1585,165)
+the bolt from (1850,165) reaches the rblok at (1880,170) and it goes down
 his gait has asked nothing for its own rows: the bored chain opens on A_BORING
 the chain-hung anchor at (1580,50) hits the lion for 30 at (1424,219): energy 70
 the chain-hung anchor at (1400,50) hits the lion for 30 at (1190,185): energy 40

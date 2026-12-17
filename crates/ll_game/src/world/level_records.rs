@@ -331,15 +331,18 @@ pub(super) fn read_the_levels_own_weapons(world: &mut World, level: &LevelAssets
         world.bolt_kit = crate::harpoon::find_bullet_art(level, family.sound_sample);
         // The muzzles are named in the same line because they ARE part
         // of what was read: each pose's point — where the tool its own
-        // ask-row frame holds actually ends — is measured off that frame
-        // at the load (`FireFamily::muzzles`, `the_tools_point`), and an
-        // anchor that could see them is the difference between a law and a
-        // number in a struct. The line says which reading the bundle gave,
-        // because the two are different laws and a reader is entitled to
-        // know which one this level's art answered.
+        // throw-row frame holds actually ends — is measured off that
+        // frame at the load (`FireFamily::muzzles`, `the_tools_tip_point`),
+        // and an anchor that could see them is the difference between a law
+        // and a number in a struct. The line says which reading the bundle
+        // gave, because the tiers are different laws and a reader is
+        // entitled to know which one this level's art answered.
         let point = |pose: usize| match family.muzzles[pose] {
             None => "unread, so the body's own numbers".to_string(),
             Some(muzzle) => match muzzle.up {
+                Some(up) if muzzle.read == crate::lion::MuzzleRead::ToolsTip => {
+                    format!("{} px along the shot's line, {} px up — the drawn tip", muzzle.across, up)
+                }
                 Some(up) if muzzle.read == crate::lion::MuzzleRead::ToolsPoint => {
                     format!("{} px along the facing, {} px up", muzzle.across, up)
                 }
@@ -349,8 +352,8 @@ pub(super) fn read_the_levels_own_weapons(world: &mut World, level: &LevelAssets
         };
         log::info!(
             "the weapon this lion's states write is read: {} poses on the tool key, \
-             {} asking sample {:?} at their first row, the bolt drawn from {}; \
-             the muzzle is the tool's own point in the frame its ask row draws: \
+             {} asking sample {:?} at their own throw rows, the bolt drawn from {}; \
+             the muzzle is the tool's own point in the frame its throw row draws: \
              forward {}, up-pose {}, down-pose {}, walked {}, stood {}",
             family.fwd.is_some() as usize
                 + family.up.is_some() as usize

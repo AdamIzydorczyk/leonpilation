@@ -18,10 +18,13 @@ verified deterministically with zero GPU/audio hardware via `cargo test-sim ena_
   (`AC_DUP` → `A_STAND`), and coral stem ink faces (`aniback_krzak`).
 - **Harpoon weapon family (`crates/ll_game/src/lion/fire.rs`,
   `crates/ll_game/src/harpoon.rs`):** Water (`A_FIRE_FWD`, `A_FIRE_UP`,
-  `A_FIRE_DN`) and seabed (`Walk`/`Stand`) firing poses, ink-measured tool tip
-  muzzles, straight-line bolt travel, animal hit damage, and destructible rock
-  wall (`SKALA_A` → `SKALA` crumble uncovering `KORONA` checkpoint at
-  `(1500, 350)`).
+  `A_FIRE_DN`) and seabed (`Walk`/`Stand`) firing poses; a pose's shot and its
+  sound ask at its THROW ROW — the first full-tempo row after any wind-up rows,
+  where the picture actually throws (2026-12-17, replacing the `smpauto` row 0
+  ask for the wind-up trio) — and the bolt leaves at that row's frame's drawn
+  tool tip (ink-measured muzzles), straight-line bolt travel, animal hit damage,
+  and destructible rock wall (`SKALA_A` → `SKALA` crumble uncovering `KORONA`
+  checkpoint at `(1500, 350)`).
 - **Reins & seahorse ride (`crates/ll_game/src/items.rs`,
   `crates/ll_game/src/lion/ride.rs`):** Collectible `GRABOBJ` reins at
   `(330, 500)` occupying belt frame 1, `KONIK` seahorse mount trigger at
@@ -516,6 +519,31 @@ the_rock_and_asks_the_wall_nothing`).
    `lion::tests::weapon::the_pose_run_under_the_gait_draws_its_own_-
    pose_art`, its (c) half standing the reaction past a caller's five
    ticks.
+33. **The shot asks at its pose's throw row, not the first row of its
+   wind-up (`crates/ll_game/src/lion/fire.rs`):** The owner's 2026-12-17 word:
+   at ENA's water the projectile appeared BEFORE the lion's throwing
+   animation, aiming up, down and forward alike, and the projectile's start
+   should stand where the held harpoon is when the throw happens. ENA's water
+   fire poses hold 120 ms wind-up rows before 100 ms cycle rows — their
+   `smpauto` word sits on the wind-up's first row, and the bolt and its sound
+   were asked there, some fraction of a second before the picture throws. Now
+   `the_throws_rows` reads the wind-up: leading rows held slower than the
+   pose's cycle rows end where the throw begins, and the shot's tick
+   (`the_throws_moments`) and the muzzle frame (`the_pictures_muzzles`) are
+   read at that FIRST FULL-TEMPO row — rows 3, 7 and 6 of `A_FIRE_FWD`/
+   `A_FIRE_UP`/`A_FIRE_DN` at the shipped records, each measured out of the
+   sheets as the row that reaches its tool out (maximum reach along the
+   facing; the tip 84 px off the line; the tool thrown down-forward). The
+   muzzle's primary tier is now the drawn tip itself —
+   `the_tools_tip_point`, the extreme of the frame's red tip-ink along the
+   shot's line — giving 54/26.5 px FWD, 26/84 UP, 24/1 DN and 18/43 for the
+   one-tempo walked pair; the 2026-12-14 outer-ink tier stays as the answer
+   where no tip ink is drawn, its old census cited as the wind-up frames'
+   points. CITED, NOT KEPT: the records' own `smpauto [0]` ask row for the
+   water trio — playability over a literal reading (docs/engine-conventions.md
+   §THE BOLT HAS NO RECORD, docs/JOURNAL.md). Pinned by
+   `lion::tests::weapon::the_pose_asks_its_shot_at_the_end_of_its_own_-
+   windup` and the re-scan in `the_bolt_leaves_the_picture_the_pose_draws`.
 
 
 ## Remaining Work Before Human Sign-Off

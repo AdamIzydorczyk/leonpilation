@@ -12,10 +12,10 @@
 //! ([`crate::thrown`] — the fruit, the egg); this one has none, so
 //! its numbers are the engine's, cited at the constants here in the
 //! same grammar the swim gait's and the ride's vertical boost use:
-//! the record's word kept for everything it does say — the shot's
-//! MOMENT is the pose's own row zero, its SOUND is the pose's own
-//! `sample=` row, its DIRECTION is the line the pose's own picture
-//! points its tool, and its RANGE is the engine's, the owner asking
+//! the record's word kept for everything it does say — its SOUND is
+//! the pose's own `sample=` row asked at the shot's own moment, its
+//! DIRECTION is the line the pose's own picture points its tool, and
+//! its RANGE is the engine's, the owner asking
 //! it by name on 2026-12-15 — and the engine's numbers named for what
 //! none gives.
 //!
@@ -157,9 +157,9 @@ pub struct Bolt {
 
 impl Bolt {
     /// Launch: the body leaves where the POSE'S OWN PICTURE puts its
-    /// tool — the point the ask-row frame's ink reaches along the facing
-    /// and above the foot line, whichever way that pose's name says the
-    /// shot travels (`lion::fire::FireFamily::muzzles`, `the_tools_point`:
+    /// tool — the point the throw-row frame's ink reaches along the line
+    /// the shot travels (`lion::fire::FireFamily::muzzles`, `the_tools_tip_point`
+    /// / `the_tools_point`:
     /// the owner's law of 2026-12-13, asked which law the harpoon follows,
     /// "Leave the picture, not the body", read off his word of 2026-12-14
     /// that it must be the harpoon's own point and not the picture's

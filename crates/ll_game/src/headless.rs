@@ -678,8 +678,17 @@ mod tests {
         Args::parse_from(args)
     }
 
+    /// THE REINS ROUTE, END TO END, WITH ITS RE-PINNED NUMBERS (2026-12-17).
+    /// The script stands unchanged; what moved is where its one held `x` press
+    /// puts its bolts. Since the shot's moment became its pose's throw row —
+    /// the wind-up's END, docs/engine-conventions.md and the dated JOURNAL
+    /// entry — the bolts ask while the lion is level and high at the shaft's
+    /// top, their line sails over the upper perlopl rung (and reaches a
+    /// `RYBKA` far out), so the route grazes five rungs where the old ask
+    /// grazed four. The route still demonstrates what it was written for:
+    /// the gauntlet counts its touches and the pocket's reins are collected.
     #[test]
-    fn ena_headless_reins_route_collects_reins_and_keeps_energy_80() {
+    fn ena_headless_reins_route_collects_reins_and_counts_its_rung_grazes() {
         let bundle = bundle_path("ena-03");
         let args = Args::parse_from([
             "ll-game",
@@ -695,8 +704,8 @@ mod tests {
         ]);
         let (game, report) = run_game(&args).expect("ena-03-reins headless route");
         assert_eq!(game.world.inventory.count(ItemKind::Reins), 1, "route collects reins at the coral pocket");
-        assert_eq!(report.energy, 80.0, "four PERLOPL rung touches cost 20 energy");
-        assert!((report.lion_pos.0 - 304.6).abs() < 2.0, "lion finishes inside pocket: {:?}", report.lion_pos);
+        assert_eq!(report.energy, 75.0, "five PERLOPL rung touches cost 25 energy");
+        assert!((report.lion_pos.0 - 309.6).abs() < 2.0, "lion finishes inside pocket: {:?}", report.lion_pos);
     }
 
     #[test]
@@ -817,6 +826,15 @@ mod tests {
         assert_eq!(report.lives, 5);
     }
 
+    /// THE DEBUG FLAGS, END TO END (vehicle re-cut 2026-12-17): the reins
+    /// route above no longer reaches the pocket under `--god` because its
+    /// held `x` press now asks at its pose's throw row — its bolts sail over
+    /// the upper perlopl rung and the lion stands held at the shaft wall. The
+    /// vehicle here sinks straight into the coral pocket instead: the `KRAB`
+    /// on the pocket floor is the `--god` witness (un-guarded that dive costs
+    /// 30 energy), the pocket's reins are the collection witness, and the
+    /// cleared anchors and drips are the `--no-hazards` witness — the level's
+    /// own ceiling points and chain-hung anchors, load-side, route-independent.
     #[test]
     fn debug_flags_god_no_hazards_and_trace_every_behave_cleanly() {
         let bundle = bundle_path("ena-03");
@@ -831,13 +849,15 @@ mod tests {
             "0",
             "--assets",
             bundle.to_str().expect("utf-8 bundle path"),
+            "--spawn",
+            "309,430",
             "--steps",
             "1400",
             "--script",
-            "u0.05,j3.3,x1.5,w0.05,j2.2,d0.05,j3.3",
+            "d0.05,j3.3",
         ]);
         let (game, report) = run_game(&args).expect("ena-03 debug flags run");
-        assert_eq!(report.energy, 100.0, "--god prevents all PERLOPL damage along the reins route");
+        assert_eq!(report.energy, 100.0, "--god prevents the pocket KRAB's blow");
         assert_eq!(game.world.anchors.len(), 0, "--no-hazards clears ENA.03 chain-hung anchors");
         assert_eq!(game.world.drips.len(), 0, "--no-hazards clears ENA.03 ceiling drips");
         assert_eq!(game.world.inventory.count(ItemKind::Reins), 1, "debug flags preserve item collection");

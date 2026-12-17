@@ -3255,26 +3255,55 @@ the owner's ask of 2026-12-15 that the shot read too slow, a fifth more with its
 range and its muzzle law untouched (docs/JOURNAL.md) — and `harpoon_guard_seconds`
 1.5 on `thrown.rs`'s grammar, no gravity because every physics pair of this level writes
 `G=0,0` — while everything the records DO say is kept: the shot's MOMENT is each
-pose's own row zero, its SOUND is the pose's own `sample=` row, its DIRECTION is the
-pose's own name and cross-lines. THE LAUNCH STANDS AT THE PICTURE'S OWN TOOL (the
+pose's own THROW ROW (below), its SOUND is the pose's own `sample=` row asked at
+that same moment, its DIRECTION is the pose's own name and cross-lines. THE SHOT'S
+MOMENT IS THE END OF ITS OWN WIND-UP (2026-12-17): a fire pose whose records hold
+their LEADING rows at a longer tempo than their cycle rows is drawing the tool up,
+and the shot — the bolt and its sound, which the records keep as ONE moment — is
+asked at the FIRST FULL-TEMPO ROW, the row the pose's own picture reaches its tool
+out along the shot's line; at ENA's water poses three to six rows of 120 ms
+wind-up stand before the 100 ms cycle rows, and the throw lands at row 3 of
+`[A_FIRE_FWD]`, row 7 of `[A_FIRE_UP]` and row 6 of `[A_FIRE_DN]` — measured out
+of the sheets: that FWD row carries the weapon to its farthest reach along the
+facing, that UP row thrusts its tip 84 px off the line, that DN row throws it
+down-forward at the 45° its picture stands at. CITED, NOT KEPT: those records' own
+`smpauto [0]` word puts the ask at row 0 — the first row of the wind-up, the
+picture BEFORE the throw — and the bolt and its sound stood asked there; a bolt
+appearing before the picture throws it reads as a desync at the controls, and the
+standing law puts what the controls do over a literal reading of the records
+(AGENTS.md Invariants, docs/JOURNAL.md). A pose that writes one tempo throughout
+keeps its `smpauto` ask unchanged: ENA's walked and stood pair holds every row at
+one tempo and asks at its row 0, which already stands the lion at the shooting
+position. The reading is `lion::fire::the_throws_rows` and its clock
+`the_throws_moments`, pinned by
+`lion::tests::the_pose_asks_its_shot_at_the_end_of_its_own_windup`. THE LAUNCH STANDS AT THE PICTURE'S OWN TOOL (the
 owner, 2026-12-13, asked which law the harpoon follows: "Leave the picture, not the
 body"; asked again at the picture itself on 2026-12-14 — *"The harpoon projectile
 appears too high, it should shoot out of the harpoon tip"* — and this is that second
 answer). `lion::fire::FireFamily::muzzles` measures at the load, for each pose, where
-the art that pose draws holds the thing it throws: THE TOOL'S POINT in the frame its ask
-row paints — the outermost inked column of that frame along the facing, on the middle
-line of the ink in its last three columns (`lion::fire::the_tools_point`, at
-`wall_art`/`plant_art`/`rope_art`/`layer_art`'s own ink cutoff, so the point a bolt
-leaves from and the edge that stops a body are read out of one picture by one rule).
-The frame is the same rectangle `present::actor_sprite` paints and `present::art_anchor`
-stands on the body, so what is measured is what is drawn. At ENA's ask-row frames that
-reads 41 px along the facing and 10.5 px up for `[A_FIRE_FWD]`, 43 and 42 px along at
-the same 10.5 up for `[A_FIRE_UP]`/`[A_FIRE_DN]` — the row those records ask the throw
-at draws the same levelled harpoon in all three water poses — and 22 px along at 37.5 up
-for the walked and stood pair, whose row 0 stands frame 10 of `0023`, the frame the draw
-is stood on and not the sheet's first. A THREE-COLUMN BAND and not one column because a
-drawn point is blunt: at `[A_FIRE_FWD]` row 0 the last inked column carries one row of
-ink and the three before it the shaft's three, and their middle is the shaft's line.
+the art that pose draws holds the thing it throws: THE TOOL'S DRAWN TIP in the frame
+its THROW row paints — the extreme, along the line the shot flies, of the red tip ink
+that frame draws (`lion::fire::the_tools_tip_point`, at the same ink cutoff as the
+outer-tool tier below, so the point a bolt leaves from and the edge that stops a body
+are read out of one picture by one rule). The frame is the same rectangle
+`present::actor_sprite` paints and `present::art_anchor` stands on the body, so what
+is measured is what is drawn. At ENA's throw-row frames that reads 54 px along the
+shot's line and 26.5 px up for `[A_FIRE_FWD]` row 3, 26 along at 84 up for
+`[A_FIRE_UP]` row 7, 24 along at 1 up for `[A_FIRE_DN]` row 6, and 18 along at 43 up
+for the walked and stood pair at their row 0, which stands frame 10 of `0023`, the
+frame the draw is stood on and not the sheet's first. WHERE NO TIP INK IS DRAWN the
+outer tier answers — THE TOOL'S OUTER INK (the law of 2026-12-14,
+`lion::fire::the_tools_point`): the outermost inked column of the throw-row frame
+along the facing, on the middle line of the ink in its last three columns. A
+THREE-COLUMN BAND and not one column because a drawn point is blunt: at
+`[A_FIRE_FWD]` row 0 the last inked column carries one row of ink and the three
+before it the shaft's three, and their middle is the shaft's line. That tier's
+2026-12-14 census — 41 px along at 10.5 up for `[A_FIRE_FWD]`, 43 and 42 along at
+the same 10.5 up for `[A_FIRE_UP]`/`[A_FIRE_DN]`, 22 along at 37.5 up for the walked
+pair — is CITED, NOT DROPPED: it was read at row 0 of the water poses, which the
+wind-up law of 2026-12-17 names as wind-up frames, the picture before the throw; the
+walked pair's reading stands at its own ask row, superseded in value only by the
+drawn tip above.
 The launch used to stand at `BODY_HALF` (32) and `BODY_TOP / 2`, which is
 what made a bolt appear out of the lion's middle — at his EYES, in the owner's word —
 rather than out of the harpoon his pose is holding. THE FLIGHT IS A STRAIGHT LINE because the
@@ -3294,21 +3323,24 @@ forward on 0, up-forward on 1 and down-forward on 2, each flipped for the side h
 its across-axis share `harpoon::TILT_ACROSS` and its up-axis share `harpoon::TILT_UP`,
 so `harpoon_speed` holds along the line and not per
 axis, and the down bolt drifts as far as it falls. The angle of that line is
-the picture's own — the 45° pair of `harpoon::TILT_ACROSS` and `harpoon::TILT_UP`,
-cos and sin of the edge the pose art and the bullet frames are drawn at. CITED,
+the kit's own — the 45° pair of `harpoon::TILT_ACROSS` and `harpoon::TILT_UP`,
+cos and sin of the edge the bullet frames are drawn at. CITED,
 NOT KEPT: the owner's word of 2026-12-16 morning — "reduce angle of shoting
 during aiming up and down, from 45' to 25'" — did lower the shares to cos 25°
 and sin 25° for one sitting, and the same sitting asked the projectile's angle
 back ("back to 45' angle of projectile on shoting up and down", docs/JOURNAL.md);
 the 25° pair is `TILT_SHARE`'s and that afternoon's, cited there, not carried.
-The 45° reading was right and is: the pose art holds its tool at 43 px along
-and 42 px off, which IS a 45°
-line, and the kit's three bullet frames are drawn for 45° — the pictures stay exactly
+The 45° reading is the kit's and stands: the three bullet frames are drawn for 45° —
+the pictures stay exactly
 as the sheet draws them (`harpoon::bullet_picture` still picks frame 1 for an up bolt
 and frame 2 for a down bolt) and the flight runs their line again. Nothing in this
-renderer turns a sprite, and the row-0 art of all three
-water poses is the same forward-held weapon (94×37), so there is no drawn barrel
-angle to follow at the row the record asks the throw. Asked with the three frames in
+renderer turns a sprite. Since the throw-row reading of 2026-12-17 the frames those
+poses throw from DO draw their own thrusts — `[A_FIRE_UP]` row 7 stands its tip 26 px
+along and 84 px up, a steeper line than the bolt flies — and the flight line stays
+the bullet kit's 45°, which is the line the owner asked back on 2026-12-16; the
+older evidence for that line, row 0 of all three water poses holding the same
+forward-held weapon (94×37) at 43 px along and 42 off, is cited above as the
+wind-up frames' outer-ink census. Asked with the three frames in
 front of him,
 the owner chose the picture's edge over an invented angle in 2026-12-15; his word of
 2026-12-16 that the angle was too steep at the controls stands cited at the constants,
@@ -3327,12 +3359,14 @@ drawn point and 7.5 px above it, and asking 18 px is what the owner's next word 
 NOTHING IS INVENTED WHERE THE PICTURE IS SILENT: a baked frame whose source
 names no anchor (the cook's marker is `source_anchor.top` 0) carries no such line, and the
 launch falls back to the body's middle — the number this law replaced — and says so at
-`debug` (`the {} pose's ask-row art is not in this bundle: its bolt leaves at the body's
+`debug` (`the {} pose's throw-row art is not in this bundle: its bolt leaves at the body's
 own numbers`); no bundle of this repository reaches that branch, and a fixture built by
 taking the anchors out of the sheets proves it answers. The load names what it read and
-WHICH READING gave it — `the muzzle is the tool's own point in the frame its ask row
-draws: forward 41 px along the facing, 10.5 px up, up-pose 43 px …, walked 22 px along
-the facing, 37.5 px up`, or `… its box, no ink to read`, at one decimal because the
+WHICH READING gave it — `the muzzle is the tool's own point in the frame its throw row
+draws: forward 54 px along the shot's line, 26.5 px up — the drawn tip, up-pose 26 px
+along the shot's line, 84 px up — the drawn tip, …, walked 18 px along the shot's line,
+43 px up — the drawn tip`, or the outer-ink or `… its box, no ink to read` tier at a
+frame that draws no tip ink, at one decimal because the
 middle of an inked band is not a whole pixel — and an
 anchor's
 `sends a bolt from (x,y)` line names the BOLT's start and not the lion's place, which

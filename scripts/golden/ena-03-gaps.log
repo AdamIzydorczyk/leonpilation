@@ -4,7 +4,7 @@ the level's painted first layer stands as 802 walls for a ride, at the size it d
 the water that IS this level: the swim family is read — A_SWIM is the gait and A_SWIM_WB its other art cycle, A_TO_SWIM is the way in, A_UP and A_DOWN steer, on 24 row-cycles of their own
 the mount is read: KONIK at (4996,450) — the ride runs when a body reaches the mark at (5044,444)-(5056,456) with the reins in his hand, asked with their key
 the corridor that carries him is read: x=1600…4880, its first lane block to its last — the water moves east at its own pace and the view past that wall gives no ground back
-the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their first row, the bolt drawn from pocisk_harpun; the muzzle is the tool's own point in the frame its ask row draws: forward 41 px along the facing, 10.5 px up, up-pose 43 px along the facing, 10.5 px up, down-pose 42 px along the facing, 10.5 px up, walked 22 px along the facing, 37.5 px up, stood 22 px along the facing, 37.5 px up
+the weapon this lion's states write is read: 5 poses on the tool key, every pose asking sample Some(3) at their own throw rows, the bolt drawn from pocisk_harpun; the muzzle is the tool's own point in the frame its throw row draws: forward 54 px along the shot's line, 26.5 px up — the drawn tip, up-pose 26 px along the shot's line, 84 px up — the drawn tip, down-pose 24 px along the shot's line, 1 px up — the drawn tip, walked 18 px along the shot's line, 43 px up — the drawn tip, stood 18 px along the shot's line, 43 px up — the drawn tip
 the ending his own rows state is read: A_FINISH_LEVEL runs its rows once, its one exit walks A_CHANGE_LEVEL at AC_BREAK_NEXT — the level ends at his stated rows, at the mark the level stands at its own corridor mouth
 the level's tool wind-ups: this level's lion has none — the tool key at nothing stays silent
 the lion's hit reaction is the one the swim states raise: A_HIT
@@ -19,29 +19,29 @@ creatures alive: 0, waiting in the water: 0, gadgets armed: 3, lake: none, water
 pickables on the map: 2 (all authored); interface belt items: 5
 sound: --mute — the level runs silent
 the game hears the gamepads
-the tool-key pose sends a bolt from (1572,440)
-the bolt from (1572,440) meets the skala_a at its face and its state walks
+the tool-key pose sends a bolt from (1585,424)
+the bolt from (1585,424) meets the skala_a at its face and its state walks
 the wall's base stone works loose at row 2 of its own a_run cycle and holds there until the next bolt (1 of 3 taps before the fall)
-the bolt from (1572,440) meets the skala at its face and its state walks
+the bolt from (1585,424) meets the skala at its face and its state walks
 the wall's marked target is gone: its one line (A_MOVE1) ran, and the plate law takes the part out of the level
-the tool-key pose sends a bolt from (1572,440)
+the tool-key pose sends a bolt from (1585,424)
 the wall's base stone works loose at row 3 of its own a_run cycle and holds there until the next bolt (2 of 3 taps before the fall)
-the bolt from (1572,440) meets the skala at its face and its state walks
-the tool-key pose sends a bolt from (1572,440)
+the bolt from (1585,424) meets the skala at its face and its state walks
+the tool-key pose sends a bolt from (1585,424)
 the wall's base stone works loose at row 4 of its own a_run cycle and holds there until the next bolt (3 of 3 taps before the fall)
-the bolt from (1572,440) meets the skala at its face and its state walks
-the tool-key pose sends a bolt from (1572,440)
+the bolt from (1585,424) meets the skala at its face and its state walks
+the tool-key pose sends a bolt from (1585,424)
 the wall's 4 bolts are answered: its own hand-off brings the pile down
-the bolt from (1572,440) meets the skala at its face and its state walks
+the bolt from (1585,424) meets the skala at its face and its state walks
 skala's faces follow its state A_RUN → A_DESTROY: 2 taken back, 2 stood (x=1563 y=0..523, x=2012 y=0..523)
 skala's faces follow its state A_DESTROY → A_IDLE: 2 taken back, 17 stood (x=1892 y=519..542, x=1901 y=542..556, x=1910 y=556..569, x=1919 y=569..584, x=1928 y=584..598, x=1937 y=598..610, x=1716 y=610..666, x=1716 y=666..701, x=1959 y=519..575, x=1989 y=575..625, x=2040 y=625..680, x=2031 y=680..689, x=2022 y=689..694, x=1927 y=694..695, x=1804 y=695..697, x=1785 y=697..699, x=1723 y=699..701)
 the wall at (1896,704) is down: the crown at (1500,350) stands where the level placed it, and a life lost from here comes back there
-the tool-key pose sends a bolt from (1572,440)
-the tool-key pose sends a bolt from (1572,440)
-the tool-key pose sends a bolt from (1572,440)
-the tool-key pose sends a bolt from (1572,440)
-the tool-key pose sends a bolt from (1572,440)
-the tool-key pose sends a bolt from (1572,440)
+the tool-key pose sends a bolt from (1585,424)
+the tool-key pose sends a bolt from (1585,424)
+the tool-key pose sends a bolt from (1585,424)
+the tool-key pose sends a bolt from (1585,424)
+the tool-key pose sends a bolt from (1585,424)
+the tool-key pose sends a bolt from (1585,424)
 his gait has asked nothing for its own rows: the bored chain opens on A_BORING
 his bored chain goes on: A_BORING2
 his gait has asked nothing for its own rows: the bored chain opens on A_BORING

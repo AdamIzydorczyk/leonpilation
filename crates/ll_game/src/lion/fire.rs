@@ -1,5 +1,7 @@
 //! The weapon poses a level's lion states write, and the ask those
-//! poses put out at their own first row: the model (`load_fire_family`
+//! poses put out at their throw row — the first full-tempo row of a
+//! wind-up (see [`the_throws_rows`]), their own `smpauto` rows where
+//! they write no wind-up. The model (`load_fire_family`
 //! reads the family whole at load or not at all), the runtime pose
 //! (`PoseRun`, one per pose), and the shot its rows asked
 //! (`take_shot_ask`). `Lion` owns every field they touch; this module
@@ -123,27 +125,42 @@ pub struct FireFamily {
     /// The rows of a pose cycle that ASK, and what they ask: the
     /// poses' own state-header word (`sample=3` on all five of
     /// ENA's, the level's `sounds` index for `harpun.wav`) and the
-    /// `smpauto` rows beside it (`[0]` — the first row, the moment
-    /// the shot leaves). The shot and its sound are asked at the
-    /// same row: the record says the throw and its sound are one
+    /// `smpauto` rows beside it. The shot and its sound are asked at
+    /// the same row: the record says the throw and its sound are one
     /// moment. The ask is part of the role (the module header), so
     /// every pose of a read family names one; the `Option` stands
     /// because the ask is a state-header word, not an engine promise.
     pub sound_sample: Option<u32>,
-    /// Per-pose shot ticks indexed by `Pose as usize`, derived from each pose's
-    /// own `smpauto` sound rows (falling back to the family's shared sound rows
-    /// when a pose omits its own `sound` header).
+    /// Per-pose shot ticks indexed by `Pose as usize`. A pose whose
+    /// records hold its leading rows slower than its cycle rows winds
+    /// its tool up, and its moment is the FIRST FULL-TEMPO ROW —
+    /// where the pose's own picture reaches its tool out along the
+    /// shot's line (see [`the_throws_row`], the owner's ask of
+    /// 2026-12-17 that the bolt must not outrun the picture's shot);
+    /// a pose that writes no such wind-up asks at its own `smpauto`
+    /// rows, its record unchanged. The sound is asked at the same
+    /// ticks as the shot — the record's one-moment law, whichever row
+    /// the moment stands at.
     pub shot_ticks: [Vec<i64>; 5],
     /// THE MUZZLE IS THE PICTURE'S OWN TOOL POINT — where the tool the pose
     /// holds actually ends, read at the load out of the ink of the baked
-    /// frame its ask row draws (`Muzzle`, `the_tools_point`): the outermost
-    /// inked column of that frame, along the facing, on the middle line of
-    /// its last columns' ink. The frame is the same rectangle
-    /// `present::actor_sprite` paints and `present::art_anchor` stands on
-    /// the body, so what is read is what is drawn. Measured at this
-    /// bundle's ask-row frames, 2026-12-14: 41 px along / 10.5 up for
-    /// `[A_FIRE_FWD]`, 43 and 42 for `[A_FIRE_UP]`/`[A_FIRE_DN]`, 22 along /
-    /// 37.5 up for the walked pair. CITED, NOT DROPPED, TWICE OVER: the law
+    /// frame its THROW row draws (`Muzzle`, `the_tools_tip_point`): the
+    /// outermost of that frame's drawn harpoon-tip ink along the line the
+    /// shot flies — the harpoon is drawn with a tip of its own bright red,
+    /// and its extreme along the shot's line is the tool's point. A frame
+    /// that draws no tip ink is read by the outermost inked column, on the
+    /// middle line of its last columns' ink (`the_tools_point`); the frame
+    /// is the same rectangle `present::actor_sprite` paints and
+    /// `present::art_anchor` stands on the body, so what is read is what
+    /// is drawn. Measured at the frames these records throw at, 2026-12-17:
+    /// 54 px along / 26.5 up for `[A_FIRE_FWD]` row 3, 26 along / 84 up for
+    /// `[A_FIRE_UP]` row 7, 24 along / 1 up for `[A_FIRE_DN]` row 6 — and
+    /// 18 along / 43 up for the walked pair at its record row 0. CITED at
+    /// `the_throws_moments`, the row-0 readings of 2026-12-14 — 41 along /
+    /// 10.5 up for `[A_FIRE_FWD]`, 43/10.5 and 42/10.5 for the water twins,
+    /// 22/37.5 for the pair — are the wind-up frames' tool points, the
+    /// picture before the throw, and what the owner's 2026-12-17 word moved
+    /// the moment (and with it the point) off. CITED, NOT DROPPED, TWICE OVER: the law
     /// of 2026-12-13 that this refines — the owner asked which law the
     /// harpoon follows and answered "Leave the picture, not the body", and
     /// the launch had stood at `BODY_HALF` and `BODY_TOP / 2`, the body's
@@ -234,7 +251,12 @@ pub struct Muzzle {
 /// How a pose's muzzle was read; see [`Muzzle`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MuzzleRead {
-    /// The tool's own point, out of the ink of the frame the pose asks at.
+    /// The tool's drawn tip: the extreme, along the shot's line, of the tip
+    /// ink the throw-row frame draws — the law of 2026-12-17 that a bolt
+    /// starts where the held tool's own tip stands at the moment of the
+    /// throw (docs/JOURNAL.md).
+    ToolsTip,
+    /// The tool's outer ink, out of the ink of the frame the pose throws at.
     ToolsPoint,
     /// The frame's box and its source anchor: the law of 2026-12-13, what
     /// a picture this engine cannot read still answers — a test fixture
@@ -498,12 +520,12 @@ pub(crate) fn load_fire_family(
         .find_map(|state| state.sound.clone())
         .map(|(sample, rows)| (Some(sample), rows))
         .unwrap_or((None, Vec::new()));
-    let shot_ticks = the_throws_moments(poses, &shot_rows);
+    let throw_rows = the_throws_rows(poses, &shot_rows);
+    let shot_ticks = the_throws_moments(poses, &throw_rows);
     let cycle_ticks = the_poses_clocks(poses);
-    // The ask row is the family's own word — the row its header names
-    // its sound at, which is the row the step asks the shot at.
-    let ask_row = shot_rows.first().copied().unwrap_or(0);
-    let muzzles = the_pictures_muzzles(poses, ask_row, sheets, pictures);
+    // The muzzle stands at the frame each pose throws from — the same
+    // row the step asks its shot at (`the_throws_rows`).
+    let muzzles = the_pictures_muzzles(poses, &throw_rows, sheets, pictures);
     let slots = the_poses_slots(poses, anims);
     let (walk, stand) = (walk_pose.clone(), stand_pose);
     Some(FireFamily { fwd, up, dn, walk, stand, cycle_ticks, slots, sound_sample, shot_ticks, muzzles })
@@ -534,22 +556,58 @@ fn the_poses_slots(poses: [&Option<StateTimeline>; 5], anims: &[StateTimeline]) 
     poses.map(|pose| pose.as_ref().and_then(one_slot))
 }
 
-/// Per-pose ask ticks at each pose's own art clock. Each pose reads its own
-/// `sound` rows when present, falling back to the family's shared `rows`, so
-/// differing shot timings across poses never cross-trigger another pose.
-fn the_throws_moments(poses: [&Option<StateTimeline>; 5], rows: &[usize]) -> [Vec<i64>; 5] {
+/// THE ROW EACH POSE ASKS ITS SHOT AT. A pose whose records hold their leading
+/// rows at a longer tempo than their cycle rows is winding the tool up, and its
+/// shot's moment is that wind-up's END — the first full-tempo row, the row the
+/// pose's own picture reaches its tool out along the shot's line (measured at
+/// the shipped bundle 2026-12-17: `[A_FIRE_FWD]` row 3 carries the weapon to
+/// its farthest reach along the facing, `[A_FIRE_UP]` row 7 thrusts its tip
+/// up-forward with its head 84 px off the line, `[A_FIRE_DN]` row 6 throws it
+/// down-forward at the 45° its whole picture stands at). CITED, NOT KEPT: the
+/// records' own `smpauto` rows put the
+/// moment at row 0 — the first row of the wind-up, the picture BEFORE the
+/// throw — and the bolt stood asked there; the fault seen at that window was
+/// a bolt appearing before the picture threw (docs/JOURNAL.md), and the
+/// standing invariant puts what the controls
+/// do over a literal reading — the record is cited here and at
+/// docs/engine-conventions.md, never quietly dropped. A pose that writes no
+/// wind-up keeps its records' ask rows unchanged: ENA's walked pair holds every
+/// row at one tempo and its row 0 already stands the lion at the shooting
+/// position. The sound is asked at the shot's own ticks: the records' law that
+/// the throw and its sound are one moment, at whichever row the moment stands.
+fn the_throws_rows(poses: [&Option<StateTimeline>; 5], asked_rows: &[usize]) -> [Vec<usize>; 5] {
     poses.map(|pose| {
         let Some(pose) = pose.as_ref() else {
             return Vec::new();
         };
-        let pose_rows = pose.sound.as_ref().map_or(rows, |(_, r)| r.as_slice());
-        pose_rows
-            .iter()
-            .map(|row| {
-                let ms: i64 = pose.timeline.iter().take(*row).map(|(_, hold)| i64::from(*hold)).sum();
-                (ms as f64 / 1_000.0 / super::PHYS_DT as f64).round() as i64
-            })
-            .collect()
+        if let Some(row) = the_throws_row(&pose.timeline) {
+            return vec![row];
+        }
+        pose.sound.as_ref().map_or_else(|| asked_rows.to_vec(), |(_, rows)| rows.clone())
+    })
+}
+
+/// THE WIND-UP'S SHAPE: leading rows all held at one tempo strictly longer than
+/// every row after them. Answers the first full-tempo row — where the wind-up
+/// ends and the throw cycle begins — and `None` for a row list that does not
+/// write that sentence (one held tempo throughout, or nothing after the lead).
+fn the_throws_row(timeline: &[(usize, u32)]) -> Option<usize> {
+    let held = timeline.first()?.1;
+    let lead = timeline.iter().take_while(|(_, hold)| *hold == held).count();
+    let cycle = *timeline.get(lead..)?.iter().map(|(_, hold)| hold).min()?;
+    (cycle < held).then_some(lead)
+}
+
+/// Per-pose ask ticks at each pose's own art clock: the tick its ask rows
+/// BEGIN at, the start of a row being the sum of the rows before it
+/// (`rows::row_start_clock_ticks` — the clock the picture plays at, so the ask
+/// lands on the row it describes).
+fn the_throws_moments(poses: [&Option<StateTimeline>; 5], rows_by_pose: &[Vec<usize>; 5]) -> [Vec<i64>; 5] {
+    std::array::from_fn(|at| {
+        let Some(pose) = poses[at].as_ref() else {
+            return Vec::new();
+        };
+        rows_by_pose[at].iter().map(|row| crate::rows::row_start_clock_ticks(pose, *row)).collect()
     })
 }
 
@@ -560,7 +618,7 @@ fn the_poses_clocks(poses: [&Option<StateTimeline>; 5]) -> [i64; 5] {
 }
 
 /// The muzzle of each pose in the family, measured at this load off the
-/// baked frame its ask row draws — see [`FireFamily::muzzles`] for the
+/// baked frame its throw row draws — see [`FireFamily::muzzles`] for the
 /// law and the numbers it reads at ENA. `pictures` is that art decoded
 /// once by the level's load (`assets::LevelAssets::weapon_pictures`), the
 /// same way `wall_art` and `plant_art` are handed theirs. `None` only for
@@ -568,16 +626,17 @@ fn the_poses_clocks(poses: [&Option<StateTimeline>; 5]) -> [i64; 5] {
 /// repository does; the launch keeps the body's numbers and says so.
 fn the_pictures_muzzles(
     poses: [&Option<StateTimeline>; 5],
-    ask_row: usize,
+    throw_rows: &[Vec<usize>; 5],
     sheets: &[SpriteSheet],
     pictures: &BTreeMap<String, RgbaImage>,
 ) -> [Option<Muzzle>; 5] {
     let which: [Pose; 5] = [Pose::Fwd, Pose::Up, Pose::Dn, Pose::Walk, Pose::Stand];
     std::array::from_fn(|at| {
         let pose = poses[at].as_ref()?;
-        the_pictures_muzzle(pose, ask_row, which[at], sheets, pictures).or_else(|| {
+        let row = throw_rows[at].first().copied().unwrap_or(0);
+        the_pictures_muzzle(pose, row, which[at], sheets, pictures).or_else(|| {
             log::debug!(
-                "the {} pose's ask-row art is not in this bundle: its bolt leaves at the body's own numbers",
+                "the {} pose's throw-row art is not in this bundle: its bolt leaves at the body's own numbers",
                 pose.state
             );
             None
@@ -590,9 +649,11 @@ fn the_pictures_muzzles(
 /// stands the picture on. The row's sheet is the state's own unless an
 /// authored `s <stem>` line names other art for that row
 /// (`StateTimeline::art`), and the frame index counts that sheet's frames
-/// — the same reading the draw follows. Where the ink of that frame can
-/// be read, the tool's own point answers ([`the_tools_point`]); where it
-/// cannot, the frame's box and its source anchor do, as the law of
+/// — the same reading the draw follows. Where the frame draws the tool's
+/// own tip ink, that tip along the shot's line answers
+/// ([`the_tools_tip_point`]); where it draws a tool but no tip ink, the
+/// frame's outermost ink does ([`the_tools_point`]); where no ink can be
+/// read at all, the frame's box and its source anchor do, as the law of
 /// 2026-12-13 states it ([`MuzzleRead::PicturesBox`]).
 fn the_pictures_muzzle(
     pose: &StateTimeline,
@@ -606,10 +667,13 @@ fn the_pictures_muzzle(
     let sheet = sheets.iter().find(|sheet| sheet.name == sheet_name)?;
     let cell = sheet.frames.get(frame)?;
     if let Some(picture) = pictures.get(sheet_name) {
+        if let Some((across, up)) = the_tools_tip_point(cell, picture, which) {
+            return Some(Muzzle { across, up: Some(up), read: MuzzleRead::ToolsTip });
+        }
         if let Some((across, up)) = the_tools_point(cell, picture) {
             return Some(Muzzle { across, up: Some(up), read: MuzzleRead::ToolsPoint });
         }
-        log::debug!("the {} pose's ask-row frame draws no ink to read a tool in: its box answers", pose.state);
+        log::debug!("the {} pose's throw-row frame draws no ink to read a tool in: its box answers", pose.state);
     }
     let (width, height) = cell.ink.map_or((cell.width, cell.height), |ink| (ink.width, ink.height));
     Some(match which {
@@ -638,24 +702,99 @@ fn the_pictures_muzzle(
 /// a body are read out of one picture, by one rule.
 const INK: u8 = 40;
 
-/// THE TOOL'S POINT IN THE PICTURE (the owner, 2026-12-14: *"it should
-/// shoot out of the harpoon tip"*). The pose's ask-row frame holds its
-/// tool out in front of him — measured at this bundle, the same levelled
-/// harpoon in the row 0 of all three water poses — and the tool's point is
-/// the outermost ink that frame draws along the facing: the outer boundary
-/// of its rightmost inked column, on the middle of the ink in its last
-/// three columns. Three columns and not one, because a drawn point is
-/// blunt: at `[A_FIRE_FWD]` row 0 the last column carries one inked row
-/// and the three before it carry three, and their middle is the shaft's
-/// line. `None` where the frame draws no ink at all — a test fixture's
-/// sheet, or a frame off the end of a decoded picture — and then the
-/// frame's box answers, as [`the_pictures_muzzle`] says.
+/// THE DRAWN TIP'S OWN INK. The harpoon is drawn with a tip of bright red —
+/// red at or above 120, green and blue at or below 45, and red at least 100
+/// clear of green — a colour no other drawn thing of its art carries
+/// (measured at this bundle 2026-12-17: the shaft's and grip's dark reds sit
+/// under 120 red, the mane's and tail's oranges at greens of 50 and above).
+/// So the tool's point can be read out of the picture whichever way the throw
+/// points it — while the outermost ink of a frame can stand at the arm while
+/// the tool aims up, which is why this tier answers before [`the_tools_point`].
+fn the_tool_tip_ink(picture: &RgbaImage, column: u32, row: u32) -> bool {
+    let ink = picture.get_pixel(column, row).0;
+    ink[3] >= INK && ink[0] >= 120 && ink[1] <= 45 && ink[2] <= 45 && i16::from(ink[0]) - i16::from(ink[1]) >= 100
+}
+
+/// THE TOOL'S TIP IN THE PICTURE, ALONG THE LINE THE SHOT FLIES (the owner,
+/// 2026-12-17: the projectile's start "should be sync with harpoon position
+/// before shoot"). Of the tip ink the frame draws, the pixel furthest along
+/// the shot's own line — level along the facing, or at the 45° up-forward and
+/// down-forward lines the water pair's art holds its tool (`ShotAxis`) — and
+/// its OUTER boundary: past the last tip-inked column, on that column's
+/// tip-ink band's middle edge for a levelled shot (a drawn point is blunt)
+/// and on its top edge for an up throw, bottom edge for a down one. `None`
+/// where the frame draws no tip ink, and the outer ink answers instead, as
+/// [`the_pictures_muzzle`] says. `pub(super)` so the pin in `lion::tests`
+/// can ask the tier directly at a frame that draws no tip ink.
+pub(super) fn the_tools_tip_point(cell: &SpriteFrame, picture: &RgbaImage, which: Pose) -> Option<(f32, f32)> {
+    // The line each pose's picture points its tool along, unnormalised —
+    // an argmax of the dot does not ask the scale.
+    let (levelled, lifted) = match which {
+        Pose::Fwd | Pose::Walk | Pose::Stand => (1.0_f32, 0.0_f32),
+        Pose::Up => (1.0, 1.0),
+        Pose::Dn => (1.0, -1.0),
+    };
+    if i64::from(cell.left) + i64::from(cell.width) > i64::from(picture.width())
+        || i64::from(cell.top) + i64::from(cell.height) > i64::from(picture.height())
+    {
+        return None;
+    }
+    let reach = |column: u32, row: u32| {
+        levelled * (i64::from(column) - i64::from(cell.left)) as f32
+            + lifted * (i64::from(cell.anchor.top) - i64::from(row)) as f32
+    };
+    let mut extreme: Option<(f32, u32)> = None;
+    for column in cell.left..cell.left + cell.width {
+        let best_in_column = (cell.top..cell.top + cell.height)
+            .filter(|row| the_tool_tip_ink(picture, column, *row))
+            .map(|row| reach(column, row))
+            .fold(f32::NEG_INFINITY, f32::max);
+        if best_in_column.is_finite() && extreme.is_none_or(|(best, _)| best_in_column > best) {
+            extreme = Some((best_in_column, column));
+        }
+    }
+    let (_, edge) = extreme?;
+    let band: Vec<u32> =
+        (cell.top..cell.top + cell.height).filter(|row| the_tool_tip_ink(picture, edge, *row)).collect();
+    let (top, lowest) = (*band.iter().min()?, *band.iter().max()?);
+    // Both numbers are boundaries, not pixel indexes: the tip stands past the
+    // last inked column, and its line is the edge of the tip's own band that
+    // faces where the shot goes.
+    let across = (i64::from(edge) + 1 - i64::from(cell.left) - i64::from(cell.anchor.left)) as f32;
+    let up = match which {
+        Pose::Up => (i64::from(cell.anchor.top) - i64::from(top)) as f32,
+        Pose::Dn => (i64::from(cell.anchor.top) - i64::from(lowest) - 1) as f32,
+        _ => {
+            -((i64::from(top) + i64::from(lowest) + 1 - 2 * i64::from(cell.top) - 2 * i64::from(cell.anchor.top))
+                as f32
+                / 2.0)
+        }
+    };
+    Some((across, up))
+}
+
+/// THE TOOL'S OUTER INK IN THE PICTURE — the tier of 2026-12-14 (the owner's
+/// ask that a bolt leave from the held tool's drawn tip, docs/JOURNAL.md),
+/// which answers where the frame
+/// draws a tool but no tip ink. The throw-row frame holds its
+/// tool out — the tool's point is the outermost ink that frame draws along
+/// the facing: the outer boundary of its rightmost inked column, on the
+/// middle of the ink in its last three columns. Three columns and not one,
+/// because a drawn point is blunt: at `[A_FIRE_FWD]`'s row 0 the last column
+/// carries one inked row and the three before it carry three, and their
+/// middle is the shaft's line. `None` where the frame draws no ink at all —
+/// a test fixture's sheet, or a frame off the end of a decoded picture — and
+/// then the frame's box answers, as [`the_pictures_muzzle`] says.
 ///
-/// Measured at the shipped bundle the day this law landed: 41 px along the
-/// facing and 10.5 px up for `[A_FIRE_FWD]` row 0, 43 and 42 for
-/// `[A_FIRE_UP]`/`[A_FIRE_DN]` at theirs, 22 along and 37.5 up for the
-/// walked pair, whose row 0 draws frame 10 of its sheet — the frame the
-/// draw stands, not the first one.
+/// Measured at the shipped bundle the day this law landed — the ask row was
+/// then each pose's row 0: 41 px along the facing and 10.5 px up for
+/// `[A_FIRE_FWD]`, 43 and 42 for `[A_FIRE_UP]`/`[A_FIRE_DN]` at theirs, 22
+/// along and 37.5 up for the walked pair, whose row 0 draws frame 10 of its
+/// sheet — the frame the draw stands, not the first one. The water trio's
+/// three of those are the WIND-UP frames' tool points, cited and superseded
+/// by the throw-row readings at [`FireFamily::muzzles`]; the walked pair's
+/// row 0 still answers, unchanged in row, its point now read by the tip tier
+/// above at 18 along / 43 up.
 fn the_tools_point(cell: &SpriteFrame, picture: &RgbaImage) -> Option<(f32, f32)> {
     let (across, line) = (i64::from(cell.left) + i64::from(cell.width), i64::from(cell.top) + i64::from(cell.height));
     if across > i64::from(picture.width()) || line > i64::from(picture.height()) {
