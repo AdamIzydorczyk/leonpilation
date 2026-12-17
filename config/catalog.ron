@@ -26,28 +26,34 @@ Catalog(
     levels: [
         Level(slug: "zaria-01"),
         Level(slug: "zaria-02"),
-        // RAN.01 is listed third because that is where its own records
-        // put it: the order law `levels::tests::the_catalogs_order_is_the_authored_order`
-        // holds — a level whose stem is not ZARIA's is not one of that
-        // world's levels, so this entry contradicts no reading that test
-        // holds, and a gap would only say a level is not registered.
-        // What is NOT claimed here is its stage number: the header of
-        // docs/roadmap/v0.3-0.9.md still owes `RAN.01` (with `KARA.07`
-        // and `MKARA.07`) to the JUNCTION reading, so the entry carries
-        // no number and the map shows it as the third chapter the run
-        // can reach, not as "stage 3" (the RAN.01 census answer 1,
-        // 2026-12-06).
-        Level(slug: "ran-01"),
-        // ENA.03 is listed fourth because that is where the authored
-        // flow puts it — the `.NN` reading the order law holds:
-        // `levels::tests::the_catalogs_order_is_the_authored_order`
-        // accepts a level whose stem is neither ZARIA's nor RAN's as
-        // the next world's chapter, and a gap would only say a level
-        // is not registered. What is NOT claimed here is a stage
-        // number for it either: the header of docs/roadmap/v0.3-0.9.md
-        // still owes its `.03` (with `ENA2`→04) to the JUNCTION
-        // reading, so the entry carries no number and the map shows
-        // it as the fourth chapter the run can reach.
+        // ENA.03 stands third, the chapter a normal run reaches by
+        // winning ZARIA.02 — the owner's flow order of 2026-12-17
+        // (docs/JOURNAL.md). The record this overrides is cited, not
+        // dropped: RAN.01's census put ENA.03 fourth, after RAN.01,
+        // because that is where the worlds' own records stand
+        // (docs/roadmap/v0.3-0.9.md, the flow-consequence correction
+        // of 2026-12-06, corrected there on 2026-12-17). Playability
+        // outranks that literal reading (AGENTS.md Invariants), and
+        // the order law `levels::tests::the_catalogs_order_is_the_
+        // authored_order` answers no world sequence, so this entry
+        // contradicts no reading it holds. The owner's full flow order
+        // of the same day (docs/JOURNAL.md; written at the header of
+        // docs/roadmap/v0.3-0.9.md) puts this world third and its
+        // second stage fourth, and the `.03` agrees — no number stands
+        // claimed on the entry itself, and the map shows it as the
+        // third chapter the run can reach.
         Level(slug: "ena-03"),
+        // RAN.01 stands fourth among the LISTED chapters, after
+        // ENA.03. The owner's flow order of 2026-12-17 places its
+        // world ninth — after KADMAR's, before KARA's — and when
+        // ENA2, LONA, SADES and KADMAR join the list this entry moves
+        // back with them, never further than that order says. The
+        // census reading that placed it third on its own records
+        // (docs/roadmap/v0.3-0.9.md, answer 1, 2026-12-06) is cited,
+        // overridden, not dropped. The record's own name carries no
+        // stage number and none is claimed here — the owner's order
+        // places its world ninth — and the map shows it as the fourth
+        // chapter the run can reach.
+        Level(slug: "ran-01"),
     ],
 )

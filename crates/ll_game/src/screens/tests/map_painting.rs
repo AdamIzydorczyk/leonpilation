@@ -192,11 +192,11 @@ fn the_map_draws_only_the_arrows_that_stand() {
     // ZARIA.01 was registered; `6fcd232` listed the second zaria, so
     // from 2026-12-03 the won prefix stands its arrow too — the
     // same shape `menu::entries::the_map_stands_the_
-    // reached_chapters_and_the_word_stands_all` pins.) RAN.01's entry
-    // of 2026-12-07 is what shows the prefix's far edge: a chapter the
-    // game LISTS and the run has not won its way to stands no arrow,
-    // and the third arrow stands on the second win, which is exactly
-    // what the chain reaches.
+    // reached_chapters_and_the_word_stands_all` pins.) the listed third
+    // chapter is ENA.03 (the owner's flow order, 2026-12-17): a chapter
+    // the game LISTS and the run has not won its way to stands none,
+    // and the third arrow stands on the second win — what the chain
+    // reaches.
     let listed = match &game.run {
         RunState::Menu(frame) => frame.entries.len(),
         _ => panic!("asking the map keeps the map"),

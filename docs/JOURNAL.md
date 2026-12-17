@@ -10,6 +10,56 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-17 — the owner's word answers the flow: the whole order of stages
+
+The owner, same sitting as the ENA.03 entry below, wrote the game's
+flow in the names the titles use: "zaria 1, zaria 2, ena 1, ena 2,
+lona, sades, kadmar 1, kadmar 2, ran, kara, tunga 1, tunga 2". MAPPED
+TO THE RECORDS: ZARIA.01, ZARIA.02, ENA.03, ENA2, LONA.05, SADES.06,
+KADMAR.07, KADMAR2, RAN.01, KARA.07, TUNGA.11, TUNGA2.12 — all twelve
+levels, every place agreeing with the authored `.NN` reading, the
+un-numbered continuations filling their gaps exactly as that reading
+had it (`ENA2`→04, `KADMAR2`→08). WHAT IT ANSWERS: the placements the
+`.NN` reading owed the JUNCTION hub are the owner's answer now — RAN
+ninth, KARA tenth — so the census placement that stood RAN third in the
+catalog (docs/roadmap/v0.3-0.9.md, answer 1, 2026-12-06) is cited at
+that entry's comment and overridden, not dropped; what the hub reading
+owed was those two PLACES, and this word names them. `MKARA.07` is not
+named by it and stays owed. WHAT THE
+LISTED CATALOG DOES: `config/catalog.ron` carries only accepted levels,
+and the listed subset — ZARIA.01, ZARIA.02, ENA.03, RAN.01 — is a
+subsequence of the stated order, so no entry moved today on this word;
+each future acceptance joins at its place in it (ENA2 fourth), never
+appended. The law is unchanged and needed no change: the catalog's
+order IS the map's way, and `the_catalogs_order_is_the_authored_order`
+answers no world sequence. Corrected at the header of
+docs/roadmap/v0.3-0.9.md the same day.
+
+## 2026-12-17 — the owner's flow order: ENA.03 stands third, the chapter after ZARIA.02
+
+Asked to check ENA.03's reach from the main menu two ways — the run's
+temporary all-levels word, and the ordinary unlock — and the second way
+answered with a decision: "that level should be unlocked after zaria2".
+THE CHECK'S ANSWER, BOTH WAYS: the word already opened it (the catalog
+lists the bundle, so `menu::stands` and `menu::answer` stand ENA.03 and
+answer it `Play` under `unlock_all` — no change needed there), while the
+ordinary way did not: the map's way is a prefix of the catalog's order
+(`unlocked` — the finished prefix plus one), and the entry stood FOURTH,
+behind RAN.01, where RAN.01's census had placed it from the worlds' own
+records (docs/roadmap/v0.3-0.9.md, the flow-consequence correction of
+2026-12-06). So the order was the answer to change, not the law:
+`config/catalog.ron` now lists ENA.03 third — ZARIA.02's ending stands
+its arrow and `levels::next` chains to it — with RAN.01 fourth after it.
+THE RECORD OVERRIDDEN IS CITED, NOT DROPPED (AGENTS.md Invariants): the
+census reading stands quoted at its place and named in the entry's own
+comment; the order law `the_catalogs_order_is_the_authored_order`
+answers no world sequence and stands untouched, and the JUNCTION
+reading still owes the `.03` and the RAN number. NO ENGINE CODE MOVED:
+the map, the chain and the carries are one read of the list — pinned as
+ever by `the_win_chain_starts_the_next_listed_level_on_its_own_card`,
+`the_map_draws_only_the_arrows_that_stand` and the menu's own laws,
+which walk the file's order, whatever it is.
+
 ## 2026-12-17 — the shot asks at the end of its own wind-up, and the bolt starts at the drawn tip
 
 The owner, at ENA.03, three times over one sitting: "in ena level moment of

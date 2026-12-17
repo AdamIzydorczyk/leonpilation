@@ -1,6 +1,6 @@
 # The accept recipe for ENA.03 (scripts/accept.sh): the level is accepted
 # through its data and this recipe and its one `config/catalog.ron` entry
-# only — the map's fourth arrow and the chain from RAN.01 stand on those
+# only — the map's third arrow and the chain from ZARIA.02 stand on those
 # two files (flow::tests::the_win_chain_starts_the_next_listed_level_on_its_own_card
 # walks the catalog's order, so a fourth chapter joins it by being listed).
 # Routes run against the bundle this harness cooks ($COOKED_BUNDLE,

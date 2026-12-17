@@ -910,8 +910,8 @@ pub(crate) mod tests {
         // every answer is the entry the catalog names next — that entry's
         // own level, on its own card — and every one starts on the lives
         // the chapter before left. Today that walk is ZARIA.01 →
-        // ZARIA.02 → RAN.01 → ENA.03, and the lives are carried across
-        // all four.
+        // ZARIA.02 → ENA.03 → RAN.01 (the owner's flow order of
+        // 2026-12-17), and the lives are carried across all four.
         for at in 0..catalog.levels.len() - 1 {
             let next = &catalog.levels[at + 1];
             game.level_chain_on();
